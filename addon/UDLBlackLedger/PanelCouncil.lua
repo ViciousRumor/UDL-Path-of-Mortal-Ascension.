@@ -423,7 +423,9 @@ function G.startPractice(who)
     G.practiceNoUndo()
     pcall(G.pveTick, true)   -- your own changed amounts go out first
     local store = G.practiceStore()
-    local P = {real = {db = db, me = me, roster = roster, courier = courier, vow = G.vow}, roster = ns.practiceRoster(),
+    pcall(G.sermonDraft)
+    if G.sermonBox then G.sermonBox.shownScene = nil end
+    local P = {typed = G.typedNow(), real = {db = db, me = me, roster = roster, courier = courier, vow = G.vow}, roster = ns.practiceRoster(),
         dbs = {}, couriers = {}, wire = {}}
     G.practice = P
     pcall(G.practiceShadow)

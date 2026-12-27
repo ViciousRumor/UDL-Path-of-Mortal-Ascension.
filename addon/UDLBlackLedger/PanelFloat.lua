@@ -483,6 +483,143 @@ function G.stMark(pick)
         end
     end
 end
+-- 0.256.0 (Decide 253): Reset this page. Each section's own choices of the member, by where they are kept in
+-- their settings (db.ui). A star stands for every name at that place. Only what is listed here is put back.
+-- Left out on purpose: Inner Council's guild switches and amounts, practice, records, profiles, keys of the game,
+-- and every choice about what is shared with the guild, so a reset never starts sharing what a member turned off.
+ns.PAGE_RESET = {
+    ["Window"] = {"scale", "opacity", "locked", "openOnLogin", "features.starter"},
+    ["Colors and shape"] = {"accent", "skinCorner", "skinShadow", "skinCards", "skinMotion", "skinIcons"},
+    ["Icons"] = {"icons"},
+    ["Login splash"] = {"splash", "quietUnder"},
+    ["Behavior"] = {"hideInCombat", "minimapHidden", "tooltips", "undoTime", "undoChat", "floodLimit"},
+    ["Text"] = {"textSize", "fonts", "palette", "compact"},
+    ["Notices"] = {"sounds", "quietInInstances", "bigAlerts", "notices", "looks"},
+    ["Alert center"] = {"dndUntil", "dndAlerts", "dndSounds", "quietHours", "alertHoldCombat", "alertHoldInstance", "bannerPlace", "bannerSize", "alerts", "looks"},
+    ["Screen messages"] = {"killAnnounce", "looks", "autoProof", "runAlerts", "bgAlerts", "wantedAlerts", "revengeAlerts", "welcomeBack", "sessionSummary", "callAlerts"},
+    ["Myrkul speaks"] = {"features.myrkulvoice", "voiceVolume", "voiceCore"},
+    ["Feature switches"] = {"features.*", "evOff"},
+    ["Floating pieces"] = {"minimapHidden", "pieces", "menuOff"},
+    ["Trackers"] = {"trackers.*.shown", "trackerLocked", "trackerScale", "trackerAlpha", "trackerText", "trackerWidth", "trackerCards", "trackerHideCombat", "trackerHideInstance", "trackersOff"},
+    ["Pinned screens"] = {"pins"},
+    ["The Path"] = {"tileClick", "sacrificeTarget", "tileFavor", "tileSize", "sacrificeSound", "trackers.path.shown", "trackers.path.opts", "pathLines", "pathGateAlert", "pathVerifiedAlert", "branchIcons"},
+    ["Valor and reviews"] = {"oddsSound", "tipLine"},
+    ["Nearby enemies card"] = {"cardPieces"},
+    ["Nameplate marks"] = {"plateMarks"},
+    ["Enemy intelligence"] = {"likelyMin", "sightsMute", "layerAge", "layerAskOff", "intelOff", "intelSound", "intelSpeech", "strikeColors", "armoryRegion"},
+    ["Souls of the Slain"] = {"soulsOff", "soulSounds", "heartbeat", "ferryAuto", "hungerAlerts", "soulShouts"},
+    ["War Room"] = {"warroom.compact", "warroom.tilesOff", "warroom.hidden", "hideKD"},
+    ["Wars"] = {"warTagAsk", "blacklistGeneral"},
+    ["Claimed Grounds and seasons"] = {"groundBanners", "roadMarks", "mapHeat", "groundsZoneOnly"},
+    ["Fights"] = {"payTogether", "lateDays", "quickGold", "flightWay", "inviteOne"},
+    ["The Hunted"] = {"huntedRiseFrom", "huntedNearFrom", "huntedBg"},
+    ["Crown, Phylactery and Wraith Walk"] = {"crownZoneOnly", "phylStake", "wraithPlates", "riseSecs", "riseLiving"},
+    ["Pacts, Wardens and the Lure"] = {"bondZoneOnly", "wardenFirst", "lureKeyOnly"},
+    ["Your dungeon group"] = {"groupAskOff", "holdWho", "pullWay", "wipeEach", "defaultRole", "groupRole", "fillLevel", "bringOff"},
+    ["After a run"] = {"companyOff"},
+    ["Leader calls"] = {"leadCalls"},
+    ["Roster"] = {"chatTags", "birthdayGreet", "returnAlerts", "inactiveDays"},
+    ["Calendar"] = {"reminder"},
+    ["Guild Map"] = {"dotSize", "mapNames", "pauseInPvP", "strikePace"},
+    ["Maps and war fronts"] = {"mapIcons", "mapList", "overlordSites", "warfrontAlerts", "warfrontProof"},
+    ["Bone Deck"] = {"riteBossByHand", "riteFlasksWitnessed", "riteAtDoor", "riteDoorTold"},
+    ["Myrkul's Omens"] = {"omenLow"},
+}
+-- Feature switches of another page, and the one switch that moves records as it turns: the page's reset leaves them.
+ns.PAGE_RESET_KEEP = {["features.starter"] = "Window", ["features.myrkulvoice"] = "Myrkul speaks", ["features.partmerge"] = true}
+-- Puts the listed places of ui back to what start holds there (nothing, for most). Returns how many changed.
+function ns.pageReset(ui, start, sections)
+    local n = 0
+    local function same(a, b)
+        if type(a) == "table" or type(b) == "table" then
+            a, b = type(a) == "table" and a or {}, type(b) == "table" and b or {}
+            if (a ~= nil and type(a) ~= "table") or (b ~= nil and type(b) ~= "table") then return false end
+            for k, v in pairs(a) do if not same(v, b[k]) then return false end end
+            for k, v in pairs(b) do if not same(a[k], v) then return false end end
+            return true
+        end
+        return a == b
+    end
+    local function put(t, from, parts, i, path, wild)
+        local function one(k)
+            local first = nil
+            if type(from) == "table" then first = from[k] end
+            local at = path .. tostring(k)
+            if i < #parts then
+                if type(t[k]) == "table" then put(t[k], first, parts, i + 1, at .. ".", wild) end
+                return
+            end
+            if wild and ns.PAGE_RESET_KEEP[at] then return end
+            local plain = type(t[k]) ~= "table" and type(first) ~= "table"
+            if (plain and t[k] ~= first) or (not plain and not (type(t[k]) == "table" and same(t[k], first))) then
+                if plain or type(t[k]) == "table" or first ~= nil then
+                    if not (not plain and type(t[k]) ~= "table" and first == nil) then
+                        t[k] = ns.copyTable(first)
+                        n = n + 1
+                    end
+                end
+            end
+        end
+        if parts[i] ~= "*" then return one(parts[i]) end
+        local names = {}
+        for name in pairs(t) do names[name] = true end
+        for name in pairs(type(from) == "table" and from or {}) do names[name] = true end
+        for name in pairs(names) do one(name) end
+    end
+    for _, section in ipairs(sections) do
+        for _, path in ipairs(ns.PAGE_RESET[section] or {}) do
+            local parts = {}
+            for part in path:gmatch("[^.]+") do parts[#parts + 1] = part end
+            put(ui, start, parts, 1, "", path:find("*", 1, true) ~= nil)
+        end
+    end
+    return n
+end
+-- The sections of the open page that hold choices of the member's own.
+function G.stResetList()
+    local list = {}
+    for _, s in ipairs(G.stSections()) do if ns.PAGE_RESET[s.text] then list[#list + 1] = s.text end end
+    return list
+end
+function G.stReset()
+    local list = G.stResetList()
+    if #list == 0 then return "This page has no choices of your own to put back" end
+    -- The start: what a new member has. A member from before the setup questions has every choice unset.
+    local start = {ui = {}}
+    if db.ui.startSet == "new" then ns.startNew(start) end
+    -- What the addon fills in by itself where nothing is chosen (G.defaults).
+    for k, v in pairs({scale = 1, opacity = 1, textSize = 12, sounds = true, fonts = "Guild", dotSize = "Medium", reminder = 15, defaultRole = "Damage"}) do start.ui[k] = v end
+    local n = ns.pageReset(db.ui, start.ui, list)
+    G.defaults()
+    G.iconSeen = false
+    if G.drawTrackers then pcall(G.drawTrackers) end
+    refresh(); G.apply()
+    if n == 0 then return "Nothing on this page was changed" end
+    return "Your choices on this page are back to the start"
+end
+function G.stResetButton(view)
+    local b = view.stReset
+    if not b then
+        b = G.lsButton(view, 22)
+        b:SetScript("OnClick", function()
+            -- As the page's other buttons run, so Undo can take it back.
+            local ok, said = pcall(G.undoRun, "Reset this page", G.stReset, "setting")
+            if ok then G.saveShared() end
+            G.layout(); G.refreshSettings()
+            status:SetText(safeText(ok and said or ns.plainError(said) or ""))
+        end)
+        b.helpName, b.helpParent = "Reset this page", view
+        b:SetScript("OnEnter", function(self) if G.buttonTip then pcall(G.buttonTip, self) end end)
+        b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        G.lsFit(b, "Reset this page")
+        view.stReset = b
+    end
+    b:ClearAllPoints()
+    b:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -20, 2)
+    b:SetShown(#G.stResetList() > 0)
+    pcall(G.paintSkin, b)
+    return b
+end
 -- The pills over the page, and the page under them.
 function G.stBar()
     local view, group, pill = views.settings, G.stPage()
@@ -504,8 +641,9 @@ function G.stBar()
         view.stTop, view.stWide = top, G.stWide
         G.settingsScroll:ClearAllPoints()
         G.settingsScroll:SetPoint("TOPLEFT", view, "TOPLEFT", 0, top)
-        G.settingsScroll:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", G.stWide and 6 or -20, 0)
+        G.settingsScroll:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", G.stWide and 6 or -20, 28)   -- 0.256.0: room for Reset this page
     end
+    G.stResetButton(view)
 end
 function G.stPlace()
     if not G.settingSections then return end

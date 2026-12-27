@@ -87,10 +87,68 @@ function ns.dailyTasks(day)
     return {first, a, b}
 end
 
+-- 0.256.0 (Decide 235): Daily tasks follow the member's own midnight, as Whispers do. The panel tells the member's
+-- own time here (ns.ownOffset, seconds ahead of UTC). Without it a day runs on UTC, as it always did.
+-- A day is a number, days since 1970, and its key is its date. Each day's stretch of time is kept (db.daily.wins),
+-- and no two stretches overlap, so no deed counts for two days when a clock or a time zone moves:
+--   a day that has begun runs on until its end, also when the member's own date is ahead of it or behind it
+--   a new day begins where the day before it ended, never earlier
+--   the first day under this rule is the UTC day the member was in. It ends at the member's own midnight.
+ns.DAILY_KEPT = 21   -- days whose stretch is kept
+local function ownOff(now) return tonumber(ns.ownOffset and ns.ownOffset(now)) or 0 end
+local function dayName(d) return ns.dayKey(d * DAY) end
+-- The stretch of day d when none is kept: by UTC before this rule began, by the member's own time after, and
+-- clear of the kept days around it.
+local function looseWin(wins, d, off)
+    local first
+    for k in pairs(wins) do if not first or k < first then first = k end end
+    local from, till = d * DAY - off, (d + 1) * DAY - off
+    if first and d < first then from, till = d * DAY, math.min((d + 1) * DAY, wins[first].from) end
+    for k, w in pairs(wins) do
+        if k < d and w.till > from then from = w.till end
+        if k > d and w.from < till then till = w.from end
+    end
+    return from, math.max(from, till)
+end
+-- The day the member is in: its number, where it began and where it ends.
+function ns.dailyDay(db, now)
+    db.daily = type(db.daily) == "table" and db.daily or {}
+    db.daily.wins = type(db.daily.wins) == "table" and db.daily.wins or {}
+    local wins, off = db.daily.wins, ownOff(now)
+    local own, utc = math.floor((now + off) / DAY), math.floor(now / DAY)
+    if next(wins) == nil and off ~= 0 then
+        -- The first day: the UTC day goes on. West of UTC it ends at the member's own midnight, east of it at UTC midnight.
+        wins[utc] = {from = utc * DAY, till = own <= utc and (utc + 1) * DAY - off or (utc + 1) * DAY}
+    end
+    local at, last
+    for d, w in pairs(wins) do
+        if w.from <= now then
+            if now < w.till and (not at or d > at) then at = d end
+            if not last or d > last then last = d end
+        end
+    end
+    if not at and last and last >= own then
+        -- The member's own date fell back behind a day that has begun. That day goes on to its own midnight.
+        at = last
+        wins[at].till = (at + 1) * DAY - off
+        for d, w in pairs(wins) do if d > at and w.from < wins[at].till then wins[at].till = w.from end end
+    end
+    if not at then
+        local from, till = looseWin(wins, own, off)
+        wins[own] = {from = from, till = till}
+        at = own
+        local top = own
+        for d in pairs(wins) do if d > top then top = d end end
+        for d in pairs(wins) do if d < top - ns.DAILY_KEPT then wins[d] = nil end end
+    end
+    return at, wins[at].from, wins[at].till
+end
+
 -- Today's tasks with whether each is done, and the streak of days with all three done.
 function ns.dailyStatus(db, now)
-    local day = ns.dayKey(now)
-    local s = ns.logStats(db.log, dayStart(now), dayStart(now) + DAY)
+    local d, from, till = ns.dailyDay(db, now)
+    local day = dayName(d)
+    local s = ns.logStats(db.log, from, till)
     local tasks, all = {}, true
     for _, t in ipairs(ns.dailyTasks(day)) do
         local done = t.done(s) and true or false
@@ -100,11 +158,11 @@ function ns.dailyStatus(db, now)
     db.daily = type(db.daily) == "table" and db.daily or {}
     db.daily.days = db.daily.days or {}
     if all then db.daily.days[day] = true end
-    local streak, t = 0, now
-    if not db.daily.days[day] then t = now - DAY end   -- today still open: the streak runs to yesterday
-    while db.daily.days[ns.dayKey(t)] do streak = streak + 1; t = t - DAY end
+    local streak, t = 0, d
+    if not db.daily.days[day] then t = d - 1 end   -- today still open: the streak runs to yesterday
+    while db.daily.days[dayName(t)] do streak = streak + 1; t = t - 1 end
     if streak > (db.daily.best or 0) then db.daily.best = streak end
-    return {day = day, tasks = tasks, complete = all, streak = streak, best = db.daily.best or 0}
+    return {day = day, tasks = tasks, complete = all, streak = streak, best = db.daily.best or 0, from = from, till = till}
 end
 
 -- Leaderboard -------------------------------------------------------------------------------------
@@ -130,11 +188,15 @@ function ns.weekStats(db, now, roster)
     local from = weekStart(now)
     local s = ns.logStats(db.log, from, from + 7 * DAY)
     local tasks = 0
+    -- 0.256.0 (Decide 235): each day is counted over its own stretch, the one the member saw, so no deed counts twice.
+    local wins = type(db.daily) == "table" and type(db.daily.wins) == "table" and db.daily.wins or {}
     for d = 0, 6 do
-        local t = from + d * DAY
-        if t <= now then
-            local ds = ns.logStats(db.log, t, t + DAY)
-            for _, task in ipairs(ns.dailyTasks(ns.dayKey(t))) do if task.done(ds) then tasks = tasks + 1 end end
+        local n = math.floor(from / DAY) + d
+        local a, b
+        if wins[n] then a, b = wins[n].from, wins[n].till else a, b = looseWin(wins, n, ownOff(now)) end
+        if a <= now and b > a then
+            local ds = ns.logStats(db.log, a, b)
+            for _, task in ipairs(ns.dailyTasks(dayName(n))) do if task.done(ds) then tasks = tasks + 1 end end
         end
     end
     local thanked = 0
@@ -228,11 +290,43 @@ function ns.buildAnswer(me, id, text, now)
     return '{"schema":"udl.answer","version":1,"id":' .. ns.quote(id) .. ',"from":' .. ns.quote(me)
         .. ',"text":' .. ns.quote(tostring(text):sub(1, 200)) .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
 end
+-- 0.256.0 (owner, Decide 247): one member gives a question three answers at most. A question holds twenty, as before.
+ns.ANSWERS_EACH, ns.ANSWERS_MOST = 3, 20
+-- The answers a question keeps: of each member the three written first, by the moment on the answer and then by its words,
+-- so every addon keeps the same three whatever order they arrived in. The list keeps its order. Saved questions with more
+-- from one member, kept by an older version, show three and lose nothing else.
+function ns.answersKept(answers)
+    local by, keep, out = {}, {}, {}
+    if type(answers) ~= "table" then return out end
+    for _, a in ipairs(answers) do
+        if type(a) == "table" then
+            local who = tostring(a.from):lower()
+            by[who] = by[who] or {}
+            by[who][#by[who]+1] = a
+        end
+    end
+    for _, list in pairs(by) do
+        table.sort(list, function(x, y)
+            local ax, ay = type(x.at) == "string" and x.at or "", type(y.at) == "string" and y.at or ""
+            if ax ~= ay then return ax < ay end
+            return tostring(x.text) < tostring(y.text)
+        end)
+        for i = 1, math.min(ns.ANSWERS_EACH, #list) do keep[list[i]] = true end
+    end
+    for _, a in ipairs(answers) do if keep[a] then out[#out+1] = a end end
+    return out
+end
+-- How many answers of this member a question keeps.
+function ns.answersBy(db, id, name)
+    local q, n = db.questions and db.questions[id], 0
+    for _, a in ipairs(q and ns.answersKept(q.answers) or {}) do if ns.sameName(a.from, name) then n = n + 1 end end
+    return n
+end
 -- The last week's questions, newest first.
 function ns.questions(db, now)
     local list = {}
     for id, q in pairs(db.questions or {}) do
-        if (q.seen or 0) > now - 7 * DAY then list[#list+1] = {id = id, from = q.from, text = q.text, at = q.at, seen = q.seen, answers = q.answers or {}} end
+        if (q.seen or 0) > now - 7 * DAY then list[#list+1] = {id = id, from = q.from, text = q.text, at = q.at, seen = q.seen, answers = ns.answersKept(q.answers)} end
     end
     table.sort(list, function(a, b) return (a.seen or 0) > (b.seen or 0) end)
     return list
@@ -314,10 +408,18 @@ function ns.receiveSocial(db, json, record, sender, me, roster, now)
         db.questions = type(db.questions) == "table" and db.questions or {}
         local q = db.questions[record.id]
         if not q then return nil, "unknown question" end
-        q.answers = q.answers or {}
-        for _, a in ipairs(q.answers) do if a.from == ns.shortName(sender) and a.text == record.text then return "answer", record.id end end
-        if #q.answers >= 20 then return nil, "the question has enough answers" end
-        q.answers[#q.answers+1] = {from = ns.shortName(sender), text = record.text:sub(1, 200), at = record.at}
+        -- 0.256.0: the three of a member that were written first stay, here and on every other addon. A fourth is refused.
+        -- One written before those three takes the place of the last of them, also on a question that is full.
+        local text = record.text:sub(1, 200)
+        local with = ns.answersKept(q.answers)
+        for _, a in ipairs(with) do if a.from == ns.shortName(sender) and a.text == text then return "answer", record.id end end
+        local new = {from = ns.shortName(sender), text = text, at = type(record.at) == "string" and record.at:sub(1, 40) or nil}
+        with[#with+1] = new
+        local kept, stays = ns.answersKept(with), false
+        for _, a in ipairs(kept) do if a == new then stays = true end end
+        if not stays then return nil, "a member gives one question three answers" end
+        if #kept > ns.ANSWERS_MOST then return nil, "the question has enough answers" end
+        q.answers = kept
         return "answer", record.id
     elseif record.schema == "udl.thanks" then
         if not ns.sameName(record.from, sender) then return nil, "thanks come from the sender" end

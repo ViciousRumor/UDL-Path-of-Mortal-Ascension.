@@ -309,9 +309,41 @@ function ns.gatekeeperName(db, roster)
 end
 
 -- 239 Duty steps ------------------------------------------------------------------------------------------------
--- The text is the owner's to approve. Until then this table ships empty and nothing shows.
--- The draft stands in docs/drafts/duty-steps.md. Each job: {job = "...", ranks = {...}, steps = {{text = "...", opens = "Screen"}}}.
-ns.DUTY_STEPS = {}
+-- The text is the owner's to approve. Each job: {job = "...", ranks = {...}, steps = {{text = "...", opens = "Screen"}}}.
+-- 0.256.0 (Decide 259): the owner approved the draft in docs/drafts/duty-steps.md. Its lines stand here word for word.
+ns.DUTY_STEPS = {
+    {job = "Judge a deed", ranks = {"Inner Council"}, steps = {
+        {text = "Open the deed and read the member's note.", opens = "Deeds"},
+        {text = "Look at each screenshot and the game log lines beside it.", opens = "Deeds"},
+        {text = "Check the deed against the quest's own words, not against other members.", opens = "Deeds"},
+        {text = "Choose Verified, Revision asked or Rejected, and write one line why.", opens = "Deeds"},
+        {text = "A verified deed waits for three seals before Favor is authorized.", opens = "Seals"},
+    }},
+    {job = "Examine evidence", ranks = {"Knight"}, steps = {
+        {text = "Open the deed a member sent.", opens = "Examinations"},
+        {text = "Compare the screenshots with what the quest asks.", opens = "Examinations"},
+        {text = "Write what is there and what is missing, in one line each.", opens = "Examinations"},
+        {text = "Recommend. Inner Council judges, you do not.", opens = "Examinations"},
+    }},
+    {job = "Lead a Blooding", ranks = {"Knight"}, steps = {
+        {text = "Post the Blooding with a day and a place.", opens = "The Blooding"},
+        {text = "Before you ride, tell the Recruits the one rule: stay together.", opens = "The Blooding"},
+        {text = "Mark each Recruit who came.", opens = "The Blooding"},
+        {text = "Afterwards, say one thing each Recruit did well.", opens = "The Blooding"},
+    }},
+    {job = "Seal a Path", ranks = {"Inner Council"}, steps = {
+        {text = "Open the Path the member sent.", opens = "Path approvals"},
+        {text = "Check the Mandatory picks and the Favor it adds up to.", opens = "Path approvals"},
+        {text = "Approve it, or return it with one line on what to change.", opens = "Path approvals"},
+        {text = "An approved Path needs three seals. Add yours.", opens = "Seals"},
+    }},
+    {job = "Run a raid", ranks = {"Knight", "Inner Council"}, steps = {
+        {text = "Post the raid with the day, the time and the roles you need.", opens = "Calendar"},
+        {text = "Set the loot rule before the first pull and say it in raid chat.", opens = "Dungeons and raids"},
+        {text = "Check who is ready before each boss.", opens = "Dungeons and raids"},
+        {text = "After the raid, thank the group and note what went wrong.", opens = "Dungeons and raids"},
+    }},
+}
 ns.DUTY_MOST = 5
 ns.addFeature({key = "dutysteps", name = "Duty steps", line = "Step lists for Knight and Council jobs, in the Handbook and What do I do", group = "Guild"})
 function ns.dutyJobs(rank)

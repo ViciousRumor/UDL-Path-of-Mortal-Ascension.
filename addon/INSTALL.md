@@ -1,4 +1,4 @@
-# The Black Ledger 0.255.0
+# The Black Ledger 0.256.0
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -460,7 +460,7 @@ Separate from the Path, Recruits, Initiates and Squires can publish a weekly rep
 
 ## Daily tasks and the Leaderboard
 
-- **Daily tasks** (under Guild) gives every member the same three small tasks each day (a new set at midnight UTC): one social task, such as greeting the guild in guild chat or grouping with a guildmate, and two others, such as finishing a battleground or defeating a boss.
+- **Daily tasks** (under Guild) gives every member the same three small tasks each day (a new set at your own midnight): one social task, such as greeting the guild in guild chat or grouping with a guildmate, and two others, such as finishing a battleground or defeating a boss.
 - The game log notices them by itself. Nothing needs typing.
 - Finish all three to keep a streak going.
 - On the same screen, **Thank** a guildmate after a good run (once a day each). Thanks show on their Daily tasks.

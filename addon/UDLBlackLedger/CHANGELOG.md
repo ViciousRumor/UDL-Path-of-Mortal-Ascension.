@@ -1,5 +1,38 @@
 # The Black Ledger: changes
 
+## 0.256.0
+- **The owner's answers of December 27, part three.** Screens and words.
+
+Opening things
+- Every screen opens by its name: /bl and the name in its title, such as /bl enemy intelligence.
+- A chat line that names a place in Settings is a link. Click it and Settings opens there.
+- A command you type always answers, also inside a dungeon or with its notice switched off.
+- The window opens on Home at login, never on the last screen.
+- One gear, in the title bar. It opens the settings of the screen you are on, or Settings.
+- In Simple mode the PvP and PvE tabs stay, and say how to turn them on.
+- The tour is shorter for a Recruit: only the screens a Recruit uses.
+- Merged screens are on for a new member. Nobody else's choice changes.
+- Handbook, What do I do: duty steps for five jobs of Knights and Inner Council.
+
+Words you typed
+- Words you typed and did not send come back after a reload or a logout.
+- The Sermon box keeps words not saved yet, through its arrows and closing.
+- New: Reset this page on each Settings page puts your own choices there back. Undo takes it back.
+
+Alerts
+- Do not disturb: choose if enemy alerts and notices play, and if kill and death sounds do.
+- A banner stays 2 seconds. The next one waits for it.
+- Hide in dungeons says how many trackers stay.
+
+Guild
+- Daily tasks end at your own midnight, as Whispers do.
+- Whispers of Myrkul has the look of Daily tasks: today's bar, a mark on each, and how they work under it.
+- Guild questions: the whole week's list scrolls. One member gives a question three answers.
+- Ready replies reach a later login while their author is away.
+- A member admitted again on the day of their recorded entry: the later record counts.
+- Spent or lost hides while it is 0.
+- The place, date, time and name menus are round, as the lists in Settings.
+
 ## 0.255.0
 - **The owner's answers of December 27, part two.** PvP, dungeons and events.
 - **Everyone updates together.** An addon on 0.254.0 counts wars and grounds the old way, so its scores can differ.

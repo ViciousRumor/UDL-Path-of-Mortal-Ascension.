@@ -921,8 +921,17 @@ function G.onIntelCast(unit, a, b)
     G.intelAlert(("STEALTH: %s just vanished near you"):format(e.name), "stealth", e.name)
 end
 -- 0.253.0: Do not disturb or quiet hours now: no sound, no speech and no banner. Trackers and chat lines stay.
-function G.hushed()
+-- 0.256.0 (owner, Decide 196 and 245): two choices of the member's own, in Settings beside Do not disturb. Each starts as
+-- the addon behaved before. dndAlerts false: enemy alerts and guild notices are not muted then. dndSounds false: your own
+-- kill and death sounds are. The War horn is an alert of the Alert center, which is silent then under either choice.
+function G.quietTime()
     return db and db.ui and ns.quietNow(db.ui, time(), tonumber(date("%H"))) or false
+end
+function G.hushed()
+    return db and db.ui and db.ui.dndAlerts ~= false and G.quietTime() or false
+end
+function G.hushedSounds()
+    return db and db.ui and db.ui.dndSounds == false and G.quietTime() or false
 end
 -- The alert banner (a floating window like the others), a sound and, if chosen, speech.
 function G.intelAlert(text, kind, name)
@@ -1279,6 +1288,9 @@ G.SERVICE_KINDS = {
 }
 
 -- Chat notices, each kind of which a member may turn off; some ring a sound too.
+-- 0.256.0: the screens the tour shows a Recruit.
+G.RECRUIT_TOUR = {firststeps = true, chronicle = true, myactivities = true, guildnotices = true, calendar = true, roster = true, guildmap = true, handbook = true}
+G.ASK_ROWS = 8   -- questions in view at once. The rest of the week's questions scroll
 G.NOTICE_KINDS = {"records", "seals", "events", "bounties", "sightings", "guild", "calls"}
 G.NOTICE_NAMES = {records = "Records", seals = "Seals", events = "Events", bounties = "Bounties", sightings = "Sightings", guild = "Guild notices", calls = "Calls to arms"}
 -- 0.228.0: a line that carries a member's words shows as words. Pictures, links other than items, and line breaks that a
@@ -1297,9 +1309,12 @@ function G.notice(kind, text)
     if not G.guildOK() then return end
     text = G.cleanLine(text)
     local ui = db and db.ui
-    if ui and ui.notices[kind] == false then return end
-    if ui and ui.quietInInstances and IsInInstance and IsInInstance() then return end
-    if not G.floodOK(text, ns.URGENT_NOTICE[kind]) then return end
+    -- 0.256.0 (Decide 242): the answer to a command the member typed is always said.
+    if not G.typed then
+        if ui and ui.notices[kind] == false then return end
+        if ui and ui.quietInInstances and IsInInstance and IsInInstance() then return end
+        if not G.floodOK(text, ns.URGENT_NOTICE[kind]) then return end
+    end
     print(text)
     if G.hushed() then return end
     if ui and ui.bigAlerts and kind ~= "records" and G.bigAlert then G.bigAlert(text, ns.lookColor(ui, kind)) end
@@ -2515,6 +2530,8 @@ G.answerIt = action(views.ask, 144, 140, "Answer it", function()
     assert(G.askSelected, "Choose a question first.")
     assert(text ~= "", "Type your answer in the box first.")
     assert(courier, "Not ready yet. Try again in a moment.")
+    -- 0.256.0 (owner, Decide 247): three answers a member on one question.
+    assert(ns.answersBy(db, G.askSelected, me) < ns.ANSWERS_EACH, ("You gave this question %d answers. That is the most for one member."):format(ns.ANSWERS_EACH))
     local json = ns.buildAnswer(me, G.askSelected, text, time())
     -- 0.253.0: an answer that is not taken is not sent, and your words stay in the box.
     local kind, why = ns.receiveSocial(db, json, ns.decode(json), me, me, roster)
@@ -5154,7 +5171,7 @@ function G.soulKill(victim)
 end
 G.vcOldDied = G.onDied
 function G.onDied()
-    if db and db.ui and db.ui.soulSounds ~= false then pcall(G.vcSay, "death") end
+    if db and db.ui and db.ui.soulSounds ~= false and not G.hushedSounds() then pcall(G.vcSay, "death") end
     return G.vcOldDied()
 end
 -- Every text and button in the window, wherever it was made: its SetText masks names while the mode is on.
@@ -5627,20 +5644,7 @@ G.placeMenu:SetPoint("BOTTOMLEFT", views.postevent, "BOTTOMLEFT", 90, 40)
 G.placeMenu:SetFrameLevel(60)
 G.placeMenu:EnableMouse(true)
 G.placeMenu:Hide()
-G.once(function()
-    local bg = G.placeMenu:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints(G.placeMenu)
-    bg:SetTexture("Interface\\Buttons\\WHITE8X8")
-    bg:SetVertexColor(.05, .045, .04, .98)
-    for i, spec in ipairs({{"TOPLEFT", "TOPRIGHT", true}, {"BOTTOMLEFT", "BOTTOMRIGHT", true}, {"TOPLEFT", "BOTTOMLEFT"}, {"TOPRIGHT", "BOTTOMRIGHT"}}) do
-        local e = G.placeMenu:CreateTexture(nil, "OVERLAY")
-        e:SetTexture("Interface\\Buttons\\WHITE8X8")
-        e:SetPoint(spec[1], 0, 0)
-        e:SetPoint(spec[2], 0, 0)
-        if spec[3] then e:SetHeight(1) else e:SetWidth(1) end
-        e:SetVertexColor(.73, .64, .57, 1)
-    end
-end)
+G.once(function() G.popupSkin(G.placeMenu) end)
 G.placeArea = scrollArea(G.placeMenu, "UDLBlackLedgerPlaceScroll", -6, 6, nil, 3)
 G.placeContent = CreateFrame("Frame", nil, G.placeArea)
 G.placeContent:SetSize(300, 1)
@@ -7383,6 +7387,9 @@ G.SHARED_KEYS = {"leadCalls", "scale", "opacity", "textSize", "palette", "locked
     "dotSize", "mapNames", "pauseInPvP", "screenTools",
     "accent", "skinCorner", "skinShadow", "skinMotion", "skinIcons", "skinCards"}
 G.buildSettings()
+-- 0.256.0: boxes without a name, for the words kept over a reload.
+for key, box in pairs({planmentor = mentorInput, council = referenceInput, deeds = deedReference, ranks = rankReference, ranksmentor = rankMentor, epic = epicReference, trials = trialReference}) do box.udlKeep = key end
+G.BANNER_STAYS, G.BANNERS_WAIT = 2, 4   -- 0.256.0: seconds a banner stays before the next, and how many may wait
 function G.bigAlert(text, color)
     text = G.cleanLine(tostring(text):gsub("^Black Ledger: ", ""))
     -- 0.132.0: a banner in the place and size the member chose. The first choice is the game's own warning line.
@@ -8109,7 +8116,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         return
     end
     if G.HAUL_EVENTS[event] then pcall(G.haulEvent, event); return end
-    if event == "PLAYER_LOGOUT" then if G.practice then pcall(G.endPractice) end pcall(G.saveShared); pcall(G.samplesBack); pcall(G.practiceRead, true); pcall(G.phylLogout); pcall(G.endSession); pcall(G.leaveNow); return end
+    if event == "PLAYER_LOGOUT" then if G.practice then pcall(G.endPractice) end pcall(G.sermonDraft); pcall(G.typedSave); pcall(G.saveShared); pcall(G.samplesBack); pcall(G.practiceRead, true); pcall(G.phylLogout); pcall(G.endSession); pcall(G.leaveNow); return end
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
     if event == "SCREENSHOT_SUCCEEDED" or event == "SCREENSHOT_FAILED" then pcall(G.proofDone, event == "SCREENSHOT_SUCCEEDED"); return end
     if event == "UNIT_SPELLCAST_SUCCEEDED" then pcall(G.onIntelCast, loaded, text, channel); return end
@@ -8142,6 +8149,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         ns.me = me
         pcall(G.phylLogin)
         startCourier()
+        pcall(G.typedBack)
         self:RegisterEvent("CHAT_MSG_ADDON")
         self:RegisterEvent("GUILD_ROSTER_UPDATE")
         pcall(self.RegisterEvent, self, "SCREENSHOT_SUCCEEDED")
@@ -8236,7 +8244,21 @@ SlashCmdList.UDLBLACKLEDGER = function(arg)
     if G.slash and G.slash[word] and word ~= "note" and word ~= "setup" and word ~= "shop" and word ~= "link" and word ~= "lastword" and word ~= "mark" and word ~= "oracle" and not G.SLASH_KEEPS[word] then rest = rest:lower() end
     -- 0.253.0: outside the guild no command runs. Check still does.
     if G.guildState() == "locked" then print("|cffbb9a6eBlack Ledger:|r " .. G.LOCKED_TEXT) return "locked" end
-    if word ~= "" and G.slash and G.slash[word] then return G.undoRun(word, function() return G.slash[word](rest) end, "slash") end
+    -- 0.256.0 (Decide 242): a typed command always answers. While it runs, its notices are said whatever their switch.
+    if word ~= "" and G.slash and G.slash[word] then
+        return G.undoRun(word, function()
+            local was = G.typed
+            G.typed = true
+            local function back(ok, ...)
+                G.typed = was
+                if not ok then error((...), 0) end
+                return ...
+            end
+            return back(pcall(G.slash[word], rest))
+        end, "slash")
+    end
+    -- 0.256.0 (Decide 233): every screen opens by its name. A command word always comes first, so no name takes its place.
+    if word ~= "" and G.nameKey(arg) then return G.nameOpen(G.nameKey(arg)) end
     -- 0.253.0: a word it does not know says so. The window stays as it is.
     if word ~= "" then
         print("|cffbb9a6eBlack Ledger:|r no command is called that. /bl help shows the main ones, /bl search " .. word:gsub("|", "") .. " looks for it.")

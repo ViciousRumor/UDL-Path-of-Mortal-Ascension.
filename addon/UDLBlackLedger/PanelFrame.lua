@@ -125,8 +125,28 @@ function G.gearToggle()
     if not key or key == "settings" then return end
     if G.gearPanel:IsShown() and G.gearKey == key then G.gearClose() return end
     G.gearKey = key
+    -- 0.256.0 (Decide 255): it hangs under the one gear, in the title bar.
+    local at = G.modern and G.modern.gear
+    if at then
+        G.gearPanel:ClearAllPoints()
+        G.gearPanel:SetPoint("TOPRIGHT", at, "BOTTOMRIGHT", 0, -4)
+    end
     G.gearPanel:Show()
     G.gearDraw()
+end
+
+-- 0.256.0 (Decide 255): one gear. The header's own gear is gone, and the gear in the title bar does both jobs.
+-- True when the open screen has switches, trackers or alerts of its own to show.
+function G.gearOwns()
+    local key = G.nav and G.nav.view
+    return key ~= nil and key ~= "settings" and G.featureOn("gear") and #G.gearRowsNow(key) > 0
+end
+function G.gearClick()
+    if G.gearOwns() then return G.gearToggle() end
+    local key = G.nav and G.nav.view
+    local section = key and key ~= "settings" and ns.shapeOf(key).section
+    G.gearClose()
+    if section then G.settingsGoto(section) else G.openTab("settings") end
 end
 
 -- Built once as the addon loads (Panel.lua calls it).
@@ -337,7 +357,7 @@ end
 function G.shapeDraw(open)
     if not G.gear then return end
     local on = open ~= nil and open ~= "settings"
-    G.gear:SetShown(on and G.featureOn("gear"))
+    G.gear:SetShown(false)   -- 0.256.0 (Decide 255): the gear in the title bar is the one gear
     if G.gearKey and (G.gearKey ~= open or not G.featureOn("gear")) then G.gearClose() end
     local label, run
     if on then label, run = G.shapeMainNow(open) end

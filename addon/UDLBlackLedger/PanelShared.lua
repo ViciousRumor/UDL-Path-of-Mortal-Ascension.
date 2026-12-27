@@ -607,6 +607,60 @@ function field(parent, x, y, width, letters, name)
     return box
 end
 
+-- 0.256.0: words typed and not sent yet, kept in the character's own file at logout and put back at login. The screens
+-- that keep their own drafts, the searches, the boxes to copy from and the small questions are left out.
+function G.typedKey(box)
+    local key = box:GetName() or rawget(box, "udlKeep")
+    if type(key) ~= "string" or key == "" then return nil end
+    for _, word in ipairs({"^UDLBlackLedgerForm_", "^UDLBlackLedgerDecree_", "^UDLBlackLedgerBox", "^UDLBlackLedgerScene", "^UDLBlackLedgerRecruit", "^UDLBlackLedgerOwnCall"}) do
+        if key:find(word) then return nil end
+    end
+    if ({UDLBlackLedgerFind = 1, UDLBlackLedgerHandbookFind = 1, UDLBlackLedgerEvidenceInput = 1, UDLBlackLedgerPetitionOutput = 1, UDLBlackLedgerChronicleEditor = 1,
+        UDLBlackLedgerExportBox = 1, UDLBlackLedgerHelpLine = 1, UDLBlackLedgerQuickGold = 1, UDLBlackLedgerCampGold = 1, UDLBlackLedgerInviteCopy = 1, UDLBlackLedgerIconName = 1})[key] then return nil end
+    return key
+end
+function G.typedOwn(box)
+    local text = tostring(box:GetText() or "")
+    return text ~= "" and text ~= rawget(box, "udlGiven") and text or nil
+end
+function G.typedNow()
+    local out = {}
+    for _, box in ipairs(G.typedBoxes) do
+        local key = G.typedKey(box)
+        local text = key and G.typedOwn(box)
+        if text and #text <= 20000 then out[key] = text end
+    end
+    return out
+end
+function G.typedSave()
+    if not db then return end
+    local out = G.typedNow()
+    -- A box its screen has not made yet this time keeps what waits for it.
+    for key, text in pairs(type(db.typed) == "table" and db.typed or {}) do
+        if out[key] == nil and not (G.typedMade or {})[key] then out[key] = text end
+    end
+    db.typed = next(out) and out or nil
+end
+function G.typedOne(box)
+    if G.practice or not db then return end
+    local key = G.typedKey(box)
+    if not key or (G.typedMade or {})[key] then return end
+    G.typedMade = G.typedMade or {}
+    G.typedMade[key] = true
+    local text = type(db.typed) == "table" and db.typed[key]
+    if type(text) == "string" and tostring(box:GetText() or "") == "" then box.udlSet(box, text) end
+end
+function G.typedBack() for _, box in ipairs(G.typedBoxes) do pcall(G.typedOne, box) end end
+-- Words typed in practice are not kept, and your own from before it stand again.
+function G.typedAfter(before)
+    for _, box in ipairs(G.typedBoxes) do
+        local key = G.typedKey(box)
+        local now, was = G.typedOwn(box), key and before[key]
+        if was and now ~= was then box.udlSet(box, was)
+        elseif now and key and not was then box:SetText("") end
+    end
+end
+
 function planChoices()
     db.planChoices = db.planChoices or {}
     return db.planChoices
@@ -1083,6 +1137,90 @@ function showView(key, fromBack)
     G.apply()
 end
 
+-- 0.256.0 (Decide 233): every screen opens by /bl and its name, as its title says it, in lower case. A leading "the"
+-- may be left out. Home opens too. Returns the screen's key, or nil when no screen has that name.
+function G.nameKey(text)
+    local want = tostring(text or ""):lower():gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+    if want == "" then return nil end
+    if want == "home" then return "home" end
+    local pick
+    for key, t in pairs(G.titles) do
+        local name = t:lower()
+        if cards[key] and (name == want or name == "the " .. want) then
+            if cards[key]:IsShown() then return key end
+            pick = pick or key
+        end
+    end
+    return pick
+end
+-- May this member open the screen. New event is the Calendar's form and has no row of its own on the menu.
+function G.nameMay(key)
+    if key == "home" then return true end
+    if key == "postevent" then return myRank() ~= nil and G.canReach("calendar") end
+    return G.canReach(key)
+end
+-- Why not, in one line, the way the window says it.
+function G.nameShut(key)
+    if G.RANK_SCREENS[key] and G.rankShut(key) then return (G.titles[key] or "That screen") .. " is not for your guild rank" end
+    return G.shutLine(key)
+end
+function G.nameOpen(key)
+    if not G.nameMay(key) then
+        print("|cffbb9a6eBlack Ledger:|r " .. G.nameShut(key))
+        return "shut"
+    end
+    if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+    if not frame:IsShown() then return "closed" end
+    if key == "home" then G.openTab("home")
+    elseif key == "postevent" then G.newEvent()
+    else showView(key) end
+    return key
+end
+
+-- 0.256.0 (Decide 234): a chat line of the addon that names a place in Settings carries a link that opens it.
+-- Every chat line of the panel is printed through here. The game's own print is read at each call.
+function G.settingPlaces()
+    if G.settingPlaceList then return G.settingPlaceList end
+    local list, had = {}, {}
+    local function add(name) if name and not had[name] then had[name] = true; list[#list + 1] = name end end
+    for _, g in ipairs(G.SETTING_GROUPS or {}) do add(g.name); for _, s in ipairs(g.sections) do add(s) end end
+    for _, g in ipairs(ns.MODERN_SETTINGS) do
+        if g.name ~= "Settings" then add(g.name) end
+        for _, p in ipairs(g.pills or {}) do add(p[1]) end
+    end
+    table.sort(list, function(a, b) if #a ~= #b then return #a > #b end return a < b end)
+    if G.SETTING_GROUPS then G.settingPlaceList = list end
+    return list
+end
+function print(...)
+    local text = ...
+    if select("#", ...) == 1 and type(text) == "string" and text:find("Settings, ", 1, true) and db and db.ui and G.featureOn("chatlinks") then
+        local ok, linked = pcall(ns.settingLinks, text, G.settingPlaces())
+        if ok and linked then return _G.print(linked) end
+    end
+    return _G.print(...)
+end
+-- A click on such a link: the window opens on Settings, at the page and the section the line named.
+function G.settingOpen(name)
+    local known = false
+    for _, n in ipairs(G.settingPlaces()) do known = known or n == name end
+    if not known then return nil end
+    if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+    if not frame:IsShown() then return nil end
+    if G.stFind(name) then G.stGoto(name); return name end
+    for g, group in ipairs(ns.MODERN_SETTINGS) do
+        if group.name == name then G.openTab("settings"); G.stGo(g, 1); return name end
+        for p, pill in ipairs(group.pills or {}) do if pill[1] == name then G.openTab("settings"); G.stGo(g, p); return name end end
+    end
+    for _, g in ipairs(G.SETTING_GROUPS) do
+        if g.name == name then
+            for _, s in ipairs(g.sections) do if G.stFind(s) then G.stGoto(s); return name end end
+        end
+    end
+    G.openTab("settings")
+    return name
+end
+
 -- Foundations (Features.lua): feature switches, the alert center, profiles, Find a screen, the ?.
 function G.featureOn(key) return ns.featureOn(db and db.ui, key) end
 
@@ -1115,6 +1253,22 @@ function G.shutLine(key)
     if G.starterShut(key) then return title .. " is hidden by Simple mode. Turn Simple mode off in Settings, Window" end
     return title .. " is not open to you yet"
 end
+-- 0.256.0 (Decide 236): a tab that Simple mode alone left empty, such as PvP and PvE. It keeps its place in the
+-- row of tabs, and its page says in one line how to turn its screens on.
+function G.tabShut(key)
+    if not (ns.STARTER_TABS[key] and G.featureOn("starter")) then return false end
+    local held = false
+    for _, tab in ipairs(G.TABS) do
+        if tab.key == key then
+            for _, c in ipairs(tab.cards or {}) do
+                if cards[c] and cards[c]:IsShown() and not (db.ui.hidden and db.ui.hidden[c]) then return false end
+                if G.starterShut(c) then held = true end
+            end
+        end
+    end
+    return held
+end
+function G.tabShutLine(title) return title .. " is hidden by Simple mode. Turn Simple mode off in Settings, Window" end
 -- A screen a step or a tile leads to: open, or held back by Start small alone. Such a screen opens all the same.
 function G.canReach(key) return cards[key] ~= nil and (cards[key]:IsShown() or G.starterShut(key)) end
 function G.reach(key)
@@ -2614,6 +2768,9 @@ function G.localOffset(now)
     return diff * 60
 end
 
+-- 0.256.0 (Decide 235): Daily tasks read the member's own time from here (Social.lua, ns.dailyDay).
+function ns.ownOffset(now) return G.localOffset(now) end
+
 -- Days and nights are counted on the game server's clock, so moving the computer's clock deals nothing new.
 function G.dayStart(now) return now - (now + G.localOffset(now)) % 86400 end
 
@@ -3080,7 +3237,7 @@ end
 function G.vcAfterKill(ok, ...)
     local muted = G.vcKill and G.vcKill.muted
     G.vcKill = nil
-    if not G.vcSay("kill") and muted then G.soulSound(muted) end
+    if not (G.hushedSounds() or G.vcSay("kill")) and muted then G.soulSound(muted) end
     if not ok then error((...), 0) end
     return ...
 end
@@ -3388,6 +3545,7 @@ end
 function G.chooseDate(when)
     local target = G.dateTarget or UDLBlackLedgerEventDate
     target:SetText(when)
+    target.udlGiven = nil   -- a date the member picked is theirs, as typed words are
     if target == UDLBlackLedgerEventDate then G.datePick:SetText(G.dateLabel(when)) end
     G.dateMenu:Hide()
 end
@@ -4038,7 +4196,7 @@ function G.layout()
         end
         if tab.key == "home" then for _, n in pairs(counts) do waiting = waiting + n end end
         local b = G.tabButtons[tab.key]
-        b:SetShown(any)
+        b:SetShown(any or G.tabShut(tab.key))   -- 0.256.0: a tab Simple mode emptied stays, and says so
         b.badge:SetText(waiting > 0 and tostring(waiting) or "")
     end
     G.find:SetShown(G.featureOn("find"))
@@ -4210,6 +4368,23 @@ function G.layout()
         if on and tab.cards then
             G.overview[tab.key].caption:SetText(tab.caption .. " - " .. total .. (total == 1 and " screen" or " screens") ..
                 (waiting > 0 and (" - " .. waiting .. " waiting") or ""))
+        end
+        -- 0.256.0 (Decide 236): where the screens would stand, one line names the setting that brings them.
+        local o = G.overview[tab.key]
+        local shut = on and tab.cards and total == 0 and G.tabShut(tab.key)
+        if shut and not o.shut then
+            o.shut = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+            o.shut:SetJustifyH("LEFT")
+            if o.shut.SetWordWrap then o.shut:SetWordWrap(false) end
+            G.appliedText = nil
+        end
+        if o.shut then
+            o.shut:SetShown(shut and true or false)
+            if shut then
+                o.shut:ClearAllPoints()
+                o.shut:SetPoint("TOPLEFT", f, "TOPLEFT", 0, rowsTop - journeyOffset)
+                o.shut:SetText(G.tabShutLine(tab.title))
+            end
         end
     end
     pcall(G.modernOverview)
@@ -4832,14 +5007,22 @@ function G.resetAlerts()
 end
 
 -- The banner in the member's own place and size. False: the game's own warning line is used.
-function G.ownBanner(text, color)
+function G.ownBanner(text, color, again)
     local ui = db and db.ui
     if not (ui and ns.featureOn(ui, "alertlook")) then return false end
     local place = ns.pickOf(ns.BANNER_PLACES, ui.bannerPlace)
     if not (place and place.point) then return false end
     local f = G.bannerFrame
+    -- 0.256.0: a banner stays 2 seconds. The next ones wait their turn, in the order they came.
+    local now = GetTime and GetTime() or 0
+    if f and not again and f:IsShown() and (#f.wait > 0 or now - (f.at or 0) < G.BANNER_STAYS and now >= (f.at or 0)) and C_Timer and C_Timer.After then
+        if #f.wait >= G.BANNERS_WAIT then table.remove(f.wait, 1) end
+        f.wait[#f.wait+1] = {text, color}
+        return true
+    end
     if not f then
         f = CreateFrame("Frame", "UDLBlackLedgerBanner", UIParent)
+        f.wait = {}
         f:SetSize(700, 60)
         f:SetFrameStrata("HIGH")
         f:EnableMouse(false)
@@ -4858,7 +5041,15 @@ function G.ownBanner(text, color)
     f:Show()
     f.shows = (f.shows or 0) + 1
     local mine = f.shows
-    if C_Timer and C_Timer.After then C_Timer.After(5, function() if f.shows == mine then f:Hide() end end) end
+    f.at = now
+    if C_Timer and C_Timer.After then
+        C_Timer.After(G.BANNER_STAYS, function()
+            if f.shows ~= mine then return end
+            local nextOne = table.remove(f.wait, 1)
+            if nextOne then G.ownBanner(nextOne[1], nextOne[2], true) end
+        end)
+        C_Timer.After(5, function() if f.shows == mine then f:Hide() end end)
+    end
     return true
 end
 
@@ -4970,6 +5161,11 @@ function G.buildAlertCenter(ui)
     end
     G.settingChoice("Quiet hours", "No quiet hours", function() ui().quietHours = (tonumber(ui().quietHours) or 1) % #ns.QUIET_HOURS + 1 end,
         function() return "Alerts stay silent at these hours, every day", (tonumber(ui().quietHours) or 1) == 1 and "No quiet hours" or ns.QUIET_HOURS[tonumber(ui().quietHours)][3] end)
+    -- 0.256.0 (owner, Decide 196 and 245): the member's own two choices. Each starts as the addon behaved before.
+    G.settingChoice("Enemy alerts, notices", "Muted", function() if ui().dndAlerts == false then ui().dndAlerts = nil else ui().dndAlerts = false end end,
+        function() return "In Do not disturb and quiet hours", ui().dndAlerts == false and "They play" or "Muted" end)
+    G.settingChoice("Kill and death sounds", "They play", function() if ui().dndSounds == false then ui().dndSounds = nil else ui().dndSounds = false end end,
+        function() return "In Do not disturb and quiet hours", ui().dndSounds == false and "Muted" or "They play" end)
     G.settingChoice("Hold in combat", "Off", function() ui().alertHoldCombat = not ui().alertHoldCombat end,
         function() return "Alerts go to chat only in combat", G.switchWord(ui().alertHoldCombat == true) end)
     G.settingChoice("Hold in instances", "Off", function() ui().alertHoldInstance = not ui().alertHoldInstance end,
@@ -5081,7 +5277,8 @@ function G.loginCheck()
     local total = 0
     for _, n in pairs(G.badgeCounts()) do total = total + n end
     if total > 0 then
-        G.nav = {tab = "home"}
+        -- 0.256.0 (Decide 254): always Home, never the screen that was open last.
+        G.nav, activeView = {tab = "home"}, nil
         G.openWindow()
     end
 end
@@ -5103,8 +5300,18 @@ end
 
 -- The guided tour: each screen once, with its three facts, Next and Skip.
 -- 0.253.0: tab by tab, in the order the tabs and their cards stand.
+-- 0.256.0 (Decide 237): a Recruit has few things to do yet, so a Recruit walks only the screens of First Steps and of
+-- What do I do. A screen that Simple mode alone holds back is a stop all the same, as a step opens it. The other ranks walk as before.
 function G.tourList()
     local keys, had = {}, {}
+    if myRank() == "Recruit" then
+        for _, tab in ipairs(G.TABS) do
+            for _, key in ipairs(tab.cards or {}) do
+                if G.RECRUIT_TOUR[key] and G.canReach(key) and not (db.ui.hidden and db.ui.hidden[key]) then keys[#keys+1] = key end
+            end
+        end
+        if #keys > 0 then return keys end
+    end
     local function add(key)
         local c = cards[key]
         if had[key] or not c or not c:IsShown() or db.ui.hidden and db.ui.hidden[key] then return end
@@ -5165,7 +5372,8 @@ function G.tourDraw()
     bar:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", inset, lift)
     bar:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -inset, lift)
     if t.offer then
-        bar.text:SetText("New here? The tour shows each of your screens once, with three facts on each.")
+        bar.text:SetText(myRank() == "Recruit" and "New here? The tour shows the screens a Recruit uses, with three facts on each."
+            or "New here? The tour shows each of your screens once, with three facts on each.")
         bar.next:SetText("Start tour")
     else
         local key = t.keys[t.at]
@@ -5558,7 +5766,9 @@ function G.endPractice()
     pcall(G.practiceUnshadow)
     pcall(G.payReset)
     pcall(G.campHide)
+    if G.sermonBox then G.sermonBox.shownScene = nil end
     pcall(G.practiceClose)
+    pcall(G.typedAfter, P.typed or {})
     G.ownPretend = nil
     if G.nearby then for k, e in pairs(G.nearby) do if type(e) == "table" and e.source == "nameplate" and ns.practiceEnemy(e.name) then G.nearby[k] = nil end end end
     pcall(G.practiceGiveBack, P)

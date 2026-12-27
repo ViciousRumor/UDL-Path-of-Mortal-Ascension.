@@ -192,6 +192,24 @@ function ns.councilReadiness(db, character, rank)
         epicVerified = member.epicVerified, picks = picks})
 end
 
+-- 0.256.0: the moment the record behind a member's entry was written. Entries kept by an older version carry none: theirs
+-- is read from the sealed record itself, which is kept 30 days. With neither, a record of the same day changes nothing.
+function ns.rankKeptAt(db, member, key)
+    if type(member.at) == "string" then return member.at end
+    local found
+    for _, e in pairs(member.entry and db.seals or {}) do
+        if e.done and (e.schema == "udl.admission" or e.schema == "udl.promotion") and type(e.json) == "string" then
+            local ok, r = pcall(ns.decode, e.json)
+            if ok and type(r) == "table" and type(r.character) == "string" and r.character:lower() == key and r.rank == member.rank
+                and (r.admittedOn or r.effectiveOn) == member.entry and type(r.review) == "table" and type(r.review.recordedAt) == "string"
+                and (not found or r.review.recordedAt > found) then
+                found = r.review.recordedAt
+            end
+        end
+    end
+    return found
+end
+
 -- Keep an admission or promotion. Returns kind, key, or nil and the reason.
 function ns.receiveRank(db, record, sender, me, roster)
     local senderRank = roster[sender] and roster[sender].rank
@@ -220,6 +238,13 @@ function ns.receiveRank(db, record, sender, me, roster)
     db.members = db.members or {}
     local key = record.character:lower()
     local member = db.members[key] or {}
+    -- 0.256.0 (owner, Decide 251): two records of one day are told apart by the moment each was written, as ns.keptIsNewer
+    -- does, so one who is admitted again on the day of their entry is admitted, and the older record never replaces the newer.
+    local at = type(review.recordedAt) == "string" and review.recordedAt or ""
+    local keptAt = ns.rankKeptAt(db, member, key)
+    local sameDay = member.entry ~= nil and tostring(entryDay) == tostring(member.entry)
+    local newer = sameDay and keptAt ~= nil and at > keptAt
+    local older = sameDay and keptAt ~= nil and at < keptAt
     -- 0.228.0: a rank record for a rank the member already holds or has passed changes nothing,
     -- so a second record of the same promotion can never clear the Path of the new rank.
     local ORDER = ns.RANK_ORDER
@@ -227,15 +252,15 @@ function ns.receiveRank(db, record, sender, me, roster)
     if ns.sameName(record.character, me) then held = math.max(held, ORDER[db.udlRank] or 0) end
     local want = ORDER[rank] or 0
     -- The same rank with a later day is a member who came back: the day is kept, the Path is not touched.
-    if held == want and tostring(entryDay) > tostring(member.entry or "") and member.entry then
-        member.entry, member.met = entryDay, nil
+    if held == want and (tostring(entryDay) > tostring(member.entry or "") or newer) and member.entry then
+        member.entry, member.met, member.at = entryDay, nil, at
         db.members[key] = member
         if ns.sameName(record.character, me) then db.rankEntry, db.rankMet = entryDay, nil end
     end
     -- 0.253.0: a promotion from before the day the member started again is of their old time, however late it comes.
-    if held > 0 and held < want and tostring(entryDay) < tostring(member.entry or "") then return "promotion", key end
-    if held == want or (held > want and tostring(entryDay) <= tostring(member.entry or db.rankEntry or "")) then return record.schema == "udl.admission" and "admission" or "promotion", key end
-    member.rank, member.entry, member.met = rank, entryDay, nil
+    if held > 0 and held < want and (tostring(entryDay) < tostring(member.entry or "") or older) then return "promotion", key end
+    if held == want or (held > want and tostring(entryDay) <= tostring(member.entry or db.rankEntry or "") and not newer) then return record.schema == "udl.admission" and "admission" or "promotion", key end
+    member.rank, member.entry, member.met, member.at = rank, entryDay, nil, at
     member.mentor = type(record.mentor) == "string" and record.mentor or member.mentor
     db.members[key] = member
     if ns.sameName(record.character, me) then

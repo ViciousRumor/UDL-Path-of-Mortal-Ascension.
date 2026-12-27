@@ -1549,6 +1549,37 @@ end
 
 -- 0.234.0: where a task that is not done yet is done, when this member has that screen. id, screen, the word.
 
+-- 0.256.0: Today, its bar and the count, the same on Daily tasks and on Whispers. Returns the heading's height.
+function G.todayBar(view, m, heading, done, all, words)
+    if not m.count then
+        m.count = view:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
+        m.count:SetJustifyH("RIGHT")
+        m.track = view:CreateTexture(nil, "ARTWORK")
+        m.track:SetTexture("Interface\\Buttons\\WHITE8X8")
+        m.fill = view:CreateTexture(nil, "OVERLAY")
+        m.fill:SetTexture("Interface\\Buttons\\WHITE8X8")
+    end
+    local C = ns.MODERN_COLORS
+    local width = tonumber(view:GetWidth()) or 0
+    if width < 300 then width = 552 end
+    local right = 32   -- the cards' own edge on the page
+    heading:SetText(words or "Today")
+    m.count:ClearAllPoints(); m.count:SetPoint("TOPRIGHT", view, "TOPRIGHT", -right, -3)
+    m.count:SetText(string.upper(("%d of %d done"):format(done, all)))
+    m.count:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+    local x0, x1 = G.modernWide(heading) + 12, width - right - G.modernWide(m.count) - 10
+    local headH = math.ceil(tonumber((heading:GetStringHeight())) or 16)
+    local barW = math.max(1, x1 - x0)
+    m.track:ClearAllPoints(); m.track:SetPoint("TOPLEFT", view, "TOPLEFT", x0, -math.floor(headH / 2) - 1); m.track:SetSize(barW, 4)
+    m.track:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
+    m.fill:ClearAllPoints(); m.fill:SetPoint("TOPLEFT", m.track, "TOPLEFT", 0, 0)
+    m.fill:SetSize(math.max(1, math.floor(barW * done / math.max(1, all))), 4)
+    m.fill:SetVertexColor(C.gold[1], C.gold[2], C.gold[3], 1)
+    m.fill:SetShown(done > 0)
+    for _, x in ipairs({m.count, m.track}) do x:SetShown(all > 0) end
+    return headH
+end
+
 -- Today with its bar, the tasks in one card, what came in under it, and the thanks row in a panel of its own
 -- at the foot.
 function G.dailyModern(st)
@@ -1556,12 +1587,6 @@ function G.dailyModern(st)
     local area = _G.UDLBlackLedgerDailyScroll
     if not m then
         m = {}
-        m.count = view:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
-        m.count:SetJustifyH("RIGHT")
-        m.track = view:CreateTexture(nil, "ARTWORK")
-        m.track:SetTexture("Interface\\Buttons\\WHITE8X8")
-        m.fill = view:CreateTexture(nil, "OVERLAY")
-        m.fill:SetTexture("Interface\\Buttons\\WHITE8X8")
         m.box = CreateFrame("Frame", nil, view)
         m.boxFill = ns.skinBox(view, m.box, "BACKGROUND", 1, "Fill"):Section()
         m.boxEdge = ns.skinBox(view, m.box, "BACKGROUND", 2, "Edge"):Section()
@@ -1580,20 +1605,7 @@ function G.dailyModern(st)
     local width = tonumber(view:GetWidth()) or 0
     if width < 300 then width = 552 end
     local left, right = 0, 32   -- the cards' own edges on the page
-    -- Today, its bar and the count.
-    G.dailyHeading:SetText("Today")
-    m.count:ClearAllPoints(); m.count:SetPoint("TOPRIGHT", view, "TOPRIGHT", -right, -3)
-    m.count:SetText(string.upper(("%d of %d done"):format(done, #st.tasks)))
-    m.count:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
-    local x0, x1 = G.modernWide(G.dailyHeading) + 12, width - right - G.modernWide(m.count) - 10
-    local headH = math.ceil(tonumber((G.dailyHeading:GetStringHeight())) or 16)
-    local barW = math.max(1, x1 - x0)
-    m.track:ClearAllPoints(); m.track:SetPoint("TOPLEFT", view, "TOPLEFT", x0, -math.floor(headH / 2) - 1); m.track:SetSize(barW, 4)
-    m.track:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
-    m.fill:ClearAllPoints(); m.fill:SetPoint("TOPLEFT", m.track, "TOPLEFT", 0, 0)
-    m.fill:SetSize(math.max(1, math.floor(barW * done / math.max(1, #st.tasks))), 4)
-    m.fill:SetVertexColor(C.gold[1], C.gold[2], C.gold[3], 1)
-    m.fill:SetShown(done > 0)
+    local headH = G.todayBar(view, m, G.dailyHeading, done, #st.tasks)
     -- The thanks row: its heading, the two labels, then both boxes and Thank on one line. All of it hangs from the
     -- panel, so the rows of the foot (G.fitView) leave it where it is.
     G.thankWhoLabel:SetText("Guildmate")
@@ -1632,7 +1644,7 @@ function G.dailyModern(st)
     area:ClearAllPoints()
     area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -(headH + 4)); area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 3 + boxH)
     -- The page: the tasks, then the thanks that came in.
-    local lines, at = {("The same for every member, new in %s:"):format(G.spanText(86400 - time() % 86400))}, {}
+    local lines, at = {("The same for every member, new in %s:"):format(G.spanText(math.max(0, (st.till or 0) - time())))}, {}
     for _, task in ipairs(st.tasks) do
         local line = task.text .. (task.goal and ("  (" .. task.progress .. " of " .. task.goal .. ")") or "")
         lines[#lines+1] = (task.done and "[x] " or "[ ] ") .. line
@@ -1721,7 +1733,13 @@ function G.askModern(list)
         m.rule = view:CreateTexture(nil, "ARTWORK")
         m.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
         m.rule:SetHeight(1)
-        for i, b in ipairs(G.askRows) do
+        -- 0.256.0 (owner, Decide 247): the rows stand in a list that scrolls, so every question of the week can be reached.
+        m.area = scrollArea(m.card, "UDLBlackLedgerAskList", -8, 8, nil, 6)
+        m.content = CreateFrame("Frame", nil, m.area)
+        m.content:SetSize(1, 1)
+        m.area:SetScrollChild(m.content)
+        m.dress = function(b)
+            b:SetParent(m.content)
             b.mMark = b:CreateTexture(nil, "ARTWORK")
             b.mMark:SetSize(14, 14)
             b.mMark:SetPoint("LEFT", 2, 0)
@@ -1739,6 +1757,11 @@ function G.askModern(list)
             b.mLine:SetHeight(1)
             b.mLine:SetPoint("BOTTOMLEFT", 0, -1); b.mLine:SetPoint("BOTTOMRIGHT", 0, -1)
         end
+        for _, b in ipairs(G.askRows) do m.dress(b) end
+    end
+    for i = #G.askRows + 1, #list do
+        G.askRows[i] = G.rowList(m.content, 0, 1)[1]
+        m.dress(G.askRows[i])
     end
     local hint = G.askBox.udlHint
     for _, f in ipairs({m.top, m.card}) do f.fill:SetShown(true); f.edge:SetShown(true) end
@@ -1781,11 +1804,17 @@ function G.askModern(list)
     local rowH, shown, now = lineH + 4, 0, time()
     if tight then rowH = math.max(20, lineH - 2) end
     local step = tight and rowH or rowH + 2
+    -- So many rows are in view. With more questions the list has a bar, and the rows give it room.
+    local inView, bar = math.min(#list, G.ASK_ROWS), #list > G.ASK_ROWS
+    local wide = math.max(120, (tonumber((m.card:GetWidth())) or 0) - 24 - (bar and 22 or 0))
+    m.area:ClearAllPoints()
+    m.area:SetPoint("TOPLEFT", m.card, "TOPLEFT", 6, -8)
+    m.area:SetPoint("BOTTOMRIGHT", m.card, "TOPRIGHT", bar and -28 or -6, -8 - math.max(1, inView * step))
+    m.content:SetSize(wide + 12, math.max(1, #list * step))
     for i, b in ipairs(G.askRows) do
         local q = list[i]
-        b:SetHeight(rowH)
-        b:SetPoint("TOPLEFT", m.card, "TOPLEFT", 12, -8 - (i - 1) * step)
-        b:SetPoint("RIGHT", m.card, "RIGHT", -12, 0)
+        b:SetSize(wide, rowH)
+        b:SetPoint("TOPLEFT", m.content, "TOPLEFT", 6, -(i - 1) * step)
         b.hl:SetPoint("TOPLEFT", -6, 0); b.hl:SetPoint("BOTTOMRIGHT", 6, 0)
         if q then
             shown = i
@@ -1833,8 +1862,25 @@ function G.askModern(list)
     end
     m.none:SetShown(shown == 0)
     m.none:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
+    local slider = m.area.ScrollBar or _G.UDLBlackLedgerAskListScrollBar
+    if type(slider) == "table" and slider.SetShown then slider:SetShown(bar) end
+    m.area:UpdateScrollChildRect()
+    -- A question opened from elsewhere, or just asked, is brought into view. A click on a row moves nothing.
+    local at0 = m.area.GetVerticalScroll and tonumber((m.area:GetVerticalScroll())) or 0
+    local most = math.max(0, (#list - inView) * step)
+    local to = math.min(at0, most)
+    if m.open ~= G.askSelected then
+        m.open = G.askSelected
+        for i, q in ipairs(list) do
+            if q.id == G.askSelected then
+                local y = (i - 1) * step
+                if y < to then to = y elseif y + step > to + inView * step then to = y + step - inView * step end
+            end
+        end
+    end
+    if to ~= at0 then m.area:SetVerticalScroll(to) end
     -- The open question's answers, under the rows.
-    local top = 8 + shown * step + 4
+    local top = 8 + inView * step + 4
     m.rule:ClearAllPoints()
     m.rule:SetPoint("TOPLEFT", m.card, "TOPLEFT", 1, -top); m.rule:SetPoint("TOPRIGHT", m.card, "TOPRIGHT", -1, -top)
     m.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
@@ -1865,8 +1911,9 @@ function G.refreshAsk()
         db.askSeen[G.askSelected] = true
         rows[1] = safeText(q.from) .. " asks: " .. safeText(q.text)
         rows[2] = ""
-        if #(q.answers or {}) == 0 then rows[#rows+1] = "No answers yet. If you know, answer below." end
-        for _, a in ipairs(q.answers or {}) do rows[#rows+1] = "• " .. safeText(a.from) .. ": " .. safeText(a.text) end
+        local answers = ns.answersKept(q.answers)   -- 0.256.0: three a member, also of a question kept by an older version
+        if #answers == 0 then rows[#rows+1] = "No answers yet. If you know, answer below." end
+        for _, a in ipairs(answers) do rows[#rows+1] = "• " .. safeText(a.from) .. ": " .. safeText(a.text) end
     end
     G.askDetails(table.concat(rows, "\n"))
 end
@@ -3297,18 +3344,11 @@ end
 
 -- Post Event's Date and Time: a small calendar pops up for the day, and a list gives the time.
 function G.popupSkin(f)
-    local bg = f:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints(f)
-    bg:SetTexture("Interface\\Buttons\\WHITE8X8")
-    bg:SetVertexColor(.05, .045, .04, .98)
-    for _, spec in ipairs({{"TOPLEFT", "TOPRIGHT", true}, {"BOTTOMLEFT", "BOTTOMRIGHT", true}, {"TOPLEFT", "BOTTOMLEFT"}, {"TOPRIGHT", "BOTTOMRIGHT"}}) do
-        local e = f:CreateTexture(nil, "OVERLAY")
-        e:SetTexture("Interface\\Buttons\\WHITE8X8")
-        e:SetPoint(spec[1], 0, 0)
-        e:SetPoint(spec[2], 0, 0)
-        if spec[3] then e:SetHeight(1) else e:SetWidth(1) end
-        e:SetVertexColor(.73, .64, .57, 1)
-    end
+    -- 0.256.0 (owner, Decide 241): the place, date, time and name menus wear the round panel of the Settings lists.
+    f.panel = G.floatPanel(f)
+    local function paint() f.panel.fit(1, ns.MODERN_COLORS.gold); f.panel.show(true) end
+    f:HookScript("OnShow", function() pcall(paint) end)
+    if f:IsShown() then pcall(paint) end
 end
 
 -- 0.253.0: a menu under its box. Inside a list it stands on the screen itself, so the list does not cut it off,
@@ -4952,15 +4992,28 @@ function G.sermonMake()
     p.stop:SetPoint("BOTTOMLEFT", 272, 10)
     p.close = G.boxButton(p, "Close", 127, function() p:Hide() end)
     p.close:SetPoint("BOTTOMRIGHT", -10, 10)
+    p:HookScript("OnHide", function() pcall(G.sermonDraft) end)
     if G.lookPanel then pcall(G.lookPanel, p, p.bg) end
     pcall(G.skinAll, p)
     p:Hide()
     G.sermonBox = p
     return p
 end
+-- 0.256.0: words not saved yet stay with their scene, through the arrows, closing the box and a reload, until Save scene.
+function G.sermonDraft()
+    local p = G.sermonBox
+    if not (p and p.shownScene) then return end
+    local at, title, text = p.shownScene, tostring(p.title:GetText() or ""):sub(1, 40), tostring(p.text:GetText() or ""):sub(1, 9000)
+    local s = ns.scene(db, at)
+    db.sceneDrafts = type(db.sceneDrafts) == "table" and db.sceneDrafts or {}
+    db.sceneDrafts[at] = (title ~= s.title or text ~= s.text) and {title = title, text = text} or nil
+    if next(db.sceneDrafts) == nil then db.sceneDrafts = nil end
+end
 function G.sermonScene(step)
+    G.sermonDraft()
     G.sceneAt = ((G.sceneAt or 1) - 1 + step) % ns.SCENES + 1
-    local s = ns.scene(db, G.sceneAt)
+    G.sermonBox.shownScene = G.sceneAt
+    local s = type(db.sceneDrafts) == "table" and type(db.sceneDrafts[G.sceneAt]) == "table" and db.sceneDrafts[G.sceneAt] or ns.scene(db, G.sceneAt)
     G.sermonBox.title:SetText(s.title)
     G.sermonBox.text:SetText(s.text)
 end
@@ -4970,6 +5023,7 @@ function G.sermonSave()
     if text:gsub("%s", "") ~= "" then ns.readScene(text) end
     ns.scene(db, G.sceneAt)
     db.scenes[G.sceneAt] = {title = ns.adTrim(p.title:GetText()):sub(1, 40), text = text:sub(1, 9000)}
+    if type(db.sceneDrafts) == "table" then db.sceneDrafts[G.sceneAt] = nil end
     return "Scene " .. G.sceneAt .. " of " .. ns.SCENES .. " saved"
 end
 function G.sermonShow()
@@ -5442,7 +5496,11 @@ function G.replySave(key, text)
 end
 function G.replyTell()
     if G.practice or not courier or myRank() ~= "Inner Council" then return end
-    for _, r in pairs(ns.talkBook(db).replies) do if ns.sameName(r.by, me) and r.json then courier.broadcast(r.json) end end
+    -- 0.256.0: a reply whose author is away is told by the first Inner Council member in line who is online.
+    local list, online = {}, {ns.shortName(me)}
+    for n, m in pairs(roster) do if m.online and m.rank == "Inner Council" and not ns.sameName(n, me) and ns.addonStatus(db, n) then online[#online+1] = ns.shortName(n) end end
+    for _, r in pairs(ns.talkBook(db).replies) do if r.json then list[#list+1] = r end end
+    for _, r in ipairs(ns.tellsFor(list, me, online)) do courier.broadcast(r.json) end
 end
 
 -- Past members, Inner Council only. ------------------------------------------------------------------------------------------------
@@ -5799,6 +5857,7 @@ end
 -- 0.207.0: a word inside an empty box says what goes in it.
 function G.boxHint(box, text)
     if not box or box.udlHint then return end
+    box.udlKeep = box.udlKeep or text   -- a box without a name is known by its hint (G.typedKey)
     local h = box:CreateFontString(nil, "OVERLAY", "UDLFontDisableSmall")
     h:SetPoint("LEFT", box, "LEFT", 4, 0)
     -- 0.228.0: a hint longer than its box is cut at the box's edge.

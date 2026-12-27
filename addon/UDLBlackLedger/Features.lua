@@ -107,6 +107,9 @@ function ns.startNew(db)
     local ui = db.ui
     ui.features = type(ui.features) == "table" and ui.features or {}
     ui.features.starter, ui.features.handsfree = true, true
+    -- 0.256.0 (Decide 256): Merged screens start on for a new member. A member who already uses the Black Ledger
+    -- never comes here, so theirs stays as it is, also when they never touched the switch (ns.featureOn).
+    ui.features.merges = true
     ui.profile, ui.pvpQuiet, ui.startQuiet = "quiet", true, true
     ui.shareAsk = true
     ui.setupAsk = true
@@ -573,7 +576,7 @@ end
 
 -- Reset to the start: what a new install has, and the setup asked again. The look and the records stay.
 function ns.resetSetup(ui, allKeys)
-    ui.features = {starter = true, handsfree = true}   -- 0.253.0: Hands-free too, as on a new install
+    ui.features = {starter = true, handsfree = true, merges = true}   -- 0.253.0: Hands-free too, as on a new install. 0.256.0: Merged screens too
     ui.setupGroups, ui.setup, ui.folded = nil, nil, nil
     ui.foldedTrackers, ui.trackerUse = nil, nil
     ui.hidden, ui.order = {}, {}
