@@ -10958,6 +10958,8 @@ do
     VP.showTrackerOptions("pvp")
     local m, f = VP.trackerMenu, VP.trackerFrames.pvp
     check(m.shown and f and f.shown and not m.reset.shown, "a hidden tracker shows while its choices are open")
+    check(m.undo:GetWidth() == m.close:GetWidth() and select(4, m.undo:GetPoint(1)) == 172 and select(4, m.close:GetPoint(1)) == 172 + m.undo:GetWidth() + 4
+        and select(4, m.close:GetPoint(1)) + m.close:GetWidth() == 330, "without Reset, Undo and Close leave no hole and end at the edge")
     local function part(name) for _, b in ipairs(m.parts) do if b.shown and b.part and b.part.name == name then return b end end end
     local function says(text) for _, l in ipairs(f.lines) do if l.shown and tostring(l.text):find(text, 1, true) then return true end end return false end
     check(part("Last 24 h") and part("The first line") and says("Last 24 h") and m.width == 616, "its lines are listed beside its look")
@@ -10966,6 +10968,7 @@ do
     check(not says("Last 24 h") and says("7 days") and part("Last 24 h").text == "Hidden: Last 24 h", "selecting a line hides it at once")
     m.color.scripts.OnClick(m.color); m.color.scripts.OnClick(m.color)
     check(m.color.text == "Color: Gold" and m.reset.shown, "the color steps through the list")
+    check(m.undo:GetWidth() == 50 and select(4, m.undo:GetPoint(1)) == 226 and select(4, m.close:GetPoint(1)) + m.close:GetWidth() == 330, "with Reset, three small buttons end at the edge")
     VP.setTrackerOpt("pvp", "lines", 1)
     check(says("Streak") and not says("7 days"), "Lines at most keeps the first ones")
     m.undo.scripts.OnClick(m.undo)

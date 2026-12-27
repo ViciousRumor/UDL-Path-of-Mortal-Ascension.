@@ -1827,7 +1827,14 @@ function G.showTrackerOptions(key, anchor)
     local own = ns.iconChoice(ui, "tracker", key)
     m.icon:SetText("Icon beside the title: " .. (own and ns.iconPlain(own) or "none"))
     m.icon:SetShown(ns.featureOn(ui, "iconlook"))
-    m.reset:SetShown(ns.trackerChanged(s))
+    -- With nothing to reset, Undo and Close share its place.
+    local changed = ns.trackerChanged(s) and true or false
+    m.reset:SetShown(changed)
+    local _, _, _, _, foot = m.close:GetPoint(1)
+    m.undo:SetWidth(changed and 50 or 77)
+    m.close:SetWidth(changed and 50 or 77)
+    m.undo:SetPoint("TOPLEFT", changed and 226 or 172, foot)
+    m.close:SetPoint("TOPLEFT", changed and 280 or 253, foot)
     local parts = G.trackerPartsNow(key)
     for i, b in ipairs(m.parts) do
         local p = parts[i]
