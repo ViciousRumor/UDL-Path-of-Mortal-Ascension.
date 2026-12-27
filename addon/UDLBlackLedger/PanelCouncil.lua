@@ -578,6 +578,11 @@ function G.lsCouncil(key)
     end
     return {rows = out, foot = "Approve adds your seal. The Path is live after three seals.", empty = "Paths from Recruits, Initiates and Squires arrive here by themselves."}
 end
+-- 0.253.0: what a deed gives on the member's own Path: a picked Mandatory quest gives a pick's Favor.
+function G.deedFavor(e)
+    local _, plan = ns.approvedPlan(db, e.character, e.rank)
+    return ns.questFavor(e.questId, plan and plan.mandatoryPicks == true)
+end
 function G.lsDeeds(key)
     local part, out, wait, judged = G.LIST_PART[key] or "wait", {}, 0, 0
     for i, row in ipairs(petitionRows()) do
@@ -595,7 +600,7 @@ function G.lsDeeds(key)
                 return function() return G.lsOpenPage(key, function() deedIndex = i; judgmentIndex = pick or judgmentIndex end, box) end
             end
             out[#out + 1] = {name = safeText(e.character) .. ", " .. name, open = open(), done = e.status and true or false, mark = e.status and "check" or "ring",
-                sub = (#said > 0 and table.concat(said, ". ") or "No Knight examined it yet") .. (q and (". " .. q.favor .. " Favor") or ""),
+                sub = (#said > 0 and table.concat(said, ". ") or "No Knight examined it yet") .. (q and (". " .. G.deedFavor(e) .. " Favor") or ""),
                 chip = e.status and (e.credit and "Favor given" or safeText(e.status)) or nil,
                 acts = e.status and {{"Open", open()}} or {{"Ask for a fix", open(2, deedNotes)}, {"Verify", open(1)}}}
         end

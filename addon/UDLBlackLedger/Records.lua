@@ -771,6 +771,11 @@ function ns.receive(db, json, sender, me, roster, sealed)
             local entry = db.petitions[key] or {json = ns.jsonPart(ns.minify(json), "petition"), character = p.character,
                 rank = p.rank, questId = p.questId, draftId = p.draftId, receivedAt = time()}
             if keptIsNewer(entry.judgment, record) then return "judgment", key end
+            -- 0.253.0: a decision on older evidence, heard after the member sent new evidence, leaves the new evidence waiting.
+            if record.status ~= "Verified" and entry.json and not entry.judgment and (entry.receivedAt or 0) > (ns.stampTime(record.review.recordedAt) or math.huge) then
+                local okHere, here = pcall(ns.decode, entry.json)
+                if okHere and here.evidence ~= p.evidence then return "judgment", key end
+            end
             entry.judgment, entry.status = ns.minify(json), record.status
             db.petitions[key] = entry
             return "judgment", key

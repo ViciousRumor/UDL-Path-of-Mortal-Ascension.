@@ -8449,6 +8449,27 @@ do
     hear(k, judge("Rejected", now - 600), "Rumor", "Rumor")
     check(deed.status == "Revision required", "an older judgment does not replace a newer one")
     check(ns.subjectOf(ns.decode(judge("Verified", now))) == "Vigil", "a seal on a campaign deed names the member")
+    -- A deed sent again waits for a new decision, also when the old one is heard late.
+    local id = d.mandatoryQuestIds[1]
+    local function deedOf(text) return ns.toJson({schema = "udl.deed-petition", version = 1, status = "Submitted", authority = "Unverified manual record", character = "Ash", rank = "Initiate", draftId = d.draftId, questId = id, evidence = text}) end
+    local function ruled(outcome, at) return ns.buildJudgment(deedOf("first"), {outcome = outcome, reviewer = "Rumor", reference = "r", notes = "more", now = at}) end
+    local w, key = {}, ns.petitionKey({character = "Ash", rank = "Initiate", draftId = d.draftId, questId = id})
+    hear(w, ash, "Ash", "Rumor"); hear(w, decide(ash, now - 8000), "Rumor", "Rumor")
+    check(hear(w, deedOf("second"), "Ash", "Rumor") == "petition" and hear(w, ruled("Revision required", now - 600), "Rumor", "Rumor") == "judgment", "both are heard")
+    check(w.petitions[key].status == nil and w.petitions[key].judgment == nil, "a late decision on older evidence leaves the new evidence waiting")
+    hear(w, ruled("Revision required", now + 5), "Rumor", "Rumor")
+    check(w.petitions[key].status == "Revision required", "a decision made after it counts")
+    w.petitions[key].status, w.petitions[key].judgment = nil, nil
+    hear(w, ruled("Verified", now - 600), "Rumor", "Rumor")
+    check(w.petitions[key].status == "Verified", "a verified deed stays verified")
+    do
+        local G, keepDb = rumor.ns.panelEnv.G, rumor.ns.panelEnv.db.received
+        rumor.ns.panelEnv.db.received = {[d.draftId] = {status = "Approved", character = "Ash", rank = "Initiate", plan = ash, decision = decide(ash, now - 8000)}}
+        check(G.deedFavor({character = "Ash", rank = "Initiate", questId = id}) == ns.questFavor(id, true), "Deeds shows a pick's Favor")
+        check(G.deedFavor({character = "Nobody", rank = "Initiate", questId = id}) == ns.catalog[id].favor, "and the quest's own without picks")
+        rumor.ns.panelEnv.db.received = keepDb
+    end
+    check(ns.deedState({judgments = {[id] = {status = "Revision required", storedAt = 5}}, sentPetitions = {[id] = "x"}, sentAt = {[id] = 9}}, id, true) == "Sent", "evidence sent again is Sent")
     -- What one member may leave with a Knight for examination ends, and what the Knight examined stays.
     local x = {}
     for i = 1, ns.PETITIONS_MOST + 5 do

@@ -352,7 +352,7 @@ G.TRACKERS = {
                 local st
                 if credit then st = "done"
                 elseif j and j.status == "Verified" then st = "verified"
-                elseif j and (j.status == "Revision required" or j.status == "Rejected") then st = "fix"
+                elseif j and (j.status == "Revision required" or j.status == "Rejected") and ns.deedState(db, id, true) ~= "Sent" then st = "fix"
                 elseif db.sentPetitions and db.sentPetitions[id] then st = "sent"
                 elseif G.gateFor and not G.gateFor(id) then st = "locked"
                 else st = "open" end
