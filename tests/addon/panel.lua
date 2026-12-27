@@ -18688,7 +18688,7 @@ do
         e.C_Timer.After = function(s, fn) waits[#waits+1] = fn end
         G.itemWait, G.itemTries = nil, nil
         G.rlLeadBox("EV-practice-raid"); G.rlUp("EV-practice-raid", LINK)
-        G.boxFill(); check(G.box.title:GetText() == "Sample Leaf" and #waits >= 1, "the plain name until the game has read it")
+        G.boxFill(); check(G.box.title:GetText() == "[Sample Leaf]" and #waits >= 1, "the name in brackets until the game has read it")
         known = true; G.itemWait = nil; G.boxFill(); check(G.box.title:GetText() == "|T777:14:14|t " .. LINK and G.box.link:IsShown(), "then the link: " .. G.box.title:GetText())
         for i, t in ipairs(G.itemTips()) do
             t.SetHyperlink = function(_, l) set[i] = l end; t.SetInventoryItem = function(_, u, n) set[i] = u .. n end; t:Hide()
@@ -18767,7 +18767,7 @@ do
     -- The leader's own item: nobody reserved it, so all who need it roll.
     G.rlLeadBox("EV-practice-raid"); PVE.fill(rumor, "Item", "|cff0070dd|Hitem:18703::::::::60|h[Sample Leaf]|h|r"); check(PVE.press(rumor, "Put up"), "put up")
     PVE.has(PVE.box(rumor), "Nobody here reserved it, so all who need it roll")
-    check(PVE.box(rumor):find("^Sample Leaf\n") and PVE.box(rumor):find("Who should get it\n[Say it]\n[Drop]", 1, true) and PVE.box(rumor):find("Nobody wants it\n[Write]", 1, true), "the item is the title, so it is never cut: " .. PVE.box(rumor))
+    check(PVE.box(rumor):find("^%[Sample Leaf%]\n") and PVE.box(rumor):find("Who should get it\n[Say it]\n[Drop]", 1, true) and PVE.box(rumor):find("Nobody wants it\n[Write]", 1, true), "the item is the title, so it is never cut: " .. PVE.box(rumor))
     local mate = G.practice.party[1]; G.rlRoll(); G.rlRolled(mate, 1); G.rlRolled(mate, 100); PVE.has(PVE.box(rumor), mate .. ": rolled 1\n", "the first roll counts")
     check(G.TRACKER_BY.run and G.groupRows({}, 8)[1][1]:find("Sample Leaf is up. First: ", 1, true), "the Current run tracker names the first: " .. tostring((G.groupRows({}, 8)[1] or {})[1]))
     check(PVE.press(rumor, "Give"), "give"); check(G.rl == nil and rns.raidLines(pdb())[1].l.item == "Sample Leaf" and rns.raidLines(pdb())[1].l.id == 18703, "written down")
