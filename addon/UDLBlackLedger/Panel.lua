@@ -2179,7 +2179,7 @@ views.polls.post = action(views.polls, 208, 100, "Post poll", function()
     G.pollQuestion:SetText(""); G.pollOptions:SetText("")
     G.pollIndex = 1
     refresh()
-    return "Poll posted to the guild."
+    return G.holdGuild() and ("The poll waits. " .. G.toldGuild() .. ".") or "Poll posted to the guild."
 end)
 views.polls.close = action(views.polls, 312, 100, "Close poll", function()
     local p = ns.polls(db)[G.pollIndex]
@@ -2227,7 +2227,7 @@ G.goalSet = action(views.standings, 506, 120, "Set the goal", function()
     ns.receiveSocial(db, json, ns.decode(json), me, me, roster)
     courier.broadcast(json)
     refresh()
-    return "This week's guild goal is set and shared with the guild."
+    return G.holdGuild() and ("This week's guild goal is set. " .. G.toldGuild() .. ".") or "This week's guild goal is set and shared with the guild."
 end)
 
 -- Daily tasks: three small tasks a day, the same for everyone, and thanks.
@@ -2601,7 +2601,7 @@ G.answerIt = action(views.ask, 144, 140, "Answer it", function()
     courier.broadcast(json)
     G.askBox:SetText("")
     refresh()
-    return "Your answer is shared with the guild."
+    return G.holdGuild() and ("Your answer is saved. " .. G.toldGuild() .. ".") or "Your answer is shared with the guild."
 end)
 
 -- World PvP screen: Most Wanted, the kill-on-sight list and your own record.
@@ -6641,7 +6641,7 @@ views.calendar.cancel = action(views.calendar, 0, 130, "Cancel event", function(
     ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
     courier.broadcast(json)
     refresh()
-    return safeText(e.title) .. " is cancelled. The guild is told."
+    return safeText(e.title) .. " is cancelled. " .. G.toldGuild() .. "."
 end, 32)
 views.calendar.attend = action(views.calendar, 288, 140, "Take attendance", function()
     local e = G.selectedEvent()
@@ -6772,7 +6772,7 @@ action(views.placebounty, 472, 140, "Place bounty", function()
     courier.broadcast(json)
     for _, f in ipairs({UDLBlackLedgerBountyTarget, UDLBlackLedgerBountyGold, UDLBlackLedgerBountyReason, G.revengeGold, G.revengeVictim}) do f:SetText("") end
     refresh()
-    return "Bounty placed on " .. safeText(target) .. ". The guild is told."
+    return "Bounty placed on " .. safeText(target) .. ". " .. G.toldGuild() .. "."
 end)
 
 -- Guild tool actions

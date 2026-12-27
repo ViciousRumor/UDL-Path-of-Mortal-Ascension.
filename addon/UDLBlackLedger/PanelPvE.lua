@@ -697,7 +697,7 @@ function G.briefingSave(dungeon, boss, text)
     for _, name in ipairs(G.groupGuildmates()) do group[name] = true end
     if next(group) then courier.post(json, group, "Boss card") end
     G.kyDraw()
-    return #lines == 0 and (boss .. ": back to the built-in card. The guild is told.") or (boss .. ": card saved. The guild is told.")
+    return boss .. (#lines == 0 and ": back to the built-in card. " or ": card saved. ") .. G.toldGuild() .. "."
 end
 
 -- A boss is in front of you: show its card once.
@@ -1025,7 +1025,13 @@ function G.kyCmd(rest)
         G.openView("runs")
         return boss and (boss .. ", " .. found) or ("Boss briefings: " .. found)
     end
-    if word == "tell" then G.kyCache = nil; G.kyTell(true); return "Your keys, attunements and lockouts are told to the guild" end
+    if word == "tell" then
+        -- 0.259.0: nothing is sent while messages are held, so the line must not say it was.
+        if G.holdGuild() then return "Not told. Guild messages are held right now. Try again outside, or after the fight" end
+        G.kyCache = nil
+        G.kyTell(true)
+        return "Your keys, attunements and lockouts are told to the guild"
+    end
     local states, n = G.kyStates(true), 0
     for _, w in ipairs(ns.ATTUNEMENTS) do
         local s = states[w.key]

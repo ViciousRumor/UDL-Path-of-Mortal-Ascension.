@@ -6306,6 +6306,10 @@ function G.holdGuild()
 end
 -- 0.255.0 (Decide 229, 230): inside an instance a guild message waits until you leave, and the line says so.
 function G.heldInside() return G.instanceKind() ~= nil and G.holdGuild() == true end
+-- 0.259.0: one ending for every line that says the guild is told: now, when you leave, or after the fight.
+function G.toldGuild()
+    return "The guild is told" .. (G.heldInside() and " when you leave" or G.holdGuild() and " after the fight" or "")
+end
 
 function G.trial()
     return (IsTrialAccount and IsTrialAccount()) or (IsVeteranTrialAccount and IsVeteranTrialAccount()) or false

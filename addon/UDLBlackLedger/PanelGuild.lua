@@ -2719,7 +2719,7 @@ function G.premadePost(text)
     local now = G.serverNow()
     G.premadeSend("post", {id = ns.shortName(me) .. "-" .. now, bg = bg, start = now + mins * 60})
     -- 0.255.0 (Decide 230): inside an instance the sign-up waits until you leave.
-    return ("Sign-up posted: %s in %d min. The guild is told%s"):format(bg, mins, G.heldInside() and " when you leave" or G.holdGuild() and " after the fight" or "")
+    return ("Sign-up posted: %s in %d min. %s"):format(bg, mins, G.toldGuild())
 end
 
 -- Catch-up on login: Kill on Sight names and gank marks from one or two guildmates who were online.
@@ -3733,7 +3733,7 @@ function G.recruitRightsSet(what, name)
     local kind, why = ns.receiveHall(db, json, ns.decode(json), me, me, roster)
     assert(kind, why)
     courier.broadcast(json)
-    return said .. ". The guild hears it now. Members away hear it once you are both online"
+    return said .. ". " .. (G.holdGuild() and G.toldGuild() or "The guild hears it now") .. ". Members away hear it once you are both online"
 end
 
 -- Good strangers passed on after an elite quest group (0.146.0), the newest three. Returns the height used.

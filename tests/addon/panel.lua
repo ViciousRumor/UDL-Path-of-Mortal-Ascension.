@@ -27063,7 +27063,22 @@ do
         inside(vigil, "party"); clock = clock + 5
         local ok, line = pcall(G.premadePost, "Warsong Gulch 20")
         check(ok and line == "Sign-up posted: Warsong Gulch in 20 min. The guild is told when you leave" and plain(line), "230: inside, the sign-up says the guild is told when you leave: " .. tostring(line))
-        inside(vigil, nil); network(); clock = clock + 5
+        -- 0.259.0: the other lines that say the guild is told use the same ending.
+        check(G.toldGuild() == "The guild is told when you leave", "0.259.0: inside, one ending for all: " .. G.toldGuild())
+        G.openView("calendar")
+        for i, e in ipairs(G.events()) do if e.startsAt == "2030-02-01 20:01" then G.event = i end end
+        local cb = V.views.calendar.cancel
+        cb.scripts.OnClick(cb, "LeftButton")
+        local cs = tostring(V.status:GetText())
+        check(cs:find("is cancelled. The guild is told when you leave.", 1, true) and plain(cs), "0.259.0: a cancelled event says that it waits: " .. cs)
+        local src = ""
+        for _, f in ipairs({"Panel", "PanelGuild", "PanelPvE", "PanelPvP"}) do
+            local h = assert(io.open("addon/UDLBlackLedger/" .. f .. ".lua")); src = src .. h:read("*a"); h:close()
+        end
+        check(not src:find('The guild is told."', 1, true), "0.259.0: no screen writes the ending by hand")
+        inside(vigil, nil)
+        check(G.toldGuild() == "The guild is told", "0.259.0: outside it is told now")
+        network(); clock = clock + 5
         for id in pairs(board) do if not had[id] then pcall(G.premadeSend, "cancel", {id = id}) end end
         network(); clock = clock + 5
         ok, line = pcall(G.premadePost, "Warsong Gulch 20")
