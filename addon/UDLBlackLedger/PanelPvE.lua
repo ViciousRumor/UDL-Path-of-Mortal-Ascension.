@@ -1336,7 +1336,7 @@ function G.firstTick(kind)
     local was = b.myFirst and b.myFirst.kind
     local tick = {kind = was == kind and "none" or kind, role = G.firstRole(), place = ns.placeKey(a.place)}
     if tick.kind ~= "none" then
-        assert(ns.firstOK(db, me, tick, a.start - 60, true), tick.kind == "here" and "Your records show an earlier run here" or ("Your records show an earlier run here as " .. tick.role))
+        assert(ns.firstOK(db, me, tick, ns.runBegan(db, a.place, a.start, a.bosses) - 60, true), tick.kind == "here" and "Your records show an earlier run here" or ("Your records show an earlier run here as " .. tick.role))
         db.firstRuns = type(db.firstRuns) == "table" and db.firstRuns or {}
         assert(not db.firstRuns[ns.shortName(me):lower() .. "|" .. tick.place .. "|" .. tick.role], "This bonus was paid before")
     end
@@ -1357,9 +1357,10 @@ function G.firstPayAll()
     local b = G.gp
     if not (b and b.done and G.featureOn("firstrun")) then return 0 end
     local d, n = b.done, 0
+    local began = d.began or d.start   -- 0.253.0: a run left and entered again is one run, not an earlier one
     local function pay(name, tick, mine)
         if ns.placeKey(tick.place) ~= d.place or not (mine or d.with[name:lower()]) then return end
-        if not ns.firstOK(db, name, tick, d.start - 60, mine) or not ns.firstPay(db, name, d.place, tick.role, time()) then return end
+        if not ns.firstOK(db, name, tick, began - 60, mine) or not ns.firstPay(db, name, d.place, tick.role, time()) then return end
         -- 0.230.0: the bonus pays in two runs a day.
         if d.paid == nil and not ns.soulTimes(ns.souls(db), "firstrun", ns.FIRST_RUNS_DAY, G.serverNow()) then d.unpaid = true end
         d.paid = (d.paid or 0) + 1
@@ -1377,7 +1378,7 @@ function G.groupBossDown(name)
     if not (a and G.gp and not G.gp.done and ns.isFinalBoss(a.place, name)) then return end
     local with = {}
     for _, m in ipairs(G.practice and G.practice.party or G.groupGuildmates()) do with[m:lower()] = true end
-    G.gp.done = {place = ns.placeKey(a.place), at = time(), start = a.start, with = with}
+    G.gp.done = {place = ns.placeKey(a.place), at = time(), start = a.start, began = ns.runBegan(db, a.place, a.start, a.bosses), with = with}
     G.firstPayAll()
 end
 
@@ -2616,7 +2617,7 @@ function G.unRunRows(rows, go)
     if hidden > 0 then put(G.unAll and "Leave hidden ones out" or ("Show %d hidden"):format(hidden), "all:") end
     rows[#rows+1] = ""
 end
--- /bl unfinished lists them. ask 1, hide 1, done 1 and private do what they say.
+-- /bl unfinished lists them. ask 1, hide 1, done 1 and private do what they say. A dungeon's name does as well as its number.
 function G.unCmd(rest)
     assert(G.unOn(), "Unfinished business is off in Settings, Feature switches")
     local word, arg = tostring(rest or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
@@ -2627,7 +2628,10 @@ function G.unCmd(rest)
     end
     local list = G.unList()
     if word == "ask" or word == "hide" or word == "done" then
-        local s = assert(list[tonumber(arg) or 1], "There is no number " .. arg)
+        local s = list[arg == "" and 1 or tonumber(arg) or 0]
+        -- 0.253.0: a name picks that dungeon. Before, any name picked number 1.
+        if not s and not tonumber(arg) then for _, x in ipairs(list) do if not s and x.place:lower():find(arg, 1, true) then s = x end end end
+        assert(s, tonumber(arg) and "There is no number " .. arg or arg == "" and "Nothing left unfinished at your level" or "No unfinished dungeon at your level is named " .. arg)
         return G.unClick((word == "done" and "tick" or word) .. ":" .. s.place)
     end
     if #list == 0 then return "Nothing left unfinished at your level" end

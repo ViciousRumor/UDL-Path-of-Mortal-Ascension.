@@ -68,7 +68,7 @@ function G.handsFirst()
     if not a or b.done or b.myFirst or b.handsFirst == a.start or #(a.bosses or {}) > 0 or not ns.DUNGEON_BOSSES[ns.placeKey(a.place)] then return end
     if not ns.medalWorth(a.place, G.mdLevel()) or #G.groupGuildmates() == 0 and not (G.practice and G.practice.party) then return end
     local place, no = ns.placeKey(a.place), ns.pvePart(db, "firstno")
-    if no[place] or not ns.firstOK(db, me, {kind = "here", place = place}, a.start - 60, true) then return end
+    if no[place] or not ns.firstOK(db, me, {kind = "here", place = place}, ns.runBegan(db, a.place, a.start, a.bosses) - 60, true) then return end
     b.handsFirst = a.start
     G.askOne({key = "firsttime", title = "First time in " .. place .. "?", line = "Yes earns your group Souls at the last boss", buttons = {
         {"Yes", function() local said = b.myFirst and "Ticked already" or G.firstTick("here"); G.askDone("firsttime"); return said end},

@@ -13190,6 +13190,14 @@ do
     -- First run: only the member's own tick, checked first.
     vdb.runs.list = {{place = "The Deadmines", bosses = {"Rhahk'Zor"}, start = clock - 90000, minutes = 30}}
     check(select(2, pcall(VP.firstTick, "here")):find("earlier run here", 1, true), "your own records are checked first")
+    do -- 0.253.0: stepping out and coming back is the same run, so the bonus is not lost.
+        local a = ns.runs(vdb).active
+        vdb.runs.list = {{place = a.place, bosses = {"Rhahk'Zor"}, start = a.start - 1500, minutes = 20}}
+        check(VP.firstTick("here"):find("10 Souls", 1, true) and VP.firstTick("here") == "Taken off", "back in the same run, it is still your first time")
+        a.bosses = {{name = "Rhahk'Zor", at = a.start}}
+        check(not pcall(VP.firstTick, "here"), "the same boss again means there was an earlier run")
+        a.bosses = {}; go()
+    end
     vdb.runs.list = {}
     check(BP.firstTick("here"):find("10 Souls", 1, true), "Bone ticks First time here")
     go()
@@ -13985,6 +13993,12 @@ do
     for place in pairs(ns.DUNGEON_BOSSES) do local r = ns.DUNGEON_LEVELS[place]; check(r and r[1] < r[2] and r[2] <= 60, "a level range for " .. place) end
     local u = {runs = {list = {{place = "The Deadmines", start = 1, bosses = {"Rhahk'Zor", "Sneed", "Gilnid"}, minutes = 9}}}, guildRuns = {{place = "Wailing Caverns", by = "Bone", with = {"Bone", "Vigil"}, bosses = {"Kresh"}}, {place = "Ragefire Chasm", by = "Bone", with = {"Bone"}, bosses = {"Bazzalan"}}}}
     check(ns.unfinSeed(u, "Vigil") == 4 and ns.unfinSeed(u, "Vigil") == 0, "your own runs and the guild runs you were in are counted, once")
+    do -- 0.253.0: you left early, so the bosses the group killed after that are still yours to do.
+        local e = {runs = {list = {{place = "Deadmines", start = 1000, minutes = 20, bosses = {"Rhahk'Zor"}}}}, guildRuns = {{place = "Deadmines", by = "Bone", with = {"Vigil"}, start = 1000, minutes = 60, bosses = {"Rhahk'Zor", "Edwin VanCleef"}}}}
+        check(ns.unfinSeed(e, "Vigil") == 1 and not ns.unfinState(e, "Deadmines").finished, "a boss that fell after you left is not ticked")
+        e.guildRuns[1].start = 90000
+        check(ns.unfinSeed(e, "Vigil") == 1 and ns.unfinState(e, "Deadmines").finished, "another run you were in still counts")
+    end
     local list = ns.unfinList(u, 18)
     local names = {}
     for _, s in ipairs(list) do names[#names+1] = s.place end
@@ -14055,6 +14069,17 @@ do
     ns.setFeature(vdb.ui, "unfinished", true)
     check(ns.TEST_BY.unfinished.run():find("samples", 1, true) and VP.unHomeLine():find("Morth and 1 more need it too", 1, true), "/bl test unfinished shows samples")
     VP.unSample = nil
+    do -- 0.253.0: a dungeon's name picks that dungeon, never number 1.
+        ns.unfinBook(vdb).hidden = {}
+        local first, second = VP.unList()[1].place, VP.unList()[2] and VP.unList()[2].place
+        check(first == "Scholomance" or first == "Stratholme", "the first on the list: " .. first)
+        VP.unCmd("hide " .. first); local left = VP.unList()[1].place
+        check(left ~= first and left == second, "its name hides it: " .. left)
+        VP.unHide(first)
+        check(VP.unCmd("done " .. second:lower()) == second .. ": all bosses ticked" and VP.unList()[1].place == first and not VP.unList()[2], "a name ticks the dungeon named, not number 1")
+        check(select(2, pcall(VP.unCmd, "done nowhere")):find("No unfinished dungeon at your level is named nowhere", 1, true) and VP.unList()[1].place == first, "an unknown name ticks nothing")
+        check(select(2, pcall(VP.unCmd, "done 9")):find("There is no number 9", 1, true), "nor does a number off the list")
+    end
     vdb.unfinished, mdb.unfinished = wasV, wasM
     VP.alert, MP.alert, VP.unOnline = vAlert, mAlert, wasOnline
     -- Practice, one player.
@@ -23527,6 +23552,32 @@ end
         check(ns.runContinues(runs, "Deadmines", 1000 + 20 * 60 + 600, {"Sneed"}) == list[1], "back inside within two hours, new bosses: the same run")
         check(ns.runContinues(runs, "Deadmines", 1000 + 20 * 60 + ns.RUN_AGAIN, {"Sneed"}) == nil, "after two hours it is a new run")
         check(ns.runContinues(runs, "Deadmines", 1000 + 20 * 60 + 600, {"Rhahk'Zor"}) == nil, "the same boss again means a new run")
+        do -- 0.253.0: when the run began, and first time here after stepping out.
+            check(ns.runBegan(runs, "Deadmines", 2800, {"Sneed"}) == 1000 and ns.runBegan(runs, "Deadmines", 2800, {"Rhahk'Zor"}) == 2800, "a run entered again began with its first visit")
+            check(ns.runBegan({runs = {list = {{place = "Deadmines", start = 2800, minutes = 10, bosses = {"Sneed"}}, list[1]}}}, "Deadmines", 4000, {"Gilnid"}) == 1000, "over two visits too")
+            check(ns.runBegan({runs = {list = {{place = "Deadmines", start = 2800, minutes = 10, bosses = {"Sneed"}}, {place = "Deadmines", start = 1000, minutes = 20, bosses = {"Sneed"}}}}}, "Deadmines", 4000, {}) == 2800, "a boss killed in both visits parts them")
+        end
+        do -- 0.253.0: who came late, or came back, reports the same run.
+            local crew = {Bone = {}, Vigil = {}, Morth = {}, Ghoul = {}}
+            local T, final = 1765400000, "Edwin VanCleef"
+            local function told(order)
+                local d = {ui = {}}
+                local r = {
+                    all = {by = "Bone", place = "Deadmines", minutes = 60, bosses = {"Rhahk'Zor", "Sneed", final}, with = {"Vigil"}, start = T},
+                    late = {by = "Morth", place = "Deadmines", minutes = 30, bosses = {"Sneed", final}, with = {"Bone"}, start = T + 1800},
+                    nextRun = {by = "Bone", place = "Deadmines", minutes = 8, bosses = {final}, with = {"Vigil"}, start = T + 3610},
+                    other = {by = "Ghoul", place = "Deadmines", minutes = 30, bosses = {final}, with = {"Rumor"}, start = T + 1800}}
+                for _, k in ipairs(order) do ns.receiveRun(d, r[k], r[k].by, crew, T + 3700) end
+                return d
+            end
+            for _, order in ipairs({{"all", "late"}, {"late", "all"}, {"late", "all", "late", "all"}}) do
+                local d = told(order); local g = d.guildRuns[1]
+                check(#d.guildRuns == 1 and g.start == T and g.minutes == 60 and #g.bosses == 3 and g.reporters.Morth and g.reporters.Bone, "one run in the list, the whole one: " .. table.concat(order, " "))
+                check(ns.masteryBook(d).Deadmines.n == 1, "and one clear for Dungeon mastery: " .. table.concat(order, " "))
+            end
+            check(#told({"all", "nextRun"}).guildRuns == 2 and ns.masteryBook(told({"all", "nextRun"})).Deadmines.n == 2, "a quick next run is a run of its own")
+            check(#told({"all", "other"}).guildRuns == 2 and ns.masteryBook(told({"all", "other"})).Deadmines.n == 2, "another group at the same time too")
+        end
         -- The whisper count stands before the text.
         check(ns.whisperLine({slot = "hard", text = "Five souls before midnight", need = 5, have = 2}):find("2 of 5: Five souls before midnight$"),
             "a whisper's count comes before its text")
