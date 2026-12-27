@@ -1243,6 +1243,7 @@ function G.buildSettings()
         G.trackerSwitches[def.key] = bShow
         local bLook
         bLook = G.settingButton(row, 474, 80, "Choices", function() G.showTrackerOptions(ns.trackerHost(ui(), def.key) or def.key, bLook) end)
+        bLook.udlNarrow = 80   -- 0.253.0: one that stands alone is as wide as the others
         local bReset = G.settingButton(row, 300, 60, "Reset", function() G.resetTracker(def.key) end)
         G.settingRefresh[#G.settingRefresh+1] = function()
             local s = G.trackerUi().trackers[def.key]
@@ -1533,10 +1534,14 @@ function G.buildSettings()
     for _, kind in ipairs(G.NOTICE_KINDS) do if kind ~= "records" then kinds[#kinds+1] = kind end end
     for i, kind in ipairs(kinds) do
         if i == 2 then G.settingRow("Each kind of notice: its sound, and its color when it flashes mid-screen.") end
-        local _, row = G.settingRow(G.NOTICE_NAMES[kind])
-        G.noticeButtons[kind] = G.settingButton(row, 110, 76, "On", function()
-            ui().notices[kind] = ui().notices[kind] == false
-        end)
+        local function flip() ui().notices[kind] = ui().notices[kind] == false end
+        local row
+        if kind == "records" then
+            G.noticeButtons[kind] = G.settingChoice(G.NOTICE_NAMES[kind], "On", flip, function() return "A chat line when one arrives or is answered", G.switchWord(ui().notices[kind] ~= false) end)
+        else
+            row = select(2, G.settingRow(G.NOTICE_NAMES[kind]))
+            G.noticeButtons[kind] = G.settingButton(row, 110, 76, "On", flip)
+        end
         -- Records are chat lines only, so they have no sound or color.
         if kind ~= "records" then
             local bSnd = G.settingButton(row, 190, 122, "Its own sound", function() local s = ns.lookSoundNext(ui(), kind); if s then G.playSound(s) end end)
