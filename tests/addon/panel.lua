@@ -24456,4 +24456,89 @@ do
     pe.courier.broadcast, rumor.env.C_Timer.After = cast, after
     pe.db.kept, pe.db.keptKnown = nil, nil
 end
+do
+    -- 0.253.0: what a member with a changed addon could take over, count up or fill.
+    local ns, now = rumor.ns, rumor.ns.panelEnv.time()
+    local crew = {Rumor = {rank = "Inner Council", seat = "Officer"}, Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}, Ghoul = {rank = "Recruit"}}
+    local function hear(d, who, schema, f, by, me)
+        f.schema, f.version = schema, 1
+        f[by or "by"] = f[by or "by"] or who
+        return ns.receive(d, ns.toJson(f), who, me or "Rumor", crew)
+    end
+    local function count(t) local n = 0; for _ in pairs(t or {}) do n = n + 1 end; return n end
+    local function iso(back) return ns.timestamp(now - (back or 0)) end
+    -- What one member wrote stays theirs.
+    local d = {}
+    check(hear(d, "Bone", "udl.question", {id = "Q", text = "Where?", at = iso(60)}, "from") == "question" and hear(d, "Ghoul", "udl.question", {id = "Q", text = "Changed", at = iso()}, "from") == nil
+        and d.questions.Q.from == "Bone" and d.questions.Q.text == "Where?", "nobody takes over another member's question")
+    check(hear(d, "Bone", "udl.review-ask", {id = "R", to = "Rumor", question = "Why?", at = now - 60}) == "review-ask" and hear(d, "Ghoul", "udl.review-ask", {id = "R", to = "Rumor", question = "Changed", at = now}) == nil
+        and ns.reviews(d).inbox.R.question == "Why?", "nor their request for a review")
+    local function comment(who, text) return hear(d, who, "udl.chronicle-comment", {character = "Vigil", week = "2026-W50", id = "C", text = text, commentedAt = iso()}, "author") end
+    check(comment("Rumor", "Good") == "comment" and comment("Morth", "Changed") == nil and comment("Rumor", "Better") == "comment" and select(2, next(d.chronicles)).comments.C.text == "Better", "nor a comment on a Progress Report")
+    local function present(who, organizer, back) return hear(d, who, "udl.attendance", {eventId = "EV", organizer = organizer, title = "Raid", startsAt = "2026-01-01 20:00", present = {who}, takenAt = iso(back)}) end
+    check(present("Morth", "Morth", 60) == "attendance" and present("Ghoul", "Ghoul", 0) == nil and d.attendance.EV.organizer == "Morth" and d.attendance.EV.present.morth, "nor who was at their event, once it left the Calendar")
+    check(present("Morth", "Morth", 30) == "attendance" and present("Rumor", "Morth", 0) == "attendance" and d.attendance.EV.by == "Rumor", "its organizer and Inner Council still correct it")
+    -- Thanks count three a week, in weeks there were.
+    d = {}
+    local function thank(week) return hear(d, "Bone", "udl.thanks", {to = "Rumor", reason = "Fun", week = week, at = iso()}, "from") end
+    for i = 1, 5 do check((thank(ns.weekKey(now)) == "thanks") == (i <= 3), "thanks " .. i) end
+    check(thank("x") == nil and thank("2020-01-06") == nil and thank(ns.weekKey(now + 30 * 86400)) == nil and thank(ns.timestamp(now):sub(1, 10) .. "x") == nil, "no made-up week")
+    check(thank(ns.weekKey(now - 7 * 86400)) == "thanks" and d.thanksTotal == 4 and #d.thanksLog == 4 and count(d.thanked) == 2, "last week's thanks count: " .. tostring(d.thanksTotal))
+    -- A bounty: what was promised stays, and each hunter claims once.
+    d = {}
+    local function bounty(who, id, f)
+        f.id, f.target, f.gold, f.status = id, f.target or "Foe", f.gold or 5, f.status or "Open"
+        f.placedAt, f.updatedAt, f.expiresOn = f.placedAt or iso(3 * 86400), f.updatedAt or iso(3 * 86400), f.expiresOn or ns.timestamp(now + 86400):sub(1, 10)
+        return hear(d, who, "udl.bounty", f, "placer")
+    end
+    local function claim(who, id, back) return hear(d, who, "udl.bounty-claim", {bountyId = "B", id = id or "B|" .. who:lower(), target = "Foe", source = "honorable kill", killedAt = iso(back or 3600)}, "hunter") end
+    check(bounty("Morth", "Bad", {expiresOn = "9999"}) == nil and bounty("Morth", "Bad", {placedAt = "x"}) == nil and d.bounties.Bad == nil, "a bounty has real dates")
+    check(bounty("Morth", "Long", {expiresOn = "9999-01-01", placedAt = iso(62 * 86400)}) == "bounty" and bounty("Morth", "Last", {expiresOn = "9999-01-01", placedAt = iso(60 * 86400)}) == "bounty", "a far date is heard")
+    ns.bountyBoard(d, ns.timestamp(now):sub(1, 10)); check(not d.bounties.Long and d.bounties.Last, "and leaves the board 61 days after it was placed")
+    check(bounty("Morth", "B", {gold = 500}) == "bounty" and bounty("Morth", "B", {gold = 1, target = "Other", updatedAt = iso(10)}) == "bounty" and d.bounties.B.gold == 500 and d.bounties.B.target == "Foe", "the promised gold and the name stay")
+    check(claim("Bone", "mine") == nil and claim("Bone") == "bounty-claim" and claim("Bone", "B|ghoul", 7200) == nil and count(d.bounties.B.claims) == 1, "one claim for each hunter")
+    check(claim("Vigil", nil, 1800) == "bounty-claim" and d.bounties.B.claim == "B|bone", "the first kill has it")
+    check(hear(d, "Morth", "udl.bounty-paid", {bountyId = "B", claimId = "B|bone", paidAt = iso(60)}, "placer") == "bounty-paid" and claim("Ghoul", nil, 9000) == "bounty-claim" and d.bounties.B.claim == "B|bone",
+        "an earlier kill told after the gold was paid takes nothing")
+    check(bounty("Morth", "B", {status = "Withdrawn", gold = 1, updatedAt = iso(5)}) == "bounty" and d.bounties.B.status == "Withdrawn" and d.bounties.B.gold == 500, "closing it changes nothing else")
+    check(bounty("Morth", "Over", {placedAt = iso(9 * 86400), updatedAt = iso(9 * 86400), expiresOn = ns.timestamp(now - 5 * 86400):sub(1, 10)}) == "bounty"
+        and select(2, hear(d, "Bone", "udl.bounty-claim", {bountyId = "Over", id = "Over|bone", target = "Foe", source = "honorable kill", killedAt = iso(60)}, "hunter")) == "the bounty had run out", "a kill after it ran out is no claim")
+    -- What one member may fill, and a second member still gets in.
+    d = {}
+    for i = 1, ns.BOUNTY_WAIT_MOST + 5 do hear(d, "Bone", "udl.bounty-claim", {bountyId = "W" .. i, id = "W" .. i .. "|bone", target = "Foe", source = "honorable kill", killedAt = iso()}, "hunter") end
+    check(count(d.bountyPending) == ns.BOUNTY_WAIT_MOST and hear(d, "Ghoul", "udl.bounty-claim", {bountyId = "G", id = "G|ghoul", target = "Foe", source = "honorable kill", killedAt = iso()}, "hunter") == "bounty-waiting", "claims for no bounty end: " .. count(d.bountyPending))
+    for _, list in pairs(d.bountyPending) do for _, item in ipairs(list) do item.at = item.at - 15 * 86400 end end
+    check(hear(d, "Bone", "udl.bounty-claim", {bountyId = "New", id = "New|bone", target = "Foe", source = "honorable kill", killedAt = iso()}, "hunter") == "bounty-waiting" and count(d.bountyPending) == 1, "what waited two weeks goes")
+    for i = 1, ns.SIGHTINGS_MOST + 5 do hear(d, "Bone", "udl.bounty-sighting", {target = "Foe" .. i, zone = "Durotar", at = iso(i)}) end
+    check(count(d.sightings) == ns.SIGHTINGS_MOST and d.sightings.foe1, "sightings end, the newest stay")
+    for i = 1, ns.QUESTIONS_MOST + 5 do hear(d, "Bone", "udl.question", {id = "Q" .. i, text = "x", at = iso(i)}, "from") end
+    check(count(d.questions) == ns.QUESTIONS_MOST and d.questions.Q1, "and questions")
+    for i = 1, ns.READS_MOST + 5 do hear(d, "Bone", "udl.notice-read", {noticeId = "N" .. i, readAt = iso(i)}, "reader") end
+    check(count(d.noticeReads) == ns.READS_MOST and d.noticeReads.N1, "and receipts for notices nobody posted")
+    for i = 1, ns.WARBANDS_MOST + 5 do hear(d, "Bone", "udl.warband", {id = "WB" .. i, name = "x", size = 1e9, at = now - i}) end
+    check(count(ns.warbands(d)) == ns.WARBANDS_MOST and ns.warbands(d).WB1.size == 40, "and warbands, of a size there is")
+    for i = 1, ns.ESCORTS_MOST + 5 do hear(d, "Bone", "udl.escort", {id = "ES" .. i, from = ("a"):rep(500), to = "b", level = 10, at = now - i}) end
+    check(count(ns.escorts(d)) == ns.ESCORTS_MOST and #ns.escorts(d).ES1.from == 60, "and asks for an escort")
+    local paths = {done = {character = "Vigil", status = "Approved", madeAt = "2020"}, judged = {character = "Vigil", decision = "x", madeAt = "2020"}, other = {character = "Morth", madeAt = "2020"}}
+    for i = 1, 8 do paths["P" .. i] = {character = "Vigil", madeAt = iso(i)} end
+    ns.keepOpen(paths, "Vigil", "madeAt", 5); check(count(paths) == 8 and paths.done and paths.judged and paths.other and paths.P5 and not paths.P6, "Paths end, and none with a decision goes")
+    local week = ns.mondayWeek(now)
+    hear(d, "Bone", "udl.bonegame", {kind = "pick", week = week + 50, pick = "Morth", at = now}); hear(d, "Bone", "udl.bonegame", {kind = "pick", week = week - 9, pick = "Morth", at = ns.mondayStart(week - 9) + 60})
+    check(count(ns.games(d).draft) == 0, "no Draft week that was made up")
+    -- The group's test line: a flood of asks gets one answer.
+    do
+        local e = rumor.ns.panelEnv; local G, sent = e.G, 0; local was, held, practice = G.groupSend, G.groupAnswered, G.practice
+        G.groupSend, G.groupAnswered, G.practice = function() sent = sent + 1 end, nil, nil
+        for i = 1, 20 do G.onGroupMessage("T:" .. i, "PARTY", "Bone") end
+        check(sent == 1, "one answer, not " .. sent); G.onGroupMessage("T:21", "PARTY", "Ghoul"); check(sent == 2, "and one to another member")
+        G.groupSend, G.groupAnswered, G.practice = was, held, practice
+    end
+    -- Away for more than 30 days: your open stake waits for you.
+    local g = ns.games({}); local old = now - 40 * 86400
+    local d2 = {games = g}
+    g.oracle.mine = {id = "mine", type = "ask", subject = "x", text = "x", at = old, closes = old + 86400, stakes = {Rumor = {side = "yes", souls = 20, mult = 200, at = old}}}
+    g.oracle.other = {id = "other", type = "ask", subject = "x", text = "x", at = old, closes = old + 86400, stakes = {Bone = {side = "yes", souls = 20, mult = 200, at = old}}}
+    ns.draftTrim(d2, now, "Rumor"); check(g.oracle.mine and not g.oracle.other, "a stake not returned yet keeps its prophecy")
+    g.oracle.mine.stakes.Rumor.paid = true; ns.draftTrim(d2, now, "Rumor"); check(not g.oracle.mine, "and lets it go once returned")
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

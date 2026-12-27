@@ -241,6 +241,7 @@ local function forgetOldQuestions(db, now)
     for id, q in pairs(db.questions or {}) do if (q.seen or 0) < now - 14 * DAY then db.questions[id] = nil end end
 end
 
+ns.QUESTIONS_MOST, ns.THANKS_WEEKS = 50, 8
 -- Shared summaries, goals and thanks from other members.
 function ns.receiveSocial(db, json, record, sender, me, roster, now)
     now = now or time()
@@ -296,8 +297,15 @@ function ns.receiveSocial(db, json, record, sender, me, roster, now)
         db.questions = type(db.questions) == "table" and db.questions or {}
         forgetOldQuestions(db, now)
         local q = db.questions[record.id] or {answers = {}}
+        -- 0.253.0: a question stays with the member who asked it, and one member fills only so many.
+        if q.from and not ns.sameName(q.from, sender) then return nil, "that question belongs to another member" end
         q.from, q.text, q.at, q.seen = ns.shortName(sender), record.text:sub(1, 200), record.at, q.seen or now
         db.questions[record.id] = q
+        local rows = {}
+        for id, x in pairs(db.questions) do
+            if ns.sameName(x.from, sender) then rows[#rows+1] = {at = tostring(x.at or ""), key = id, drop = function() db.questions[id] = nil end} end
+        end
+        ns.newestStay(rows, ns.QUESTIONS_MOST)
         return "question", record.id
     elseif record.schema == "udl.answer" then
         if not ns.sameName(record.from, sender) or type(record.id) ~= "string" or type(record.text) ~= "string" or record.text == "" then
@@ -315,11 +323,16 @@ function ns.receiveSocial(db, json, record, sender, me, roster, now)
         if not ns.sameName(record.from, sender) then return nil, "thanks come from the sender" end
         if not ns.sameName(record.to, me) then return nil, "not for this character" end
         if ns.sameName(record.from, me) then return nil, "no thanking yourself" end
-        local week = type(record.week) == "string" and record.week or "?"
+        -- 0.253.0: a real week, not older than the thanks one can still be told of. A made-up week gave three more.
+        local week, first = type(record.week) == "string" and record.week or "?", ns.weekKey(now - ns.THANKS_WEEKS * 7 * DAY)
+        local start = ns.stampTime(week .. "T00:00:00")
+        if not start or ns.weekKey(start) ~= week or week < first or week > ns.weekKey(now + DAY) then return nil, "not a week of late" end
         db.thanked = type(db.thanked) == "table" and db.thanked or {}
+        for w in pairs(db.thanked) do if type(w) ~= "string" or w < first then db.thanked[w] = nil end end
         db.thanked[week] = db.thanked[week] or {}
         local from = ns.shortName(sender)
-        db.thanked[week][from] = math.min(3, (db.thanked[week][from] or 0) + 1)   -- at most three a week from one member
+        if (db.thanked[week][from] or 0) >= 3 then return nil, "three thanks a week from one member" end
+        db.thanked[week][from] = (db.thanked[week][from] or 0) + 1
         db.thanksLog = db.thanksLog or {}
         table.insert(db.thanksLog, 1, {from = from, reason = tostring(record.reason or ""):sub(1, 120), at = record.at})
         while #db.thanksLog > 50 do table.remove(db.thanksLog) end

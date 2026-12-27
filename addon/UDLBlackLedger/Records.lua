@@ -489,6 +489,18 @@ function ns.recordDated(record, now)
     return true
 end
 
+-- What one member may leave waiting for Inner Council, far above what a member does. Nothing with a decision ever goes.
+ns.PATHS_MOST, ns.PETITIONS_MOST = 40, 300
+function ns.keepOpen(book, who, when, most)
+    local rows = {}
+    for key, e in pairs(book) do
+        if type(e) == "table" and not e.status and not e.decision and not e.judgment and ns.sameName(e.character or "", who) then
+            rows[#rows+1] = {at = tostring(e[when] or ""), key = tostring(key), drop = function() book[key] = nil end}
+        end
+    end
+    ns.newestStay(rows, most)
+end
+
 function ns.receive(db, json, sender, me, roster, sealed)
     local ok, record = pcall(ns.decode, json)
     if not ok or type(record) ~= "table" then return nil, "unreadable" end
@@ -618,6 +630,9 @@ function ns.receive(db, json, sender, me, roster, sealed)
         entry.receivedAt = entry.receivedAt or time()
         entry.asCouncil, entry.asMentor = asCouncil or entry.asCouncil, asMentor or entry.asMentor
         db.received[key] = entry
+        -- 0.253.0: one member's Paths without a decision end. The newest stay.
+        entry.madeAt = record.createdAt
+        ns.keepOpen(db.received, sender, "madeAt", ns.PATHS_MOST)
         return "plan", key
     elseif record.schema == "udl.ascension-mentor-note" then
         local draft = record.draft
@@ -707,6 +722,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
             if not onPath then return nil, "quest is not on the approved Path" end
         end
         db.petitions[key] = entry
+        ns.keepOpen(db.petitions, sender, "receivedAt", ns.PETITIONS_MOST)
         return "petition", key
     elseif record.schema == "udl.mentor-note-consent" or record.schema == "udl.mentor-note-approval" then
         return ns.receiveNoteShare(db, record, sender, me, myRank, senderRank, sealed)

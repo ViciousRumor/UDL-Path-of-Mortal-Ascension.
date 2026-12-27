@@ -41,16 +41,21 @@ local function seat(w)
     for _, m in ipairs(w.members) do filled[m.role] = (filled[m.role] or 0) + 1; members = members + 1 end
     return slots, filled, members
 end
+ns.WARBANDS_MOST = 40
 function ns.receiveWarband(db, record, sender, roster, now)
     if not roster[sender] or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
     local all = ns.warbands(db)
     if record.schema == "udl.warband" then
         if type(record.id) ~= "string" then return nil, "invalid warband" end
         if all[record.id] then return "warband", record.id end
-        all[record.id] = {id = record.id, leader = short(sender), name = tostring(record.name), bg = tostring(record.bg or "Any"),
-            size = math.floor(tonumber(record.size) or 10), startsAt = tonumber(record.startsAt) or 0, at = tonumber(record.at) or now,
+        all[record.id] = {id = record.id, leader = short(sender), name = tostring(record.name):sub(1, 60), bg = tostring(record.bg or "Any"):sub(1, 40),
+            size = math.max(1, math.min(40, math.floor(tonumber(record.size) or 10))), startsAt = tonumber(record.startsAt) or 0, at = tonumber(record.at) or now,
             members = {{name = short(sender), role = "Damage"}}, waiting = {}, record = {won = 0, lost = 0}, open = true}
         for k, w in pairs(all) do if (w.at or 0) < now - 7 * 86400 and not w.saved then all[k] = nil end end
+        -- 0.253.0: one member leads only so many.
+        local rows = {}
+        for k, w in pairs(all) do if not w.saved and ns.sameName(w.leader, sender) then rows[#rows+1] = {at = w.at or 0, key = k, drop = function() all[k] = nil end} end end
+        ns.newestStay(rows, ns.WARBANDS_MOST)
         return "warband", record.id
     end
     local w = all[record.id]

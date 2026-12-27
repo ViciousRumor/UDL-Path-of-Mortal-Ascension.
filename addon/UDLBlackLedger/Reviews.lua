@@ -49,6 +49,8 @@ function ns.receiveReview(db, record, sender, me, roster)
     if type(record.id) ~= "string" then return nil, "invalid review" end
     if record.schema == "udl.review-ask" then
         if not reviewer(roster[me] and roster[me].rank) then return nil, "only Knights and Inner Council review deaths" end
+        -- 0.253.0: a request stays with the member who sent it.
+        if r.inbox[record.id] and not ns.sameName(r.inbox[record.id].by, sender) then return nil, "that request belongs to another member" end
         local keep = {}
         for k, v in pairs(record) do keep[k] = v end
         keep.by = short(sender)
