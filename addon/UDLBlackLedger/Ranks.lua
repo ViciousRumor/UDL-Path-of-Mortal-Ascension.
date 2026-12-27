@@ -183,7 +183,7 @@ function ns.councilReadiness(db, character, rank)
     end
     local verified, credited = {}, {}
     for _, entry in pairs(db.petitions or {}) do
-        if ns.sameName(entry.character, character) and entry.draftId == draftId then
+        if ns.deedCounts(entry, character, rank, draftId, draft) then
             if entry.status == "Verified" then verified[entry.questId] = true end
             if entry.credit then credited[entry.questId] = ns.questFavor(entry.questId, picks) end
         end
@@ -246,7 +246,7 @@ function ns.receiveRank(db, record, sender, me, roster)
             db.history[#db.history+1] = {rank = db.path and db.path.rank or record.previousRank, path = db.path, judgments = db.judgments,
                 credits = db.credits, promotedOn = record.effectiveOn or record.admittedOn}
             db.path, db.judgments, db.credits, db.myPlan, db.planChoices, db.sentPetitions = nil, {}, {}, nil, nil, nil
-            db.planPicks, db.epicDone = nil, nil
+            db.planPicks, db.epicDone, db.pathUndone = nil, nil, nil
             db.epicVerified, db.epicCredit = nil, nil
             db.mentor = member.mentor
         end

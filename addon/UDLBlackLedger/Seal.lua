@@ -161,6 +161,20 @@ function ns.receiveSeal(db, record, sender, me, roster)
     end
     local key = fingerprint(record.record)
     local entry = db.seals[key]
+    -- 0.254.0: a proposal its maker withdrew stays withdrawn. One withdrawn before it arrived here is known by its maker.
+    if entry and entry.withdrawn then
+        if entry.json or ns.sameName(entry.withdrawn, ns.reviewerOf(inner)) then
+            entry.json, entry.schema, entry.subject = record.record, inner.schema, ns.subjectOf(inner)
+            for _, name in ipairs(record.to) do entry.to[name] = true end
+            entry.sealers[tostring(sender)] = seat
+            -- The third seal and the withdrawal crossed on the way. It took effect where the third seal was given, so it does on every addon.
+            if not ns.sealsComplete(entry) then return nil, "this proposal was withdrawn" end
+            entry.withdrawn, entry.done, entry.hold, entry.heldBack = nil, nil, entry.heldBack, nil
+            if ns.sealCrossed then pcall(ns.sealCrossed, entry) end
+        else
+            entry, db.seals[key] = nil, nil
+        end
+    end
     if entry and entry.json ~= record.record then return nil, "conflicting record" end
     entry = entry or {json = record.record, schema = inner.schema, subject = ns.subjectOf(inner), sealers = {}, to = {},
         receivedAt = time()}
@@ -203,6 +217,68 @@ function ns.receiveSeal(db, record, sender, me, roster)
     if not landed then break end
     end
     return kind, why
+end
+
+-- 0.254.0 (owner, Decide 198): the member who proposed a record may withdraw it while a seal is still missing.
+function ns.buildWithdraw(key, by, now)
+    return ns.toJson({schema = "udl.seal-withdraw", version = 1, key = key, by = by, at = ns.timestamp(now)})
+end
+
+-- Whether this character may withdraw the proposal. Returns true, or false and the reason.
+function ns.canWithdraw(entry, name)
+    if not entry or entry.withdrawn then return false, "This proposal is withdrawn already" end
+    if entry.done or entry.held or ns.sealsComplete(entry) then return false, "All three seals are on it. It cannot be withdrawn" end
+    local ok, inner = pcall(ns.decode, entry.json)
+    if not (ok and ns.sameName(ns.reviewerOf(inner), name)) then return false, "Only the member who proposed it withdraws it" end
+    return true
+end
+
+-- What waited on the proposal on this character's own screens is free again.
+local function freeProposed(db, r)
+    if r.schema == "udl.favor-credit" then
+        for _, book in ipairs({db.petitions or {}, db.epics or {}, db.campaignDeeds or {}}) do
+            for _, e in pairs(book) do
+                if type(e) == "table" and ns.sameName(e.character, r.character) and e.questId == r.questId and not e.credit then e.creditProposed = nil end
+            end
+        end
+    elseif r.schema == "udl.mentor-note-approval" then
+        for _, e in pairs(db.received or {}) do
+            if type(e) == "table" and type(e.share) == "table" and e.share.id == r.noteId and not e.share.approved then e.share.proposed = nil end
+        end
+    end
+end
+
+ns.WITHDRAWN_MOST = 40   -- withdrawals of one member kept here for proposals that have not arrived
+function ns.receiveWithdraw(db, record, sender, me, roster)
+    local m = roster[sender]
+    local seat = m and m.rank == "Inner Council" and m.seat
+    if seat ~= "Arch Lich" and seat ~= "Officer" then return nil, "sender is not the Arch Lich or an Officer" end
+    if not (record.version == 1 and type(record.key) == "string" and ns.sameName(record.by, sender)) then return nil, "invalid withdrawal" end
+    if #record.key > 100 then return nil, "invalid withdrawal" end
+    if not (roster[me] and roster[me].rank == "Inner Council") then return nil, "not for this character" end
+    db.seals = db.seals or {}
+    local entry = db.seals[record.key]
+    if not entry then
+        -- The proposal has not arrived here yet. It is refused when it does, if this sender made it.
+        local n, oldest = 0, nil
+        for k, e in pairs(db.seals) do
+            if e.withdrawn and not e.json and ns.sameName(e.withdrawn, sender) then
+                n = n + 1
+                local at = e.receivedAt or 0
+                if not oldest or at < (db.seals[oldest].receivedAt or 0) or (at == (db.seals[oldest].receivedAt or 0) and k < oldest) then oldest = k end
+            end
+        end
+        if n >= ns.WITHDRAWN_MOST then db.seals[oldest] = nil end
+        db.seals[record.key] = {withdrawn = tostring(sender), done = true, sealers = {}, to = {}, receivedAt = time()}
+        return "seal-withdrawn", record.key
+    end
+    if entry.withdrawn then return "seal-withdrawn", record.key end
+    local can, why = ns.canWithdraw(entry, sender)
+    if not can then return nil, why end
+    entry.withdrawn, entry.done, entry.heldBack, entry.hold = tostring(sender), true, entry.hold, nil
+    local ok, inner = pcall(ns.decode, entry.json)
+    if ok and type(inner) == "table" then freeProposed(db, inner) end
+    return "seal-withdrawn", record.key
 end
 
 -- This Inner Council member proposes or seals a record. Returns the seal to post, its recipients,

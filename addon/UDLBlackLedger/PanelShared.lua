@@ -870,6 +870,9 @@ end
 -- Officer changes the guild rank. The guild rank counts when it is Knight or higher, and when it fell after it had met the record.
 function G.pathRank()
     local mine, held = myRank(), db.udlRank
+    -- 0.254.0 (owner, Decide 201): one who holds the Officer or Arch Lich guild rank walks no Path, on the sealed seat list
+    -- or not. An old Initiate record opens no Path screen and no Path tracker for them.
+    if roster[me] and roster[me].unlisted and not roster[me].duplicate then return "Knight" end
     local has, was = ns.RANK_ORDER[mine or ""], ns.RANK_ORDER[held or ""]
     if not was then return mine end
     if has and (has >= ns.RANK_ORDER.Knight or db.rankMet == held and has < was) then return mine end
@@ -879,6 +882,9 @@ end
 -- 0.253.0: true for a screen this member's rank does not have. A rank the game has not told yet shuts nothing.
 function G.rankShut(key)
     local may = G.RANK_SCREENS[key or ""]
+    -- 0.254.0 (owner, Decide 202): a screen opened by a right the guild's own settings give closes once the right is gone.
+    local right = G.RIGHT_SCREENS and G.RIGHT_SCREENS[key or ""]
+    if right and roster[me] and db then return not right() end
     if not may or not roster[me] then return false end
     return not may[myRank() or ""]
 end

@@ -75,13 +75,17 @@ function ns.prefillRecord(db, character, roster)
     if rank ~= "Initiate" and rank ~= "Squire" then return out end
     local draftId, quests = ns.approvedPlan(db, character, rank)
     local done, mandatory, elective = {}, 0, 0
+    -- 0.254.0: a quest counts once, also when an earlier Path of this rank and the newest both hold a deed for it.
+    local told, paid = {}, {}
     for _, entry in pairs(db.petitions or {}) do
-        if ns.sameName(entry.character, character) and entry.draftId == draftId and draftId then
+        if ns.deedCounts(entry, character, rank, draftId, quests) then
             local quest = ns.catalog[entry.questId]
-            if quest and entry.status == "Verified" and quest.category == "Mandatory" then
+            if quest and entry.status == "Verified" and quest.category == "Mandatory" and not told[entry.questId] then
+                told[entry.questId] = true
                 done[#done+1] = entry.questId:match("(%d+)$") or entry.questId
             end
-            if quest and entry.credit then
+            if quest and entry.credit and not paid[entry.questId] then
+                paid[entry.questId] = true
                 -- 0.253.0: a picked Mandatory quest gives the Favor of a pick.
                 if quest.category == "Mandatory" then mandatory = mandatory + ns.questFavor(entry.questId, quests and quests.mandatoryPicks == true) else elective = elective + quest.favor end
             end

@@ -337,6 +337,9 @@ function G.rulingPropose()
     local json = ns.buildRuling(me, P.title:GetText(), P.text:GetText(), P.reason:GetText(), P.discipline, G.serverNow(), roster)
     propose(json, {}, "Ruling")
     P.title:SetText(""); P.text:SetText(""); P.reason:SetText("")
+    -- 0.254.0 (owner, Decide 199): the next ruling starts on Discipline: no.
+    P.discipline = false
+    if P.kind then P.kind:SetText("Discipline: no") end
     return sealMessage("The ruling")
 end
 function G.rulingPane()

@@ -116,13 +116,15 @@ function refreshCouncil()
     local open = compact and row ~= nil and not row.entry.status
     views.council.outcome:SetShown(not compact)
     views.council.send:SetShown(not compact)
-    views.council.ask:SetShown(open)
-    views.council.reject:SetShown(open)
+    -- 0.254.0: the Arch Lich alone takes an approval back.
+    local back = compact and row ~= nil and row.entry.status == "Approved" and ns.archLich(roster, me)
+    views.council.ask:SetShown(open or back)
+    views.council.reject:SetShown(open or back)
     views.council.sealPath:SetShown(open)
     local recruitNote = row and ns.unadmittedRecruit(db, row.entry.character, roster)
         and ("\n\n" .. safeText(row.entry.character) .. " is still a Recruit, not yet admitted.\n• You may approve the Path now. It carries over at admission\n• Deed evidence waits until then") or ""
     G.showReviewCells(G.councilCells, views.council, row and row.entry)
-    councilDetails(row and ((compact and G.describePlanBranches(row.entry, false) or describePlan(row.entry, G.reviewCellsShown)) .. recruitNote) or "Paths from Recruits, Initiates and Squires arrive here automatically while you are online.")
+    councilDetails(row and ((compact and G.describePlanBranches(row.entry, false) or describePlan(row.entry, G.reviewCellsShown)) .. recruitNote .. G.undoLine(row.entry.status)) or "Paths from Recruits, Initiates and Squires arrive here automatically while you are online.")
     views.council.outcome:SetText("Decision: " .. outcomes[outcomeIndex])
 end
 
@@ -133,7 +135,7 @@ function refreshDeeds()
     local row = rows[deedIndex]
     deedsHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
         .. G.ofCount(deedIndex, #rows)) or "No deeds received")
-    deedsDetails(row and describePetition(row.entry) or "Deed evidence from Initiates and Squires arrives here automatically while you are online.")
+    deedsDetails(row and (describePetition(row.entry) .. G.undoLine(row.entry.status, row.entry.credit or row.entry.creditProposed)) or "Deed evidence from Initiates and Squires arrives here automatically while you are online.")
     views.deeds.outcome:SetText("Judgment: " .. judgmentOutcomes[judgmentIndex])
     views.deeds.credit:SetShown(row and row.entry.status == "Verified" and not row.entry.credit and not row.entry.creditProposed or false)
     views.deeds.witnesses:SetShown(row and row.entry.status ~= "Verified" or false)
@@ -189,6 +191,10 @@ function refreshRanks()
     else
         local member = db.members and db.members[row.name:lower()]
         local entry = member and member.entry and ("Rank entry: " .. member.entry .. "\n\n") or "The day they reached this rank is not recorded here.\n\n"
+        -- 0.254.0 (owner, Decide 200): a Squire raised by hand has no promotion on record. The screen says how to set that right.
+        if row.rank == "Squire" and not (member and member.rank == "Squire") then
+            entry = "No promotion to Squire is recorded here.\n• If they were raised by hand, set their guild rank back to Initiate\n• Then record the promotion here. It puts their Mentor and the day on record\n\n"
+        end
         ranksDetails(entry .. describeReadiness(ns.councilReadiness(db, row.name, row.rank)))
     end
 end
@@ -214,7 +220,7 @@ function refreshTrials()
         local okP, p = pcall(ns.decode, row.entry.petition)
         if okP then text = text .. "\n\nFinal offering: " .. safeText(p.evidence) end
     end
-    trialsDetails("Mentor: " .. safeText(row.entry.mentor) .. "\n" .. text)
+    trialsDetails("Mentor: " .. safeText(row.entry.mentor) .. "\n" .. text .. G.undoLine(row.entry.status, row.entry.credit or row.entry.creditProposed))
 end
 
 function refreshOperations()
@@ -265,7 +271,7 @@ function refreshCampaignDeeds()
     views.cdeeds.outcome:SetText("Judgment: " .. outcomes[cdeedOutcome])
     views.cdeeds.credit:SetShown(row and row.deed.status == "Verified" and not row.deed.credit and not row.deed.creditProposed or false)
     cdeedsHeading:SetText(row and ("Campaign deed" .. G.ofCount(cdeedIndex, #rows)) or "No campaign deeds")
-    cdeedsDetails(row and describeCampaignDeed(row.deed) or "Members' campaign deeds arrive here by themselves, with the word of the Knight who leads.")
+    cdeedsDetails(row and (describeCampaignDeed(row.deed) .. G.undoLine(row.deed.status, row.deed.credit or row.deed.creditProposed)) or "Members' campaign deeds arrive here by themselves, with the word of the Knight who leads.")
 end
 
 function refreshSeals()
@@ -278,15 +284,35 @@ function refreshSeals()
     local rise = G.readyToRise and G.readyToRise() or 0
     sealHeading:SetText((row and ("Awaiting seals" .. G.ofCount(sealIndex, #rows)) or "Nothing awaiting seals")
         .. (rise > 0 and (". " .. ns.plural(rise, "member") .. " ready to rise, see Ranks") or ""))
-    sealDetails(row and (ns.describeSeal(row.entry) .. (sealedByMe(row.entry) and "\n\nYou have sealed it." or ""))
+    sealDetails(row and (ns.describeSeal(row.entry) .. (sealedByMe(row.entry) and "\n\nYou have sealed it." or "")
+        .. (ns.canWithdraw(row.entry, me) and "\nYou proposed it. Withdraw takes it back while a seal is missing." or ""))
         or ("Approvals and Favor take effect once the Arch Lich and two Officers seal the same record. Your seat: "
             .. tostring(seat or "none") .. "."))
     views.seals.seal:SetShown(row ~= nil and not sealedByMe(row.entry))
+    views.seals.withdraw:SetShown(row ~= nil and ns.canWithdraw(row.entry, me) or false)
     views.seals.sealAll:SetShown(G.featureOn("sealall") and #G.sealsWaitingOnMe() > 1)
     if not row then sealDetails(("Approvals and Favor take effect once the Arch Lich and two Officers seal the same record. Your seat: %s.\n\n%s")
         :format(tostring(seat or "none"), G.seatText())) end
 end
 
+function ns.sealCrossed(entry)
+    G.notice("seals", "Black Ledger: the third seal on the proposal about " .. tostring(entry.subject) .. " was given before the withdrawal arrived. It takes effect.")
+end
+-- 0.254.0 (owner, Decide 198): the member who proposed a record takes it back while a seal is still missing.
+function G.sealWithdraw(row)
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local can, why = ns.canWithdraw(row.entry, me)
+    assert(can, why)
+    local json = ns.buildWithdraw(row.key, me)
+    local kind, reason = ns.receiveWithdraw(db, ns.decode(json), me, me, roster)
+    assert(kind, "Cannot withdraw: " .. tostring(reason))
+    local to = {}
+    for name, member in pairs(roster) do
+        if member.rank == "Inner Council" and not ns.sameName(name, me) then to[name] = true end
+    end
+    courier.post(json, to, "Withdrawn proposal")
+    return "Withdrawn. Nothing takes effect, and the seals on it are void."
+end
 -- One seal by this character on one waiting record (0.128.0: shared by Seal and Seal all waiting).
 function G.sealRow(row)
     assert(courier, "Not ready yet. Try again in a moment.")
@@ -566,6 +592,10 @@ function G.lsSeals(key)
         out[i] = {name = (table.remove(lines, 1) or ""):gsub(" %- ", ": ", 1), sub = (table.concat(lines, ". "):gsub("%.%. ", ". "):gsub(" %- ", ", ")), open = open, done = mine,
             chip = ("%d of %d seals"):format(math.min(arch, ns.SEALS.archLich) + math.min(officers, ns.SEALS.officers), need), mark = mine and "check" or "ring",
             acts = mine and {{"Open", open}} or {{"Seal it", function() local msg = G.sealRow(row); refresh(); return msg end, "Seal"}}}
+        -- 0.254.0 (owner, Decide 198): what I proposed, I may take back while a seal is missing.
+        if ns.canWithdraw(row.entry, me) then
+            out[i].acts = {{"Withdraw proposal", function() local msg = G.sealWithdraw(row); refresh(); return msg end}, {"Open", open}}
+        end
     end
     local adds = {}
     if G.featureOn("sealall") and #G.sealsWaitingOnMe() > 1 then
@@ -659,7 +689,8 @@ function G.lsRanks(key)
     local out = {}
     for i, row in ipairs(rankRows()) do
         local function open() return G.lsOpenPage(key, function() rankIndex, rankConfirmed = i, false end) end
-        local left, act = "Your seal to admit", "Admit"
+        -- 0.254.0 (owner, Decide 207): the button opens the page and admits nobody, so it says Open.
+        local left, act = "Your seal to admit", "Open"
         if row.rank ~= "Recruit" then
             local ok, r = pcall(ns.councilReadiness, db, row.name, row.rank)
             left, act = ok and G.lsLeft(r) or "", ok and r.ready and "Promote" or "Open"

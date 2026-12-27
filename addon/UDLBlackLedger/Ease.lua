@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.254.0"] = "Seals can be withdrawn, verified quests carry over, and Souls that found the day full wait",
     ["0.253.0"] = "Checked at every rank: bounties, seals and screens that follow your guild rank",
     ["0.252.0"] = "Inner Council sets how raid points work, and a tie for an item is rolled again",
     ["0.251.0"] = "What you share now reaches members who were away",
@@ -274,6 +275,7 @@ ns.BUTTON_HELP = {
     ["Use this setup"] = "Puts the pasted setup in use on this character.",
     ["Run setup"] = "Asks the first-time setup questions again.",
     ["Seal all waiting"] = "Seals every record still waiting on your seal.",
+    ["Withdraw proposal"] = "Takes back a proposal you made, while a seal is still missing.",
     ["By hand"] = "Opens or folds the website route: copy your proof, paste the judgment.",
     ["Paste judgment"] = "Opens the box to paste a judgment you got back by hand.",
     ["Cite attendance"] = "Adds an event you attended to this evidence.",

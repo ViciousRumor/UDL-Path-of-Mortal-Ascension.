@@ -924,9 +924,43 @@ function G.onSoulHeard(record)
 end
 
 -- Every second: Myrkul's Hunger, and the trackers that count down.
+-- 0.254.0 (owner, Decide 210): Souls that waited for a day with room are paid, under that day's limits.
+function G.soulsSettle()
+    local s, now = ns.souls(db), G.serverNow()
+    if not (G.soulsOn() and type(s.owed) == "table" and next(s.owed)) or G.soulsFull() then return 0 end
+    local day, total = ns.dayKey(now), 0
+    local paid = ns.soulsSettle(s, function(n, o)
+        if o.kind == "firstrun" then
+            -- It takes one of the day's bonus runs, once.
+            if G.soulsFull("runs") then return 0 end
+            if o.day ~= day then
+                local known = o.run and ns.soulTimesUsed(s, "firstrun of " .. tostring(o.run), now) > 0
+                if not known and not ns.soulTimes(s, "firstrun", ns.FIRST_RUNS_DAY, now) then return 0 end
+                if o.run and not known then ns.soulTimes(s, "firstrun of " .. tostring(o.run), 1, now) end
+                o.day = day
+            end
+            return G.addRunSouls(n)
+        end
+        if o.kind == "runs" then return G.addRunSouls(n) end
+        return G.addSoulsOnce(n) or 0
+    end)
+    for _, p in ipairs(paid) do
+        total = total + p.got
+        G.notice("records", ("Black Ledger: %s, %s that waited for a day with room%s."):format(p.label, ns.plural(p.got, "Soul"),
+            p.left > 0 and (". " .. p.left .. " more wait") or ""))
+    end
+    return total
+end
+-- What a reward that comes once did not pay because the day was full waits. Returns the words for its line.
+function G.soulsWait(key, want, got, label, kind, run)
+    local owed = G.soulsOn() and ns.soulsOwe(ns.souls(db), key, (tonumber(want) or 0) - (tonumber(got) or 0), label, kind, run) or 0
+    return owed > 0 and (". " .. ns.plural(owed, "Soul") .. (owed == 1 and " waits" or " wait") .. " for tomorrow: today's are earned") or ""
+end
+
 function G.soulTick()
     if not G.soulsOn() then return end
     pcall(G.soulTell)
+    if (G.settleAt or 0) <= time() - 60 then G.settleAt = time(); pcall(G.soulsSettle) end
     local h = ns.hungerNow(G.serverNow())
     if h and G.hungerSeen ~= h.id then
         G.hungerSeen = h.id
@@ -2630,6 +2664,7 @@ function G.crownHook(x, sender)
     local text = ns.crownText(x)
     if x.kind == "stolen" then G.alert("crownstolen", text, {subject = x.thief .. now})
     elseif x.kind == "lost" then G.alert("crownlost", text, {subject = x.thief .. now})
+    elseif x.kind == "left" then G.notice("guild", "Black Ledger: " .. text .. ". The next kill by a member claims it.")
     else
         G.alert("crownheld", text, {subject = x.name .. x.kind .. now})
         if ns.sameName(x.name, me) then G.crownStatusAt = nil; pcall(G.crownStatus) end
@@ -2667,6 +2702,17 @@ function G.crownStatus()
     courier.broadcast(ns.buildCrown(me, "status", {zone = G.zoneName(), glory = c.glory[wk] and c.glory[wk][ns.shortName(me)] or 0}, time()))
 end
 
+-- True for a Crown holder who is no longer in the guild. Never while the roster is not read, and never in practice.
+function ns.crownGone(name)
+    if G.practice or G.crownSampleDb or not (me and roster[me]) then return false end
+    local n = 0
+    for _ in pairs(roster) do n = n + 1 end
+    -- A roster still coming in lacks members who are here: every row must be read first.
+    if n < 2 or n < (GetNumGuildMembers and tonumber((GetNumGuildMembers())) or 0) then return false end
+    for rname in pairs(roster) do if ns.sameName(rname, name) then return false end end
+    return true
+end
+
 -- Every second: the Wraith Walk ends on revival. Every minute: the Crown.
 function G.crownTick()
     if not (db and db.ui) then return end
@@ -2674,10 +2720,22 @@ function G.crownTick()
     if G.wraithWalk and not (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then pcall(G.wraithFinish) end
     if (G.crownAt or 0) > now - 60 then return end
     G.crownAt = now
+    -- 0.254.0: this addon was running at this minute. A late record is judged only by an addon that was there (Pve.lua).
+    pcall(ns.onMark, db, G.serverNow())
     if not G.featureOn("crown") then return end
     local lost = ns.crownTick(db, now)
     if lost then pcall(G.crownHook, lost) end
     local c = ns.crown(db)
+    -- 0.254.0 (owner, Decide 208): a holder who is out of the guild for five minutes of this watch frees the Crown.
+    if c.holder and ns.crownGone(c.holder) then
+        if G.crownGoneName ~= c.holder then G.crownGoneName, G.crownGoneAt = c.holder, now end
+        if now - G.crownGoneAt >= 300 then
+            G.crownGoneName = nil
+            pcall(G.crownHook, ns.crownLeft(db, now))
+        end
+    else
+        G.crownGoneName = nil
+    end
     if not ns.sameName(c.holder, me) then return end
     local inside = IsInInstance and select(1, IsInInstance())
     local zoneInfo = C_PvP and C_PvP.GetZonePVPInfo or GetZonePVPInfo
@@ -2873,8 +2931,11 @@ function G.soulsTodayLine()
     local function part(k, set) local most = ns.soulMost(set); return most > 0 and ("%d of %d"):format(ns.soulRoomUsed(s, k), most) or "no limit" end
     local top = part("all", "soulsday")
     top = top == "no limit" and "no limit on Souls" or top .. " Souls"
-    if ns.soulMost("soulsday") <= 0 and ns.soulMost("killsday") <= 0 and ns.soulMost("bonusday") <= 0 and ns.soulMost("runsday") <= 0 then return "Today: no limit on Souls." end
-    return ("Today: %s. Kills %s, kill bonuses %s, dungeons %s."):format(top, part("kills", "killsday"), part("bonus", "bonusday"), part("runs", "runsday"))
+    -- 0.254.0: and what waits for a day with room.
+    local wait = ns.soulsOwed(s)
+    local tail = wait > 0 and (" " .. ns.plural(wait, "Soul") .. (wait == 1 and " waits" or " wait") .. " for a day with room.") or ""
+    if ns.soulMost("soulsday") <= 0 and ns.soulMost("killsday") <= 0 and ns.soulMost("bonusday") <= 0 and ns.soulMost("runsday") <= 0 then return "Today: no limit on Souls." .. tail end
+    return ("Today: %s. Kills %s, kill bonuses %s, dungeons %s."):format(top, part("kills", "killsday"), part("bonus", "bonusday"), part("runs", "runsday")) .. tail
 end
 -- 0.230.0: kill bonuses share one top for the day, and so does what dungeons pay. Returns what was paid.
 function G.addBonusSouls(n, once)
@@ -9400,10 +9461,13 @@ end
 function G.cityHeard(d, what, zone, sender, now)
     if d ~= db or not G.cityOn() or (G.practice and G.practice.acting) then return end
     -- Those in the raid at the last kill are paid, once a week.
-    if what == "done" and G.cityMates() >= ns.CITY_MATES and G.cityWith(sender) and not ns.cityPaid(db, now) then
+    -- 0.254.0 (owner, Decide 267): and only those who stand in that city. A member in another zone was not at the fight.
+    if what == "done" and G.cityMates() >= ns.CITY_MATES and G.cityWith(sender) and G.cityNow() == zone and not ns.cityPaid(db, now) then
         ns.cityBook(db).paidAt = now
         local got = G.addSoulsOnce(ns.CITY_SOULS)
-        G.alert("cityraid", ("City raid done: %d enemies killed in %s%s"):format(ns.CITY_KILLS, zone, G.soulsSaid(got)), {subject = zone .. now})
+        -- 0.254.0 (owner, Decide 210): on a full day its Souls wait for the next day.
+        local waits = G.soulsWait("city|" .. tostring(ns.resetWeekStart(now)), ns.CITY_SOULS, got, "City raid")
+        G.alert("cityraid", ("City raid done: %d enemies killed in %s%s%s"):format(ns.CITY_KILLS, zone, G.soulsSaid(got), waits), {subject = zone .. now})
         G.markEarned(ns.earnMark(db, "cityraider", now))
     end
     if G.drawTracker then pcall(G.drawTracker, "leaders") end
@@ -9444,7 +9508,7 @@ function G.practiceCity()
     elseif step == "done" then
         local before = ns.souls(db).held
         kill(mate)
-        line = ("the tenth. %d Souls and the mark City Raider for everyone in the raid"):format(ns.souls(db).held - before)
+        line = ("the tenth. %d Souls and the mark City Raider for everyone of the raid in the city"):format(ns.souls(db).held - before)
     else
         local before = ns.souls(db).held
         for _ = 1, 10 do kill(mate) end

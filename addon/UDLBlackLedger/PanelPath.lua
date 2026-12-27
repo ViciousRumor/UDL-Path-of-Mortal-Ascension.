@@ -672,7 +672,7 @@ end
 -- The approved Path's own Marrow when it was planned with picks (the Mandatory pool), else nil: the fixed list.
 function G.pathMarrow() return db.path and db.path.picks and db.path.mandatory or nil end
 
-function G.gateFor(id) return ns.treeEvidenceOpen(id, G.verifiedSet(), G.pathMarrow()) end
+function G.gateFor(id) return ns.treeEvidenceOpen(id, G.verifiedSet(), G.pathMarrow(), db.path and db.path.quests) end
 
 -- The Mandatory quests picked while planning (the Mandatory pool).
 function G.planPicks()
@@ -1031,7 +1031,7 @@ function G.planQuestCard(id, progress, locked)
     right[#right+1] = oath and ("%s, the %d Favor row"):format(branch.name, q.favor) or (branch.name .. ", a Mandatory quest")
     right[#right+1] = "Counts once. Binding when Inner Council seals your Path"
     local rankNow = G.pathRank()
-    if rankNow == "Recruit" then right[#right+1] = "You are planning ahead. Proof opens at Initiate" end
+    if rankNow == "Recruit" then right[#right+1] = "Planning ahead. Your Path counts from Initiate" end
     card.right = table.concat(right, "\n")
     local stub = {questId = id, treeOath = oath}
     local function act() G.planPageMode, G.planPageQuest = nil, nil; G.treeClick(stub) end
@@ -1208,7 +1208,7 @@ end
 function G.planSave()
     db.planSavedAt = time()
     refresh()
-    return "Plan saved on this character. Proof opens at Initiate"
+    return "Plan saved on this character. It counts from Initiate, when proof opens"
 end
 
 function G.planIsRecruit()
@@ -1227,7 +1227,8 @@ function G.planFooter(rank, picking)
     clear:SetShown(picking and (not squire or free))
     save:SetShown(picking and not squire and free and G.planIsRecruit())
     if G.planNext and picking and G.planIsRecruit() and G.planNextStep(rank, false) == "Send your Path to Inner Council" then
-        G.planNext:SetText("|cffc4b398Your next step:|r Plan ahead. Proof opens at Initiate")
+        -- 0.254.0 (owner, Decide 206): a Recruit may plan and send a Path. It counts from Initiate.
+        G.planNext:SetText("|cffc4b398Your next step:|r Plan ahead. Your Path counts from Initiate")
     end
     G.fitPlanTree()
 end
@@ -2302,7 +2303,7 @@ function G.epicModern(row, epic, mentorMode, squireMode, count)
     if squireMode then card.at:SetPoint("BOTTOMRIGHT", view, "TOPRIGHT", 0, -204)
     else card.at:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, foot) end
     L.head:ClearAllPoints()
-    L.head:SetText(epic.customization and "YOUR CHAPTERS" or "THE FOUR STAGES")
+    L.head:SetText(epic.customization and (row and not row.own and "THE CHAPTERS YOU WROTE" or "YOUR CHAPTERS") or "THE FOUR STAGES")
     L.head:SetPoint("TOPLEFT", card.at, "TOPLEFT", 10, -8)
     L.head:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
     local headH = math.ceil(tonumber((L.head:GetStringHeight())) or 12)
@@ -2323,7 +2324,7 @@ function G.epicModern(row, epic, mentorMode, squireMode, count)
     end
     -- Once the Mentor has written the chapters, the card holds them.
     if epic.customization then
-        epicDetails(describeEpic(row))
+        epicDetails(describeEpic(row) .. (not row.own and ns.chaptersStand(epic) and "\n\nThese chapters are approved. You send new ones only if Inner Council sends them back." or ""))
         return true
     end
     for _, stage in ipairs(G.EPIC_STAGES) do lines[#lines + 1] = "[ ] " .. stage end
@@ -2341,6 +2342,9 @@ function refreshEpic()
     local epic = row and db.epics and db.epics[row.draftId] or {}
     local mentorMode = row and not row.own
     local squireMode = row and row.own and epic.status == "Approved" or (row and row.own and epic.status == "Revision required" and epic.petition)
+    -- 0.254.0 (owner, Decide 205): approved chapters stand, so the Mentor's writing box is put away until they are sent back.
+    local standing = mentorMode and ns.chaptersStand(epic)
+    if standing then mentorMode = false end
     epicRefLabel:SetShown(mentorMode or false)
     epicReference:SetShown(mentorMode or false)
     views.epic.send:SetShown(mentorMode or false)

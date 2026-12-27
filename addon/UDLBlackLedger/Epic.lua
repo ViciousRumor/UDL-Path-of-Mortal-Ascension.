@@ -135,6 +135,14 @@ local function epicEntry(db, draftId, c)
 end
 ns.epicEntry = epicEntry
 
+-- 0.254.0 (owner, Decide 205): approved chapters stand. The Mentor sends new ones only after Inner Council sent them back.
+function ns.chaptersStand(entry)
+    if not entry then return false end
+    if entry.status == "Verified" or entry.status == "Offered" then return true end
+    local ok, review = pcall(ns.decode, entry.review or "")
+    return ok and type(review) == "table" and review.status == "Approved" or false
+end
+
 -- Keep an Epic Quest record another character sent. Returns kind, key, or nil and the reason.
 function ns.receiveEpic(db, json, record, sender, me, roster)
     local senderRank = roster[sender] and roster[sender].rank
@@ -156,6 +164,7 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
         if on and on.customization == minified then return "epic", record.draftId end
         local okOn, kept = pcall(ns.decode, on and on.customization or "")
         if okOn and type(kept.createdAt) == "string" and type(record.createdAt) == "string" and kept.createdAt > record.createdAt then return "epic", record.draftId end
+        if ns.chaptersStand(on) then return nil, "these chapters are approved. New ones come only after Inner Council sends them back" end
         local entry = epicEntry(db, record.draftId, record)
         entry.customization, entry.status, entry.review, entry.petition, entry.judgment = minified, "Customized", nil, nil, nil
         return "epic", record.draftId
@@ -177,6 +186,9 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
         if on and not on.review and on.judgment and ns.jsonPart(ns.jsonPart(on.judgment, "packet") or "", "review") == minified then on.review = minified end
         if on and (on.status == "Verified" or on.review == minified or ns.keptIsNewer(on.review, record)
             or on.judgment and ns.jsonPart(ns.jsonPart(on.judgment, "packet") or "", "review") == minified) then return "epic", c.draftId end
+        local okKept, keptReview = pcall(ns.decode, on and on.review or "")
+        local why = ns.undoRefused(okKept and type(keptReview) == "table" and keptReview.status or nil, record, sender, roster)
+        if why then return nil, why end
         local chapters = ns.jsonPart(minified, "customization")
         -- The same chapters approved twice keep the final offering made on them.
         if on and on.customization == chapters and record.status == "Approved" and (on.petition or on.judgment) then return "epic", c.draftId end
@@ -194,7 +206,17 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
         end
         local entry = epicEntry(db, c.draftId, c)
         if ns.keptIsNewer(entry.judgment, record) then return "epic", c.draftId end
+        local credited = entry.credit or db.creditsIssued and db.creditsIssued["epic|" .. c.draftId] or ns.sameName(c.character, me) and db.epicCredit
+        local why = ns.undoRefused(entry.status, record, sender, roster, credited)
+        if why then return nil, why end
+        local undone = ns.isUndo(entry.status, record.status)
         entry.judgment, entry.status = minified, record.status
+        if undone then
+            -- 0.254.0: the Arch Lich took the verification back.
+            if ns.sameName(c.character, me) and db.path and db.path.id == c.draftId then db.epicVerified = nil end
+            local m = db.members and db.members[c.character:lower()]
+            if m then m.epicVerified = nil end
+        end
         if record.status == "Verified" then
             if ns.sameName(c.character, me) and db.path and db.path.id == c.draftId then db.epicVerified = true end
             db.members = db.members or {}

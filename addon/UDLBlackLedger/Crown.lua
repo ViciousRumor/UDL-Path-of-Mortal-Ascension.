@@ -69,8 +69,19 @@ function ns.crownTick(db, now)
     return {kind = "lost", thief = thief, from = from, to = to}
 end
 
--- A war event from a member. Returns what changed: {kind = "claim"|"stolen"|"reclaim"|"lost"|"assist", ...}
-function ns.crownNoteEvent(db, record, sender, now, me)
+-- 0.254.0 (owner, Decide 208): the holder left the guild. The Crown is unclaimed, and the next kill by a member claims it.
+function ns.crownLeft(db, now)
+    local c = ns.crown(db)
+    if not c.holder then return nil end
+    local name = c.holder
+    endReign(c, now, "left")
+    c.lost = nil
+    return {kind = "left", name = name}
+end
+
+-- A war event from a member. Returns what changed: {kind = "claim"|"stolen"|"reclaim"|"lost"|"assist"|"left", ...}
+-- gone(name): true for one who is no longer in the guild. Asked at each kill, so every addon frees the Crown at the same event.
+function ns.crownNoteEvent(db, record, sender, now, me, gone)
     local out = {}
     if tonumber(record.bg) == 1 then return out end
     local c = ns.crown(db)
@@ -79,6 +90,7 @@ function ns.crownNoteEvent(db, record, sender, now, me)
     local by = short(sender)
     local lost = ns.crownTick(db, now)
     if lost then out[#out+1] = lost end
+    if c.holder and gone and not same(c.holder, by) and gone(c.holder) then out[#out+1] = ns.crownLeft(db, now) end
     local week = type(record.week) == "string" and record.week or ns.weekKey(now)
     if record.kind == "kill" then
         if c.thief and same(c.thief, enemy) then
@@ -112,6 +124,7 @@ function ns.crownText(x)
     if x.kind == "reclaim" then return ("%s reclaims the Crown of Bones from %s"):format(x.name, x.thief) end
     if x.kind == "lost" then return ("The Crown of Bones is lost to %s, who rises to %s"):format(x.thief, ns.tierName(x.to)) end
     if x.kind == "assist" then return ("%s killed %s, whom you saw as a Wraith"):format(x.by, x.enemy) end
+    if x.kind == "left" then return ("%s left the guild. The Crown of Bones is unclaimed"):format(x.name) end
     return tostring(x.kind)
 end
 local function span(secs)

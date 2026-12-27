@@ -260,6 +260,43 @@ function ns.earnSouls(s, n, now)
     end
     return n
 end
+-- 0.254.0 (owner, Decide 210): a reward that comes once and found the day full is not lost. It waits for a day with room.
+-- kind: "all" for the day's top alone, "runs" for what dungeons pay, "firstrun" for a First run bonus past the day's runs.
+function ns.soulsOwe(s, key, n, label, kind, run)
+    n = math.floor(tonumber(n) or 0)
+    if n <= 0 then return 0 end
+    s.owed = type(s.owed) == "table" and s.owed or {}
+    local o = type(s.owed[key]) == "table" and s.owed[key] or {n = 0}
+    o.n, o.label, o.kind = math.min(9999, (tonumber(o.n) or 0) + n), tostring(label), kind or "all"
+    o.run = run   -- the bonuses of one run take one bonus run together
+    s.owed[key] = o
+    return n
+end
+function ns.soulsOwed(s)
+    local n = 0
+    for _, o in pairs(type(s.owed) == "table" and s.owed or {}) do n = n + (type(o) == "table" and tonumber(o.n) or 0) end
+    return n
+end
+-- Pays what waits, as far as pay(n, o) finds room. Returns what was paid: {label, got}, in a fixed order.
+function ns.soulsSettle(s, pay)
+    local keys, out = {}, {}
+    for key in pairs(type(s.owed) == "table" and s.owed or {}) do keys[#keys+1] = key end
+    table.sort(keys)
+    for _, key in ipairs(keys) do
+        local o = s.owed[key]
+        local n = type(o) == "table" and math.floor(tonumber(o.n) or 0) or 0
+        if n <= 0 then s.owed[key] = nil
+        else
+            local got = math.max(0, math.min(n, math.floor(tonumber(pay(n, o)) or 0)))
+            if got > 0 then
+                o.n = n - got
+                out[#out+1] = {label = o.label, got = got, left = o.n}
+                if o.n <= 0 then s.owed[key] = nil end
+            end
+        end
+    end
+    return out
+end
 function ns.spendSouls(s, n)
     assert(s.held >= n, ("You have %s"):format(ns.plural(s.held, "Soul")))
     s.held, s.spent = s.held - n, s.spent + n

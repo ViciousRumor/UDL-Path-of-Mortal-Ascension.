@@ -3,13 +3,16 @@ local addonName, ns = ...
 -- Nothing here pays Souls or Favor, and nothing here is proof of anything.
 local DAY = 86400
 
-ns.addFeature({key = "kindstreaks", name = "Kinder streaks", line = "Whispers and Omens say where your streak and weekly pause stand", group = "Guild"})
+ns.addFeature({key = "kindstreaks", name = "Kinder streaks", line = "Whispers and Omens say where your streak and its pause stand", group = "Guild"})
 ns.addFeature({key = "ledgerreads", name = "What the Ledger reads", line = "One page in Settings: what it reads, never reads and shares", group = "Guild"})
 ns.addFeature({key = "lastheard", name = "Last heard", line = "One small line: when the shared list on a screen last updated", group = "Guild"})
 ns.addFeature({key = "backbreak", name = "Back from a break", line = "After 7 days away, one private page at login. Skip closes it", group = "Guild"})
 ns.addFeature({key = "afterfight", name = "After the fight", line = "Tap what went well and wrong. The group sees top answers, no names", group = "PvP"})
 
 -- 243 Kinder streaks ---------------------------------------------------------------------------------------------
+-- 0.254.0 (owner, Decide 263): how many days one pause covers is Inner Council's to set.
+ns.addPveSet({key = "streakpause", name = "Streaks: days for one pause", line = "A second missed day within this many days resets a Devotion or Omen streak",
+    choices = {3, 5, 7, 10, 14}, default = ns.STREAK_PAUSE_DAYS})
 -- The rule is in Myrkul.lua (ns.streakMiss). These two helpers count missed days for a line of text.
 -- last: the day number the streak last grew. today: this day's number.
 function ns.streakPaused(streak, last, today)

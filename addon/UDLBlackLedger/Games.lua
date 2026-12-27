@@ -281,6 +281,8 @@ function ns.receiveGame(db, record, sender, roster, now, me)
         local side, souls = tostring(record.side or ""), math.floor(tonumber(record.souls) or 0)
         if not p or p.result or p.stakes[by] then return "game-none" end
         if not (side == "yes" or side == "no") or souls < ns.ORACLE_MIN or souls > ns.ORACLE_MAX or at > ns.oracleStakeBy(p) then return nil, "invalid stake" end
+        -- 0.254.0 (owner, Decide 216): the time a stake names is not enough. It must also arrive soon after stakes closed.
+        if ns.tooLate(db, ns.oracleStakeBy(p), now) then return nil, "this stake arrived too long after stakes closed" end
         if p.type == "souls" and ns.sameName(short(p.subject), by) then return nil, "nobody stakes on themselves" end
         local mult = math.max(ns.ORACLE_MULT_MIN * 100, math.min(ns.ORACLE_MULT_MAX * 100, math.floor(tonumber(record.mult) or 0)))
         p.stakes[by] = {side = side, souls = souls, mult = mult, at = at}
@@ -295,6 +297,8 @@ function ns.receiveGame(db, record, sender, roster, now, me)
     elseif kind == "pick" then
         local week = tonumber(record.week) or -1
         if week ~= ns.mondayWeek(now) and week ~= ns.mondayWeek(now) - 1 then return "game-none" end   -- 0.253.0: no made-up week
+        -- 0.254.0 (owner, Decide 216): and it arrives soon after picking closed, whatever time it names.
+        if ns.tooLate(db, ns.mondayStart(week) + ns.DRAFT_PICK_DAYS * 86400, now) then return nil, "this pick arrived too long after picking closed" end
         local ok, found = ns.draftCanPick(db, week, by, record.pick, roster, at)
         if not ok then return "game-none" end
         local d = ns.draftOf(db, week)

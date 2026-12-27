@@ -289,10 +289,41 @@ end
 
 ns.keptIsNewer = keptIsNewer
 
+-- 0.254.0 (owner, Decide 194): what three seals approved, the Arch Lich alone undoes. An Officer's later
+-- Revision required or Rejected is refused. Favor that is authorized stands. kept: the status held here.
+ns.UNDO_ARCH = "three seals approved this. Only the Arch Lich can undo it"
+ns.UNDO_FAVOR = "its Favor is authorized, and that stands"
+function ns.isUndo(kept, status)
+    return (kept == "Approved" or kept == "Verified") and status ~= "Approved" and status ~= "Verified"
+end
+function ns.archLich(roster, name)
+    local m = roster and roster[name]
+    return m and m.rank == "Inner Council" and m.seat == "Arch Lich" or false
+end
+-- A Favor credit does not land on a deed that was sent back or rejected, such as one the Arch Lich took back meanwhile.
+function ns.takenBack(status) return status == "Rejected" or status == "Revision required" end
+function ns.undoRefused(kept, record, sender, roster, credited)
+    if not ns.isUndo(kept, record.status) then return nil end
+    if credited then return ns.UNDO_FAVOR end
+    if not ns.archLich(roster, sender) then return ns.UNDO_ARCH end
+end
+
 local function petitionKey(p)
     return (tostring(p.character):lower() .. "|" .. tostring(p.rank) .. "|" .. tostring(p.draftId) .. "|" .. tostring(p.questId))
 end
 ns.petitionKey = petitionKey
+
+-- 0.254.0 (owner, Decide 203): Inner Council counts a member's deed for the newest approved Path of a rank, and one
+-- from an earlier Path of that rank where the newest holds the quest too. plan: the newest Path's decoded draft.
+function ns.deedCounts(entry, character, rank, draftId, plan)
+    if not (draftId and ns.sameName(entry.character, character)) then return false end
+    if entry.draftId == draftId then return true end
+    if entry.rank ~= rank or type(plan) ~= "table" then return false end
+    for _, list in ipairs({plan.mandatoryQuestIds, plan.electiveQuestIds}) do
+        for _, id in ipairs(type(list) == "table" and list or {}) do if id == entry.questId then return true end end
+    end
+    return false
+end
 
 -- Checks the shape of a deed petition. Returns it decoded.
 function ns.checkPetition(p)
@@ -510,6 +541,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if not ns.recordTyped(record) or not ns.recordParts(record) or not ns.recordFinite(record, roster) then return nil, "unreadable" end
     if not ns.recordDated(record, math.max(time(), GetServerTime and GetServerTime() or 0)) then return nil, "dated in the future" end
     if record.schema == "udl.council-seal" then return ns.receiveSeal(db, record, sender, me, roster) end
+    if record.schema == "udl.seal-withdraw" then return ns.receiveWithdraw(db, record, sender, me, roster) end
     if record.schema == "udl.recruitment-lines" then return ns.receiveRecruitmentLines(db, json, record, sender, me, roster, sealed) end
     if record.schema == "udl.council-seats" then return ns.receiveSeatList(db, json, record, sender, roster, sealed) end
     if ns.PEOPLE_SEALED and ns.PEOPLE_SEALED[record.schema] then return ns.receivePeopleRecord(db, json, record, sender, me, roster, sealed) end
@@ -673,12 +705,18 @@ function ns.receive(db, json, sender, me, roster, sealed)
         if ns.sameName(draft.character, me) then
             db.decisions = db.decisions or {}
             if db.decisions[key] and keptIsNewer(db.decisions[key].json, record) then return "decision", key end
+            local mine = db.path and db.path.id == key
+            local why = ns.undoRefused(mine and "Approved" or db.decisions[key] and db.decisions[key].status, record, sender, roster)
+            if why then return nil, why end
             db.decisions[key] = {json=ns.minify(json), status=record.status, notes=record.review.notes,
                 reference=record.review.reference, from=sender, receivedAt=time()}
             if record.status == "Approved" then
                 local okPath, path = pcall(ns.approvedPath, record, me)
                 -- 0.253.0: an approval heard late never takes the place of a newer Path, or of the Path of a higher rank.
                 if okPath and ns.pathIsNext(db, path, me, myRank) then ns.storePath(db, path) end
+            elseif mine then
+                -- 0.254.0: the Arch Lich took the approval back. The Path is put aside, and its verified quests wait for the next one.
+                db.pathUndone, db.path = db.path, nil
             end
             return "decision", key
         end
@@ -690,6 +728,8 @@ function ns.receive(db, json, sender, me, roster, sealed)
         end
         if entry and (entry.asMentor or myRank == "Inner Council") then
             if keptIsNewer(entry.decision, record) then return "decision", key end
+            local why = ns.undoRefused(entry.status, record, sender, roster)
+            if why then return nil, why end
             entry.decision, entry.status = ns.minify(json), record.status
             return "decision", key
         end
@@ -761,6 +801,9 @@ function ns.receive(db, json, sender, me, roster, sealed)
             if not (db.path and db.path.id == p.draftId) then return nil, "no matching approved Path" end
             local ok, id, judgment = pcall(ns.judgment, db.path, record)
             if not ok then return nil, "judgment does not match the Path" end
+            local held = db.judgments[id]
+            local why = held and held.recordedAt < judgment.recordedAt and ns.undoRefused(held.status, record, sender, roster, db.credits and db.credits[id])
+            if why then return nil, why end
             ns.storeJudgment(db, id, judgment)
             db.judgmentRecords = db.judgmentRecords or {}
             db.judgmentRecords[id] = ns.minify(json)
@@ -772,6 +815,8 @@ function ns.receive(db, json, sender, me, roster, sealed)
             local entry = db.petitions[key] or {json = ns.jsonPart(ns.minify(json), "petition"), character = p.character,
                 rank = p.rank, questId = p.questId, draftId = p.draftId, receivedAt = time()}
             if keptIsNewer(entry.judgment, record) then return "judgment", key end
+            local why = ns.undoRefused(entry.status, record, sender, roster, entry.credit or db.creditsIssued and db.creditsIssued[key])
+            if why then return nil, why end
             -- 0.253.0: a decision on older evidence, heard after the member sent new evidence, leaves the new evidence waiting.
             if record.status ~= "Verified" and entry.json and not entry.judgment and (entry.receivedAt or 0) > (ns.stampTime(record.review.recordedAt) or math.huge) then
                 local okHere, here = pcall(ns.decode, entry.json)
@@ -799,6 +844,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
         end
         if myRank == "Inner Council" then
             local entry = ns.epicEntry(db, record.draftId)
+            if ns.takenBack(entry.status) then return nil, "the Epic Quest is not verified now" end
             entry.credit = ns.minify(json)
             db.creditsIssued = db.creditsIssued or {}
             db.creditsIssued["epic|" .. record.draftId] = true
@@ -819,11 +865,13 @@ function ns.receive(db, json, sender, me, roster, sealed)
             return nil, "invalid Favor credit"
         end
         if ns.sameName(record.character, me) then
-            if not (db.path and db.path.id == record.draftId and db.path.rank == record.rank) then
+            local judgment = db.judgments and db.judgments[record.questId]
+            -- 0.254.0: a quest verified on the Path before this one, of the same rank, takes its Favor here too.
+            local carried = judgment and judgment.from == record.draftId
+            if not (db.path and (db.path.id == record.draftId or carried) and db.path.rank == record.rank) then
                 return nil, "no matching approved Path"
             end
             if record.favor ~= ns.questFavor(record.questId, db.path.picks) then return nil, "invalid Favor credit" end
-            local judgment = db.judgments and db.judgments[record.questId]
             if not (judgment and judgment.status == "Verified") then return nil, "deed not yet verified here" end
             db.credits = db.credits or {}
             if db.credits[record.questId] then return "credit", record.questId end
@@ -835,6 +883,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
             db.petitions = db.petitions or {}
             local key = petitionKey(record)
             local entry = db.petitions[key]
+            if entry and ns.takenBack(entry.status) then return nil, "the deed is not verified now" end
             if entry then entry.credit = ns.minify(json) end
             db.creditsIssued = db.creditsIssued or {}
             db.creditsIssued[key] = true

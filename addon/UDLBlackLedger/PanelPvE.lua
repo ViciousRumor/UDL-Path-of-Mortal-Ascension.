@@ -1365,9 +1365,11 @@ function G.firstPayAll()
         if d.paid == nil and not ns.soulTimes(ns.souls(db), "firstrun", ns.FIRST_RUNS_DAY, G.serverNow()) then d.unpaid = true end
         d.paid = (d.paid or 0) + 1
         n = n + 1
-        local souls = G.soulsOn() and not d.unpaid and ns.runBest(db, d.start, "first", d.paid == 1 and ns.FIRST_SOULS or ns.RUN_FIRST_MORE) or 0
-        souls = G.addRunSouls(souls)
-        G.alert("firstrun", (mine and "Your first run is done" or "A member finished their first run with you") .. (souls > 0 and ": " .. ns.plural(souls, "Soul") or ""), {subject = tostring(d.paid) .. name})
+        local want = G.soulsOn() and ns.runBest(db, d.start, "first", d.paid == 1 and ns.FIRST_SOULS or ns.RUN_FIRST_MORE) or 0
+        local souls = d.unpaid and 0 or G.addRunSouls(want)
+        -- 0.254.0 (owner, Decide 210): on a full day the bonus waits for the next day. Past the day's bonus runs it takes one of tomorrow's.
+        local waits = G.soulsWait("first|" .. name:lower() .. "|" .. tostring(d.place) .. "|" .. tostring(tick.role), want, souls, "First run bonus", d.unpaid and "firstrun" or "runs", d.start)
+        G.alert("firstrun", (mine and "Your first run is done" or "A member finished their first run with you") .. (souls > 0 and ": " .. ns.plural(souls, "Soul") or "") .. waits, {subject = tostring(d.paid) .. name})
     end
     if b.myFirst then pay(ns.shortName(me), b.myFirst, true) end
     for _, f in pairs(b.first) do pay(f.name, f.tick, false) end

@@ -126,8 +126,21 @@ end
 
 -- May evidence for this quest be sent now? Mandatory quests and the Epic Quest always may.
 -- Returns open, and when closed a plain reason.
-function ns.treeEvidenceOpen(id, verified, mandatory)
+-- quests: the Path's own quests. With it, the rank's last step opens only once every other quest is verified.
+function ns.treeEvidenceOpen(id, verified, mandatory, quests)
     local q = ns.catalog[id]
+    -- 0.254.0 (owner, Decide 204): the last step comes last.
+    if q and q.finalStep and quests then
+        local done, total = 0, 0
+        for _, other in ipairs(quests) do
+            if other ~= id then
+                total = total + 1
+                if verified[other] then done = done + 1 end
+            end
+        end
+        if done < total then return false, ("%s comes last. %d of %d of your other quests are verified."):format(q.name, done, total) end
+        return true
+    end
     if not q or q.category ~= "Elective" then return true end
     local branch = ns.branchOf(q.activity)
     local b = ns.TREE_BRANCHES[branch]
