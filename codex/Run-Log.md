@@ -746,3 +746,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 19:18 UTC | fb904e6 271/mend1 5-record-box exit 0. tests 7 pass 7 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 19:19 UTC | fb904e6 271/mend1 5-record-catalog exit 0. tests 3 pass 3 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 19:19 UTC | fb904e6 271/mend1 step 5 tested 21 suites.
+- 2026-12-28 19:19 UTC | fb904e6 271/mend1 6-budget exit 0. Rumor, trackers' garbage 11 of 40 KB Rumor, a second of scans 18 of 25 thousand Rumor, a second's garbage 6 of 12 KB Within budget. local evidence
