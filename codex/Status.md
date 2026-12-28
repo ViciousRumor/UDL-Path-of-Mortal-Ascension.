@@ -1,5 +1,5 @@
 Version: 0.270.0
-Step: Full checks 9f87304 10 complete
-Last test: failed 10 complete
+Step: Part 5 fixed reset position
+Last test: passed 33 focused Settings checks
 Pull requests: 461, 462, 463
-Blocked: Checking results against the baseline
+Blocked: nothing

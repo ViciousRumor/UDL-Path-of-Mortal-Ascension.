@@ -428,3 +428,4 @@
 - 2026-12-28 16:07 UTC | 9f87304 270/full1 9-diff exit 0. Forbidden lines: 0 local evidence
 - 2026-12-28 16:08 UTC | 9f87304 270/full1 10-forever exit 0. Checked 1 TOC(s), 175 reference(s), 28 TGA texture(s). Static checks only; does not replace in-game client validation. local evidence
 - 2026-12-28 16:08 UTC | 9f87304 270/full1 suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
+- 2026-12-28 16:08 UTC | 9f87304 had 11 of 12 Courier. Reset this page moved on pages without a scroll bar. The same-position test is correct and stays unchanged. Fixed the inset at 26 everywhere. Read back 11 pages each on three characters. Other failure only the two accepted Companion cases. Starting the full set on bcee467.
