@@ -296,3 +296,4 @@
 - 2026-12-28 14:56 UTC | Part 5 date1, tree 4a7e6b951, syntax: passed 171 files
 - 2026-12-28 14:56 UTC | Part 5 date1, tree 4a7e6b951, foundation: passed foundation 3, discovery 6
 - 2026-12-28 14:59 UTC | Part 5, answer 283. Posted all 15 draft lines for correction. No glossary code. The screen run has flagged two old date expectations so far.
+- 2026-12-28 15:02 UTC | Part 5, handled up to N-24. Answers 294 to 311 belong to a later owner-named version. 292 waits for 319. Found two old date expectations in Calendar and Guild News. Changed them and finished the second pass through raid, crew, battle, assignment and Day one displays. Focused checks passed for names, weekdays, birthdays, raids, battle and unchanged UTC storage.
