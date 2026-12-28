@@ -517,3 +517,475 @@ You should see: On has a light dot over soft crimson. Off has a muted dot on a d
 Who you need: Just you
 How to do it alone: Needs the real game: The game's rendering of switch colors at both text sizes.
 From: 0.267.0, Settings switches
+
+ROW T-66
+Session: 1. Alone
+Do this: 0.268.0. Open Leaderboard and compare the week and Helping hand.
+You should see: Both give the reset day and hour on your clock. The two weeks have different resets.
+Who you need: Just you
+How to do it alone: 
+From: 274
+
+ROW T-67
+Session: 1. Alone
+Do this: 0.268.0. Open Claimed Grounds.
+You should see: The weekly reset names a day and hour in your time.
+Who you need: Just you
+How to do it alone: 
+From: 274
+
+ROW T-68
+Session: 1. Alone
+Do this: 0.268.0. Open War Season.
+You should see: The weekly reset names a day and hour in your time.
+Who you need: Just you
+How to do it alone: 
+From: 274
+
+ROW T-69
+Session: 1. Alone
+Do this: 0.268.0. Open War Chronicle.
+You should see: The weekly reset names a day and hour in your time.
+Who you need: Just you
+How to do it alone: 
+From: 274
+
+ROW T-70
+Session: 1. Alone
+Do this: 0.268.0. Open Progress Report.
+You should see: The weekly reset names a day and hour in your time.
+Who you need: Just you
+How to do it alone: 
+From: 274
+
+ROW T-71
+Session: 1. Alone
+Do this: 0.268.0. Open Zone of the week.
+You should see: The weekly reset names a day and hour in your time.
+Who you need: Just you
+How to do it alone: 
+From: 274
+
+ROW T-72
+Session: 1. Alone
+Do this: 0.268.0. Open Guild bingo.
+You should see: The weekly reset names a day and hour in your time.
+Who you need: Just you
+How to do it alone: 
+From: 274
+
+ROW T-73
+Session: 11. Over time
+Do this: Forever check: 0.268.0. Read the reset on Leaderboard and return at that hour.
+You should see: The new week starts at the listed time.
+Who you need: Just you
+How to do it alone: Needs the real game: Your computer clock and the weekly change.
+From: 274
+
+ROW T-74
+Session: 2. Practice mode
+Do this: 0.268.0. Finish a War mission and open War Room.
+You should see: Done. New missions at gives the time on your clock.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: 275
+
+ROW T-75
+Session: 1. Alone
+Do this: 0.268.0. Read the message when the daily Souls limit leaves Souls waiting.
+You should see: The message gives the hour they can return.
+Who you need: Just you
+How to do it alone: 
+From: 275
+
+ROW T-76
+Session: 2. Practice mode
+Do this: 0.268.0. Type /bl practice recruit and turn Simple mode on. Open Guild.
+You should see: Handbook and Guild Map both open from the list.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: 277
+
+ROW T-77
+Session: 2. Practice mode
+Do this: 0.268.0. As a practice Recruit in Simple mode, read the row of tabs.
+You should see: Home, Path, Guild, Order and Settings share the row. Empty PvP and PvE tabs are gone.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: 278
+
+ROW T-78
+Session: 2. Practice mode
+Do this: 0.268.0. Turn Simple mode off for the practice Recruit.
+You should see: PvP and PvE return to the row.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: 278
+
+ROW T-79
+Session: 2. Practice mode
+Do this: 0.268.0. As a practice Officer, open Council with a proposal waiting for your seal.
+You should see: Seals comes first in the default order. Home counts the seals waiting for you.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: 280
+
+ROW T-80
+Session: 2. Practice mode
+Do this: 0.268.0. Type /bl practice knight and open Order with Merged screens off.
+You should see: Member Record and Mentor Evaluation both open under Order.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: 281
+
+ROW T-81
+Session: 2. Practice mode
+Do this: 0.268.0. Turn Merged screens on and open Mentor Evaluation from Guild Roster.
+You should see: Guild stays selected when you leave and return with Back.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: 281
+
+ROW T-82
+Session: 11. Over time
+Do this: Forever check: 0.268.0. Reload with a merged Member Record open.
+You should see: The form reopens under Guild.
+Who you need: Just you
+How to do it alone: Needs the real game: The game must save and restore the last screen.
+From: 281
+
+ROW T-83
+Session: 2. Practice mode
+Do this: 0.268.0. On a Squire's approved Path open Deed evidence.
+You should see: Send evidence is first and crimson. More is dark.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: 282
+
+ROW T-84
+Session: 2. Practice mode
+Do this: 0.268.0. With Website route folded on and Whole log at send off, press More.
+You should see: Attach game log, Cite attendance, Say code and By hand appear in that order.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: 282
+
+ROW T-85
+Session: 2. Practice mode
+Do this: 0.268.0. Press By hand under More.
+You should see: The website boxes open. Pressing it again folds them.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: 282
+
+ROW T-86
+Session: 1. Alone
+Do this: Forever check: 0.268.0. Press Say code under More on a test deed.
+You should see: One evidence code appears in local chat.
+Who you need: Just you
+How to do it alone: Needs the real game: The game must accept the local chat line.
+From: 282
+
+ROW T-87
+Session: 2. Practice mode
+Do this: 0.268.0. Type /bl practice officer and read your rank on Home and Game check.
+You should see: Your rank reads Officer. The body is still Inner Council.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: 285
+
+ROW T-88
+Session: 2. Practice mode
+Do this: 0.268.0. Play the Arch Lich and read your rank in Guild Roster.
+You should see: Your rank reads Arch Lich.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: 285
+
+ROW T-89
+Session: 4. With Inner Council
+Do this: Forever check: 0.268.0. Request recovery of an approved test Path with only Officers answering.
+You should see: The approval waits for the Arch Lich's own copy.
+Who you need: 2 seat holders
+How to do it alone: Needs the real game: Two separate Officer replies.
+From: 287
+
+ROW T-90
+Session: 4. With Inner Council
+Do this: Forever check: 0.268.0. Recover an approval with the Arch Lich and one Officer answering.
+You should see: The approved test Path returns when both copies agree.
+Who you need: 2 seat holders
+How to do it alone: Needs the real game: Independent copies from both seats.
+From: 287
+
+ROW T-91
+Session: 4. With Inner Council
+Do this: Forever check: 0.268.0. Return after an Officer removed a Kill on Sight name. Have a Knight answer first, then an Officer.
+You should see: The Officer's reply clears the old name.
+Who you need: 2 seat holders
+How to do it alone: Needs the real game: Replies on separate accounts after being offline.
+From: 288
+
+ROW T-92
+Session: 1. Alone
+Do this: 0.268.0. Open a guild amount in Settings as an Officer.
+You should see: Only the listed choices can be sent.
+Who you need: Just you
+How to do it alone: 
+From: 289
+
+ROW T-93
+Session: 11. Over time
+Do this: Forever check: 0.268.0. Check a member's week on the Souls board with a daily limit of 50.
+You should see: The week counts at most 350 Souls.
+Who you need: Just you
+How to do it alone: Needs the real game: A week of reports and the guild limit.
+From: 290
+
+ROW T-94
+Session: 4. With Inner Council
+Do this: Forever check: 0.268.0. Read an unusually high first report on Leaderboard as an Officer and as a Squire.
+You should see: Only the Officer sees Check beside the totals.
+Who you need: 2 seat holders
+How to do it alone: Needs the real game: Two ranks must receive the same first report.
+From: 291
+
+ROW T-95
+Session: 1. Alone
+Do this: 0.268.0. If a screen fails to open, try a different screen.
+You should see: The first screen suggests Restore in Settings, Records. The next healthy screen opens.
+Who you need: Just you
+How to do it alone: 
+From: 268
+
+ROW T-96
+Session: 1. Alone
+Do this: 0.268.0. After a drawing error open Settings, Game check and press Copy.
+You should see: The report includes the screen name and error.
+Who you need: Just you
+How to do it alone: 
+From: 268
+
+ROW T-97
+Session: 6. With a guildmate
+Do this: Forever check: 0.268.0. Have two hunters claim the same test bounty in succession.
+You should see: The first claim heard stays on the board until payment.
+Who you need: 1 guildmate
+How to do it alone: Needs the real game: Claims from separate guild members.
+From: 293
+
+ROW T-98
+Session: 2. Practice mode
+Do this: 0.268.0. Ask for an escort with identical start and end names.
+You should see: An escort goes from one place to another.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: 293
+
+ROW T-99
+Session: 6. With a guildmate
+Do this: Forever check: 0.268.0. Press Arrived just after a guildmate takes the escort.
+You should see: The message asks you to wait three minutes.
+Who you need: 1 guildmate
+How to do it alone: Needs the real game: The time the other character accepted.
+From: 293
+
+ROW T-100
+Session: 6. With a guildmate
+Do this: Forever check: 0.268.0. Stay grouped on both sides and press Arrived after three minutes.
+You should see: The eligible escort gets credit once.
+Who you need: 1 guildmate
+How to do it alone: Needs the real game: Group membership and delivery on both clients.
+From: 293
+
+ROW T-101
+Session: 7. Dungeon
+Do this: Forever check: 0.268.0. Accept a Bone Deck hand and finish a listed dungeon with at least a minute per boss.
+You should see: The Rite Record counts bosses up to the dungeon's list.
+Who you need: A group
+How to do it alone: Needs the real game: Real boss events and the time since accepting the hand.
+From: 293
+
+ROW T-102
+Session: 7. Dungeon
+Do this: Forever check: 0.268.0. Leave the hand unanswered while the leader finishes a valid run.
+You should see: The guild record arrives without giving you Souls or a Chain mark.
+Who you need: A group
+How to do it alone: Needs the real game: A leader and a separate party member.
+From: 293
+
+ROW T-103
+Session: 2. Practice mode
+Do this: 0.268.0. Pick a loot rule in a practice group and press Say it in party chat.
+You should see: One practice line gives the rule with one full stop.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: N-7
+
+ROW T-104
+Session: 2. Practice mode
+Do this: 0.268.0. Type /bl practice repdrive and open Leaderboard.
+You should see: The drive lists runs, members who need it, members already there and your standing.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: N-8 and N-10
+
+ROW T-105
+Session: 2. Practice mode
+Do this: 0.268.0. Share your standing in the practice drive, then press Stop.
+You should see: Your name appears on the list and leaves it when you stop sharing.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: N-8
+
+ROW T-106
+Session: 1. Alone
+Do this: 0.268.0. Open Settings, War Room and scroll to the last panel.
+You should see: All 17 panels have rows. Up is unavailable on the first and Down on the last.
+Who you need: Just you
+How to do it alone: 
+From: N-9
+
+ROW T-107
+Session: 1. Alone
+Do this: 0.268.0. Right click the minimap button and choose Hide all pieces.
+You should see: The status pill hides too. Show all pieces brings it back.
+Who you need: Just you
+How to do it alone: 
+From: N-11
+
+ROW T-108
+Session: 1. Alone
+Do this: 0.268.0. After hiding all pieces, type /blackledger mini, then click the minimap button.
+You should see: The pill returns by itself. The minimap opens the window.
+Who you need: Just you
+How to do it alone: 
+From: N-11
+
+ROW T-109
+Session: 1. Alone
+Do this: 0.268.0. On My guild record tick Tanking and Healing quickly under teach.
+You should see: Both choices stay selected.
+Who you need: Just you
+How to do it alone: 
+From: N-12
+
+ROW T-110
+Session: 2. Practice mode
+Do this: 0.268.0. Seal a practice war with the Arch Lich and two Officers. Switch to the practice Squire.
+You should see: Wars shows the same active war for the Squire.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: N-13
+
+ROW T-111
+Session: 1. Alone
+Do this: 0.268.0. Vote in a poll and immediately pick another answer.
+You should see: The check moves to the second choice and stays there.
+Who you need: Just you
+How to do it alone: 
+From: N-17
+
+ROW T-112
+Session: 7. Dungeon
+Do this: Forever check: 0.268.0. Read Guild records after a group clear.
+You should see: The line names the participants without naming the reporting member as leader.
+Who you need: A group
+How to do it alone: Needs the real game: A completed group run.
+From: N-18
+
+ROW T-113
+Session: 1. Alone
+Do this: 0.268.0. Type /bl test hold.
+You should see: The large HOLD stays for six seconds and then disappears.
+Who you need: Just you
+How to do it alone: 
+From: N-19
+
+ROW T-114
+Session: 6. With a guildmate
+Do this: Forever check: 0.268.0. Send a test Path while Council is offline.
+You should see: Waiting for delivery to Inner Council remains until a Council receipt arrives.
+Who you need: 1 guildmate
+How to do it alone: Needs the real game: Delivery to an offline recipient.
+From: Path delivery
+
+ROW T-115
+Session: 1. Alone
+Do this: 0.268.0. Type /bl ready with damaged gear.
+You should see: The reply gives the problem once.
+Who you need: Just you
+How to do it alone: 
+From: Ready check
+
+ROW T-116
+Session: 1. Alone
+Do this: 0.268.0. Type /bl help pvp and then /bl help guild.
+You should see: Each list uses /bl and shows commands for its topic.
+Who you need: Just you
+How to do it alone: 
+From: Help topics
+
+ROW T-117
+Session: 2. Practice mode
+Do this: 0.268.0. During a practice Blood Moon type /bl bloodmoon end.
+You should see: The reply gives the remaining time. The Blood Moon stays active.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: Blood Moon
+
+ROW T-118
+Session: 2. Practice mode
+Do this: 0.268.0. Type /bl mission before picking one.
+You should see: Each mission gets its own line and the last line says how to pick.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: War missions
+
+ROW T-119
+Session: 2. Practice mode
+Do this: 0.268.0. Open the loot rules for a started raid with no rule selected.
+You should see: Every first choice says Pick.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: Raid loot
+
+ROW T-120
+Session: 1. Alone
+Do this: 0.268.0. With five names on Most Wanted, press Top 10 and then Top 3.
+You should see: The last line changes from all shown to the top three.
+Who you need: Just you
+How to do it alone: 
+From: Most Wanted
+
+ROW T-121
+Session: 1. Alone
+Do this: 0.268.0. Open a tracker's Choices and press Use on all trackers.
+You should see: Chat confirms the change and says Undo takes it back.
+Who you need: Just you
+How to do it alone: 
+From: Tracker choices
+
+ROW T-122
+Session: 2. Practice mode
+Do this: 0.268.0. Switch between practice characters after a command leaves a message at the foot of the window.
+You should see: The previous character's message clears.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: Practice status
+
+ROW T-123
+Session: 2. Practice mode
+Do this: 0.268.0. Type /bl practice recruit and then /bl deeds.
+You should see: Deeds is for Inner Council.
+Who you need: Just you, in practice mode
+How to do it alone: 
+From: Rank help
+
+ROW T-124
+Session: 7. Dungeon
+Do this: Forever check: 0.268.0. Finish a dungeon and read the recap.
+You should see: The line begins Black Ledger: Run complete.
+Who you need: A group
+How to do it alone: Needs the real game: The game must report the end of the run.
+From: Run complete

@@ -1,0 +1,136 @@
+ROW D-1
+Topic: Old guild amounts
+What I need from you: An amount saved before this update can still count locally even if Settings no longer offers it. It no longer goes out to others. Pick one answer.
+Choices:
+- Keep it until changed
+- Restore the default at login
+My pick: Keep it until changed
+Why it matters: Members can have different limits until an Officer chooses an amount again.
+From: 0.268.0, 289, m2
+
+ROW D-2
+Topic: No daily Souls limit
+What I need from you: When Souls have no daily limit, the weekly board has no limit either. Pick one answer.
+Choices:
+- Keep the week unlimited
+- Limit the week to 1050 Souls
+My pick: Keep the week unlimited
+Why it matters: A very large total could decide the Draft or the Oracle.
+From: 0.268.0, 290, m2
+
+ROW D-3
+Topic: Ties on the Souls board
+What I need from you: The Oracle uses the first name alphabetically when members tie for most Souls. Pick one answer.
+Choices:
+- Keep alphabetical order
+- Answer No for a tie at the top
+My pick: Keep alphabetical order
+Why it matters: A member can tie for first and still lose the prediction.
+From: 0.268.0, 290, m2
+
+ROW D-4
+Topic: Last week after a change
+What I need from you: Changing the daily limit on Monday can change the previous week before the Draft or Oracle settles. Pick one answer.
+Choices:
+- Keep the limit from the end of each week
+- Use the current limit for every week
+My pick: Keep the limit from the end of each week
+Why it matters: A new limit can change an earlier result.
+From: 0.268.0, 290, m2
+
+ROW D-5
+Topic: First Souls report
+What I need from you: Inner Council sees Check above 54,750 Souls held or earned on a first report. Pick one answer.
+Choices:
+- Keep 54,750 Souls
+- Use 3,900 Souls
+- Choose another number
+My pick: Keep 54,750 Souls
+Why it matters: A low number could flag long-serving members after a fresh install.
+From: 0.268.0, 291, m2
+
+ROW D-6
+Topic: Mentors and Check
+What I need from you: Only Inner Council sees Check beside unusually high first totals. Pick one answer.
+Choices:
+- Keep Check for Inner Council
+- Show Check to Mentors too
+My pick: Keep Check for Inner Council
+Why it matters: Mentors can read totals while missing the warning.
+From: 0.268.0, 291, m2
+
+ROW D-7
+Topic: Check on Guild Roster
+What I need from you: The Favor and Souls columns on Guild Roster do not show Check. Pick one answer.
+Choices:
+- Keep Check off the narrow columns
+- Add Check to both columns
+My pick: Keep Check off the narrow columns
+Why it matters: An Officer reading only the columns can miss the warning.
+From: 0.268.0, 291, m2
+
+ROW D-8
+Topic: Titles earned from marks
+What I need from you: The guild hears the title but earning a mark is recorded only on that member's copy. No mark messages exist for earlier titles. Pick one answer.
+Choices:
+- Check marks the guild can count and show the rest
+- Hide all titles the guild cannot check
+- Send earned marks and show only titles heard after the update
+- Leave titles as they are
+My pick: Check marks the guild can count and show the rest
+Why it matters: Hiding every unconfirmed title would also hide titles earned honestly.
+From: 0.268.0, 292, m2
+
+ROW D-9
+Topic: Dungeons with no boss list
+What I need from you: In an unlisted dungeon a shared Bone Deck record cannot pay for bosses. The leader can still count their own run. Pick one answer.
+Choices:
+- Add the missing dungeons to the list
+- Count no bosses for the leader either
+- Leave the leader's own count alone
+My pick: Add the missing dungeons to the list
+Why it matters: Members on the same run can receive different credit.
+From: 0.268.0, 293, m3
+
+ROW D-10
+Topic: Bone Deck outside a dungeon
+What I need from you: Two friends can wait outside a listed dungeon and report a timed run. Pick one answer.
+Choices:
+- Require a matching run on each member's copy
+- Require a matching run and locally seen bosses
+- Keep the time and boss limits alone
+My pick: Require a matching run on each member's copy
+Why it matters: A member can receive Souls for a dungeon they never entered.
+From: 0.268.0, 293, m3
+
+ROW D-11
+Topic: Escort travel and waiting
+What I need from you: Two grouped friends can wait three minutes without travelling and press Arrived. Pick one answer.
+Choices:
+- Require a change of zone
+- Keep the three minute wait
+- Wait five minutes
+- Wait ten minutes
+My pick: Require a change of zone
+Why it matters: Waiting alone can count as an escort, while a zone check would exclude short trips inside one zone.
+From: 0.268.0, 293, m3
+
+ROW D-12
+Topic: Bone Deck time per boss
+What I need from you: A shared record needs one minute per boss. Pick one answer.
+Choices:
+- Keep one minute per boss
+- Choose a different minimum
+My pick: Keep one minute per boss
+Why it matters: A fast group can finish before the minimum time.
+From: 0.268.0, 293, m3
+
+ROW D-13
+Topic: Ending a Blood Moon
+What I need from you: A Blood Moon ends by itself after one hour. Pick one answer.
+Choices:
+- Keep the full hour
+- Let the starter and the Arch Lich end it early
+My pick: Keep the full hour
+Why it matters: An accidental start lasts the full hour.
+From: 0.268.0, Blood Moon, m6
