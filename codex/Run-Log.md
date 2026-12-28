@@ -250,3 +250,4 @@
 - 2026-12-28 14:22 UTC | Part 4 combined, tree 3f7cb1955, syntax: passed 171 files
 - 2026-12-28 14:22 UTC | Part 4 combined, tree 3f7cb1955, foundation: passed foundation 3, discovery 6
 - 2026-12-28 14:34 UTC | Part 4 combined, tree 3f7cb1955, panel: failed full soft panel, 699 s, 5 unexpected failures, 5 total notices, exit 0
+- 2026-12-28 14:34 UTC | Combined soft run failed five rendered Leaderboard assertions. It drew both drives, but the test expected raw headings and indentation. Now reads uppercase headers, requires THIS WEEK, checks the member line after Stop, and keeps all inactive-state checks. 584 screens, no unexpected drawing faults.
