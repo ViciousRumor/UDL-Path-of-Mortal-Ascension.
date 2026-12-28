@@ -370,3 +370,4 @@
 - 2026-12-28 15:36 UTC | 19d15fa 269/full3 5-record-catalog exit 0. tests 3 pass 3 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 15:36 UTC | 19d15fa 269/full3 step 5 tested 21 suites.
 - 2026-12-28 15:36 UTC | 19d15fa 269/full3 6-budget exit 0. Rumor, trackers' garbage 11 of 40 KB Rumor, a second of scans 18 of 25 thousand Rumor, a second's garbage 6 of 12 KB Within budget. local evidence
+- 2026-12-28 15:36 UTC | 19d15fa 269/full3 7-Vigil exit 0. The eight tests: Squire: 19 screens Squire, everything on: 41 screens The eight tests passed, 204 checks. local evidence
