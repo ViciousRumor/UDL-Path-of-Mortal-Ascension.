@@ -889,3 +889,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 21:06 UTC | 2e73644 273/full1 3-addon exit 1. tests 12 pass 11 fail 1 skipped 0 todo 0 local evidence
 - 2026-12-28 21:18 UTC | 2e73644 273/full1 4-courier exit 0. tests 12 pass 12 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 21:18 UTC | 2e73644 273/full1 5-admission exit 0. tests 5 pass 5 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 21:18 UTC | 2e73644 273/full1 5-ascension-review exit 0. tests 8 pass 8 fail 0 skipped 0 todo 0 local evidence
