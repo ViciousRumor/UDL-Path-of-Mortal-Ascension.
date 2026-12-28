@@ -881,3 +881,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 20:53 UTC | 016a720 PR 467 opened. Handing over T-289 to T-319 for the sheet. No merge or install.
 - 2026-12-28 20:55 UTC | Started 0.273.0 guidance on 016a720. Separate practice copies for 346 to 349 and 351 to 354. Working on first login, matching daily tasks and a Home news choice.
 - 2026-12-28 20:58 UTC | First login and both Home links passed focused checks. Picking a story leaves news in order, and expired group listings lose their action. Integrated bingo, dungeon, anniversary and ask changes.
+- 2026-12-28 20:59 UTC | All 11 choices integrated. Focused screen tests passed in one run. Story lookback seven days. Multiple anniversaries show the oldest. Tentative uses the realm date.

@@ -1,5 +1,5 @@
 Version: 0.273.0
-Step: Guidance screen checks
-Last test: passed focused Home checks
+Step: Comparing long text across ranks
+Last test: passed focused checks
 Pull requests: none
 Blocked: nothing
