@@ -63,7 +63,7 @@ end
 function ns.rosterDetail(row)
     local more = {}
     -- 0.268.0 (Decide 285): one member's rank reads Officer or Arch Lich, never the name of the body.
-    if row.entry then more[#more+1] = ns.rankShown(row.recordRank or row.rank, row.seat) .. " since " .. row.entry end
+    if row.entry then more[#more+1] = ns.rankShown(row.recordRank or row.rank, row.seat) .. " since " .. ns.displayDate(row.entry) end
     if row.recordRank and row.recordRank ~= row.rank then
         more[#more+1] = "guild rank in game still " .. ns.rankShown(row.rank, row.seat) .. ": change it to " .. ns.rankShown(row.recordRank, row.seat)
     end

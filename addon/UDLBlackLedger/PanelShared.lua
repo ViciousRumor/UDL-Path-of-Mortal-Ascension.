@@ -1014,7 +1014,7 @@ function G.refresh()
         if a.proof and a.proof ~= "" then lines[#lines+1] = "• Proof: " .. safeText(a.proof) end
         lines[#lines+1] = "• " .. (a.report and ("Your report: " .. safeText(a.report)) or "No report yet. Send report tells the Knight")
         if a.ack then lines[#lines+1] = "• Acknowledged by " .. safeText(a.ackBy) .. (a.ackNote and a.ackNote ~= "" and (": " .. safeText(a.ackNote)) or "") end
-        lines[#lines+1] = "• Given " .. safeText(tostring(a.assignedAt or ""):sub(1, 10)) .. ". No Favor" .. G.dueFact(a, true)
+        lines[#lines+1] = "• Given " .. safeText(ns.displayDate(a.assignedAt)) .. ". No Favor" .. G.dueFact(a, true)
         local todo = 0
         for _, r in ipairs(mine) do if not r.a.report then todo = todo + 1 end end
         G.myHeading:SetText(("%d activit%s, %d to do"):format(#mine, #mine == 1 and "y" or "ies", todo))
@@ -1644,7 +1644,7 @@ function G.restoreSettingsBackup()
     G.backupPick = 1
     if G.drawTrackers then G.drawTrackers() end
     refresh(); G.apply()
-    return "Settings from " .. date("%d %b %H:%M", at) .. " restored. Your settings before it are the newest backup"
+    return "Settings from " .. ns.displayDate(at, true) .. " restored. Your settings before it are the newest backup"
 end
 
 -- Rank ready (0.131.0): Inner Council hears once when a member's record meets every gate for the next rank.
@@ -3406,7 +3406,7 @@ function G.conductText(name)
     local list = db.conduct and db.conduct[tostring(name):gsub("%-.*$", ""):lower()]
     if not list or not next(list) then return "" end
     local rows = {"\n\nConduct warnings (sealed by the Arch Lich and two Officers):"}
-    for _, w in pairs(list) do rows[#rows+1] = "  • " .. safeText(w.recordedAt:sub(1, 10)) .. " - " .. safeText(w.reason) .. " (" .. safeText(w.reference) .. ")" end
+    for _, w in pairs(list) do rows[#rows+1] = "  • " .. safeText(ns.displayDate(w.recordedAt)) .. " - " .. safeText(w.reason) .. " (" .. safeText(w.reference) .. ")" end
     return table.concat(rows, "\n")
 end
 
@@ -3420,7 +3420,7 @@ function G.refreshNotes()
         table.sort(all, function(a, b) return tostring(a.at) > tostring(b.at) end)
         for i, n in ipairs(all) do
             if i > 30 then break end
-            local line = ("%s, %s: %s  |cffc4b398By %s|r"):format(safeText(n.member), safeText(n.at):sub(1, 10), (safeText(n.text):gsub("%s+", " ")), safeText(n.author))
+            local line = ("%s, %s: %s  |cffc4b398By %s|r"):format(safeText(n.member), safeText(ns.displayDate(n.at)), (safeText(n.text):gsub("%s+", " ")), safeText(n.author))
             lines[#lines + 1] = "• " .. line
             go[line] = function() G.noteMember:SetText(n.member); refresh() end
         end
@@ -3436,7 +3436,7 @@ function G.refreshNotes()
     for _, n in pairs(db.councilNotes and db.councilNotes[name:lower()] or {}) do if not n.withdrawn then notes[#notes+1] = n end end
     table.sort(notes, function(a, b) return a.at > b.at end)
     rows[#rows+1] = #notes > 0 and "\nNotes:" or "\nNo notes."
-    for _, n in ipairs(notes) do rows[#rows+1] = "  • " .. safeText(n.at:sub(1, 10)) .. " - " .. safeText(n.author) .. ": " .. safeText(n.text) end
+    for _, n in ipairs(notes) do rows[#rows+1] = "  • " .. safeText(ns.displayDate(n.at)) .. " - " .. safeText(n.author) .. ": " .. safeText(n.text) end
     rows[#rows+1] = G.conductText(name)
     G.notesDetails(table.concat(rows, "\n"))
 end
@@ -3487,8 +3487,8 @@ function G.myRecordModern(r, mine, bd)
     local rows = G.wordLines()
     rows[#rows+1] = "Rank history:"
     rows[#rows+1] = ("• %s, your rank now"):format(safeText(tostring(mine.rankName or mine.rank or "no guild rank")))
-    for _, c in ipairs(r.ranks) do rows[#rows+1] = ("• %s, was %s. Changed %s"):format(safeText(c.to), safeText(c.from), date("%d %b %Y", c.at)) end
-    rows[#rows+1] = "• First seen in the guild by your Black Ledger: " .. (r.firstSeen and date("%d %b %Y", r.firstSeen) or "not yet")
+    for _, c in ipairs(r.ranks) do rows[#rows+1] = ("• %s, was %s. Changed %s"):format(safeText(c.to), safeText(c.from), ns.displayDate(c.at)) end
+    rows[#rows+1] = "• First seen in the guild by your Black Ledger: " .. (r.firstSeen and ns.displayDate(r.firstSeen) or "not yet")
     for _, l in ipairs(G.sagaAbout(me or "", true)) do rows[#rows+1] = "• " .. l end
     rows[#rows+1] = ""
     rows[#rows+1] = "My other characters:"
@@ -4959,13 +4959,13 @@ function G.buildFoundationSettings(ui)
     G.settingRefresh[#G.settingRefresh+1] = function()
         local list = G.ownRecords().settingsBackups or {}
         local b = list[math.max(1, math.min(G.backupPick or 1, #list))]
-        G.settingLabels[pb]:SetText(b and ("Settings backups: %d. Restore picks %s"):format(#list, date("%d %b %H:%M", b.at)) or "Settings backups: none yet")
+        G.settingLabels[pb]:SetText(b and ("Settings backups: %d. Restore picks %s"):format(#list, ns.displayDate(b.at, true)) or "Settings backups: none yet")
     end
     local _, pg = G.settingRow("Guild setup")
     G.settingButton(pg, 304, 150, "Publish my setup", function() local ok, msg = pcall(G.publishGuildSetup); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end)
     G.settingRefresh[#G.settingRefresh+1] = function()
         local g = db.guildSetup
-        G.settingLabels[pg]:SetText(g and ("Guild setup: by %s, %s"):format(safeText(g.author), safeText(g.setAt:sub(1, 10))) or "Guild setup: none yet. Inner Council publishes one")
+        G.settingLabels[pg]:SetText(g and ("Guild setup: by %s, %s"):format(safeText(g.author), safeText(ns.displayDate(g.setAt))) or "Guild setup: none yet. Inner Council publishes one")
     end
     local _, pf = G.settingRow("Folded screens")
     G.settingButton(pf, 304, 120, "Bring them back", function()

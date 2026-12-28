@@ -289,7 +289,7 @@ function G.cwLearnBox()
                 buttons = {{"I agree", G.cwAgree, false, G.gp and G.gp.slowMine, "Agree before you go in"}}}
         end
         if mine then
-            out[#out+1] = {text = ("You learn %s: %s%s"):format(ns.CREW_WORD[mine.role], safeText(mine.place), mine.starts and ", " .. mine.starts or ""), color = {.847, .773, .655}, buttons = {{"Stop", G.cwLearnStop, false, nil, "Takes it off everyone's list"}}}
+            out[#out+1] = {text = ("You learn %s: %s%s"):format(ns.CREW_WORD[mine.role], safeText(mine.place), mine.starts and ", " .. ns.displayDate(mine.starts, true) or ""), color = {.847, .773, .655}, buttons = {{"Stop", G.cwLearnStop, false, nil, "Takes it off everyone's list"}}}
             local list = ns.learnHelpers(mine)
             for _, h in ipairs(list) do out[#out+1] = {text = G.cwHelperText(h, mine), buttons = G.cwTwo(h.who)} end
             if #list == 0 then out[#out+1] = {text = "Nobody answered yet"} end
@@ -306,7 +306,7 @@ function G.cwLearnBox()
         for _, x in ipairs(ns.learnRuns(db, now)) do
             if not ns.sameName(x.who, me) then
                 local h = x.helpers[ns.lowName(me)]
-                out[#out+1] = {text = safeText(ns.learnLine(x)) .. (x.starts and ", " .. x.starts or ""), buttons = {{"Teach", function() return G.cwLearnAnswer(x, "teach") end, false, h and h.how == "teach", "You have done this role before"},
+                out[#out+1] = {text = safeText(ns.learnLine(x)) .. (x.starts and ", " .. ns.displayDate(x.starts, true) or ""), buttons = {{"Teach", function() return G.cwLearnAnswer(x, "teach") end, false, h and h.how == "teach", "You have done this role before"},
                     {"Join", function() return G.cwLearnAnswer(x, "join") end, false, h and h.how == "join", "You come along"}}}
             end
         end

@@ -73,7 +73,7 @@ end
 -- Weeks turn on Tuesday at midnight, server time as the game clock gives it. 1 January 1970 was a Thursday.
 function ns.riteWeek(now) return math.floor(((tonumber(now) or 0) - 5 * 86400) / 604800) end
 function ns.riteWeekStart(week) return week * 604800 + 5 * 86400 end
-function ns.riteWeekName(week) return "week of " .. date("!%d %b", ns.riteWeekStart(week)) end
+function ns.riteWeekName(week) return "week of " .. ns.displayDate(ns.riteWeekStart(week), false, true) end
 
 -- The same numbers on every addon: a small generator seeded by the week or the hand.
 local function roller(seed)

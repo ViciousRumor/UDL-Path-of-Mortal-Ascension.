@@ -45,7 +45,7 @@ function G.bountyState(b, today, short)
     if b.guildwide then
         local now = G.serverNow()
         if b.status ~= "Open" then return b.status == "Withdrawn" and "Withdrawn" or "Removed by " .. safeText(b.closed.by), "Closed" end
-        if ns.gbOpen(b, now) then return "Open until " .. b.expiresOn, "Guild bounty" end
+        if ns.gbOpen(b, now) then return "Open until " .. ns.displayDate(b.expiresOn), "Guild bounty" end
         return #ns.gbTaken(b) >= b.shares and "Every kill claimed" or "Expired", "Closed"
     end
     if b.status == "Withdrawn" and not ns.bountyOwed(b) then return "Withdrawn", "Closed" end   -- 0.255.0: a kill before it still counts
@@ -58,7 +58,7 @@ function G.bountyState(b, today, short)
     end
     if b.auto then return "Open until claimed", "Automatic" end
     if b.expiresOn < today then return "Expired", "Closed" end
-    return "Open until " .. b.expiresOn, "Wanted"
+    return "Open until " .. ns.displayDate(b.expiresOn), "Wanted"
 end
 
 -- The board's cards: three to a row, the page that holds the open bounty. A card opens its bounty, as < Bounty and
@@ -152,7 +152,7 @@ end
 -- Under the cards: the open bounty, the hunters, who may place, and the outside bounties, each under
 -- its own heading.
 -- A record's own stamp as a member reads it, in their own time.
-function G.stampSaid(at) local t = ns.stampTime(at); return t and date("%d %b %H:%M", t) or safeText(at) end
+function G.stampSaid(at) local t = ns.stampTime(at); return t and ns.displayDate(t, true) or safeText(at) end
 function G.bountyModernLines(selected, today)
     -- Only another addon's bounties are open: the page says the guild has none.
     local lines = not selected and #G.outsideOpen() > 0 and {"Guild bounties:", "  No bounty is open.", ""} or {}
@@ -1569,7 +1569,7 @@ function G.refreshWorldPvp()
             local lvl = tonumber(d.level) and (tonumber(d.level) < 0 and " ??" or (" " .. d.level)) or ""
             local tags = ns.tagText(d.tags)
             rows[#rows+1] = ("    %s%s in %s, %s%s%s"):format(safeText(d.killer), (d.class or lvl ~= "") and (" (" .. (d.class or "?") .. lvl .. ")") or "",
-                safeText(d.zone or "?"), date("%d %b %H:%M", d.at), tags ~= "" and (". " .. tags) or "", d.how == "guess" and ". Best guess" or "")
+                safeText(d.zone or "?"), ns.displayDate(d.at, true), tags ~= "" and (". " .. tags) or "", d.how == "guess" and ". Best guess" or "")
         end
     end
     rows[#rows+1] = ""
@@ -1589,7 +1589,7 @@ function G.refreshWorldPvp()
     if G.featureOn("calls") then
         rows[#rows+1] = ("Calls to Arms you answered: %d. An answer is a kill in the caller's zone within 15 minutes."):format(ns.bonds(db).answered.total)
     end
-    rows[#rows+1] = "Wanted enemies raise an alert when you see them (target, mouseover or nameplate). Use Call to arms when you need help."
+    rows[#rows+1] = "Wanted enemies raise an alert when you see them (target, mouseover or nameplate). Use Call to Arms when you need help."
     rows[#rows+1] = "An enemy who killed you in the last hour raises a revenge alert, for you alone."
     rows[#rows+1] = "Your killer comes from the game's death recap. Without one, it is the enemy you were fighting, marked Best guess."
     for _, t in ipairs(ns.FIGHT_TAGS) do rows[#rows+1] = t.name .. ": " .. t.means .. "." end
@@ -1887,7 +1887,7 @@ function G.refreshWarfront()
         if #log == 0 then say("None yet.") end
         for i, c in ipairs(log) do
             if i > 10 then break end
-            say(("%s  %s (%s)"):format(date("%d %b %H:%M", c.at), safeText(c.name), ns.warfrontKindName(c.kind)))
+            say(("%s  %s (%s)"):format(ns.displayDate(c.at, true), safeText(c.name), ns.warfrontKindName(c.kind)))
         end
         gap()
         if ready then say("Read from Overlord " .. safeText(ns.warfrontVersion(O)) .. ". Overlord's own window has more.", true) end
@@ -2071,7 +2071,7 @@ function G.warScoreLines(rows, w)
     local zones = {}
     for _, z in ipairs(ns.topOf(w.us.zones, 3)) do zones[#zones+1] = z.name .. " " .. z.n end
     if #zones > 0 then rows[#rows+1] = "  Where: " .. table.concat(zones, ", ") end
-    rows[#rows+1] = ("  Declared %s by %s. Ends %s"):format(date("%d %b", w.declaredAt), safeText(w.by), date("%d %b", w.ends))
+    rows[#rows+1] = ("  Declared %s by %s. Ends %s"):format(ns.displayDate(w.declaredAt), safeText(w.by), ns.displayDate(w.ends))
 end
 
 function G.refreshWars()
@@ -2091,7 +2091,7 @@ function G.refreshWars()
     if #history == 0 then rows[#rows+1] = "  No wars yet." end
     for i, h in ipairs(history) do
         if i > 8 then break end
-        rows[#rows+1] = ("  <%s>: %s, us %d, them %d. %s"):format(safeText(h.guild), h.outcome, h.us, h.them, date("%d %b %Y", h.endedAt))
+        rows[#rows+1] = ("  <%s>: %s, us %d, them %d. %s"):format(safeText(h.guild), h.outcome, h.us, h.them, ns.displayDate(h.endedAt))
     end
     rows[#rows+1] = ""
     rows[#rows+1] = "Earns Souls. Favor only through a War Oath."
@@ -2135,7 +2135,7 @@ function G.announceWar(r, sealed)
     -- Heard days later, by who was away or when the seals took days: one plain line. Not for who placed the last seal.
     local made = tonumber(r.declaredAt) or tonumber(r.at) or time()
     if not sealed and time() - made > 86400 then
-        if r.schema == "udl.war-declare" then G.notice("guild", ("Black Ledger: UDL is at war with <%s> since %s. %s"):format(tostring(r.guild), date("%B %d", made), tostring(r.grievance)))
+        if r.schema == "udl.war-declare" then G.notice("guild", ("Black Ledger: UDL is at war with <%s> since %s. %s"):format(tostring(r.guild), ns.displayDate(made), tostring(r.grievance)))
         elseif time() - (G.blackTold or 0) > 3600 then G.blackTold = time(); G.notice("guild", "Black Ledger: the Black List has changed. See Wars.") end
         return
     end
@@ -2197,7 +2197,7 @@ end
 function G.refreshGrounds()
     local list, week, pick = G.groundData()
     G.grHeading:SetText("Claimed Grounds" .. (G.groundSample and " (sample)" or ""))
-    local rows = {("Week of %s. %s"):format(date("%d %b", week), pick and pick.auto and "The addon chose the 3 busiest zones." or
+    local rows = {("Week of %s. %s"):format(ns.displayDate(week), pick and pick.auto and "The addon chose the 3 busiest zones." or
         ("Picked by " .. safeText(pick and pick.by or "?") .. "."))}
     rows[#rows+1] = ("Held at week's end: %d more kills than deaths, by %d members."):format(ns.GROUND_HOLD.kills, ns.GROUND_HOLD.members)
     rows[#rows+1] = ""
@@ -2291,7 +2291,7 @@ end
 function G.groundHit(h)
     if h.after == "Slipping" and h.before ~= "Slipping" then
         G.slipping[h.zone] = time()
-        G.alert("slipping", h.zone .. " is slipping. Call to arms from the Grounds window.", {subject = h.zone})
+        G.alert("slipping", h.zone .. " is slipping. Call to Arms from the Grounds window.", {subject = h.zone})
     end
     if G.drawTracker then pcall(G.drawTracker, "grounds") end
 end
@@ -2338,7 +2338,7 @@ function G.refreshSeason()
     local info = ns.seasonInfo(db, cur.n)
     G.ssHeading:SetText(safeText(info.name))
     local week = math.floor((ns.resetWeekStart(now) - cur.start) / ns.WEEK) + 1
-    local rows = {("Week %d of 4. Ends %s."):format(week, date("%d %b", cur.ends))}
+    local rows = {("Week %d of 4. Ends %s."):format(week, ns.displayDate(cur.ends))}
     local have, need = ns.seasonProgress(db, cur.n)
     rows[#rows+1] = have and ("Goal: %s, %d of %d"):format(ns.SEASON_GOALS[info.goal], have, need) or "No season goal set yet."
     local r = ns.seasonRecord(db, cur.n)
@@ -2615,7 +2615,7 @@ function G.refreshHunted()
                 local tr = G.huntedTraitText(f)
                 if tr then rows[#rows+1] = "    Traits: " .. tr end
                 if f.guild then rows[#rows+1] = "    Guild: <" .. safeText(f.guild) .. ">" end
-                if f.lastKill then rows[#rows+1] = ("    Last kill: %s%s, %s"):format(safeText(f.lastKill.member), (f.lastKill.zone or "") ~= "" and (" in " .. safeText(f.lastKill.zone)) or "", date("%d %b %H:%M", f.lastKill.at)) end
+                if f.lastKill then rows[#rows+1] = ("    Last kill: %s%s, %s"):format(safeText(f.lastKill.member), (f.lastKill.zone or "") ~= "" and (" in " .. safeText(f.lastKill.zone)) or "", ns.displayDate(f.lastKill.at, true)) end
                 for k, sc in ipairs(f.scars) do if k <= 5 then rows[#rows+1] = "    " .. safeText(ns.scarLine(sc)) end end
                 rows[#rows+1] = ("    Killing them earns %d bonus Souls"):format(ns.huntedSouls(f.tier))
             end
@@ -4852,7 +4852,7 @@ function G.ecRow(e, more)
     local on = ns.openBountiesOn(db, e.name, G.today())
     local gold = 0
     for _, b in ipairs(on) do gold = gold + (tonumber(b.gold) or 0) end
-    local chip = e.kos and "Kill on sight" or #on > 0 and ("Bounty %d"):format(gold) or tier > 0 and ns.tierName(tier) or e.band == "Deadly" and "Deadly" or nil
+    local chip = e.kos and "Kill on Sight" or #on > 0 and ("Bounty %d"):format(gold) or tier > 0 and ns.tierName(tier) or e.band == "Deadly" and "Deadly" or nil
     return {name = e.name, class = e.class, chip = chip, red = e.kos or e.band == "Deadly",
         sub = ("%s%s %s, %s"):format(race, cls, level and (level < 0 and "??" or level) or "?", (e.band or "Low"):lower()) .. (more and (", " .. more:gsub("^%s+", "")) or "")}
 end
@@ -5440,12 +5440,12 @@ function G.kosRows(now)
     local names, more = G.kosNames()
     G.kosLinks = {}
     G.seenSweep()
-    rows[#rows+1] = "Kill on sight:"
+    rows[#rows+1] = "Kill on Sight:"
     if G.seenSample then rows[#rows+1] = "  Dawnbrand: a sample. Seen in Durotar 3 hours ago by Morth" end
     for _, name in ipairs(names) do
         local k = kos[name]
         rows[#rows+1] = "  " .. safeText(name) .. (k.note ~= "" and (": " .. safeText(k.note)) or "") .. (k.auto
-            and (", %s. Automatic"):format(date("%d %b %H:%M", k.at))
+            and (", %s. Automatic"):format(ns.displayDate(k.at, true))
             or "  (added by " .. safeText(k.by) .. ")") .. G.seenText(name)
         G.kosLinks[name:lower()] = name
     end
@@ -5457,7 +5457,7 @@ function G.kosRows(now)
         rows[#rows+1] = "Guild strikes:"
         for i, s in ipairs(board) do
             if i > 8 then break end
-            rows[#rows+1] = ("  <%s> %s. Last: %s killed %s, %s"):format(safeText(s.name), G.strikeText(s.n), safeText(s.last.e), safeText(s.last.v), date("%d %b", s.last.at)) .. G.gbBeside(s.name)
+            rows[#rows+1] = ("  <%s> %s. Last: %s killed %s, %s"):format(safeText(s.name), G.strikeText(s.n), safeText(s.last.e), safeText(s.last.v), ns.displayDate(s.last.at)) .. G.gbBeside(s.name)
             G.kosLinks["<" .. s.name:lower() .. ">"] = "<" .. s.name .. ">"
         end
         if #board == 0 then rows[#rows+1] = "  No guild has a strike." end
@@ -5474,7 +5474,7 @@ function G.clearedLately(now)
     table.sort(list, function(a, b) if a.at ~= b.at then return a.at > b.at end return a.name < b.name end)
     for i, c in ipairs(list) do
         if i > 3 then break end
-        out[#out+1] = ("  <%s> taken off by %s, %s: %s"):format(safeText(c.name), safeText(c.by), date("%d %b", c.at), safeText(c.note))
+        out[#out+1] = ("  <%s> taken off by %s, %s: %s"):format(safeText(c.name), safeText(c.by), ns.displayDate(c.at), safeText(c.note))
     end
     return out
 end
@@ -5859,7 +5859,7 @@ function G.battleRematch(b)
     repeat when = ns.shiftDay(when, 7) until when > G.realmNow()
     G.battleGuildBox:SetText(b.guild); G.battlePlaceBox:SetText(b.zone); G.battleWhenBox:SetText(when); G.battleRulesBox:SetText(b.rules)
     if G.nav and G.nav.view ~= "wars" then G.openView("wars") else refresh() end
-    return "Rematch: the same terms on " .. when .. ". Change what you like, then Write challenge"
+    return "Rematch: the same terms on " .. ns.displayDate(when, true) .. ". Change what you like, then Write challenge"
 end
 
 -- Scoring ----------------------------------------------------------------------------------------------------------
@@ -5930,8 +5930,8 @@ function G.onBattle(kind, id)
     -- 0.253.0: who wrote the challenge hears an answer of someone else too.
     if kind == "battle" and b.start > G.serverNow() then
         if b.status == "Challenge" and ns.sameName(b.by, me) then return G.battleDraw() end
-        if b.status == "Challenge" then G.notice("guild", ("Black Ledger: Inner Council challenges <%s> to a guild battle, %s."):format(b.guild, b.when .. G.ownText(b.when)))
-        elseif b.status == "Accepted" then G.alert("battlenew", ("<%s> accepted our guild battle: %s. Sign up on the Calendar"):format(b.guild, b.when .. G.ownText(b.when)), {subject = b.id})
+        if b.status == "Challenge" then G.notice("guild", ("Black Ledger: Inner Council challenges <%s> to a guild battle, %s."):format(b.guild, ns.battleWhen(b) .. G.ownText(b.when)))
+        elseif b.status == "Accepted" then G.alert("battlenew", ("<%s> accepted our guild battle: %s. Sign up on the Calendar"):format(b.guild, ns.battleWhen(b) .. G.ownText(b.when)), {subject = b.id})
         else G.notice("guild", ("Black Ledger: the guild battle with <%s> is called off."):format(b.guild)) end
     elseif kind == "battle-tally" and b.told and ns.battleState(b, G.serverNow()) == "Final" then
         local us, them, reports = ns.battleScore(b)
@@ -9146,7 +9146,7 @@ function G.campMake()
     f.closed = G.campHide
     f.line:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -30)
     f.call, f.bounty, f.away = G.cardButton(f, 100), G.cardButton(f, 100), G.cardButton(f, 100)
-    f.call:SetText("Call to arms"); f.away:SetText("Dismiss")
+    f.call:SetText("Call to Arms"); f.away:SetText("Dismiss")
     f.call:SetPoint("BOTTOMLEFT", 10, 10)
     f.away:SetPoint("BOTTOMRIGHT", -10, 10)
     f.gold = CreateFrame("EditBox", "UDLBlackLedgerCampGold", f, "InputBoxTemplate")
@@ -9324,7 +9324,7 @@ function G.practiceLastSeen()
     local _, news = ns.receiveSights(db, ns.decode(ns.buildSights(mate, {e}, now)), mate, roster, now)
     G.onSights(news)
     G.openView("worldpvp")
-    return G.practiceTold("seen", n, 2, mate .. " saw Dawnbrand in Durotar. The line under Kill on sight keeps it for 7 days")
+    return G.practiceTold("seen", n, 2, mate .. " saw Dawnbrand in Durotar. The line under Kill on Sight keeps it for 7 days")
 end
 
 -- Late gold (0.177.0, Pay.lua). --------------------------------------------------------------------------------------------
@@ -9972,7 +9972,7 @@ function G.huntFields(when)
     return {ends = G.huntEnds(when), from = from, to = from + G.huntLasts() * 60}
 end
 -- The event's lines on the Calendar: its end, and the score once it began.
-function G.huntWhen(e) return e.kind == ns.HUNT_KIND and e.ends and " to " .. (e.ends:sub(1, 10) == e.startsAt:sub(1, 10) and e.ends:sub(12, 16) or e.ends) or "" end
+function G.huntWhen(e) return e.kind == ns.HUNT_KIND and e.ends and " to " .. (e.ends:sub(1, 10) == e.startsAt:sub(1, 10) and e.ends:sub(12, 16) or ns.displayDate(e.ends, true)) or "" end
 function G.huntMore(e, lines)
     local h = e.kind == ns.HUNT_KIND and ns.hunts(db)[e.id] or nil
     if not (h and G.huntOn()) or G.serverNow() < h.from then return end
@@ -10396,7 +10396,7 @@ function G.soulsModern()
         local tier = ns.SOUL_TIER_BY[r.tier] or ns.SOUL_TIERS[1]
         item(("%s%s|r  %s%s%s%s, +%d|r"):format(ink, safeText(r.enemy or "unknown"), dim, tier.name,
             r.race and (", " .. r.race .. " " .. (r.class or "")) or "", (r.rank or 0) > 0 and (", " .. ns.pvpTitle(r.rank)) or "", r.gain or 0),
-            date("%d %b %H:%M", r.at))
+            ns.displayDate(r.at, true))
     end
     rows[#rows+1] = ""
     rows[#rows+1] = "Your Souls:"
@@ -10467,7 +10467,7 @@ function G.soulsModern()
     for _, f in ipairs(g.feed) do
         if f.kind ~= "bank" then
             shown = shown + 1
-            item(safeText(ns.soulLine(f)), date("%d %b %H:%M", f.at))
+            item(safeText(ns.soulLine(f)), ns.displayDate(f.at, true))
             if shown >= 8 then break end
         end
     end
@@ -10797,7 +10797,7 @@ function G.worldpvpKosSeg(text, seg)
     if not k then return nil end
     local seen = G.seenText(name)
     local was = safeText(name) .. (k.note ~= "" and (": " .. safeText(k.note)) or "") .. (k.auto
-        and (", %s. Automatic"):format(date("%d %b %H:%M", k.at))
+        and (", %s. Automatic"):format(ns.displayDate(k.at, true))
         or "  (added by " .. safeText(k.by) .. ")") .. seen
     if plain ~= was then return nil end
     local second
@@ -10810,7 +10810,7 @@ function G.worldpvpKosSeg(text, seg)
     if k.note ~= "" then words[#words + 1] = safeText(k.note) end
     if seen ~= "" then words[#words + 1] = (seen:gsub("^%. ", "")) end
     local left = safeText(name) .. (#words > 0 and ("  " .. G.worldpvpHex(ns.MODERN_COLORS.muted) .. table.concat(words, ". ") .. "|r") or "")
-    local right = k.auto and ("Automatic, " .. date("%d %b %H:%M", k.at)) or ("Set by " .. safeText(k.by))
+    local right = k.auto and ("Automatic, " .. ns.displayDate(k.at, true)) or ("Set by " .. safeText(k.by))
     local M, area = views.worldpvp.mWanted, _G.UDLBlackLedgerWorldPvpScroll
     local fs = M and M.measure
     if not (fs and area) then return second end
@@ -10891,11 +10891,11 @@ end
 function G.battlegroundsCells(r)
     local n = function(v) return tonumber(v) or 0 end
     if G.featureOn("matchrecap") then   -- 0.257.0: the rest stands in the recap. A match from before kept no count of guildmates.
-        return {date("%d %b %H:%M", r.at), safeText(tostring(r.place or "Battleground")),
+        return {ns.displayDate(r.at, true), safeText(tostring(r.place or "Battleground")),
             r.won == true and "Won" or r.won == false and "Lost" or "Not known", tostring(n(r.kb)), tostring(tonumber(r.mates) or "Not kept"),
             go = function() return G.matchRecap(r) end}
     end
-    return {date("%d %b %H:%M", r.at), safeText(tostring(r.place or "Battleground")),
+    return {ns.displayDate(r.at, true), safeText(tostring(r.place or "Battleground")),
         r.won == true and "Won" or r.won == false and "Lost" or "Not known",
         ("%d (#%d of %d)"):format(n(r.kb), n(r.kbPlace), n(r.players)), ("%d (#%d)"):format(n(r.hk), n(r.hkPlace)),
         tostring(n(r.deaths)), tostring(n(r.honor))}
@@ -10903,7 +10903,7 @@ end
 -- 0.257.0: one match, all it kept, in a small window.
 function G.matchRecap(r)
     local n = function(v) return tonumber(v) or 0 end
-    G.pveBox({key = "matchrecap", title = "Match recap", line = date("%d %b %H:%M", r.at) .. ", " .. safeText(tostring(r.place or "Battleground")), rows = function()
+    G.pveBox({key = "matchrecap", title = "Match recap", line = ns.displayDate(r.at, true) .. ", " .. safeText(tostring(r.place or "Battleground")), rows = function()
         local out = {{text = "Result: " .. (r.won == true and "Won" or r.won == false and "Lost" or "Not known")},
             {text = ("Killing blows: %d, place %d of %d"):format(n(r.kb), n(r.kbPlace), n(r.players))},
             {text = ("Honorable kills: %d, place %d of %d"):format(n(r.hk), n(r.hkPlace), n(r.players))},

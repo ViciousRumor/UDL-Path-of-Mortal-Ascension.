@@ -146,9 +146,9 @@ function ns.gankMarks(db, now, seconds)
     return out
 end
 function ns.gankLabel(g)
-    if g.kind == "wraith" then return ("%s saw %s as a Wraith, %s"):format(g.by or "?", g.enemy or "an enemy", date("%d %b %H:%M", g.at)) end
+    if g.kind == "wraith" then return ("%s saw %s as a Wraith, %s"):format(g.by or "?", g.enemy or "an enemy", ns.displayDate(g.at, true)) end
     return ("%s %s%s, %s"):format(g.by or "?", g.kind == "killed" and "killed" or "attacked", g.enemy and (" by " .. g.enemy) or "",
-        date("%d %b %H:%M", g.at))
+        ns.displayDate(g.at, true))
 end
 
 -- After-action reports --------------------------------------------------------------------------------------
@@ -194,7 +194,7 @@ function ns.fightEnd(db, f, now)
 end
 function ns.aarText(r)
     local secs = math.max(0, (r.ended or r.at) - r.at)
-    local parts = {("%s, %s, %s, %dm %02ds"):format(r.outcome, r.zone or "?", date("%d %b %H:%M", r.at), math.floor(secs / 60), secs % 60)}
+    local parts = {("%s, %s, %s, %dm %02ds"):format(r.outcome, r.zone or "?", ns.displayDate(r.at, true), math.floor(secs / 60), secs % 60)}
     if #r.enemies > 0 then parts[#parts+1] = "enemies " .. table.concat(r.enemies, ", ") end
     if #r.allies > 0 then parts[#parts+1] = "with " .. table.concat(r.allies, ", ") end
     if #r.kills > 0 then parts[#parts+1] = "slain " .. table.concat(r.kills, ", ") end

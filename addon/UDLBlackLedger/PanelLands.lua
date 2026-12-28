@@ -369,7 +369,7 @@ function G.ldChartRows(rows, go)
     for _, z in ipairs(names) do
         local c = ns.chartZone(db, z.map, me)
         if c.first then finished = finished + 1 end
-        local text = ("%s: you have %d of %s. %s"):format(z.name, c.mine, ns.plural(c.all, "piece"), c.first and ("First to finish: %s, %s"):format(c.first, date("%d %b %Y", c.at)) .. (c.done and not ns.sameName(c.first, me) and ". You finished it too" or "") or "Nobody has finished it yet") .. G.ztText(z.map)
+        local text = ("%s: you have %d of %s. %s"):format(z.name, c.mine, ns.plural(c.all, "piece"), c.first and ("First to finish: %s, %s"):format(c.first, ns.displayDate(c.at)) .. (c.done and not ns.sameName(c.first, me) and ". You finished it too" or "") or "Nobody has finished it yet") .. G.ztText(z.map)
         if c.all == 0 then text = z.name .. ": nothing charted yet" .. G.ztText(z.map) end
         G.ldRow(rows, go, text, G.ztRow(z.map, c.can and {function() G.ldFinishAsk(z.map) end, "Finished", "For when the whole map of this zone is clear"} or nil))
     end
@@ -395,7 +395,7 @@ function G.ldGuildMap(text, link)
     end
     G.ldWeekRows(rows, go)
     local n, finished = G.ldChartRows(rows, go)
-    G.mapHeading:SetText(G.ldOn("chartworld") and ("Guild map: %s charted, %d finished"):format(ns.plural(n, "zone"), finished) or "Guild map: Zone of the week")
+    G.mapHeading:SetText(G.ldOn("chartworld") and ("Guild Map: %s charted, %d finished"):format(ns.plural(n, "zone"), finished) or "Guild Map: Zone of the week")
     return G.ldDraw(G.mapDetails, rows, go)
 end
 

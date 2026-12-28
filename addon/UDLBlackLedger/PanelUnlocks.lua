@@ -634,7 +634,7 @@ function G.ulDaySet(d)
             assert(ns.validWhen(when), "Type the day and time as 2027-01-31 18:00")
             G.pvePost("udl.day-one", {name = name:sub(1, 60), when = when, size = s.size, off = off or nil, at = G.ulLater("dayone", ns.unlockKey(name))})
             G.boxHide()
-            return off and "Taken off the Calendar" or name .. ": " .. when
+            return off and "Taken off the Calendar" or name .. ": " .. ns.displayDate(when, true)
         end
         local out = {}
         if not d then out[1] = {input = "UlDay", hint = "Name"} end
@@ -647,7 +647,7 @@ function G.ulDaySet(d)
 end
 function G.ulReadyBox(d)
     assert(G.ulOn("raidplan"), G.ulOff("raidplan"))
-    return G.pveBox({key = "ulready", title = "Day one: " .. d.name, line = d.when .. G.ownText(d.when) .. ". What do you come as?", rows = function()
+    return G.pveBox({key = "ulready", title = "Day one: " .. d.name, line = ns.displayDate(d.when, true) .. G.ownText(d.when) .. ". What do you come as?", rows = function()
         local mine, b = G.ulDayMine(d), {}
         for i, role in ipairs(ns.GROUP_ROLES) do b[i] = {role, function() return G.ulReady(d, role) end, true, mine ~= nil and mine.role == role} end
         return {{buttons = b}, mine and {buttons = {{"I cannot come", function() return G.ulReady(d) end, true}}} or nil}
@@ -663,7 +663,7 @@ function G.ulDayBox(id)
     assert(G.ulOn("raidplan"), G.ulOff("raidplan"))
     return G.pveBox({key = "ulgroups", title = "Day one: the first groups", line = function()
         local d = ns.pvePart(db, "dayone")[id]
-        return ("%s, %s%s. Groups of %d, %d ready"):format(d.name, d.when, G.ownText(d.when), d.size, #ns.dayReady(db, id, G.ulGone))
+        return ("%s, %s%s. Groups of %d, %d ready"):format(d.name, ns.displayDate(d.when, true), G.ownText(d.when), d.size, #ns.dayReady(db, id, G.ulGone))
     end, rows = function()
         local d = ns.pvePart(db, "dayone")[id]
         local ready = ns.dayReady(db, id, G.ulGone)
@@ -685,7 +685,7 @@ end
 function G.ulDayHeard(info)
     local d = ns.pvePart(db, "dayone")[info.key]
     if info.what ~= "new" or info.own or not d or d.off or not G.ulOn("raidplan") or d.when < G.realmNow() then return end
-    G.alert("dayone", ("%s %s, %s. The Calendar has Be ready"):format(safeText(d.name), ns.dayCount(d.when, G.realmNow()), d.when), {subject = info.key .. d.when})
+    G.alert("dayone", ("%s %s, %s. The Calendar has Be ready"):format(safeText(d.name), ns.dayCount(d.when, G.realmNow()), ns.displayDate(d.when, true)), {subject = info.key .. d.when})
 end
 function G.ulDayTick()
     if not G.ulOn("raidplan") then return end

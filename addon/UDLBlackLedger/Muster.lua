@@ -275,7 +275,7 @@ function ns.bloodMoonLines(db, now, compact)
     if not m or (not live and now - m.at > 7 * 86400) then return {"No Blood Moon. An Officer starts one: 1 hour of war, at most once a day."} end
     local board, total = ns.bloodMoonBoard(db)
     local out = {live and ("The Blood Moon is up: %d min left. Started by %s."):format(math.ceil((m.at + ns.BLOODMOON_SECONDS - now) / 60), m.by)
-        or ("Last Blood Moon: %s, started by %s."):format(date("%d %b", m.at), m.by)}
+        or ("Last Blood Moon: %s, started by %s."):format(ns.displayDate(m.at), m.by)}
     out[#out+1] = ("Guild kills: %d."):format(total) .. (board[1] and (" Most: %s, %d."):format(board[1].name, board[1].kills) or "")
     if not compact then
         for i = 2, math.min(#board, 4) do out[#out+1] = ("%d. %s, %d"):format(i, board[i].name, board[i].kills) end

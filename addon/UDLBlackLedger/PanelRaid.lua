@@ -569,7 +569,7 @@ function G.rlRuleHeard(info)
     local r = ns.raidRule(db, info.key)
     if r and r.starts > ns.shiftDay(G.realmNow(), -1) then
         G.alert("raidrule", info.what == "late" and ("Loot rule of %s changed after the start by %s: %s"):format(safeText(r.title), r.by, ns.RAID_RULE_BY[r.rule].name)
-            or ("Loot rule for %s, %s: %s"):format(safeText(r.title), r.starts:sub(6), ns.RAID_RULE_BY[r.rule].name), {subject = info.key .. r.at})
+            or ("Loot rule for %s, %s: %s"):format(safeText(r.title), ns.displayDate(r.starts, true), ns.RAID_RULE_BY[r.rule].name), {subject = info.key .. r.at})
     end
 end
 function G.rlHeard(info)
@@ -1778,7 +1778,7 @@ function G.rpPlanHeard(info)
     local p = ns.raidPlan(db, info.key)
     if info.what ~= "new" or info.own or p.auto or not G.rpOn() or p.starts < G.realmNow() then return end
     local line = G.rpPlaceLine(p, me)
-    if line then G.alert("raidplace", ("%s, %s. Your place: %s"):format(safeText(p.title), p.starts:sub(6), safeText(line)), {subject = info.key .. p.at}) end
+    if line then G.alert("raidplace", ("%s, %s. Your place: %s"):format(safeText(p.title), ns.displayDate(p.starts, true), safeText(line)), {subject = info.key .. p.at}) end
 end
 function G.rpPlanBox(event)
     return G.pveBox({key = "raidplan", title = "The plan", line = (ns.raidPlan(db, event) or {}).title, rows = function()
@@ -1986,11 +1986,11 @@ function G.rpAgainHeard(info)
     for _, n in ipairs(a.who) do asked = asked or ns.sameName(n, me) end
     local mine = db.signups and db.signups[info.key] and db.signups[info.key][ns.lowName(me)]
     if not asked or mine or a.starts < G.realmNow() then return end
-    local line = ("%s, %s. Left: %s"):format(safeText(a.title), a.starts, G.rpNames(a.left))
+    local line = ("%s, %s. Left: %s"):format(safeText(a.title), ns.displayDate(a.starts, true), G.rpNames(a.left))
     G.alert("raidagain", line, {subject = info.key})
     if not ns.alertConf(db.ui, "raidagain").on then return end
     local function answer(word) return function() return G.signFor(info.key, word) end end
-    local function show() return G.pveBox({key = "raidagain", title = a.title, line = ("%s. Left: %s"):format(a.starts, G.rpNames(a.left)), rows = function()
+    local function show() return G.pveBox({key = "raidagain", title = a.title, line = ("%s. Left: %s"):format(ns.displayDate(a.starts, true), G.rpNames(a.left)), rows = function()
         return {{text = "You were there the first night. Come again?"}, {buttons = {{"Coming", answer("Coming"), true}, {"Tentative", answer("Tentative"), true}, {"Not this time", answer("Declined"), true}}}}
     end}) or true end
     if G.handsOn() then local x = G.handsAdd("raidagain", "Come again? " .. safeText(a.title), show); x.event = info.key; return x end
@@ -2142,7 +2142,7 @@ function G.rbAskHeard(info)
     if not (x and G.rbOn()) then return end
     G.alert("raidbuddy", ("%s goes on a first raid, %s, and asks you to be their buddy"):format(safeText(x.who), safeText(x.title)), {subject = info.key .. x.at})
     if not ns.alertConf(db.ui, "raidbuddy").on then return end   -- the event asks too
-    G.pveBox({key = "buddyask", title = x.who .. " asks for a raid buddy", line = x.title .. ", " .. x.starts, rows = function()
+    G.pveBox({key = "buddyask", title = x.who .. " asks for a raid buddy", line = x.title .. ", " .. ns.displayDate(x.starts, true), rows = function()
         return {{text = "Their first raid. You answer their questions"}, {buttons = {{"Yes", function() return G.rbAnswer(x, true) end, true}, {"Not this time", function() return G.rbAnswer(x, false) end, true}}}}
     end})
 end
@@ -2639,7 +2639,7 @@ function G.rrCardLines(place, boss)
     end
     if not best then return out end
     local job = G.rrOn("bossjobs") and ns.bossJob(db, best.id, boss, me)
-    if job then out[#out+1] = "Your job on " .. best.startsAt:sub(6, 10) .. ": " .. safeText(job) end
+    if job then out[#out+1] = "Your job on " .. ns.displayDate(best.startsAt) .. ": " .. safeText(job) end
     local flask = G.rrOn("flaskcalls") and ns.flaskFor(db, best.id, boss)
     if flask then out[#out+1] = "Bring a flask" elseif flask == false and G.rrOn("flaskcalls") then out[#out+1] = "Save your flask here" end
     local n = G.rrOn("resist") and ns.resistFor(db, best.id, boss)
@@ -2693,7 +2693,7 @@ function G.lpEndBox(e)
         G.boxHide("raidend")
         return ends == "" and "No end time" or "The raid ends " .. ends
     end
-    return G.pveBox({key = "raidend", title = "When does the raid end?", line = "Starts " .. e.startsAt .. ", realm time", rows = function()
+    return G.pveBox({key = "raidend", title = "When does the raid end?", line = "Starts " .. ns.displayDate(e.startsAt, true) .. ", realm time", rows = function()
         local b = {}
         for i, h in ipairs({2, 2.5, 3, 4}) do b[i] = {h .. " hours", function() return set(ns.shiftWhen(e.startsAt, h * 60)) end} end
         return {{buttons = b}, {input = "End", hint = "Or a time", value = "", ok = "Set", fn = function()

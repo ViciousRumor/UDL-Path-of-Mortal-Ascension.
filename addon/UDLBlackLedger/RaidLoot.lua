@@ -790,7 +790,7 @@ function ns.raidLineText(x)
     if x.void then text = text .. ". Corrected by " .. x.void.by .. ": " .. tostring(x.void.why or "")
     elseif x.twice then text = text .. ". Does not count: " .. x.twice .. " gave it first"
     elseif x.only and #x.only < #(l.who or {}) then text = text .. ". Counts for " .. (#x.only == 1 and x.only[1] or #x.only .. " of them") .. ", the others had it already" end
-    return l.day:sub(6) .. " " .. text .. " (" .. x.by .. (l.via and ", passed on by " .. l.via or "") .. ")"
+    return ns.displayDate(l.day) .. " " .. text .. " (" .. x.by .. (l.via and ", passed on by " .. l.via or "") .. ")"
 end
 
 -- Soft Reserve with bonus: past raids in which this member reserved the item, was there, and did not get it.

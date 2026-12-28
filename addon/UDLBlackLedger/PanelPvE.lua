@@ -514,7 +514,7 @@ function G.refreshBoneDeck()
     if #r.records == 0 then rows[#rows+1] = "  None yet. A locked hand becomes a Rite Record when the leader leaves the dungeon." end
     for i, rec in ipairs(r.records) do
         if i > 10 then break end
-        rows[#rows+1] = "  " .. date("%d %b", rec.start) .. "  " .. safeText(ns.riteRecordLine(rec))
+        rows[#rows+1] = "  " .. ns.displayDate(rec.start) .. "  " .. safeText(ns.riteRecordLine(rec))
     end
     G.bdDetails(table.concat(rows, "\n"), function(line) return go[line] end)
     -- Buttons follow the hand.
@@ -4177,7 +4177,7 @@ function G.runsPartRows(part)
     if part == "mine" then
         for i, rc in ipairs(ns.runs(db).list) do
             if i > 10 then break end
-            out[#out + 1] = {safeText(rc.place), date("%d %b", rc.start), (tonumber(rc.minutes) or 0) .. " min", tostring(#rc.bosses), tostring(rc.deaths or 0), G.runsWith(rc.with)}
+            out[#out + 1] = {safeText(rc.place), ns.displayDate(rc.start), (tonumber(rc.minutes) or 0) .. " min", tostring(#rc.bosses), tostring(rc.deaths or 0), G.runsWith(rc.with)}
             if G.runProofOn() then
                 local proof = ns.runProofOf(db, rc)
                 out[#out].proof, out[#out].file = proof and "Saved" or "None", proof and proof.file or nil
@@ -4188,7 +4188,7 @@ function G.runsPartRows(part)
     local list = part == "fastest" and ns.guildRecords(db) or db.guildRuns or {}
     for i, g in ipairs(list) do
         if part == "guild" and i > 10 then break end
-        out[#out + 1] = {safeText(g.place), date("%d %b", g.start > 0 and g.start or g.seen), g.minutes .. " min", tostring(#g.bosses), safeText(g.by), G.runsWith(g.with)}
+        out[#out + 1] = {safeText(g.place), ns.displayDate(g.start > 0 and g.start or g.seen), g.minutes .. " min", tostring(#g.bosses), safeText(g.by), G.runsWith(g.with)}
     end
     return out
 end

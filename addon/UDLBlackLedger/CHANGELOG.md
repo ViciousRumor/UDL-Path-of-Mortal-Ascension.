@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.269.0
+- Kill on Sight, Call to Arms and Guild Map use the same capital letters in buttons, search, help and the in-game guide.
+- Dates read 28 Dec. Other years show the year too. Times keep the same hour and minute. Birthdays show only the day and month.
+- Dates you type or share keep their format. Service requirements read 3 months.
+
 ## 0.268.0
 - Weekly screens name their reset day and hour on your clock. Daily limits return at the same hour as before.
 - Simple mode keeps the Handbook and Guild Map. Empty tabs hide. Member Record and Mentor Evaluation are under Order, or Guild Roster with Merged screens on.

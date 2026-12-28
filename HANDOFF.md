@@ -1410,3 +1410,5 @@ I could not recover the exact Definitive Edition decision, a definitive universa
 Those limitations should remain in the handoff so the incoming developer does not mistake reconstructed history for confirmed instructions.
 
 0.268.0 on addon-0.268.0-answers, based on addon-0.267.0-ease at bb7566f. Added ns.weekReset, ns.ownClock, ns.dayTurn, ns.backAt, ns.rankShown, ns.pathSent, G.navTab, G.evidenceMore, G.netStep, G.netCaught, G.netShow, G.drawFaultLines, G.shutWho, G.tallyLine, ns.escortJourney, ns.escortWith, ns.escortCounts, ns.riteBossesHeard, ns.pveChoice, ns.soulWeekMost, ns.tallyTops, ns.tallyAbove and ns.tallyCheck. Answer 292 still needs a decision.
+
+0.269.0 on addon-0.269.0-wording, based on addon-0.268.0-answers at e688640. Answers 284 and 286. Added ns.displayDate for dates shown to the player. Keep the original timestamps for editing, comparisons, records and delivery. The 15 suggestions for 283 are drafts outside this branch.

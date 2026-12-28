@@ -27,7 +27,7 @@ end
 
 function G.describeActivity(a)
     local lines = {safeText(a.title) .. " - for " .. safeText(a.recruit) .. " - from " .. safeText(a.knight),
-        "Given " .. safeText(a.assignedAt) .. " - no Favor" .. G.dueFact(a), "", safeText(a.objectives)}
+        "Given " .. safeText(ns.displayDate(a.assignedAt, true)) .. " - no Favor" .. G.dueFact(a), "", safeText(a.objectives)}
     if a.proof and a.proof ~= "" then lines[#lines+1] = "Proof: " .. safeText(a.proof) end
     lines[#lines+1] = "\n" .. (a.report and ("Report: " .. safeText(a.report)) or "No report yet.")
     if a.ack then lines[#lines+1] = "Acknowledged by " .. safeText(a.ackBy) .. (a.ackNote and a.ackNote ~= "" and (": " .. safeText(a.ackNote)) or "") end
@@ -323,8 +323,8 @@ function refreshService()
         local quest = ns.catalog[d.questId]
         items.testimony[#items.testimony+1] = {safeText(d.character), safeText(quest and quest.name or d.questId)}
     end
-    for _, c in ipairs(r.commentList) do items.comments[#items.comments+1] = {safeText(c.character) .. "'s report - week " .. safeText(c.week), safeText(c.at)} end
-    for _, a in ipairs(attended) do items.attended[#items.attended+1] = {safeText(a.title), safeText(a.startsAt)} end
+    for _, c in ipairs(r.commentList) do items.comments[#items.comments+1] = {safeText(c.character) .. "'s report - week " .. safeText(c.week), safeText(ns.displayDate(c.at, true))} end
+    for _, a in ipairs(attended) do items.attended[#items.attended+1] = {safeText(a.title), safeText(ns.displayDate(a.startsAt, true))} end
     local counts = {examinations = #r.examinations, squires = #r.squires, campaigns = #r.campaigns, testimony = #r.testimony,
         comments = r.comments, attended = #attended}
     -- Tiles: three across, two rows.
@@ -415,7 +415,7 @@ function G.refreshReviews()
         G.rv.ask = math.max(1, math.min(G.rv.ask, math.max(1, #list)))
         if #list == 0 then rows[#rows+1] = "Nobody has asked you for a review." end
         for i, v in ipairs(list) do
-            rows[#rows+1] = (i == G.rv.ask and "> " or "  ") .. safeText(v.by) .. ", " .. date("%d %b %H:%M", v.diedAt or v.at)
+            rows[#rows+1] = (i == G.rv.ask and "> " or "  ") .. safeText(v.by) .. ", " .. ns.displayDate(v.diedAt or v.at, true)
             if i == G.rv.ask then for _, l in ipairs(ns.reviewLines(v)) do rows[#rows+1] = "    " .. safeText(l) end end
         end
         rows[#rows+1] = ""
@@ -428,7 +428,7 @@ function G.refreshReviews()
         if #deaths == 0 then rows[#rows+1] = "  None yet." end
         for i, d in ipairs(deaths) do
             rows[#rows+1] = (i == G.rv.death and "> " or "  ") .. ("%s%s in %s, %s"):format(safeText(d.killer or "an unseen enemy"),
-                d.class and (" (" .. d.class .. ")") or "", safeText(d.zone or "?"), date("%d %b %H:%M", d.at))
+                d.class and (" (" .. d.class .. ")") or "", safeText(d.zone or "?"), ns.displayDate(d.at, true))
         end
         rows[#rows+1] = ""
         rows[#rows+1] = "Your requests:"
@@ -582,13 +582,13 @@ function G.setBirthday(text, clear)
     local m, d = 0, 0
     if not clear then
         m, d = ns.parseBirthday(text)
-        assert(m, "Type a month and day, like 03-14 for March 14")
+        assert(m, "Type a month and day, like 03-14 for 14 Mar")
     end
     local json = ns.buildBirthday(me, m, d, time())
     ns.noteBirthday(db, ns.decode(json), me)
     courier.broadcast(json)
     if refresh then refresh() end
-    return clear and "Your birthday is cleared." or ("Your birthday is set to " .. ns.MONTHS[m] .. " " .. d .. ".")
+    return clear and "Your birthday is cleared." or ("Your birthday is set to " .. ns.displayDate({month = m, day = d}) .. ".")
 end
 
 -- Hover details for a guildmate, by name: the same lines on unit tooltips and the guild window.
@@ -606,8 +606,8 @@ function G.rosterTooltip(tt, name)
     local b = book.members[ns.rosterKey(name)]
     if b then
         local parts = {}
-        if b.joined then parts[#parts+1] = "joined " .. date("%d %b %Y", b.joined) end
-        if b.rankAt then parts[#parts+1] = "rank changed " .. date("%d %b %Y", b.rankAt) end
+        if b.joined then parts[#parts+1] = "joined " .. ns.displayDate(b.joined) end
+        if b.rankAt then parts[#parts+1] = "rank changed " .. ns.displayDate(b.rankAt) end
         local m = roster[name]
         if m and not m.online and tonumber(m.daysAway) and m.daysAway > 0 then parts[#parts+1] = ns.plural(tonumber(m.daysAway), "day") .. " away" end
         if #parts > 0 then tt:AddLine("Roster Book: " .. table.concat(parts, ", "), .62, .55, .48) end
@@ -630,16 +630,16 @@ function G.refreshRosterBook()
         rows[#rows+1] = ("%s, level %s.%s"):format(safeText(tostring(m.rankName or m.rank or "no rank")), tostring(m.level or "?"),
             m.online and " Online now." or (tonumber(m.daysAway) and (" " .. ns.plural(tonumber(m.daysAway), "day") .. " away.") or ""))
         for _, l in ipairs(G.sagaAbout(exact)) do rows[#rows+1] = l end
-        rows[#rows+1] = "Joined: " .. (b.joined and date("%d %b %Y", b.joined) or "not seen by a Council addon")
-            .. (b.firstSeen and (". In the book since " .. date("%d %b %Y", b.firstSeen)) or "") .. "."
-        rows[#rows+1] = "Last rank change: " .. (b.rankAt and date("%d %b %Y", b.rankAt) or "none recorded") .. "."
+        rows[#rows+1] = "Joined: " .. (b.joined and ns.displayDate(b.joined) or "not seen by a Council addon")
+            .. (b.firstSeen and (". In the book since " .. ns.displayDate(b.firstSeen)) or "") .. "."
+        rows[#rows+1] = "Last rank change: " .. (b.rankAt and ns.displayDate(b.rankAt) or "none recorded") .. "."
         local main, alts = ns.mainOf(db, exact), ns.altsOf(db, exact)
         if not ns.sameName(main, exact) then rows[#rows+1] = "Alt of " .. safeText(main) .. "." end
         if #alts > 0 then rows[#rows+1] = "Alts: " .. safeText(table.concat(alts, ", ")) .. "." end
         local bd = ns.birthdayOf(db, exact)
         if bd then rows[#rows+1] = "Birthday: " .. ns.birthdayText(bd) .. "." end
         local ban = ns.banOf(book, exact)
-        if ban then rows[#rows+1] = ns.hueText("bad", "ff4030") .. "BANNED|r: " .. safeText(ban.reason) .. " (by " .. safeText(ban.by) .. ", " .. date("%d %b %Y", ban.at) .. ")." end
+        if ban then rows[#rows+1] = ns.hueText("bad", "ff4030") .. "BANNED|r: " .. safeText(ban.reason) .. " (by " .. safeText(ban.by) .. ", " .. ns.displayDate(ban.at) .. ")." end
         if m.note and m.note ~= "" then rows[#rows+1] = "Public note: " .. safeText(m.note) end
         if m.onote and m.onote ~= "" then rows[#rows+1] = "Officer note: " .. safeText(m.onote) end
         rows[#rows+1] = ""
@@ -677,7 +677,7 @@ function G.refreshRosterBook()
             local bans = ns.banList(book)
             if #bans == 0 then rows[#rows+1] = "Nobody is banned." end
             for _, b in ipairs(bans) do
-                rows[#rows+1] = ("%s: %s (by %s, %s)"):format(safeText(b.name), safeText(b.reason ~= "" and b.reason or "no reason given"), safeText(b.by), date("%d %b %Y", b.at))
+                rows[#rows+1] = ("%s: %s (by %s, %s)"):format(safeText(b.name), safeText(b.reason ~= "" and b.reason or "no reason given"), safeText(b.by), ns.displayDate(b.at))
             end
             rows[#rows+1] = ""
             rows[#rows+1] = "Type a name and a reason, then Ban. Inner Council is warned if they rejoin."
@@ -688,7 +688,7 @@ function G.refreshRosterBook()
                 local list = ns.birthdaysIn(db, mo, roster)
                 rows[#rows+1] = ns.MONTHS[mo] .. ":"
                 if #list == 0 then rows[#rows+1] = "  None shared." end
-                for _, b in ipairs(list) do rows[#rows+1] = "  " .. ns.MONTHS[mo] .. " " .. b.day .. ": " .. safeText(b.name) end
+                for _, b in ipairs(list) do rows[#rows+1] = "  " .. ns.displayDate(b) .. ": " .. safeText(b.name) end
             end
             rows[#rows+1] = ""
             rows[#rows+1] = "Members share a birthday themselves, from My guild record. Month and day only."
@@ -1063,7 +1063,7 @@ function G.refreshForm(key)
         local e = entry.fields
         local summary = f.kind == "evaluation" and ((e.review or "Evaluation") .. ": " .. (e.weighted or "?") .. "%")
             or ((e.rank or "Record") .. ": " .. (e.totalFavor or "0") .. (e.target and (" / " .. e.target) or "") .. " Favor, " .. (e.challengesTotal or "0") .. " Legacy Challenges")
-        b.text:SetText(safeText(entry.at:sub(1, 10) .. " - " .. summary .. " - saved by " .. tostring(entry.by)))
+        b.text:SetText(safeText(ns.displayDate(entry.at) .. " - " .. summary .. " - saved by " .. tostring(entry.by)))
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, -y)
         b:SetPoint("RIGHT", f.content, "RIGHT", 0, 0)
@@ -1276,8 +1276,8 @@ function G.buildSettings()
     local _, rRecover = G.settingRow("Recover from the guild")
     G.settingButton(rRecover, 300, 150, "Ask Inner Council", function() status:SetText(G.askRecovery()) end)
     G.settingRefresh[#G.settingRefresh+1] = function()
-        G.settingLabels[rBack]:SetText("Back up: " .. (db.lastBackupAt and ("last on " .. db.lastBackupAt:sub(1, 10)) or "never backed up"))
-        G.settingLabels[rUndo]:SetText(db.backupPrevious and ("Undo the restore of " .. tostring(db.backupPrevious.at):sub(1, 10)) or "Undo the last restore: none to undo")
+        G.settingLabels[rBack]:SetText("Back up: " .. (db.lastBackupAt and ("last on " .. ns.displayDate(db.lastBackupAt)) or "never backed up"))
+        G.settingLabels[rUndo]:SetText(db.backupPrevious and ("Undo the restore of " .. ns.displayDate(tostring(db.backupPrevious.at))) or "Undo the last restore: none to undo")
         G.undoButton:SetShown(db.backupPrevious ~= nil)
         G.settingLabels[rRecover]:SetText("Recover from the guild" .. (db.recovery and db.recovery.restored and db.recovery.restored > 0
             and (": " .. db.recovery.restored .. " records restored so far") or ""))
@@ -2196,7 +2196,7 @@ function G.lsActivities(key)
         local a = row.a
         local waits = a.report and not a.ack
         local function open() return G.lsOpenPage(key, function() G.activity = i end) end
-        out[i] = {name = safeText(a.recruit) .. ", " .. safeText(a.title), sub = "From " .. safeText(a.knight) .. ", " .. safeText(a.assignedAt):sub(1, 10) .. G.dueFact(a),
+        out[i] = {name = safeText(a.recruit) .. ", " .. safeText(a.title), sub = "From " .. safeText(a.knight) .. ", " .. safeText(ns.displayDate(a.assignedAt)) .. G.dueFact(a),
             chip = a.ack and "Done" or waits and "Reported" or "Not done yet", done = not waits, mark = a.ack and "check" or "ring", open = open,
             acts = {{waits and "Check it" or "Open", open}}}
     end

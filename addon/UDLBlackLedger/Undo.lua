@@ -102,6 +102,7 @@ end
 -- Buttons by name; slash words by word.
 ns.UNDO_NOW = {
     -- Live calls: ten seconds late is too late.
+    ["Call to Arms"] = "live",
     ["Call to arms"] = "live", ["Track"] = "live", ["Stop tracking"] = "live", ["Offer"] = "live", ["Take the cards"] = "live", ["End the hand"] = "live", ["Strike"] = "live", ["End strike"] = "live", ["Ready check"] = "live", ["Invite all"] = "live", ["Arrived"] = "live", ["Take"] = "live", ["General"] = "live", ["Trade"] = "live", ["LFG"] = "live", ["Yell"] = "live",
     ["Start Sermon"] = "live", ["Skip line"] = "live", ["Stop Sermon"] = "live",
     ["What do you enjoy?"] = "live", ["Which nights?"] = "live", ["Start at the bottom?"] = "live", ["Our nights"] = "live", ["Add guest"] = "live", ["I've got this"] = "live", ["What we do"] = "live",

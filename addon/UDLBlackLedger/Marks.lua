@@ -297,7 +297,7 @@ ns.SPLASH_TIPS = {
     {"Kills within 15 minutes of each other build a combo, up to five times the Souls", "souls"},
     {"Lock a Bone Deck hand at the dungeon door for more Souls from the run", "bonedeck"},
     {"Keep all of today's Whispers to grow your streak", "whispers"},
-    {"The Guild map shows guildmates in your zone and where enemies were seen", "guildmap"},
+    {"The Guild Map shows guildmates in your zone and where enemies were seen", "guildmap"},
     {"Killed a bounty target? Press Sacrifice to Myrkul within two minutes to claim it", "bounties"},
     {"Looking for group lists guildmates who need the same dungeon", "lfg"},
     {"Every alert has its own sound, banner and voice in Settings, Alert center", "settings"},

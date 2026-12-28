@@ -2215,7 +2215,7 @@ do
     local cell13
     for _, c in ipairs(VP.calCells) do if c.date == "2026-12-13" then cell13 = c end end
     check(cell13 and cell13.lines[1].text == "Darkmoon Faire", "Blizzard's events show inside their day")
-    check(anyText(vigil, "SUNDAY, DECEMBER 13, 2026") and anyText(vigil, "IN THE GAME TODAY") and anyText(vigil, "GUILD EVENTS THIS DAY"), "choosing a day shows that day below the grid, with its sections")
+    check(anyText(vigil, "SUNDAY, 13 DEC 2026") and anyText(vigil, "IN THE GAME TODAY") and anyText(vigil, "GUILD EVENTS THIS DAY"), "choosing a day shows that day below the grid, with its sections")
     check(VP.event == 0, "a day without guild events selects none")
     -- A smaller window: the month grid is laid out again and stays inside it.
     local cv = VP.views.calendar
@@ -2534,7 +2534,9 @@ do
     for _, r in ipairs(RP.newsList.rows) do
         if r.shown and r.text.text:find("Newbie", 1, true) and r.text.text:find("left the guild", 1, true) then leftRow = r end
     end
-    check(leftRow and leftRow.kind.text == rumor.ns.NEWS_KINDS.left and leftRow.day.text:find("^%u%l+") and leftRow.tipWhen:find(", %d"),
+    local leftDay, leftClock = RP.newsLocal(left.at)
+    check(leftRow and leftRow.kind.text == rumor.ns.NEWS_KINDS.left and leftRow.day.text == rumor.ns.displayDate(leftDay)
+        and leftClock:match("^%d%d:%d%d$") and leftRow.tipWhen == leftRow.day.text .. ", " .. leftClock,
         "each item of Guild News is a row with who, what, its kind and its day")
     -- 0.29.0's first-name roster made existing members look new: the false items are removed once.
     do
@@ -2731,7 +2733,7 @@ do
     -- 0.144.0: Right rescuer tells five at a time. The sixth hears it 10 seconds later.
     clock = clock + 11
     VP.wardenTick(clock)
-    check(#vigil.env.alerts > before and vigil.env.alerts[#vigil.env.alerts]:find("CALL TO ARMS", 1, true), "a call to arms alerts the guild")
+    check(#vigil.env.alerts > before and vigil.env.alerts[#vigil.env.alerts]:find("Call to Arms", 1, true), "a Call to Arms alerts the guild")
     check(VP.gm.members["Call: Morth"], "and marks the Guild Map")
     check(not pcall(morth.ns.panel.callToArms), "calls are limited to one a minute")
     -- Raid invites from an event's sign-ups.
@@ -2795,7 +2797,7 @@ do
     local pick = VP.dateDays[20]
     pick.scripts.OnClick(pick)
     check(vigil.env.UDLBlackLedgerEventDate.text == pick.date and not VP.dateMenu.shown, "choosing a day fills the date")
-    check(VP.datePick.text == VP.dateLabel(pick.date) and VP.dateLabel("2026-12-12") == "Sat, Dec 12, 2026", "the day button shows the chosen day")
+    check(VP.datePick.text == VP.dateLabel(pick.date) and VP.dateLabel("2026-12-12") == "Sat, 12 Dec 2026", "the day button shows the chosen day")
     VP.timePick.scripts.OnClick(VP.timePick)
     check(VP.timeMenu.shown and not VP.dateMenu.shown and #VP.timeItems == 48, "the time button opens a list every half hour")
     local seven
@@ -3327,10 +3329,10 @@ do
     MP.refreshWorldPvp()
     check(MP.kosAdd.shown and not MP.kosRemove.shown, "with the rule a Knight adds, and still takes nobody off")
     morth.env.UDLBlackLedgerKosName:SetText("Skullsplitter")
-    morth.click("Kill on sight")
+    morth.click("Kill on Sight")
     check(not (vigil.ns.guildWar(vdb).kos.Skullsplitter), "a name needs a reason")
     morth.env.UDLBlackLedgerKosName:SetText("Skullsplitter: camps the Crossroads flight master")
-    morth.click("Kill on sight")
+    morth.click("Kill on Sight")
     network()
     check(vigil.ns.guildWar(vdb).kos.Skullsplitter and vigil.ns.guildWar(vdb).kos.Skullsplitter.by == "Morth", "the kill-on-sight list reaches the guild")
     check(vigil.ns.guildWar(vdb).kos.Skullsplitter.note == "camps the Crossroads flight master", "with its reason")
@@ -3349,7 +3351,7 @@ do
     vigil.env.game.target = "Skullsplitter"
     vigil.event("PLAYER_TARGET_CHANGED")
     network()
-    check(tostring(valerts[1]):find("WANTED Skullsplitter", 1, true) and tostring(valerts[1]):find("kill on sight", 1, true), "a kill-on-sight enemy raises an alert")
+    check(tostring(valerts[1]):find("WANTED Skullsplitter", 1, true) and tostring(valerts[1]):find("Kill on Sight", 1, true), "a kill-on-sight enemy raises an alert")
     check(rumor.ns.guildWar(rdb).enemies.Skullsplitter and rumor.ns.guildWar(rdb).enemies.Skullsplitter.lastBy == "Vigil", "the guild learns where the wanted enemy was seen")
     vigil.event("PLAYER_TARGET_CHANGED")
     check(#valerts == 1, "the alert does not repeat for two minutes")
@@ -3506,7 +3508,7 @@ do
     if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
     rumor.ns.panel.openTab("pvp"); rumor.click("World PvP")
     rumor.env.UDLBlackLedgerKosName:SetText("Shadowstab: ganks lowbies at the Crossroads")
-    rumor.click("Kill on sight")
+    rumor.click("Kill on Sight")
     network()
     check(rumor.ns.guildWar(rdb).kos.Shadowstab and rumor.ns.guildWar(rdb).kos.Shadowstab.note == "ganks lowbies at the Crossroads", "an Officer's Kill on Sight name is kept with its reason")
     check(vigil.ns.guildWar(vdb).kos.Shadowstab and not VP.kosRemove.shown, "it reaches a Squire, who has no Take off list button")
@@ -3992,7 +3994,7 @@ do
         "the Roster Book shows the guild log")
     RP.bookName:SetText("Ashbone")
     shown = texts(rumor)
-    check(shown:find("Joined: " .. rumor.env.date("%d %b %Y", seen[1].at), 1, true) and shown:find("Last rank change: none recorded.", 1, true), "a member page shows their join date and last rank change")
+    check(shown:find("Joined: " .. rumor.ns.displayDate(seen[1].at), 1, true) and shown:find("Last rank change: none recorded.", 1, true), "a member page shows their join date and last rank change")
     RP.bookSet("bans")
     check(texts(rumor):find("Traitor: Stole from the bank", 1, true), "and the ban list")
     -- Hover details: Council sees the book, everyone sees birthdays.
@@ -4005,12 +4007,12 @@ do
     check(#lines == 0, "a Squire's tooltip shows no Council details")
     -- Birthdays: a member shares their own, month and day.
     check(not pcall(VP.setBirthday, "02-30"), "a day that does not exist is refused")
-    check(VP.setBirthday("03-14"):find("March 14", 1, true), "a member sets their birthday")
+    check(VP.setBirthday("03-14"):find("14 Mar", 1, true), "a member sets their birthday")
     network()
     local b = ns.birthdayOf(rdb, "Vigil")
     check(b and b.month == 3 and b.day == 14, "and the guild knows it")
     open(vigil); VP.openTab("mypath"); vigil.click("My guild record")
-    check(texts(vigil):find("BIRTHDAY", 1, true) and texts(vigil):find("March 14. The guild sees the month and day only", 1, true), "My guild record shows it")
+    check(texts(vigil):find("BIRTHDAY", 1, true) and texts(vigil):find("14 Mar. The guild sees the month and day only", 1, true), "My guild record shows it")
     VP.setBirthday(nil, true)
     network()
     check(ns.birthdayOf(rdb, "Vigil") == nil, "and clearing it reaches the guild too")
@@ -4353,7 +4355,7 @@ do
     rawset(f.title, "GetUnboundedStringWidth", nil)
     -- A name too long to stand beside its pill keeps its line, and the pill goes under it.
     local def, lines = G.TRACKER_BY.path, G.TRACKER_BY.path.lines
-    def.lines = function() return {{"Wondermammow", "red", card = {name = "Wondermammow", sub = "0 kills", chip = "Kill on sight", red = true}}} end
+    def.lines = function() return {{"Wondermammow", "red", card = {name = "Wondermammow", sub = "0 kills", chip = "Kill on Sight", red = true}}} end
     ui.trackers.path.opts = {width = 230, text = 20, cards = true}
     G.drawTracker("path")
     local chip, line = f.cards[1].chip, f.lines[1]
@@ -10141,7 +10143,7 @@ do
     local cards = pe.cards
     check(cards.intel.shown and cards.intel.offMenu and not cards.worldpvp.offMenu, "Enemy intelligence leaves the side menu but stays the member's to open")
     check(ui.hidden.intel == nil, "a hidden choice on a merged screen is dropped")
-    check(VP.headerTitle.text == "WORLD PVP" and VP.headerCaption.text == "Most Wanted, kill on sight, your kills and deaths", "World PvP has its title and one line")
+    check(VP.headerTitle.text == "WORLD PVP" and VP.headerCaption.text == "Most Wanted, Kill on Sight, your kills and deaths", "World PvP has its title and one line")
     check(VP.mainButton.shown and VP.mainButton.label.text == "Enemies near you", "its main button opens Enemy intelligence")
     VP.mainButton.scripts.OnClick(VP.mainButton)
     check(VP.nav.view == "intel" and VP.headerTitle.text == "WORLD PVP: ENEMY INTELLIGENCE", "the merged screen opens under its host's name")
@@ -12255,8 +12257,8 @@ do
     RP.undoRun("Looking", function() rdb.undoLooked = true end)
     check(not RP.undoPending, "looking around offers no Undo")
     rdb.undoLooked = nil
-    RP.undoRun("Call to arms", function() check(not real.holding, "a live call is not held") end)
-    RP.undoRun("Outer", function() RP.undoRun("Call to arms", function() real.broadcast('{"schema":"udl.sample"}') end) end)
+    RP.undoRun("Call to Arms", function() check(not real.holding, "a live call is not held") end)
+    RP.undoRun("Outer", function() RP.undoRun("Call to Arms", function() real.broadcast('{"schema":"udl.sample"}') end) end)
     check(not RP.undoPending and not next(real.held) and real.queue[queued()][2]:find("udl.sample", 1, true), "a live call inside another button goes at once")
     -- An error: what had been sent goes, and the message is the same.
     local ok, err = pcall(RP.undoRun, "Broken", function() error("Choose a bounty", 0) end)
@@ -12769,7 +12771,7 @@ do
     -- 19. Capitals do not matter, and the game's spelling shows.
     a = {}
     hand(a, "Rumor", "skarlok", true, "camps", clock)
-    check(ns.kosFind(a, "Skarlok") and ns.kosFind(a, "SKARLOK") and ns.wantedReason(a, "Skarlok", clock) == "kill on sight: camps", "skarlok matches Skarlok")
+    check(ns.kosFind(a, "Skarlok") and ns.kosFind(a, "SKARLOK") and ns.wantedReason(a, "Skarlok", clock) == "Kill on Sight: camps", "skarlok matches Skarlok")
     hand(a, "Hollow", "SKARLOK", true, "camps too", clock + 5)
     local n = 0; for _ in pairs(ns.guildWar(a).kos) do n = n + 1 end
     check(n == 1, "one enemy is listed once whatever the capitals")
@@ -17381,7 +17383,7 @@ do
         c.ns.panel.openView("worldpvp"); c.ns.panel.refreshWorldPvp()
     end
     check(ns.kosRule(rdb).hand == "council" and RP.kosAdd.shown and RP.kosRemove.shown and not MP.kosAdd.shown and not MP.kosRemove.shown and not VP.kosAdd.shown and not VP.kosRemove.shown,
-        "0.172.0: only Inner Council has Kill on sight and Take off list")
+        "0.172.0: only Inner Council has Kill on Sight and Take off list")
     local ok, why = pcall(MP.sendKos, true, "Knightfoe", "camps")
     check(not ok and tostring(why):find("Only Inner Council adds names", 1, true), "a Knight is told why: " .. tostring(why))
     ok, why = pcall(MP.sendKos, false, "Knightfoe")
@@ -17820,7 +17822,7 @@ do
     G.pledge = function(gold, on) paid = gold .. on.id; return "Pledged" end
     f.gold:SetText(""); f.bounty.scripts.OnClick(f.bounty); check(not paid, "no amount, no pledge")
     f.gold:SetText("25"); f.bounty.scripts.OnClick(f.bounty); check(paid == "25auto" and f.line:GetText() == "You pledged 25 gold on Foe" and vdb.ui.campGold == 25, "a pledge of 25")
-    G.lastCall = nil; f.call.scripts.OnClick(f.call); check(sentNow == 1 and f.line:GetText():find("Call sent", 1, true), "Call to arms goes at once: " .. sentNow)
+    G.lastCall = nil; f.call.scripts.OnClick(f.call); check(sentNow == 1 and f.line:GetText():find("Call sent", 1, true), "Call to Arms goes at once: " .. sentNow)
     f.call.scripts.OnClick(f.call); check(sentNow == 1, "not twice in a minute")
     f.away.scripts.OnClick(f.away); check(not f:IsShown() and not G.camp, "Dismiss closes it")
     G.campShow("Foeb"); check(not f.bounty:IsShown() and not f.gold:IsShown() and f.line:GetText():find("Morth put 20 gold", 1, true), "a bounty is open: only the call")
@@ -18773,12 +18775,19 @@ do
         local list = {}
         for i = 1, 5 do list[i] = {l = {k = "item", event = "x", day = "2027-01-15"}, by = "Graveth", n = i, key = "k"} end
         rns.raidLines = function() return list end
-        rns.raidLineText = function(x) return "01-15 Ashkandi, Greatsword of the Brotherhood to Mournel. Nobody reserved it, rolled 60, members before guests. Corrected by Graveth: " .. x.n end
+        rns.raidLineText = function(x) return rns.displayDate(x.l.day) .. " Ashkandi, Greatsword of the Brotherhood to Mournel. Nobody reserved it, rolled 60, members before guests. Corrected by Graveth: " .. x.n end
         G.box.page = 1; G.boxFill()
         local rows, long = {}, 0
         for _, r in ipairs(G.box.rows) do if r.fs:IsShown() then rows[#rows+1] = r.fs:GetText(); long = math.max(long, #rows[#rows]) end end
-        check(#rows == 10 and rows[1] == "01-15 Ashkandi, Greatsword of the Brotherhood to Mournel" and rows[2] == "    Nobody reserved it, rolled 60, members before guests." and rows[3] == "    Corrected by Graveth: 1" and rows[10] == "Page 1 of 2" and long <= 66, "three items of three rows: " .. table.concat(rows, "/"))
-        G.box.page = 2; G.boxFill(); check(G.box.rows[2].fs:GetText():find("^01%-15 Ashkandi") and G.box.rows[4].fs:GetText() == "    Corrected by Graveth: 4", "the next page starts with an item")
+        check(#rows == 10 and rows[1] == "15 Jan 2027 Ashkandi, Greatsword of the Brotherhood to" and rows[2] == "    Mournel. Nobody reserved it, rolled 60, members before" and rows[3] == "    guests. Corrected by Graveth: 1" and rows[10] == "Page 1 of 2" and long <= 66, "three items of three rows: " .. table.concat(rows, "/"))
+        G.box.page = 2; G.boxFill(); check(G.box.rows[2].fs:GetText():find("^15 Jan 2027 Ashkandi") and G.box.rows[4].fs:GetText() == "    guests. Corrected by Graveth: 4", "the next page starts with an item")
+        -- Also check the shorter date, when the item and its recipient fit on one line.
+        for _, x in ipairs(list) do x.l.day = rumor.env.date("%Y", rumor.env.time()) .. "-01-15" end
+        G.box.page = 1; G.boxFill()
+        local rows, long = {}, 0
+        for _, r in ipairs(G.box.rows) do if r.fs:IsShown() then rows[#rows+1] = r.fs:GetText(); long = math.max(long, #rows[#rows]) end end
+        check(#rows == 10 and rows[1] == "15 Jan Ashkandi, Greatsword of the Brotherhood to Mournel" and rows[2] == "    Nobody reserved it, rolled 60, members before guests." and rows[3] == "    Corrected by Graveth: 1" and rows[10] == "Page 1 of 2" and long <= 66, "three items of three rows: " .. table.concat(rows, "/"))
+        G.box.page = 2; G.boxFill(); check(G.box.rows[2].fs:GetText():find("^15 Jan Ashkandi") and G.box.rows[4].fs:GetText() == "    Corrected by Graveth: 4", "the next page starts with an item")
         rns.raidLines, rns.raidLineText = lines, text
     end
     -- 0.252.0: the item in a box is the game's own link. The mouse over it shows it beside what you wear, a click keeps both.
@@ -19256,9 +19265,9 @@ do
     for _, x in ipairs({come, come2, boss, boss2, other}) do put(d, x) end
     local text = {}
     for _, x in ipairs(ns.raidLines(d)) do text[x.key .. "#" .. x.n] = ns.raidLineText(x) end
-    check(text["grave|3#1"] == "01-15 Attending: 3 members, +10 points each. Counts for Bone, the others had it already (Grave)", text["grave|3#1"])
-    check(text["rumor|7#2"] == "01-15 Onyxia down: Vigil, +5 points each. Does not count: Grave gave it first (Rumor)", text["rumor|7#2"])
-    check(text["rumor|7#1"] == "01-15 Attending: 2 members, +10 points each (Rumor)", text["rumor|7#1"])
+    check(text["grave|3#1"] == "15 Jan 2027 Attending: 3 members, +10 points each. Counts for Bone, the others had it already (Grave)", text["grave|3#1"])
+    check(text["rumor|7#2"] == "15 Jan 2027 Onyxia down: Vigil, +5 points each. Does not count: Grave gave it first (Rumor)", text["rumor|7#2"])
+    check(text["rumor|7#1"] == "15 Jan 2027 Attending: 2 members, +10 points each (Rumor)", text["rumor|7#1"])
     -- The counted line is corrected: the next one counts. In any order too.
     local fix = L("Ash", 1, 1, T0 + 50, {k = "fix", ob = "rumor|7", of = 1, why = "Wrong list"})
     for _, o in ipairs(orders({come, come2, fix})) do
@@ -19282,8 +19291,8 @@ do
         for _, l in ipairs(o) do put(x, l) end
         for _, l in ipairs(ns.raidLines(x)) do t[l.key] = t[l.key] or {}; t[l.key][l.n] = ns.raidLineText(l) end
         check(state(x) == "Morth 10, Vigil 10, Ash 7, Bone 7; 10; " and ns.raidSum(x, "EV-a").there == 4, "each once: " .. state(x))
-        check(t["rumor|7"][1] == "01-15 Attending: 2 members, +10 points each (Rumor)" and t["grave|3"][1] == "01-15 Attending: 4 members, +7 points each. Counts for 2 of them, the others had it already (Grave)", t["grave|3"][1])
-        check(t["ash|1"][1] == "01-15 Attending: 2 members, +5 points each. Does not count: others gave it first (Ash)" and t["ash|1"][2] == "01-15 Attending: Vigil, +5 points each. Does not count: Rumor gave it first (Ash)", t["ash|1"][1] .. t["ash|1"][2])
+        check(t["rumor|7"][1] == "15 Jan 2027 Attending: 2 members, +10 points each (Rumor)" and t["grave|3"][1] == "15 Jan 2027 Attending: 4 members, +7 points each. Counts for 2 of them, the others had it already (Grave)", t["grave|3"][1])
+        check(t["ash|1"][1] == "15 Jan 2027 Attending: 2 members, +5 points each. Does not count: others gave it first (Ash)" and t["ash|1"][2] == "15 Jan 2027 Attending: Vigil, +5 points each. Does not count: Rumor gave it first (Ash)", t["ash|1"][1] .. t["ash|1"][2])
     end
     d = {}; for _, x in ipairs({c1, c2, L("Ash", 1, 1, T0 + 50, {k = "fix", ob = "rumor|7", of = 1, why = "x"})}) do put(d, x) end
     check(state(d) == "Ash 7, Bone 7, vigil 7; 20; ", "the first is corrected: " .. state(d))
@@ -19370,7 +19379,7 @@ do
     local function plain(db, key) local out = {}; for i, l in ipairs(ns.raidBooks(db)[key].lines) do local c = {}; for k, v in pairs(l) do if k ~= "via" and k ~= "seen" and k ~= "ok" then c[k] = v end end out[i] = c end return ns.toJson(out) end
     local fresh = {}
     check(relay(fresh, "Rumor", out[1]) == "pve" and plain(fresh, "grave|3") == plain(r, "grave|3") and ns.dkp(fresh, "Bone", T0) == 11, "the same lines, to the letter")
-    check(ns.raidLineText(ns.raidLines(fresh)[5]) == "01-15 Attending: Bone, +10 points each (Grave, passed on by Rumor)", ns.raidLineText(ns.raidLines(fresh)[5]))
+    check(ns.raidLineText(ns.raidLines(fresh)[5]) == "15 Jan 2027 Attending: Bone, +10 points each (Grave, passed on by Rumor)", ns.raidLineText(ns.raidLines(fresh)[5]))
     -- Who may, and about whom.
     local empty = {}
     check(relay(empty, "Morth", out[1]) == nil and relay(empty, "Rumor", out[1], crew) == nil and relay(empty, "Rumor", {name = "GRAVE", b = 3, list = out[1].list}, crew) == nil and relay(empty, "Rumor", {name = " Grave", b = 3, list = out[1].list}, crew) == nil and next(ns.raidBooks(empty)) == nil, "not from a member, and not about an Officer")
@@ -19504,7 +19513,7 @@ do
     -- An Officer writes in a member's book. The member's own line takes its place, in any order.
     local forge = {name = "Morth", b = 5, list = {L("Morth", 5, 1, T0, {k = "give", who = {"Ash"}, pts = 500, why = "forged"})[2]}}
     d = {}; rule(d, "EV-a", "sr"); check(relay(d, "Ash", forge, crew) == "pve", "taken")
-    check(ns.raidLineText(ns.raidLines(d)[1]) == "01-15 Ash: +500 points. forged (Morth, passed on by Ash)", ns.raidLineText(ns.raidLines(d)[1]))
+    check(ns.raidLineText(ns.raidLines(d)[1]) == "15 Jan 2027 Ash: +500 points. forged (Morth, passed on by Ash)", ns.raidLineText(ns.raidLines(d)[1]))
     kind, info = put(d, item("Morth", 1)); check(info.what == "new" and ns.dkp(d, "Ash", T0) == 0 and ns.raidLineText(ns.raidLines(d)[1]):find("%(Morth%)$"), "Morth's own line")
     same({function(x) rule(x, "EV-a", "sr"); put(x, item("Morth", 1)) end, function(x) relay(x, "Ash", forge, crew) end}, function(x) return ns.dkp(x, "Ash", T0) .. ns.raidLines(x)[1].l.k .. tostring(ns.raidLines(x)[1].l.via) end, "0itemnil", "either order")
     -- The writer is asked about passed on lines until they had their word.
@@ -19916,7 +19925,7 @@ do
     -- The boss card tells of the next raid, not of yesterday's.
     at = "2027-01-16 12:00"; db.events = {A = raid("A", "Molten Core", day .. "20:00"), C = raid("C", "Molten Core", "2027-01-20 20:00")}
     ns.pvePart(db, "bossjobs").x = {event = "A", boss = "Lucifron", jobs = {vigil = "Interrupt"}, at = 1}; ns.pvePart(db, "bossjobs").y = {event = "C", boss = "Lucifron", jobs = {vigil = "Off tank"}, at = 1}
-    check(table.concat(G.rrCardLines("Molten Core", "Lucifron"), "/") == "Your job on 01-20: Off tank", table.concat(G.rrCardLines("Molten Core", "Lucifron"), "/"))
+    check(table.concat(G.rrCardLines("Molten Core", "Lucifron"), "/") == "Your job on 20 Jan 2027: Off tank", table.concat(G.rrCardLines("Molten Core", "Lucifron"), "/"))
     -- Sitting out: who offered is not promised the next place, and too few is not too many.
     at = day .. "12:00"; db.events = {A = raid("A", "Molten Core", day .. "20:00")}; sign("A", "Vigil")
     local plan = {event = "A", title = "A", starts = day .. "20:00", raid = {"Morth"}, groups = {}, bench = {"Vigil", "Bone"}, will = {"Vigil"}, by = "Morth", at = 1}
@@ -25642,7 +25651,7 @@ do
     G.openView("souls"); pe.refresh()
     check(not anyText(rumor, "without warning") and (anyText(rumor, "It wakes four times a day for 20 minutes. Next: ") or anyText(rumor, "The first to slay one feeds it") or anyText(rumor, "Fed by")), "Souls of the Slain names the next Hunger, as the War Room does")
     check(countOf("Title\nActive wars, 1 of 2:\n\226\128\162 One") == 0, "a heading that counts itself has no second count")
-    check(ns.battleWhen({when = "2026-12-28 20:00"}) == "28 Dec 20:00" and ns.battleWhen({when = "soon"}) == "soon", "a battle's start reads as a date")
+    check(ns.battleWhen({when = "2026-12-28 20:00"}) == "28 Dec 2026 20:00" and ns.battleWhen({when = "soon"}) == "soon", "a battle's start reads as a date")
     -- A long name stays on its poster.
     local keep = ns.blacklistNow
     ns.blacklistNow = function() return {{name = "Gankorthemad", reason = "Kills recruits"}} end
@@ -25830,7 +25839,7 @@ do
     d.sightings = d.sightings or {}; d.sightings[ns.bountyName("Stampfoe")] = {by = "Bone", zone = "Durotar", at = ns.timestamp(now)}
     local text = table.concat(G.bountyModernLines(b, G.today()), "\n")
     d.sightings[ns.bountyName("Stampfoe")] = nil
-    local day = rumor.env.date("%d %b %H:%M", now)
+    local day = rumor.ns.displayDate(now, true)
     check(text:find("Last seen in Durotar by Bone at " .. day, 1, true) and text:find("Killing blow by Bone in Durotar at " .. day, 1, true) and not text:find("000Z", 1, true), "a bounty's times read as dates: " .. text)
     -- /bl warden opens the screen its words name.
     G.openView("home"); G.wardenCmd("")
@@ -25860,7 +25869,7 @@ do
     check(lines[1] == "Black Ledger: Guild messages wait in here, so nobody would hear you. Call outside" and G.lastCall == nil and not (d.calls and d.calls.rumor), "no Call to Arms from inside: " .. tostring(lines[1]))
     E.IsInInstance = inside
     E.UDLBlackLedger_CallToArms()
-    check(tostring(lines[2]):find("Call to arms sent to the guild", 1, true) and d.calls.rumor, "outside it goes: " .. tostring(lines[2]))
+    check(tostring(lines[2]):find("Call to Arms sent to the guild", 1, true) and d.calls.rumor, "outside it goes: " .. tostring(lines[2]))
     -- On a character outside the guild it says so and sends nothing.
     local gone = G.guildGone
     G.lastCall, G.guildGone, d.calls.rumor = nil, true, nil
@@ -29725,7 +29734,7 @@ do
     re.game.zone = "Tanaris"
     local said = RP.callToArms()
     RP.practiceTick()
-    check(said == "Call to arms sent to the guild from Tanaris." and ddb.calls and ddb.calls.mournel and ddb.calls.mournel.zone == "Tanaris", "outside, the practice guildmate gets the call at once: " .. said)
+    check(said == "Call to Arms sent to the guild from Tanaris." and ddb.calls and ddb.calls.mournel and ddb.calls.mournel.zone == "Tanaris", "outside, the practice guildmate gets the call at once: " .. said)
     ok, line, all = typed("heard")
     check(ok and all:find("Black Ledger:|r Call to Arms: Tanaris", 1, true) and line == "Practice: Duskhelm's addon heard 1 record from you.", "heard lists it for the practice guildmate: " .. all)
     ok, line, all = typed("heard Bonewick")
@@ -29861,7 +29870,7 @@ do
         "step 2 says the streak: " .. tostring(why))
     check(pact({streak = 1, vows = 0}) == nil and mine("Mournel").pactKills == 1 and #rns.warRecord(P.dbs.Duskhelm).kills == 1 and rns.warRecord(P.dbs.Duskhelm).kills[1].enemy == "Dawnbrand"
         and P.roster.Duskhelm.zone == nil and P.roster.Mournel.zone == nil and not RP.gm.members.Duskhelm and not RP.gm.members.Mournel,
-        "both partners reported the kill and it counts once for everyone. Afterwards nobody is left on the guild map: " .. tostring(pact({streak = 1, vows = 0})))
+        "both partners reported the kill and it counts once for everyone. Afterwards nobody is left on the Guild Map: " .. tostring(pact({streak = 1, vows = 0})))
     -- Step 3: the guildmate falls, and the real code opens your vow.
     clock = clock + 5
     ok, why = slash("practice pact")
@@ -30287,7 +30296,7 @@ do
     -- Step 3: the guildmate calls, and the Warden on watch hears it at once.
     clock = clock + 5
     ok, said = walk()
-    check(ok and has(said, "WARDEN, CALL TO ARMS! " .. mate .. " needs help in Ashenvale", "Step 3 of 7: " .. mate .. " called to arms from Ashenvale. You are on watch, so you heard it at once",
+    check(ok and has(said, "WARDEN, Call to Arms! " .. mate .. " needs help in Ashenvale", "Step 3 of 7: " .. mate .. " called to arms from Ashenvale. You are on watch, so you heard it at once",
         "everyone else hears it in turns, 10 to 30 seconds later") and b.calls[1].by == mate and b.calls[1].at == clock and pdb.calls[mkey].heard and #G.heldCalls == 0 and P.enemy.near,
         "step 3: your practice guildmate calls to arms and you, on watch, hear it first")
     -- Step 4: the arrival. Here the call's spot lies a hair over 40 yards away, so the same-zone way counts it.
@@ -30441,12 +30450,12 @@ do
     RP.callToArms(); ticks()
     local before, ask, calls = sig(ddb), RP.askNow, sig(RP.heldCalls)
     ok, line, all = typed("heard")
-    check(ok and all:find("Black Ledger:|r    Duskhelm is told: CALL TO ARMS! Mournel needs help in Tanaris.", 1, true) and line == "Practice: Duskhelm's addon heard 1 record from you.",
+    check(ok and all:find("Black Ledger:|r    Duskhelm is told: Call to Arms! Mournel needs help in Tanaris.", 1, true) and line == "Practice: Duskhelm's addon heard 1 record from you.",
         "heard names the alert the practice guildmate got: " .. all)
     check(sig(ddb) == before and RP.askNow == ask and sig(RP.heldCalls) == calls and P.catch == nil and PE.me == "Mournel" and PE.db == P.dbs.Mournel and PE.courier == P.couriers.Mournel,
         "reading it leaves the guildmate's records, your questions and the held calls as they were, and you are still the Squire")
     ok, line, all = typed("heard recruit")
-    check(ok and all:find("Bonewick is told: CALL TO ARMS! Mournel needs help in Tanaris.", 1, true), "and for any practice character: " .. all)
+    check(ok and all:find("Bonewick is told: Call to Arms! Mournel needs help in Tanaris.", 1, true), "and for any practice character: " .. all)
     -- A question their addon would have opened is named, and it is not opened on your screen.
     check(pcall(RP.pactOffer, "Duskhelm"), "a Blood Pact is offered"); ticks()
     before = sig(ddb)
@@ -30781,7 +30790,7 @@ do
     local reset = 1799161200                              -- Tue 2027-01-05 15:00:00 UTC
     check(U(reset) == "Tue 2027-01-05 15:00:00" and rns.resetWeekStart(reset - 1) == reset - 604800 and rns.resetWeekStart(reset) == reset, "the reset week turns on Tuesday 15:00 UTC, to the second")
     check(rns.weekEnd(reset - 1) == reset and rns.weekEnd(reset) == reset + 604800, "the week's end is the next reset")
-    check(rns.riteWeek(1799107199) + 1 == rns.riteWeek(1799107200) and rns.riteWeekName(rns.riteWeek(NY)) == "week of 29 Dec", "the Weekly Rite turns on Tuesday midnight UTC")
+    check(rns.riteWeek(1799107199) + 1 == rns.riteWeek(1799107200) and rns.riteWeekName(rns.riteWeek(NY)) == "week of 29 Dec 2026", "the Weekly Rite turns on Tuesday midnight UTC")
     check(rns.season(NY).n == 1 and rns.season(1799766000 - 1).n == 1 and rns.season(1799766000).n == 2, "Season 1 ends on Tuesday January 12, 15:00 UTC")
     -- once a week and once a day
     local d = {cityRaid = {paidAt = NY - 60}}
@@ -31349,7 +31358,7 @@ do
         check(okd and RP.dateMenu:IsShown() and RP.dateMonth.m >= 1 and RP.dateMonth.m <= 12, "the calendar opens with " .. day .. " typed: " .. tostring(errd))
         check(RP.dateLabel(day) == "Choose a day", "and " .. day .. " is no day to show")
     end
-    check(RP.dateLabel("2026-12-11") == "Fri, Dec 11, 2026", "a real day reads as before: " .. RP.dateLabel("2026-12-11"))
+    check(RP.dateLabel("2026-12-11") == "Fri, 11 Dec 2026", "a real day reads day then short month: " .. RP.dateLabel("2026-12-11"))
     RP.dateMenu:Hide()
     box:SetText(typed)
 
@@ -31745,9 +31754,9 @@ do
         check(ns.udlRank("Officer", 1) == "Inner Council" and ns.udlRank("Anything", 0) == "Inner Council" and ns.councilSeat("Officer", 1) == "Officer",
             "285: the value kept in records is still Inner Council")
         local d = table.concat(ns.rosterDetail({name = "Graveth", rank = "Inner Council", seat = "Officer", entry = "2026-12-01"}), " | ")
-        check(d:find("Officer since 2026-12-01", 1, true) and not d:find("Inner Council since", 1, true), "285: the roster's detail: " .. d)
+        check(d:find("Officer since 1 Dec 2026", 1, true) and not d:find("Inner Council since", 1, true), "285: the roster's detail: " .. d)
         local k = table.concat(ns.rosterDetail({name = "Duskhelm", rank = "Knight", entry = "2026-12-01"}), " | ")
-        check(k:find("Knight since 2026-12-01", 1, true), "285: a Knight's detail reads as before: " .. k)
+        check(k:find("Knight since 1 Dec 2026", 1, true), "285: a Knight's detail reads as before: " .. k)
         local lines = ns.breakLines({days = 9, rank = ns.rankShown("Inner Council", "Officer"), promoted = 0, joined = 0})
         check(lines[2].text:find("Rank news: you are Officer.", 1, true), "285: back from a break: " .. tostring(lines[2].text))
     end
@@ -32523,11 +32532,108 @@ do
 end
 
 
+do
+    local ns = vigil.ns
+    local year = tonumber(vigil.env.date("%Y", vigil.env.time()))
+    check(ns.displayDate(year .. "-12-08") == "8 Dec", "the current year is implicit")
+    check(ns.displayDate((year - 1) .. "-02-03 08:05", true) == "3 Feb " .. (year - 1) .. " 08:05", "a different year and the time stay visible")
+    check(ns.displayDate({month = 3, day = 14}) == "14 Mar", "a birthday never adds a year")
+    check(ns.displayDate("soon") == "soon", "a non-date label stays as written")
+    local at = 1798468200
+    check(ns.displayDate(at, true, true) == "28 Dec" .. (year == 2026 and "" or " 2026") .. " 14:30", "a fixed UTC date and hour")
+    check(ns.timestamp(at) == "2026-12-28T14:30:00.000Z", "the stored timestamp keeps its exact format")
+end
+
 for name, c in pairs(clients) do
     local faults = c.ns.panel.drawFaults
     local first = faults[1]
     check(#faults == 0, name .. " has " .. #faults .. " screen errors" ..
         (first and (". First: " .. tostring(first.where) .. " " .. tostring(first.err)) or ""))
+end
+
+-- Decide 284. Check the spelling of all three names in quoted addon text.
+do
+    local names, bad = {"Kill on Sight", "Call to Arms", "Guild Map"}, {}
+    local function inspect(file, source, first, last)
+        local s = source:sub(first, last)
+        local lower = s:lower()
+        for _, name in ipairs(names) do
+            local at = 1
+            while true do
+                local a, b = lower:find(name:lower(), at, true)
+                if not a then break end
+                local found = s:sub(a, b)
+                if found ~= name then
+                    local _, lines = source:sub(1, first + a - 2):gsub("\n", "")
+                    bad[#bad+1] = file .. ":" .. (lines + 1) .. " " .. found .. " should read " .. name
+                end
+                at = b + 1
+            end
+        end
+    end
+    -- Skip comments. Read escaped quotes and long bracket strings without running the files.
+    local function scan(file, source)
+        local i = 1
+        while true do
+            i = source:find("['\"%[%-]", i)
+            if not i then return end
+            local ch = source:sub(i, i)
+            local comment = source:sub(i, i + 1) == "--"
+            if comment then i = i + 2 end
+            local eq = source:match("^%[(=*)%[", i)
+            if eq then
+                local first = i + #eq + 2
+                local a, b = source:find("]" .. eq .. "]", first, true)
+                assert(a, file .. " has an unclosed long bracket")
+                if not comment then inspect(file, source, first, a - 1) end
+                i = b + 1
+            elseif comment then
+                i = source:find("\n", i, true) or (#source + 1)
+            elseif ch == '"' or ch == "'" then
+                local j = i + 1
+                while true do
+                    j = assert(source:find("[" .. ch .. "\\]", j), file .. " has an unclosed quote")
+                    if source:sub(j, j) == ch then break end
+                    j = j + 2
+                end
+                -- These old button keys still resolve for callers using the previous labels.
+                local key = source:sub(i + 1, j - 1)
+                local alias = (file == "Ease.lua" and (key == "Kill on sight" or key == "Call to arms")
+                    or file == "Undo.lua" and key == "Call to arms")
+                    and source:sub(i - 1, i - 1) == "[" and source:match("^%]%s*=", j + 1)
+                if not alias then inspect(file, source, i + 1, j - 1) end
+                i = j + 1
+            else
+                i = i + 1
+            end
+        end
+    end
+    local dir = "addon/UDLBlackLedger/"
+    local files = assert(io.open(dir .. "UDLBlackLedger.toc"))
+    local count = 0
+    for path in files:read("*a"):gmatch("[^\r\n]+") do
+        if path:match("^[%w_-]+%.lua$") then
+            local file = assert(io.open(dir .. path, "r"))
+            local source = file:read("*a")
+            file:close()
+            local remaining = source
+            for _, name in ipairs(names) do remaining = remaining:gsub(name, "") end
+            remaining = remaining:lower()
+            for _, name in ipairs(names) do
+                if remaining:find(name:lower(), 1, true) then scan(path, source); break end
+            end
+            count = count + 1
+        end
+    end
+    files:close()
+    check(count >= 155 and #bad == 0, "Decide 284: spelling in " .. count .. " addon files. " .. table.concat(bad, " | "))
+    local ns = rumor.ns
+    check(ns.UNDO_NOW["Call to Arms"] == "live" and ns.modernMain("worldpvp", "Call to Arms")
+        and ns.modernMain("warroom", "Call to Arms"), "Call to Arms retains its immediate action and main button style")
+    check(ns.buttonHelp("worldpvp", "Kill on Sight") and ns.buttonHelp("worldpvp", "Call to Arms"),
+        "World PvP keeps help for both labels")
+    local calls = ns.searchActions("Call to Arms")
+    check(calls[1] and calls[1].key == "call", "Call to Arms still finds the call action")
 end
 
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

@@ -8,7 +8,7 @@ if C_Timer and C_Timer.After then rawset(ns.panelEnv, "C_Timer", setmetatable({A
 G.PLAN_MODERN = {tab = 36, strip = 20, band = 26, foot = 62, head = 15, cells = 23}
 G.PLAN_WIDTHS = {planSend = 190, prepare = 190, clear = 86, savePlan = 110, treeMode = 140, guide = 170, epicNext = 100}
 G.EPIC_STAGES = {"You and your Mentor choose and customize it", "Inner Council approves it", "You send your final offering", "Inner Council judges it"}
-G.NOTE_MONTHS = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}
+
 G.STEP_VIEWS = {handbook = "handbook", event = "calendar", map = "guildmap", activity = "myactivities", report = "chronicle", notices = "guildnotices"}
 -- 0.235.0: constants of the Modern Guild screens.
 G.NEWS_MARKS = {knighting = "council", promotion = "council", promoted = "council", demoted = "council", bounty = "pve",
@@ -672,7 +672,7 @@ function G.refreshCalendar()
     local d = G.calDay
     local y, m, dd = tonumber(d:sub(1, 4)), tonumber(d:sub(6, 7)), tonumber(d:sub(9, 10))
     -- The chosen day: in capitals in the palette's gold, the realm time beside it.
-    local segs = {{text = (ns.DAY_NAMES[ns.weekday(y, m, dd) + 1] .. ", " .. ns.MONTH_NAMES[m] .. " " .. dd .. ", " .. y):upper() .. (d == today and "  |cffe8d9c1TODAY|r" or ""),
+    local segs = {{text = (ns.DAY_NAMES[ns.weekday(y, m, dd) + 1] .. ", " .. ns.displayDate(d)):upper() .. (d == today and "  |cffe8d9c1TODAY|r" or ""),
         color = ns.MODERN_COLORS.gold, head = true, right = "Realm time " .. now:sub(12, 16) .. G.ownText(now)}}
     local blizzard = G.blizzardOn(y, m, dd)
     local brief = week and #(blizzard or {}) == 0   -- a short window leaves out what has nothing to say
@@ -959,7 +959,7 @@ function G.intelAlert(text, kind, name)
         if kind == "stealth" then pcall(PlaySound, 8959) end
     end
     if db.ui.intelSpeech == true then
-        pcall(G.speak, kind == "stealth" and ("Stealth near you. " .. tostring(name or "")) or ((kind == "kos" and "Kill on sight. " or "Danger. ") .. tostring(name or "")))
+        pcall(G.speak, kind == "stealth" and ("Stealth near you. " .. tostring(name or "")) or ((kind == "kos" and "Kill on Sight. " or "Danger. ") .. tostring(name or "")))
     end
     if G.drawTracker then pcall(G.drawTracker, "intelalert") end
 end
@@ -1143,7 +1143,7 @@ function G.refreshGuildMap()
     local members = G.gm and G.gm.members or {}
     for name in pairs(members) do names[#names+1] = name end
     table.sort(names)
-    G.mapHeading:SetText(("Guild map - %s sharing"):format(ns.plural(#names, "member")))
+    G.mapHeading:SetText(("Guild Map - %s sharing"):format(ns.plural(#names, "member")))
     local inside = G.gm and G.gm.instances() or {}
     local places = {}
     for place in pairs(inside) do places[#places+1] = place end
@@ -1538,7 +1538,7 @@ function refresh()
         if #proofs == 0 then rows[#rows+1] = "  None yet. Capture Proof takes a screenshot with a proof stamp." end
         for i, r in ipairs(proofs) do
             if i > 8 then break end
-            rows[#rows+1] = ("  %s  %s  %s"):format(date("%d %b %H:%M", r.at), r.file, ns.proofStatus(db, r))
+            rows[#rows+1] = ("  %s  %s  %s"):format(ns.displayDate(r.at, true), r.file, ns.proofStatus(db, r))
         end
         rows[#rows+1] = "  A capture is not verification. Only Inner Council verifies and authorizes Favor."
     end
@@ -1779,7 +1779,7 @@ card("standings", "Leaderboard", "This week's best, the guild goal, bounties and
 card("daily", "Daily tasks", "Three small tasks a day, and thanks")
 card("lfg", "Looking for group", "Who is up for a run right now")
 card("warroom", "War Room", "Everything happening in PvP, at a glance")
-card("worldpvp", "World PvP", "Most Wanted, kill on sight, your kills and deaths")
+card("worldpvp", "World PvP", "Most Wanted, Kill on Sight, your kills and deaths")
 card("wars", "Wars", "War Declarations, war scoreboards and the Black List")
 card("duels", "Duel Grounds", "Practice duels, tournaments and battle drills")
 card("blooding", "The Blooding", "Knights lead a Recruit's first world PvP")
@@ -2702,7 +2702,7 @@ G.kosHint:SetPoint("LEFT", G.kosName, "LEFT", 4, 0)
 G.kosHint:SetText("Enemy name")
 G.kosName:SetScript("OnTextChanged", function(self) G.kosHint:SetShown((self:GetText() or "") == "") end)
 G.kosName:SetScript("OnEscapePressed", G.kosName.ClearFocus)
-G.kosAdd = action(views.worldpvp, 162, 130, "Kill on sight", function() return G.setKos(true) end, 36)
+G.kosAdd = action(views.worldpvp, 162, 130, "Kill on Sight", function() return G.setKos(true) end, 36)
 G.kosRemove = action(views.worldpvp, 296, 130, "Take off list", function() return G.setKos(false) end, 36)
 G.noteButton = action(views.worldpvp, 430, 110, "Private note", function() return G.saveEnemyNote() end, 36)
 G.mercyButton = action(views.worldpvp, 544, 78, "Spare", function()
@@ -2722,7 +2722,7 @@ function _G.UDLBlackLedger_QuickBounty()
 end
 _G.BINDING_NAME_UDLBLACKLEDGER_QUICKBOUNTY = "Quick bounty on your target"
 G.wpAllTime = action(views.worldpvp, 0, 150, "Show: this week", function() db.ui.wantedAllTime = not db.ui.wantedAllTime; refresh() end)
-action(views.worldpvp, 154, 140, "Call to arms", function() return G.callToArms() end)
+action(views.worldpvp, 154, 140, "Call to Arms", function() return G.callToArms() end)
 G.wpBounty = action(views.worldpvp, 298, 150, "Place a bounty", function()
     assert(ns.canPlaceBounty(db, myRank()), "Only Knights and Inner Council place bounties, unless Inner Council opens them to all members.")
     local name = G.kosName:GetText()
@@ -2754,7 +2754,7 @@ function G.refreshBattlegrounds()
     if #w.recaps == 0 then rows[#rows+1] = "  None yet. When a battleground ends, its recap appears here and on screen." end
     for i, r in ipairs(w.recaps) do
         if i > 15 then break end
-        rows[#rows+1] = "  " .. date("%d %b %H:%M", r.at) .. "  " .. safeText(ns.recapText(r))
+        rows[#rows+1] = "  " .. ns.displayDate(r.at, true) .. "  " .. safeText(ns.recapText(r))
     end
     local jobs = {}
     pcall(G.jobScreen, jobs, go)
@@ -2868,7 +2868,7 @@ G.wrHost:SetSize(1, 1)
 G.wrArea:SetScrollChild(G.wrHost)
 G.wrRows, G.wrTiles, G.wrRowButtons = {}, {}, {}
 G.wrArea:SetScript("OnSizeChanged", function() if db and db.ui and G.nav and G.nav.view == "warroom" and G.lookNow().cards then pcall(G.wrDraw) end end)
-G.wrRowButtons[1] = {item = action(views.warroom, 0, 104, "Call to arms", function() return G.callToArms() end), width = 104}
+G.wrRowButtons[1] = {item = action(views.warroom, 0, 104, "Call to Arms", function() return G.callToArms() end), width = 104}
 G.wrPhyl = action(views.warroom, 108, 96, "Phylactery", function() return G.phylBox() end)
 G.wrRowButtons[2] = {item = G.wrPhyl, width = 96}
 G.warPanel({key = "crown", title = "The Crown of Bones", feature = "crown", cardOnly = true, open = "souls", lines = function(c)
@@ -3207,7 +3207,7 @@ G.warPanel({key = "season", title = "War Season", feature = "season", open = "se
     local cur = ns.season(c.now)
     local info = ns.seasonInfo(c.db, cur.n)
     local have, need = ns.seasonProgress(c.db, cur.n)
-    return {("%s, ends %s"):format(info.name, date("%d %b", cur.ends)), have and ("%s: %d of %d"):format(ns.SEASON_GOALS[info.goal], have, need) or "No season goal set yet."}
+    return {("%s, ends %s"):format(info.name, ns.displayDate(cur.ends)), have and ("%s: %d of %d"):format(ns.SEASON_GOALS[info.goal], have, need) or "No season goal set yet."}
 end})
 ns.addTest({key = "grounds", about = "Claimed Grounds with sample scores, never saved or sent", run = function()
     local now = time()
@@ -3971,7 +3971,7 @@ function G.refreshRuns()
         rows[#rows+1] = "Offered to Myrkul:"
         for i, sc in ipairs(db.sacrifices) do
             if i > 5 then break end
-            rows[#rows+1] = "  " .. date("%d %b", sc.at) .. "  " .. safeText(ns.sacrificeText(sc))
+            rows[#rows+1] = "  " .. ns.displayDate(sc.at) .. "  " .. safeText(ns.sacrificeText(sc))
         end
         rows[#rows+1] = ""
     end
@@ -3988,7 +3988,7 @@ function G.refreshRuns()
         end
         for i, k in ipairs(ns.hunt(db).kills) do
             if i > 5 then break end
-            rows[#rows+1] = "  " .. date("%d %b", k.sacrificed) .. "  " .. safeText(ns.huntText(k)) .. (ns.huntCounts(k) and "" or " (does not count)")
+            rows[#rows+1] = "  " .. ns.displayDate(k.sacrificed) .. "  " .. safeText(ns.huntText(k)) .. (ns.huntCounts(k) and "" or " (does not count)")
         end
         rows[#rows+1] = ""
     end
@@ -4032,7 +4032,7 @@ function G.refreshRuns()
     if #r.list == 0 then rows[#rows+1] = "  None yet. Enter a dungeon or raid: the run is recapped when you leave." end
     for i, rc in ipairs(r.list) do
         if i > 10 then break end
-        rows[#rows+1] = "  " .. date("%d %b", rc.start) .. "  " .. safeText(ns.runText(rc))
+        rows[#rows+1] = "  " .. ns.displayDate(rc.start) .. "  " .. safeText(ns.runText(rc))
         if #(rc.loot or {}) > 0 then   -- 0.265.0: a run without a loot list stopped this screen
             local items = {}
             for _, l in ipairs(rc.loot) do items[#items+1] = "[" .. safeText(l.item) .. "]" end
@@ -4063,7 +4063,7 @@ function G.refreshRuns()
     if #(db.guildRuns or {}) == 0 then rows[#rows+1] = "  None yet." end
     for i, g in ipairs(db.guildRuns or {}) do
         if i > 10 then break end
-        rows[#rows+1] = ("  %s  %s: %d min, %d boss%s, %s%s"):format(date("%d %b", g.start > 0 and g.start or g.seen), safeText(g.place), g.minutes,
+        rows[#rows+1] = ("  %s  %s: %d min, %d boss%s, %s%s"):format(ns.displayDate(g.start > 0 and g.start or g.seen), safeText(g.place), g.minutes,
             #g.bosses, #g.bosses == 1 and "" or "es", safeText(g.by), #g.with > 0 and (" with " .. safeText(table.concat(g.with, ", "))) or "")
     end
     G.runsDetails(table.concat(rows, "\n"), function(text) return go[text] end)
@@ -5108,7 +5108,7 @@ end})
 ns.addTest({key = "backups", about = "Settings backups: how many are kept, and the newest", run = function()
     local list = G.ownRecords().settingsBackups or {}
     return #list == 0 and "No settings backups yet. One is kept each day at login, ten at most"
-        or ("%s. Newest %s. Settings, Profiles restores one"):format(ns.plural(#list, "settings backup"), date("%d %b %H:%M", list[1].at))
+        or ("%s. Newest %s. Settings, Profiles restores one"):format(ns.plural(#list, "settings backup"), ns.displayDate(list[1].at, true))
 end})
 ns.addTest({key = "foldaway", about = "Fold away: the monthly question opens with a sample screen and tracker. Yours stay", run = function()
     G.foldOffer(true)
@@ -7704,7 +7704,7 @@ end})
 -- 0.111.0: overhaul stage 4, the PvP tab on the frame. Each screen states its one line, its main button, its empty
 -- state and the Settings section behind its gear. Themed names carry a plain line.
 ns.shape("warroom", {line = "Everything happening in PvP, at a glance", section = "War Room"})
-ns.shape("worldpvp", {line = "Most Wanted, kill on sight, your kills and deaths", section = "Enemy intelligence",
+ns.shape("worldpvp", {line = "Most Wanted, Kill on Sight, your kills and deaths", section = "Enemy intelligence",
     main = {label = "Enemies near you", show = function() return cards.intel:IsShown() end, run = function() showView("intel") end}})
 ns.shape("hunted", {line = "The enemies the guild hunts first, and the Ossuary of those it brought down", section = "The Hunted",
     empty = function(d)
@@ -8160,7 +8160,7 @@ afterReceive = function(kind, reason)
         G.announced[reason] = true
         local e = db.events and db.events[reason]
         if e and not ns.sameName(e.organizer, me) then
-            G.notice("events", "Black Ledger: " .. (e.cancelled and "cancelled: " or "new event: ") .. tostring(e.title) .. " on " .. tostring(e.startsAt) .. G.ownText(e.startsAt)
+            G.notice("events", "Black Ledger: " .. (e.cancelled and "cancelled: " or "new event: ") .. tostring(e.title) .. " on " .. ns.displayDate(e.startsAt, true) .. G.ownText(e.startsAt)
                 .. " by " .. tostring(e.organizer) .. ". Open the Calendar in /blackledger.")
         end
     elseif kind == "bounty-claim" and courier and reason then

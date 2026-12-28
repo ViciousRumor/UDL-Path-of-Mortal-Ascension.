@@ -105,7 +105,7 @@ ns.MODERN_MAIN = {
     calendar = "New event", guildnotices = "@main", postnotice = "Post notice", polls = "Post poll", ask = "Ask",
     lfg = {"Ask the guild", "I'm ready"}, guildmap = "Call to Arms", bonegames = "Post question", warchronicle = "Send to guild",
     bonedeck = "Draw 3", runs = "Start a run",
-    worldpvp = "Call to arms", warroom = {"Send answers", "Change answers", "Call to arms"}, bounties = "@main", placebounty = "Place bounty",
+    worldpvp = "Call to Arms", warroom = {"Send answers", "Change answers", "Call to Arms"}, bounties = "@main", placebounty = "Place bounty",
     battlegrounds = {"Send answers", "Change answers", "New warband"}, wars = "Declare war", grounds = "Pick grounds", duels = "Looking for a duel",
     season = "Set season", blooding = "Begin the Blooding",
     activities = {"Check it", "Give an activity", "Give activity"}, decree = "Copy to post", memberrecord = "Save entry", evaluation = "Save entry",
