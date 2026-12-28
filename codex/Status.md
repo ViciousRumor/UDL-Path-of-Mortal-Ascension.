@@ -1,5 +1,5 @@
 Version: 0.274.0
-Step: Full checks 9b0fcdc 3-addon
-Last test: passed 3-addon
+Step: Full checks 9b0fcdc 4-courier
+Last test: passed 4-courier
 Pull requests: none
 Blocked: nothing
