@@ -130,3 +130,23 @@
 - 2026-12-28 07:16 UTC | 283921b 267-third 4-courier exit 1. tests 12 pass 11 fail 1 skipped 0 todo 0 local evidence
 - 2026-12-28 07:16 UTC | 283921b 267-third 5-admission exit 0. tests 5 pass 5 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 07:16 UTC | 283921b 267-third 5-ascension-review exit 0. tests 8 pass 8 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-assignment exit 0. tests 6 pass 6 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-attunements exit 0. tests 1 pass 1 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-boss-briefings exit 0. tests 2 pass 2 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-campaign-command exit 0. tests 6 pass 6 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-catalog exit 0. tests 15 pass 15 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-companion exit 1. tests 4 pass 2 fail 2 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-exchange exit 0. tests 5 pass 5 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-guides exit 0. tests 2 pass 2 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-handbook exit 0. tests 3 pass 3 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-knight-records exit 0. tests 34 pass 34 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-mandatory-picks exit 0. tests 4 pass 4 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-oath-pool exit 0. tests 9 pass 9 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-path-legacy-wording exit 0. tests 1 pass 1 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-path-tree exit 0. tests 12 pass 12 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-preserve exit 0. tests 7 pass 7 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-promotion-readiness exit 0. tests 7 pass 7 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-proof-match exit 0. tests 1 pass 1 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-record-box exit 0. tests 7 pass 7 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-record-catalog exit 0. tests 3 pass 3 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third step 5 tested 21 suites.
