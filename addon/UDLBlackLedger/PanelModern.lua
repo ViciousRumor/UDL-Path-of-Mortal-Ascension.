@@ -474,6 +474,11 @@ function G.modernMainOf(open)
     local view = open and views[open]
     local want = open and ns.MODERN_MAIN[open]
     -- 0.235.0: a locked or empty card with its own button holds the one crimson; the header button is dark then.
+    -- Only a captured proof turns Send crimson. Until then Capture Proof is the next step.
+    if open == "evidence" then
+        local id = current()
+        if not id or not G.hasCapture(id) then want = "Capture Proof" end
+    end
     local head = want == "@main" and not (G.emptyState and G.emptyState:IsShown() and G.emptyState.button:IsShown())
     G.mainButton.udlMain = head
     G.modernMainPaint(G.mainButton, head)
@@ -503,7 +508,9 @@ function G.modernMainOf(open)
         if not found then walk(view, 0) end
     end
     -- Where the action stands in the header (a merged screen), that button is the one.
-    if not found and G.mainButton:IsShown() and ns.modernMain(open, G.mainButton.label:GetText()) then
+    local label = G.mainButton.label:GetText()
+    if not found and G.mainButton:IsShown() and ((want == "Capture Proof" and label == want)
+        or (want ~= "Capture Proof" and ns.modernMain(open, label))) then
         G.mainButton.udlMain = true
         G.modernMainPaint(G.mainButton, true)
         return

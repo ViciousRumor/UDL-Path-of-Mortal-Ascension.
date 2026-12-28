@@ -217,6 +217,9 @@ AFTER = function(c, G, ns, pe, env)
         if not pop then
             local mains, dark = {}, {}
             local want = ns.MODERN_MAIN[G.nav.view or ""]
+            -- Decide 310. An empty selection has no main action. An open deed needs Capture Proof first.
+            local beforeProof = G.nav.view == "evidence" and not (ns.panelEnv.current() and G.hasCapture(ns.panelEnv.current()))
+            if beforeProof then want = G.evidenceMain() == "Capture Proof" and "Capture Proof" or nil end
             local wantShown
             for _, o in ipairs(press) do
                 local w = o.w
@@ -228,8 +231,12 @@ AFTER = function(c, G, ns, pe, env)
                     if flag and not painted and (rawget(w, "udlBorder") or mf) then say("U marked as the main button and painted dark", name(w)) end
                     if not painted and V and o.up[V] and said(w) ~= "" and rawget(w, "udlBorder") then
                         if #dark < 8 then dark[#dark+1] = name(w) end
-                        if want and ns.modernMain(G.nav.view, said(w)) then wantShown = name(w) end
+                        if want and not beforeProof and ns.modernMain(G.nav.view, said(w)) then wantShown = name(w) end
                     end
+                    if beforeProof and painted and (w == G.sendButton or (w == G.mainButton and G.mainButton.label:GetText():match("^Send"))) then
+                        say("U Send crimson before proof", name(w))
+                    end
+                    if beforeProof and want and w == G.mainButton and not painted then wantShown = want end
                     if want == "@main" and w == G.mainButton and not painted then wantShown = name(w) .. " in the title row" end
                 end
             end

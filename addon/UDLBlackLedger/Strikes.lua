@@ -624,7 +624,8 @@ local function allowed(db, f, roster, sender, mine)
     if f.k == "add" then
         if ns.kosMate(f.e, roster) then return false end   -- 0.255.0: never a guildmate
         if mine then return (ns.kosHandOK(db, rank)) end
-        return not m or rank == "Knight" or rank == "Inner Council"
+        -- A Knight can speak for their own addition. Only Council can relay it, including after they leave.
+        return (rank == "Knight" and ns.sameName(by, sender)) or (council and (not m or rank == "Knight" or rank == "Inner Council"))
     end
     return true
 end

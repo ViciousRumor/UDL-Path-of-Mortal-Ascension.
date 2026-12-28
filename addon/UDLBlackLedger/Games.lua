@@ -199,7 +199,7 @@ end
 function ns.draftCanPick(db, week, owner, pick, roster, now)
     local d = ns.draftOf(db, week)
     owner, pick = short(owner), short(pick)
-    if not ns.draftPicking(week, now) then return false, "Picks are open on Monday and Tuesday, server time" end
+    if not ns.draftPicking(week, now) then return false, "Picks open " .. ns.localMoment(ns.mondayStart(week + 1)) end
     if pick == "" then return false, "Name a guildmate" end
     if ns.sameName(owner, pick) then return false, "You cannot draft yourself" end
     local found
@@ -261,6 +261,70 @@ end
 
 -- Records ---------------------------------------------------------------------------------------------------
 
+-- 0.271.0: a witness that was online during the grace period reports the exact late stake.
+-- A refusal can arrive before the stake. Never reopen a result or pay twice.
+ns.LATE_STAKE = "this stake arrived too long after stakes closed"
+local function sameStake(s, at, side, souls)
+    return s and s.at == at and s.side == side and s.souls == souls
+end
+
+local function refuseStake(db, p, r, by, me, roster, now)
+    local who, at, souls = r.subject, tonumber(r.stakedAt), tonumber(r.souls)
+    local close = ns.oracleStakeBy(p)
+    if type(who) ~= "string" or not roster[who] or ns.sameName(who, by)
+        or not at or at < p.at or at > close or not souls or souls ~= math.floor(souls)
+        or souls < ns.ORACLE_MIN or souls > ns.ORACLE_MAX or (r.side ~= "yes" and r.side ~= "no")
+        or not tonumber(r.at) or tonumber(r.at) <= close + ns.lateGrace() or tonumber(r.at) > now then
+        return nil, "invalid late stake report"
+    end
+    local s = p.stakes[who]
+    if p.result or (s and (s.paid or not sameStake(s, at, r.side, souls))) then return "game-none" end
+    p.refused = p.refused or {}
+    if sameStake(p.refused[who], at, r.side, souls) then return "game-none" end
+    p.refused[who] = {at = at, side = r.side, souls = souls}
+    local refund = s and ns.sameName(who, short(me)) and s.souls
+    p.stakes[who] = nil
+    if refund then ns.returnSouls(ns.souls(db), refund) end
+    return "game-refusal", {p = p, by = who, refund = refund}
+end
+
+-- Draft teams keep their list of names. Date each new choice separately so an old report
+-- cannot remove another choice or change the order of the other teams on a tie.
+ns.LATE_PICK = "this pick arrived too long after picking closed"
+local function pickKey(owner, pick)
+    return short(owner):lower() .. ":" .. short(pick):lower()
+end
+function ns.pickRefused(d, owner, pick, at)
+    return d.refused and d.refused[pickKey(owner, pick)] == at
+end
+local function refusePick(d, week, r, by, roster, now)
+    local owner, pick, at = r.subject, r.pick, tonumber(r.pickedAt)
+    local close = ns.mondayStart(week) + ns.DRAFT_PICK_DAYS * 86400
+    if not roster[owner] or not roster[pick] or ns.sameName(owner, by) or ns.sameName(owner, pick)
+        or not at or not ns.draftPicking(week, at) or not tonumber(r.at)
+        or tonumber(r.at) <= close + ns.lateGrace() or tonumber(r.at) > now then
+        return nil, "invalid late pick report"
+    end
+    if ns.pickRefused(d, owner, pick, at) then return "game-none" end
+    local t = d.teams[owner]
+    if t then
+        for i, member in ipairs(t.picks) do
+            if ns.sameName(member, pick) then
+                local original = t.pickAt and t.pickAt[member] or (i == 1 and t.at)
+                if original ~= at then return "game-none" end
+                table.remove(t.picks, i)
+                if t.pickAt then t.pickAt[member] = nil end
+                if #t.picks == 0 then d.teams[owner] = nil
+                elseif i == 1 and t.pickAt then t.at = t.pickAt[t.picks[1]] or t.at end
+                break
+            end
+        end
+    end
+    d.refused = d.refused or {}
+    d.refused[pickKey(owner, pick)] = at
+    return "game-pick-refused", {week = week, by = owner, pick = pick}
+end
+
 function ns.receiveGame(db, record, sender, roster, now, me)
     if not roster[sender] then return nil, "not a guild member" end
     if not ns.sameName(record.by, sender) then return nil, "a member sends only their own game records" end
@@ -276,13 +340,25 @@ function ns.receiveGame(db, record, sender, roster, now, me)
         if g.oracle[id] then return "game-none" end
         g.oracle[id] = {id = id, by = by, type = record.type, subject = subject, text = def.ask(subject), at = at, closes = closes, stakes = {}}
         return "game-prophecy", g.oracle[id]
+    elseif kind == "refusal" then
+        local p = g.oracle[tostring(record.id or "")]
+        if not p then return "game-none" end
+        return refuseStake(db, p, record, by, me, roster, now)
     elseif kind == "stake" then
         local p = g.oracle[tostring(record.id or "")]
         local side, souls = tostring(record.side or ""), math.floor(tonumber(record.souls) or 0)
         if not p or p.result or p.stakes[by] then return "game-none" end
         if not (side == "yes" or side == "no") or souls < ns.ORACLE_MIN or souls > ns.ORACLE_MAX or at > ns.oracleStakeBy(p) then return nil, "invalid stake" end
         -- 0.254.0 (owner, Decide 216): the time a stake names is not enough. It must also arrive soon after stakes closed.
-        if ns.tooLate(db, ns.oracleStakeBy(p), now) then return nil, "this stake arrived too long after stakes closed" end
+        local late = ns.LATE_STAKE
+        if sameStake(p.refused and p.refused[by], at, side, souls) then return nil, late end
+        if ns.tooLate(db, ns.oracleStakeBy(p), now) then
+            if not me or ns.sameName(by, short(me)) then return nil, late end
+            local report = {schema = "udl.bonegame", version = 1, kind = "refusal", by = me, at = now,
+                id = p.id, subject = by, stakedAt = at, side = side, souls = souls}
+            if refuseStake(db, p, report, short(me), me, roster, now) == "game-refusal" then return nil, late, ns.toJson(report) end
+            return nil, late
+        end
         if p.type == "souls" and ns.sameName(short(p.subject), by) then return nil, "nobody stakes on themselves" end
         local mult = math.max(ns.ORACLE_MULT_MIN * 100, math.min(ns.ORACLE_MULT_MAX * 100, math.floor(tonumber(record.mult) or 0)))
         p.stakes[by] = {side = side, souls = souls, mult = mult, at = at}
@@ -294,16 +370,34 @@ function ns.receiveGame(db, record, sender, roster, now, me)
         if not p or p.result or not (side == "yes" or side == "no") then return "game-none" end
         if not ns.oracleCanSeal(db, p, side, by, now) then return "game-none" end
         return "game-seal", seal(db, p, side, by, math.min(now, at), me)
-    elseif kind == "pick" then
+    elseif kind == "pick" or kind == "pick-refusal" then
         local week = tonumber(record.week) or -1
         if week ~= ns.mondayWeek(now) and week ~= ns.mondayWeek(now) - 1 then return "game-none" end   -- 0.253.0: no made-up week
-        -- 0.254.0 (owner, Decide 216): and it arrives soon after picking closed, whatever time it names.
-        if ns.tooLate(db, ns.mondayStart(week) + ns.DRAFT_PICK_DAYS * 86400, now) then return nil, "this pick arrived too long after picking closed" end
+        local d = ns.draftOf(db, week)
+        if d.final or d.paid then return "game-none" end
+        if kind == "pick-refusal" then return refusePick(d, week, record, by, roster, now) end
+        if ns.pickRefused(d, by, record.pick, at) then return nil, ns.LATE_PICK end
+        if ns.tooLate(db, ns.mondayStart(week) + ns.DRAFT_PICK_DAYS * 86400, now) then
+            -- A repeat of a choice already on this team is not evidence of late arrival.
+            for _, name in ipairs(d.teams[by] and d.teams[by].picks or {}) do
+                if ns.sameName(name, short(record.pick)) then return "game-none" end
+            end
+            if me and roster[me] and not ns.sameName(short(me), by) then
+                local report = {schema = "udl.bonegame", version = 1, kind = "pick-refusal", by = me, at = now,
+                    week = week, subject = by, pick = short(record.pick), pickedAt = at}
+                if refusePick(d, week, report, short(me), roster, now) == "game-pick-refused" then
+                    return nil, ns.LATE_PICK, ns.toJson(report)
+                end
+            end
+            return nil, ns.LATE_PICK
+        end
         local ok, found = ns.draftCanPick(db, week, by, record.pick, roster, at)
         if not ok then return "game-none" end
-        local d = ns.draftOf(db, week)
         d.teams[by] = d.teams[by] or {picks = {}, at = at}
-        table.insert(d.teams[by].picks, found)
+        local t = d.teams[by]
+        t.pickAt = t.pickAt or {}
+        t.pickAt[found] = at
+        table.insert(t.picks, found)
         return "game-pick", {week = week, by = by, pick = found}
     elseif kind == "final" then
         if not ns.isCouncil(roster, sender) then return nil, "only Inner Council closes the Draft" end

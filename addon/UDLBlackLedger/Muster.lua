@@ -247,7 +247,7 @@ function ns.receiveBloodMoon(db, json, record, sender, roster, now)
     if record.version ~= 1 or not ns.sameName(record.by, sender) or not at or at > now + 300 or at <= now - ns.BLOODMOON_SECONDS then return nil, "invalid Blood Moon" end
     local old = ns.bloodMoon(db)
     if old and old.at == at then return "bloodmoon-old", at end
-    if old and math.floor(old.at / 86400) == math.floor(at / 86400) then return nil, "a Blood Moon rises at most once a day" end
+    if old and math.floor(old.at / 86400) == math.floor(at / 86400) then return nil, "a Blood Moon rises at most once a day. " .. ns.backAt(now) end
     if old and old.at > at then return nil, "a newer Blood Moon is known" end
     db.bloodMoon = {by = short(sender), at = at, kills = {}, seen = {}, json = ns.minify(json)}
     return "bloodmoon", at
@@ -272,7 +272,7 @@ end
 function ns.bloodMoonLines(db, now, compact)
     local m = ns.bloodMoon(db)
     local live = ns.bloodMoonNow(db, now)
-    if not m or (not live and now - m.at > 7 * 86400) then return {"No Blood Moon. An Officer starts one: 1 hour of war, at most once a day."} end
+    if not m or (not live and now - m.at > 7 * 86400) then return {"No Blood Moon. An Officer starts one: 1 hour of war, at most once a day. " .. ns.backAt(now) .. "."} end
     local board, total = ns.bloodMoonBoard(db)
     local out = {live and ("The Blood Moon is up: %d min left. Started by %s."):format(math.ceil((m.at + ns.BLOODMOON_SECONDS - now) / 60), m.by)
         or ("Last Blood Moon: %s, started by %s."):format(ns.displayDate(m.at), m.by)}

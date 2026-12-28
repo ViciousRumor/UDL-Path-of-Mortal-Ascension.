@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.271.0"] = "Recruits can plan ahead. List run posts a group. The Banner shares your location only while raised",
     ["0.270.0"] = "Undo has its own space. Plan my Path, raid dates and campaign choices have more room",
     ["0.269.0"] = "Dates read 28 Dec. Find Kill on Sight, Call to Arms and Guild Map under the same names everywhere",
     ["0.268.0"] = "See reset times on your clock, find evidence actions under More and use Order for forms",
@@ -111,16 +112,24 @@ end
 -- Returns {text, view}. The view is nil when there is nowhere to go.
 function ns.whatNow(ctx)
     local shown = ctx.shown or function() return true end
-    for _, key in ipairs(ns.NOW_ORDER) do
+    local function waiting(key)
         local n = tonumber(ctx.counts and ctx.counts[key]) or 0
         if n > 0 and shown(key) then
             return {text = ("%d waiting on %s"):format(n, (ctx.titles and ctx.titles[key]) or key), view = key}
         end
     end
     if ctx.rank == "Recruit" then
+        local notice = waiting("guildnotices")
+        if notice then return notice end
         for _, s in ipairs(ctx.steps or {}) do
             if not s.done then return {text = "First step: " .. s.text, view = "firststeps"} end
         end
+        local bounty = waiting("bounties")
+        if bounty then return bounty end
+    end
+    for _, key in ipairs(ns.NOW_ORDER) do
+        local item = waiting(key)
+        if item then return item end
     end
     if ctx.oath then return {text = "Your next Oath: " .. ctx.oath, view = "quests"} end
     if not ctx.hasPath and (ctx.rank == "Initiate" or ctx.rank == "Squire") and shown("plan") then
@@ -365,7 +374,7 @@ ns.BUTTON_HELP = {
     ["Announce in guild chat"] = "Says this news item in guild chat.",
     ["Contents"] = "Lists the handbook's sections.",
     ["< Section"] = "Opens the section before.", ["Section >"] = "Opens the next section.",
-    ["Find"] = "Finds the words in the box in the handbook.",
+    ["Find"] = "Searches Handbook sections only. Guides are separate.",
     ["< Poll"] = "Shows the poll before.", ["Poll >"] = "Shows the next poll.",
     ["Post poll"] = "Posts the poll in the box to the guild.", ["Close poll"] = "Closes this poll. Its result stays.",
     ["Appear on the Leaderboard"] = "Shows or hides your name on the Leaderboard.",
@@ -374,17 +383,17 @@ ns.BUTTON_HELP = {
     ["Thank"] = "Thanks a guildmate who helped you today.",
     ["For"] = "Chooses what you are up for.",
     ["I'm ready"] = "Puts you on the list for 30 minutes, or takes you off.",
-    ["Start a run"] = "Pick a dungeon and the guild sees you are going. The run is timed once you enter.",
+    ["Start a run"] = "List a dungeon on Looking for group. Timing starts when you enter.",
     ["Strike"] = "Knights and Inner Council: a strike in 10 minutes at your map pin, or where you stand.",
     ["End strike"] = "Ends the strike for everyone.",
-    ["Raise the Banner"] = "Knights and Inner Council: calls every member to you for 30 minutes.",
-    ["Lower the Banner"] = "Ends your Banner. Inner Council may lower any Banner.",
+    ["Raise the Banner"] = "Calls the guild for 30 minutes. Shares your place while the Banner is up.",
+    ["Lower the Banner"] = "Restores your map choice. Inner Council can lower any Banner.",
     ["Replay fight"] = "Plays the newest kept fight on the world map. Press again for the one before it.",
     ["Last word"] = "Stakes 5 to 25 Souls on your last killer, once a day. Whoever kills them takes it.",
     ["Post sign-up"] = "Posts a battleground sign-up from the box: a battleground, then minutes.",
     ["Escort needed"] = "Asks for an escort to the place in the box.",
     ["Take"] = "Takes the open escort request.", ["Arrived"] = "Ends your escort and thanks your escorts with Souls.",
-    ["Ask"] = "Asks the guild the question in the box.", ["Answer it"] = "Answers the chosen question.",
+    ["Ask"] = "Asks the guild the question in the box.", ["Answer it"] = "Type a reply in the box to answer the selected question.",
     ["Kill on sight"] = "Adds the named enemy to Kill on Sight with your reason: Name: reason.",
     ["Kill on Sight"] = "Adds the named enemy to Kill on Sight with your reason: Name: reason.",
     ["Take off list"] = "Takes the named enemy off. Inner Council also types <Guild>: reason to clear its strikes.",
@@ -599,7 +608,7 @@ function ns.buttonHelp(view, first, now)
             local line = ns.BUTTON_HELP[tostring(view) .. "|" .. label] or ns.BUTTON_HELP[label]
                 or ns.BUTTON_HELP[tostring(view) .. "|" .. head] or ns.BUTTON_HELP[head]
             line = line or (label:find("^Copy for ") and ns.BUTTON_HELP["Copy for"]) or nil
-            if line then return line end
+            if line then return ns.dailyHint(line) end
         end
     end
 end

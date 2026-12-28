@@ -116,7 +116,7 @@ function G.reapBest()
     if not best then return "Your first score sets your best" end
     local goal, souls = ns.reapGoal(db, G.serverNow())
     if goal and G.soulsOn() then return ("Your best is %d. Reach %d for %s"):format(best, goal, ns.plural(souls, "Soul")) end
-    return ("Your best is %d"):format(best) .. (souls > 0 and G.soulsOn() and ". Today's Souls are paid" or "")
+    return ("Your best is %d"):format(best) .. (souls > 0 and G.soulsOn() and ". Today's Souls are paid" .. ". " .. ns.backAt(G.serverNow()) or "")
 end
 function G.reapParts(r) return ("Quests %d, kills %d, rares %d, bosses %d"):format(r.n.quest, r.n.kill, r.n.rare, r.n.boss) end
 function G.reapBox()
@@ -348,7 +348,7 @@ function G.practiceReaping()
         b.now, b.quests = nil, {}
         deeds(math.max(4, b.best))
         local o = over()
-        line = ("%d points beat your best of %d and pay %d Souls. Once a day"):format(o.score, o.old, o.souls)
+        line = ("%d points beat your best of %d and pay %d Souls. Once a day"):format(o.score, o.old, o.souls) .. ". " .. ns.backAt(G.serverNow())
     else
         db.ui.standings = true
         G.practiceHear(mate, "udl.reap", {week = ns.weekKey(now), score = 17})

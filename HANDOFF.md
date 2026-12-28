@@ -1414,3 +1414,5 @@ Those limitations should remain in the handoff so the incoming developer does no
 0.269.0 on addon-0.269.0-wording, based on addon-0.268.0-answers at e688640. Answers 284 and 286. Added ns.displayDate for dates shown to the player. Keep the original timestamps for editing, comparisons, records and delivery. The 15 suggestions for 283 are drafts outside this branch.
 
 0.270.0 on addon-0.270.0-look, based on addon-0.269.0-wording at 19d15fa. Added G.fitFooter for the space shared by Undo, Last heard and the message line. Layout and palette only. Practice persistence, splash height and Nearby enemies height stay as before pending owner decisions.
+
+0.271.0 on addon-0.271.0-decisions from addon-0.270.0-look at bcee467. Answers 294 through 311. A witness broadcasts a refusal for the exact late Oracle stake, Draft pick or Soft Reserve. A saved Council decision must confirm an old Path at either import. ns.localMoment and ns.nextOathTime word the deadlines. Recruit, group and play screen work covers the two approved findings lists. Leave 292 and 312 through 355 for a later order.

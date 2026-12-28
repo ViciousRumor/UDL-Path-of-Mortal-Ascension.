@@ -317,7 +317,13 @@ G.TRACKERS = {
     -- need marked Not needed (a rare spawn the list missed), and a button to the marking picker.
     {key = "marking", first = true, title = "Marking duty", view = "runs", default = true,
         only = function(db) return G.markingDuty(db) ~= nil end,
-        action = function(db) local d = G.markingDuty(db); return d and (d.hunt and "Mark a class" or "Mark a boss") or nil end,
+            action = function(db)
+                local d = G.markingDuty(db)
+                if d and d.hunt then return "Mark a class" end
+                for _, name in ipairs(d and d.progress.missing or {}) do
+                    if name ~= d.progress.final then return "Mark a boss" end
+                end
+            end,
         onAction = function() G.openView("runs") end,
         lines = function(db)
         local duty = G.markingDuty(db)
@@ -329,7 +335,8 @@ G.TRACKERS = {
         local p = duty.progress
         local out = {{p.place .. ": marking for " .. table.concat(duty.members, ", "), "gold"}}
         out[#out+1] = {("Bosses %d / %d"):format(p.done, p.total)}
-        if #p.missing > 0 then out[#out+1] = {"If one never shows, mark it Not needed:"} end
+        if #p.missing == 1 and p.missing[1] == p.final then out[#out+1] = {"Only the final boss remains"}
+            elseif #p.missing > 0 then out[#out+1] = {"If one never shows, mark it Not needed:"} end
         for _, name in ipairs(p.missing) do
             if #out >= LINES - 1 then break end
             if name ~= p.final then out[#out+1] = {"[    ] " .. name} end
@@ -951,7 +958,10 @@ local function cardLay(f, i, row, y, o)
 end
 -- How many names a list holds, in a pill on its bar.
 local function countPill(f, n, base)
-    if not f.count and n == 0 then return end
+    if not f.count and n == 0 then
+        if f.titleInset ~= base then f.titleInset = base; f.title:SetPoint("TOPRIGHT", base, -4) end
+        return
+    end
     if not f.count then
         f.count = f:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
         f.count:SetPoint("TOPRIGHT", base - 12, -5)
@@ -1155,13 +1165,14 @@ function G.mergedRunDef()
         -- The sacrifice first. While it cannot be used yet, Ask a warlock takes its place.
         button = function(db)
             local b = dungeon.button(db)
-            if (not b or not b.enabled) and run.action(db) then return {label = run.action(db), enabled = true, summon = true} end
+            local ask = run.action(db)
+            if ask and (b and not b.enabled or not b and not dungeon.action(db)) then return {label = ask, enabled = true, summon = true} end
             return b
         end,
         onAction = function()
             local d = G.state()
-            local b = dungeon.button(d)
-            if run.action(d) and not (b and b.enabled) and not dungeon.action(d) then return run.onAction() end
+            local b = G.runMerged.button(d)
+            if b and b.summon then return run.onAction() end
             return dungeon.onAction()
         end,
         lineAction = run.lineAction, lineWide = run.lineWide, lineTip = run.lineTip, onLine = run.onLine,
@@ -1169,9 +1180,9 @@ function G.mergedRunDef()
             local out = {}
             local ok, mine = pcall(run.lines, db, now)
             if ok and mine and mine[1] and ns.runs(db).active then out[1] = mine[1] end
-            G.groupRows(out, LINES)
-            -- 0.190.2: the boss card, the ghost and who needs a summon, with room left for the boss list.
-            if #out < LINES - 3 then pcall(G.runExtra, out, LINES - 3) end
+            -- The fourth dungeon line carries the final boss instruction.
+            G.groupRows(out, LINES - 4)
+            if #out < LINES - 4 then pcall(G.runExtra, out, LINES - 4) end
             local ok2, theirs = pcall(dungeon.lines, db, now)
             for _, row in ipairs(ok2 and theirs or {}) do if #out < LINES then out[#out+1] = row end end
             return out
@@ -1422,6 +1433,7 @@ function G.drawTracker(key)
     if f.topButton then f.topButton:SetShown(top) end
     local names = 0
     for _, row in ipairs(carded and rows or {}) do if row.card or (def.names and row[3] ~= nil) then names = names + 1 end end
+    if carded and key == "warband" then names = G.warbandCount(G.jobBand()) end
     countPill(f, (G.layoutOn or key == "wanted" or key == "pvp") and 0 or names, top and -86 or -66)
     if not mini then
         -- No taller than its bar. On a narrow tracker the title goes before the count.
@@ -3209,7 +3221,7 @@ G.boxHint(G.blRecruits, "Name, name"); G.boxHint(G.blShepherd, "A Squire")
 G.boxHint(G.bookName, "Member's name"); G.boxHint(G.tipField, "One tip against this class")
 
 -- 0.216.0: what goes in the box, shown while it is empty.
-G.boxHint(G.hbFind, "A word to find"); G.boxHint(G.bookReason, "Why they are banned")
+G.boxHint(G.hbFind, "Find in sections"); G.boxHint(G.bookReason, "Why they are banned")
 G.boxHint(G.esFrom, "Where you are"); G.boxHint(G.esTo, "Where to"); G.boxHint(G.lfgNote, "Level, role or place")
 
 -- 0.217.0
@@ -3218,7 +3230,7 @@ G.boxHint(G.birthdayField, "Month-day, 03-14"); G.boxHint(G.sgField or G.sgFind,
 -- 0.220.0: the boxes with a list, unless one already has a better hint.
 for _, p in ipairs(G.pickWait or {}) do G.boxHint(p[1], p[2]) end
 G.pickWait = nil
-G.boxHint(G.askBox, "Your question")
+G.boxHint(G.askBox, "Question or answer")
 G.boxHint(G.groundPickField, "Three zones, with commas. Empty lists them")
 G.boxHint(G.bnField, "A guildmate to draft, or your question")
 

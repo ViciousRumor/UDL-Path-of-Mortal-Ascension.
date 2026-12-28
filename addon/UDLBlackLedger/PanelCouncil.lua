@@ -282,7 +282,7 @@ function refreshSeals()
     local seat = roster[me] and roster[me].seat
     -- 0.236.0 (idea 236): Seals also says how many members are ready to rise. Ranks has the names. Nothing is promoted here.
     local rise = G.readyToRise and G.readyToRise() or 0
-    sealHeading:SetText((row and ("Awaiting seals" .. G.ofCount(sealIndex, #rows)) or "Nothing awaiting seals")
+    sealHeading:SetText((row and ("Awaiting seals" .. (G.hasSealSeat() and G.ofCount(sealIndex, #rows) or "")) or "Nothing awaiting seals")
         .. (rise > 0 and (". " .. ns.plural(rise, "member") .. " ready to rise, see Ranks") or ""))
     sealDetails(row and (ns.describeSeal(row.entry) .. (sealedByMe(row.entry) and "\n\nYou have sealed it." or "")
         .. (ns.canWithdraw(row.entry, me) and "\nYou proposed it. Withdraw takes it back while a seal is missing." or ""))
@@ -333,8 +333,13 @@ function G.sealRow(row)
 end
 
 -- Records still waiting on this character's seal.
+function G.hasSealSeat()
+    local seat = roster[me] and roster[me].seat
+    return seat == "Arch Lich" or seat == "Officer"
+end
 function G.sealsWaitingOnMe()
     local out = {}
+    if not G.hasSealSeat() then return out end
     for _, row in ipairs(ns.pendingSeals(db)) do if not sealedByMe(row.entry) then out[#out+1] = row end end
     return out
 end

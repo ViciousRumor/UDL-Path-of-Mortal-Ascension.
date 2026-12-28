@@ -16,7 +16,7 @@ function G.mdAward(kind, run, text, id, note)
     local souls = 0
     if not note and G.soulsOn() and ns.medalWorth(run.place, G.mdLevel()) then souls = ns.pvePay(db, ns.MEDAL_PAY[kind], now, id) end
     if souls > 0 then souls = G.addRunSouls(souls) end
-    G.alert("medal", ("%s: %s%s"):format(ns.MEDAL_BY[kind].name, safeText(text), souls > 0 and ". " .. ns.plural(souls, "Soul") or note and ". " .. note or ""),
+    G.alert("medal", ("%s: %s%s. Total %d"):format(ns.MEDAL_BY[kind].name, safeText(text), souls > 0 and ". " .. ns.plural(souls, "Soul") or note and ". " .. note or "", x.n[kind]),
         {subject = kind .. tostring(run.start) .. tostring(id or "")})
     if frame and frame:IsShown() then refresh() end
     return souls
@@ -282,7 +282,7 @@ function G.practiceMedals()
         ns.pvePart(db, "paid").medalfell = nil
         run.mdSaw, run.mdClear = true, time()
         if step == "chain" then G.mdAward("fell", run, place .. " cleared with no deaths", nil, "The Unbroken Chain pays for it") else G.mdClear(run) end
-        line = step == "fell" and "a dungeon cleared and nobody died. It pays once a day" or "the same with The Unbroken Chain kept. The medal shows, and the Bone Card pays"
+        line = step == "fell" and "a dungeon cleared and nobody died. It pays once a day" .. ". " .. ns.backAt(G.serverNow()) or "the same with The Unbroken Chain kept. The medal shows, and the Bone Card pays"
     else
         ns.ghosts(db)[place] = {[final] = {s = 2700, by = P.party[1], at = time()}}
         run.bosses = {{name = final, at = time()}}

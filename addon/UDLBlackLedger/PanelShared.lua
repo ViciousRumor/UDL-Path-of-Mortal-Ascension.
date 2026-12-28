@@ -1086,7 +1086,7 @@ function G.badgeCounts()
     local council, knight = rank == "Inner Council", rank == "Knight"
     local function count(list, test) local n = 0; for _, row in ipairs(list) do if test(row) then n = n + 1 end end; return n end
     if council then
-        c.seals = count(ns.pendingSeals(db), function(row) return not sealedByMe(row.entry) end)
+        if G.hasSealSeat() then c.seals = #G.sealsWaitingOnMe() end
         c.council = count(entries("asCouncil"), function(row) return not row.entry.status end)
         c.deeds = count(petitionRows(), function(row) return not row.entry.status end)
         c.trials = count(trialRows(), function(row) return row.entry.status == "Customized" or row.entry.status == "Offered" end)
@@ -1248,18 +1248,19 @@ function G.starterShut(key)
     end
     return true
 end
-function G.shutLine(key)
+function G.shutReason(key)
     local title = G.titles[key] or "That screen"
     for _, f in ipairs(ns.FEATURES) do
         if not G.featureOn(f.key) then
             for _, c in ipairs(f.cards or {}) do
-                if c == key then return ("%s is off. Turn on %s in Settings, Feature switches"):format(title, f.name) end
+                if c == key then return ("%s is off. Turn on %s in Settings, Feature switches"):format(title, f.name), "Feature switches" end
             end
         end
     end
-    if G.starterShut(key) then return title .. " is hidden by Simple mode. Turn Simple mode off in Settings, Window" end
+    if G.starterShut(key) then return title .. " is hidden by Simple mode. Turn Simple mode off in Settings, Window", "Window" end
     return title .. " is not open to you yet"
 end
+function G.shutLine(key) return (G.shutReason(key)) end
 -- A screen a step or a tile leads to: open, or held back by Start small alone. Such a screen opens all the same.
 function G.canReach(key) return cards[key] ~= nil and (cards[key]:IsShown() or G.starterShut(key)) end
 function G.reach(key)
@@ -1303,6 +1304,7 @@ function G.shareAnswer(yes)
     pcall(G.setupAsk)
     pcall(G.mapTick)
     if frame:IsShown() then refresh() end
+    if not yes and G.bannerSharing() then return "Sharing turns off when your Banner ends" end
     return yes and "Your place is shared on the Guild Map. Settings, Guild Map turns it off"
         or "Your place stays private. Settings, Guild Map turns sharing on"
 end
@@ -4936,7 +4938,7 @@ function G.buildFoundationSettings(ui)
                 -- 0.119.0: a merged switch says where it went. Its button sets the kept switch.
                 local host = ns.switchHost(ui(), f.key)
                 if host then return G.settingTwo(G.addonName(f.name, f.key), "now part of " .. ns.FEATURE_BY[host].name), ns.featureOn(ui(), f.key) and "On" or "Off" end
-                return G.settingTwo(G.addonName(f.name, f.key), f.line), ns.featureOn(ui(), f.key) and "On" or "Off"
+                return G.settingTwo(G.addonName(f.name, f.key), f.key == "setupbackups" and f.line or ns.dailyHint(f.line)), ns.featureOn(ui(), f.key) and "On" or "Off"
             end)
             -- 0.246.0: a switch that is part of another one now has no row of its own.
             if ns.SWITCH_MERGES[f.key] then G.settingGone(function() return ns.switchHost(ui(), f.key) ~= nil end) end

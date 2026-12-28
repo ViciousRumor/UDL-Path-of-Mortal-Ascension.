@@ -925,7 +925,7 @@ function G.buildForm(key)
                 w.formKind, w.bg, w.multi, w.boxHeight = "box", bg, multi, (multi and extra) or 20
                 w.syncing = false
                 if key == "evaluation" and ns.EVAL_KEYS[field] then w.score = G.scoreSlider(c, w, key, field) end   -- 0.257.0
-                if kind == "member" then G.attachMemberPicker(w, extra) end
+                if kind == "member" then w:SetMaxLetters(ns.ENTRY_NAME_MAX); G.attachMemberPicker(w, extra) end
                 if kind == "date" then G.attachDatePicker(w) end
                 if multi then height = (extra or 46) + 8 end
                 f.widgets[field] = w
@@ -942,7 +942,16 @@ function G.buildForm(key)
         local entry, why = ns.saveMemberEntry(db, f.kind, G.formDraft(key), me, time())
         assert(entry, why)
         refresh()
-        return "Saved: " .. f.title .. " for " .. safeText(entry.fields.character) .. ". It is listed under Saved entries."
+        local note = "Saved: " .. f.title .. " for " .. safeText(entry.fields.character) .. "."
+        local missing = {}
+        for _, field in ipairs({"character", "mentor"}) do
+            local name = entry.fields[field]
+            if name and name:find("%S") and not G.peopleName(name) then missing[#missing+1] = safeText(name) end
+        end
+        if #missing > 0 then
+            return note .. " " .. table.concat(missing, " and ") .. (#missing == 1 and " is" or " are") .. " not on the roster."
+        end
+        return note .. " It is listed under Saved entries."
     end)
     if f.kind == "record" then
         action(v, 114, 150, "Fill from the Ledger", function()
