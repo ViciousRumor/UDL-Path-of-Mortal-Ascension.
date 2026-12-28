@@ -424,3 +424,4 @@
 - 2026-12-28 16:07 UTC | 9f87304 270/full1 7-Vigil exit 0. The eight tests: Squire: 19 screens Squire, everything on: 41 screens The eight tests passed, 204 checks. local evidence
 - 2026-12-28 16:07 UTC | 9f87304 270/full1 7-Morth exit 0. The eight tests: Knight: 18 screens Knight, everything on: 42 screens The eight tests passed, 205 checks. local evidence
 - 2026-12-28 16:07 UTC | 9f87304 270/full1 7-Rumor exit 0. The eight tests: Officer: 30 screens Officer, everything on: 54 screens The eight tests passed, 268 checks. local evidence
+- 2026-12-28 16:07 UTC | 9f87304 270/full1 8-simulate exit 0. Simulated guild passed: 8555 addon messages. local evidence
