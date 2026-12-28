@@ -673,3 +673,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 18:04 UTC | bb57927 271/full3 2-discover exit 0. ---------------------------------------------------------------------- Ran 6 tests in 0.296s OK local evidence
 - 2026-12-28 18:07 UTC | bb57927 271/full3 3-addon exit 0. tests 12 pass 12 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 18:26 UTC | bb57927 271/full3 4-courier exit 0. tests 12 pass 12 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 18:26 UTC | bb57927 271/full3 5-admission exit 0. tests 5 pass 5 fail 0 skipped 0 todo 0 local evidence
