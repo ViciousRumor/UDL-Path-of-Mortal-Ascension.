@@ -1,5 +1,5 @@
 Version: 0.274.0
-Step: Comparing layouts
+Step: Opening review into main
 Last test: failed only two Companion baseline checks
 Pull requests: none
 Blocked: nothing
