@@ -311,7 +311,7 @@ function G.cwLearnBox()
             end
         end
         local souls = ns.pveNum(db, "learnSouls")
-        if souls > 0 then out[#out+1] = {text = ("%d Souls for each of you when the last boss falls, once a day"):format(souls), color = {.66, .61, .54}} end
+        if souls > 0 then out[#out+1] = {text = ("%d Souls for each of you when the last boss falls, once a day"):format(souls) .. ". " .. ns.backAt(G.serverNow()), color = {.66, .61, .54}} end
         return out
     end})
 end
@@ -860,7 +860,7 @@ function G.practiceLearn()
         local final = G.cwFinal(place)
         ns.runBoss(db, final, time())
         local souls = G.cwLearnDone(final)
-        line = souls > 0 and ("%s is dead: %d Souls for each of you, once a day"):format(final, souls) or final .. " is dead. Today's Souls were paid before"
+        line = souls > 0 and ("%s is dead: %d Souls for each of you, once a day"):format(final, souls) .. ". " .. ns.backAt(G.serverNow()) or final .. " is dead. Today's Souls were paid before" .. ". " .. ns.backAt(G.serverNow())
         G.cwRunLeft()
     else
         if ns.learnOf(db, me, G.serverNow()) then G.cwLearnStop() end

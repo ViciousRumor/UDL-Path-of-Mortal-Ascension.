@@ -103,10 +103,19 @@ function ns.prefillRecord(db, character, roster)
 end
 
 -- Save an entry. kind is "record" or "evaluation". Returns the entry, or nil and the reason.
+ns.ENTRY_NAME_MAX = 40
+local function longName(value)
+    -- Count letters, including accented names, just as SetMaxLetters does.
+    local _, n = tostring(value or ""):gsub("[^\128-\191]", "")
+    return n > ns.ENTRY_NAME_MAX
+end
 function ns.saveMemberEntry(db, kind, fields, by, now)
     if kind ~= "record" and kind ~= "evaluation" then return nil, "unknown kind of entry" end
     local character = (tostring(fields.character or "")):gsub("^%s+", ""):gsub("%s+$", "")
     if character == "" then return nil, "Name the member first." end
+    if longName(character) or (kind == "record" and longName(fields.mentor)) then
+        return nil, "Use up to 40 letters for a name."
+    end
     if kind == "evaluation" and not ns.weightedScore(fields) then return nil, "Score every criterion from 0 to 10 first." end
     local copy = {}
     for k, v in pairs(fields) do if type(v) == "string" or type(v) == "number" then copy[k] = tostring(v) end end

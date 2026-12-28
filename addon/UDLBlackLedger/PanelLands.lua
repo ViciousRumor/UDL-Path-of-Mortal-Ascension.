@@ -326,7 +326,7 @@ function G.ldCampRows(rows, go)
     end
     if #rows > 0 then
         local souls = G.soulsOn() and ns.pveNum(db, "campSouls") or 0
-        if souls > 0 then rows[#rows+1] = ns.pvePaid(db, ns.CAMP_PAY, now) > 0 and "  You had today's Souls for sitting with a guildmate" or ("  Sit there with a guildmate for a minute: %s, once a day"):format(ns.plural(souls, "Soul")) end
+        if souls > 0 then rows[#rows+1] = ns.pvePaid(db, ns.CAMP_PAY, now) > 0 and "  You had today's Souls for sitting with a guildmate" .. ". " .. ns.backAt(G.serverNow()) or ("  Sit there with a guildmate for a minute: %s, once a day"):format(ns.plural(souls, "Soul")) .. ". " .. ns.backAt(G.serverNow()) end
         rows[#rows+1] = ""
     end
 end
@@ -341,7 +341,7 @@ function G.ldCampLines()   -- the Guild camp tracker
         if #out >= 6 then break end
     end
     if #out > 0 and G.soulsOn() and ns.pveNum(db, "campSouls") > 0 then
-        out[#out+1] = {ns.pvePaid(db, ns.CAMP_PAY, now) > 0 and "Today's Souls are yours" or "Sit there with a guildmate: " .. ns.plural(ns.pveNum(db, "campSouls"), "Soul")}
+        out[#out+1] = {ns.pvePaid(db, ns.CAMP_PAY, now) > 0 and "Today's Souls are yours" .. ". " .. ns.backAt(G.serverNow()) or "Sit there with a guildmate: " .. ns.plural(ns.pveNum(db, "campSouls"), "Soul")}
     end
     return out
 end
@@ -672,7 +672,7 @@ function G.practiceCampfire()
         if #G.ldCamps() == 0 then there() end
         for _, who in ipairs({mate, me}) do G.practiceHear(who, "udl.camp-sit", {of = mate}) end
         local souls = G.ldCampPay(mate)
-        line = souls > 0 and ("you and %s sat there for a minute. That pays %s, once a day"):format(mate, ns.plural(souls, "Soul")) or "you sit there again. Today's Souls were paid already"
+        line = souls > 0 and ("you and %s sat there for a minute. That pays %s, once a day"):format(mate, ns.plural(souls, "Soul")) .. ". " .. ns.backAt(G.serverNow()) or "you sit there again. Today's Souls were paid already" .. ". " .. ns.backAt(G.serverNow())
     else line = "select Mark campfire on the Guild Map where you made a fire. The same button puts it out" end
     G.ldCampDraw()
     G.openView("guildmap")

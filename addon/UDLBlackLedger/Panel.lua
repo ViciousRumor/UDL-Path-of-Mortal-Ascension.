@@ -1136,8 +1136,8 @@ G.runEvents = {ENCOUNTER_END = true, BOSS_KILL = true, CHAT_MSG_LOOT = true, GRO
 G.mapHeading = label(views.guildmap, 0, "UDLFontNormalLarge")
 G.mapDetails = scrollText(views.guildmap, "UDLBlackLedgerGuildMapScroll", -26, 40, "BOTTOMRIGHT")
 function G.refreshGuildMap()
-    views.guildmap.share:SetText(db.shareLocation ~= false and "Share my location: on" or "Share my location: off")
-    if db.shareLocation ~= false and G.pvpPaused then views.guildmap.share:SetText("Share my location: paused (PvP)") end
+    local sharing = G.mapSharing()
+    views.guildmap.share:SetText(sharing and (G.pvpPaused and "Share my location: paused (PvP)" or db.shareLocation == false and "Sharing: Banner only" or "Share my location: on") or "Share my location: off")
     views.guildmap.show:SetText(db.showGuildMap ~= false and "Show guild on maps: on" or "Show guild on maps: off")
     local names = {}
     local members = G.gm and G.gm.members or {}
@@ -1262,10 +1262,7 @@ function G.treeTooltipLines(n)
         local b = ns.branchOf(q.activity)
         lines[#lines+1] = {("%s, %d Favor row%s"):format(ns.TREE_BRANCHES[b].name, q.favor, ns.treeCapstone(q.rank, b, q.favor) and " (capstone)" or ""), .79, .54, .48}
         local red = ns.hueRgb("bad", {1, .55, .45})
-        if n.rowLocked then
-            local need = q.favor - ns.treeBelow(q.rank, b, q.favor, planChoices())
-            lines[#lines+1] = {("Locked: add %d more Favor of Oaths below it in this branch to open this row."):format(need), red[1], red[2], red[3], true}
-        elseif n.workLocked then
+        if n.workLocked then
             local _, why = G.gateFor(n.questId)
             lines[#lines+1] = {why or "", red[1], red[2], red[3], true}
         end
@@ -1679,7 +1676,7 @@ G.TABS = {
     {key = "home", title = "Home", icon = "INV_Misc_Book_09", caption = "Pinned screens and anything waiting for you"},
     {key = "mypath", title = "Path", icon = "INV_Scroll_03", caption = "Your Path of Mortal Ascension", cards = {"firststeps", "plan", "path", "quests",
         "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "whispers", "mentornotes", "myactivities", "myrecord"}},
-    {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, the roster, the Guild Map and recruitment",
+    {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, roster, Guild Map, recruitment, Guild questions and Handbook",
         cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "roster", "guildmap", "polls", "standings", "handbook", "recruitment", "bonegames", "warchronicle", "saga", "words"}},
     -- 0.82.0: the PvP tab opens on the War Room, and Bounties moved here from the Guild tab.
     {key = "pvp", title = "PvP", icon = "Ability_DualWield", caption = "The War Room, World PvP, bounties and battleground recaps",
@@ -1817,8 +1814,10 @@ views.path.pastePath = action(views.path, 124, 110, "Paste a Path", function()
 end)
 views.path.importPath = action(views.path, 238, 170, "Import approved Path", function()
     local record = ns.decode(pathInput:GetText())
-    assert(ns.unsealedImportAllowed(record), ns.UNSEALED_IMPORT)
+    local allowed, why = ns.unsealedImportAllowed(record, db)
+    assert(allowed, why or ns.UNSEALED_IMPORT)
     local path = ns.approvedPath(record, UnitName("player"))
+    assert(ns.pathIsNext(db, path, me, roster[me] and roster[me].rank or (db.path and db.path.rank)), "A newer or higher Path is already in effect")
     ns.storePath(db, path)
     selected = 1
     pathInput:SetText("")
@@ -1967,7 +1966,7 @@ end)
 G.moreButton = action(views.evidence, 156, 80, "More", function() G.evidenceMore() end)
 for _, b in ipairs({G.attachLogButton, G.citeButton, G.sayCodeButton, G.byHandButton}) do b:Hide() end
 
--- Guild notices: Inner Council tells the guild; each member's addon says when they have read it.
+-- Guild notices: Inner Council tells the guild; each member's addon reports when they opened the list.
 G.noticeHeading = label(views.guildnotices, 0, "UDLFontNormalLarge")
 G.noticeDetails = scrollText(views.guildnotices, "UDLBlackLedgerNoticeScroll", -26, 48)
 G.postNoticeHelp = label(views.postnotice, 0)
@@ -2746,9 +2745,9 @@ function G.refreshBattlegrounds()
     G.bgHeading:SetText("The last 7 days")
     local go = {}
     local rows = {"Your battlegrounds:",
-        ("  Last 7 days: %d matches, %d won, %d killing blows, %d honorable kills, %d deaths."):format(week.matches, week.wins, week.kb, week.hk, week.deaths),
-        ("  All told: %d matches, %d won (%d%%), %d killing blows, %d honorable kills."):format(all.matches, all.wins,
-            all.matches > 0 and math.floor(all.wins * 100 / all.matches) or 0, all.kb, all.hk), "",
+        ("  Last 7 days: %d matches, %d won, %s killing blows, %s honorable kills, %s deaths."):format(week.matches, week.wins, week.kb or "N/A", week.hk or "N/A", week.deaths or "N/A"),
+        ("  All told: %d matches, %d won (%d%%), %s killing blows, %s honorable kills."):format(all.matches, all.wins,
+            all.matches > 0 and math.floor(all.wins * 100 / all.matches) or 0, all.kb or "N/A", all.hk or "N/A"), "",
         "Recent matches:"}
     if G.likelyNow and G.featureOn("likely") then table.insert(rows, 1, safeText(ns.likelyLine(G.likelyNow.n)) .. ". It is a guess. /bl likely tells your group"); table.insert(rows, 2, "") end
     if #w.recaps == 0 then rows[#rows+1] = "  None yet. When a battleground ends, its recap appears here and on screen." end
@@ -3418,7 +3417,7 @@ G.wbWidgets = {G.wbList, G.wbName, G.wbName.label,
     action(views.battlegrounds, 170, 110, "New warband", function()
         G.wbSend(ns.buildWarband(me, G.wbName:GetText(), ns.WARBAND_BGS[G.wbBg], ns.WARBAND_SIZES[G.wbSize], 0, G.serverNow()))
         G.wbName:SetText("")
-        return "Warband posted. Guildmates join from Battlegrounds or the War Room."
+        return G.holdGuild() and ("Warband ready. " .. G.toldGuild()) or "Warband posted. Guildmates join from Battlegrounds or the War Room."
     end, 30),
     action(views.battlegrounds, 284, 80, "Size: 10", function() G.pickList("Size", "How many members the warband takes", ns.WARBAND_SIZES, ns.WARBAND_SIZES[G.wbSize], function(_, i) G.wbSize = i end) end, 30),
     action(views.battlegrounds, 368, 120, "For: Any", function() G.pickList("For", "The battleground the warband is for", ns.WARBAND_BGS, ns.WARBAND_BGS[G.wbBg], function(_, i) G.wbBg = i end) end, 30),
@@ -6603,6 +6602,7 @@ views.guildmap.share = action(views.guildmap, 0, 170, "Share my location", funct
     db.shareLocation = db.shareLocation == false
     G.mapTick()
     refresh()
+    if G.bannerSharing() then return db.shareLocation and "Keep sharing after the Banner ends" or "Sharing turns off when your Banner ends" end
     return db.shareLocation and "Your location is shared with the guild." or "Your location is no longer shared. Your dot leaves everyone's maps."
 end)
 views.guildmap.show = action(views.guildmap, 174, 150, "Show guild on maps", function()
@@ -6631,9 +6631,9 @@ function G.refreshGuildMap()
     local buttons = {view.share, view.show}
     area:ClearAllPoints()
     local C = ns.MODERN_COLORS
-    local sharing, paused = db.shareLocation ~= false, db.shareLocation ~= false and G.pvpPaused
+    local sharing, paused = G.mapSharing(), G.mapSharing() and G.pvpPaused
     local words = {
-        {"Share my location", paused and "Paused while you are in PvP" or sharing and "Guildmates see your dot" or "Your dot is off everyone's maps", sharing},
+        {"Share my location", paused and "Paused while you are in PvP" or db.shareLocation == false and sharing and "Sharing until Banner ends" or sharing and "Guildmates see your dot" or "Your dot is off everyone's maps", db.shareLocation ~= false},
         {"Show guild on maps", db.showGuildMap ~= false and "Guildmates show on your maps" or "Your maps show no guildmates", db.showGuildMap ~= false},
     }
     local font, size, flags = m.rows[1].name:GetFont()
@@ -7792,6 +7792,7 @@ ns.shape("runs", {line = "Your runs, the guild's best times, keys, lockouts and 
             if #rows > 0 then return nil end
             -- 0.257.0: the empty card carries Start a run while its switch is on.
             local start = G.startRunOn()
+        if start and G.startRunStatus() then return G.startRunStatus() end
             return "No run is recorded yet. Enter a dungeon and the Black Ledger times it and counts its bosses", start and "Start a run" or nil,
                 start and function() return G.startRunClick() end or nil
         end

@@ -309,7 +309,7 @@ function G.bountySlain(b, name, source, now)
     if b.auto then k.pays = G.autoPays(b) end
     G.notice("bounties", b.auto and ("Black Ledger: %s slain. Sacrifice them to Myrkul within two minutes to claim the bounty: %s. Press Sacrifice to Myrkul on the Bounty kill tracker, or type /bl sacrifice."):format(name, G.autoPays(b))
         or ("Black Ledger: %s slain. Sacrifice them to Myrkul within two minutes to claim %s's bounty of %d gold. Press Sacrifice to Myrkul on the Bounty kill tracker, or type /bl sacrifice."):format(name, tostring(b.placer), b.gold))
-    if db.ui.runAlerts ~= false then pcall(G.bigAlert, "Sacrifice " .. name .. " to Myrkul to claim the bounty", ns.lookColor(db.ui, "runs")) end
+    if db.ui.runAlerts ~= false then pcall(G.bigAlert, name .. ": Sacrifice to Myrkul within 2 minutes", ns.lookColor(db.ui, "runs")) end
     if G.drawTracker then pcall(G.drawTracker, "bountykill") end
 end
 
@@ -1019,17 +1019,18 @@ end
 -- The battleground's scoreboard, read once when the match ends.
 function G.readScoreboard()
     local rows = {}
-    -- 0.228.0: this client's own scoreboard call first. A value the game hides counts as 0.
+    -- A hidden score is not a zero. A missing competitor also makes places uncertain.
+    local function num(v) return G.readable(v) and tonumber(v) or nil end
     local get = C_PvP and C_PvP.GetScoreInfo
     if get then
-        local function num(v) return G.readable(v) and tonumber(v) or 0 end
         for i = 1, 100 do
             local ok, info = pcall(get, i)
-            if not ok or type(info) ~= "table" then break end
+            if not ok then rows.incomplete = true; break end
+            if type(info) ~= "table" then break end
             if G.readable(info.name) and type(info.name) == "string" and info.name ~= "" then
                 rows[#rows+1] = {name = ns.shortName(info.name), kb = num(info.killingBlows), hk = num(info.honorableKills),
                     deaths = num(info.deaths), honor = num(info.honorGained), faction = G.readableOr(info.faction)}
-            end
+            else rows.incomplete = true end
         end
         if #rows > 0 then return rows end
     end
@@ -1037,9 +1038,9 @@ function G.readScoreboard()
     for i = 1, (GetNumBattlefieldScores() or 0) do
         local ok, name, kb, hk, deaths, honor, faction = pcall(GetBattlefieldScore, i)
         if ok and G.readable(name) and name then
-            rows[#rows+1] = {name = ns.shortName(name), kb = tonumber(kb) or 0, hk = tonumber(hk) or 0, deaths = tonumber(deaths) or 0,
-                honor = tonumber(honor) or 0, faction = faction}
-        end
+            rows[#rows+1] = {name = ns.shortName(name), kb = num(kb), hk = num(hk), deaths = num(deaths),
+                honor = num(honor), faction = G.readableOr(faction)}
+        else rows.incomplete = true end
     end
     return rows
 end
@@ -1050,11 +1051,11 @@ function G.onScore()
     local rows = G.readScoreboard()
     -- 0.228.0: a scoreboard the game has not filled yet is read again at its next update.
     if not rows or #rows == 0 then return end
-    G.recapDone = true
     local faction = UnitFactionGroup and UnitFactionGroup("player")
     local won = (winner == 0 and faction == "Horde") or (winner == 1 and faction == "Alliance")
     local recap = ns.battlegroundRecap(rows, me, G.zoneName(), won, time())
     if not recap then return end
+    G.recapDone = true
     recap.mates = #G.groupGuildmates()   -- 0.257.0: how many guildmates were in your group as it ended
     ns.addRecap(db, recap)
     pcall(G.capMatch)
@@ -1064,7 +1065,7 @@ function G.onScore()
         if band.jobs then band.inMatch = true end   -- Battleground jobs (0.150.0): its ticks open once you are outside
     end
     G.notice("records", "Black Ledger: " .. ns.recapText(recap))
-    if db.ui.bgAlerts ~= false then pcall(G.bigAlert, (won and "Victory! " or "Match over. ") .. recap.kb .. " killing blows, " .. recap.hk .. " honorable kills", ns.lookColor(db.ui, "matches")) end
+    if db.ui.bgAlerts ~= false then pcall(G.bigAlert, ns.matchHeadline(recap), ns.lookColor(db.ui, "matches")) end
     -- Proof Capture: the scoreboard is on screen, for the Path's quest that names this battleground.
     local zone = G.zoneName()
     G.autoProof(G.pathQuest(function(q) return q.activity == "PvP" and zone ~= "" and q.name:find(zone, 1, true) ~= nil end), "battleground")
@@ -1341,13 +1342,22 @@ end
 -- A map the marks can be drawn on now, by the same rule as the painter's.
 function G.mapSeen(map) return map and map.IsShown and map:IsShown() and map.GetCanvas and map.GetMapID and true or false end
 
+-- Only a live Banner can add a temporary Guild Map dot. Never change the saved choice.
+function G.bannerSharing()
+    local b = db and me and ns.bannerNow(db, G.serverNow())
+    return b and ns.sameName(b.by, me) or false
+end
+function G.mapSharing()
+    return db.shareLocation ~= false or G.bannerSharing()
+end
+
 -- Every two seconds: forget silent members, share this character's position, and redraw the dots.
 function G.mapTick()
     if not (db and G.gm) then return end
     local now = time()
     G.gm.expire(now)
     G.pvpPaused = db.ui.pauseInPvP and G.inPvP() or false
-    local text = not G.practice and G.gm.toSend(db.shareLocation ~= false and not G.pvpPaused, now)
+    local text = not G.practice and G.gm.toSend(G.mapSharing() and not G.pvpPaused, now)
     -- Positions are tried even inside instances: if the game drops one, the next replaces it.
     if text and C_ChatInfo and G.chatLocked() ~= true and G.guildOK() then
         local ctl = G.libs().ctl
@@ -1463,11 +1473,12 @@ end
 
 function G.setWantedCount(n)
     db.ui.wantedCount = n
+    if views.worldpvp.mWanted then views.worldpvp.mWanted.page = 1 end
     refresh()
     -- 0.268.0: the press answers, also when the list is empty and nothing moves.
     local have = #ns.mostWanted(db, time(), db.ui.wantedAllTime, n)
     if have == 0 then status:SetText("Most Wanted is empty. Enemies who kill guildmates come onto it")
-    elseif have < n then status:SetText(("Most Wanted has %s. All are shown"):format(ns.plural(have, "name")))
+    elseif have < n then status:SetText(("Most Wanted has %s. See the table"):format(ns.plural(have, "name")))
     else status:SetText(("Most Wanted shows the top %d"):format(n)) end
 end
 
@@ -1509,7 +1520,7 @@ function G.refreshWorldPvp()
     ns.kosSettle(db)
     local wanted = ns.mostWanted(db, now, all, 10)
     G.wpHeading:SetText("Most Wanted")
-    local shown = G.worldpvpModern(wanted)
+    G.worldpvpModern(wanted)
     -- One Most Wanted list at a time: the table. Text only when there is nobody to show.
     local rows = {}
     -- An open call comes first: someone needs you now.
@@ -1524,17 +1535,11 @@ function G.refreshWorldPvp()
         end
         rows[#rows+1] = ""
     end
-    -- 0.240.0: names the table had no room for stand here, so none is lost.
-    local rest = shown > 0 and shown < math.min(G.wantedCount(), #wanted)
-    if shown == 0 or rest then
-        rows[#rows+1] = rest and "More of the Most Wanted:" or (all and "All time" or "This week") .. ": the enemies who killed guild members most"
-        for i, e in ipairs(wanted) do
-            if i > G.wantedCount() then break end
-            if i > shown then rows[#rows+1] = ("  %s. %s%s: killed %d of us, we killed %d"):format(G.ROMAN[i], safeText(e.name), e.guild and (" <" .. safeText(e.guild) .. ">") or "", e.killedUs, e.weKilled) end
-        end
-        if #wanted == 0 then rows[#rows+1] = "  Nobody yet. When a member dies to an enemy player, the guild's addons count it here." end
+    if #wanted == 0 then
+        rows[#rows+1] = (all and "All time" or "This week") .. ": the enemies who killed guild members most"
+        rows[#rows+1] = "  Nobody yet. When a member dies to an enemy player, the guild's addons count it here."
+        rows[#rows+1] = ""
     end
-    if shown == 0 or rest then rows[#rows+1] = "" end
     for _, l in ipairs(G.kosRows(now)) do rows[#rows+1] = l end
     for _, l in ipairs(G.mercyRows()) do rows[#rows+1] = l end
     for _, l in ipairs(G.killRows()) do rows[#rows+1] = l end
@@ -2565,17 +2570,20 @@ function G.buildFightSettings(ui)
         ui().chronicleOut = not ui().chronicleOut
         if courier then local j = ns.buildOptOut(me, ui().chronicleOut, G.serverNow()); ns.receiveOptOut(db, ns.decode(j), me, roster); courier.broadcast(j) end
     end, function() return "The War Chronicle may name you", G.switchWord(not ui().chronicleOut) end)
-    local _, saved = G.settingRow("Saved warbands")
-    G.settingButton(saved, 300, 160, "Call the last one", function()
-        local last
-        for _, w in pairs(ns.warbands(db) and db.savedWarbands or {}) do last = w end
-        assert(last, "Save a warband from Battlegrounds first")
+    local savedLabel, saved = G.settingRow("Saved warbands")
+    G.settingButton(saved, 300, 220, "Call the last one", function()
+        local last = ns.lastWarband(db)
+        assert(last, "Save a warband in Battlegrounds first. Save again to choose between older groups")
         G.wbSend(ns.buildWarband(me, last.name, last.bg, last.size, 0, G.serverNow()))
         local to = {}
         for _, m in ipairs(last.members) do if not ns.sameName(m.name, me) then to[m.name] = true end end
         if next(to) then courier.post(ns.buildFightNote(me, me .. " calls your warband " .. last.name .. " again. Join from Battlegrounds"), to, "Warband call") end
         return last.name .. " is called again."
     end)
+    G.settingRefresh[#G.settingRefresh+1] = function()
+        local last = ns.lastWarband(db)
+        savedLabel:SetText(last and ("Most recently saved: " .. safeText(last.name)) or "Save a warband in Battlegrounds first")
+    end
 end
 
 function G.myEscort()
@@ -2945,13 +2953,13 @@ function G.wraithSay(extra)
         assert(courier and G.guildOK(), G.guildWhy())
         local text = extra == "rejoin" and "Rejoining the fight" or "Holding back"
         courier.broadcast(ns.buildCrown(me, "wraith", {zone = G.zoneName(), text = text}, time()))
-        return text .. ", told to the guild."
+        return text .. ". " .. G.toldGuild()
     end
     assert(walk, "You are not walking as a Wraith.")
     assert(courier and G.guildOK(), G.guildWhy())
     local text = ns.wraithWords(walk, G.zoneName(), time(), extra)
     courier.broadcast(ns.buildCrown(me, "wraith", {zone = G.zoneName(), text = text}, time()))
-    return "Wraith word sent: " .. text
+    return "Wraith word: " .. text .. ". " .. G.toldGuild()
 end
 
 function G.buildCrownSettings(ui)
@@ -3258,7 +3266,7 @@ function G.practicePact()
         if not heard.vow then return stop("The kill did not keep the vow. Type /bl practice pact again in a moment.") end
         local souls = heard.vow.paid
         line = ("Vow kept: %s is dead. %s. %s"):format(v.enemy, souls > 0 and ns.plural(souls, "Soul") .. " on your practice record"
-            or paidToday and "No Souls this time, a vow pays once a day for each enemy" or "No Souls this time", G.pactLines(true)[2])
+            or paidToday and "No Souls this time, a vow pays once a day for each enemy" .. ". " .. ns.backAt(G.serverNow()) or "No Souls this time", G.pactLines(true)[2])
     elseif step == "avenged" then
         local e = ns.practiceEnemy("emberlock")
         -- The walk has the guildmate avenge you at once, with the vow the real code opens for them.
@@ -3623,16 +3631,21 @@ function G.imComing(name)
         if not ns.sameName(c.by, me) and not pick and (name == "" or ns.sameName(c.by, name)) then pick = c end
     end
     assert(pick, name == "" and "No open Call to Arms has reached you" or ("No open Call to Arms from " .. name))
-    assert(not ns.callComing(pick, me), "You already told " .. ns.shortName(pick.by) .. " you are coming")
+    assert(not ns.callComing(pick, me), "You already answered " .. ns.shortName(pick.by))
     local pos = db.shareLocation ~= false and G.gm and G.gm.myPosition() or nil
     local json = ns.buildCallAnswer(me, pick, pos)
     ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
     courier.broadcast(json)
     -- A practice guildmate's answer moves no waypoint of yours.
-    if G.practice and G.practice.acting then return ns.shortName(pick.by) .. " knows you are coming" end
-    if (pick.mapID or 0) > 0 then pcall(G.waypointTo, {name = "Call: " .. ns.shortName(pick.by), mapID = pick.mapID, x = pick.x, y = pick.y}) end
+    local reply = "You answered " .. ns.shortName(pick.by) .. ". " .. G.toldGuild()
+    if G.practice and G.practice.acting then return reply end
+    local pin
+    if (pick.mapID or 0) > 0 then
+        local ok, where = pcall(G.waypointTo, {name = "Call: " .. ns.shortName(pick.by), mapID = pick.mapID, x = pick.x, y = pick.y})
+        pin = ok and where
+    end
     G.rescueDraw()
-    return ns.shortName(pick.by) .. " knows you are coming"
+    return reply .. (pin == "practice" and ". Practice pin" or pin and ". Pin set" or ". No pin set")
 end
 
 function G.rescueDraw()
@@ -4027,7 +4040,7 @@ function G.practiceLure()
     if step ~= "open" and not (l and (step == "roles" or role == "bait")) then return stop("Your practice Lure is closed, or you are not its Bait. Type /bl practice lure to start again.", 0) end
     local ok, err, line = true, nil, nil
     local noCatch = "That kill was no catch. Type /bl practice lure again in a moment."
-    local function gave(got) return got > 0 and ns.plural(got, "Soul") or "no Souls: today's limit is reached, or Souls are off" end
+    local function gave(got) return got > 0 and ns.plural(got, "Soul") or "no Souls: today's limit is reached, or Souls are off. Limit resets at " .. ns.dayTurn(G.serverNow()) end
     -- The practice enemy is dead or has left. One that stays keeps you in its target, and the watch calls the bite again.
     local function gone() if P.enemy then P.enemy.near = false; G.nearby[P.enemy.name] = nil end end
     -- A practice enemy turns on you. The watch that runs each second sees it and calls the bite. With Lure bite on Key only
@@ -4306,6 +4319,7 @@ function G.bannerSend(kind)
     local json = ns.buildBanner(kind, me, now)
     local k, why = ns.receiveBanner(db, json, ns.decode(json), me, roster, now)
     assert(k and k ~= "banner-old", why or "Nothing to do")
+    if kind == "raise" or kind == "lower" then pcall(G.mapTick) end
     courier.broadcast(json)
     G.onBannerHeard(k)
     return k
@@ -4318,9 +4332,8 @@ function G.bannerToggle()
         return "The Banner is lowered"
     end
     assert(ns.bannerRank(roster, me), "Only Knights and Inner Council raise the Banner")
-    if db.shareLocation == false then db.shareLocation = true end
     G.bannerSend("raise")
-    return "Your Banner is up for 30 minutes. Every member has an arrow to you. Your place is shared on the Guild Map"
+    return "Your Banner is up for 30 minutes. " .. (G.pvpPaused and "Map sharing is paused in PvP" or "Your place shows on the Guild Map while it is up")
 end
 
 function G.lyScan()
@@ -4444,8 +4457,12 @@ function G.bfCmd(word, rest)
             return "Knights and Inner Council: /bl banner raise, /bl banner lower. /bl banner arrow hides or shows the arrow"
         end
         if sub == "arrow" then db.ui.bannerArrowOff = not db.ui.bannerArrowOff or nil; pcall(G.bannerArrow); return db.ui.bannerArrowOff and "The Banner arrow is hidden" or "The Banner arrow shows" end
-        if sub == "raise" then assert(not ns.bannerNow(db, G.serverNow()) or not ns.sameName(db.banner.by, me), "Your Banner is already up") end
-        if sub == "lower" then assert(ns.bannerNow(db, G.serverNow()), "No Banner is up") end
+        local b = ns.bannerNow(db, G.serverNow())
+        if sub == "raise" and b then error(ns.sameName(b.by, me) and "Your Banner is already up" or "Another Banner is already up", 0) end
+        if sub == "lower" then
+            assert(b, "No Banner is up")
+            assert(ns.sameName(b.by, me) or myRank() == "Inner Council", "Only the bearer or Inner Council can lower the Banner")
+        end
         assert(sub == "raise" or sub == "lower", "Type /bl banner raise or /bl banner lower")
         return G.bannerToggle()
     end
@@ -4668,7 +4685,7 @@ function G.pfCmd(word, rest)
         if sub == "hide" then
             if db.oathFind then db.oathFind.hidden = true end
             if frame:IsShown() then pcall(refresh) end
-            return "Today's Oath suggestion is hidden. Another may come tomorrow"
+            return "Today's Oath suggestion is hidden. Another may come " .. ns.nextOathTime(G.realmNow(), G.serverNow())
         end
         local f = G.oathFound()
         return f and (ns.oathFindLine(f) .. " Swear it in Plan my Path. /bl oath hide hides it")
@@ -6159,6 +6176,14 @@ function G.jobTick()
         G.jobDraw()
     end
 end
+function G.warbandCount(w)
+    local n, seen = 0, {}
+    for _, m in ipairs(w and w.members or {}) do
+        local id = ns.shortName(m.name):lower()
+        if not seen[id] then seen[id], n = true, n + 1 end
+    end
+    return n
+end
 -- The Warband tracker: your job first, then the others.
 function G.jobTrack(out, max)
     local w = G.jobsOn() and G.jobBand()
@@ -6218,7 +6243,7 @@ function G.jobScreen(rows, go)
     end
     if w.played then put("Give jobs for the next match", function() w.played, w.did, w.jobsSent = nil, nil, nil; G.jobDraw(); return "Jobs are open again" end)
     elseif ns.jobCount(w) > 0 then
-        if w.jobsSent ~= ns.jobKey(w) then put("Send jobs now, before the match", G.jobSend) else rows[#rows+1] = "  Jobs are sent. Each member sees theirs all match" end
+        if w.jobsSent ~= ns.jobKey(w) then put("Send jobs now, before the match", G.jobSend) else rows[#rows+1] = "  Jobs sent. Check Battlegrounds for assignments" end
         put("Save these jobs as " .. w.name, function() return G.jobSave() end)
     end
     if not w.played then for _, l in ipairs(ns.jobLists(db)) do put(("Use saved jobs: %s, %s"):format(l.name, ns.plural(#l.jobs, "job")), function() return G.jobUse(l.name) end) end end
@@ -6269,7 +6294,7 @@ function G.practiceJobs()
         local w = band(mate, me)
         ns.giveJob(w, mate, me, "Carry the flag"); ns.giveJob(w, mate, mate, "Escort the carrier")
         G.onJobs(ns.receiveJobs(db, ns.decode(ns.buildJobs(mate, w, now)), mate, me, roster))
-        line = mate .. " gave you a job. It stays on the Warband tracker all match"
+        line = mate .. " gave you a job. See Battlegrounds or the Warband tracker when shown"
     else
         local w = ns.warbandOf(db, me)
         if not w or G.jobLead(w) then w = band(mate, me); ns.giveJob(w, mate, me, "Carry the flag") end
@@ -7059,9 +7084,8 @@ function G.killRows()
     return out
 end
 function G.killRowClick(text)
-    if not G.meetOn() or not tostring(text or ""):find("^%s*Killed .+ in .+ min ago") then return nil end
-    return function() status:SetText(safeText((tostring(select(2, pcall(G.helpedClick))):gsub("^.-:%d+: ", "")))) end,
-        "Send a friendly line", "To the friendly player in your target, once for each"
+    -- History is read-only. Only the live tracker offers the preview.
+    return nil
 end
 
 -- Game tests for recruiting (0.156.0). /bl gametest guild reads the guild of each group member. The other two run by themselves.
@@ -8007,7 +8031,7 @@ function G.vwEnd()
         G.soulSound("legendary")
     end
     G.vwDraw()
-    return ns.vowRecordLine(r) .. (r.souls > 0 and "" or full and ". Today's Souls are earned" or r.late and ". Today's hands are paid" or r.kills < ns.VOW_MIN and (". A hand pays from %d kills"):format(ns.VOW_MIN) or "")
+    return ns.vowRecordLine(r) .. (r.souls > 0 and "" or full and ". Today's Souls are earned" .. ". " .. ns.backAt(G.serverNow()) or r.late and ". Today's hands are paid" .. ". " .. ns.backAt(G.serverNow()) or r.kills < ns.VOW_MIN and (". A hand pays from %d kills"):format(ns.VOW_MIN) or "")
 end
 function G.vwOffer()
     assert(G.vwOn(), "PvP cards is off in Settings, Feature switches")
@@ -8135,6 +8159,7 @@ function G.qpSet(bg)
     if G.qpSample then return "Sample: nothing is sent" end
     local b = ns.queueBook(db)
     assert(not bg or G.groupSize() == 0, "This is for members waiting alone. You are in a group")
+    assert(not bg or G.practice or not G.instanceKind(), "Leave the instance before choosing a queue partner")
     if bg == nil and b.mine and not b.private then G.qpOffAt = true end
     b.mine = bg and {bg = bg, since = G.serverNow()} or nil
     b.last = bg or b.last
@@ -8252,7 +8277,7 @@ end
 function G.qpOwnRow()
     if not G.qpOn() or not (G.practice or G.qpSample or (G.intelLevel("player") or 0) >= ns.QUEUE_GROUNDS[1].level) then return nil end
     local mine = ns.queueBook(G.qpDb()).mine
-    if not mine and G.groupSize() > 0 then return nil end
+    if not mine and (G.groupSize() > 0 or not (G.practice or G.qpSample) and G.instanceKind()) then return nil end
     return {mine and ("You wait alone for %s. Select to change it"):format(mine.bg) or ns.queueBook(G.qpDb()).last and ("Waiting alone again? Select for %s"):format(ns.queueBook(G.qpDb()).last) or "Waiting alone for a battleground? Select to say which", nil, "qpset:"}
 end
 -- Hidden takes your wait back from the guild. Shared again tells it at once.
@@ -9147,6 +9172,7 @@ function G.campMake()
     f.line:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -30)
     f.call, f.bounty, f.away = G.cardButton(f, 100), G.cardButton(f, 100), G.cardButton(f, 100)
     f.call:SetText("Call to Arms"); f.away:SetText("Dismiss")
+    f.call.udlMain = true
     f.call:SetPoint("BOTTOMLEFT", 10, 10)
     f.away:SetPoint("BOTTOMRIGHT", -10, 10)
     f.gold = CreateFrame("EditBox", "UDLBlackLedgerCampGold", f, "InputBoxTemplate")
@@ -9154,7 +9180,7 @@ function G.campMake()
     f.gold:SetAutoFocus(false)
     f.gold:SetNumeric(true)
     f.gold:SetMaxLetters(5)
-    f.gold:SetPoint("LEFT", f.call, "RIGHT", 14, 0)
+    f.gold:SetPoint("LEFT", f.call, "RIGHT", 8, 0)
     f.gold:SetScript("OnEscapePressed", f.gold.ClearFocus)
     f.gold:SetText(tostring(db.ui.campGold or 5))
     -- The Release Spirit window stands in the dialog layer near the top. This card is in a lower layer, below the middle.
@@ -9202,6 +9228,11 @@ function G.campDraw()
     f.bounty:SetShown(offer ~= nil)
     f.gold:SetShown(offer == "pledge")
     f.bounty:ClearAllPoints()
+    -- The same eight-pixel gap for the two, three and four-control layouts.
+    local w = offer == "pledge" and 102 or offer and 117 or 180
+    f.call:SetWidth(w)
+    f.away:SetWidth(w)
+    f.bounty:SetWidth(offer == "pledge" and 102 or 118)
     if offer == "pledge" then f.bounty:SetText("Pledge gold"); f.bounty:SetPoint("LEFT", f.gold, "RIGHT", 8, 0)
     elseif offer == "place" then f.bounty:SetText("Place bounty"); f.bounty:SetPoint("LEFT", f.call, "RIGHT", 8, 0) end
     f.line:SetText(safeText(c.say or offer == "pledge" and "Killed you twice in 5 minutes. An automatic bounty is open"
@@ -10287,7 +10318,7 @@ function G.figCells(key)
         return cells
     elseif key == "battlegrounds" then
         local week = ns.recapTotals(db, now - 7 * 86400)
-        return {{week.matches, "matches"}, {week.wins, "won"}, {week.hk, "honorable kills"}}
+        return {{week.matches, "matches"}, {week.wins, "won"}, {week.hk or "N/A", "honorable kills"}}
     end
 end
 function G.figDrop(key)
@@ -10370,6 +10401,7 @@ function G.soulsModern()
     local ink, dim = G.soulsHex(C.text), G.soulsHex(C.muted)
     local rows, right = {}, {}
     local function item(text, at)
+        while right[text] do text = text .. "|r" end
         rows[#rows+1] = "  " .. text
         if at then right[text] = at end
     end
@@ -10594,7 +10626,7 @@ function G.worldpvpRow(M, i)
         if UDLBlackLedgerBountyTarget and self.target then UDLBlackLedgerBountyTarget:SetText(self.target) end
     end)
     r.track = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
-    r.track:SetSize(52, 18)
+    r.track:SetSize(58, 18)
     r.track:SetText("Track")
     r.track:SetScript("OnClick", function(self) if self.target then G.trackSay(self.target) end end)
     for _, b in ipairs({r.bounty, r.track}) do
@@ -10635,6 +10667,13 @@ function G.worldpvpModern(wanted)
         end
         M.measure = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
         M.measure:Hide()
+        M.more = CreateFrame("Button", nil, view, "UIPanelButtonTemplate")
+        M.more:SetSize(170, 20)
+        M.more:SetScript("OnClick", function()
+            M.page = M.page % M.pages + 1
+            G.refreshWorldPvp()
+        end)
+        if G.skin then pcall(G.skin, M.more) end
         view.mWanted = M
     end
     local C = ns.MODERN_COLORS
@@ -10647,9 +10686,21 @@ function G.worldpvpModern(wanted)
     local high = tonumber(view:GetHeight()) or 0
     local top = -(26 + G.figDrop("worldpvp"))
     local headHigh, rowHigh, foot, listLeast = 24, 22, 72, 62
-    -- The lists below keep some room. Names that do not fit stand as lines in the list, first of all.
-    local n = want
-    if high >= 200 then n = math.max(0, math.min(want, math.floor((high + top - foot - headHigh - 6 - 8 - listLeast) / rowHigh))) end
+    -- Keep every enemy in the table, including Track and Bounty on short pages.
+    local fit = high >= 200 and math.floor((high + top - foot - headHigh - 6 - 8 - listLeast) / rowHigh) or want
+    local per = math.max(1, fit < want and fit - 1 or fit)
+    M.pages = math.max(1, math.ceil(want / per))
+    if M.all ~= all or M.per ~= per then M.page = 1 end
+    M.all, M.per = all, per
+    M.page = math.min(M.page or 1, M.pages)
+    local first = (M.page - 1) * per
+    local n = math.min(per, want - first)
+    M.more:SetShown(M.pages > 1)
+    if M.pages > 1 then
+        M.more:SetText(("Page %d of %d. Next"):format(M.page, M.pages))
+        M.more:ClearAllPoints()
+        M.more:SetPoint("TOPRIGHT", view, "TOPRIGHT", -2, top - headHigh - n * rowHigh - 6)
+    end
     local canBounty = ns.canPlaceBounty(db, myRank())
     local anyReward, anyTrack = false, false
     local wide = {}
@@ -10660,7 +10711,7 @@ function G.worldpvpModern(wanted)
     local headWho, numWide = wide[1], 0
     local muted, gold = G.worldpvpHex(C.muted), G.worldpvpHex(C.gold)
     for i = 1, math.max(n, #M.rows) do
-        local e = i <= n and wanted[i] or nil
+        local e = i <= n and wanted[first + i] or nil
         local r = e and G.worldpvpRow(M, i) or M.rows[i]
         if e then
             local name, guild = safeText(e.name), e.guild and safeText(e.guild) or nil
@@ -10668,7 +10719,7 @@ function G.worldpvpModern(wanted)
             local flag = e.kos and (atWar and "Kill on Sight, at war" or "Kill on Sight") or (atWar and "At war" or nil)
             local reward = G.worldpvpReward(e.name)
             local seen = e.lastZone and e.lastZone ~= "" and safeText(e.lastZone) or "Not seen lately"
-            r.cols[1]:SetText(tostring(i))
+            r.cols[1]:SetText(tostring(first + i))
             r.cols[3]:SetText(seen)
             r.cols[4]:SetText(tostring(e.killedUs))
             r.cols[5]:SetText(tostring(e.weKilled))
@@ -10712,7 +10763,7 @@ function G.worldpvpModern(wanted)
     local pad, gap = 10, 12
     local right = pad
     local xTrack, xBounty
-    if anyTrack then xTrack = right; right = right + 52 + 4 end
+    if anyTrack then xTrack = right; right = right + 58 + 4 end
     if canBounty then xBounty = right; right = right + 58 + 4 end
     if right > pad then right = right + gap - 4 end
     wide[3] = math.min(math.ceil(wide[3]), 150)
@@ -10777,7 +10828,7 @@ function G.worldpvpModern(wanted)
     local area = _G.UDLBlackLedgerWorldPvpScroll
     if area then
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, shown and (top - headHigh - n * rowHigh - 6 - 8) or top)
+        area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, shown and (top - headHigh - n * rowHigh - 6 - 8 - (M.pages > 1 and rowHigh or 0)) or top)
         area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, foot)
     end
     for i, b in ipairs(G.wantedButtons or {}) do
@@ -10889,7 +10940,7 @@ end
 -- panel of the page, newest first, and one muted line stands at the foot. The warband rows stand right above that line.
 -- old: the function that writes the page (Trackers.lua).
 function G.battlegroundsCells(r)
-    local n = function(v) return tonumber(v) or 0 end
+    local function n(v) return tostring(tonumber(v) or "N/A") end
     if G.featureOn("matchrecap") then   -- 0.257.0: the rest stands in the recap. A match from before kept no count of guildmates.
         return {ns.displayDate(r.at, true), safeText(tostring(r.place or "Battleground")),
             r.won == true and "Won" or r.won == false and "Lost" or "Not known", tostring(n(r.kb)), tostring(tonumber(r.mates) or "Not kept"),
@@ -10897,16 +10948,20 @@ function G.battlegroundsCells(r)
     end
     return {ns.displayDate(r.at, true), safeText(tostring(r.place or "Battleground")),
         r.won == true and "Won" or r.won == false and "Lost" or "Not known",
-        ("%d (#%d of %d)"):format(n(r.kb), n(r.kbPlace), n(r.players)), ("%d (#%d)"):format(n(r.hk), n(r.hkPlace)),
-        tostring(n(r.deaths)), tostring(n(r.honor))}
+        ns.matchScore(r.kb, r.kbPlace, r.players), ns.matchScore(r.hk, r.hkPlace),
+        n(r.deaths), n(r.honor)}
 end
 -- 0.257.0: one match, all it kept, in a small window.
 function G.matchRecap(r)
-    local n = function(v) return tonumber(v) or 0 end
+    local function n(v) return tonumber(v) or "unavailable" end
+    local function score(v, place)
+        if not tonumber(v) then return "unavailable" end
+        return tostring(v) .. (place and r.players and (", place %d of %d"):format(place, r.players) or ", place unavailable")
+    end
     G.pveBox({key = "matchrecap", title = "Match recap", line = ns.displayDate(r.at, true) .. ", " .. safeText(tostring(r.place or "Battleground")), rows = function()
         local out = {{text = "Result: " .. (r.won == true and "Won" or r.won == false and "Lost" or "Not known")},
-            {text = ("Killing blows: %d, place %d of %d"):format(n(r.kb), n(r.kbPlace), n(r.players))},
-            {text = ("Honorable kills: %d, place %d of %d"):format(n(r.hk), n(r.hkPlace), n(r.players))},
+            {text = "Killing blows: " .. score(r.kb, r.kbPlace)},
+            {text = "Honorable kills: " .. score(r.hk, r.hkPlace)},
             {text = "Deaths: " .. n(r.deaths)}, {text = "Honor: " .. n(r.honor)}}
         if tonumber(r.mates) then out[#out + 1] = {text = "Guildmates in your group: " .. n(r.mates)} end
         return out
@@ -11052,22 +11107,38 @@ function G.battlegroundsFoot()
     local lowY = 5 + G.BG_NOTE_TALL
     local highY = lowY + (any(L.low) and 30 or 0)
     local listY = highY + (any(L.high) and 30 or 0) + 1
-    local function put(x, y)
-        if L.y[x] == y then return end
-        local f = x.udlFit
-        local _, _, _, px = x:GetPoint(1)
-        if type(px) ~= "number" then return end
-        if f then
-            if not x.udlLabel then x:SetWidth(f[3]) end
-            px = f[1]
-        end
+    -- Both groups use the same outer edges, sharing the space between visible controls.
+    local width = tonumber(view:GetWidth()) or 0
+    if width < 300 then width = 552 end
+    local function place(x, at, y, wide)
         x.udlFit, x.udlFitSet = nil, nil
         x:ClearAllPoints()
-        x:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", px, y)
-        L.y[x] = y
+        x:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", at, y)
+        if wide then x:SetWidth(wide) end
     end
-    for _, x in ipairs(L.low) do put(x, lowY) end
-    for i, x in ipairs(L.high) do put(x, highY + (i == 5 and 3 or i == 6 and 7 or 0)) end
+    local function buttons(list, count, at, y)
+        local n = 0
+        for i = 1, count do if list[i]:IsShown() then n = n + 1 end end
+        if n == 0 then return end
+        local step = (width - at + 4) / n
+        local k = 0
+        for i = 1, count do
+            if list[i]:IsShown() then
+                local left = math.floor(step * k)
+                k = k + 1
+                place(list[i], at + left, y, math.floor(step * k) - left - 4)
+            end
+        end
+    end
+    local box, label = L.high[5], L.high[6]
+    local start = 0
+    if box:IsShown() then
+        start = L.high[1]:IsShown() and math.min(170, math.floor(width * .30)) or L.high[4]:IsShown() and width - 144 or width
+        place(label, 0, highY + 7)
+        place(box, 46, highY + 3, start - 52)
+    end
+    buttons(L.high, 4, start, highY)
+    buttons(L.low, #L.low, 0, lowY)
     if (L.y.list or 66) ~= listY then
         L.y.list = listY
         G.wbList:ClearAllPoints()

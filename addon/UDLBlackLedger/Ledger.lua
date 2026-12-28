@@ -160,7 +160,8 @@ function ns.importInbox(db, character, records)
         if type(draft) == "table" and type(draft.character) == "string"
             and draft.character:lower() == character:lower() then
             local ok, path = pcall(ns.approvedPath, row, character)
-            if ok and ns.unsealedImportAllowed and not ns.unsealedImportAllowed(row) then ok = false end
+            if ok and (not ns.unsealedImportAllowed or not ns.unsealedImportAllowed(row, db)) then ok = false end
+            if ok and db.path and not ns.pathIsNext(db, path, character, db.path.rank) then ok = false end
             if ok then
                 if not newest or (newest.recordedAt or "") < path.recordedAt then
                     newest = path

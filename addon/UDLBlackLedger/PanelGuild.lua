@@ -709,7 +709,7 @@ function G.makeHelp(key)
     G.helpButtons[key] = b
 end
 
--- 0.234.0: a notice is one row on one panel. A ring is not read yet, a check is read. Its first sentence
+-- 0.234.0: a notice is one row on one panel. A ring is new, a check is opened. Its first sentence
 -- stands out, its day is at the right, and "New" marks one you had not opened.
 -- 0.257.0: a notice with a title shows the title in that place and its words whole after it. Inner Council also sees a
 -- notice's last day. asMember: drawn as a member who has not read it sees it, for Post Notice's Preview.
@@ -736,7 +736,7 @@ function G.noticesModern(rows, council, asMember)
         for i = 2, #parts do lines[#lines+1] = "      " .. soft .. parts[i] .. "|r" end
         if council then
             local seen, notYet = ns.noticeReaders(db, n, roster)
-            lines[#lines+1] = "      " .. soft .. ("Read by %d of %d"):format(#seen, #seen + #notYet)
+            lines[#lines+1] = "      " .. soft .. ("Opened by %d of %d"):format(#seen, #seen + #notYet)
                 .. (n.showUntil and (". Shows until " .. G.noteDay(n.showUntil)) or "")
                 .. (#notYet > 0 and (". Not yet: " .. safeText(table.concat(notYet, ", "))) or "") .. "|r"
         end
@@ -756,7 +756,9 @@ function G.refreshNotices()
     G.noticeHeading:SetText(G.titles.guildnotices)
     -- The page is written before the reads are sent, so a notice you open now still says it is new.
     local page, link
-    if #rows > 0 then page, link = G.noticesModern(rows, council)
+    if #rows > 0 then
+        page, link = G.noticesModern(rows, council)
+        page = "Opening Guild Notices marks every notice in the list Opened.\n" .. page
     else page = council and (own and "No notices yet. Post Notice, under Council, sends one to the whole guild." or "No notices yet. Post notice, above, sends one to the whole guild.") or "No notices yet. What Inner Council posts shows here." end
     local reading = G.nav and G.nav.view == "guildnotices"
     local area = _G.UDLBlackLedgerNoticeScroll
@@ -778,7 +780,7 @@ function G.refreshNotices()
             courier.broadcast(json)
         end
     end
-    G.postNoticeHelp:SetText("Write a notice for the whole guild. Members see it under Guild, Guild Notices, and you see who has read it.")
+    G.postNoticeHelp:SetText("Write a notice for the guild. Opened counts members who opened Guild Notices.")
     G.noticeForm()
 end
 
@@ -1173,7 +1175,7 @@ function G.findInHandbook()
             return "Found in " .. list[i].title .. ". Select Find again for the next section."
         end
     end
-    error("Not found in the handbook")
+    error("Not found in Handbook sections. Guides are separate.")
 end
 
 function G.refreshHandbook()
@@ -1202,10 +1204,10 @@ function G.refreshHandbook()
     area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 0, inSection and -54 or -26)
     area:SetPoint("BOTTOMRIGHT", views.handbook, "BOTTOMRIGHT", -26, 48)
     if G.hbIndex == 0 then
-        -- The guides in one card and the sections in another. A check is a section already read.
+        -- The guides in one card and the sections in another. A check is a section already opened.
         G.hbHeading:SetText("")
         local index, guides, sections = {}, {}, {}
-        local function guide(words, i) guides[#guides+1] = "[ ] " .. words; index[words] = i end
+        local function guide(words, i) guides[#guides+1] = "• " .. words; index[words] = i end
         if ns.pvpGuide and G.featureOn("guide") then guide("PvP guide: what to do in PvP, in five lines", -1) end
         if ns.pveGuide and G.featureOn("pveguide") then guide("Dungeon guide: what to do in dungeons and raids, in five lines", -2) end
         if extra then guide(extra.name, -3) end
@@ -1225,7 +1227,7 @@ function G.refreshHandbook()
             local i = index[text]
             if not i then return end
             local open = function() G.hbIndex = i; refresh() end
-            local tip = i > 0 and "Opens this section. A check means you have read it." or "Opens this page."
+            local tip = i > 0 and "Opens this section. A check means you opened it." or "Opens this page."
             return open, "", tip, {text = "Read", run = open, tip = tip}
         end)
     else
@@ -1270,7 +1272,7 @@ function G.hbShape()
         bar.fill = ns.skinBox(view, bar, "BACKGROUND", 1, "Fill"):Section()
         bar.edge = ns.skinBox(view, bar, "BACKGROUND", 2, "Edge"):Section()
         bar.words = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
-        bar.words:SetText("Search the Handbook")
+        bar.words:SetText("Find in sections")
         view.hbBar = bar
         -- The page draws its rows again when its size changes: the Read buttons go back to the card's edge.
         area:HookScript("OnSizeChanged", G.hbReadEdge)
@@ -1323,7 +1325,7 @@ end
 function G.hbReadEdge()
     for _, r in ipairs(G.hbDetails(nil, "rows")) do
         local b = r.second
-        if b and b:IsShown() and r.rowKind == "check" then
+        if b and b:IsShown() and (r.rowKind == "check" or r.rowKind == "bullet") then
             b:ClearAllPoints()
             b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -10, (r.beside or 0) - 3)
         end
@@ -1675,6 +1677,12 @@ end
 
 -- Today with its bar, the tasks in one card, what came in under it, and the thanks row in a panel of its own
 -- at the foot.
+function G.taskHelp(key)
+    local reason, section = G.shutReason(key)
+    if section then return function() G.settingsGoto(section) end, "Settings", reason end
+    return function() status:SetText(reason) end, "Why?", reason
+end
+
 function G.dailyModern(st)
     local view, m = views.daily, G.dailyM
     local area = _G.UDLBlackLedgerDailyScroll
@@ -1761,7 +1769,8 @@ function G.dailyModern(st)
         if not task then return nil end
         if task.done then if type(seg) == "table" then seg.right = "Done" end return nil end
         local to = G.DAILY_OPEN[task.id]
-        if not (to and G.canReach(to[1])) then return nil end
+        if not to then return nil end
+        if not G.canReach(to[1]) then return G.taskHelp(to[1]) end
         return function() G.openView(to[1]) end, to[2], "Opens " .. tostring(G.titles[to[1]] or to[2])
     end)
 end
@@ -1818,7 +1827,7 @@ function G.askModern(list)
         m.top:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 0); m.top:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, 0)
         m.card:SetPoint("TOPLEFT", m.top, "BOTTOMLEFT", 0, -8); m.card:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, 2)
         m.name = m.top:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
-        m.name:SetText("Your question")
+        m.name:SetText("Question or answer")
         m.count = m.top:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         m.count:SetJustifyH("LEFT")
         m.none = m.card:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
@@ -2005,7 +2014,7 @@ function G.refreshAsk()
         rows[1] = safeText(q.from) .. " asks: " .. safeText(q.text)
         rows[2] = ""
         local answers = ns.answersKept(q.answers)   -- 0.256.0: three a member, also of a question kept by an older version
-        if #answers == 0 then rows[#rows+1] = "No answers yet. If you know, answer below." end
+        if #answers == 0 then rows[#rows+1] = "No answers yet. Type above and choose Answer it." end
         for _, a in ipairs(answers) do rows[#rows+1] = "• " .. safeText(a.from) .. ": " .. safeText(a.text) end
     end
     G.askDetails(table.concat(rows, "\n"))
@@ -2028,10 +2037,10 @@ function G.refreshWords()
     end
     for _, where in ipairs(order) do
         rows[#rows+1] = where .. ":"
-        for _, w in ipairs(groups[where]) do rows[#rows+1] = "  " .. w[1] .. ": " .. w[2] end
+        for _, w in ipairs(groups[where]) do rows[#rows+1] = "  " .. w[1] .. ": " .. ns.wordMeaning(w) end
     end
     rows[#rows+1] = ""
-    rows[#rows+1] = "Type any of these in Search. The ? on each screen lists the names it uses."
+    rows[#rows+1] = "Type any of these in Search. Some screens also list terms under the question mark."
     G.wdDetails(table.concat(rows, "\n"))
 end
 
@@ -2210,6 +2219,9 @@ function G.onGameHeard(kind, r, own)
     local mine = ns.shortName(me)
     if kind == "game-prophecy" then
         if G.featureOn("oracle") and not own then G.alert("oracle", "The Oracle of Bones asks: " .. r.text .. " Stake Souls on the Bone Games screen", {subject = r.id}) end
+    elseif kind == "game-refusal" and r.refund then
+        G.notice("records", ("Black Ledger: the stake arrived too late. Your %d Souls are back."):format(r.refund))
+        if G.drawTracker then pcall(G.drawTracker, "souls") end
     elseif kind == "game-seal" then
         -- 0.228.0: a stake already made is settled whether the Oracle is on or off. Only the alert waits on the switch.
         if r.souls ~= nil then
@@ -2270,7 +2282,7 @@ function G.gamesTick()
     end
     if G.featureOn("draft") and ns.draftPicking(week, now) and g.draftTold ~= week then
         g.draftTold = week
-        G.alert("draft", ("Myrkul's Draft is open. Pick %d guildmates on the Bone Games screen by Tuesday night"):format(ns.DRAFT_TEAM), {subject = "open" .. week})
+        G.alert("draft", ("Myrkul's Draft is open. Pick %d guildmates on the Bone Games screen before %s"):format(ns.DRAFT_TEAM, ns.localMoment(ns.mondayStart(week) + ns.DRAFT_PICK_DAYS * 86400)), {subject = "open" .. week})
     end
     if G.featureOn("epithets") then
         for _, c in ipairs(ns.epithetChanges(db, now)) do
@@ -2333,10 +2345,11 @@ function G.refreshBoneGames()
         rows[#rows+1] = "Myrkul's Draft (weekly league of guildmates):"
         -- 0.240.0: one fact a row, so no row wraps.
         if picking then
-            rows[#rows+1] = ("  Picks are open for %s. Type a guildmate's name and select Draft."):format(ns.spanShort(ns.mondayStart(week) + ns.DRAFT_PICK_DAYS * 86400 - now))
+            rows[#rows+1] = ("  Picks are open for %s. Close %s."):format(ns.spanShort(ns.mondayStart(week) + ns.DRAFT_PICK_DAYS * 86400 - now), ns.localMoment(ns.mondayStart(week) + ns.DRAFT_PICK_DAYS * 86400))
+            rows[#rows+1] = "  Type a guildmate's name and select Draft."
             rows[#rows+1] = ("  5 picks, never yourself, a member sits on at most %d teams."):format(ns.DRAFT_TEAMS_MAX)
         else
-            rows[#rows+1] = "  Picks are closed. They open on Monday, server time."
+            rows[#rows+1] = "  Picks are closed. They open " .. ns.localMoment(ns.mondayStart(week + 1)) .. "."
         end
         rows[#rows+1] = "  The week's scores lock. " .. ns.weekReset("draft", now) .. "."   -- 0.268.0 (Decide 274)
         local team = ns.draftOf(gdb, week).teams[mine]
@@ -2795,7 +2808,7 @@ function G.enemyTooltip(tt, unit)
     end
 end
 
--- The welcome: a Recruit's tour, Mentor and first three Oaths at the top of First Steps.
+-- The welcome: Where things are, Knight help and a preview of Initiate quests at the top of First Steps.
 function G.welcomeRows(lines)
     if not G.featureOn("welcome") then return end
     lines[#lines+1] = "Where things are:"
@@ -2805,7 +2818,7 @@ function G.welcomeRows(lines)
     for name, m in pairs(roster) do if m.rank == "Knight" and m.online and #knights < 3 then knights[#knights+1] = ns.shortName(name) end end
     table.sort(knights)
     lines[#lines+1] = type(mentor) == "string" and mentor ~= "" and ("Your Mentor: " .. safeText(mentor) .. ".")
-        or ("Your Mentor: named when you plan your Path." .. (#knights > 0 and (" Knights online now: " .. table.concat(knights, ", ") .. ".") or " Any Knight will help until then."))
+        or ("Ask any Knight for help." .. (#knights > 0 and (" Knights online now: " .. table.concat(knights, ", ") .. ".") or ""))
     local oaths = ns.firstOaths(3)
     if #oaths > 0 then lines[#lines+1] = "Your first three quests as an Initiate: " .. safeText(table.concat(oaths, ", ")) .. "." end
     lines[#lines+1] = ""
@@ -2814,7 +2827,7 @@ end
 function G.welcomeAlert(force)
     if not (db and (force or (myRank() == "Recruit" and not db.welcomeTold and G.featureOn("welcome")))) then return end
     db.welcomeTold = true
-    G.alert("welcome", "Welcome to Undead Lords. Type /bl and open Path, First Steps: a short tour, your Mentor and your first three quests", {force = force})
+    G.alert("welcome", "Welcome to Undead Lords. Type /bl and open Path, First Steps: Where things are and a preview of Initiate quests", {force = force})
     return true
 end
 
@@ -2977,12 +2990,15 @@ function G.modernSteps(rows, done, all)
         elseif l ~= "" and not l:match(":$") then lines[#lines+1] = "• " .. l
         else lines[#lines+1] = l end
     end
-    lines[#lines+1] = "When you are ready:\n• Inner Council admits you as an Initiate\n• You plan your Path under Path, Plan my Path"
+    if all > 0 and done == all then
+        lines[#lines+1] = "All steps done. Inner Council admits you next. Plan your Path meanwhile."
+    end
+    lines[#lines+1] = "You can plan now to have an idea of how you want to proceed as an Initiate."
+    lines[#lines+1] = "Open Plan my Path to plan and send it. Your Path counts from Initiate."
     G.stepsDetails(table.concat(lines, "\n"), function(text)
         local key = opens[text]
         if key and cards[key] and cards[key]:IsShown() then return function() showView(key) end, "Open", "Opens " .. tostring(G.titles[key] or "the screen this step names") end
-        -- A step whose screen is switched off says how to open it, and leads there.
-        if key and cards[key] then return function() showView("settings") end, "Locked", G.shutLine(key) end   -- 0.266.1: Simple mode hides it too, and that is turned off in Settings, Window
+        if key and cards[key] then return G.taskHelp(key) end
     end)
 end
 
@@ -3976,7 +3992,7 @@ function G.drawHomeNews(parent, contentHeight)
     G.homeNewsRows = G.homeNewsRows or {}
     local function row(i)
         local r = G.homeNewsRows[i]
-        if r then return r end
+        if r then r.story = nil; return r end
         r = CreateFrame("Button", nil, parent)
         r.icon = r:CreateTexture(nil, "ARTWORK")
         r.icon:SetSize(16, 16)
@@ -4002,7 +4018,14 @@ function G.drawHomeNews(parent, contentHeight)
         r.hl:SetVertexColor(.83, .72, .55, .12)
         r:SetScript("OnClick", function(self)
             local k = self.openKey or "news"
-            if cards[k] and cards[k]:IsShown() then showView(k) end
+            if cards[k] and cards[k]:IsShown() then
+                if k == "news" and self.story then
+                    for index, item in ipairs(db.news or {}) do
+                        if item == self.story then G.newsIndex = index; break end
+                    end
+                end
+                showView(k)
+            end
         end)
         G.homeNewsRows[i] = r
         return r
@@ -4060,7 +4083,7 @@ function G.drawHomeNews(parent, contentHeight)
         for i, e in ipairs(ns.lfgList(db, time(), me)) do
             if i > 3 then break end
             ready[#ready+1] = {icon = "Ability_Warrior_BattleShout", color = {.92, .88, .82},
-                text = safeText(e.name) .. " - " .. e.kind .. (e.note ~= "" and (" - " .. safeText(e.note)) or ""), right = "whisper >"}
+                text = safeText(e.name) .. " - " .. e.kind .. (e.note ~= "" and (" - " .. safeText(e.note)) or ""), right = "Group list >"}
         end
         if cards.lfg and cards.lfg:IsShown() then section("Looking for group", "all >", "lfg", ready) end
     end
@@ -4088,7 +4111,7 @@ function G.drawHomeNews(parent, contentHeight)
         if i > 6 then break end
         used = used + 1
         local r = row(used)
-        r.openKey = "news"
+        r.openKey, r.story = "news", item
         r.icon:Show()
         G.setIcon(r.icon, G.NEWS_ICONS[item.kind] or "INV_Scroll_03")
         r.text:SetText(safeText(item.text))
@@ -4324,7 +4347,8 @@ function startCourier()
     }, function(json, sender)
         -- 0.190.2: read before the record lands, so the first change after login is told as well.
         local mayWas = ns.mayRecruit(db, me, myRank())
-        local kind, reason = ns.receive(db, json, sender, me, roster)
+        local kind, reason, reply = ns.receive(db, json, sender, me, roster)
+        if not kind and reply and (reason == ns.LATE_STAKE or reason == ns.LATE_PICK or reason == ns.LATE_RESERVE) then courier.broadcast(reply) end
         afterReceive(kind, reason)
         if kind == "witness-query" then
             courier.post(reason, {[sender] = true}, "Witness answer")
@@ -5860,8 +5884,8 @@ function G.warPress(key, rows)
                 function(_, i) G.warPressDo(G.campPlan, tostring(mins[i])) end)
         end)
     elseif key == "bloodmoon" and first:find("^No Blood Moon") and ns.huntedSeat(roster, me) then
-        out[1] = row("No Blood Moon. Start one", "1 hour of war for the whole guild, at most once a day", function()
-            G.pickList("Blood Moon", "1 hour of war for the whole guild, at most once a day. The guild is told now", {"Start it now", "Not now"}, nil,
+        out[1] = row("No Blood Moon. Start one", "1 hour of war for the whole guild, at most once a day" .. ". " .. ns.backAt(G.serverNow()), function()
+            G.pickList("Blood Moon", "1 hour of war, once a day. " .. ns.backAt(G.serverNow()) .. ". The guild is told now", {"Start it now", "Not now"}, nil,
                 function(_, i) if i == 1 then G.warPressDo(G.bloodMoonStart) end end)
         end)
     end
@@ -5966,7 +5990,12 @@ function G.formDuels(org)
 end
 function G.formBands()
     local w, list, mine = G.wbWidgets, ns.openWarbands(db), ns.warbandOf(db, me)
-    for i = 2, 6 do w[i]:SetShown(mine == nil) end
+    local assigning = G.jobsOn() and G.jobFor and G.jobBand()
+    assigning = assigning and G.jobLead(assigning) and not assigning.played and true or false
+    w[2]:SetShown(assigning or mine == nil)
+    w[3]:SetShown(assigning or mine == nil)
+    w[3]:SetText(assigning and "Job" or "Name")
+    for i = 4, 6 do w[i]:SetShown(not assigning and mine == nil) end
     w[7]:SetShown(#list > 1); w[8]:SetShown(mine == nil and #list > 0)
     w[9]:SetShown(mine == nil and #list > 0); w[10]:SetShown(mine ~= nil or ns.warbandWaits(db, me) ~= nil)
 end

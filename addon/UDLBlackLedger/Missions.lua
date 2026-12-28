@@ -181,9 +181,9 @@ function ns.matchText(db, goal)
     return ("%d deaths or fewer, with %d honorable kills"):format(ns.pveNum(db, "goaldeaths"), ns.pveNum(db, "goalleast"))
 end
 function ns.matchMet(db, goal, r)
-    if goal == "kills" then return r.kb >= ns.pveNum(db, "goalkb") end
-    if goal == "honor" then return r.hk >= ns.pveNum(db, "goalhk") end
-    return r.deaths <= ns.pveNum(db, "goaldeaths") and r.hk >= ns.pveNum(db, "goalleast")
+    if goal == "kills" then return r.kb ~= nil and r.kb >= ns.pveNum(db, "goalkb") end
+    if goal == "honor" then return r.hk ~= nil and r.hk >= ns.pveNum(db, "goalhk") end
+    return r.deaths ~= nil and r.hk ~= nil and r.deaths <= ns.pveNum(db, "goaldeaths") and r.hk >= ns.pveNum(db, "goalleast")
 end
 -- {pick, run = {zone, at, seen, goal, fight, away, cap, over}, last}. The goal of a match is the pick as you entered it.
 function ns.matchGoal(db)

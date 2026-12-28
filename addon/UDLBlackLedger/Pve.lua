@@ -111,8 +111,8 @@ function ns.receivePve(db, json, record, sender, me, roster, now)
     if not member then return nil, "not a guild member" end
     if def.council and member.rank ~= "Inner Council" then return nil, "only Inner Council does this" end
     local who = ns.shortName(sender)
-    local key, what = def.take(db, record, {who = who, me = me, roster = roster, now = now, rank = member.rank, own = ns.sameName(who, me)})
-    if not key then return nil, what or "not kept" end
+    local key, what, reply = def.take(db, record, {who = who, me = me, roster = roster, now = now, rank = member.rank, own = ns.sameName(who, me)})
+    if not key then return nil, what or "not kept", reply end
     if what ~= "known" then ns.pveTrim(db, record.schema, who) end
     return "pve", {schema = record.schema, key = key, what = what, who = who, own = ns.sameName(who, me), record = record, heard = def.heard}
 end

@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.271.0"] = "Recruits can plan ahead. List run posts a group. The Banner shares your location only while raised",
     ["0.270.0"] = "Undo has its own space. Plan my Path, raid dates and campaign choices have more room",
     ["0.269.0"] = "Dates read 28 Dec. Find Kill on Sight, Call to Arms and Guild Map under the same names everywhere",
     ["0.268.0"] = "See reset times on your clock, find evidence actions under More and use Order for forms",
@@ -111,16 +112,24 @@ end
 -- Returns {text, view}. The view is nil when there is nowhere to go.
 function ns.whatNow(ctx)
     local shown = ctx.shown or function() return true end
-    for _, key in ipairs(ns.NOW_ORDER) do
+    local function waiting(key)
         local n = tonumber(ctx.counts and ctx.counts[key]) or 0
         if n > 0 and shown(key) then
             return {text = ("%d waiting on %s"):format(n, (ctx.titles and ctx.titles[key]) or key), view = key}
         end
     end
     if ctx.rank == "Recruit" then
+        local notice = waiting("guildnotices")
+        if notice then return notice end
         for _, s in ipairs(ctx.steps or {}) do
             if not s.done then return {text = "First step: " .. s.text, view = "firststeps"} end
         end
+        local bounty = waiting("bounties")
+        if bounty then return bounty end
+    end
+    for _, key in ipairs(ns.NOW_ORDER) do
+        local item = waiting(key)
+        if item then return item end
     end
     if ctx.oath then return {text = "Your next Oath: " .. ctx.oath, view = "quests"} end
     if not ctx.hasPath and (ctx.rank == "Initiate" or ctx.rank == "Squire") and shown("plan") then
@@ -328,269 +337,355 @@ end
 
 -- Hover help: one line for every button ---------------------------------------------------------------------
 -- Keyed by the button's name, or the part before its colon. "screen|name" wins over the plain name.
-ns.BUTTON_HELP = {
-    ["Alerts on"] = "Turns your enemy alerts off or on. Also in Settings, Enemy intelligence.",
-    ["Activity day"] = "Picks a day. The Recruit is reminded once and nothing counts it. Right-click for none.",
-    ["Send a word"] = "Whispers a short private word to this member's Black Ledger. Nobody else sees it.",
-    ["Recap"] = "Shows all this match kept: places, honorable kills, deaths and honor.",
-    ["Show on map"] = "Sets a pin on this place and opens the map there.",
-    ["Rally here"] = "Sets the guild rally point here, and a pin for you. The whole guild sees it.",
-    ["Reset this page"] = "Puts your own choices on this page back to the start. Undo takes it back.",
-    ["Previous"] = "Shows the one before.", ["Next"] = "Shows the next one.",
-    ["Import approved Path"] = "Reads the approved Path pasted in the box and makes it yours.",
-    ["Open"] = "Goes to where this waits for you.",
-    ["Read the rule"] = "Opens the handbook rule for this quest.",
-    ["Prepare evidence"] = "Opens Evidence with this quest chosen.",
-    ["Capture Proof"] = "Takes a stamped screenshot as proof for this quest.",
-    ["Track my Path"] = "Puts your Path on a tracker beside the screen.",
-    ["Attach game log"] = "Adds what the Black Ledger counted to your evidence.",
-    ["Send evidence"] = "Sends this evidence to Inner Council to judge.",
-    ["Say code"] = "Says the evidence code in chat so a screenshot shows it.",
-    ["Use this setup"] = "Puts the pasted setup in use on this character.",
-    ["Run setup"] = "Asks the first-time setup questions again.",
-    ["Seal all waiting"] = "Seals every record still waiting on your seal.",
-    ["Withdraw proposal"] = "Takes back a proposal you made, while a seal is still missing.",
-    ["By hand"] = "Opens or folds the website route: copy your proof, paste the judgment.",
-    ["Paste judgment"] = "Opens the box to paste a judgment you got back by hand.",
-    ["Cite attendance"] = "Adds an event you attended to this evidence.",
-    ["More"] = "Opens the rest: game log, attendance, the code and the website route.",
-    ["Post notice"] = "Posts the notice in the box to the guild.",
-    ["Withdraw my latest"] = "Takes back the last notice you posted.",
-    ["Preview"] = "Shows the notice as members will see it. Nothing is sent. Select it again to edit.",
-    ["Show until"] = "Picks the last day the notice shows. Right-click clears it. 60 days at most.",
-    ["Post to the Board"] = "Posts this Decree to the whole guild. Members read it on Guild Notices.",
-    ["decree|Save draft"] = "Keeps this Decree on this character. Nothing is sent.",
-    ["< News"] = "Shows the news item before.", ["News >"] = "Shows the next news item.",
-    ["Say welcome"] = "Welcomes the new member in guild chat.",
-    ["Announce in guild chat"] = "Says this news item in guild chat.",
-    ["Contents"] = "Lists the handbook's sections.",
-    ["< Section"] = "Opens the section before.", ["Section >"] = "Opens the next section.",
-    ["Find"] = "Finds the words in the box in the handbook.",
-    ["< Poll"] = "Shows the poll before.", ["Poll >"] = "Shows the next poll.",
-    ["Post poll"] = "Posts the poll in the box to the guild.", ["Close poll"] = "Closes this poll. Its result stays.",
-    ["Appear on the Leaderboard"] = "Shows or hides your name on the Leaderboard.",
-    ["Goal"] = "Chooses what is counted toward the goal.",
-    ["Set the goal"] = "Sets this week's guild goal. Inner Council.",
-    ["Thank"] = "Thanks a guildmate who helped you today.",
-    ["For"] = "Chooses what you are up for.",
-    ["I'm ready"] = "Puts you on the list for 30 minutes, or takes you off.",
-    ["Start a run"] = "Pick a dungeon and the guild sees you are going. The run is timed once you enter.",
-    ["Strike"] = "Knights and Inner Council: a strike in 10 minutes at your map pin, or where you stand.",
-    ["End strike"] = "Ends the strike for everyone.",
-    ["Raise the Banner"] = "Knights and Inner Council: calls every member to you for 30 minutes.",
-    ["Lower the Banner"] = "Ends your Banner. Inner Council may lower any Banner.",
-    ["Replay fight"] = "Plays the newest kept fight on the world map. Press again for the one before it.",
-    ["Last word"] = "Stakes 5 to 25 Souls on your last killer, once a day. Whoever kills them takes it.",
-    ["Post sign-up"] = "Posts a battleground sign-up from the box: a battleground, then minutes.",
-    ["Escort needed"] = "Asks for an escort to the place in the box.",
-    ["Take"] = "Takes the open escort request.", ["Arrived"] = "Ends your escort and thanks your escorts with Souls.",
-    ["Ask"] = "Asks the guild the question in the box.", ["Answer it"] = "Answers the chosen question.",
-    ["Kill on sight"] = "Adds the named enemy to Kill on Sight with your reason: Name: reason.",
-    ["Kill on Sight"] = "Adds the named enemy to Kill on Sight with your reason: Name: reason.",
-    ["Take off list"] = "Takes the named enemy off. Inner Council also types <Guild>: reason to clear its strikes.",
-    ["Private note"] = "Keeps a note on this enemy that only you see.",
-    ["Show"] = "Changes which rows are listed.",
-    ["Call to arms"] = "Asks guildmates for help where you stand.", ["Call to Arms"] = "Asks guildmates for help where you stand.",
-    ["Place a bounty"] = "Opens Place a bounty with this enemy named.",
-    ["Kill announcements"] = "Turns your kill lines in guild chat on or off.",
-    ["Marks"] = "Chooses how far back the gank marks go.", ["Gank marks"] = "Shows or hides gank marks on the world map.",
-    ["Heartbeat"] = "Chooses how loud the heartbeat is while enemies are near.",
-    ["Phylactery"] = "Wager up to 20 Souls on one run beside a guildmate. It shows the rules first.",
-    ["Open Overlord"] = "Opens the Overlord addon when it is installed.",
-    ["Size"] = "Chooses the size.", ["Panels"] = "Full panels, or compact ones that take less room.", ["Layout"] = "Chooses which War Room panels show and in what order.",
-    ["Show: whole war"] = "Counts the war from its first day, or this week only.", ["Declare war"] = "Proposes war on the named guild. It starts once it has three seals. Inner Council.",
-    ["Truce"] = "Proposes a truce with the named guild. It needs three seals. Inner Council.",
-    ["Add guest"] = "Gives a player outside the guild a seat in the role you picked. Again takes it back.",
-    ["Sermon"] = "Its organizer picks a scene, gives 2 to 5 members a part and starts it.",
-    ["Show where they are"] = "Shows where each member is in place of their Favor and Souls.", ["Show Favor, Souls"] = "Inner Council and Mentors: shows each member's Favor and Souls in place of where they are.",
-    ["Spare"] = "Marks your target as spared for 1 day. A reason typed in the box is used, or choose one.",
-    ["Try a call"] = "Shows Attack on your own screen, as you set it.",
-    ["Bring me there"] = "Asks members already at this event for a group invite.",
-    ["I am there"] = "Says you are at this event, so members can ask you for an invite.",
-    ["Fill-ins"] = "Lists online guildmates who can join this raid.",
-    ["Guild battles"] = "Shows the form for a guild battle, or the war form again.", ["Area"] = "Chooses how far from the spot the battle counts.",
-    ["Length"] = "Chooses how long the battle lasts.", ["Team"] = "Chooses how many fight on each side.",
-    ["My spot"] = "Uses the zone and the point where you stand.", ["Write challenge"] = "Saves the battle and opens the challenge to copy.",
-    ["Next battle"] = "Marks the next battle in the list.", ["Accepted"] = "They said yes: it goes on the Calendar. Any one Inner Council member.",
-    ["Copy challenge"] = "Opens the challenge text to copy.", ["Call off"] = "Takes the battle off and cancels its event.",
-    ["Rematch"] = "Fills the form with the same terms a week later.",
-    ["Black List"] = "Proposes a top target for the season, or takes one off. It needs three seals.",
-    ["Post in General"] = "Says the war line in General chat.",
-    ["Map heat"] = "Shades the map by how much fighting each ground saw.",
-    ["Pick grounds"] = "Chooses the three grounds the guild holds this week.",
-    ["Next title"] = "Shows the next season title.", ["Set season"] = "Sets the season's goal. Inner Council.",
-    ["Season-end notice"] = "Puts the drafted notice in Post a notice, to edit and post.",
-    ["Thank avenger"] = "Thanks the guildmate who avenged you with Souls.",
-    ["Next death"] = "Shows your next death.", ["Ask for review"] = "Asks your Mentor or a Knight how to avoid this death.",
-    ["Next request"] = "Shows the next review request.", ["Answer"] = "Sends your answer from the box.",
-    ["Tips for"] = "Chooses the enemy class the tips are for.", ["Post tip"] = "Shares the tip in the box with the guild.",
-    ["Next warband"] = "Shows the next warband.", ["Placing"] = "Stops placing marks.", ["Place a mark"] = "Lets you place a mark by selecting the map.", ["Warn me here"] = "Warns you 15 minutes before many enemies are expected in this zone.", ["Stop warning here"] = "Stops the early warning for this zone.",
-    ["New warband"] = "Makes a battleground group with role slots.",
-    ["For"] = "Chooses the battleground, or what you are up for.",
-    ["Join"] = "Signs you up for this warband.", ["Leave"] = "Takes you off this warband.",
-    ["Invite all"] = "Invites every signed member. Its leader only.", ["Ready check"] = "Starts a ready check for the group.",
-    ["Save"] = "Saves the change.", ["battlegrounds|Save"] = "Saves this warband's members to call again from Settings, Fights.",
-    ["1 loss out"] = "Chooses if one lost match or two puts a member out.", ["2 losses out"] = "Chooses if one lost match or two puts a member out.", ["Best of 1"] = "Chooses how many rounds decide a match.",
-    ["Won"] = "Records who won this match.", ["New tournament"] = "Starts a duel tournament. Knights and up.",
-    ["Start"] = "Starts it.", ["duels|Start"] = "Closes the sign-ups and draws the bracket. It needs 4 fighters.",
-    ["Cancel tournament"] = "Calls the tournament off. It has no winner. Its organizer or Inner Council. Asks first.",
-    ["Send drill note"] = "Sends a note to everyone who attended your last drill.",
-    ["Against"] = "Chooses who you want to duel.", ["Looking for a duel"] = "Tells the guild you want a practice duel.",
-    ["Sign up"] = "Signs you up.", ["Sign out"] = "Takes your name off.",
-    ["Begin the Blooding"] = "Starts a Recruit's first world PvP. Knights.",
-    ["Sign next step"] = "Signs the next step on this Recruit's sheet.",
-    ["Voice"] = "Chooses the voice the chronicle is written in.",
-    ["Copy for the board"] = "Shows the text in a box to copy out.",
-    ["Recruitment line"] = "Makes a short line for recruiting.", ["Send to guild"] = "Sends this week's chronicle to the guild.",
-    ["PvP guide"] = "Opens the PvP guide in the handbook.",
-    ["Dungeon"] = "Moves to the next dungeon.", ["Boss"] = "Moves to the next boss.",
-    ["Do not count this boss"] = "The sacrifice opens without this boss dead.", ["Count this boss again"] = "The sacrifice needs this boss dead again.",
-    ["Save card"] = "Saves the boss card from the box. The Arch Lich and Officers.",
-    ["Take the cards"] = "Starts your hand of PvP cards. Your own kills count from now.",
-    ["End the hand"] = "Ends your hand and pays the cards you kept.", ["Offer"] = "Offers these cards to guildmates in your group.",
-    ["Dismiss"] = "Closes the card. It comes back for this enemy after 10 minutes at the soonest.",
-    ["Pick"] = "Shows what you can pick, or picks the one beside it.",
-    ["Pick a rule"] = "Picks how loot goes at this raid. Shown before anyone signs up.",
-    ["Loot book"] = "Who got what at raids, when and why.",
-    ["Item up"] = "Say an item dropped and see who should get it.",
-    ["Give points"] = "Points for attending and for each boss down.",
-    ["Change mine"] = "Change what you reserved. Closed once the raid starts.",
-    ["Right size"] = "A raid of the right size and dungeon groups for the rest. You can move anyone.",
-    ["Second night"] = "Another night for the same members, for the bosses still standing.",
-    ["I can sit out"] = "The leader asks you last. It does not count as sitting out.",
-    ["I will help"] = "A first raider may ask you to be their buddy. You can still say no.",
-    ["Jobs"] = "Hand out invites, pulls, loot and notes.",
-    ["Boss plan"] = "Every boss with its flask, its resistance and its jobs.",
-    ["Set end"] = "When the raid ends. Everyone is warned once when one more pull fits.",
-    ["Tell the leader"] = "Sends your resistances to the raid's leader alone.",
-    ["Browse"] = "Pick a dungeon, a boss and an item from AtlasLoot.",
-    ["Whisper"] = "Tells this guildmate about the item. Nothing is sent before you select it.",
-    ["Dungeon vote"] = "Three dungeons that suit you and who is online. One tap votes.",
-    ["Tank or heal"] = "Say you would tank or heal tonight, and see which levels are short.",
-    ["Learn a role"] = "Learn a role on a slow run with one practiced member.",
-    ["Run as a pair"] = "A tank and a healer who run well together, and who agreed to it.",
-    ["Reputation"] = "The guild's reputation drive: your standing, your choice to share it, and its runs.",
-    ["Show zones"] = "The zones the guild has charted, and the Zone of the week.",
-    ["Show members"] = "Back to the members who share their place.",
-    ["Mark campfire"] = "Marks where you stand as a guild campfire for an hour.",
-    ["Put out fire"] = "Takes your campfire off every member's map.",
-    ["Use item"] = "The contest counts this item.",
-    ["Save line"] = "Your line on the page of this first kill.",
-    ["Copy to post"] = "Puts the Decree's words in a box to copy.",
-    ["Save entry"] = "Keeps this page as you filled it in.",
-    ["Fill from the Ledger"] = "Fills in what the Black Ledger already knows.",
-    ["Copy"] = "Puts the words in a box to copy.",
-    ["Rares"] = "The rares of this zone, and which you have killed.",
-    ["Confirm list"] = "Sends this zone's list of rares to the guild.",
-    ["Start alone"] = "Your own 30 minutes begin now.",
-    ["Start with group"] = "Your group is asked to start The Reaping with you.",
-    ["Stop early"] = "Ends The Reaping now. Your score so far counts.",
-    ["Offer a pact"] = "Pick an online guildmate to fight beside you. Both gain while you do.",
-    ["Accept pact"] = "Swears the pact a guildmate offered you.",
-    ["Break pact"] = "Ends your pact. It asks first.",
-    ["Close form"] = "Shuts the boxes and clears them.",
-    ["Start planning"] = "Opens the planner, where you pick your quests.",
-    ["Close box"] = "Shuts the paste box.",
-    ["Paste a Path"] = "Opens a box for a Path that did not come by itself.",
-    ["Pick Epic"] = "Opens the list of Epic Quests.",
-    ["worldpvp|Show"] = "Switches between this week and all time.",
-    ["I checked this"] = "Says you checked every item in the list above.",
-    ["This week"] = "Chooses an earlier week's Rite.",
-    ["Last week"] = "Chooses an earlier week's Rite.",
-    ["Layer"] = "Asks the member who saw this enemy for a group invite.",
-    ["On: one enemy"] = "Switches between a bounty on one enemy and one on a whole guild.",
-    ["Anywhere"] = "Inner Council: only kills in the zone you stand in count, or anywhere.",
-    ["This zone only"] = "Inner Council: only kills in the zone you stand in count from now on, or anywhere.",
-    ["Close it"] = "Closes this guild bounty. Kills already claimed are still owed.",
-    ["Track"] = "Your target, or the enemy on top of the list. A pin marks where they were seen.",
-    ["Stop tracking"] = "Takes the pin away.",
-    ["Fill in"] = "Writes the name, the subject and the gold. You press Send yourself.",
-    ["Draw 3"] = "Draws three cards for this run.", ["Lock the hand"] = "Locks your hand for the run. It cannot change after.",
-    ["Take the Weekly Rite"] = "Takes this week's rite for your group.", ["Week"] = "Chooses which week is shown.",
-    ["Broken"] = "Marks the rite as broken.",
-    ["Refuse this whisper"] = "Turns down this whisper from Myrkul.",
-    ["Stake Yes"] = "Stakes your Souls on Yes.", ["Stake No"] = "Stakes your Souls on No.", ["Stake"] = "Chooses how many Souls you stake.",
-    ["Draft"] = "Opens the weekly Draft.", ["Post question"] = "Posts a prophecy from the box. Officers.",
-    ["Seal Yes"] = "Seals the prophecy as Yes.", ["Seal No"] = "Seals the prophecy as No.",
-    ["saga|Show"] = "Chooses a guild night, your week or a search.",
-    ["Earlier"] = "Shows earlier lines.", ["Later"] = "Shows later lines.",
-    ["Search"] = "Finds the words in the box in the Saga Book.",
-    ["Pin line"] = "Keeps the chosen line under Your pinned lines.", ["Copy lines"] = "Shows these lines in a box to copy out.",
-    ["Key filter"] = "Lists everyone, or only members with a key or attunement.",
-    ["Add note"] = "Adds the note in the box to this member's record.",
-    ["Propose warning"] = "Proposes a warning. It needs three seals.",
-    ["Withdraw my last note"] = "Takes back the last note you wrote.",
-    ["Log"] = "Shows the Roster Book's log.", ["Inactive"] = "Lists members away the longest.",
-    ["Ban list"] = "Lists banned players.", ["Birthdays"] = "Lists members' birthdays.",
-    ["Ban"] = "Bans the named player with your reason.", ["Unban"] = "Lifts the named player's ban.",
-    ["Export"] = "Shows the Roster Book as text to copy out.",
-    ["Save birthday"] = "Saves the day and month in the box.", ["Clear birthday"] = "Removes your birthday.",
-    ["Import judgment"] = "Reads the judgment pasted in the box.", ["Update evidence"] = "Opens Evidence to send more for this quest.",
-    ["Send to Inner Council"] = "Sends your planned Path to Inner Council to approve.",
-    ["Ask for changes"] = "Sends the Path back with your reason. The member changes it and sends it again.",
-    ["Reject"] = "Refuses this Path with your reason. The member is told.",
-    ["Seal this Path"] = "Proposes the approval and adds your seal. It needs the Arch Lich and two Officers.",
-    ["Open the full tree"] = "Lists every quest on the Squire's Path by branch. Select again for the summary.",
-    ["Clear"] = "Empties your plan. Select it again to undo, until your next pick. Nothing is sent.",
-    ["memberrecord|Clear"] = "Empties this form. Saved entries stay.", ["evaluation|Clear"] = "Empties this form. Saved entries stay.",
-    ["decree|Clear"] = "Empties this decree. It cannot be undone.",
-    ["Save my plan"] = "Keeps your plan on this character. Proof opens once you are an Initiate.",
-    ["Prepare for Ascension"] = "Opens the ready check: what your Path still needs before it is sent.",
-    ["Show my Path"] = "Shows your approved Path on the tree.", ["What do these mean?"] = "Explains each part of the planner.",
-    ["Decision"] = "Chooses your decision.", ["Send decision"] = "Sends the decision to the member. A human decides.",
-    ["Judgment"] = "Chooses your judgment.", ["Send judgment"] = "Sends the judgment to the member. A human decides.",
-    ["Ask witnesses"] = "Asks the named witnesses for testimony.",
-    ["Authorize Favor"] = "Authorizes the Favor for this verified quest. Inner Council.",
-    ["Confirmed"] = "Says whether you confirmed this with the member.",
-    ["Admit as Initiate"] = "Records the Recruit's admission. Change the guild rank by hand.",
-    ["Record promotion"] = "Records the promotion. Change the guild rank by hand.",
-    ["Send chapters to Inner Council"] = "Sends your Epic Quest chapters to Inner Council.",
-    ["Mark next chapter done"] = "Marks your next chapter as done.", ["Send offering"] = "Sends your offering for the Epic Quest.",
-    ["Send to Squire"] = "Sends the trial to the Squire.", ["Authorize 100 Favor"] = "Authorizes the Epic Quest's Favor. Inner Council.",
-    ["Add week's log"] = "Adds what the Black Ledger counted this week.",
-    ["Publish"] = "Publishes your chronicle to the guild.", ["Save draft"] = "Keeps the chronicle as a draft.",
-    ["Copy for"] = "Shows the text in a box to copy out.",
-    ["Add comment"] = "Adds your comment to this chronicle.", ["Share feedback"] = "Sends your feedback to its writer.",
-    ["Campaign"] = "Moves to the next campaign.", ["Prepare campaign"] = "Sets up the chosen campaign.",
-    ["Quest"] = "Moves to the next quest.", ["Advance"] = "Moves the campaign to its next stage.",
-    ["Assign"] = "Gives the quest to the named member.",
-    ["Send campaign judgment"] = "Sends the campaign judgment. A human decides.",
-    ["Authorize Campaign Favor"] = "Authorizes the campaign's Favor. Inner Council.",
-    ["Testimony"] = "Chooses what you saw.", ["Send testimony"] = "Sends your testimony to Inner Council.",
-    ["Send campaign evidence"] = "Sends this campaign evidence to Inner Council.",
-    ["Recommend approval"] = "Says whether you recommend approval.", ["Path confirmed"] = "Ticks that the Path is as approved.",
-    ["Objectives met"] = "Ticks that every objective is met.", ["No duplicate"] = "Ticks that this deed was not used before.",
-    ["Send examination"] = "Sends your examination to Inner Council.",
-    ["Share my location"] = "Shows or hides you on the Guild Map.", ["Show guild on maps"] = "Shows or hides guildmates on your maps.",
-    ["< Event"] = "Shows the event before.", ["Event >"] = "Shows the next event.",
-    ["Role"] = "Chooses the role you sign up as.", ["Coming"] = "Signs you up as coming.",
-    ["Tentative"] = "Signs you up as maybe.", ["Decline"] = "Says you are not coming.",
-    ["Cancel event"] = "Cancels the event. Its poster or Inner Council.",
-    ["Take attendance"] = "Records who is here now.", ["Invite those coming"] = "Invites everyone signed as coming.",
-    ["New event"] = "Opens Post an event.", ["Ask the guild"] = "Asks the guild when they can play.",
-    ["Kind"] = "Chooses the kind of event.", ["Cancel"] = "Leaves without saving.",
-    ["Group size"] = "Chooses the group size.", ["Post event"] = "Posts the event to the guild calendar.",
-    ["< Bounty"] = "Shows the bounty before.", ["Bounty >"] = "Shows the next bounty.",
-    ["Withdraw"] = "Takes back your bounty.", ["Remove"] = "Removes this bounty. Inner Council.",
-    ["Pledge gold"] = "Pledges the gold in the box. 0 takes it back. You mail it yourself after the claim.",
-    ["Mark paid"] = "Records that you paid the hunter by mail. The addon moves no gold.",
-    ["Placing"] = "Chooses which ranks may place bounties. Inner Council.",
-    ["Lasts"] = "Chooses how long the bounty stays open.", ["Place bounty"] = "Places the bounty. You pay the hunter by mail.",
-    ["Grouped by rank"] = "Groups the roster by rank, or lists it flat.",
-    ["Template"] = "Chooses a ready-made activity.", ["Give activity"] = "Gives the activity to the named Recruit.",
-    ["Acknowledge"] = "Acknowledges the report.", ["Send report"] = "Sends your report on this activity.",
-    ["Seal"] = "Adds your seal. Three seals approve: the Arch Lich and two Officers.",
-    ["Name Gatekeeper"] = "Names who hears concerns. An empty box names nobody. It needs three seals.",
-    ["Propose seat list"] = "Proposes who holds the seats. It needs three seals.",
-    ["Share Mentor note"] = "Lets the Squire read their Mentor's note.",
-    ["Send note to Inner Council"] = "Sends your Mentor note to Inner Council.",
-    ["Let Squire read note"] = "Lets your Squire read this note.",
-    ["- Hide"] = "Hides or shows this part of the screen.", ["Verdict"] = "Chooses your verdict.",
-    ["Propose exam review"] = "Proposes a review of this examination. It needs three seals.",
-    ["Propose Mentor review"] = "Proposes a review of this Mentor. It needs three seals.",
-    ["Next part"] = "Shows the next part of the export.", ["Select all"] = "Selects the text so you can copy it.",
-    ["Restore this part"] = "Reads this part back in.", ["Close"] = "Closes this box.",
-}
+-- Each line is a button name and its tip, separated by one tab.
+ns.BUTTON_HELP = {}
+local function buttonTips(lines)
+    for label, tip in lines:gmatch("([^\t\n]+)\t([^\n]+)") do ns.BUTTON_HELP[label] = tip end
+end
+buttonTips([=[
+Alerts on	Turns your enemy alerts off or on. Also in Settings, Enemy intelligence.
+Activity day	Picks a day. The Recruit is reminded once and nothing counts it. Right-click for none.
+Send a word	Whispers a short private word to this member's Black Ledger. Nobody else sees it.
+Recap	Shows all this match kept: places, honorable kills, deaths and honor.
+Show on map	Sets a pin on this place and opens the map there.
+Rally here	Sets the guild rally point here, and a pin for you. The whole guild sees it.
+Reset this page	Puts your own choices on this page back to the start. Undo takes it back.
+Previous	Shows the one before.
+Next	Shows the next one.
+Import approved Path	Reads the approved Path pasted in the box and makes it yours.
+Open	Goes to where this waits for you.
+Read the rule	Opens the handbook rule for this quest.
+Prepare evidence	Opens Evidence with this quest chosen.
+Capture Proof	Takes a stamped screenshot as proof for this quest.
+Track my Path	Puts your Path on a tracker beside the screen.
+Attach game log	Adds what the Black Ledger counted to your evidence.
+Send evidence	Sends this evidence to Inner Council to judge.
+Say code	Says the evidence code in chat so a screenshot shows it.
+Use this setup	Puts the pasted setup in use on this character.
+Run setup	Asks the first-time setup questions again.
+Seal all waiting	Seals every record still waiting on your seal.
+Withdraw proposal	Takes back a proposal you made, while a seal is still missing.
+By hand	Opens or folds the website route: copy your proof, paste the judgment.
+Paste judgment	Opens the box to paste a judgment you got back by hand.
+Cite attendance	Adds an event you attended to this evidence.
+More	Opens the rest: game log, attendance, the code and the website route.
+Post notice	Posts the notice in the box to the guild.
+Withdraw my latest	Takes back the last notice you posted.
+Preview	Shows the notice as members will see it. Nothing is sent. Select it again to edit.
+Show until	Picks the last day the notice shows. Right-click clears it. 60 days at most.
+Post to the Board	Posts this Decree to the whole guild. Members read it on Guild Notices.
+decree|Save draft	Keeps this Decree on this character. Nothing is sent.
+< News	Shows the news item before.
+News >	Shows the next news item.
+Say welcome	Welcomes the new member in guild chat.
+Announce in guild chat	Says this news item in guild chat.
+Contents	Lists the handbook's sections.
+< Section	Opens the section before.
+Section >	Opens the next section.
+Find	Searches Handbook sections only. Guides are separate.
+< Poll	Shows the poll before.
+Poll >	Shows the next poll.
+Post poll	Posts the poll in the box to the guild.
+Close poll	Closes this poll. Its result stays.
+Appear on the Leaderboard	Shows or hides your name on the Leaderboard.
+Goal	Chooses what is counted toward the goal.
+Set the goal	Sets this week's guild goal. Inner Council.
+Thank	Thanks a guildmate who helped you today.
+For	Chooses what you are up for.
+I'm ready	Puts you on the list for 30 minutes, or takes you off.
+Start a run	List a dungeon on Looking for group. Timing starts when you enter.
+Strike	Knights and Inner Council: a strike in 10 minutes at your map pin, or where you stand.
+End strike	Ends the strike for everyone.
+Raise the Banner	Calls the guild for 30 minutes. Shares your place while the Banner is up.
+Lower the Banner	Restores your map choice. Inner Council can lower any Banner.
+Replay fight	Plays the newest kept fight on the world map. Press again for the one before it.
+Last word	Stakes 5 to 25 Souls on your last killer, once a day. Whoever kills them takes it.
+Post sign-up	Posts a battleground sign-up from the box: a battleground, then minutes.
+Escort needed	Asks for an escort to the place in the box.
+Take	Takes the open escort request.
+Arrived	Ends your escort and thanks your escorts with Souls.
+Ask	Asks the guild the question in the box.
+Answer it	Type a reply in the box to answer the selected question.
+Kill on Sight	Adds the named enemy to Kill on Sight with your reason: Name: reason.
+Take off list	Takes the named enemy off. Inner Council also types <Guild>: reason to clear its strikes.
+Private note	Keeps a note on this enemy that only you see.
+Show	Changes which rows are listed.
+Call to Arms	Asks guildmates for help where you stand.
+Place a bounty	Opens Place a bounty with this enemy named.
+Kill announcements	Turns your kill lines in guild chat on or off.
+Marks	Chooses how far back the gank marks go.
+Gank marks	Shows or hides gank marks on the world map.
+Heartbeat	Chooses how loud the heartbeat is while enemies are near.
+Phylactery	Wager up to 20 Souls on one run beside a guildmate. It shows the rules first.
+Open Overlord	Opens the Overlord addon when it is installed.
+Size	Chooses the size.
+Panels	Full panels, or compact ones that take less room.
+Layout	Chooses which War Room panels show and in what order.
+Show: whole war	Counts the war from its first day, or this week only.
+Declare war	Proposes war on the named guild. It starts once it has three seals. Inner Council.
+Truce	Proposes a truce with the named guild. It needs three seals. Inner Council.
+Add guest	Gives a player outside the guild a seat in the role you picked. Again takes it back.
+Sermon	Its organizer picks a scene, gives 2 to 5 members a part and starts it.
+Show where they are	Shows where each member is in place of their Favor and Souls.
+Show Favor, Souls	Inner Council and Mentors: shows each member's Favor and Souls in place of where they are.
+Spare	Marks your target as spared for 1 day. A reason typed in the box is used, or choose one.
+Try a call	Shows Attack on your own screen, as you set it.
+Bring me there	Asks members already at this event for a group invite.
+I am there	Says you are at this event, so members can ask you for an invite.
+Fill-ins	Lists online guildmates who can join this raid.
+Guild battles	Shows the form for a guild battle, or the war form again.
+Area	Chooses how far from the spot the battle counts.
+Length	Chooses how long the battle lasts.
+Team	Chooses how many fight on each side.
+My spot	Uses the zone and the point where you stand.
+Write challenge	Saves the battle and opens the challenge to copy.
+Next battle	Marks the next battle in the list.
+Accepted	They said yes: it goes on the Calendar. Any one Inner Council member.
+Copy challenge	Opens the challenge text to copy.
+Call off	Takes the battle off and cancels its event.
+Rematch	Fills the form with the same terms a week later.
+Black List	Proposes a top target for the season, or takes one off. It needs three seals.
+Post in General	Says the war line in General chat.
+Map heat	Shades the map by how much fighting each ground saw.
+Pick grounds	Chooses the three grounds the guild holds this week.
+Next title	Shows the next season title.
+Set season	Sets the season's goal. Inner Council.
+Season-end notice	Puts the drafted notice in Post a notice, to edit and post.
+Thank avenger	Thanks the guildmate who avenged you with Souls.
+Next death	Shows your next death.
+Ask for review	Asks your Mentor or a Knight how to avoid this death.
+Next request	Shows the next review request.
+Answer	Sends your answer from the box.
+Tips for	Chooses the enemy class the tips are for.
+Post tip	Shares the tip in the box with the guild.
+Next warband	Shows the next warband.
+Placing	Stops placing marks.
+Place a mark	Lets you place a mark by selecting the map.
+Warn me here	Warns you 15 minutes before many enemies are expected in this zone.
+Stop warning here	Stops the early warning for this zone.
+New warband	Makes a battleground group with role slots.
+For	Chooses the battleground, or what you are up for.
+Join	Signs you up for this warband.
+Leave	Takes you off this warband.
+Invite all	Invites every signed member. Its leader only.
+Ready check	Starts a ready check for the group.
+Save	Saves the change.
+battlegrounds|Save	Saves this warband's members to call again from Settings, Fights.
+1 loss out	Chooses if one lost match or two puts a member out.
+2 losses out	Chooses if one lost match or two puts a member out.
+Best of 1	Chooses how many rounds decide a match.
+Won	Records who won this match.
+New tournament	Starts a duel tournament. Knights and up.
+Start	Starts it.
+duels|Start	Closes the sign-ups and draws the bracket. It needs 4 fighters.
+Cancel tournament	Calls the tournament off. It has no winner. Its organizer or Inner Council. Asks first.
+Send drill note	Sends a note to everyone who attended your last drill.
+Against	Chooses who you want to duel.
+Looking for a duel	Tells the guild you want a practice duel.
+Sign up	Signs you up.
+Sign out	Takes your name off.
+Begin the Blooding	Starts a Recruit's first world PvP. Knights.
+Sign next step	Signs the next step on this Recruit's sheet.
+Voice	Chooses the voice the chronicle is written in.
+Copy for the board	Shows the text in a box to copy out.
+Recruitment line	Makes a short line for recruiting.
+Send to guild	Sends this week's chronicle to the guild.
+PvP guide	Opens the PvP guide in the handbook.
+Dungeon	Moves to the next dungeon.
+Boss	Moves to the next boss.
+Do not count this boss	The sacrifice opens without this boss dead.
+Count this boss again	The sacrifice needs this boss dead again.
+Save card	Saves the boss card from the box. The Arch Lich and Officers.
+Take the cards	Starts your hand of PvP cards. Your own kills count from now.
+End the hand	Ends your hand and pays the cards you kept.
+Offer	Offers these cards to guildmates in your group.
+Dismiss	Closes the card. It comes back for this enemy after 10 minutes at the soonest.
+Pick	Shows what you can pick, or picks the one beside it.
+Pick a rule	Picks how loot goes at this raid. Shown before anyone signs up.
+Loot book	Who got what at raids, when and why.
+Item up	Say an item dropped and see who should get it.
+Give points	Points for attending and for each boss down.
+Change mine	Change what you reserved. Closed once the raid starts.
+Right size	A raid of the right size and dungeon groups for the rest. You can move anyone.
+Second night	Another night for the same members, for the bosses still standing.
+I can sit out	The leader asks you last. It does not count as sitting out.
+I will help	A first raider may ask you to be their buddy. You can still say no.
+Jobs	Hand out invites, pulls, loot and notes.
+Boss plan	Every boss with its flask, its resistance and its jobs.
+Set end	When the raid ends. Everyone is warned once when one more pull fits.
+Tell the leader	Sends your resistances to the raid's leader alone.
+Browse	Pick a dungeon, a boss and an item from AtlasLoot.
+Whisper	Tells this guildmate about the item. Nothing is sent before you select it.
+Dungeon vote	Three dungeons that suit you and who is online. One tap votes.
+Tank or heal	Say you would tank or heal tonight, and see which levels are short.
+Learn a role	Learn a role on a slow run with one practiced member.
+Run as a pair	A tank and a healer who run well together, and who agreed to it.
+Reputation	The guild's reputation drive: your standing, your choice to share it, and its runs.
+Show zones	The zones the guild has charted, and the Zone of the week.
+Show members	Back to the members who share their place.
+Mark campfire	Marks where you stand as a guild campfire for an hour.
+Put out fire	Takes your campfire off every member's map.
+Use item	The contest counts this item.
+Save line	Your line on the page of this first kill.
+Copy to post	Puts the Decree's words in a box to copy.
+Save entry	Keeps this page as you filled it in.
+Fill from the Ledger	Fills in what the Black Ledger already knows.
+Copy	Puts the words in a box to copy.
+Rares	The rares of this zone, and which you have killed.
+Confirm list	Sends this zone's list of rares to the guild.
+Start alone	Your own 30 minutes begin now.
+Start with group	Your group is asked to start The Reaping with you.
+Stop early	Ends The Reaping now. Your score so far counts.
+Offer a pact	Pick an online guildmate to fight beside you. Both gain while you do.
+Accept pact	Swears the pact a guildmate offered you.
+Break pact	Ends your pact. It asks first.
+Close form	Shuts the boxes and clears them.
+Start planning	Opens the planner, where you pick your quests.
+Close box	Shuts the paste box.
+Paste a Path	Opens a box for a Path that did not come by itself.
+Pick Epic	Opens the list of Epic Quests.
+worldpvp|Show	Switches between this week and all time.
+I checked this	Says you checked every item in the list above.
+This week	Chooses an earlier week's Rite.
+Last week	Chooses an earlier week's Rite.
+Layer	Asks the member who saw this enemy for a group invite.
+On: one enemy	Switches between a bounty on one enemy and one on a whole guild.
+Anywhere	Inner Council: only kills in the zone you stand in count, or anywhere.
+This zone only	Inner Council: only kills in the zone you stand in count from now on, or anywhere.
+Close it	Closes this guild bounty. Kills already claimed are still owed.
+Track	Your target, or the enemy on top of the list. A pin marks where they were seen.
+Stop tracking	Takes the pin away.
+Fill in	Writes the name, the subject and the gold. You press Send yourself.
+Draw 3	Draws three cards for this run.
+Lock the hand	Locks your hand for the run. It cannot change after.
+Take the Weekly Rite	Takes this week's rite for your group.
+Week	Chooses which week is shown.
+Broken	Marks the rite as broken.
+Refuse this whisper	Turns down this whisper from Myrkul.
+Stake Yes	Stakes your Souls on Yes.
+Stake No	Stakes your Souls on No.
+Stake	Chooses how many Souls you stake.
+Draft	Opens the weekly Draft.
+Post question	Posts a prophecy from the box. Officers.
+Seal Yes	Seals the prophecy as Yes.
+Seal No	Seals the prophecy as No.
+saga|Show	Chooses a guild night, your week or a search.
+Earlier	Shows earlier lines.
+Later	Shows later lines.
+Search	Finds the words in the box in the Saga Book.
+Pin line	Keeps the chosen line under Your pinned lines.
+Copy lines	Shows these lines in a box to copy out.
+Key filter	Lists everyone, or only members with a key or attunement.
+Add note	Adds the note in the box to this member's record.
+Propose warning	Proposes a warning. It needs three seals.
+Withdraw my last note	Takes back the last note you wrote.
+Log	Shows the Roster Book's log.
+Inactive	Lists members away the longest.
+Ban list	Lists banned players.
+Birthdays	Lists members' birthdays.
+Ban	Bans the named player with your reason.
+Unban	Lifts the named player's ban.
+Export	Shows the Roster Book as text to copy out.
+Save birthday	Saves the day and month in the box.
+Clear birthday	Removes your birthday.
+Import judgment	Reads the judgment pasted in the box.
+Update evidence	Opens Evidence to send more for this quest.
+Send to Inner Council	Sends your planned Path to Inner Council to approve.
+Ask for changes	Sends the Path back with your reason. The member changes it and sends it again.
+Reject	Refuses this Path with your reason. The member is told.
+Seal this Path	Proposes the approval and adds your seal. It needs the Arch Lich and two Officers.
+Open the full tree	Lists every quest on the Squire's Path by branch. Select again for the summary.
+Clear	Empties your plan. Select it again to undo, until your next pick. Nothing is sent.
+memberrecord|Clear	Empties this form. Saved entries stay.
+evaluation|Clear	Empties this form. Saved entries stay.
+decree|Clear	Empties this decree. It cannot be undone.
+Save my plan	Keeps your plan on this character. Proof opens once you are an Initiate.
+Prepare for Ascension	Opens the ready check: what your Path still needs before it is sent.
+Show my Path	Shows your approved Path on the tree.
+What do these mean?	Explains each part of the planner.
+Decision	Chooses your decision.
+Send decision	Sends the decision to the member. A human decides.
+Judgment	Chooses your judgment.
+Send judgment	Sends the judgment to the member. A human decides.
+Ask witnesses	Asks the named witnesses for testimony.
+Authorize Favor	Authorizes the Favor for this verified quest. Inner Council.
+Confirmed	Says whether you confirmed this with the member.
+Admit as Initiate	Records the Recruit's admission. Change the guild rank by hand.
+Record promotion	Records the promotion. Change the guild rank by hand.
+Send chapters to Inner Council	Sends your Epic Quest chapters to Inner Council.
+Mark next chapter done	Marks your next chapter as done.
+Send offering	Sends your offering for the Epic Quest.
+Send to Squire	Sends the trial to the Squire.
+Authorize 100 Favor	Authorizes the Epic Quest's Favor. Inner Council.
+Add week's log	Adds what the Black Ledger counted this week.
+Publish	Publishes your chronicle to the guild.
+Save draft	Keeps the chronicle as a draft.
+Copy for	Shows the text in a box to copy out.
+Add comment	Adds your comment to this chronicle.
+Share feedback	Sends your feedback to its writer.
+Campaign	Moves to the next campaign.
+Prepare campaign	Sets up the chosen campaign.
+Quest	Moves to the next quest.
+Advance	Moves the campaign to its next stage.
+Assign	Gives the quest to the named member.
+Send campaign judgment	Sends the campaign judgment. A human decides.
+Authorize Campaign Favor	Authorizes the campaign's Favor. Inner Council.
+Testimony	Chooses what you saw.
+Send testimony	Sends your testimony to Inner Council.
+Send campaign evidence	Sends this campaign evidence to Inner Council.
+Recommend approval	Says whether you recommend approval.
+Path confirmed	Ticks that the Path is as approved.
+Objectives met	Ticks that every objective is met.
+No duplicate	Ticks that this deed was not used before.
+Send examination	Sends your examination to Inner Council.
+Share my location	Shows or hides you on the Guild Map.
+Show guild on maps	Shows or hides guildmates on your maps.
+< Event	Shows the event before.
+Event >	Shows the next event.
+Role	Chooses the role you sign up as.
+Coming	Signs you up as coming.
+Tentative	Signs you up as maybe.
+Decline	Says you are not coming.
+Cancel event	Cancels the event. Its poster or Inner Council.
+Take attendance	Records who is here now.
+Invite those coming	Invites everyone signed as coming.
+New event	Opens Post an event.
+Ask the guild	Asks the guild when they can play.
+Kind	Chooses the kind of event.
+Cancel	Leaves without saving.
+Group size	Chooses the group size.
+Post event	Posts the event to the guild calendar.
+< Bounty	Shows the bounty before.
+Bounty >	Shows the next bounty.
+Withdraw	Takes back your bounty.
+Remove	Removes this bounty. Inner Council.
+Pledge gold	Pledges the gold in the box. 0 takes it back. You mail it yourself after the claim.
+Mark paid	Records that you paid the hunter by mail. The addon moves no gold.
+Placing	Chooses which ranks may place bounties. Inner Council.
+Lasts	Chooses how long the bounty stays open.
+Place bounty	Places the bounty. You pay the hunter by mail.
+Grouped by rank	Groups the roster by rank, or lists it flat.
+Template	Chooses a ready-made activity.
+Give activity	Gives the activity to the named Recruit.
+Acknowledge	Acknowledges the report.
+Send report	Sends your report on this activity.
+Seal	Adds your seal. Three seals approve: the Arch Lich and two Officers.
+Name Gatekeeper	Names who hears concerns. An empty box names nobody. It needs three seals.
+Propose seat list	Proposes who holds the seats. It needs three seals.
+Share Mentor note	Lets the Squire read their Mentor's note.
+Send note to Inner Council	Sends your Mentor note to Inner Council.
+Let Squire read note	Lets your Squire read this note.
+- Hide	Hides or shows this part of the screen.
+Verdict	Chooses your verdict.
+Propose exam review	Proposes a review of this examination. It needs three seals.
+Propose Mentor review	Proposes a review of this Mentor. It needs three seals.
+Next part	Shows the next part of the export.
+Select all	Selects the text so you can copy it.
+Restore this part	Reads this part back in.
+Close	Closes this box.
+]=])
+ns.BUTTON_HELP["Call to arms"] = ns.BUTTON_HELP["Call to Arms"]
+ns.BUTTON_HELP["Kill on sight"] = ns.BUTTON_HELP["Kill on Sight"]
 -- The line for a button: by its first name, then by what it reads now.
 function ns.buttonHelp(view, first, now)
     for _, label in ipairs({first, now}) do
@@ -599,7 +694,7 @@ function ns.buttonHelp(view, first, now)
             local line = ns.BUTTON_HELP[tostring(view) .. "|" .. label] or ns.BUTTON_HELP[label]
                 or ns.BUTTON_HELP[tostring(view) .. "|" .. head] or ns.BUTTON_HELP[head]
             line = line or (label:find("^Copy for ") and ns.BUTTON_HELP["Copy for"]) or nil
-            if line then return line end
+            if line then return ns.dailyHint(line) end
         end
     end
 end

@@ -389,11 +389,15 @@ function ns.battlegroundRecap(rows, me, place, won, now)
     for _, r in ipairs(rows) do if ns.sameName(r.name, me) then mine = r end end
     if not mine then return nil end
     local function placeBy(key)
+        if rows.incomplete or mine[key] == nil then return nil end
         local better = 0
-        for _, r in ipairs(rows) do if (r[key] or 0) > (mine[key] or 0) then better = better + 1 end end
+        for _, r in ipairs(rows) do
+            if r[key] == nil then return nil end
+            if r[key] > mine[key] then better = better + 1 end
+        end
         return better + 1
     end
-    return {at = now, place = place, won = won, kb = mine.kb or 0, hk = mine.hk or 0, deaths = mine.deaths or 0, honor = mine.honor or 0,
+    return {at = now, place = place, won = won, kb = mine.kb, hk = mine.hk, deaths = mine.deaths, honor = mine.honor,
         kbPlace = placeBy("kb"), hkPlace = placeBy("hk"), players = #rows}
 end
 function ns.addRecap(db, recap)
@@ -401,11 +405,25 @@ function ns.addRecap(db, recap)
     table.insert(w.recaps, 1, recap)
     keep(w.recaps, 50)
 end
+function ns.matchHeadline(r)
+    local result = r.won == true and "Victory" or r.won == false and "Defeat" or "Match over"
+    if (r.mates or 0) > 0 then result = result .. " with " .. ns.plural(r.mates, "guildmate") end
+    return result .. (r.honor and (". " .. r.honor .. " Honor") or "")
+end
+function ns.matchScore(value, place, players)
+    if value == nil then return "N/A" end
+    if not place then return tostring(value) end
+    return value .. " (#" .. place .. (players and " of " .. players or "") .. ")"
+end
 function ns.recapText(r)
-    return ("%s%s: %d killing blow%s (#%d of %d), %d honorable kill%s (#%d), %d death%s%s"):format(
+    local function score(v, label, rank, players)
+        if v == nil then return label .. "s unavailable" end
+        return ns.plural(v, label) .. (rank and (" (#" .. rank .. (players and " of " .. players or "") .. ")") or "")
+    end
+    return ("%s%s: %s, %s, %s%s"):format(
         tostring(r.place or "Battleground"), r.won == true and " (won)" or r.won == false and " (lost)" or "",
-        r.kb, r.kb == 1 and "" or "s", r.kbPlace, r.players, r.hk, r.hk == 1 and "" or "s", r.hkPlace,
-        r.deaths, r.deaths == 1 and "" or "s", (r.honor or 0) > 0 and (", " .. r.honor .. " honor") or "")
+        score(r.kb, "killing blow", r.kbPlace, r.players), score(r.hk, "honorable kill", r.hkPlace),
+        score(r.deaths, "death"), r.honor == nil and ", honor unavailable" or r.honor > 0 and (", " .. r.honor .. " honor") or "")
 end
 function ns.recapTotals(db, from)
     local t = {matches = 0, wins = 0, kb = 0, hk = 0, deaths = 0}
@@ -413,7 +431,9 @@ function ns.recapTotals(db, from)
         if r.at >= (from or 0) then
             t.matches = t.matches + 1
             if r.won then t.wins = t.wins + 1 end
-            t.kb, t.hk, t.deaths = t.kb + r.kb, t.hk + r.hk, t.deaths + r.deaths
+            t.kb = t.kb and r.kb and t.kb + r.kb
+            t.hk = t.hk and r.hk and t.hk + r.hk
+            t.deaths = t.deaths and r.deaths and t.deaths + r.deaths
         end
     end
     return t

@@ -111,8 +111,8 @@ function ns.runProofDue(db, rc, now)
 end
 -- What stands under My runs. way: "auto", "ask" or nil when the question has nowhere to show.
 function ns.runProofNote(way)
-    if way == "auto" then return "When a run ends the addon saves its proof by itself. Auto proof is on." end
-    if way == "ask" then return "When a run ends the addon asks once: save the proof? One click." end
+    if way == "auto" then return "After a boss kill, Auto proof tries to save a picture at run end. See Proof." end
+    if way == "ask" then return "After a boss kill, you may be asked to save proof at run end. See Proof." end
     return "One click proof is hidden in Settings, Floating pieces. No run asks for its proof."
 end
 
