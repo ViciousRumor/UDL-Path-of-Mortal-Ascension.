@@ -245,3 +245,4 @@
 - 2026-12-28 14:20 UTC | Part 4 m2a, tree 1a119018a, panel: passed full soft panel, 656 s, 0 unexpected failures, 0 total notices, exit 0
 - 2026-12-28 14:20 UTC | m2 local work commit 622e565. 584 screens and zero unexpected faults. All six groups passed in order. 292 remains open.
 - 2026-12-28 14:20 UTC | Integrated N-7 through N-13 and N-17 through N-19 after 622e565. Focused checks passed on the 17 rows, status pill, rapid tags, timed Hold and sealed practice war. Pulled through N-22. Testing fit and combined changes next.
+- 2026-12-28 14:22 UTC | Part 4.6 Officer long rows fit, 24 problems on 73 screens, equal to the base count. No new Leaderboard or War Room issue reported. Keep existing fit work for 0.270.0.
