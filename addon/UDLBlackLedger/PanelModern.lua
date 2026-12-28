@@ -304,7 +304,7 @@ function G.modernShell(width, height)
     -- One message line at the foot.
     status:ClearAllPoints()
     status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 12, 8)
-    status:SetPoint("RIGHT", frame, "RIGHT", -12, 0)
+    G.fitFooter()
 end
 
 -- 0.233.0: a screen's header. No icon. The title, and its one plain line beside it where there is

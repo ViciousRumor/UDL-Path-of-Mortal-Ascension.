@@ -82,7 +82,7 @@ function G.readinessModern(result, rank, extra)
     local h = math.max(44, 7 + math.ceil(tonumber((b.small:GetStringHeight())) or 11) + 2 + math.ceil(tonumber((b.big:GetStringHeight())) or 13) + 8)
     b:SetHeight(h)
     b.icon:ClearAllPoints(); b.icon:SetPoint("LEFT", b, "LEFT", 12, 0)
-    b.open:ClearAllPoints(); b.open:SetPoint("RIGHT", b, "RIGHT", -10, 0); b.open:SetSize(math.max(bw, 1), 24)
+    b.open:ClearAllPoints(); b.open:SetPoint("RIGHT", b, "RIGHT", -10, 0); b.open:SetSize(math.max(bw, 1), 22)
     b:Show()
     local c = G.lookCard(view, 1)
     c.at:ClearAllPoints(); c.at:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0); c.at:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
@@ -993,12 +993,12 @@ function G.planPageFrame()
         f.marks[i] = m
     end
     f.back = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    f.back:SetSize(90, 24)
-    f.back:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -200, 8)
+    f.back:SetSize(90, 22)
+    f.back:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -198, 8)
     f.back:SetText("Back")
     f.back:SetScript("OnClick", function() G.planPageClose() end)
     f.main = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    f.main:SetSize(184, 24)
+    f.main:SetSize(184, 22)
     f.main:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -10, 8)
     f.main:SetScript("OnClick", function(self)
         if not self.run then return end
@@ -1066,9 +1066,10 @@ function G.planPageDraw()
     f:SetPoint("BOTTOMRIGHT", views.plan, "BOTTOMRIGHT", 0, 0)
     -- 0.228.0: in a small window the page also covers the numbers and the Mentor row, so its lines never overlap.
     local tall = tonumber(f.GetHeight and f:GetHeight()) or 0
-    if tall > 0 and tall < ns.PLAN_PAGE_LEAST then
+    -- The ready summary can wrap at large text sizes. Use the full page above Back.
+    if G.planPageMode == "ready" or (tall > 0 and tall < ns.PLAN_PAGE_LEAST) then
         f:ClearAllPoints()
-        f:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 0, -24)
+        f:SetPoint("TOPLEFT", views.plan, "TOPLEFT", 0, G.planPageMode == "ready" and 0 or -24)
         f:SetPoint("BOTTOMRIGHT", views.plan, "BOTTOMRIGHT", 0, 0)
     end
     if f.SetFrameLevel then f:SetFrameLevel((electiveArea.GetFrameLevel and electiveArea:GetFrameLevel() or 1) + 30) end
@@ -1111,7 +1112,6 @@ function G.planPageDraw()
         end
         local right = {"|cffd8c5a7YOUR PATH|r"}
         for i, b in ipairs(ns.TREE_BRANCHES) do right[#right+1] = ("%s: %d Favor"):format((b.name:gsub("^The Branch of ", "")), G.branchFavor(rank, i, false)) end
-        right[#right+1] = ""
         right[#right+1] = "|cffd8c5a7WHAT HAPPENS NEXT|r"
         right[#right+1] = "1. Inner Council reviews your Path"
         right[#right+1] = "2. It needs 3 seals: the Arch Lich and 2 Officers"
@@ -1751,11 +1751,13 @@ function G.planModernFoot(top)
         local fs = b.GetFontString and b:GetFontString()
         local w = fs and fs.GetStringWidth and fs:GetStringWidth()
         if type(w) ~= "number" or w <= 0 then w = #tostring(b:GetText() or "") * 6 end
-        return math.floor(w + 22)
+        return math.ceil(w + 22)
     end
-    local function put(b, point, x, y, high)
+    local function put(b, point, x, y, width)
+        -- Compact rows own their anchors. Drop the old full planner's left-aligned row positions.
+        b.udlFit, b.udlFitSet, b.udlLift = nil, nil, nil
         b:ClearAllPoints()
-        b:SetSize(wide(b), high)
+        b:SetSize(width or wide(b), 22)
         b:SetPoint(point, v, point, x, y)
         return b:GetWidth()
     end
@@ -1795,9 +1797,13 @@ function G.planModernFoot(top)
     band.fill:SetVertexColor(U.panel[1], U.panel[2], U.panel[3], 1)
     band.edge:Show(); band.fill:Show()
     local mainW = 0
+    -- Size the shared column for the longer of the main action and the guide below it.
+    local column = v.guide and wide(v.guide) or 0
+    local main = v.prepare and v.prepare:IsShown() and v.prepare or G.planSend
+    if main and main:IsShown() then column = math.max(column, wide(main)) end
     for _, b in ipairs({v.prepare, G.planSend}) do
         if b then
-            local w = put(b, "BOTTOMRIGHT", -3, 32, 22)
+            local w = put(b, "BOTTOMRIGHT", 0, 32, column)
             if b:IsShown() then mainW = w end
         end
     end
@@ -1812,7 +1818,7 @@ function G.planModernFoot(top)
     for _, name in ipairs({"guide", "epicNext", "savePlan"}) do
         local b = v[name]
         if b then
-            local w = put(b, "BOTTOMRIGHT", -x, 4, 22)
+            local w = put(b, "BOTTOMRIGHT", -x, 4, name == "guide" and column or nil)
             if b:IsShown() then x = x + w + 4 end
         end
     end
@@ -1840,17 +1846,17 @@ function G.planModernFoot(top)
     key:Show()
     -- The card's top line: Clear and Show my Path at its right, this branch's Oath Favor and kinds of deed at its left.
     local stripY = -(top - 4 - PM.strip) - 3
-    local sx = 4
+    local sx = 3
     for _, name in ipairs({"clear", "treeMode"}) do
         local b = v[name]
         if b then
-            local w = put(b, "TOPRIGHT", -sx, stripY, 18)
+            local w = put(b, "TOPRIGHT", -sx, stripY)
             if b:IsShown() then sx = sx + w + 4 end
         end
     end
     strip:ClearAllPoints()
     strip:SetPoint("TOPLEFT", v, "TOPLEFT", 11, stripY)
-    strip:SetSize(math.max(40, W - 11 - sx - 4), 18)
+    strip:SetSize(math.max(40, W - 11 - sx - 4), 22)
     strip.line:SetWidth(math.max(40, W - 11 - sx - 4))
     strip.line:SetText(G.planStripLine or "")
     strip.line:SetTextColor(U.text[1], U.text[2], U.text[3])

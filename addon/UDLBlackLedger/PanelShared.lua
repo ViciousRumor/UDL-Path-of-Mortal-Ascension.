@@ -27,7 +27,7 @@ function editor(parent, name, top, bottom, bottomPoint, onChange)
     rim:SetPoint("TOPLEFT", -1, 1)
     rim:SetPoint("BOTTOMRIGHT", 1, -1)
     rim:SetTexture("Interface\\Buttons\\WHITE8X8")
-    rim:SetVertexColor(.32, .23, .17, 1)
+    G.modernTint(rim, ns.MODERN_COLORS.divider)
     area.udlFill, area.udlEdge = background, rim
     G.editorAreas = G.editorAreas or {}
     G.editorAreas[#G.editorAreas+1] = area
@@ -502,11 +502,11 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 r.mark:ClearAllPoints()
                 if k == "chosen" or k == "note" then
                     r.mark:SetPoint("TOPLEFT", 0, 0); r.mark:SetPoint("BOTTOMLEFT", 0, 0); r.mark:SetWidth(3)
-                    if k == "note" then r.mark:SetVertexColor(.85, .70, .40, 1) elseif cards then r.mark:SetVertexColor(ns.MODERN_COLORS.gold[1], ns.MODERN_COLORS.gold[2], ns.MODERN_COLORS.gold[3], 1) else r.mark:SetVertexColor(1, .82, 0, 1) end
+                    if k == "note" or cards then G.modernTint(r.mark, ns.MODERN_COLORS.gold) else r.mark:SetVertexColor(1, .82, 0, 1) end
                     r.mark:Show()
                 elseif k == "bullet" then
                     r.mark:SetPoint("TOPLEFT", r, "TOPLEFT", indent - 9, beside - 8); r.mark:SetSize(4, 4)
-                    r.mark:SetVertexColor(.85, .70, .40, 1); r.mark:Show()
+                    G.modernTint(r.mark, ns.MODERN_COLORS.gold); r.mark:Show()
                 else r.mark:Hide() end
                 r.num:ClearAllPoints()
                 r.num:SetPoint("TOPRIGHT", r, "TOPLEFT", 20, beside - 4)
@@ -1931,10 +1931,10 @@ function G.lookPill(owner, fs, on, layer)
         fs.lookPill = p
     end
     if on then
-        local t = G.theme()
+        local C = ns.MODERN_COLORS
         p.fill:Fit(G.lookRound(8)); p.edge:Fit(G.lookRound(8))
-        p.fill:SetColor(t.active[1] * .5, t.active[2] + .03, t.active[3] + .03, 1)
-        p.edge:SetColor(t.border[1] * 1.7, t.border[2] * 1.7, t.border[3] * 1.7, 1)
+        p.fill:SetColor(C.soft[1], C.soft[2], C.soft[3], 1)
+        p.edge:SetColor(C.border[1], C.border[2], C.border[3], 1)
     end
     p.fill:SetShown(on); p.edge:SetShown(on)
 end
@@ -2595,9 +2595,23 @@ function G.leaveNow()
     if courier and not G.practice then courier.leave() end
 end
 
+-- Keep Undo inside the footer. Last heard and the status line share the remaining space.
+function G.fitFooter()
+    local inset = 12
+    if G.undoBtn and G.undoBtn:IsShown() then inset = inset + G.undoBtn:GetWidth() + 4 end
+    local heard = G.heardText
+    if heard and heard:IsShown() then
+        heard:ClearAllPoints()
+        heard:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, 6)
+        inset = inset + (tonumber((heard:GetStringWidth())) or 130) + 12
+    end
+    status:SetPoint("RIGHT", frame, "RIGHT", -inset, 0)
+end
+
 function G.undoShow()
     local p = G.undoPending
     G.undoBtn:SetShown(p ~= nil)
+    G.fitFooter()
     if p then G.undoBtn:SetText(("Undo (%d)"):format(math.max(0, p.till - time()))) end
 end
 
@@ -4526,9 +4540,10 @@ function G.drawJourney(parent, y, width)
     end
     for i, c in ipairs(j.chips) do
         c.done, c.now = i < stage, i == stage
-        if c.now then c.bg:SetVertexColor(.23, .07, .08, 1); c.edge:SetVertexColor(.88, .72, .35, 1)
-        elseif c.done then c.bg:SetVertexColor(.10, .08, .07, 1); c.edge:SetVertexColor(.55, .45, .25, 1)
-        else c.bg:SetVertexColor(.06, .05, .05, 1); c.edge:SetVertexColor(.23, .20, .19, 1) end
+        local C = ns.MODERN_COLORS
+        if c.now then G.modernTint(c.bg, C.soft); G.modernTint(c.edge, C.gold)
+        elseif c.done then G.modernTint(c.bg, C.panel); G.modernTint(c.edge, C.border)
+        else G.modernTint(c.bg, C.ground); G.modernTint(c.edge, C.divider) end
         c.tier:SetTextColor(c.now and .94 or c.done and .79 or .54, c.now and .84 or c.done and .64 or .50, c.now and .54 or c.done and .29 or .45)
         c.name:SetTextColor(ns.toneText((c.now and "gold") or (c.done and "text") or "muted"))
     end
@@ -5338,7 +5353,8 @@ function G.tourBar()
     bar:SetHeight(24)
     local bg = bar:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(.10, .08, .07, .95)
+    local color = ns.MODERN_COLORS.panel
+    bg:SetColorTexture(color[1], color[2], color[3], .95)
     bar.skip = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
     bar.skip:SetSize(100, 20)
     bar.skip:SetPoint("RIGHT", bar, "RIGHT", -4, 0)
@@ -5353,7 +5369,7 @@ function G.tourBar()
     bar.text:SetPoint("RIGHT", bar.next, "LEFT", -8, 0)
     bar.text:SetJustifyH("LEFT")
     if bar.text.SetWordWrap then bar.text:SetWordWrap(true) end
-    G.stripLook(bar, bg, .10, .08, .07)
+    G.stripLook(bar, bg, color[1], color[2], color[3])
     G.ezBar = bar
     return bar
 end
@@ -5918,7 +5934,8 @@ function G.showPractice()
         bar:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, 2)
         local bg = bar:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(.35, .05, .05, .9)
+        local color = ns.MODERN_COLORS.crimson
+        bg:SetColorTexture(color[1], color[2], color[3], .9)
         bar.text = bar:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
         bar.text:SetPoint("LEFT", bar, "LEFT", 48, 0)   -- clear of the emblem at the window's corner
         bar.stop = CreateFrame("Button", nil, bar, "UIPanelButtonTemplate")
@@ -5933,7 +5950,7 @@ function G.showPractice()
             local _, why = G.playAs(ns.practiceNext(G.practice.as.name).name)
             status:SetText(why)
         end)
-        G.stripLook(bar, bg, .35, .05, .05)
+        G.stripLook(bar, bg, color[1], color[2], color[3])
         G.practiceBar = bar
     end
     local P = G.practice
@@ -7481,7 +7498,7 @@ end
 -- takes two or more places when its words need them, and a line that is full goes on below. Returns the height used.
 function G.cardLine(card, list, x, y, width, places)
     local N, gap = places or 6, 4
-    local col = math.floor((width - gap * (N - 1)) / N)
+    local col = (width - gap * (N - 1)) / N
     local units, used, room = {}, 0, nil
     for _, b in ipairs(list) do
         local u

@@ -5,7 +5,7 @@ setfenv(1, ns.panelEnv)
 -- 0.234.0: constants of the Modern Path screens. The screen files hold functions only.
 -- 0.252.0: a timer never acts for another character than the one that set it (G.later).
 if C_Timer and C_Timer.After then rawset(ns.panelEnv, "C_Timer", setmetatable({After = function(...) return G.later(...) end}, {__index = function(_, key) return _G.C_Timer[key] end})) end
-G.PLAN_MODERN = {tab = 36, strip = 20, band = 26, foot = 62, head = 15, cells = 23}
+G.PLAN_MODERN = {tab = 36, strip = 24, band = 26, foot = 62, head = 15, cells = 23}
 G.PLAN_WIDTHS = {planSend = 190, prepare = 190, clear = 86, savePlan = 110, treeMode = 140, guide = 170, epicNext = 100}
 G.EPIC_STAGES = {"You and your Mentor choose and customize it", "Inner Council approves it", "You send your final offering", "Inner Council judges it"}
 
@@ -2430,9 +2430,9 @@ G.BOX_NO = {["Not now"] = true, ["Pass"] = true, ["Not yet"] = true, ["No thanks
 G.RUNS_PARTS = {{"all", "Everything"}, {"mine", "My runs"}, {"guild", "Guild runs"}, {"fastest", "Fastest clears"}}
 G.RUNS_HEADS = {mine = {"PLACE", "WHEN", "TIME", "BOSSES", "DEATHS", "WITH"}, guild = {"PLACE", "WHEN", "TIME", "BOSSES", "LED BY", "WITH"},
     fastest = {"PLACE", "WHEN", "TIME", "BOSSES", "LED BY", "WITH"}}
-G.RUNS_COLS = {0, .30, .42, .53, .63, .81, 1}   -- where each column starts, as a share of the panel
+G.RUNS_COLS = {0, .26, .42, .53, .63, .81, 1}   -- where each column starts, as a share of the panel
 -- 0.257.0: My runs with its Proof column (switch runproof): the same six columns and the chip at the right.
-G.RUNS_PROOF_COLS = {0, .286, .377, .480, .587, .698, .885, 1}
+G.RUNS_PROOF_COLS = {0, .217, .377, .480, .587, .698, .885, 1}
 G.RUNS_PROOF_CHIPS = {Saved = {"gold", "gold"}, None = {"border", "muted"}}
 -- 0.240.0: the columns of Most Wanted on World PvP. Reward stands only while a bounty is open on a listed name.
 G.WORLDPVP_HEADS = {"MOST WANTED", "WHO", "LAST SEEN", "KILLED US", "WE KILLED", "REWARD"}
@@ -3346,7 +3346,7 @@ ns.addTest({key = "reviews", about = "The Death Review screen", run = function()
 -- Undo (0.138.0): the button, with the seconds left on it. G.undoRun in PanelShared.lua does the work.
 G.undoBtn = CreateFrame("Button", "UDLBlackLedgerUndo", frame, "UIPanelButtonTemplate")
 G.undoBtn:SetSize(90, 22)
-G.undoBtn:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 28)
+G.undoBtn:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, (ns.MODERN.foot - 22) / 2)
 G.undoBtn:SetText("Undo")
 G.undoBtn:Hide()
 G.undoBtn:SetScript("OnClick", function() status:SetText(G.undoNow()) end)

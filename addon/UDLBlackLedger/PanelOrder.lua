@@ -1978,10 +1978,10 @@ function G.lsDrawPane(key, spec)
     local at, low = 0, 0
     for i, add in ipairs(spec.adds or {}) do
         local b = P.adds[i]
-        if not b then b = G.lsButton(P, 24); P.adds[i] = b end
+        if not b then b = G.lsButton(P, 22); P.adds[i] = b end
         local w = G.lsFit(b, add[1], add[2])
         b:ClearAllPoints(); b:SetPoint("BOTTOMLEFT", P, "BOTTOMLEFT", at, 0)
-        at, low = at + w + 6, 32
+        at, low = at + w + 4, 32
     end
     for i = #(spec.adds or {}) + 1, #P.adds do P.adds[i]:Hide() end
     P.foot:SetShown(spec.foot and true or false)
@@ -1989,7 +1989,7 @@ function G.lsDrawPane(key, spec)
         P.foot:SetText(spec.foot); G.lsInk(P.foot, C.muted)
         P.foot:SetWidth(W - at - (at > 0 and 6 or 0))
         P.foot:ClearAllPoints()
-        if at > 0 then P.foot:SetPoint("LEFT", P, "BOTTOMLEFT", at + 6, 12) else P.foot:SetPoint("BOTTOMLEFT", P, "BOTTOMLEFT", 0, 2); low = 22 end
+        if at > 0 then P.foot:SetPoint("LEFT", P, "BOTTOMLEFT", at + 6, 11) else P.foot:SetPoint("BOTTOMLEFT", P, "BOTTOMLEFT", 0, 2); low = 22 end
     end
     P.at:ClearAllPoints()
     P.at:SetPoint("TOPLEFT", P, "TOPLEFT", 0, -y)

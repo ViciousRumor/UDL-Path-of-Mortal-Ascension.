@@ -1595,7 +1595,7 @@ function G.layoutBarBuild()
     bar.edge:SetHeight(2)
     bar.edge:SetPoint("TOPLEFT", 0, 0)
     bar.edge:SetPoint("TOPRIGHT", 0, 0)
-    bar.edge:SetVertexColor(.72, .58, .30, 1)
+    G.modernTint(bar.edge, ns.MODERN_COLORS.gold)
     bar.text = bar:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     bar.text:SetPoint("LEFT", 10, 0)
     bar.text:SetText("Layout mode: drag any tracker")
@@ -1872,11 +1872,11 @@ local function trackerMenuMake()
     m.height = 30 - y
     -- The lines, on the right.
     m.partsTitle = m:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
-    m.partsTitle:SetPoint("TOPLEFT", 346, -8)
+    m.partsTitle:SetPoint("TOPLEFT", 334, -8)
     m.partsTitle:SetText("Select a line to show or hide it")
     for i = 1, LINES do
-        local b = menuButton(m, "", 260, function(self) if self.part then G.trackerPartFlip(m.key, self.part); G.showTrackerOptions(m.key) end end)
-        b:SetPoint("TOPLEFT", 346, -30 - (i - 1) * 24)
+        local b = menuButton(m, "", 272, function(self) if self.part then G.trackerPartFlip(m.key, self.part); G.showTrackerOptions(m.key) end end)
+        b:SetPoint("TOPLEFT", 334, -30 - (i - 1) * 24)
         m.parts[i] = b
     end
     -- Closed, the tracker goes back to showing only when it has something to say.

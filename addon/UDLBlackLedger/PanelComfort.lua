@@ -66,14 +66,12 @@ function G.heardSync()
     local view = G.nav and G.nav.view
     local line = db and view and G.featureOn("lastheard") and ns.heardLine(db, view, G.serverNow()) or nil
     f:SetShown(line ~= nil)
-    if not line then return end
-    local C = ns.MODERN_COLORS.muted
-    f:SetTextColor(C[1], C[2], C[3])
-    f:SetText(line)
-    f:ClearAllPoints()
-    f:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 6)
-    -- The message line ends where this one begins.
-    status:SetPoint("RIGHT", frame, "RIGHT", -(36 + (tonumber((f:GetStringWidth())) or 130)), 0)
+    if line then
+        local C = ns.MODERN_COLORS.muted
+        f:SetTextColor(C[1], C[2], C[3])
+        f:SetText(line)
+    end
+    G.fitFooter()
 end
 
 -- 246 Back from a break: one private page at login, on the login splash's own window ------------------------------

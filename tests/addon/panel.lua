@@ -10443,7 +10443,7 @@ do
     VP.openView("path"); VP.openView("plan")
     check(VP.planTabs[1].shown and VP.treeNodes[1].tile, "and on again, the tabs return")
     check(ns.TEST_BY.planner.run():find("Plan my Path is open", 1, true), "/bl test planner runs")
-    check(ns.UDL.crimson[1] == .353 and ns.UDL.gold[3] == .655, "the UDL colours are named once")
+    check(ns.UDL.crimson[1] == .420 and ns.UDL.crimson[2] == .012 and ns.UDL.crimson[3] == .004 and ns.UDL.gold[3] == .655, "the default button uses Modern crimson and the UDL gold stays the same")
 end
 
 -- 0.114.0: a quest open on its card, and the ready check before a Path is sent.
@@ -10632,6 +10632,28 @@ do
     ui.tileSize = "Small"; pe.refresh()
     check(anyNode().height == 26, "Tile size Small makes them shorter")
     ui.tileSize = nil; pe.refresh()
+    do
+        local function checkFoot()
+            local main, guide = plan.prepare, plan.guide
+            local a, parent, _, x, y = main:GetPoint(1)
+            local b, other, _, gx, gy = guide:GetPoint(1)
+            check(main:IsShown() and guide:IsShown() and parent == plan and other == plan
+                and a == "BOTTOMRIGHT" and b == a and x == gx and main:GetWidth() == guide:GetWidth(),
+                "The ready check and the guide share one column")
+            check(main:GetHeight() == 22 and guide:GetHeight() == 22 and y >= gy + guide:GetHeight() + 4,
+                "The ready check leaves room above the guide")
+            local topButton = plan.clear:IsShown() and plan.clear or plan.treeMode
+            local corner, _, _, _, topY = topButton:GetPoint(1)
+            check(topButton:IsShown() and corner == "TOPRIGHT" and topButton:GetHeight() == 22
+                and -topY + topButton:GetHeight() < VP.planTreeTop, "The top buttons end above the tiles")
+        end
+        checkFoot()
+        ns.setFeature(ui, "pathtiles", false)
+        pe.refresh()
+        ns.setFeature(ui, "pathtiles", true)
+        pe.refresh()
+        checkFoot()
+    end
     -- Clear and its undo.
     local rows = ns.treeRows("Squire", 1)
     local first
@@ -32542,6 +32564,46 @@ do
     local at = 1798468200
     check(ns.displayDate(at, true, true) == "28 Dec" .. (year == 2026 and "" or " 2026") .. " 14:30", "a fixed UTC date and hour")
     check(ns.timestamp(at) == "2026-12-28T14:30:00.000Z", "the stored timestamp keeps its exact format")
+end
+
+-- 0.270.0: page controls, Undo and the two lines at the foot share the window without overlapping.
+do
+    local original = clients.Rumor
+    local sample = newClient("Rumor")
+    clients.Rumor = original
+    local ns, G, status = sample.ns, sample.ns.panel, sample.ns.panelEnv.status
+    local function right(widget)
+        for i = 1, widget:GetNumPoints() do
+            local anchor, _, _, x = widget:GetPoint(i)
+            if anchor == "RIGHT" or anchor == "BOTTOMRIGHT" then return x end
+        end
+    end
+    local _, _, _, x, y = G.undoBtn:GetPoint()
+    check(y >= 0 and y + G.undoBtn:GetHeight() <= ns.MODERN.foot, "Undo fits below the page buttons")
+    G.undoPending = {till = sample.env.time() + 10}
+    G.undoShow()
+    check(right(status) <= x - G.undoBtn:GetWidth() - 4, "Undo has room beside the message")
+    G.heardSync()
+    G.heardText:SetText("Last heard just now")
+    G.heardText:Show()
+    G.fitFooter()
+    check(right(G.heardText) <= x - G.undoBtn:GetWidth() - 4 and right(status) < right(G.heardText), "Last heard sits between Undo and the message")
+    G.heardText:Hide()
+    G.undoPending = nil
+    G.undoShow()
+    check(right(status) == -12, "the message gets its width back")
+    for _, columns in ipairs({G.RUNS_COLS, G.RUNS_PROOF_COLS}) do
+        check(math.floor(504 * (columns[3] - columns[2])) - 6 >= 70, "a run date with its year fits beside the place")
+    end
+    local selected
+    G.pickList("Campaign", "Choose", ns.CAMPAIGNS, ns.CAMPAIGNS[1], function(_, i) selected = i end)
+    for i, name in ipairs(ns.CAMPAIGNS) do
+        local row = G.box.rows[i]
+        check(row.btn[1]:GetText() == name and row.btn[1]:GetWidth() >= 360, "full width for " .. name)
+    end
+    G.box.rows[2].btn[1].act()
+    check(selected == 2, "the full-width choice keeps the campaign index")
+    check(not next(ns.panel.drawFaults or {}), "no screen errors on the layout sample")
 end
 
 for name, c in pairs(clients) do

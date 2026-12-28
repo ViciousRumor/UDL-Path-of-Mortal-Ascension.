@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.270.0
+- Undo sits beside the status line. Last heard makes room for it. Page buttons stay clear during the countdown.
+- The planner lines up its main action and guide, including after a switch back to compact mode. Prepare for Ascension gives the summary more room.
+- Campaign choices take a full row. My runs gives a date with a year more room. Buttons and fields line up on more screens.
+- The practice and tour strips, planner tiers, calendar marks, chips and flat buttons use the Modern colors.
+
 ## 0.269.0
 - Kill on Sight, Call to Arms and Guild Map use the same capital letters in buttons, search, help and the in-game guide.
 - Dates read 28 Dec. Other years show the year too. Times keep the same hour and minute. Birthdays show only the day and month.

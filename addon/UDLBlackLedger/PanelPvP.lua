@@ -243,7 +243,7 @@ function G.placeBountyLay(rule)
         v.mNote:SetText("The hunter claims it by a sacrifice to Myrkul within two minutes of the kill.")
     end
     G.placeHelp:SetWidth(W)
-    local pad, right = 12, W - 12
+    local pad, right = 12, W - 26   -- align with the reason field inside its scroll bar
     local function wide(fs) return G.modernWide(fs) end
     local function high(fs) return math.ceil(tonumber((fs:GetStringHeight())) or 12) end
     local top = high(G.placeHelp) + 8
@@ -5005,10 +5005,10 @@ function G.spMake()
     f.bg = f:CreateTexture(nil, "BACKGROUND")
     f.bg:SetAllPoints(f)
     f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
-    f.bg:SetVertexColor(.067, .063, .055, .94)
+    G.modernTint(f.bg, ns.MODERN_COLORS.ground, .94)
     f.rule = f:CreateTexture(nil, "ARTWORK")
     f.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
-    f.rule:SetVertexColor(.55, .12, .12, 1)
+    G.modernTint(f.rule, ns.MODERN_COLORS.crimson)
     f.rule:SetHeight(2)
     f.rule:SetPoint("TOPLEFT", 0, 0)
     f.rule:SetPoint("TOPRIGHT", 0, 0)
