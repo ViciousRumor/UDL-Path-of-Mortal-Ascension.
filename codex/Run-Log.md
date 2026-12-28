@@ -957,3 +957,15 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 21:37 UTC | 86e7346 273/full2 suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
 - 2026-12-28 21:37 UTC | 86e7346 pushed after 33 checks with only the two baseline Companion failures. No existing assertions changed.
 - 2026-12-28 21:38 UTC | 86e7346 PR 468 opened. Handing over T-320 to T-332 for the sheet. No merge or install.
+- 2026-12-28 21:38 UTC | addon-0.271.0-decisions 1461052 PR 466. N-40 fixed, direct arrival evidence takes precedence. Code 11971 of 12000 KB. N-44 approved.
+- 2026-12-28 21:38 UTC | addon-0.272.0-guild 016a720 PR 467. Decisions 292 with 319 and 312 to 344. N-43 included. Code 12017 of 14000 KB. N-46 approved.
+- 2026-12-28 21:38 UTC | Weekly Souls defaults to unlimited. When both apply the board uses the lesser of the weekly limit and seven daily limits. Eight title types need evidence. Missing old evidence cannot confirm these titles.
+- 2026-12-28 21:38 UTC | Hall of Thanes 13 to 18 ends at Durgen Dirgehammer. The Stockade 24 to 30 ends at Bazil Thredd. Upper Blackrock Spire 58 to 60 ends at General Drakkisath. Rare and summoned bosses are optional.
+- 2026-12-28 21:38 UTC | Zone at Take must differ from arrival. Nearby alerts start off. Existing recruiter priority stays in force.
+- 2026-12-28 21:38 UTC | Changed earlier tests only in 0.272.0. Both dungeon counts, briefing coverage, level order and unfinished counts now include three more places. Upper Blackrock Spire is a dungeon. The briefing test checks two optional cards separately.
+- 2026-12-28 21:38 UTC | Escort examples now travel. Accepted hand examples provide matching runs. Seven bosses in three minutes tests the shorter minimum. Two command resets and the tracker reset confirm the preview. Saving over Raid night confirms replacement.
+- 2026-12-28 21:38 UTC | addon-0.273.0-guidance 86e7346 PR 468. Decisions 345 to 355. Code 12038 of 14000 KB. No prior tests changed. Same 32 layout warnings across six ranks as the previous version.
+- 2026-12-28 21:38 UTC | Home story defaults off and covers seven days. Oldest anniversary wins ties. Calendar uses realm dates. Occupied fires first lasts for this session. Group links check activity and expiry again before opening a whisper.
+- 2026-12-28 21:38 UTC | Each final run completed all 33 checks. Addon 12 of 12, Courier 12 of 12, role checks 204, 205, 268, simulated guild 8555 messages. Budget and static checks passed. Only the two known Companion channel checks failed in each run.
+- 2026-12-28 21:38 UTC | No new Decide rows. 52 game rows handed over. N-46 confirms 39 copied, 13 waiting from T-320 to T-332. No live game tests because this is a no-install order. No merge or install.
+- 2026-12-28 21:38 UTC | Handed off 86e7346 for review after the full local run. PR 466 and 467 passed remote checks. PR 468 remote checks started.

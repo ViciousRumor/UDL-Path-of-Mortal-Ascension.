@@ -1,5 +1,5 @@
 Version: 0.273.0
-Step: Handed over T-320 to T-332
-Last test: failed only Companion baseline
-Pull requests: 468
+Step: All versions pushed and handed over
+Last test: failed only two Companion baseline checks
+Pull requests: 466, 467, 468
 Blocked: nothing
