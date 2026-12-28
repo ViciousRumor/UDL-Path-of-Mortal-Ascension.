@@ -360,3 +360,4 @@
 - 2026-12-28 15:35 UTC | 19d15fa 269/full3 5-handbook exit 0. tests 3 pass 3 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 15:35 UTC | 19d15fa 269/full3 5-knight-records exit 0. tests 34 pass 34 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 15:35 UTC | 19d15fa 269/full3 5-mandatory-picks exit 0. tests 4 pass 4 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 15:35 UTC | 19d15fa 269/full3 5-oath-pool exit 0. tests 9 pass 9 fail 0 skipped 0 todo 0 local evidence
