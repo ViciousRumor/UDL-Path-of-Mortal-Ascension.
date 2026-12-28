@@ -632,3 +632,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 17:45 UTC | An object write failed in the status push before the first test started. Retrying the working copy from the same clean commit 429b67c. No checks were skipped.
 - 2026-12-28 17:45 UTC | 429b67c 271/full2b started full checks against bcee467 on clean commit.
 - 2026-12-28 17:45 UTC | 429b67c 271/full2b 1-syntax exit 0. local evidence
+- 2026-12-28 17:45 UTC | 429b67c 271/full2b 2-foundation exit 0. ---------------------------------------------------------------------- Ran 3 tests in 0.102s OK local evidence
