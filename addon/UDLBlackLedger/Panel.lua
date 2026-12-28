@@ -2585,7 +2585,8 @@ G.askIt = action(views.ask, 0, 140, "Ask", function()
     G.askSelected = id
     G.askBox:SetText("")
     refresh()
-    return G.heldAfter("Your question is with every online guild member. Answers appear here.")   -- 0.263.0
+    -- 0.263.0: held, it is not with anyone yet, and the line says when it will be.
+    return G.holdGuild() and ("Your question waits. " .. G.toldGuild() .. ". Answers appear here.") or "Your question is with every online guild member. Answers appear here."
 end)
 G.answerIt = action(views.ask, 144, 140, "Answer it", function()
     local text = (G.askBox:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
@@ -3454,7 +3455,7 @@ action(views.duels, 114, 130, "Looking for a duel", function()
     ns.receiveDuelAsk(db, ns.decode(json), me, roster, time())
     courier.broadcast(json)
     refresh()
-    return "Online guildmates see you want a duel for 30 minutes."
+    return G.heldAfter("Online guildmates see you want a duel for 30 minutes.")   -- 0.266.1
 end)
 G.dgCancel = action(views.duels, 396, 90, "Close form", function() G.formEnd("duels"); refresh(); return "" end)
 -- 0.255.0 (owner, Decide 221): on the organizer's line, where New tournament stands while they run none.
@@ -3605,7 +3606,7 @@ G.wcSend = action(views.warchronicle, 452, 130, "Send to guild", function()
     assert(k, tostring(why))
     courier.broadcast(json)
     refresh()
-    return "This week's Chronicle goes to the guild with your headline."
+    return G.heldAfter("This week's Chronicle goes to the guild with your headline.")   -- 0.266.1
 end)
 
 -- Receiving: alerts for the guild's fights.
@@ -6296,6 +6297,7 @@ function G.exportRow()
         pcall(G.skin, b)
         if b:IsShown() then
             pcall(G.paintSkin, b)
+            b:SetHeight(22)   -- as the buttons at the foot of every screen. They were 28
             b:ClearAllPoints()
             b:SetPoint("BOTTOMLEFT", G.exportPop, "BOTTOMLEFT", x, 11)
             x = x + (tonumber((b:GetWidth())) or 120) + 4
@@ -6669,7 +6671,7 @@ views.calendar.newEvent = action(views.calendar, 432, 110, "New event", function
 views.calendar.ask = action(views.calendar, 134, 150, "Ask the guild", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     G.askGuild()
-    return "Asked the guild for its events. Online members send theirs."
+    return G.heldAfter("Asked the guild for its events. Online members send theirs.")   -- 0.266.1
 end, 32)
 views.postevent.kind = action(views.postevent, 0, 150, "Kind", function() G.kindPress() end)
 views.postevent.cancel = action(views.postevent, 432, 90, "Cancel", function()

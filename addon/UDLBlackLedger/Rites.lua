@@ -347,8 +347,10 @@ function ns.receiveRite(db, record, sender, roster, now, me)
         rec.souls = ns.riteSouls(rec)
         local new = ns.riteKeep(db, rec, now)
         -- The hand you were in: it is done, and the record is yours too.
-        local wasMine = hand ~= nil and hand.id == id
-        if wasMine then r.hand = nil; ns.riteMine(db, rec) end
+        -- 0.267.0: only a hand you accepted. A record for a hand that still waits for your answer ends the hand and pays nothing.
+        local wasMine = hand ~= nil and hand.id == id and (hand.live == true or hand.accepted[ns.shortName(me or "")] == true)
+        if hand ~= nil and hand.id == id then r.hand = nil end
+        if wasMine then ns.riteMine(db, rec) end
         return "rite-record", {rec = rec, new = new, mine = wasMine}
     end
     if not (hand and hand.id == id and ns.riteInParty(hand, sender)) then return "rite-none" end

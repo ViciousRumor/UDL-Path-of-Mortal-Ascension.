@@ -244,7 +244,8 @@ local function guildFeature(key)
 end
 ns.addPveRecord("udl.pve-set", {council = true, keep = 3650 * 86400, heard = "pveSetHeard", id = function(r) return r.key end, take = function(db, r, ctx)
     local v = tonumber(r.value)
-    if not (v and v >= 0 and v <= 10000 and (guildFeature(r.key) and v <= 1 or ns.PVE_SET_BY[r.key or ""])) then return nil, "unknown setting" end
+    -- 0.267.0: a whole number. A record made by hand once set 2.5 times a day.
+    if not (v and v >= 0 and v <= 10000 and v == math.floor(v) and (guildFeature(r.key) and v <= 1 or ns.PVE_SET_BY[r.key or ""])) then return nil, "unknown setting" end
     local def = ns.PVE_SET_BY[r.key]
     if def and def.names and not def.words and not def.names[v] then return nil, "unknown setting" end
     local set = ns.pvePart(db, "set")

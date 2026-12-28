@@ -305,5 +305,7 @@ function ns.buildFightNote(me, text)
 end
 function ns.receiveFightNote(record, sender, roster)
     if not roster[sender] or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
-    return "fight-note", tostring(record.text or ""):sub(1, 240)
+    -- 0.267.0 (Decide 270): the note names who said it, so no line reads as the addon's own voice.
+    local text, who = tostring(record.text or ""):sub(1, 240), ns.shortName(sender)
+    return "fight-note", text:find(who, 1, true) and text or (who .. ": " .. text):sub(1, 240)
 end

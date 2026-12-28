@@ -557,7 +557,7 @@ function deliveryText(id)
     if #delivered > 0 then parts[#parts+1] = "Delivered to " .. safeText(table.concat(delivered, ", ")) end
     if #waiting > 0 then parts[#parts+1] = "waiting for " .. safeText(table.concat(waiting, ", ")) .. " (sent when they are online with the Black Ledger)" end
     if #refused > 0 then parts[#parts+1] = "refused by " .. safeText(table.concat(refused, ", ")) end
-    return table.concat(parts, "; ") .. "."
+    return ((table.concat(parts, "; ") .. "."):gsub("^%l", string.upper))   -- it follows a full stop or a colon
 end
 
 function councilOthers()
@@ -2038,7 +2038,8 @@ end
 function refreshPlan()
     -- A recorded admission or promotion counts even before an officer changes the guild rank.
     local rank = G.pathRank()
-    if rank == "Initiate" or rank == "Squire" then planRank = rank end
+    if rank == "Initiate" or rank == "Squire" then planRank = rank
+    elseif rank == "Recruit" then planRank = "Initiate" end   -- a Recruit plans the Initiate's Path, whoever planned before
     if planRank == "Squire" and db.mentor and mentorInput:GetText() == "" then mentorInput:SetText(db.mentor) end
     planRank = planRank or "Initiate"
     if G.pagesWait and not views.plan:IsShown() then return end   -- 0.170.3
@@ -2819,7 +2820,7 @@ function G.refreshWhispers()
     add(("Each pays Souls. The first adds 1 for each streak day, up to %d. Never Favor."):format(ns.WHISPER_STREAK_BONUS))
     if w.mood == "revenge" then add("Myrkul sees you losing this week. The hard whisper is revenge.")
     elseif w.mood == "pride" then add("Myrkul sees you winning this week. The hard whisper tests your pride.") end
-    add(w.refusedOn == w.day and "You refused one whisper today. The rest stand." or "You may refuse one whisper a day. Another takes its place.")
+    add(w.refusedOn ~= nil and w.refusedOn == w.day and "You refused one whisper today. The rest stand." or "You may refuse one whisper a day. Another takes its place.")
     if w.refuseRun >= ns.WHISPER_REFUSE_RUN then add(("You refused %d days in a row. The easy whisper is hard today."):format(w.refuseRun)) end
     local left = ns.WHISPER_SEVENTH - w.streak % ns.WHISPER_SEVENTH
     add(w.list[4] and ("The Seventh Whisper is here. It pays %d Souls and cannot be refused."):format(ns.WHISPER_SOULS.seventh)
@@ -3153,8 +3154,9 @@ function startObserver()
             local name = GetInstanceInfo and safely(GetInstanceInfo)
             return inInstance, kind, name
         end,
+        -- This log is your own. While you practice it still names you and your guild, never a practice character.
         group = function()
-            local names = {me}
+            local names = {G.practice and G.practice.real.me or me}
             local raid = IsInRaid and safely(IsInRaid)
             local count = (GetNumGroupMembers and safely(GetNumGroupMembers)) or 0
             for i = 1, raid and count or math.min(4, math.max(0, count - 1)) do
@@ -3163,8 +3165,8 @@ function startObserver()
             end
             return names
         end,
-        roster = function() return roster end,
-        me = function() return me end,
+        roster = function() return G.practice and G.practice.real.roster or roster end,
+        me = function() return G.practice and G.practice.real.me or me end,
         faction = function() return UnitFactionGroup and safely(UnitFactionGroup, "player") end,
         lifetimeKills = function() return GetPVPLifetimeStats and safely(GetPVPLifetimeStats) end,
         skills = function()

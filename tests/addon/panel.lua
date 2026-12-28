@@ -26385,6 +26385,7 @@ do
     check(rite("Morth", "hand", {cards = "chain", party = "Morth,Bone,Rumor", place = "Deadmines"}) == "rite-hand", "a hand is dealt")
     check(rite("Bone", "hand", {cards = "coin", party = "Morth,Bone,Rumor", place = "Deadmines"}) == "rite-none" and ns.rites(d).hand.leader == "Morth", "nobody deals it over")
     check(record("Bone") == nil and ns.rites(d).hand and #ns.rites(d).records == 0, "nor closes it, with Souls for bosses nobody killed")
+    ns.rites(d).hand.accepted.Rumor = true   -- 0.267.0: a record is yours only for a hand you accepted
     check(record("Morth") == "rite-record" and not ns.rites(d).hand and #ns.rites(d).records == 1, "its leader closes it")
     for i = 1, ns.RITE_LEADER_MOST + 5 do record("Bone", "B" .. i) end
     check(#ns.rites(d).guild == ns.RITE_LEADER_MOST + 1 and ns.rites(d).guild[1].id == "B" .. ns.RITE_LEADER_MOST + 5 and ns.rites(d).guild[#ns.rites(d).guild].id == "H", "one leader fills a part of the list")
@@ -29353,7 +29354,7 @@ do
     local function copy(name, of) return rns.bonds(P.dbs[name]).lures[(of or l).id] end
     local function roles(c) return c and table.concat({tostring(c.leader), tostring(c.bait), tostring(rns.lureRole(c, "Duskhelm")), tostring(rns.lureRole(c, "Sorrowin")), #c.snares}, "/") end
     check(pe.me == "Mournel" and mine == P.dbs.Mournel and mine ~= rdb and l and role == "snare" and l.leader == "Mournel" and l.zone == "Ashenvale" and RP.lureLines(true)[1] == rns.lureLine(l, clock)
-        and said:find("Step 1 of 7: you opened a Lure where you stand. The War Room and the Lure tracker show it: Ashenvale, Gatherer: Bait none, 1 Snares. Needs a Bait. Next: /bl practice lure", 1, true),
+        and said:find("Step 1 of 7: you opened a Lure where you stand. The War Room and the Lure tracker show it: Ashenvale, Gatherer: Bait none, 1 Snare. Needs a Bait. Next: /bl practice lure", 1, true),
         "step 1 opens a Lure where the practice character stands, and the tracker line shows it: " .. said)
     pass()
 
@@ -31035,4 +31036,451 @@ do
     check(RP.slashOff("check", "") == nil and RP.slashOff("settings", "") == nil, "0.266.0: a word with no switch is never held")
     ui.features = wasSet
 end
+-- 0.266.0: exploits (helper 1). A Bone Deck record pays only a hand you accepted, an amount is a whole number,
+-- a week's wins and streak have a top, and practice leaves the real records alone.
+do
+    local RP, rdb, re, rns = rumor.ns.panel, rumor.env.UDLBlackLedgerCharDB, rumor.env, rumor.ns
+    local now = re.GetServerTime and re.GetServerTime() or re.time()
+    local crew = {Rumor = {rank = "Inner Council", seat = "Officer"}, Hollow = {rank = "Inner Council", seat = "Officer"}, Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}}
+    -- An amount Inner Council sets is a whole number, and only Inner Council sets it.
+    local d = {judgments = {}, ui = {}}
+    local function set(who, by, key, value) return rns.receive(d, rns.toJson({schema = "udl.pve-set", version = 1, by = by, key = key, value = value, at = now - 5}), who, "Vigil", crew) end
+    check(set("Hollow", "Hollow", "escortday", 2.5) == nil and rns.pveNum(d, "escortday") == rns.PVE_SET_BY.escortday.default, "0.266.0: an amount of 2.5 is refused")
+    check(set("Morth", "Morth", "soulsday", 0) == nil and set("Morth", "Hollow", "soulsday", 0) == nil and rns.pveNum(d, "soulsday") == rns.PVE_SET_BY.soulsday.default,
+        "0.266.0: a Knight sets no amount, under any name")
+    check(set("Hollow", "Hollow", "escortday", 3) == "pve" and rns.pveNum(d, "escortday") == 3, "0.266.0: an Officer sets a whole number")
+    -- A week's numbers have a top, wins and streak too.
+    local week = rns.weekKey(now)
+    check(rns.receive(d, '{"schema":"udl.week-stats","version":1,"character":"Morth","week":"' .. week .. '","stats":{"kills":1e9,"wins":1e12,"streak":1e12,"ranked":true}}', "Morth", "Vigil", crew) == "week-stats"
+        and d.board[week].Morth.kills == 100000 and d.board[week].Morth.wins == 100000 and d.board[week].Morth.streak == 100000, "0.266.0: a week's wins and streak stop at 100000 like the rest")
+    check(rns.receive(d, '{"schema":"udl.week-stats","version":1,"character":"Hollow","week":"' .. week .. '","stats":{"kills":5}}', "Morth", "Vigil", crew) == nil, "0.266.0: nobody sends another member's week")
+    -- The Bone Deck: a record for a hand you never accepted ends the hand, and is not yours.
+    local function rite(kind, f) return rns.receive(d, rns.buildBoneRite("Morth", kind, f, now), "Morth", "Rumor", crew) end
+    local all = "chain,flasks,bare,four,norest"
+    local function record(id) return rite("record", {id = id, place = "Stratholme", cards = all, kept = all, party = "Morth,Rumor", minutes = 1, bosses = 40, deaths = 0, start = now - 60, cleared = 1, leader = "Morth"}) end
+    check(rite("hand", {id = "K1", place = "Stratholme", cards = all, party = "Morth,Rumor"}) == "rite-hand" and not rns.rites(d).hand.live, "0.266.0: a hand waits for your answer")
+    local kind, info = record("K1")
+    check(kind == "rite-record" and info.mine == false and rns.rites(d).hand == nil and #rns.rites(d).records == 0, "0.266.0: a record for a hand you never accepted is not yours")
+    rite("hand", {id = "K2", place = "Stratholme", cards = all, party = "Morth,Rumor"})
+    rns.rites(d).hand.accepted.Rumor = true
+    kind, info = record("K2")
+    check(kind == "rite-record" and info.mine == true and #rns.rites(d).records == 1, "0.266.0: a record for a hand you accepted is yours")
+    -- The same through the game: no Souls and no mark for a hand nobody accepted.
+    local keep = {features = rdb.ui.features, room = rdb.souls and rdb.souls.room, times = rdb.souls and rdb.souls.times, hand = rns.rites(rdb).hand, most = {}}
+    for _, k in ipairs({"soulsday", "runsday"}) do keep.most[k] = rns.PVE_SET_BY[k].default; rns.PVE_SET_BY[k].default = rns.PVE_SET_BY[k].real or rns.PVE_SET_BY[k].default end
+    rdb.ui.features = {}
+    local s = rns.souls(rdb)
+    s.room, s.times = nil, nil
+    rns.rites(rdb).hand = nil
+    local held, chain = s.held, (rns.marks(rdb).counts or {}).chain or 0
+    local mc = morth.ns.panelEnv.courier
+    local id = "Morth-" .. now .. "-k3"
+    mc.post(rns.buildBoneRite("Morth", "hand", {id = id, place = "Stratholme", cards = all, party = "Morth,Rumor"}, now), {Rumor = true}, "Hand")
+    network()
+    check(rns.rites(rdb).hand and rns.rites(rdb).hand.id == id, "0.266.0: the hand arrives")
+    mc.post(rns.buildBoneRite("Morth", "record", {id = id, place = "Stratholme", cards = all, kept = all, party = "Morth,Rumor", minutes = 1, bosses = 40, deaths = 0, start = now - 60, cleared = 1, leader = "Morth"}, now), {Rumor = true}, "Record")
+    network()
+    check(s.held == held and ((rns.marks(rdb).counts or {}).chain or 0) == chain and rns.rites(rdb).hand == nil,
+        "0.266.0: a record for a hand nobody accepted pays no Souls and gives no mark: " .. held .. " " .. s.held)
+    -- The day's top holds through every switch, profile and Simple mode.
+    s.room, s.times = nil, nil
+    local top = rns.soulMost("soulsday")
+    local got = (RP.addSouls(1000) or 0) + (RP.addSouls(1000) or 0)
+    check(top > 0 and got == top, "0.266.0: a day pays its top and no more: " .. got .. " of " .. top)
+    for _, f in ipairs(rns.FEATURES) do if f.key ~= "souls" then rns.setFeature(rdb.ui, f.key, false) end end
+    for _, f in ipairs(rns.FEATURES) do rns.setFeature(rdb.ui, f.key, true) end
+    local ui = rns.copyTable(rdb.ui)
+    for _, p in ipairs(RP.profileList()) do pcall(RP.useProfile, p.key) end
+    rns.setFeature(rdb.ui, "starter", true); rns.setFeature(rdb.ui, "starter", false)
+    check((RP.addSouls(1000) or 0) == 0 and (RP.addRunSouls(1000) or 0) == 0 and (RP.addBonusSouls(1000, true) or 0) == 0, "0.266.0: no switch, profile or Simple mode opens the day again")
+    for k in pairs(rdb.ui) do rdb.ui[k] = nil end
+    for k, v in pairs(ui) do rdb.ui[k] = v end
+    -- Practice: what is done there leaves the real Souls, limits, marks and seals as they were, and sends nothing.
+    local function snap(t)
+        local out = {}
+        local function walk(v, path, depth)
+            if type(v) == "table" and depth < 10 then for k, x in pairs(v) do walk(x, path .. "." .. tostring(k), depth + 1) end
+            elseif type(v) ~= "function" then out[#out+1] = path .. "=" .. tostring(v) end
+        end
+        walk(t, "", 0)
+        table.sort(out)
+        return table.concat(out, "\n")
+    end
+    local function real() return snap({souls = rdb.souls, paid = rdb.pve and rdb.pve.paid, marks = rdb.marks, seals = rdb.seals, received = rdb.received, petitions = rdb.petitions, tally = rdb.tally, cap = rdb.cap}) end
+    local was, sent, chat = real(), #re.sent, #re.chat
+    local keepP = {zone = re.game.zone, party = re.game.party, mode = rdb.ui.practiceMode, shown = re.UDLBlackLedgerFrame.shown, store = re.UDLBlackLedgerPracticeDB, info = re.GetGuildInfo,
+        inGuild = re.IsInGuild, inside = re.game.inInstance, kind = re.game.kind, lfgKind = rdb.ui.lfgKind}
+    re.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end
+    re.IsInGuild = function() return true end
+    re.game.inInstance, re.game.kind = false, nil
+    rdb.ui.features = {}
+    local function bl(text) return pcall(re.SlashCmdList.UDLBLACKLEDGER, text) end
+    if not RP.practiceShown() then RP.practiceSwitch() end
+    bl("practice reset"); bl("practice officer")
+    check(RP.practice ~= nil, "0.266.0: practice starts")
+    for _, w in ipairs({"kill", "kill", "phylactery", "phylactery", "phylactery", "raidloot", "raidloot", "raidloot", "raidloot", "medals", "medals", "riseagain", "riseagain", "cityraid", "cityraid", "reaping", "reaping",
+        "rested", "rested", "mission", "mission", "pvpcards", "pvpcards", "capped", "capped", "totals", "loot"}) do bl("practice " .. w) end
+    pcall(RP.addSouls, 30); pcall(RP.addRunSouls, 30); pcall(RP.addBonusSouls, 30, true)
+    check(#re.sent == sent and #re.chat == chat, "0.266.0: practice sends nothing to the guild or to chat: " .. (#re.sent - sent) .. " " .. (#re.chat - chat))
+    bl("practice end"); bl("practice reset")
+    check(RP.practice == nil and real() == was, "0.266.0: after practice the real Souls, limits, marks and seals are as they were")
+    RP.boxHide()
+    if RP.groupFrame then RP.groupFrame:Hide() end
+    rdb.ui.features, rdb.ui.practiceMode, rdb.ui.lfgKind = keep.features, keepP.mode, keepP.lfgKind
+    re.game.zone, re.game.party, re.UDLBlackLedgerPracticeDB = keepP.zone, keepP.party, keepP.store
+    re.GetGuildInfo, re.IsInGuild, re.game.inInstance, re.game.kind = keepP.info, keepP.inGuild, keepP.inside, keepP.kind
+    if re.UDLBlackLedgerFrame.shown ~= keepP.shown then re.SlashCmdList.UDLBLACKLEDGER("") end
+    s.room, s.times = keep.room, keep.times
+    rns.rites(rdb).hand = keep.hand
+    for k, v in pairs(keep.most) do rns.PVE_SET_BY[k].default = v end
+end
+
+do
+    -- Glitches that need more than one step (helper g2).
+    local RP, re, rns = rumor.ns.panel, rumor.env, rumor.ns
+    local penv = rns.panelEnv
+    local function bl(text) return pcall(re.SlashCmdList.UDLBLACKLEDGER, text) end
+    local keepGuild, keepIn, keepFeatures = re.GetGuildInfo, re.IsInGuild, re.UDLBlackLedgerCharDB.ui.features
+    local keepInst, keepKind = re.game.inInstance, re.game.kind
+    re.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end
+    re.IsInGuild = function() return true end
+    re.game.inInstance, re.game.kind = false, nil
+    re.UDLBlackLedgerCharDB.ui.features = {}
+    local wasShown = RP.practiceShown()
+    if not wasShown then RP.practiceSwitch() end
+    if RP.practice then bl("practice end") end
+    if not re.UDLBlackLedgerFrame.shown then bl("") end
+
+    -- 1. A practice word that names nobody starts nothing.
+    local at = #re.printed
+    bl("practice zzz")
+    check(RP.practice == nil, "a word that names no practice character starts no practice")
+    check(tostring(re.printed[#re.printed]):find("No practice character called zzz.", 1, true) and #re.printed == at + 1, "and says so in one line")
+    check(pcall(RP.openView, "settings") and not tostring(penv.status.text):find("attempt to", 1, true), "Settings opens after it: " .. tostring(penv.status.text))
+    bl("practice arch lich")
+    check(RP.practice and RP.practice.as and RP.practice.as.name == "Lichvane", "the Arch Lich is still played by his own words")
+    bl("practice zzz")
+    check(RP.practice and RP.practice.as.name == "Lichvane", "a wrong word while practicing changes nobody")
+
+    -- 2. The sample run under Looking for group, Vouches has a length, so Dungeons and raids lists it.
+    bl("practice squire")
+    RP.openView("lfg")
+    for _, w in ipairs(re.frames) do
+        if w.kind == "Button" and w.text == "Vouches" and w:IsVisible() then w.scripts.OnClick(w, "LeftButton"); break end
+    end
+    local sample
+    for _, rc in ipairs(rns.runs(penv.db).list) do sample = sample or rc.sample and rc end
+    check(sample and type(sample.minutes) == "number", "the practice sample run has its minutes")
+    local ok, rows = pcall(RP.runsPartRows, "mine")
+    check(ok and type(rows) == "table" and #rows >= 1, "My runs lists it: " .. tostring(rows))
+    if sample then
+        sample.minutes = nil
+        check(pcall(RP.runsPartRows, "mine"), "a run with no length is still listed")
+        sample.minutes = 1
+    end
+
+    -- 6. Import approved Path with a bare number or word pasted, or a record with parts missing: a plain line.
+    RP.openView("path")
+    local pasted = re.UDLBlackLedgerPathInput:GetText()
+    for _, text in ipairs({"12345", "-5", "1.5", "true", '{"schema":"udl.ascension-council-review","version":1,"status":"Approved","review":5,"draft":5}',
+        '{"schema":"udl.ascension-council-review","version":1,"status":"Approved","review":{"outcome":"Approved","recordedAt":"2026-01-01T00:00:00.000Z"}}'}) do
+        re.UDLBlackLedgerPathInput:SetText(text)
+        local imp = penv.views.path.importPath
+        pcall(imp.scripts.OnClick, imp, "LeftButton")
+        local said = tostring(penv.status.text)
+        check(not said:find("attempt to", 1, true) and (said == "Approved Council Path required" or said == "Invalid Path draft" or said == rns.UNSEALED_IMPORT), "pasting " .. text:sub(1, 30) .. " says: " .. said)
+    end
+    check(not pcall(rns.approvedPath, 12345, "Rumor") and select(2, pcall(rns.approvedPath, 12345, "Rumor")):find("Approved Council Path required", 1, true), "a number is no approved Path")
+    check(rns.needsSeals(12345) == false and rns.needsSeals(true) == false and rns.needsSeals({schema = "udl.promotion"}) == true, "and needs no seals, while a promotion still does")
+    re.UDLBlackLedgerPathInput:SetText(pasted)
+    -- The same for Import judgment.
+    local onPath = {character = "Rumor", rank = "Squire", id = "x", quests = {"UDL-S-0092"}}
+    local head = '{"schema":"udl.deed-review","version":1,"favorAwarded":false,"authority":"Unverified manual record","status":"Verified"'
+    local full = ',"review":{"role":"Inner Council","reference":"a","reviewer":"b","notes":"c","recordedAt":"d"}}'
+    for _, text in ipairs({"12345", "true", head .. "}", head .. full, head .. ',"petition":{"questId":"UDL-S-0092"}' .. full}) do
+        local okj, why = pcall(rns.judgment, onPath, rns.decode(text))
+        check(not okj and not tostring(why):find("attempt to", 1, true), "a pasted judgment of " .. #text .. " letters is refused in plain words: " .. tostring(why))
+    end
+
+    -- 7. Your own log names you, never the practice character, for what the game reports while you practice.
+    local real = re.UDLBlackLedgerCharDB
+    local zoneWas, logN = re.game.zone, #real.log
+    re.game.zone = "Glitch Hollow"
+    rumor.event("ZONE_CHANGED_NEW_AREA")
+    local line = real.log[#real.log]
+    check(#real.log == logN + 1 and line.detail == "Entered zone: Glitch Hollow" and table.concat(line.with, ",") == "Rumor", "a zone entered while practicing is logged with your own name: " .. table.concat(line and line.with or {}, ","))
+    if #real.log == logN + 1 then table.remove(real.log) end
+    if real.logState and real.logState.zones then real.logState.zones["Glitch Hollow"] = nil end
+    re.game.zone = zoneWas
+
+    -- 5. Strike, call it off and Strike again within one second: a plain line, no Lua error.
+    bl("practice officer")
+    clock = clock + 2
+    local sampleWas = RP.skSample
+    RP.skSample = nil   -- an earlier block may have left the sample strike on
+    if RP.skNow() then pcall(RP.skToggle); clock = clock + 2 end
+    local ok1, m1 = pcall(RP.skToggle)
+    local ok2, m2 = pcall(RP.skToggle)
+    local ok3, m3 = pcall(RP.skToggle)
+    check(ok1 and ok2 and m2 == "The strike is called off", "a strike is called and called off: " .. tostring(m1) .. " / " .. tostring(m2))
+    check(not ok3 and tostring(m3):find("You called a strike off this second. Select Strike again", 1, true) and not tostring(m3):find("attempt to", 1, true), "a third press in that second says why: " .. tostring(m3))
+    clock = clock + 1
+    local ok4, m4 = pcall(RP.skToggle)
+    check(ok4 and tostring(m4):find("^Strike called") and RP.skNow(), "a second later the strike is called: " .. tostring(m4))
+    pcall(RP.skToggle)
+    clock = clock + 2
+    RP.skSample = sampleWas
+
+    -- 3. A tour belongs to the character who started it.
+    bl("practice officer")
+    RP.tourStart()
+    local long = #RP.tour.keys
+    bl("practice recruit")
+    check(RP.tour == nil and not RP.ezBar:IsShown(), "playing another character ends the Officer's tour of " .. long .. " screens")
+    RP.tourStart()
+    check(RP.tour and #RP.tour.keys < long, "the Recruit's own tour starts")
+    bl("practice end")
+    check(RP.tour == nil and not RP.ezBar:IsShown(), "ending practice ends a practice character's tour")
+
+    -- 4. A typed month that does not exist: the small calendar opens on this month.
+    local box = re.UDLBlackLedgerEventDate
+    local typed = box:GetText()
+    for _, day in ipairs({"2026-13-45", "2026-00-10", "2026-99-01"}) do
+        box:SetText(day)
+        if RP.dateMenu:IsShown() then RP.dateMenu:Hide() end
+        local okd, errd = pcall(RP.openDateMenu, box, box)
+        check(okd and RP.dateMenu:IsShown() and RP.dateMonth.m >= 1 and RP.dateMonth.m <= 12, "the calendar opens with " .. day .. " typed: " .. tostring(errd))
+        check(RP.dateLabel(day) == "Choose a day", "and " .. day .. " is no day to show")
+    end
+    check(RP.dateLabel("2026-12-11") == "Fri, Dec 11, 2026", "a real day reads as before: " .. RP.dateLabel("2026-12-11"))
+    RP.dateMenu:Hide()
+    box:SetText(typed)
+
+    bl("practice reset")
+    if not wasShown and RP.practiceShown() then RP.practiceSwitch() end
+    re.UDLBlackLedgerCharDB.ui.features = keepFeatures
+    re.GetGuildInfo, re.IsInGuild = keepGuild, keepIn
+    re.game.inInstance, re.game.kind = keepInst, keepKind
+end
+
+do
+    -- 0.266.1: a Settings button that changes nothing you can see answers in one line at the foot, and a help line names its section.
+    local RP, re, rns = rumor.ns.panel, rumor.env, rumor.ns
+    local penv = rns.panelEnv
+    re.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end
+    re.IsInGuild = function() return true end
+    re.game.inInstance, re.game.kind = false, nil
+    local function press(_, label)
+        for gi, g in ipairs(rns.MODERN_SETTINGS) do
+            for pi in ipairs(g.pills or {1}) do
+                RP.openView("settings"); RP.stGo(gi, pi); RP.refreshSettings()
+                for _, w in ipairs(re.frames) do
+                    if w.kind == "Button" and w.text == label and w.scripts.OnClick and w:IsVisible() then
+                        penv.status:SetText("")
+                        w.scripts.OnClick(w, "LeftButton")
+                        return tostring(penv.status:GetText() or "")
+                    end
+                end
+            end
+        end
+        return "no button " .. label
+    end
+    local said = press("Window", "Reset window")
+    check(said == "The window is back in the middle at its first size.", "Reset window answers: " .. said)
+    penv.db.ui.hidden = {}
+    said = press("Behavior", "Show hidden screens")
+    check(said:find("No screen is hidden", 1, true), "Show hidden screens with none hidden says so: " .. said)
+    said = press("Trackers", "Reset trackers")
+    check(said == "Every tracker is back in its first place and size.", "Reset trackers answers: " .. said)
+    said = press("Trackers", "Show all")
+    check(said == "Every tracker is switched on.", "Show all answers: " .. said)
+    said = press("The Path", "Reset to defaults")
+    check(said == "The three branch icons are back.", "Reset to defaults answers: " .. said)
+    said = press("Profiles", "Back up now")
+    check(said:find("Your settings are backed up", 1, true), "Back up now answers: " .. said)
+    local main = penv.db.myMain
+    if RP.mainBox then RP.mainBox:SetText("") end
+    said = press("Characters", "Set main")
+    check(said:find("Type your main's name", 1, true) and penv.db.myMain == main, "Set main with an empty box asks for a name and changes nothing: " .. said)
+    said = press("After a run", "Beside the roll")
+    check(said:find("already stands beside the roll", 1, true), "Beside the roll, already there, says so: " .. said)
+    check(rns.BUTTON_HELP["Alerts on"]:find("Settings, Enemy intelligence", 1, true), "the Alerts on help names its Settings section")
+    local tips, words = "", ""
+    for _, t in ipairs(rns.SPLASH_TIPS) do tips = tips .. t[1] .. "\n" end
+    for _, w in ipairs(rns.WORDS) do words = words .. tostring(w[2]) .. "\n" end
+    check(tips:find("in Settings, Nameplate marks", 1, true) and words:find("in Settings, Nameplate marks", 1, true), "the nameplate mark lines name their Settings section")
+    check(rns.practicePerson("archlich") and rns.practicePerson("archlich").role == "Arch Lich", "/bl practice archlich, typed as one word, is the Arch Lich")
+    -- Inside a dungeon a guild message waits, and the line says so.
+    re.game.inInstance, re.game.kind = true, "party"
+    check(RP.heldInside(), "inside a dungeon, guild messages wait")
+    RP.openView("calendar")
+    local ask = penv.views.calendar.ask
+    penv.status:SetText("")
+    ask.scripts.OnClick(ask, "LeftButton")
+    said = tostring(penv.status:GetText() or "")
+    check(said:find("when you leave", 1, true), "Ask the guild, inside a dungeon, says when the guild hears it: " .. said)
+    re.game.inInstance, re.game.kind = false, nil
+end
+
+do
+    -- Helper 4 (button alignment and look). A word that names no practice character starts no practice; "archlich" plays the
+    -- Arch Lich; the sub tabs of a screen stand 4 apart; the picked tab of a merged screen is the soft crimson, not the main
+    -- button's crimson; a text box and a switch are in the palette.
+    local G, ns, re = rumor.ns.panel, rumor.ns, rumor.env
+    local pe = ns.panelEnv
+    local function bl(text) return pcall(re.SlashCmdList.UDLBLACKLEDGER, text) end
+    local function near(c, p) return type(c) == "table" and math.abs(c[1] - p[1]) < .012 and math.abs(c[2] - p[2]) < .012 and math.abs(c[3] - p[3]) < .012 end
+    re.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end
+    re.IsInGuild = function() return true end
+    re.game.inInstance, re.game.kind = false, nil
+    if not G.practiceShown() then G.practiceSwitch() end
+    bl("practice end")
+    local n = #re.printed
+    bl("practice nobody")
+    check(G.practice == nil, "a word that names no practice character starts no practice")
+    check(tostring(re.printed[#re.printed]):find("No practice character called nobody", 1, true), "and says so: " .. tostring(re.printed[#re.printed]))
+    check(pcall(G.practiceMine), "the screens still draw after it")
+    bl("practice archlich")
+    check(G.practice and G.practice.as and G.practice.as.name == "Lichvane", "/bl practice archlich plays the Arch Lich")
+    bl("practice officer")
+    for _, f in ipairs(ns.FEATURES) do if f.key ~= "stream" and f.key ~= "streamer" and f.key ~= "starter" then ns.setFeature(pe.db.ui, f.key, true) end end
+    local was = re.geometry
+    re.geometry = true
+    -- Sub tabs: 4 between them, as between the buttons at the foot.
+    pcall(G.openView, "warroom"); pcall(G.layout)
+    local tabs = {}
+    for _, b in ipairs(G.subTabButtons and G.subTabButtons.warroom or {}) do if b:IsShown() then tabs[#tabs+1] = b end end
+    table.sort(tabs, function(a, b) return a:GetLeft() < b:GetLeft() end)
+    check(#tabs == 2 and math.abs(tabs[2]:GetLeft() - tabs[1]:GetRight() - 4) < .01, "the sub tabs of the War Room stand 4 apart: " .. #tabs)
+    -- The picked tab of a merged screen: soft crimson. The crimson is the main button's alone.
+    local picked
+    for _, key in ipairs({"readiness", "plan", "evaluation", "memberrecord"}) do
+        if not picked then
+            pcall(G.openView, key); pcall(G.layout)
+            for _, b in ipairs(G.groupTabs or {}) do if b:IsShown() and b.picked then picked = b end end
+        end
+    end
+    check(picked and near(rawget(picked.fill, "color"), ns.UDL.soft), "the picked tab of a merged screen is the soft crimson")
+    -- A text box and a switch are painted from the palette.
+    local C, bad = ns.MODERN_COLORS, nil
+    for _, x in ipairs(G.inputs or {}) do
+        if x.udlField and x.udlField.color and not near(x.udlField.color, C.control) then bad = x end
+    end
+    check(not bad, "every text box is the palette's control color")
+    re.geometry = was
+    bl("practice end")
+end
+
+do
+    -- 0.266.0, helper 5: one person's stories in practice. Short checks for the small fixes.
+    local RP, re, rns = rumor.ns.panel, rumor.env, rumor.ns
+    local rdb, penv = re.UDLBlackLedgerCharDB, rns.panelEnv
+    local keepFeatures, keepInstance, keepKind = rdb.ui.features, re.game.inInstance, re.game.kind
+    rdb.ui.features = {}
+    re.game.inInstance, re.game.kind = false, nil
+    if not RP.practiceShown() then RP.practiceSwitch() end
+    local function bl(cmd)
+        local at = #re.printed
+        local ok, why = re.SlashCmdList.UDLBLACKLEDGER(cmd)
+        local said = {}
+        for i = at + 1, #re.printed do said[#said+1] = tostring(re.printed[i]) end
+        return ok, table.concat(said, "\n") .. "\n" .. tostring(why or "")
+    end
+    local function onScreen(part)
+        for _, w in ipairs(re.frames) do
+            if type(w.text) == "string" and w:IsVisible() and w.text:find(part, 1, true) then return true end
+        end
+        return false
+    end
+    bl("practice end"); bl("practice reset")
+    local sentBefore = #re.sent
+
+    -- /bl practice archlich is the Arch Lich, with or without the space.
+    local ok, said = bl("practice archlich")
+    check(ok and RP.practice and RP.practice.as.name == "Lichvane", "/bl practice archlich plays the Arch Lich: " .. said)
+    ok, said = bl("practice secondofficer")
+    check(ok and RP.practice.as.name == "Sorrowin", "/bl practice secondofficer plays the second Officer: " .. said)
+
+    -- A Recruit plans the Initiate's Path, also right after a Squire was played.
+    bl("practice squire"); if not re.UDLBlackLedgerFrame.shown then bl("") end
+    RP.openView("plan")
+    check(penv.planHeading.text == "Plan your Path - Squire", "a Squire plans the Squire's Path: " .. tostring(penv.planHeading.text))
+    bl("practice recruit"); RP.openView("plan")
+    check(penv.planHeading.text == "Plan your Path - Initiate", "a Recruit plans the Initiate's Path after a Squire was played: " .. tostring(penv.planHeading.text))
+
+    -- A member who refused no whisper is not told they refused one.
+    RP.openView("whispers")
+    check(not onScreen("You refused one whisper today"), "a new member is not told they refused a whisper")
+
+    -- Help lists the practice words for an enemy and for the practice guildmate.
+    ok, said = bl("help all")
+    check(said:find("/bl practice enemy, kill, death", 1, true) and said:find("/bl practice mate off, on", 1, true), "/bl help all lists practice enemy, kill, death and mate")
+
+    -- Inside a dungeon the open world walks refuse at their first step, and say why.
+    bl("practice officer"); bl("practice inside")
+    for _, w in ipairs({{"lure", "The Lure walk is for the open world only"}, {"kos", "The Kill on Sight walk is for the open world only"}}) do
+        ok, said = bl("practice " .. w[1])
+        check(ok == false and said:find(w[2], 1, true), "inside, /bl practice " .. w[1] .. " says it is for the open world: " .. said)
+    end
+    -- A notice posted inside says that it waits, in practice too.
+    check(RP.noticeSentLine("Notice posted."):find("It waits here", 1, true), "inside, a notice says it waits: " .. RP.noticeSentLine("Notice posted."))
+    bl("practice inside off")
+    check(RP.noticeSentLine("Notice posted."):find("Members online now see it", 1, true), "outside, a notice says members see it now")
+    ok, said = bl("practice lure")
+    check(ok ~= false and said:find("Step 1 of 7", 1, true) and said:find("1 Snare.", 1, true), "outside, the Lure walk starts, with 1 Snare: " .. said)
+
+    -- One member is one member.
+    check(rns.plural(1, "member") == "1 member" and rns.plural(2, "member") == "2 members", "the Roster counts 1 member, 2 members")
+
+    bl("practice end")
+    check(#re.sent == sentBefore and not RP.practice, "nothing went to the real guild, and practice is over")
+    rdb.ui.features = keepFeatures
+    re.game.inInstance, re.game.kind = keepInstance, keepKind
+end
+
+-- 0.267.0: the owner's answers 270 to 273. A fight note names its sender, Inner Council keeps no campaign deed of a Recruit
+-- it has not admitted, a Path is for the rank its sender holds, and Wraith night turns at 6 by the clock.
+do
+    local rns, re, rdb = rumor.ns, rumor.env, rumor.env.UDLBlackLedgerCharDB
+    local crew = {Rumor = {rank = "Inner Council", seat = "Officer"}, Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}, Bone = {rank = "Recruit"}}
+    local kind, text = rns.receive({}, '{"schema":"udl.fight-note","version":1,"by":"Bone","text":"Stand in the fire"}', "Bone", "Rumor", crew)
+    check(kind == "fight-note" and text == "Bone: Stand in the fire", "0.267.0: a fight note names who said it: " .. tostring(text))
+    -- A Path that an addon holds, sent again by a sender whose roster rank is another one.
+    local held
+    for _, c in ipairs({rumor, morth}) do
+        for _, e in pairs(c.env.UDLBlackLedgerCharDB.received or {}) do if not held and type(e) == "table" and e.plan and (e.rank == "Initiate" or e.rank == "Squire") then held = e end end
+    end
+    check(held, "0.267.0: the test world holds a Path")
+    if held then
+        local who, other = rns.shortName(held.character), held.rank == "Squire" and "Initiate" or "Squire"
+        local as = function(rank) local r = {Rumor = crew.Rumor}; r[who] = {rank = rank}; return r end
+        local k, why = rns.receive({}, held.plan, who, "Rumor", as(other))
+        check(k == nil and why == "the Path is not for the sender's rank", "0.267.0: a Path for another rank than the sender's is refused: " .. tostring(why))
+        k, why = rns.receive({}, held.plan, who, "Rumor", as("Recruit"))
+        check(k == nil and why == "the Path is not for the sender's rank", "0.267.0: nor from a Recruit who was not admitted: " .. tostring(why))
+        k, why = rns.receive({}, held.plan, who, "Rumor", as(held.rank))
+        check(k ~= nil, "0.267.0: a Path for the sender's own rank is kept: " .. tostring(why))
+    end
+    -- A campaign petition Inner Council holds, sent again to an addon that never admitted its Recruit.
+    local pet
+    for _, deed in pairs(rdb.campaignDeeds or {}) do if type(deed) == "table" and deed.petition then pet = deed break end end
+    check(pet, "0.267.0: the test world holds a campaign petition")
+    if pet then
+        local rec = rns.decode(pet.petition)
+        local who, lead = rns.shortName(rec.assignment.character), rns.shortName(rec.assignment.leader)
+        local r = {Rumor = crew.Rumor}; r[who] = {rank = "Recruit"}; r[lead] = {rank = "Knight"}
+        local k, why = rns.receive({}, pet.petition, who, "Rumor", r)
+        check(k == nil and why == "sender is a Recruit, not yet admitted", "0.267.0: Inner Council keeps no campaign deed of an unadmitted Recruit: " .. tostring(why))
+        k, why = rns.receive({}, pet.petition, who, lead, r)
+        check(why ~= "sender is a Recruit, not yet admitted", "0.267.0: the Knight who leads is not the one who refuses: " .. tostring(why))
+    end
+    -- Wraith night: the hour on the clock decides, on every day of two years.
+    local clock, bad = re.date or os.date, 0
+    for t = 1796000000, 1796000000 + 86400 * 730, 1800 do
+        local hour = tonumber(clock("%H", t))
+        if rns.nightKey(t) ~= clock("%Y-%m-%d", hour < 6 and t - 12 * 3600 or t) then bad = bad + 1 end
+    end
+    check(bad == 0, "0.267.0: a night runs from 6 to 6 by the clock on every day: " .. bad)
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

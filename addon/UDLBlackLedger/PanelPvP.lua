@@ -4017,6 +4017,7 @@ function G.practiceLure()
     local function stop(why, back) P.steps.lure.n = back or n - 1; return false, (tostring(why):gsub("^.-:%d+: ", "")) end
     local kind = G.instanceKind()
     if kind == "pvp" or kind == "arena" then return stop("The Lure is for the open world. A kill in a battleground or an arena is no catch.") end
+    if kind then return stop("The Lure walk is for the open world only") end
     local mate, other = ns.practiceMate(P.as.name), P.as.name == "Sorrowin" and "Lichvane" or "Sorrowin"
     local l, role = G.lureMine()
     if step ~= "open" and not (l and (step == "roles" or role == "bait")) then return stop("Your practice Lure is closed, or you are not its Bait. Type /bl practice lure to start again.", 0) end
@@ -5271,7 +5272,7 @@ function G.buildSightSettings(ui)
         print("|cffbb9a6eBlack Ledger:|r " .. tostring(line):gsub("^.-:%d+: ", ""))
         if ok then box:SetText("") end
     end)
-    G.settingChoice("Reset the marks", "Reset", function() ns.markReset(ui()); redraw() end,
+    G.settingChoice("Reset the marks", "Reset", function() ns.markReset(ui()); redraw(); return "The skull and coin are back." end,
         function() return "Type a spell or item name above. Reset puts the skull and coin back", "Reset" end)
     G.settingRefresh[#G.settingRefresh+1] = function() bKind:SetText("For " .. ns.MARK_KIND[G.mkNameKind].name) end
 end
@@ -5629,6 +5630,7 @@ function G.practiceKos()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
     if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
+    if G.instanceKind() then return false, "The Kill on Sight walk is for the open world only." end
     -- Each practice character walks from the start.
     if P.kosWho ~= P.as.name then P.kosWho, P.kosStep = P.as.name, 0 end
     local step = (P.kosStep or 0) % #ns.PRACTICE_KOS + 1
@@ -7733,8 +7735,12 @@ function G.skMark(minutes)
     local mins = math.max(ns.STRIKE_MIN, math.min(ns.STRIKE_MAX, math.floor(tonumber(minutes) or ns.STRIKE_USUAL)))
     local info = C_Map and C_Map.GetMapInfo and select(2, pcall(C_Map.GetMapInfo, map))
     local place = pin and type(info) == "table" and info.name or G.zoneName()
-    G.skSend("mark", {id = ns.shortName(me) .. "-" .. now, mapID = map, x = x, y = y, place = place ~= "" and place or "the marked spot", land = now + mins * 60})
-    pcall(G.skSend, "join", G.skJoin(ns.strikeNow(db, now)))
+    local id = ns.shortName(me) .. "-" .. now
+    -- A strike is named by its second. One called off in this second cannot be called again under the same name.
+    assert(not (type(db.strike) == "table" and db.strike.id == id), "You called a strike off this second. Select Strike again")
+    G.skSend("mark", {id = id, mapID = map, x = x, y = y, place = place ~= "" and place or "the marked spot", land = now + mins * 60})
+    local called = ns.strikeNow(db, now)
+    if called then pcall(G.skSend, "join", G.skJoin(called)) end
     return ("Strike called at your %s in %d min. Each group sees when to leave"):format(pin and "map pin" or "place", mins)
 end
 function G.skJoin(s)

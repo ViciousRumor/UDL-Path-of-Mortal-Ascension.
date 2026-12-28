@@ -792,7 +792,7 @@ function G.noticeJson()
 end
 -- Guild messages wait inside an instance, and the screen says so.
 function G.noticeSentLine(first)
-    if not G.practice and G.holdGuild() then return first .. " It waits here and goes to the guild when you leave this instance." end
+    if (not G.practice or G.practiceIn(me)) and G.holdGuild() then return first .. " It waits here and goes to the guild when you leave this instance." end
     return first .. " Members online now see it. Others receive it when they log in."
 end
 -- The notice as a member who has not read it sees it on Guild Notices. False when it cannot be posted as it stands.
@@ -2969,7 +2969,7 @@ function G.modernSteps(rows, done, all)
         local key = opens[text]
         if key and cards[key] and cards[key]:IsShown() then return function() showView(key) end, "Open", "Opens " .. tostring(G.titles[key] or "the screen this step names") end
         -- A step whose screen is switched off says how to open it, and leads there.
-        if key and cards[key] then return function() showView("settings") end, "Locked", tostring(G.titles[key] or "This screen") .. " is switched off. Settings, Feature switches turns it on" end
+        if key and cards[key] then return function() showView("settings") end, "Locked", G.shutLine(key) end   -- 0.266.1: Simple mode hides it too, and that is turned off in Settings, Window
     end)
 end
 
@@ -3509,6 +3509,7 @@ function G.dateLabel(text)
     local y, m, d = tostring(text or ""):match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$")
     if not y then return "Choose a day" end
     y, m, d = tonumber(y), tonumber(m), tonumber(d)
+    if not ns.MONTH_NAMES[m] then return "Choose a day" end
     return ("%s, %s %d, %d"):format(ns.DAY_NAMES[ns.weekday(y, m, d) + 1]:sub(1, 3), ns.MONTH_NAMES[m]:sub(1, 3), d, y)
 end
 

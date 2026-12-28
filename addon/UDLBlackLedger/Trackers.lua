@@ -889,7 +889,7 @@ local function cardLay(f, i, row, y, o)
     c.at:SetSize(o.width - 10, h)
     local radius = math.min(G.lookNow().card, math.floor(h / 2))
     c.fill:Fit(radius); c.edge:Fit(radius)
-    c.fill:SetColor(t.card[1] * 1.12, t.card[2] * 1.12, t.card[3] * 1.12, o.alpha)
+    c.fill:SetColor(t.card[1], t.card[2], t.card[3], o.alpha)   -- the palette's panel color
     c.edge:SetColor(t.border[1], t.border[2], t.border[3], o.alpha)
     c.fill:SetShown(true); c.edge:SetShown(true)
     local x, right, under = 12, 10, 0
@@ -2051,6 +2051,8 @@ G.slash = {
             "/bl track Name - a map pin where the guild last saw an enemy. /bl track stop",
             "/bl test - sample alerts and screens for each feature",
             "/blackledger practice <rank>, end or reset - Inner Council: play every rank alone",
+            "/bl practice enemy, kill, death - a practice enemy comes near, you kill it, or it kills you",
+            "/bl practice mate off, on - your practice guildmate stands down, or answers again",
             "/bl practice call - your practice guildmate calls to arms, so you can press I'm coming",
             "/bl practice battle - five steps through a guild battle: challenge, accepted, the fight, a late report, the result",
             "/bl practice premade - six enemies you met before stand together again",
@@ -2199,7 +2201,7 @@ G.slash = {
     note = function(rest)
         local db = G.state()
         local name, text = tostring(rest or ""):match("^%s*(%S+)%s*(.*)$")
-        if not (db and name) then print("|cffbb9a6eBlack Ledger:|r /blackledger note <Name> <your note>"); return end
+        if not (db and name) then print("|cffbb9a6eBlack Ledger:|r Type /bl note, a name and your note, like /bl note Morth camps the mailbox"); return end
         name = name:gsub(":$", "")
         if text == "" and not ns.enemyNote(db, name) then print("|cffbb9a6eBlack Ledger:|r no note on " .. G.cleanLine(name) .. "."); return end
         local kept = ns.setEnemyNote(db, name, text)

@@ -1284,11 +1284,11 @@ function G.buildSettings()
     G.settingRow("Trackers", true)
     G.settingRow("Small windows outside the main one. Drag the title to move one. The line folds it, the x hides it, and a right-click opens its screen.")
     local _, tb = G.settingRow("Every tracker")
-    G.settingButton(tb, 150, 84, "Show all", function() for _, p in ipairs(G.TRACKER_NAMES) do if not ns.trackerHost(ui(), p[1]) then G.setTracker(p[1], true) end end end)
+    G.settingButton(tb, 150, 84, "Show all", function() for _, p in ipairs(G.TRACKER_NAMES) do if not ns.trackerHost(ui(), p[1]) then G.setTracker(p[1], true) end end return "Every tracker is switched on." end)
     G.settingButton(tb, 236, 84, "Hide all", function() for _, p in ipairs(G.TRACKER_NAMES) do if not ns.trackerHost(ui(), p[1]) then G.setTracker(p[1], false) end end end)
     G.settingButton(tb, 322, 84, "Lock all", function() local u = G.trackerUi(); G.clearTrackerOpt("locked"); u.trackerLocked = true; G.drawTrackers() end)
     G.settingButton(tb, 408, 84, "Unlock all", function() local u = G.trackerUi(); G.clearTrackerOpt("locked"); u.trackerLocked = false; G.drawTrackers() end)
-    G.settingButton(tb, 494, 84, "Reset all", function() G.resetTrackers() end)
+    G.settingButton(tb, 494, 84, "Reset all", function() G.resetTrackers(); return "Every tracker is back in its first place and size." end)
     for _, pair in ipairs(G.TRACKER_NAMES) do
         local def = {key = pair[1], title = pair[2]}
         -- 0.133.0: each tracker's own choices and Reset, beside its Show button.
@@ -1299,7 +1299,7 @@ function G.buildSettings()
         local bLook
         bLook = G.settingButton(row, 474, 80, "Choices", function() G.showTrackerOptions(ns.trackerHost(ui(), def.key) or def.key, bLook) end)
         bLook.udlNarrow = 80   -- 0.253.0: one that stands alone is as wide as the others
-        local bReset = G.settingButton(row, 300, 60, "Reset", function() G.resetTracker(def.key) end)
+        local bReset = G.settingButton(row, 300, 60, "Reset", function() G.resetTracker(def.key); return "This tracker is back in its first place and size." end)
         G.settingRefresh[#G.settingRefresh+1] = function()
             local s = G.trackerUi().trackers[def.key]
             local host, on = ns.trackerHost(ui(), def.key), G.trackerShown(def.key)
@@ -1339,7 +1339,7 @@ function G.buildSettings()
         function() return ("Hide in dungeons, raids and battlegrounds. %d made for them stay"):format(G.instanceStays()), G.switchWord(G.trackerUi().trackerHideInstance) end)
     G.settingChoice("All trackers", "Hide all", function() local u = G.trackerUi(); u.trackersOff = not u.trackersOff; G.drawTrackers() end,
         function() return "All trackers: " .. (G.trackerUi().trackersOff and "hidden for now" or "as chosen above"), G.trackerUi().trackersOff and "Show them" or "Hide all" end)
-    G.settingChoice("Reset trackers", "Reset trackers", function() G.resetTrackers() end, function() return "Put every tracker back in its first place and size", nil end)
+    G.settingChoice("Reset trackers", "Reset trackers", function() G.resetTrackers(); return "Every tracker is back in its first place and size." end, function() return "Put every tracker back in its first place and size", nil end)
 
     G.settingRow("Screen messages", true)
     G.settingBanner("kills", "Kill announcements", "On", function() ui().killAnnounce = ui().killAnnounce == false end,
@@ -1459,6 +1459,7 @@ function G.buildSettings()
         ui().scale, ui().point = 1, nil
         frame:ClearAllPoints()
         frame:SetPoint("CENTER")
+        return "The window is back in the middle at its first size."
     end, function() return "Size and place", nil end)
     G.settingChoice("Simple mode", "Off", function() ns.setFeature(ui(), "starter", not G.featureOn("starter")) end,
         function() return "Shows about ten screens. Turn off to see all", G.switchWord(G.featureOn("starter")) end)
@@ -1496,7 +1497,11 @@ function G.buildSettings()
         function() return "Motion: windows fade in, the splash slides, counts pulse", G.switchWord(ui().skinMotion ~= false) end)
     G.settingChoice("Icons", "Icons: drawn", function() ui().skinIcons = not (ui().skinIcons ~= false); G.lookRedraw() end,
         function() return "Small buttons: icons from one set, or letters", "Icons: " .. (G.lookNow().icons and "drawn" or "letters") end)
-    G.settingChoice("Hidden screens", "Show hidden screens", function() ui().hidden = {}; ui().order = {} end,
+    G.settingChoice("Hidden screens", "Show hidden screens", function()
+            local had = next(ui().hidden) ~= nil
+            ui().hidden = {}; ui().order = {}
+            return had and "Every screen is shown again, in its first order." or "No screen is hidden. Every screen is in its first order."
+        end,
         function()
             local n = 0
             for _ in pairs(ui().hidden) do n = n + 1 end
@@ -1558,7 +1563,7 @@ function G.buildSettings()
         G.settingChoice("Branch icon", "Icon: Default", function() G.branchIconNext(i) end,
             function() return "Branch icon: " .. short, "Icon: " .. G.branchIconName(i) end)
     end
-    G.settingChoice("Branch icons", "Reset to defaults", function() ui().branchIcons = nil end,
+    G.settingChoice("Branch icons", "Reset to defaults", function() ui().branchIcons = nil; return "The three branch icons are back." end,
         function() return "Put the three branch icons back", "Reset to defaults" end)
 
     G.settingRow("Behavior", true)
@@ -1602,7 +1607,7 @@ function G.buildSettings()
             local bSnd = G.settingButton(row, 190, 122, "Its own sound", function() local s = ns.lookSoundNext(ui(), kind); if s then G.playSound(s) end end)
             local bCol = G.settingButton(row, 314, 122, "The game's own", function() ns.lookColorNext(ui(), kind) end)
             local bTry = G.settingButton(row, 440, 60, "Try it", function() G.tryNotice(kind) end)
-            local bReset = G.settingButton(row, 502, 60, "Reset", function() if ui().looks then ui().looks[kind] = nil end end)
+            local bReset = G.settingButton(row, 502, 60, "Reset", function() if ui().looks then ui().looks[kind] = nil end return "Its sound and color are back to the first ones." end)
             G.settingRefresh[#G.settingRefresh+1] = function()
                 local look, on = ns.lookOf(ui(), kind), ns.featureOn(ui(), "alertlook")
                 local snd = ns.pickOf(ns.ALERT_SOUNDS, look.snd)
@@ -1654,7 +1659,12 @@ function G.buildSettings()
     G.mainBox:SetSize(120, 20)
     G.mainBox:SetPoint("TOPLEFT", mainHost, "TOPLEFT", 306, -8 - (mainRow - mainTop) * 30)
     G.mainBox:SetAutoFocus(false)
-    G.settingButton(mainRow, 432, 88, "Set main", function() G.setMain(G.mainBox:GetText()) end)
+    G.settingButton(mainRow, 432, 88, "Set main", function()
+        local name = tostring(G.mainBox:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        if name == "" then return "Type your main's name in the box, then select Set main." end
+        G.setMain(name)
+        return db.myMain and ("Your main is " .. safeText(db.myMain) .. ".") or nil
+    end)
     G.settingRefresh[#G.settingRefresh+1] = function() mainLabel:SetText(G.mainText()) end
     local clearMain
     clearMain = G.settingChoice("Clear main", "This is my main", function() G.setMain(nil) end, function()

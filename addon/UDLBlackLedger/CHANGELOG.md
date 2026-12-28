@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.267.0
+A second full round of testing by five testers, and the first of the owner's answers of 28 December.
+- **Faults.** A wrong word after /bl practice no longer starts a practice with nobody played. My runs draws after Vouches was opened in practice. The small calendar opens when the typed month does not exist. A bare number pasted as a Path or a judgment gets a plain line. A tour restarts for the character you now play.
+- **Words.** A Settings button says what it did. Help texts say in Settings and the section. Inside a dungeon three more lines say the guild is told when you leave. /bl practice archlich, lich, officer2 and secondofficer are understood. 1 member, 1 Snare.
+- **Buttons and colors.** Sub tabs stand 4 apart as all other rows. Text boxes, slide switches, cards and the count badge use the palette colors. Copy box buttons are 22 high.
+- **Records.** A bonus amount takes whole numbers only. A Rite Record is yours only for a hand you accepted. Week wins and streaks have a top.
+- **Answers.** A fight note names who said it (270). A Recruit's campaign petition waits for admission (271). A Path plan must be for the sender's roster rank (272). Wraith night turns at 6 on clock change days too (273).
+
 ## 0.266.0
 - **Command words and switches.** 28 short command words, such as /bl warroom, /bl saga and /bl bonedeck, opened or answered for a feature that was switched off. Each now says the feature is off and where to turn it on, as the menu does.
 

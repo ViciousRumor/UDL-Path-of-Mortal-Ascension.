@@ -234,6 +234,8 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         local a = record.assignment
         if not (type(a) == "table" and ns.sameName(a.character, sender)) then return nil, "not the member's own campaign deed" end
         if not (ns.sameName(a.leader, me) or myRank == "Inner Council") then return nil, "not for this character" end
+        -- 0.267.0 (Decide 271): as with deed evidence, Inner Council keeps no campaign deed of a Recruit it has not admitted. The Knight who leads holds no admissions.
+        if myRank == "Inner Council" and ns.unadmittedRecruit and ns.unadmittedRecruit(db, sender, roster) then return nil, "sender is a Recruit, not yet admitted" end
         -- The quest of the deed is a campaign quest of the catalog. A list or a number in its place is refused.
         local asked = type(a.questId) == "string" and ns.catalog[a.questId]
         if not (asked and asked.category == "Campaign" and type(a.campaign) == "string") then return nil, "invalid assignment" end

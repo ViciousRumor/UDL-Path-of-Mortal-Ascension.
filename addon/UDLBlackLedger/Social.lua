@@ -350,8 +350,8 @@ function ns.receiveSocial(db, json, record, sender, me, roster, now)
         for w in pairs(db.board) do if type(w) ~= "string" or w > ns.weekKey(now + 86400) then db.board[w] = nil end end
         local stats = {}
         for _, b in ipairs(ns.BOARD) do stats[b.key] = math.max(0, math.min(100000, math.floor(tonumber(record.stats[b.key]) or 0))) end
-        stats.wins = math.max(0, math.floor(tonumber(record.stats.wins) or 0))
-        stats.streak = math.max(0, math.floor(tonumber(record.stats.streak) or 0))
+        stats.wins = math.max(0, math.min(100000, math.floor(tonumber(record.stats.wins) or 0)))
+        stats.streak = math.max(0, math.min(100000, math.floor(tonumber(record.stats.streak) or 0)))
         stats.ranked = record.stats.ranked == true
         local r = record.stats.run
         if type(r) == "table" and type(r.place) == "string" and type(r.with) == "table" then

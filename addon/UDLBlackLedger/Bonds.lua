@@ -425,7 +425,7 @@ function ns.lureReportLine(r)
 end
 function ns.lureLine(l, now)
     local state = l.bite and ("Snap: %d s left"):format(math.max(0, l.bite.at + ns.LURE_SNAP - now)) or (l.bait and "Set" or "Needs a Bait")
-    return ("%s, %s: Bait %s, %d Snares. %s"):format(l.spot ~= "" and l.spot or l.zone, ns.lureBait(l.baitType).name, l.bait or "none", #l.snares, state)
+    return ("%s, %s: Bait %s, %s. %s"):format(l.spot ~= "" and l.spot or l.zone, ns.lureBait(l.baitType).name, l.bait or "none", ns.plural(#l.snares, "Snare"), state)
 end
 -- When a Snap ends, the Lure writes its report and is set again.
 function ns.lureTick(db, now)

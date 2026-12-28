@@ -337,5 +337,5 @@ ns.WELCOME_TOUR = {
     "Home shows what to do now and what is waiting for you.",
     "Path is your own road: First Steps now, your Oaths and proof later.",
     "Guild has the roster, the calendar and the handbook.",
-    "PvP and Dungeons count your fights and runs by themselves.",
+    "PvP and PvE count your fights and runs by themselves.",
 }

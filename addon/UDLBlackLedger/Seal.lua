@@ -30,6 +30,7 @@ ns.UNSEALED_IMPORT = UNSEALED
 
 -- Which records are approvals that need the seals.
 function ns.needsSeals(record)
+    if type(record) ~= "table" then return false end   -- pasted text that is a bare number or word is no record
     local s = record.schema
     if s == "udl.favor-credit" or s == "udl.admission" or s == "udl.promotion" or s == "udl.mentor-note-approval"
         or s == "udl.recruitment-lines" or s == "udl.council-seats" or s == "udl.conduct-warning" or s == "udl.order-review" then return true end

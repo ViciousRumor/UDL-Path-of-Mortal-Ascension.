@@ -609,6 +609,8 @@ function G.startPractice(who)
     if G.practice then return G.playAs(who or G.practice.as.name) end
     if not db then return false, "The Black Ledger is still loading." end
     if not G.canPractice() then return false, "Practice is for Inner Council." end
+    -- A word that names no practice character starts nothing. Before, practice began with no character and every screen broke.
+    if who and not ns.practicePerson(who) then return false, "No practice character called " .. tostring(who) .. "." end
     -- 0.191.0: no practice while real Souls are at stake.
     local phyl = G.phylNow()
     if phyl and phyl.state ~= "done" then return false, "Your Phylactery is out. Finish its run or take it back first." end

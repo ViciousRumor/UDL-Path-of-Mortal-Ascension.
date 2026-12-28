@@ -302,7 +302,7 @@ ns.SPLASH_TIPS = {
     {"Looking for group lists guildmates who need the same dungeon", "lfg"},
     {"Every alert has its own sound, banner and voice in Settings, Alert center", "settings"},
     {"Streamer mode hides member names. /bl streamer turns it on or off", "settings"},
-    {"Each nameplate mark has its own icon, size and place in Settings", "settings"},
+    {"Each mark has its own icon, size and place in Settings, Nameplate marks", "settings"},
     {"The Calendar lists guild events. Sign up so the leader can plan", "calendar"},
     {"The War Room shows who holds the Crown of Bones and whether a Blood Moon is up", "warroom"},
 }
