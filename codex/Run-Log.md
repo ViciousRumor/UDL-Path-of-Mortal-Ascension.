@@ -466,3 +466,4 @@
 - 2026-12-28 16:23 UTC | bcee467 270/full2 10-forever exit 0. Checked 1 TOC(s), 175 reference(s), 28 TGA texture(s). Static checks only; does not replace in-game client validation. local evidence
 - 2026-12-28 16:23 UTC | bcee467 270/full2 suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
 - 2026-12-28 16:24 UTC | Pushed addon-0.270.0-look bcee467 on 19d15fa. Addon and Courier both 12/12, 20 other suites passed, only the two accepted Companion cases failed at 165 and 358. Within budget, 204/205/268, guild 8555, static checks clean. Settings sweep zero after the fixed inset. Pulled pipeline, handled up to N-29.
+- 2026-12-28 16:24 UTC | PR 464 open at bcee467 against addon-0.269.0-wording. Test limits and remaining alignment reports listed. No merge or install.
