@@ -1,5 +1,5 @@
 Version: 0.267.0
-Step: Part 3.3, test step 9 complete
-Last test: passed step 9
+Step: Part 3.3, third run diagnosed
+Last test: failed Courier at the local week boundary
 Pull requests: none
-Blocked: Failures under review: 4-courier, 5-companion
+Blocked: Correct the calendar fixture and rerun all steps

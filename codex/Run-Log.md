@@ -158,3 +158,4 @@
 - 2026-12-28 07:17 UTC | 283921b 267-third 9-diff exit 0. Forbidden lines: 0 local evidence
 - 2026-12-28 07:17 UTC | 283921b 267-third 10-forever exit 0. Checked 1 TOC(s), 175 reference(s), 28 TGA texture(s). Static checks only; does not replace in-game client validation. local evidence
 - 2026-12-28 07:17 UTC | 283921b 267-third suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
+- 2026-12-28 08:20 UTC | 283921b third run, steps 8 to 10 passed. Recovered interrupted status rebase. Courier stopped at panel.lua 30686. Monday 00:00 UTC falls on local Sunday. Companion matches the two failures on 0.266.0. Owner accepts this baseline. No other builder, V267 active, Jobs 01 and 02 done. Read owner brief, handled up to N-10 for this version. N-7 to N-9 queued for 0.268.0, N-10 shares N-8.
