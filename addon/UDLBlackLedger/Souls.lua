@@ -442,6 +442,12 @@ ns.SOUL_REPORT = 2000      -- the most one report adds to the week's board
 function ns.noteSoul(db, record, sender, now)
     local kind, at = record.kind, tonumber(record.at)
     if not ns.SOUL_KINDS[kind] or not at or now and at > now + 600 then return nil, "invalid soul report" end
+    -- The words of a report are short words or left out, and its id is a word or a number. Anything else is refused.
+    for _, k in ipairs({"enemy", "zone", "tier", "rush"}) do
+        local v = record[k]
+        if v ~= nil and (type(v) ~= "string" or #v > 60) then return nil, "invalid soul report" end
+    end
+    if record.id ~= nil and type(record.id) ~= "string" and type(record.id) ~= "number" then return nil, "invalid soul report" end
     local g = ns.soulGuild(db)
     local name = ns.shortName(sender)
     local key = name:lower() .. "|" .. kind .. "|" .. at .. "|" .. tostring(record.id or record.enemy or "") .. "|" .. tostring(record.amount or "")

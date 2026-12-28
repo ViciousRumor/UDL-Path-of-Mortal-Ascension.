@@ -1,5 +1,18 @@
 # The Black Ledger: changes
 
+## 0.265.0
+A full round of testing. Every fault below was found by a test and has a check now.
+- **Records from guildmates.** Over a million records with wrong values were sent in. Three could stop with a Lua error and six could put a list, a number or 5000 letters on a screen or in chat. All are refused or cut short now.
+- **Dates.** An event on a day that does not exist, such as February 30, is refused. The Progress Report week no longer starts an hour off in a week when the clocks change. A recruiting advert names the right time zone on the two clock change nights.
+- **Practice strip.** With large text its line ran under the Play as button. It now ends before the button and takes a second row.
+- **Tour and practice strips.** They no longer lie on top of each other.
+- **Columns.** Class in the Roster and Who in the Roster Book are a little wider, so Warlock and a 12 letter name are not cut.
+- **Runs.** In practice the Runs screen stopped after the Vouches list was opened. It draws now.
+- **/bl medals.** It always answered with an error text. It shows your medals now.
+- **After the fight.** The question never came after a real battleground. It does now.
+- **Where a setting is.** Lines that said only "in Settings" now name the section, and the Practice world and Start a run lines name the right one.
+- **Game calls.** A hidden name is never tested before the game lets it be read. Two places did. The guild count and a battleground's winner are read with the same care.
+
 ## 0.264.0
 - **A practice command never shows a Lua error.** `/bl practice calls` did, inside a dungeon. It now says Leader calls work in the open world only.
 - Any practice command that stops on a rule now answers with that rule, in words.

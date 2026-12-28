@@ -693,12 +693,14 @@ function ns.receiveKos(db, json, record, sender, me, roster, now)
         return "bounty-pledge", record.bountyId
     end
     if member.rank ~= "Inner Council" then return nil, "only Inner Council does this" end
+    -- A guild's name and the reason are short words. A list or a number in their place is refused.
+    if record.schema == "udl.strike-clear" and not (type(record.guild) == "string" and #record.guild <= 60 and type(record.reason) == "string") then return nil, "invalid record" end
     local f = record.schema == "udl.kos-rule" and {k = "rule", hand = record.hand, by = sender, at = tonumber(record.at)}
         or {k = "clear", g = record.guild, note = record.reason, by = sender, at = tonumber(record.at)}
     local got, why = ns.kosFact(db, f, now)
     if not got then return nil, why end
     ns.kosSettle(db, now)
-    return record.schema == "udl.kos-rule" and "kos-rule" or "strike-clear", {guild = f.g, by = ns.shortName(sender), note = f.note, new = got == "new"}
+    return record.schema == "udl.kos-rule" and "kos-rule" or "strike-clear", {guild = f.g, by = ns.shortName(sender), note = f.note and f.note:sub(1, 100), new = got == "new"}
 end
 -- A name added or taken off by hand (udl.kos, WarRecord.lua).
 function ns.kosHand(db, record, sender, rank, now, roster)

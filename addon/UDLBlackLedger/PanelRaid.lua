@@ -729,7 +729,7 @@ function G.rlPayRoll()
     assert(not (up.paid[k] and up.rolls[k]), "You already rolled " .. tostring(up.rolls[k]))
     assert(not (up.threw and time() - up.threw < 3), "Your roll is on its way")
     if not (hold and hold.token == up.token) then
-        assert(G.soulsOn(), "Souls are off in Settings.")
+        assert(G.soulsOn(), "Souls are off in Settings, Souls of the Slain.")
         if hold then G.rlFree(up); hold = db.raidHold end
         assert(not hold, hold and ("Your Souls are still held for " .. safeText(hold.item) .. ". They return when its winner is known") or "")
         local s = ns.souls(db)

@@ -4,7 +4,7 @@ setfenv(1, ns.panelEnv)
 
 function G.miOn(key) return db and db.ui and me and G.soulsOn() and G.featureOn(key) or false end
 function G.miOff(key)
-    if not G.soulsOn() then return "Souls are off in Settings" end
+    if not G.soulsOn() then return "Souls are off in Settings, Souls of the Slain" end
     return ns.FEATURE_BY[key].name .. " is off in Settings, Feature switches"
 end
 function G.miNeed(key) assert(G.miOn(key), G.miOff(key)) end

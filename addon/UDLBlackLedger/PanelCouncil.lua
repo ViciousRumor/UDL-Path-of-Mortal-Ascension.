@@ -940,7 +940,7 @@ function G.lsBook(key)
     if G.lnOn() then pill("deep", "One person deep") end
     local function pick(name) return function() G.bookName:SetText(name); refresh() end end
     if mode == "log" then
-        spec.heads, spec.cols = {"When", "Who", "What"}, {0, .20, .42}
+        spec.heads, spec.cols = {"When", "Who", "What"}, {0, .20, .44}
         spec.empty = (typed or "") ~= "" and "No entries for that name." or "Nothing recorded yet. The book fills as the roster changes."
         for _, e in ipairs(ns.bookFilter(book, (typed or "") ~= "" and typed or nil, nil, 60)) do
             local name = tostring(e.name)

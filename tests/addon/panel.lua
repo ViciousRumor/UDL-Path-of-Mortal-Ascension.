@@ -22356,7 +22356,7 @@ do
     for _, key in ipairs({"warmissions", "trespass", "matchgoal"}) do rns.setFeature(PE.db.ui, key, true) end; PE.refresh()
     check(#rns.trespass(PE.db, G.serverNow()).done == 3 and rns.souls(PE.db).held == before, "the records stayed")
     check(sent == 0, "nothing was sent to the guild: " .. sent)
-    PE.db.ui.soulsOff = true; check(G.miRows()[1] == "Souls are off in Settings" and G.miAdd("hold", "x") == nil and not G.tpShows(), "no Souls, no goals"); PE.db.ui.soulsOff = nil
+    PE.db.ui.soulsOff = true; check(G.miRows()[1] == "Souls are off in Settings, Souls of the Slain" and G.miAdd("hold", "x") == nil and not G.tpShows(), "no Souls, no goals"); PE.db.ui.soulsOff = nil
     PE.courier.broadcast = keepSend
     PVE.close(rumor)
 
@@ -28782,7 +28782,7 @@ do
     db.ui.autoProof = false; R.refresh()
     check(M.note:GetText() == "When a run ends the addon asks once: save the proof? One click.", "with Auto proof off it is the picture's line")
     G.pieceSet("proof", "show", false); R.refresh()
-    check(M.note:GetText() == "One click proof is hidden in Settings, so no run asks for its proof.", "and it never promises a question that cannot show")
+    check(M.note:GetText() == "One click proof is hidden in Settings, Floating pieces. No run asks for its proof.", "and it never promises a question that cannot show")
     G.pieceSet("proof", "show", true); db.ui.autoProof = nil
     for _, part in ipairs({"guild", "fastest"}) do
         db.guildRuns = {{place = place, kind = "party", by = "Rumor", minutes = 30, deaths = 0, bosses = {"A"}, with = {}, start = r3.start, seen = now, reporters = {Rumor = true}}}
@@ -29668,7 +29668,7 @@ do
     check(okAs and mateHeld == false and RP.practiceHeld("Duskhelm") == false and RP.practiceHeld("Mournel") == true, "only the one you play is inside")
     rns.setFeature(rdb.ui, "practiceworld", false)
     ok, line = typed("heard")
-    check(ok == false and line == "Practice world is off in Settings, Feature switches." and RP.instanceKind() == nil and RP.holdGuild() == false and RP.practiceHeld("Mournel") == false,
+    check(ok == false and line == "Practice world is off in Settings, Practice." and RP.instanceKind() == nil and RP.holdGuild() == false and RP.practiceHeld("Mournel") == false,
         "with Practice world switched off nobody is inside and heard is refused: " .. line)
     rns.setFeature(rdb.ui, "practiceworld", true)
 
@@ -29815,7 +29815,7 @@ do
     slash("practice pact")
     re.game.inInstance, re.game.kind = true, "party"
     ok, why = slash("practice pact")
-    check(ok == false and why == "The game gives no position here, so Duskhelm is not seen within 40 yards. Set Bond range to Same zone in Settings." and pact({streak = 0, vows = 0}) == nil,
+    check(ok == false and why == "The game gives no position here, so Duskhelm is not seen within 40 yards. Set Bond range to Same zone in Settings, Pacts, Wardens and the Lure." and pact({streak = 0, vows = 0}) == nil,
         "sworn again, and without a position the pact kill is not counted and the walk says why: " .. tostring(why) .. " " .. tostring(pact({streak = 0, vows = 0})))
     re.game.kind = "pvp"
     ok, why = slash("practice pact")
@@ -29999,7 +29999,7 @@ do
         "with the Bone Deck off the walk says so and starts nothing: " .. tostring(why))
     ns.setFeature(rui, "bonedeck", true); ns.setFeature(rui, "practiceworld", false)
     ok, why = G.practiceSlash("dungeon")
-    check(not ok and why == "Practice world is off in Settings, Feature switches." and not P.party, "with Practice world off too: " .. tostring(why))
+    check(not ok and why == "Practice world is off in Settings, Practice." and not P.party, "with Practice world off too: " .. tostring(why))
     ns.setFeature(rui, "practiceworld", true)
 
     -- 1. The door: the real slash command starts the run for all three, each in records of their own.
@@ -30636,6 +30636,14 @@ do
     for _ = 1, 3 do typed("dungeon") end
     local _, _, heard = typed("heard knight")
     check(heard:find("Bone Deck: ", 1, true) and not heard:find("Bonerite", 1, true), "0.264.0: heard names a Bone Deck record by its name: " .. heard:gsub("\n", " // "):sub(1, 300))
+    -- 0.265.0: the sample run that the Vouches list makes in practice does not stop the Runs screen.
+    typed("reset"); typed("officer")
+    RP.openView("lfg"); pcall(RP.vouchPane)
+    local okr, errr = pcall(RP.openView, "runs")
+    local str = tostring(rns.panelEnv.status and rns.panelEnv.status.text or "")
+    local sample
+    for _, rc in ipairs(rns.runs(rns.panelEnv.db).list) do if rc.sample then sample = rc end end
+    check(sample and okr and not str:find("attempt to", 1, true) and not str:find(".lua:", 1, true), "0.265.0: Runs draws with the practice sample run on the list: " .. tostring(errr) .. " " .. str)
     typed("reset"); typed("officer"); typed("inside")
     local okc, linec = typed("calls")
     check(okc == false and linec == "Leader calls work in the open world only. Leave the dungeon first.", "0.264.0: inside a dungeon the calls walk says why it does not run: " .. tostring(linec))
@@ -30650,5 +30658,350 @@ do
     re.game.zone, re.game.party, re.UDLBlackLedgerPracticeDB = keep.zone, keep.party, keep.store
     re.GetGuildInfo, re.IsInGuild, re.game.inInstance, re.game.kind = keep.info, keep.inGuild, keep.inside, keep.kind
     if re.UDLBlackLedgerFrame.shown ~= keep.shown then re.SlashCmdList.UDLBLACKLEDGER("") end
+end
+-- 0.265.0
+-- Helper 3 (game API review). Not run by helper 3: its task allowed no test runs.
+-- The guild roster reads as empty, with no error, when the game has no GetNumGuildMembers (it is not in the Forever index).
+do
+    local env, ns = rumor.env, rumor.ns
+    local was = env.GetNumGuildMembers
+    env.GetNumGuildMembers = nil
+    local ok, r = pcall(ns.readRoster, "Rumor")
+    env.GetNumGuildMembers = was
+    check(ok and type(r) == "table" and next(r) == nil, "the roster reads as empty when the game has no guild member count")
+end
+-- 0.265.0
+do
+    -- Time across the new year, the weekly reset, a leap day and a clock change (helper 4, 0.265 tests).
+    local rns, re = rumor.ns, rumor.env
+    local function U(t) return os.date("!%a %Y-%m-%d %H:%M:%S", t) end
+    local NY = 1798761600                                 -- Fri 2027-01-01 00:00:00 UTC
+    check(U(NY) == "Fri 2027-01-01 00:00:00", "the test's own date")
+    -- the day and the Monday week
+    check(rns.dayKey(NY - 1) == "2026-12-31" and rns.dayKey(NY) == "2027-01-01", "the day turns at midnight UTC")
+    check(rns.weekKey(NY - 1) == "2026-12-28" and rns.weekKey(NY) == "2026-12-28" and rns.weekKey(NY + 3 * 86400 - 1) == "2026-12-28" and rns.weekKey(NY + 3 * 86400) == "2027-01-04",
+        "the week that holds January 1 is one week, Monday to Sunday")
+    check(rns.mondayWeek(NY - 1) == rns.mondayWeek(NY) and rns.mondayWeek(NY + 3 * 86400) == rns.mondayWeek(NY) + 1, "the Draft week is the same week")
+    check(rns.chronicleWeek(NY - 1) == "2026-W52" and rns.chronicleWeek(NY) == "2026-W52" and rns.chronicleWeek(NY + 3 * 86400) == "2027-W01", "the Progress Report week is not split by the new year")
+    -- the Tuesday weeks
+    local reset = 1799161200                              -- Tue 2027-01-05 15:00:00 UTC
+    check(U(reset) == "Tue 2027-01-05 15:00:00" and rns.resetWeekStart(reset - 1) == reset - 604800 and rns.resetWeekStart(reset) == reset, "the reset week turns on Tuesday 15:00 UTC, to the second")
+    check(rns.weekEnd(reset - 1) == reset and rns.weekEnd(reset) == reset + 604800, "the week's end is the next reset")
+    check(rns.riteWeek(1799107199) + 1 == rns.riteWeek(1799107200) and rns.riteWeekName(rns.riteWeek(NY)) == "week of 29 Dec", "the Weekly Rite turns on Tuesday midnight UTC")
+    check(rns.season(NY).n == 1 and rns.season(1799766000 - 1).n == 1 and rns.season(1799766000).n == 2, "Season 1 ends on Tuesday January 12, 15:00 UTC")
+    -- once a week and once a day
+    local d = {cityRaid = {paidAt = NY - 60}}
+    check(rns.cityPaid(d, NY + 60) and rns.cityPaid(d, reset - 1) and not rns.cityPaid(d, reset), "a City raid paid on December 31 opens again at the reset, not at the new year")
+    local s = {}
+    check(rns.soulTimes(s, "x", 1, NY - 60) and not rns.soulTimes(s, "x", 1, NY - 1) and rns.soulTimes(s, "x", 1, NY) and not rns.soulTimes(s, "x", 1, NY + 86399), "a once a day limit opens at midnight UTC, no earlier")
+    -- days that do not exist
+    check(rns.validWhen("2028-02-29 20:00") and not rns.validWhen("2027-02-29 20:00") and not rns.validWhen("2027-02-30 20:00") and not rns.validWhen("2027-04-31 20:00"), "an event cannot be on a day that does not exist")
+    check(not rns.validWhen("2027-13-01 20:00") and not rns.validWhen("2027-01-00 20:00") and not rns.validWhen("") and not rns.validWhen("2027-01-01") and not rns.validWhen("2027-01-01 24:00"), "nor on a date of the wrong shape")
+    check(rns.shiftDay("2028-02-28", 1) == "2028-02-29" and rns.shiftDay("2028-02-29", 1) == "2028-03-01" and rns.shiftDay("2026-12-31", 1) == "2027-01-01" and rns.daysBetween("2026-12-31", "2027-01-01") == 1, "days are counted through the leap day and the new year")
+    check(rns.dayCount("2027-01-01 00:30", "2026-12-31 23:59") == "opens in 31 minutes" and rns.dayCount("2027-01-01 00:30", "2027-01-01 00:30") == "open now", "a countdown runs through midnight")
+    check(rns.ownTime("2026-12-31 20:00", 720) == "Fri 08:00 your time" and rns.ownTime("2027-01-01 02:00", -720) == "Thu 14:00 your time", "a clock 12 hours off names the other day")
+    -- a week in which the clocks change: New York, March 14 and November 7, 2027
+    local keepDate = re.date
+    local function off(t) return (t >= 1805007600 and t < 1825567200) and -14400 or -18000 end
+    re.date = function(fmt, t) fmt = fmt or "%c"; t = t or re.time(); if fmt:sub(1, 1) == "!" then return os.date(fmt, t) end return os.date("!" .. fmt, t + off(t)) end
+    local ok, why = pcall(function()
+        for _, c in ipairs({{1805036400, 1804482000}, {1825599600, 1825041600}}) do     -- a Sunday afternoon after the change, and its Monday 00:00 local
+            local w = rns.weekStart(c[1])
+            check(w == c[2] and re.date("%a %H:%M", w) == "Mon 00:00", "the week starts at Monday midnight in a week the clocks change, got " .. re.date("%a %H:%M", w))
+            check(rns.chronicleWeek(c[1]) == rns.chronicleWeek(c[2]) and rns.chronicleWeek(c[2] - 1) ~= rns.chronicleWeek(c[2]), "and its name holds for the whole week")
+        end
+    end)
+    re.date = keepDate
+    check(ok, tostring(why))
+    check(rns.zoneWord("2027-03-14 01:30", 1805005800) == "ET" and rns.zoneWord("2027-03-14 03:30", 1805009400) == "ET" and rns.zoneWord("2027-11-07 00:30", 1825561800) == "ET"
+        and rns.zoneWord("2027-07-01 20:00", 1814486400) == "ET" and rns.zoneWord("2027-01-01 20:00", 1798851600) == "ET", "an advert names the realm's time zone on the nights the clocks change")
+end
+-- 0.265.0
+do
+    -- Records from guildmates with the wrong thing in a field (helper 1). No record makes an error, and none leaves a list,
+    -- a number or 5000 letters where a short word belongs.
+    local ns, rdb, roster = rumor.ns, rumor.env.UDLBlackLedgerCharDB, rumor.ns.panelEnv.roster
+    local now = rumor.env.GetServerTime and rumor.env.GetServerTime() or rumor.env.time()
+    local long = ("Q"):rep(5000)
+    check(roster.Hollow and roster.Hollow.rank == "Inner Council" and roster.Morth ~= nil, "Hollow is Inner Council and Morth is a member on Rumor's roster")
+    local function hear(json, sender)
+        local ok, kind, why = pcall(ns.receive, rdb, json, sender, "Rumor", roster)
+        check(ok, "a record from " .. sender .. " made an error: " .. tostring(kind) .. " for " .. json:sub(1, 120))
+        return kind, why
+    end
+    local function refused(json, sender, reason, words)
+        local kind, why = hear(json, sender)
+        check(kind == nil and why == reason, words .. ": " .. tostring(kind) .. ", " .. tostring(why))
+    end
+    local past = ns.timestamp(now - 100)
+    -- A campaign whose history holds a number.
+    refused('{"schema":"udl.campaign-operation","history":[7],"createdAt":"' .. past .. '","leader":"Morth","start":"a","end":"b"}', "Hollow", "invalid campaign",
+        "a campaign with a number in its history is refused")
+    -- A soul report with a number, a list or a long word in place of a word.
+    for _, part in ipairs({'"tier":7', '"tier":[1]', '"rush":true', '"rush":{"a":1}', '"tier":"' .. long .. '"'}) do
+        refused('{"schema":"udl.soul","version":1,"by":"Morth","kind":"' .. (part:find("rush") and "rush" or "soul") .. '",' .. part .. ',"at":' .. (now - 5) .. '}', "Morth",
+            "invalid soul report", "a soul report with " .. part:sub(1, 30) .. " is refused")
+    end
+    check(hear(ns.buildSoul("Morth", "soul", {enemy = "Zul", tier = "epic"}, now - 6), "Morth") == "soul", "a soul report as the addon writes it is kept")
+    for _, f in ipairs(ns.soulGuild(rdb).feed) do check(pcall(ns.soulLine, f), "every line of the soul feed can be said") end
+    -- Strikes taken off a guild that is a list.
+    refused('{"schema":"udl.strike-clear","version":1,"by":"Hollow","guild":[1,2],"reason":"x","at":' .. (now - 5) .. '}', "Hollow", "invalid record", "strikes off a list of guilds is refused")
+    refused('{"schema":"udl.strike-clear","version":1,"by":"Hollow","guild":"' .. long .. '","reason":"x","at":' .. (now - 5) .. '}', "Hollow", "invalid record", "strikes off a guild of 5000 letters is refused")
+    -- Words that are said in chat stay short.
+    local kind, text = hear('{"schema":"udl.fight-note","version":1,"by":"Morth","text":"' .. long .. '"}', "Morth")
+    check(kind == "fight-note" and #text <= 240, "a note of 5000 letters is cut to 240")
+    local kind2, ask = hear('{"schema":"udl.gather","version":1,"by":"Morth","kind":"ask","id":"176","title":"' .. long .. '","at":' .. (now - 5) .. '}', "Morth")
+    check(kind2 == nil or #ask.title <= 60, "a quest title of 5000 letters is refused or cut to 60")
+    -- A member's name of 5000 letters, and a Roster Book line with one.
+    refused('{"schema":"udl.council-note","version":1,"id":"n1","member":"' .. long .. '","author":"Hollow","text":"x","at":"' .. past .. '"}', "Hollow", "unreadable",
+        "a member note about a name of 5000 letters is refused")
+    refused('{"schema":"udl.roster-log","version":1,"by":"Hollow","kind":"demoted","name":"Zul","from":"Knight","to":"' .. long .. '","at":' .. (now - 5) .. '}', "Hollow", "not a Roster Book line",
+        "a Roster Book line with a rank of 5000 letters is refused")
+    -- A campaign deed for a quest that is a list.
+    refused('{"schema":"udl.campaign-petition","assignment":{"character":"Morth","leader":"Morth","questId":"NOPE-1","campaign":[1]}}', "Morth", "invalid assignment",
+        "campaign evidence for a quest that is not in the catalog is refused")
+    -- A short sweep: each field of a few records the addon writes holds each wrong thing in turn.
+    local wrong = {'"Zz"', "7", "false", "{}", '[1,"a",{"x":1}]', '"' .. long .. '"', "-5", "1e15", '"nan"', '"|cffff0000Red|r"', '"%s%d"', "null"}
+    local made = {
+        ns.buildSoul("Morth", "rush", {rush = "Rampage"}, now - 5), ns.buildEscort("Morth", "Brill", "Undercity", 12, now - 5),
+        ns.buildBond("Morth", "pact", {to = "Rumor"}, now - 5), ns.buildFightNote("Morth", "x"), ns.buildGather("Morth", "ask", 176, "Hogger", now - 5),
+        ns.buildStrikeClear("Morth", "Enemies", "peace", now - 5), ns.buildAvenged("Morth", "Rumor", "Zul", now - 5),
+    }
+    local sent = 0
+    for _, json in ipairs(made) do
+        for field in json:gmatch('"(%w+)":') do
+            if field ~= "schema" then
+                for _, w in ipairs(wrong) do
+                    local changed, n = json:gsub('("' .. field .. '":)"[^"]*"', function(a) return a .. w end, 1)
+                    if n == 0 then changed = json:gsub('("' .. field .. '":)[^,}]+', function(a) return a .. w end, 1) end
+                    for _, sender in ipairs({"Morth", "Hollow"}) do hear(changed, sender); sent = sent + 1 end
+                end
+                hear((json:gsub(',"' .. field .. '":"[^"]*"', "", 1)), "Morth")
+            end
+        end
+        hear('{"schema":"' .. json:match('"schema":"([^"]+)"') .. '"}', "Morth")
+    end
+    check(sent > 500, "the sweep sent its records: " .. sent)
+    local RP = rumor.ns.panel
+    if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER("") end
+    for _, key in ipairs({"souls", "worldpvp", "rosterbook", "membernotes", "cdeeds", "operations", "blooding"}) do
+        local ok, err = pcall(RP.openView, key)
+        check(ok, "the screen " .. key .. " opens after the records: " .. tostring(err))
+    end
+end
+-- 0.265.0
+-- The sweep of how screens look (helper 2): in practice mode as the Recruit, the Squire, the Knight and the Officer, every
+-- screen opens at the smallest and the largest text size and window scale, with a long name, a long guild note and a list
+-- of 60 rows. Named: buttons side by side in one box that overlap or differ in height or top edge, a button or box past
+-- the window, words that end in dots, and a window that is not 736 by 500. tests/addon/fitsweep.lua measures the widths
+-- of the words with the real fonts' letters, which this stand-in game cannot.
+do
+    local RP, re, rns = rumor.ns.panel, rumor.env, rumor.ns
+    local penv = rns.panelEnv
+    local frame = re.UDLBlackLedgerFrame
+    local function bl(text) return pcall(re.SlashCmdList.UDLBLACKLEDGER, text) end
+    re.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end
+    re.IsInGuild = function() return true end
+    re.game.inInstance, re.game.kind = false, nil
+    if not frame.shown then bl("") end
+    if not RP.practiceShown() then RP.practiceSwitch() end
+    local scaleSet
+    rawset(frame, "SetScale", function(_, v) scaleSet = v end)
+    local PRESS = {Button = true, EditBox = true, CheckButton = true, Slider = true}
+    local found, seen, measured, opened = {}, {}, 0, 0
+    local began = os.clock()
+    local function label(w)
+        local t = type(w.text) == "string" and w.text or ""
+        if t == "" then for _, x in ipairs(rawget(w, "regs") or {}) do if x.shown and type(x.text) == "string" and x.text ~= "" then t = x.text; break end end end
+        t = t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("\n.*", ""):sub(1, 30)
+        return t ~= "" and ('"' .. t .. '"') or w.kind:lower()
+    end
+    local function measure(who, key, size)
+        local L, R, B, T = frame:GetLeft(), frame:GetRight(), frame:GetBottom(), frame:GetTop()
+        local function say(kind, text)
+            local k = key .. kind .. text
+            if not seen[k] then seen[k] = true; found[#found+1] = ("SWEEP %s, %s, %s: %s: %s"):format(key, who, size, kind, text) end
+        end
+        if math.abs((R - L) - 736) > .5 or T - B > 500.5 then say("window size", ("%d by %d"):format(R - L, T - B)) end
+        local press = {}
+        local function visit(f, clip, strip)
+            if not f.shown then return end
+            if RP.emptyState.shown and f == penv.views[RP.nav.view] then return end
+            strip = strip or f == RP.practiceBar or f == RP.ezBar
+            local l, r, b, t = f:GetLeft(), f:GetRight(), f:GetBottom(), f:GetTop()
+            if l and PRESS[f.kind] then
+                local cb, ct = b, t
+                if clip then cb, ct = math.max(b, clip[1]), math.min(t, clip[2]) end
+                if ct - cb > 3 and r - l > 1 then
+                    measured = measured + 1
+                    press[#press+1] = {w = f, l = l, r = r, b = cb, t = ct, clip = clip, up = rawget(f, "parentFrame")}
+                    if r > R + 1.5 then say("past the right edge", label(f) .. (" by %d"):format(r - R)) end
+                    if l < L - 1.5 then say("past the left edge", label(f) .. (" by %d"):format(L - l)) end
+                    if cb < B - 1 then say("past the bottom edge", label(f) .. (" by %d"):format(B - cb)) end
+                    -- After the whole file has run, the stand-in game leaves menu cards thousands of pixels up for the first
+                    -- pass. That is its placement, not the addon's: nothing a member could see sits a window's height away.
+                    if ct > T + 1 and ct - T < 1000 and not strip then say("past the top edge", label(f) .. (" by %d"):format(ct - T)) end
+                end
+            end
+            local words = {type(f.text) == "string" and f.kind == "Button" and f.text or nil}
+            for _, x in ipairs(rawget(f, "regs") or {}) do if x.shown and type(x.text) == "string" then words[#words+1] = x.text end end
+            for _, text in ipairs(words) do
+                local s = text:gsub("|r", "")
+                if s:find("%.%.%.%s*$") or s:find("%.%.%.\n") or s:find("\226\128\166", 1, true) then say("words end in dots", '"' .. s:sub(-40) .. '" in ' .. label(f)) end
+            end
+            for _, k in ipairs(rawget(f, "kids") or {}) do
+                local inside = clip
+                if f.kind == "ScrollFrame" and l then
+                    inside = {clip and math.max(b, clip[1]) or b, clip and math.min(t, clip[2]) or t}
+                    -- The stand-in game does not place a list's page, so it gets the list's corner while it is measured.
+                    if #(rawget(k, "points") or {}) == 0 then rawset(k, "points", {{"TOPLEFT", f, "TOPLEFT", 0, 0}}); rawset(k, "sweepLent", true) end
+                end
+                visit(k, inside, strip)
+            end
+        end
+        visit(frame, nil, false)
+        for i, a in ipairs(press) do
+            for j = i + 1, #press do
+                local b = press[j]
+                -- The title bar holds unlike things by design: the round help button and the key chip inside the search pill.
+                if a.up == b.up and a.up ~= frame and a.w.kind == "Button" and b.w.kind == "Button" and a.w.text ~= "" and b.w.text ~= "" then
+                    local ox = math.min(a.r, b.r) - math.max(a.l, b.l)
+                    local oy = math.min(a.t, b.t) - math.max(a.b, b.b)
+                    local ha, hb = a.t - a.b, b.t - b.b
+                    if ox > 2 and oy > 2 then say("buttons overlap", label(a.w) .. " and " .. label(b.w))
+                    elseif not a.clip and oy > .5 * math.min(ha, hb) and ox > -24 then
+                        if math.abs(ha - hb) > 1 then say("a row of two heights", label(a.w) .. (" %d and "):format(ha) .. label(b.w) .. (" %d"):format(hb))
+                        elseif math.abs(a.t - b.t) > 1 then say("a row of two top edges", label(a.w) .. " and " .. label(b.w) .. (" by %d"):format(math.abs(a.t - b.t))) end
+                    end
+                end
+            end
+        end
+    end
+    local keys = {}
+    for k in pairs(penv.views) do if type(k) == "string" then keys[#keys+1] = k end end
+    table.sort(keys)
+    keys[#keys+1] = "settings"
+    local NOTE = "Main tank and raid leader on Mondays, alt of Wondermammow"
+    for _, who in ipairs({"recruit", "squire", "knight", "officer"}) do
+        bl("practice reset"); bl("practice " .. who)
+        check(RP.practice ~= nil, "practice starts as the " .. who)
+        -- The practice strip: its line ends before its buttons, the strip grows with its words, and the tour's strip stands above it.
+        do
+            local bar = RP.practiceBar
+            local _, to = bar.text:GetPoint(2)
+            check(bar.shown and to == bar.next, "the practice line ends before the Play as button")
+            rawset(bar.text, "GetStringWidth", function() return 500 end)
+            RP.practiceFit()
+            check(bar.height == 36, "a practice line too long for one row gets a second: " .. tostring(bar.height))
+            local tour = RP.tour
+            RP.tour = {offer = true}; RP.practiceFit()
+            local _, _, _, _, lift = RP.ezBar:GetPoint(1)
+            check(RP.ezBar.shown and lift == 40, "the tour's strip stands above the practice strip: " .. tostring(lift))
+            rawset(bar.text, "GetStringWidth", nil)
+            RP.practiceFit()
+            _, _, _, _, lift = RP.ezBar:GetPoint(1)
+            check(bar.height == 24 and lift == 28, "and both come back down: " .. tostring(bar.height) .. " " .. tostring(lift))
+            RP.tour = tour; RP.tourDraw()
+        end
+        local roster = penv.roster
+        for i = 1, 60 do
+            local n = i == 1 and "Mwammwoggmum" or "Wondermamm" .. string.char(96 + math.ceil(i / 8)) .. string.char(96 + (i - 1) % 8 + 1)
+            roster[n] = {full = n, display = n, rank = "Recruit", rankName = "Recruit", index = 5, online = i % 3 ~= 2, level = 60, class = "Warlock", classFile = "WARLOCK",
+                zone = "Stranglethorn Vale", daysAway = i % 3 == 2 and 118 or 0, note = NOTE, onote = NOTE, practice = true}
+        end
+        pcall(penv.refresh)
+        re.geometry = true
+        for _, pass in ipairs({{9, .6}, {22, 2}}) do
+            local ui = penv.db.ui
+            ui.textSize, ui.scale = pass[1], pass[2]
+            RP.appliedText = nil
+            pcall(RP.layout)
+            check(scaleSet and math.abs(scaleSet - pass[2]) < .001, "the window takes scale " .. pass[2] .. ": " .. tostring(scaleSet))
+            for _, key in ipairs(keys) do
+                local ok = pcall(RP.openView, key)
+                pcall(RP.layout)
+                opened = opened + 1
+                measure(who, key, ("text %d scale %s"):format(pass[1], pass[2]))
+            end
+        end
+        re.geometry = nil
+        local ui = penv.db.ui
+        ui.textSize, ui.scale = 12, 1
+        RP.appliedText = nil
+    end
+    for _, w in ipairs(re.frames) do if rawget(w, "sweepLent") then rawset(w, "points", {}); rawset(w, "sweepLent", nil) end end
+    rawset(frame, "SetScale", nil)
+    bl("practice reset"); bl("practice end")
+    pcall(RP.layout)
+    for _, line in ipairs(found) do print(line) end
+    print(("SWEEPDONE %d problems, %d screens opened, %d buttons and boxes measured, %d seconds"):format(#found, opened, measured, os.clock() - began))
+    check(measured > 2500, "the sweep measures the buttons of every screen: " .. measured)
+    check(#found == 0, "the sweep finds no button out of line, past the window or cut with dots: " .. table.concat(found, "\n"))
+end
+-- 0.265.0
+do
+    -- A line that sends the member to Settings names a section that is there, and the section its switch stands in.
+    local RP, rns, re = rumor.ns.panel, rumor.ns, rumor.env
+    local penv = rns.panelEnv
+    local wasShown = re.UDLBlackLedgerFrame.shown
+    if not wasShown then re.SlashCmdList.UDLBLACKLEDGER("") end
+    RP.openTab("settings")
+    local places = RP.settingPlaces()
+    local function isPlace(rest)
+        for _, n in ipairs(places) do if rest:sub(1, #n) == n and not rest:sub(#n + 1, #n + 1):match("%a") then return n end end
+    end
+    -- Where each switch's row stands.
+    local rowAt, home = {}, {}
+    for row, name in pairs(RP.settingName or {}) do
+        local _, _, sec = RP.settingHost(row)
+        if sec then rowAt[name] = rowAt[name] or {}; rowAt[name][sec.text] = true end
+    end
+    local lost = {}
+    for _, f in ipairs(rns.FEATURES) do
+        home[f.name] = f.practice and "Practice" or f.head or "Feature switches"
+        if not f.practice and not (rowAt[f.name] and rowAt[f.name][home[f.name]]) then lost[#lost+1] = f.name end
+    end
+    check(#lost == 0, "every switch has its row in the section its lines name: " .. table.concat(lost, ", "))
+    local bad, bare, wrong, named = {}, {}, {}, 0
+    local toc = io.open("addon/UDLBlackLedger/UDLBlackLedger.toc")
+    for file in (toc and toc:read("*a") or ""):gmatch("[^\r\n]+") do
+        local h = file:match("^%w+%.lua$") and io.open("addon/UDLBlackLedger/" .. file)
+        local ln = 0
+        for line in (h and h:read("*a") or ""):gmatch("([^\n]*)\n") do
+            ln = ln + 1
+            if not line:match("^%s*%-%-") then
+                for str in line:gmatch('"([^"]*Settings[^"]*)"') do
+                    for rest in str:gmatch("Settings, (%u.*)") do
+                        named = named + 1
+                        if not isPlace(rest) then bad[#bad+1] = file .. ":" .. ln end
+                    end
+                    if str:find(" off in Settings$") or str:find(" off in Settings[^,]") or str:find(" hidden in Settings[^,]") then bare[#bare+1] = file .. ":" .. ln end
+                    local name, place = str:match("^(.-) is off in Settings, (%u.*)")
+                    if name and home[name] and place:sub(1, #home[name]) ~= home[name] then wrong[#wrong+1] = file .. ":" .. ln end
+                end
+            end
+        end
+        if h then h:close() end
+    end
+    if toc then toc:close() end
+    check(named > 200, "the lines of the addon were read: " .. named)
+    check(#bad == 0, "every place a line names in Settings is there: " .. table.concat(bad, " "))
+    check(#bare == 0, "a line that says a thing is off in Settings names the section: " .. table.concat(bare, " "))
+    check(#wrong == 0, "a line that says a switch is off names the section the switch stands in: " .. table.concat(wrong, " "))
+    for _, f in ipairs(rns.FEATURES) do
+        if f.head then check(isPlace(f.head) ~= nil, "the heading of " .. f.name .. " is a section of Settings") end
+    end
+    RP.openTab("home")
+    -- /bl medals answers in plain words (0.264.x: it read a db that was not there).
+    local ui = penv.db.ui
+    local keepMedals = ui.features and ui.features.medals
+    rns.setFeature(ui, "medals", true)
+    local at = #re.printed
+    pcall(re.SlashCmdList.UDLBLACKLEDGER, "medals")
+    local line = tostring(re.printed[at + 1])
+    check(#re.printed > at and line:find("Medals: ", 1, true) and not line:find("attempt to", 1, true), "/bl medals lists the medals: " .. line)
+    ui.features.medals = keepMedals
+    RP.openTab("home")
+    if not wasShown then re.SlashCmdList.UDLBLACKLEDGER("") end
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

@@ -150,7 +150,9 @@ function ns.zoneWord(realmNow, utc)
     if not y then return "realm time" end
     -- Summer time in the US: from the second Sunday of March to the first Sunday of November.
     local mar, nov = 14 - (ns.weekday(y, 3, 7) + 7) % 7, 7 - (ns.weekday(y, 11, 7) + 7) % 7
-    local summer = (m > 3 and m < 11) or (m == 3 and d >= mar) or (m == 11 and d < nov)
+    -- The clocks change at 2 in the night, so the hours before it still belong to the old time.
+    local h = tonumber(tostring(realmNow):match(" (%d+):")) or 12
+    local summer = (m > 3 and m < 11) or (m == 3 and (d > mar or d == mar and h >= 3)) or (m == 11 and (d < nov or d == nov and h < 2))
     return ({[-5] = "ET", [-6] = "CT", [-7] = "MT", [-8] = "PT"})[hours - (summer and 1 or 0)] or "realm time"
 end
 function ns.clock12(when)

@@ -198,6 +198,8 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
     local minified = ns.minify(json)
     if record.schema == "udl.campaign-operation" then
         local history = type(record.history) == "table" and record.history or {}
+        -- A step of the history is a record of its own. Anything else in its place is refused.
+        for _, step in ipairs(history) do if type(step) ~= "table" then return nil, "invalid campaign" end end
         local decider = #history > 0 and history[#history].reviewer or (record.authorization and record.authorization.reviewer)
         if senderRank ~= "Inner Council" or not ns.sameName(decider, sender) then return nil, "only Inner Council runs campaigns" end
         for _, key in ipairs({"createdAt", "leader", "start", "end"}) do
@@ -232,6 +234,9 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         local a = record.assignment
         if not (type(a) == "table" and ns.sameName(a.character, sender)) then return nil, "not the member's own campaign deed" end
         if not (ns.sameName(a.leader, me) or myRank == "Inner Council") then return nil, "not for this character" end
+        -- The quest of the deed is a campaign quest of the catalog. A list or a number in its place is refused.
+        local asked = type(a.questId) == "string" and ns.catalog[a.questId]
+        if not (asked and asked.category == "Campaign" and type(a.campaign) == "string") then return nil, "invalid assignment" end
         local key = assignmentKey(a)
         -- 0.228.0: with no assignment on file here, the one the member sends must at least name a real Knight or Inner Council.
         if not deeds[key] then
