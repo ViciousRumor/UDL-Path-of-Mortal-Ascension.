@@ -393,3 +393,4 @@
 - 2026-12-28 15:54 UTC | Part 5 51aca27d archlich at text 9 and 22, scale 0.6 and 2. 12 regular page reports, 0 outside alignment. DONE archlich long: 12 problems on 73 screens.
 - 2026-12-28 15:55 UTC | Part 5 9f87304 on 19d15fa. All six ranks, 73 regular screens each. No regular page overlap or clipping. Remaining alignment notices 0/0/0/8/12/12, including nested cards and scroll insets. Recruit expanded sweep 188 reports including 177 over underlying calendar and sign-up controls. Review actual layering in game. Handled up to N-29. PR 463 passed. Corrected checks 1175 to 1201 confirmed, T-126 now uses Show zones. Words at Decide 325.
 - 2026-12-28 15:55 UTC | 9f87304 270/full1 started full checks against 19d15fa on clean commit.
+- 2026-12-28 15:55 UTC | 9f87304 270/full1 1-syntax exit 0. local evidence
