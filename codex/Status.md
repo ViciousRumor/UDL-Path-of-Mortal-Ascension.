@@ -1,5 +1,5 @@
 Version: 0.271.0
-Step: Full checks 32fa6f3 10 complete
-Last test: failed 10 complete
+Step: Completing all three records for 294
+Last test: failed Companion baseline only on first run
 Pull requests: none
-Blocked: Checking results against the baseline
+Blocked: nothing

@@ -626,3 +626,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 17:42 UTC | 32fa6f3 271/full1 9-diff exit 0. Forbidden lines: 0 local evidence
 - 2026-12-28 17:42 UTC | 32fa6f3 271/full1 10-forever exit 0. Checked 1 TOC(s), 175 reference(s), 28 TGA texture(s). Static checks only; does not replace in-game client validation. local evidence
 - 2026-12-28 17:42 UTC | 32fa6f3 271/full1 suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
+- 2026-12-28 17:42 UTC | Full run 1 on 32fa6f3 passed every step except the two known Companion checks at 165 and 358. N-36 to N-38 received. Base advanced by one workflow change only. The question for 294 explicitly includes Draft picks and Soft Reserves. Keeping the commit local to finish those cases and repeat the full set.
