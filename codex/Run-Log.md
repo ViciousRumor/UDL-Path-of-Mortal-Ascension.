@@ -835,3 +835,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28T20:30:03Z | Retrying status after 6-budget on eb23d6c.
 - 2026-12-28 20:30 UTC | eb23d6c 272/full2 7-Vigil exit 0. The eight tests: Squire: 19 screens Squire, everything on: 41 screens The eight tests passed, 204 checks. local evidence
 - 2026-12-28 20:30 UTC | eb23d6c 272/full2 7-Morth exit 0. The eight tests: Knight: 18 screens Knight, everything on: 42 screens The eight tests passed, 205 checks. local evidence
+- 2026-12-28 20:31 UTC | eb23d6c 272/full2 7-Rumor exit 0. The eight tests: Officer: 30 screens Officer, everything on: 54 screens The eight tests passed, 268 checks. local evidence
