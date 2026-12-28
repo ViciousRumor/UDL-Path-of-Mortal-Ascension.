@@ -26,7 +26,7 @@ Codex writes, and pushes after EVERY finished step:
 - `codex/Status.md`: overwritten each time. Five short lines: version in hand, step,
   last test result, pull requests open, what is blocked.
 - `codex/Decide-rows.md` and `codex/Test-in-game-rows.md`: rows for the spreadsheet,
-  in the form the work order's part 6 gives. Append only. Each block starts with a
+  in exactly the form and words of `claude/Sheet-Guide.md`. Read that file first. Append only. Each block starts with a
   line `ROW <id>` (D-1, D-2 for Decide; T-1, T-2 for tests).
 - `codex/Questions.md`: questions to Claude, one per line, `Q-<n> <date and hour> <text>`.
   Never wait for the answer. Go on with what does not depend on it.
