@@ -2653,3 +2653,67 @@ You should see: No unrelated story replaces it. Normal Guild News stays availabl
 Who you need: Just you, in practice mode
 How to do it alone: Shown without the game: The test covers an eight-day-old story and the default off setting.
 From: Decide 355
+
+ROW T-333
+Session: 6. With a guildmate
+Do this: 0.274.0. Sit with a guildmate at a campfire and earn Souls. Read the paid banner.
+You should see: The amount is followed by Back at and the reset hour on your clock.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Use the campfire practice walk. Check the banner itself at step 2.
+From: Decide 356
+
+ROW T-334
+Session: 6. With a guildmate
+Do this: 0.274.0. Avenge a guildmate and read the paid Vow kept banner.
+You should see: The enemy name and Souls are followed by the local reset hour.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Use the pact practice walk and avenge Duskhelm at step 4.
+From: Decide 356
+
+ROW T-335
+Session: 2. Practice mode
+Do this: 0.274.0. Beat your best score in The Reaping and earn Souls.
+You should see: The new best banner gives the score, reward and local reset hour. An unpaid first score has no paid reset line.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Compare the first score with a paid improvement in practice.
+From: Decide 356
+
+ROW T-336
+Session: 7. Dungeon
+Do this: 0.274.0. Finish a Learning run with a guildmate and earn Souls at the last boss.
+You should see: The paid banner names both members, the role and reward, then the local reset hour.
+Who you need: A group
+How to do it alone: Shown without the game: Use the healer Learning run with Duskhelm and defeat Balnazzar.
+From: Decide 356
+
+ROW T-337
+Session: 1. Alone
+Do this: Forever check: 0.274.0. Open a long welcome. Switch from cards to plain text and back. Scroll to the last fact each time.
+You should see: The window stays within 500 high. Open the Ledger and Close stay visible below the list.
+Who you need: Just you
+How to do it alone: Needs the real game: The simulation checks both layouts. Use the game to confirm mouse wheel scrolling.
+From: Decide 357
+
+ROW T-338
+Session: 1. Alone
+Do this: 0.274.0. Choose Open the Ledger on a plain welcome. Reopen it and choose Close.
+You should see: The first button opens the Ledger. The second dismisses the welcome.
+Who you need: Just you
+How to do it alone: Shown without the game: The simulation clicks both buttons in plain text.
+From: Decide 357
+
+ROW T-339
+Session: 6. With a guildmate
+Do this: 0.274.0. On a new character at 736 by 500, have a guildmate list a raid and then a dungeon for an unfinished dungeon or battleground task.
+You should see: The raid alone offers no match. Groups appears beside daily progress for the dungeon and opens the correct listing. The tile still opens Daily tasks.
+Who you need: A guildmate
+How to do it alone: Shown without the game: The simulation uses a new Recruit and one matching listing.
+From: Decide 358
+
+ROW T-340
+Session: 6. With a guildmate
+Do this: Forever check: 0.274.0. Repeat the matching listing at the largest text size with compact mode on and off. Finish the task.
+You should see: The link fits beside progress, the streak stays clear and no other Home line moves or disappears. Finishing the task removes the link.
+Who you need: A guildmate
+How to do it alone: Needs the real game: The simulation checks text sizes 12 and 22 in both layouts. Confirm the rendered text in game.
+From: Decide 358
