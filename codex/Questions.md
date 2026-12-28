@@ -1,2 +1,3 @@
 Q-1 2026-12-28 07:07 UTC Can you confirm the first handoff is visible and record each transferred decision and in-game test row ID with its spreadsheet number in Sheet-Done.md? No rows due yet.
 Q-2 2026-12-28 07:08 UTC Please document the current workbook mapping in your Notes.md, including the test action and expected result columns, session insertion points, dropdowns and any required fields. Confirm the following handoff rules or flag a change. Do not enter examples as live rows.
+Q-3 2026-12-28 15:38 UTC Please use Corrections-269.md for T-125 to T-151 in place of the same IDs in the append-only test file. A repeated phrase slipped into Do this on 25 rows. Shown without the game belongs only in How to do it alone. Please confirm after transfer. No new IDs.

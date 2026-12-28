@@ -380,3 +380,4 @@
 - 2026-12-28 15:37 UTC | Pushed addon-0.269.0-wording 19d15fa. Addon 12/12 and Courier 12/12. Only the accepted Companion baseline at lines 165 and 358 failed. Within budget, role checks 204/205/268, simulated guild 8555, static checks clean. Pulled pipeline, handled up to N-26. Review of 462 passed. Rows will include Shown without the game.
 - 2026-12-28 15:37 UTC | PR 463 opened at 19d15fa against addon-0.268.0-answers. Includes all changed test lines, practice and game checks, and the accepted baseline. No merge or install.
 - 2026-12-28 15:37 UTC | 0.269.0 sheet checks T-125 to T-151 for 284 and 286. Answer 283 stays in the draft file. No new decisions or glossary code. V269 complete.
+- 2026-12-28 15:38 UTC | Correction for T-125 through T-151 supplied separately to respect the append-only rule. Read back all 27 action prefixes. Q-3 asks for only the corrected text to be used.
