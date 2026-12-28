@@ -1,7 +1,14 @@
 # Black Ledger: work order for Codex
 
-Paste this whole file as the first message of a Codex session that runs ON THE OWNER'S PC
-(Codex CLI or the Codex desktop app, started in F:\UndeadLords\Black-Ledger).
+How to start it, on the owner's PC, in Git Bash:
+1. Save `handoff-cloud/run-codex.sh` from the branch `addon-0.268.0-parked` anywhere.
+2. `bash run-codex.sh`
+The script fetches this work order, starts Codex on it with no questions, and starts
+it again each time a session ends, until `Shared\Claims\BUILDER.txt` says DONE.
+To stop it: make the file `Shared\Claims\STOP.txt`.
+Or by hand: paste this whole file as the first message of a Codex session started in
+F:\UndeadLords\Black-Ledger.
+
 It replaces the older rule in AGENTS.md and Paste-Into-Codex.md that Codex never pushes.
 For this work order Codex is the one builder. No other session builds while it runs.
 The shared folder is F:\UndeadLords\Black-Ledger. Codex, its helpers and any later Claude
@@ -103,6 +110,34 @@ Check the remote before each version, so that nothing is published twice:
   pull request, someone else built it. Do not build it again. Check out that branch,
   run part 2 on it, write the result in the run log, and go on from it.
 
+## Running without the owner
+
+This run is automatic. The owner is not watching.
+1. Never ask a question and wait. Make the choice the rules point to, write it in the
+   run log, and go on. Each choice also goes into that version's pull request.
+2. Your owner name in every claim is `Codex-main`. Helpers are `Codex-h1` to `Codex-h5`.
+3. Write a line in `Run-Log.md` after EVERY step, before you start the next one. A
+   session can end at any moment; the log and the claims are the only memory.
+4. If only the owner can unblock the run (part 7, reasons 3 and 4), write
+   `Shared\Claims\NEEDS-OWNER.txt` with one plain line saying what is needed. The
+   start script then stops. The owner deletes the file to go on.
+5. If `Shared\Claims\STOP.txt` exists, finish the step you are in, log it, and end.
+6. When everything in part 7 reason 1 is done, append DONE to `BUILDER.txt`. That is
+   what ends the run. Never write it earlier.
+
+## Restart
+
+If `BUILDER.txt` is owned by `Codex-main` and has no DONE line, you are the same worker
+started again, not a second builder. Then:
+1. Do not redo part 1 steps that are already done: `Repo2`, HC and the plugin folder
+   exist. Still read HC/HANDOFF-TO-PC.md in full; you have no memory of it.
+2. Read `Run-Log.md` and every claim. `git -C Repo2 status` and `git log -5` show the
+   state of the work. Local work commits are yours: keep them.
+3. Any helper claim with no DONE line is dead (its helper ended with your last
+   session). Append `RELEASED` to it and give the job out again as `<job>-2`.
+4. A test run that was cut off counts as not run. Run it again.
+5. Go on at the first step the log does not show as done.
+
 ## Part 0. Hard limits (these never bend)
 
 1. Never merge anything. Never push to main. Never force push. Never delete a branch.
@@ -125,7 +160,7 @@ Check the remote before each version, so that nothing is published twice:
 ## Part 1. Set up (do once)
 
 1. Open Git Bash. All commands below are bash from the repo root unless said otherwise.
-2. Make a fresh clone next to the old one (leave `Repo` as it is):
+2. If `Repo2` does not exist yet, make a fresh clone next to the old one (leave `Repo` as it is):
    `cd /f/UndeadLords/Black-Ledger && git clone https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension..git Repo2`
    The repo name ends with a dot, so the address has two dots before `git`.
 3. `cd Repo2 && git fetch origin && git checkout addon-0.268.0-parked`
