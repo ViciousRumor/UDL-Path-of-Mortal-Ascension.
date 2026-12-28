@@ -289,3 +289,43 @@ Choices:
 My pick: Ask before replacing an existing assignment
 Why it matters: Recruiters can lose an existing arrangement while recording that two players came together.
 From: Job 08, F-08-018
+
+ROW D-29
+Topic: A second proof request replaces the first
+What I need from you: If another completion arrives while "Save the proof?" is open, the same Save button now refers to the newer deed or run. The earlier prompt is gone. Pick one answer.
+Choices:
+- Keep the current prompt in place and offer the next one after it
+- Show both names and let the player pick which one to save
+My pick: Keep the current prompt in place and offer the next one after it
+Why it matters: The player could save proof for a different achievement from the one they intended.
+From: Job 09, F-09-002
+
+ROW D-30
+Topic: Float can bring back other hidden trackers
+What I need from you: Turn on one previously disabled tracker with "Float" after hiding all pieces. This also turns off the setting that hid the other enabled trackers, although the reply names only one. Pick one answer.
+Choices:
+- Warn that Float resumes all enabled pieces
+- Keep the group hidden and let the player explicitly resume it
+My pick: Warn that Float resumes all enabled pieces
+Why it matters: Other windows can return at the next refresh during a fight.
+From: Job 09, F-09-007
+
+ROW D-31
+Topic: Status pill when the window closes
+What I need from you: Hide all pieces now hides the pill. With pieces visible and the pill itself off, closing the window can still show the pill. Pick one answer.
+Choices:
+- Explain the closed window exception next to Show
+- Keep the pill off until explicitly requested
+My pick: Explain the closed window exception next to Show
+Why it matters: A player trying to clear the screen cannot tell why this one piece stays.
+From: Job 09, F-09-008
+
+ROW D-32
+Topic: Undo on a single tracker
+What I need from you: The title says "its own look". If another tracker is dragged while these options stay open, Undo also puts that other tracker back where it was when the options opened. Pick one answer.
+Choices:
+- Label Undo with its full scope in a hint
+- Limit Undo to this tracker unless Use on all trackers was selected
+My pick: Label Undo with its full scope in a hint
+Why it matters: A player correcting one window may lose a wanted change to another.
+From: Job 09, F-09-015
