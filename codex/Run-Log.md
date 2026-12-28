@@ -195,3 +195,5 @@
 - 2026-12-28 08:44 UTC | bb7566f 267-fourth 7-Rumor exit 0. The eight tests: Officer: 28 screens Officer, everything on: 54 screens The eight tests passed, 264 checks. local evidence
 - 2026-12-28 08:45 UTC | bb7566f 267-fourth 8-simulate exit 0. Simulated guild passed: 8555 addon messages. local evidence
 - 2026-12-28 08:45 UTC | bb7566f 267-fourth 9-diff exit 0. Forbidden lines: 0 local evidence
+- 2026-12-28 08:45 UTC | bb7566f 267-fourth 10-forever exit 0. Checked 1 TOC(s), 175 reference(s), 28 TGA texture(s). Static checks only; does not replace in-game client validation. local evidence
+- 2026-12-28 08:45 UTC | bb7566f 267-fourth suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
