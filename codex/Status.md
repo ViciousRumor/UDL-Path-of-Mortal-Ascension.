@@ -1,5 +1,5 @@
-Version: 0.269.0
-Step: Part 5 corrected test actions
-Last test: failed only the two accepted Companion baseline checks
+Version: 0.270.0
+Step: Part 5 layout review
+Last test: not run on 0.270.0
 Pull requests: 461, 462, 463
 Blocked: nothing
