@@ -912,3 +912,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 21:19 UTC | 2e73644 273/full1 step 5 tested 21 suites.
 - 2026-12-28 21:19 UTC | 2e73644 273/full1 6-budget exit 0. Rumor, trackers' garbage 11 of 40 KB Rumor, a second of scans 18 of 25 thousand Rumor, a second's garbage 6 of 12 KB Within budget. local evidence
 - 2026-12-28 21:20 UTC | 2e73644 273/full1 7-Vigil exit 0. The eight tests: Squire: 19 screens Squire, everything on: 41 screens The eight tests passed, 204 checks. local evidence
+- 2026-12-28 21:20 UTC | 2e73644 273/full1 7-Morth exit 0. The eight tests: Knight: 18 screens Knight, everything on: 42 screens The eight tests passed, 205 checks. local evidence
