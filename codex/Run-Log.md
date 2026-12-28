@@ -397,3 +397,4 @@
 - 2026-12-28 15:55 UTC | 9f87304 270/full1 2-foundation exit 0. ---------------------------------------------------------------------- Ran 3 tests in 0.103s OK local evidence
 - 2026-12-28 15:55 UTC | 9f87304 270/full1 2-discover exit 0. ---------------------------------------------------------------------- Ran 6 tests in 0.112s OK local evidence
 - 2026-12-28 15:57 UTC | 9f87304 270/full1 3-addon exit 0. tests 12 pass 12 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 16:06 UTC | 9f87304 270/full1 4-courier exit 1. tests 12 pass 11 fail 1 skipped 0 todo 0 local evidence
