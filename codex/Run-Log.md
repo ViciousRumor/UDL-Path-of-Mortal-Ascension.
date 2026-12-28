@@ -432,3 +432,4 @@
 - 2026-12-28 16:08 UTC | bcee467 270/full2 started full checks against 19d15fa on clean commit.
 - 2026-12-28 16:08 UTC | bcee467 270/full2 1-syntax exit 0. local evidence
 - 2026-12-28 16:08 UTC | bcee467 270/full2 2-foundation exit 0. ---------------------------------------------------------------------- Ran 3 tests in 0.100s OK local evidence
+- 2026-12-28 16:09 UTC | bcee467 270/full2 2-discover exit 0. ---------------------------------------------------------------------- Ran 6 tests in 0.107s OK local evidence
