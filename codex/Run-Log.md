@@ -162,3 +162,5 @@
 - 2026-12-28 08:20 UTC | bb7566f consolidates the fixes above 6a6a91d. Only panel.lua changed since 283921b. Local New Year and Monday midnight tested at offsets -6, 0, +9 including the previous seconds. Clean clone for fourth run. No addon week rule changed.
 - 2026-12-28 08:21 UTC | bb7566f 267-fourth started full checks against d01b3ef on clean commit.
 - 2026-12-28 08:21 UTC | bb7566f 267-fourth 1-syntax exit 0. local evidence
+- 2026-12-28 08:21 UTC | bb7566f 267-fourth 2-foundation exit 0. ---------------------------------------------------------------------- Ran 3 tests in 0.212s OK local evidence
+- 2026-12-28 08:21 UTC | bb7566f 267-fourth 2-discover exit 0. ---------------------------------------------------------------------- Ran 6 tests in 0.220s OK local evidence
