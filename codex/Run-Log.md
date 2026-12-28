@@ -885,3 +885,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 21:04 UTC | 2e73644 273/full1 started full checks against 016a720 on clean commit.
 - 2026-12-28 21:04 UTC | 2e73644 273/full1 1-syntax exit 0. local evidence
 - 2026-12-28 21:04 UTC | 2e73644 273/full1 2-foundation exit 0. ---------------------------------------------------------------------- Ran 3 tests in 0.111s OK local evidence
+- 2026-12-28 21:04 UTC | 2e73644 273/full1 2-discover exit 0. ---------------------------------------------------------------------- Ran 6 tests in 0.121s OK local evidence
