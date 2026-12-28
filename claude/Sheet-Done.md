@@ -67,3 +67,16 @@ Row, tab, number on the sheet, time read back.
 - T-63 | Test in game | 1113 | 2026-12-28 08:59 UTC
 - T-64 | Test in game | 1114 | 2026-12-28 08:59 UTC
 - T-65 | Test in game | 1115 | 2026-12-28 08:59 UTC
+- D-1 | Decide | 312 | 2026-12-28 14:58 UTC
+- D-2 | Decide | 313 | 2026-12-28 14:58 UTC
+- D-3 | Decide | 314 | 2026-12-28 14:58 UTC
+- D-4 | Decide | 315 | 2026-12-28 14:58 UTC
+- D-5 | Decide | 316 | 2026-12-28 14:58 UTC
+- D-6 | Decide | 317 | 2026-12-28 14:58 UTC
+- D-7 | Decide | 318 | 2026-12-28 14:58 UTC
+- D-8 | Decide | 319 | 2026-12-28 14:58 UTC
+- D-9 | Decide | 320 | 2026-12-28 14:58 UTC
+- D-10 | Decide | 321 | 2026-12-28 14:58 UTC
+- D-11 | Decide | 322 | 2026-12-28 14:58 UTC
+- D-12 | Decide | 323 | 2026-12-28 14:58 UTC
+- D-13 | Decide | 324 | 2026-12-28 14:58 UTC
