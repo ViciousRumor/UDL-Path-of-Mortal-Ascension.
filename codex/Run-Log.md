@@ -288,3 +288,4 @@
 - 2026-12-28 14:50 UTC | e688640 268/full1 10-forever exit 0. Checked 1 TOC(s), 175 reference(s), 28 TGA texture(s). Static checks only; does not replace in-game client validation. local evidence
 - 2026-12-28 14:50 UTC | e688640 268/full1 suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
 - 2026-12-28 14:50 UTC | Part 4.8 e688640. Full clean run failed only the two Companion baseline checks at 165 and 358, identical to 0.267.0 and accepted from 0.266.0. Addon and Courier each passed 12. Other suites passed, within budget, 204/205/268, simulated guild 8555 messages, diff clean, static check clean. N-7 done, N-8 done, N-9 done, N-10 done, N-11 done, N-12 done, N-13 done, N-17 done, N-18 done, N-19 done. N-20 is for 0.270.0. Handled up to N-22.
+- 2026-12-28 14:51 UTC | Part 4.9 pushed addon-0.268.0-answers at e688640 on bb7566f. No merge or install. Pulling review notes before opening the request.
