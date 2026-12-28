@@ -431,3 +431,4 @@
 - 2026-12-28 16:08 UTC | 9f87304 had 11 of 12 Courier. Reset this page moved on pages without a scroll bar. The same-position test is correct and stays unchanged. Fixed the inset at 26 everywhere. Read back 11 pages each on three characters. Other failure only the two accepted Companion cases. Starting the full set on bcee467.
 - 2026-12-28 16:08 UTC | bcee467 270/full2 started full checks against 19d15fa on clean commit.
 - 2026-12-28 16:08 UTC | bcee467 270/full2 1-syntax exit 0. local evidence
+- 2026-12-28 16:08 UTC | bcee467 270/full2 2-foundation exit 0. ---------------------------------------------------------------------- Ran 3 tests in 0.100s OK local evidence
