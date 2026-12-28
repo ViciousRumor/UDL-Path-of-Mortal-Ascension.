@@ -535,7 +535,7 @@ function ns.memberFigures(db, roster, character, viewer, today)
     local kept = db.members and (db.members[low(who)] or db.members[tostring(character or ""):lower()])
     if type(kept) == "table" and kept.rank == rank and ns.dayOk(kept.entry) and ns.dayOk(today) and kept.entry <= today then
         local days = math.floor((ns.whenToMinutes(today .. " 00:00") - ns.whenToMinutes(kept.entry .. " 00:00")) / 1440 + .5)
-        out[#out + 1] = {days, (days == 1 and "day as " or "days as ") .. rank}
+        out[#out + 1] = {days, (days == 1 and "day as " or "days as ") .. ns.rankShown(rank, roster[who].seat)}   -- 0.268.0 (Decide 285)
     end
     return out
 end

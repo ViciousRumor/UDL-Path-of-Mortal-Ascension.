@@ -523,3 +523,39 @@ function ns.returningMembers(away, roster, me, minDays)
     table.sort(back, function(a, b) return a.name < b.name end)
     return back
 end
+
+-- 0.268.0 (owner, Decide 274 and 275): no day and no week turns at another moment than before. Each text names the moment
+-- on the member's own clock, and this is the one place that words it.
+local WEEKDAYS = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"}
+local WEEK = 7 * DAY
+-- A moment on the member's own clock: the day's name and the hour, as "Monday" and "01:00".
+function ns.ownClock(t)
+    t = tonumber(t) or 0
+    local own = t + (tonumber(ns.ownOffset and ns.ownOffset(t)) or 0)
+    return WEEKDAYS[(math.floor(own / DAY) + 4) % 7 + 1], ("%02d:%02d"):format(math.floor(own % DAY / 3600), math.floor(own % 3600 / 60))
+end
+-- Decide 275: daily limits turn at 00:00 UTC. The hour that is on the member's clock: "19:00 your time".
+function ns.dayTurn(now)
+    now = tonumber(now) or time()
+    local _, hour = ns.ownClock((math.floor(now / DAY) + 1) * DAY)
+    return hour .. " your time"
+end
+function ns.backAt(now) return "Back at " .. ns.dayTurn(now) end
+-- Decide 274: what turns each week, and when. A number is the days after Thursday 00:00 UTC (Monday 4, Tuesday 5),
+-- "game" follows the game's weekly reset, "own" is Monday by the member's own clock.
+ns.WEEK_TURN = {standings = 4, thanks = 4, draft = 4, saga = 4, reaping = 4, crown = 4, rite = 5, bingo = 5, omens = 0,
+    cityraid = "game", grounds = "game", zone = "game", season = "game", warchronicle = "game", helpinghand = "game", chronicle = "own"}
+-- The line a screen shows: "Resets Monday 01:00 your time".
+function ns.weekReset(what, now)
+    local turn = ns.WEEK_TURN[what]
+    if turn == "game" then
+        local day, hour = ns.ownClock(ns.resetWeekStart(tonumber(now) or time()) + ns.WEEK)
+        return (what == "season" and "Week resets " or "Resets ") .. day .. " " .. hour .. " your time"
+    end
+    if turn == "own" then return "Resets Monday 00:00 your time" end
+    if type(turn) ~= "number" then return "" end
+    now = tonumber(now) or time()
+    local first = turn * DAY
+    local day, hour = ns.ownClock(first + (math.floor((now - first) / WEEK) + 1) * WEEK)
+    return ("Resets %s %s your time"):format(day, hour)
+end

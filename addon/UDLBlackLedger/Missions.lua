@@ -74,8 +74,8 @@ function ns.missionFree(db, now)
 end
 function ns.missionPick(db, key, zone, now)
     if not ns.MISSION_BY[key] then return nil, "Pick hold, strike or scout" end
-    if ns.missionDone(db, now) then return nil, "Today's mission is done. New missions tomorrow" end
-    if not ns.missionFree(db, now) then return nil, "Your mission has begun. Finish it, or change it tomorrow" end
+    if ns.missionDone(db, now) then return nil, "Today's mission is done. New missions at " .. ns.dayTurn(now) end   -- 0.268.0 (Decide 275)
+    if not ns.missionFree(db, now) then return nil, "Your mission has begun. Finish it, or change it at " .. ns.dayTurn(now) end
     if key == "strike" and not zone then return nil, "No zone has enemy reports this week yet" end
     ns.missionClear(db)
     local m = ns.mission(db)

@@ -14,6 +14,7 @@ function ns.headFeatures(head)
 end
 -- The switch each box belongs to, by the box's key. With several, the box stays while one of them is on.
 ns.BOX_SWITCH = {
+    evidencemore = "deedpage",
     zonerares = "chartworld", cupoff = "duels", startrun = "startrun", matchrecap = "matchrecap", sendword = "watchword", decreepost = "decreepost",
     raidrule = "raidloot", raidaddon = "raidloot", reserve = "raidloot", reserves = "raidloot", raidlead = "raidloot", raiditem = "raidloot", raidvote = "raidloot", raidpoints = "raidloot", raidbook = "raidloot",
     raidsize = "raidplan", raidplan = "raidplan", raidjobs = "raidplan", raidnote = "raidplan", raidnight = "raidplan", raidagain = "raidplan", ulday = "raidplan", ulready = "raidplan", ulgroups = "raidplan",
@@ -130,7 +131,8 @@ function ns.myPve(db, now, on, member)
     for id, m in pairs(mine) do
         local def = ns.PVE_RECORDS[id:match("^[^|]+")]
         if m.to < now then mine[id] = nil
-        elseif not (member and def and def.council) and (not (on and m.feature) or on(m.feature, id)) then out[#out+1] = m end
+        elseif not (member and def and def.council) and (not (on and m.feature) or on(m.feature, id))
+            and (not def or not def.resend or def.resend(m.json)) then out[#out+1] = m end
     end
     table.sort(out, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.json < b.json end)
     for i, m in ipairs(out) do out[i] = m.json end
@@ -246,12 +248,21 @@ local function guildFeature(key)
     local f = type(key) == "string" and ns.FEATURE_BY[key:match("^guild:(.+)$") or ""]
     return f and f.guild and f or nil
 end
+-- 0.268.0 (owner, Decide 289): an amount or limit is held to the choices the Settings screen offers for it.
+-- One Officer's record made by hand once set 9999 Souls a day.
+function ns.pveChoice(key, v)
+    local def = type(key) == "string" and ns.PVE_SET_BY[key]
+    for _, c in ipairs(def and def.choices or {}) do if c == v then return true end end
+    return false
+end
 ns.addPveRecord("udl.pve-set", {council = true, keep = 3650 * 86400, heard = "pveSetHeard", id = function(r) return r.key end, take = function(db, r, ctx)
     local v = tonumber(r.value)
     -- 0.267.0: a whole number. A record made by hand once set 2.5 times a day.
     if not (v and v >= 0 and v <= 10000 and v == math.floor(v) and (guildFeature(r.key) and v <= 1 or ns.PVE_SET_BY[r.key or ""])) then return nil, "unknown setting" end
     local def = ns.PVE_SET_BY[r.key]
     if def and def.names and not def.words and not def.names[v] then return nil, "unknown setting" end
+    -- 0.268.0 (Decide 289): one of the choices on the screen, also when another Officer passes it on.
+    if not guildFeature(r.key) and not ns.pveChoice(r.key, v) then return nil, "not a choice of this setting" end
     local set = ns.pvePart(db, "set")
     local old = set[r.key]
     if old and (old.at > r.at or old.at == r.at and (old.v == v or old.by:lower() < ctx.who:lower())) then return r.key, "known" end
@@ -259,9 +270,20 @@ ns.addPveRecord("udl.pve-set", {council = true, keep = 3650 * 86400, heard = "pv
     ns.evTurn = ns.evTurn + 1
     return r.key, (old and old.v or not guildFeature(r.key) and ns.PVE_SET_BY[r.key].default or 1) ~= v and "new" or "known"
 end})
+-- Older copies may hold an amount the current screen does not offer.
+ns.PVE_RECORDS["udl.pve-set"].resend = function(json)
+    local ok, r = pcall(ns.decode, json)
+    if not ok or type(r) ~= "table" or r.schema ~= "udl.pve-set" then return false end
+    local v = tonumber(r.value)
+    if guildFeature(r.key) then return v == 0 or v == 1 end
+    return ns.pveChoice(r.key, v)
+end
 ns.PVE_PASSED["udl.pve-set"] = function(db)
     local out = {}
-    for key, s in pairs(ns.pvePart(db, "set")) do if type(s) == "table" then out[#out+1] = {key = key, value = s.v, by = s.by, at = s.at} end end
+    -- 0.268.0 (Decide 289): an amount outside the choices is not passed on. Nobody would take it.
+    for key, s in pairs(ns.pvePart(db, "set")) do
+        if type(s) == "table" and (guildFeature(key) or ns.pveChoice(key, s.v)) then out[#out+1] = {key = key, value = s.v, by = s.by, at = s.at} end
+    end
     return out
 end
 function ns.pveNum(db, key)

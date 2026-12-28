@@ -1126,6 +1126,12 @@ function G.badgeCounts()
     return c
 end
 
+-- 0.268.0 (Decide 281): the tab a screen lights. One merged into a host on another tab, as Member Record is into
+-- the Guild Roster with Merged screens on, lights its host's tab, where its row stands.
+function G.navTab(key)
+    local host = db and db.ui and ns.mergeHost(db.ui, key)
+    return G.tabOf[host or key]
+end
 -- Opening a screen: remember where we were, so Back returns there.
 function showView(key, fromBack)
     if not fromBack and G.nav and (G.nav.view ~= key) then
@@ -1133,7 +1139,7 @@ function showView(key, fromBack)
         if #G.history > 30 then table.remove(G.history, 1) end
     end
     activeView = key
-    G.nav = {tab = G.tabOf[key] or (G.nav and G.nav.tab) or "home", view = key}
+    G.nav = {tab = G.navTab(key) or (G.nav and G.nav.tab) or "home", view = key}
     if db and db.ui and key ~= "settings" then ns.noteOpened(db.ui, key, time()) end
     G.apply()
 end
@@ -1162,7 +1168,7 @@ function G.nameMay(key)
 end
 -- Why not, in one line, the way the window says it.
 function G.nameShut(key)
-    if G.RANK_SCREENS[key] and G.rankShut(key) then return (G.titles[key] or "That screen") .. " is not for your guild rank" end
+    if G.rankShut(key) then return G.shutWho(key) end
     return G.shutLine(key)
 end
 function G.nameOpen(key)
@@ -1254,22 +1260,6 @@ function G.shutLine(key)
     if G.starterShut(key) then return title .. " is hidden by Simple mode. Turn Simple mode off in Settings, Window" end
     return title .. " is not open to you yet"
 end
--- 0.256.0 (Decide 236): a tab that Simple mode alone left empty, such as PvP and PvE. It keeps its place in the
--- row of tabs, and its page says in one line how to turn its screens on.
-function G.tabShut(key)
-    if not (ns.STARTER_TABS[key] and G.featureOn("starter")) then return false end
-    local held = false
-    for _, tab in ipairs(G.TABS) do
-        if tab.key == key then
-            for _, c in ipairs(tab.cards or {}) do
-                if cards[c] and cards[c]:IsShown() and not (db.ui.hidden and db.ui.hidden[c]) then return false end
-                if G.starterShut(c) then held = true end
-            end
-        end
-    end
-    return held
-end
-function G.tabShutLine(title) return title .. " is hidden by Simple mode. Turn Simple mode off in Settings, Window" end
 -- A screen a step or a tile leads to: open, or held back by Start small alone. Such a screen opens all the same.
 function G.canReach(key) return cards[key] ~= nil and (cards[key]:IsShown() or G.starterShut(key)) end
 function G.reach(key)
@@ -3690,6 +3680,7 @@ end
 
 function G.setMinimized(on)
     if not (db and db.ui) then return end
+    G.miniRequested = on and true or nil
     db.ui.minimized = on and true or nil
     if on then
         frame:Hide()
@@ -3941,7 +3932,7 @@ function G.homeTileData()
     local d = {}
     local path = db and G.walkedPath()
     d.you = {value = safeText(m.seat or m.rankName or "Not in a guild"),
-        label = path and (safeText(path.rank or "") .. " Path" .. (path.status and (" - " .. safeText(path.status)) or "")) or (m.rank and m.rank ~= (m.seat or m.rankName) and ("UDL rank: " .. m.rank) or "your guild rank"),
+        label = path and (safeText(path.rank or "") .. " Path" .. (path.status and (" - " .. safeText(path.status)) or "")) or (m.rank and ns.rankShown(m.rank, m.seat) ~= (m.seat or m.rankName) and ("UDL rank: " .. ns.rankShown(m.rank, m.seat)) or "your guild rank"),   -- 0.268.0 (Decide 285)
         open = (path and cards.readiness and cards.readiness:IsShown() and "readiness") or (cards.plan and cards.plan:IsShown() and "plan")
             or (G.canReach("myrecord") and "myrecord") or nil, want = "myrecord"}
     local fav = path and ns.favorSummary(db)
@@ -4038,7 +4029,7 @@ function G.goBack()
     -- 0.253.0: the place you are at is no way back. Pressing Back did nothing then.
     while last and G.nav and last.view == G.nav.view and last.tab == G.nav.tab do last = table.remove(G.history) end
     if not last then last = {tab = G.nav and G.nav.tab ~= "settings" and G.nav.tab or "home"} end
-    if last.view then G.nav = {tab = last.tab, view = last.view} else G.nav = {tab = last.tab} end
+    if last.view then G.nav = {tab = G.navTab(last.view) or last.tab, view = last.view} else G.nav = {tab = last.tab} end
     activeView = G.nav.view
     G.apply()
 end
@@ -4211,8 +4202,13 @@ function G.layout()
         end
         if tab.key == "home" then for _, n in pairs(counts) do waiting = waiting + n end end
         local b = G.tabButtons[tab.key]
-        b:SetShown(any or G.tabShut(tab.key))   -- 0.256.0: a tab Simple mode emptied stays, and says so
+        b:SetShown(any)   -- 0.268.0 (Decide 278): a tab with no screen for you is not shown, and the others share the row
         b.badge:SetText(waiting > 0 and tostring(waiting) or "")
+    end
+    -- A tab that left the row while it was open, or was kept from before a reload, gives way to Home.
+    if not G.nav.view and G.tabButtons[G.nav.tab] and not G.tabButtons[G.nav.tab]:IsShown() then
+        G.nav = {tab = "home"}
+        if db and db.ui then db.ui.tab, db.ui.view = "home", nil end
     end
     G.find:SetShown(G.featureOn("find"))
     if not G.featureOn("find") then G.findPanel:Hide() end
@@ -4376,6 +4372,8 @@ function G.layout()
                 if not placeRow(row, index, f, journeyOffset) then index = index - 1 end
                 -- 0.247.0: words too long for the card stop at their first comma.
                 if G.modernWide(row.caption) > colWidth - 86 then row.caption:SetText((fact:gsub(",.*", ""))) end
+                -- 0.268.0 (Decide 281): Order has two columns for Inner Council now. Words still too long stop at their first sentence.
+                if G.modernWide(row.caption) > colWidth - 86 then row.caption:SetText((fact:gsub("%. .*", ""):gsub(",.*", ""))) end
             else
                 row:Hide()
             end
@@ -4383,23 +4381,6 @@ function G.layout()
         if on and tab.cards then
             G.overview[tab.key].caption:SetText(tab.caption .. " - " .. total .. (total == 1 and " screen" or " screens") ..
                 (waiting > 0 and (" - " .. waiting .. " waiting") or ""))
-        end
-        -- 0.256.0 (Decide 236): where the screens would stand, one line names the setting that brings them.
-        local o = G.overview[tab.key]
-        local shut = on and tab.cards and total == 0 and G.tabShut(tab.key)
-        if shut and not o.shut then
-            o.shut = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
-            o.shut:SetJustifyH("LEFT")
-            if o.shut.SetWordWrap then o.shut:SetWordWrap(false) end
-            G.appliedText = nil
-        end
-        if o.shut then
-            o.shut:SetShown(shut and true or false)
-            if shut then
-                o.shut:ClearAllPoints()
-                o.shut:SetPoint("TOPLEFT", f, "TOPLEFT", 0, rowsTop - journeyOffset)
-                o.shut:SetText(G.tabShutLine(tab.title))
-            end
         end
     end
     pcall(G.modernOverview)
@@ -5307,7 +5288,7 @@ end
 function G.whatNow()
     if not (db and me and G.featureOn("whatnow")) then return nil end
     local rank = G.pathRank() or "Recruit"
-    local ctx = {counts = G.ezSample and G.ezSample.counts or G.badgeCounts(), titles = G.titles, rank = rank, hasPath = db.path ~= nil,
+    local ctx = {counts = G.ezSample and G.ezSample.counts or G.badgeCounts(), titles = G.titles, rank = rank, hasPath = db.path ~= nil, pathSent = ns.pathSent(db, courier, roster),
         shown = function(key) return cards[key] ~= nil and cards[key]:IsShown() and not (db.ui.hidden and db.ui.hidden[key]) end}
     if rank == "Recruit" then ctx.steps = ns.firstSteps(db, me) end
     ctx.oath = G.nextOath()
@@ -5687,7 +5668,7 @@ function G.openView(key)
     if not frame:IsShown() then return end
     if key == "settings" then G.openTab("settings"); return end
     if not views[key] then G.openTab("home"); return end
-    G.nav = {tab = G.tabOf[key] or "home", view = key}
+    G.nav = {tab = G.navTab(key) or "home", view = key}
     activeView = key
     G.apply()
 end
@@ -5762,6 +5743,7 @@ function G.playAs(who)
     if P.away and P.away[c.name] then G.practiceSay(G.practiceReturn(c.name)) end   -- 0.260.0: one who is away comes back first
     if c.name ~= me then G.vow = nil end   -- 0.169.0: a vow stays with the character it was opened for
     if c.name ~= me and G.tour and not G.tour.offer then G.tour = nil; pcall(G.tourDraw) end   -- a tour walks the screens of whoever started it
+    if c.name ~= me then status:SetText("") end   -- 0.268.0: the line at the foot was for the character before
     evidenceKey = nil   -- 0.252.0: the evidence on screen is of whoever wrote it
     db, me, roster, courier = P.dbs[c.name], c.name, P.roster, P.couriers[c.name]
     P.as, ns.me = c, c.name
@@ -5796,6 +5778,7 @@ function G.endPractice()
     G.ownPretend = nil
     if G.nearby then for k, e in pairs(G.nearby) do if type(e) == "table" and e.source == "nameplate" and ns.practiceEnemy(e.name) then G.nearby[k] = nil end end end
     pcall(G.practiceGiveBack, P)
+    status:SetText("")   -- 0.268.0: the line at the foot was for the practice character
     G.nav = {tab = "home"}
     activeView = nil
     pcall(G.showPractice)
@@ -6041,9 +6024,9 @@ function G.practiceUnshadow()
     G.practiceShadowed, G.practiceWas = nil, nil
 end
 
-function G.practiceSay(text)
+function G.practiceSay(text, printedByCaller)
     text = "Practice: " .. text
-    print("|cffbb9a6eBlack Ledger:|r " .. text)
+    if not printedByCaller then print("|cffbb9a6eBlack Ledger:|r " .. text) end
     status:SetText(safeText(text))
     if G.practice then G.practice.said = text end
     return text
@@ -6632,7 +6615,7 @@ function G.check()
     local mine = roster[me]
     lines[#lines+1] = "  Guild: " .. tostring(G.rosterRead or 0) .. " members read from the roster. You are "
         .. (mine and ("'" .. tostring(mine.rankName) .. "'" .. (mine.gm and " (Guild Master)" or "") .. ", which the Black Ledger reads as "
-            .. tostring(mine.rank or "no UDL rank (rename the rank Recruit, Initiate, Squire, Knight, Officer or Arch Lich)")
+            .. tostring(ns.rankShown(mine.rank, mine.seat) or "no UDL rank (rename the rank Recruit, Initiate, Squire, Knight, Officer or Arch Lich)")
             .. (mine.fromSelf and " (from your own guild info, your roster row was not found)" or ""))
             or "not found in the guild (open the guild window with J, then check again)") .. "."
         .. (" Hidden messages turned away since login: %d from outside the guild, %d from another realm."):format(
@@ -6854,7 +6837,7 @@ end
 
 -- The eight tests (0.139.0) on the member's own screens. Clicks from Home to a screen, or nil when only search leads there.
 function G.clicksTo(key)
-    local tab = G.tabOf[key]
+    local tab = G.navTab(key)
     local b = tab and G.tabButtons[tab]
     if not (b and b:IsShown()) then return nil end
     local host, group = ns.mergeHost(db.ui, key), 0

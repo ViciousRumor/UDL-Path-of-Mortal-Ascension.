@@ -1408,3 +1408,5 @@ Continue development autonomously within the approved scope, but never mistake t
 I could not recover the exact Definitive Edition decision, a definitive universal change to Knight Favor-entry authority, every direct owner approval, or a complete current bug inventory. Where approval was supported by established policy material rather than a verbatim owner message, I identified that distinction where possible. The proposed continuation order is my consolidation of outstanding priorities, not a separately authorized roadmap.
 
 Those limitations should remain in the handoff so the incoming developer does not mistake reconstructed history for confirmed instructions.
+
+0.268.0 on addon-0.268.0-answers, based on addon-0.267.0-ease at bb7566f. Added ns.weekReset, ns.ownClock, ns.dayTurn, ns.backAt, ns.rankShown, ns.pathSent, G.navTab, G.evidenceMore, G.netStep, G.netCaught, G.netShow, G.drawFaultLines, G.shutWho, G.tallyLine, ns.escortJourney, ns.escortWith, ns.escortCounts, ns.riteBossesHeard, ns.pveChoice, ns.soulWeekMost, ns.tallyTops, ns.tallyAbove and ns.tallyCheck. Answer 292 still needs a decision.

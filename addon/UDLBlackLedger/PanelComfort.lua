@@ -95,7 +95,7 @@ function G.breakInfo(days, since)
     for _, r in ipairs(ns.rulingList and G.featureOn("rulings") and ns.rulingList(db) or {}) do if (tonumber(r.at) or 0) >= since then rulings = rulings + 1 end end
     local ok, events = pcall(ns.upcomingEvents, db, G.realmNow())
     events = ok and type(events) == "table" and events or {}
-    return {days = days, rank = myRank(), promoted = promoted, joined = joined, rulings = rulings, events = #events,
+    return {days = days, rank = ns.rankShown(myRank(), roster[me] and roster[me].seat), promoted = promoted, joined = joined, rulings = rulings, events = #events,
         nextEvent = events[1] and events[1].title and safeText(events[1].title) or nil, versions = ns.breakVersions(G.breakWas, G.myVersion)}
 end
 function G.breakShow(info)

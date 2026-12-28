@@ -126,9 +126,16 @@ function ns.closePoll(p, clock)
     for _, o in ipairs(p.options) do opts[#opts+1] = o end
     return ns.buildPoll({id = p.id, question = p.question, options = table.concat(opts, ","), by = p.by, closed = true, clock = clock})
 end
-function ns.buildVote(pollId, voter, choice, clock)
+function ns.buildVote(pollId, voter, choice, clock, previous)
+    local stamp = ns.timestamp(clock)
+    -- A second click in the same second sorts after the first, even on an older client.
+    if previous and previous:sub(1, 19) == stamp:sub(1, 19) then
+        local ms = tonumber(previous:match("%.(%d%d%d)Z$")) or 0
+        assert(ms < 999, "Try again in a moment")
+        stamp = stamp:sub(1, 19) .. (".%03dZ"):format(ms + 1)
+    end
     return "{" .. table.concat({'"schema":"udl.vote"', '"version":1', '"pollId":' .. ns.quote(pollId), '"voter":' .. ns.quote(voter),
-        '"choice":' .. tonumber(choice), '"votedAt":' .. ns.quote(ns.timestamp(clock))}, ",") .. "}"
+        '"choice":' .. tonumber(choice), '"votedAt":' .. ns.quote(stamp)}, ",") .. "}"
 end
 -- Results by choice, counting each person once (their latest vote on any of their characters).
 function ns.pollResults(db, poll)

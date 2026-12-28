@@ -39,7 +39,7 @@ function G.miPick(key)
 end
 function G.miChange()
     G.miNeed("warmissions")
-    assert(ns.missionFree(db, G.serverNow()), "Your mission has begun. Finish it, or change it tomorrow")
+    assert(ns.missionFree(db, G.serverNow()), "Your mission has begun. Finish it, or change it at " .. ns.dayTurn(G.serverNow()))
     ns.missionClear(db)
     return "Pick a mission"
 end
@@ -78,7 +78,7 @@ end
 function G.miRows()
     if not G.soulsOn() then return {G.miOff("warmissions")} end
     local now, m, out = G.serverNow(), ns.mission(db), {}
-    if ns.missionDone(db, now) then return {{"Done for today. New missions tomorrow", right = ns.plural(ns.pveNum(db, "missionsouls"), "Soul"), gold = true}} end
+    if ns.missionDone(db, now) then return {{"Done. New missions at " .. ns.dayTurn(now), right = ns.plural(ns.pveNum(db, "missionsouls"), "Soul"), gold = true}} end
     if m.key then
         local n, zone = ns.missionAt(db)
         out[1] = {ns.missionText(db, m.key, m.zone), right = ("%d of %d"):format(n, ns.missionNeed(db, m.key)), gold = true}
@@ -120,7 +120,16 @@ function G.miCmd(rest)
     local key = tostring(rest or ""):match("%a+")
     if key then return G.miPick(key) end
     G.openView("warroom")
-    return table.concat(G.miLines(G.miRows()), ". ")
+    -- 0.268.0: one line for each mission. Before, all stood in one line as "Pick: Hold: ... Pick: Scout: ...".
+    local lines, pick = {}, false
+    for _, r in ipairs(G.miRows()) do
+        if type(r) ~= "table" then r = {r} end
+        lines[#lines+1] = r[1] .. (r.right and ", " .. r.right or "")
+        pick = pick or r.chip == "Pick"
+    end
+    if pick then lines[#lines+1] = "Pick one on the War Room, or type /bl mission hold, strike or scout" end
+    for i = 1, #lines - 1 do print("|cffbb9a6eBlack Ledger:|r " .. lines[i]) end
+    return lines[#lines] or ""
 end
 
 -- Trespass. ---------------------------------------------------------------------------------------------------------------
@@ -366,7 +375,7 @@ function G.practiceMission()
         line = ("Dawnbrand again. The same enemy counts once, so it stays at %d. A begun mission cannot be changed today"):format(ns.missionAt(db))
     elseif step == "done" then
         for _, name in ipairs({"Stillwater", "Emberlock", "Ashmane", "Goldmere", "Whitlock", "Fairwind", "Longmarch"}) do G.miAdd("strike", ns.mission(db).zone, name) end
-        line = ("the last kill. The mission paid %s. New missions tomorrow"):format(ns.plural(ns.souls(db).held - before, "Soul"))
+        line = ("the last kill. The mission paid %s. New missions at %s"):format(ns.plural(ns.souls(db).held - before, "Soul"), ns.dayTurn(G.serverNow()))
     elseif step == "hold" then
         fresh(); G.miPick("hold")
         for _ = 1, ns.missionNeed(db, "hold") do G.miAdd("hold", P.miZone) end
@@ -444,7 +453,7 @@ function G.practiceGoal()
         line = "met, but the weekly cap bonus already paid this match"
     else
         for _ = 1, ns.pveNum(db, "goalday") do match("honor", {kb = 0, hk = 40, deaths = 2}) end
-        line = ("more matches: %d of %d paid today. The rest pay nothing until tomorrow"):format(ns.pvePaid(db, ns.MATCH_PAY, now), ns.pveNum(db, "goalday"))
+        line = ("more matches: %d of %d paid today. The rest pay nothing until %s"):format(ns.pvePaid(db, ns.MATCH_PAY, now), ns.pveNum(db, "goalday"), ns.dayTurn(now))
     end
     G.openView("battlegrounds")
     refresh()

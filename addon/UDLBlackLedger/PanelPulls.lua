@@ -117,7 +117,12 @@ function G.bpHoldDraw()
     if G.bpOn("holdpull") then names, left = ns.holdNow(G.bpBook().holds, G.serverNow()) end
     if #names > 0 and G.bpSees() then
         G.bpHoldShow(table.concat(names, ", "))
-    elseif G.holdFrame then G.holdFrame:Hide() end
+    elseif #names == 0 and G.bpSampleUntil and time() < G.bpSampleUntil then
+        G.bpHoldShow("Ashgrave")
+    elseif G.holdFrame then
+        G.bpSampleUntil = nil
+        G.holdFrame:Hide()
+    end
     return names, left
 end
 function G.bpDraw() pcall(G.bpHoldDraw); G.leadDraw(); G.groupDraw() end

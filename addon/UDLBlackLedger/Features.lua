@@ -96,10 +96,12 @@ ns.STARTER_GROUPS = {PvP = true, PvE = true, ["Guild life"] = true, Guild = true
 ns.STARTER_FREE = {reaping = true, whispers = true, leftout = true}
 ns.STARTER_TABS = {guild = "Guild", pvp = "PvP", pve = "PvE"}   -- each tab's group in setup
 ns.STARTER_KEEP = {calendar = true, postevent = true, guildnotices = true, roster = true, memberrecord = true, evaluation = true}
+-- 0.268.0 (Decide 277): Simple mode keeps the Handbook and the Guild Map open. A Recruit's first step reads the Handbook.
+ns.STARTER_OPEN = {handbook = true, guildmap = true}
 -- A screen under Start small: kept, opened by a switch the member turned on, or on the tab of a group setup chose.
 -- open: screen -> true. chosen: ui.setupGroups.
 function ns.starterShows(tab, key, open, chosen)
-    return not ns.STARTER_TABS[tab] or ns.STARTER_KEEP[key] == true or (open and open[key]) == true
+    return not ns.STARTER_TABS[tab] or ns.STARTER_KEEP[key] == true or ns.STARTER_OPEN[key] == true or (open and open[key]) == true
         or (type(chosen) == "table" and chosen[ns.STARTER_TABS[tab]]) == true
 end
 -- A new install (a character with no saved settings): Start small, the Quiet profile, and Guild Map sharing asked once.
@@ -171,7 +173,7 @@ ns.addFeature({key = "flood", name = "Flood limit", line = "At most 8 lines a mi
 ns.addFeature({key = "palettes", name = "Color blind palette", line = "Good, careful and danger in colors you can tell apart. Pick one in Settings, Text", group = "Getting around"})
 ns.addFeature({key = "iconlook", name = "Icon choices", line = "Your own icon for each tracker, and for screens on a tab's own page", group = "Getting around"})
 ns.addFeature({key = "setupbackups", name = "Settings backups", line = "Your settings are kept once a day, ten copies, to restore in a click", group = "Getting around"})
-ns.addFeature({key = "starter", name = "Simple mode", line = "Shows only the Path, Calendar, Roster and Notices. Off shows everything", group = "Getting around", default = false})
+ns.addFeature({key = "starter", name = "Simple mode", line = "Shows the Path, Calendar, Roster, Notices, Handbook and Guild Map. Off shows all", group = "Getting around", default = false})
 ns.addFeature({key = "autoreport", name = "Report from the game log", line = "Your weekly Progress Report fills itself in. You add one line and publish", group = "Getting around"})
 ns.addFeature({key = "sacbutton", name = "Sacrifice button", line = "The Dungeon bosses tracker always shows its Sacrifice button", group = "PvE"})
 ns.addFeature({key = "pathtiles", name = "Compact planner", line = "Plan my Path shows one branch at a time. Off shows three side by side", group = "Getting around"})
@@ -820,7 +822,7 @@ ns.addFeature({key = "proofstrength", name = "Proof strength", line = "Each deed
 ns.addFeature({key = "sealall", name = "Seal all waiting", line = "One button on Seals signs every record still waiting for your seal", group = "General"})
 ns.addFeature({key = "deedstates", name = "Deed states", line = "Each deed says where it stands, from Open to Favor authorized", group = "General"})
 ns.addFeature({key = "deedpage", name = "Deed page", line = "Deed evidence shows Inner Council's answer and one main button for the next step", group = "General"})
-ns.addFeature({key = "byhand", name = "Website route folded", line = "The copy and paste boxes of the website route stay folded under By hand", group = "General"})
+ns.addFeature({key = "byhand", name = "Website route folded", line = "The copy and paste boxes of the website route stay folded under More, By hand", group = "General"})
 ns.addFeature({key = "proofmatch", name = "Matched proof", line = "Marks a game log line when guildmates' addons recorded the same kill or boss", group = "Guild life"})
 ns.addFeature({key = "oathfind", name = "Oath suggestion", line = "Suggests one Oath a day from what you did this week", group = "Guild life"})
 ns.addFeature({key = "lastword", name = "The last word", line = "Stake Souls on your killer for a guildmate to avenge you", group = "PvP", trackers = {"lastword"}})

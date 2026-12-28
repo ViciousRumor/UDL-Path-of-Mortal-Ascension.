@@ -9,6 +9,7 @@ local _, ns = ...
 --   Back, Search and Close in the same places everywhere
 -- A screen states its own parts here with ns.shape(key, def). A part it leaves out is not drawn.
 --   def.line      the one line. Left out, the screen's caption is used
+--   def.week      what the screen counts by the week (a key of ns.WEEK_TURN). The line then ends with when it resets
 --   def.main      {label = text or function(db), run = function(), show = function(db)}
 --   def.empty     function(db) returning nil, or the text and an optional button label and function
 --   def.settings  extra rows for the gear: {{name = text, get = function(db), set = function(db)}}
@@ -28,8 +29,11 @@ function ns.shapeOf(key) return ns.SHAPES[key] or {} end
 -- The screen's one line: its own, or its caption.
 function ns.shapeLine(key, caption)
     local s = ns.shapeOf(key)
-    local line = s.line or caption or ""
-    return (tostring(line):gsub("%.$", ""))
+    local line = (tostring(s.line or caption or ""):gsub("%.$", ""))
+    -- 0.268.0 (owner, Decide 274): a screen that counts by the week names when its week resets (def.week, Social.lua).
+    local reset = s.week and ns.weekReset and ns.weekReset(s.week) or ""
+    if reset ~= "" then line = line .. (line ~= "" and ". " or "") .. reset end
+    return line
 end
 
 -- The main button now: label and run, or nil when the screen has none or hides it.

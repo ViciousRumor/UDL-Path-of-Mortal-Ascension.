@@ -479,12 +479,19 @@ function ns.receiveSoul(db, record, sender, roster, now)
     if not ns.sameName(record.by, sender) then return nil, "a member reports only their own deeds" end
     return ns.noteSoul(db, record, sender, now)
 end
+-- 0.268.0 (owner, Decide 290): a member's week on the board stops at what the daily limit allows: 7 times
+-- "Souls: most in a day" as Inner Council has it now. nil while that limit is 0, which is no limit.
+-- 300 reports made by hand once put 600000 on the board, which decides the Draft and an Oracle prophecy.
+function ns.soulWeekMost(db)
+    local day = ns.PVE_SET_BY and ns.PVE_SET_BY.soulsday and tonumber(ns.pveNum(db, "soulsday")) or 0
+    return day > 0 and 7 * day or nil
+end
 -- This week's earned Souls, most first.
 function ns.soulBoard(db, now)
-    local out, wk = {}, weekKey(now)
+    local out, wk, most = {}, weekKey(now), ns.soulWeekMost(db)
     for name, b in pairs(ns.soulGuild(db).board) do
         local w = b.week == wk and b or b.was and b.was.week == wk and b.was
-        if w and w.souls > 0 then out[#out+1] = {name = name, souls = w.souls} end
+        if w and w.souls > 0 then out[#out+1] = {name = name, souls = most and math.min(w.souls, most) or w.souls} end
     end
     table.sort(out, function(a, b) if a.souls ~= b.souls then return a.souls > b.souls end return a.name < b.name end)
     return out

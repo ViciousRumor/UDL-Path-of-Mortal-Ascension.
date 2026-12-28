@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.268.0
+- Weekly screens name their reset day and hour on your clock. Daily limits return at the same hour as before.
+- Simple mode keeps the Handbook and Guild Map. Empty tabs hide. Member Record and Mentor Evaluation are under Order, or Guild Roster with Merged screens on.
+- Send evidence comes first. More holds the other actions. A member's rank reads Officer or Arch Lich. A Path waiting for delivery says so.
+- A screen that cannot open offers a way to restore your records. Game check keeps the last five screen errors for a report.
+- Recovered approvals need the Arch Lich's own copy. Catch-up takes Officer records from Officers. Shared settings follow their choices. Weekly Souls follow the daily limit. Inner Council sees Check on unusually high first totals.
+- A bounty keeps the first claim heard until payment. Escort credit checks the places, group and journey time. A shared Bone Deck record checks the dungeon and time for its bosses.
+- The Leaderboard shows reputation drives. War Room settings list all panels. Rapid votes and skill choices stick. Guild runs name participants. Hide all pieces includes the pill.
+- Practice shares sealed wars with all ranks, says a loot rule once and shows the sample Hold for six seconds. Command replies and buttons explain more of what happened.
+
 ## 0.267.0
 A second full round of testing by five testers, and the first of the owner's answers of 28 December.
 - **Faults.** A wrong word after /bl practice no longer starts a practice with nobody played. My runs draws after Vouches was opened in practice. The small calendar opens when the typed month does not exist. A bare number pasted as a Path or a judgment gets a plain line. A tour restarts for the character you now play.

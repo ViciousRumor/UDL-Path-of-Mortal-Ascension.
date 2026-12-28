@@ -1,4 +1,4 @@
-# The Black Ledger 0.267.0
+# The Black Ledger 0.268.0
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -106,6 +106,7 @@ The Black Ledger keeps your records only on your own computer. In **Settings, Re
 - **Ask Inner Council**
   - Recovers your official records (approved Path, deed judgments and Favor) from the online Inner Council members, if you have no backup.
   - A record comes back once two of them send it. One officer alone cannot restore it.
+  - An approval comes back only if the Arch Lich's own addon sends it too. Until then it waits.
 
 You can also copy the file the game writes, `WTF\Account\<account>\<realm>\<character>\SavedVariables\UDLBlackLedger.lua`, while the game is closed.
 
@@ -509,7 +510,7 @@ A bounty board for <Undead Lords> alone, in the spirit of HeadHunter.
   - When you kill the target, your addon holds the kill for two minutes. Press **Sacrifice to Myrkul** on the Bounty kill tracker, or type `/bl sacrifice`, in that time.
   - The sacrifice claims the bounty, names the guildmates in your group as witnesses and tells the guild. A kill that is not sacrificed in time claims nothing.
   - Each witness's addon confirms only if its own combat log saw that killing blow, so the board shows, for example, *1 of 2 witnesses*.
-  - The first killing blow claims it. The placer cannot claim their own bounty, and a kill before the bounty was placed does not count.
+  - The first claim your addon hears holds the bounty until the placer marks a claim paid. The placer cannot claim their own bounty, and a kill before the bounty was placed does not count.
 - **If the game hides the combat log.**
   - WoW: Forever carries Blizzard's newer addon restrictions, under which even asking for the combat log is a forbidden action, so on those clients the addon never asks for it.
   - Instead the addon claims the bounty instead when the target dies and the game credits you an honorable kill for it, and guildmates in your group who also got the honorable kill confirm it.
@@ -522,14 +523,16 @@ A bounty board for <Undead Lords> alone, in the spirit of HeadHunter.
 - **Withdraw or remove.** The placer may **Withdraw** an open bounty. Any Inner Council member may **Remove** one. A closed bounty stays closed.
 - Bounties travel on the guild's hidden addon channel like the calendar, are kept only from the member who made each record, and are cleared 30 days after they expire.
 
-## Guild Roster (Knights and Inner Council)
+## Order forms (Knights and Inner Council)
 
-- **Member Record** (Guild tab, Knights and Inner Council) is handbook section XIII as a form: member, rank, entry date, Mentor, Sacred Order, mandatory quests completed, Favor (mandatory, elective, Epic, with the total worked out against the rank's target), time in rank, Knight review, and the Ledger of Inheritance (Legacy Challenges completed in each of the six areas, members assisted, Knight witness recommendation).
+With Merged screens on, both forms are in Guild Roster.
+
+- **Member Record** (Order tab, Knights and Inner Council) is handbook section XIII as a form: member, rank, entry date, Mentor, Sacred Order, mandatory quests completed, Favor (mandatory, elective, Epic, with the total worked out against the rank's target), time in rank, Knight review, and the Ledger of Inheritance (Legacy Challenges completed in each of the six areas, members assisted, Knight witness recommendation).
 - **Fill from the Ledger** brings in what your Black Ledger already knows about the member.
 - **Save entry** adds a dated entry, signed by you, to the member's history, listed beneath the form. Select one to read and copy it.
 - Earlier entries are never changed.
 
-- **Mentor Evaluation** (Guild tab, Knights and Inner Council) is the section XV worksheet: score the eight criteria from 0 to 10 and the weighted score is worked out (recommended threshold 80%).
+- **Mentor Evaluation** (Order tab, Knights and Inner Council) is the section XV worksheet: score the eight criteria from 0 to 10 and the weighted score is worked out (recommended threshold 80%).
 - Choose the review (initial, periodic, pre-Epic or final), add any unresolved concerns and notes, then **Save entry**.
 - Saved entries are kept on your character. Neither form awards Favor or decides a promotion.
 

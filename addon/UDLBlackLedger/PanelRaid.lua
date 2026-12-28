@@ -68,6 +68,8 @@ end
 -- Inner Council's guild switches and amounts. An amount goes out once it has stood still for five seconds.
 function G.pveSet(key, value)
     assert(G.pveIC(), "Only Inner Council sets this")
+    -- 0.268.0 (owner, Decide 289): only a choice the screen offers goes out.
+    assert(key:find("^guild:") or ns.pveChoice(key, value), "Pick one of the choices on the screen")
     G.pvePost("udl.pve-set", {key = key, value = value})
     return key:find("^guild:") and (ns.FEATURE_BY[key:sub(7)].name .. " is now " .. (value == 1 and "on" or "off") .. " for the guild") or ns.PVE_SET_BY[key].name .. ": " .. (ns.PVE_SET_BY[key].names and ns.pveSay(key, value) or value)
 end
@@ -554,7 +556,7 @@ function G.rlRuleBox(e)
         rows = function()
             local out = {}
             for _, def in ipairs(ns.RAID_RULES) do
-                out[#out+1] = {text = def.name .. ": " .. def.line, buttons = {{r and r.rule == def.key and select(2, G.rlNewRule(e, def.key)) and "Picked" or late and "Change" or "Pick", function() return G.rlPick(e, def.key) end, true, r and r.rule == def.key, def.line}}}
+                out[#out+1] = {text = def.name .. ": " .. def.line, buttons = {{r and r.rule == def.key and select(2, G.rlNewRule(e, def.key)) and "Picked" or r and late and "Change" or "Pick", function() return G.rlPick(e, def.key) end, true, r and r.rule == def.key, def.line}}}
             end
             local extra = ns.lootExtraLine(ns.pveNum(db, "loot-edge"), ns.pveNum(db, "loot-mats"))
             if extra then out[#out+1] = {text = extra, color = {.847, .773, .655}} end

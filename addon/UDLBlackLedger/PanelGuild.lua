@@ -1599,7 +1599,9 @@ function G.refreshStandings()
     pcall(G.rsStandRows, rows)
     local longer = {{"Bounties claimed", s.bounties}, {"Guild events attended (60 days)", s.attendance}, {"Path progress (Oath Favor)", s.path}}
     -- One panel for the week and one for the longer standings, first on the page. An empty list is one row.
-    local ranks = {"This week:"}
+    local ranks = G.ulDriveLines()
+    if #ranks > 0 then ranks[#ranks+1] = "" end
+    ranks[#ranks+1] = "This week:"
     for _, c in ipairs(board.categories) do
         ranks[#ranks+1] = "• " .. c.name .. (#c.top == 0 and "\tNobody yet" or "")
         for i, r in ipairs(c.top) do ranks[#ranks+1] = ("  %d. %s\t%d"):format(i, safeText(r.name), r.value) end
@@ -1749,6 +1751,7 @@ function G.dailyModern(st)
     local n = 0
     for _, c in pairs(week) do n = n + c end
     lines[#lines+1] = ("Thanks received, %d this week, %d in all:"):format(n, db.thanksTotal or 0)
+    lines[#lines+1] = "This week's count. " .. ns.weekReset("thanks", time())   -- 0.268.0 (Decide 274)
     if #(db.thanksLog or {}) == 0 then lines[#lines+1] = "• None yet" end
     for i, th in ipairs(db.thanksLog or {}) do
         if i > 5 then break end
@@ -2336,8 +2339,8 @@ function G.refreshBoneGames()
             rows[#rows+1] = ("  5 picks, never yourself, a member sits on at most %d teams."):format(ns.DRAFT_TEAMS_MAX)
         else
             rows[#rows+1] = "  Picks are closed. They open on Monday, server time."
-            rows[#rows+1] = "  The week's scores lock on Sunday night."
         end
+        rows[#rows+1] = "  The week's scores lock. " .. ns.weekReset("draft", now) .. "."   -- 0.268.0 (Decide 274)
         local team = ns.draftOf(gdb, week).teams[mine]
         if team then
             local parts = {}
@@ -2452,6 +2455,7 @@ function G.refreshSaga()
     local title, lines = G.sagaChapter()
     G.sg.sel = math.max(1, math.min(G.sg.sel, math.max(1, #lines)))
     rows[#rows+1] = title .. ":"
+    if G.sg.mode == 2 then rows[#rows+1] = "  Your week. " .. ns.weekReset("saga", G.serverNow()) .. "." end   -- 0.268.0 (Decide 274)
     if #lines == 0 then
         rows[#rows+1] = G.sg.mode == 3 and "  Type a member, a zone or an enemy in Find, then select Search." or "  Nothing is written yet. A line comes when something notable happens."
     end
@@ -2736,11 +2740,15 @@ function G.catchAsk(force)
     local last = tonumber(db.catchSeen)
     if not force and last and now - last < ns.CATCHUP_AWAY then return 0 end
     local n = 0
-    for name, m in pairs(roster) do
-        if n < 2 and m.online and not ns.sameName(name, me) and ns.addonStatus(db, name, G.myVersion) then
-            ns.catchAsked[ns.shortName(name)] = true
-            courier.post(ns.buildCatchAsk(me, last or (now - 7 * 86400)), {[name] = true}, "Catch-up")
-            n = n + 1
+    -- 0.268.0 (owner, Decide 288): Officers are asked first, since an Officer's facts are taken only from an Officer.
+    for pass = 1, 2 do
+        for name, m in pairs(roster) do
+            if n < 2 and m.online and not ns.sameName(name, me) and ((m.rank == "Inner Council") == (pass == 1))
+                and ns.addonStatus(db, name, G.myVersion) then
+                ns.catchAsked[ns.shortName(name)] = true
+                courier.post(ns.buildCatchAsk(me, last or (now - 7 * 86400)), {[name] = true}, "Catch-up")
+                n = n + 1
+            end
         end
     end
     return n
@@ -2858,8 +2866,15 @@ function G.muCmd(word, rest)
     if word == "rare" then return G.rareCmd() end
     if word == "bloodmoon" then
         if tostring(rest or ""):match("^%s*start") then return G.bloodMoonStart() end
-        for _, l in ipairs(ns.bloodMoonLines(db, G.serverNow())) do print("|cffbb9a6eBlack Ledger:|r " .. l) end
-        return "Officers start one on the War Room"
+        -- 0.268.0: end and stop get an answer, and a Blood Moon that is up is not told how to start.
+        local live, word = ns.bloodMoonNow(db, G.serverNow()), tostring(rest or ""):lower():match("^%s*(%a*)")
+        if word == "end" or word == "stop" then
+            if not live then return "No Blood Moon is up" end
+            return ("A Blood Moon ends by itself, in %d min. Nobody ends it early"):format(math.ceil((live.at + ns.BLOODMOON_SECONDS - G.serverNow()) / 60))
+        end
+        local lines = ns.bloodMoonLines(db, G.serverNow())
+        for i = 1, #lines - (live and 1 or 0) do print("|cffbb9a6eBlack Ledger:|r " .. lines[i]) end
+        return live and lines[#lines] or "Officers start one on the War Room"
     end
     if word == "catchup" then
         local n = G.catchAsk(true)
@@ -4582,13 +4597,18 @@ function G.tallyShare()
     G.tallyDraw()
     return b.private and "Only Inner Council and Mentors see your Favor. Every member sees your Souls" or "Every member can see your Favor and Souls"
 end
+-- 0.268.0 (owner, Decide 291): a first report above a sane top reads "Check" for Inner Council alone.
+function G.tallyLine(t)
+    local word = ns.tallyCheck(t, myRank() == "Inner Council")
+    return ns.tallyLine(t) .. (word and ". " .. word or "")
+end
 function G.tallyFor(name)
     if not G.tallyOn() then return nil end
     return ns.tallyOf(db, name, me, G.tallySeesAll())
 end
 function G.tallyText(name)
     local t, why = G.tallyFor(name)
-    if t then return ns.tallyLine(t) end
+    if t then return G.tallyLine(t) end
     return why and "Favor and Souls: " .. why or nil
 end
 function G.tallyFollow(name)
@@ -4616,7 +4636,7 @@ function G.tallyRows(max)
     else for _, n in ipairs(b.track) do local t, why = ns.tallyOf(db, n, me, all); list[#list+1] = {name = n, t = t, why = why} end end
     for i, x in ipairs(list) do
         if #out == max - 1 and i < #list then out[#out+1] = {(#list - i + 1) .. " more on the Roster"}; break end
-        out[#out+1] = {x.name .. ": " .. (x.t and ns.tallyLine(x.t) or x.why), nil, not mode and x.name or nil, not mode and "Drop" or nil}
+        out[#out+1] = {x.name .. ": " .. (x.t and G.tallyLine(x.t) or x.why), nil, not mode and x.name or nil, not mode and "Drop" or nil}
     end
     return out
 end
@@ -4669,6 +4689,7 @@ function G.soulStand(rows)
         local line = ("  %d. %s: %d held, %d earned"):format(i, safeText(x.name), x.held, x.earned)
         if x.unproven > 0 then line = line .. (". %d from an unconfirmed Phylactery not counted"):format(x.unproven) end
         if x.jump then line = ns.hueText("warn", "ffb840") .. line .. ". " .. x.jump .. "|r" end
+        if ns.tallyCheck(x, myRank() == "Inner Council") then line = line .. ". Check" end   -- 0.268.0 (Decide 291)
         rows[#rows+1] = line
     end
     rows[#rows+1] = "  Members without the Black Ledger are not listed."
@@ -5992,8 +6013,9 @@ function G.pathForm(path)
     views.path.pastePath:SetText(open and "Close box" or "Paste a Path")
     views.path.startPlan:SetShown(not path and not open and cards.plan and cards.plan:IsShown() or false)
     if not path and cards.plan and cards.plan:IsShown() then
-        pathHeading:SetText("No approved Path yet")
-        pathDetails:SetText("Plan yours and send it. Once Inner Council seals it, it shows here by itself.")
+        local sent = ns.pathSent(db, courier, roster)   -- 0.268.0
+        pathHeading:SetText(sent == true and ns.PATH_SENT_LINE or sent or "No approved Path yet")
+        pathDetails:SetText(type(sent) == "string" and "Open Plan my Path for delivery details." or sent and "Once Inner Council seals it, it shows here by itself." or "Plan yours and send it. Once Inner Council seals it, it shows here by itself.")
     end
 end
 -- The Epic Quest is one list, on the planner and on the Mentor's screen.

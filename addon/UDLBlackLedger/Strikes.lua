@@ -576,7 +576,8 @@ function ns.kosFacts(db, me, since, mine)
     for _, c in pairs(book.clears) do put({k = "clear", g = c.name, by = c.by, note = c.note, at = c.at}) end
     local listed, rounds = ns.guildWar(db).kos, {}
     for _, e in pairs(book.names) do
-        if e.del and (e.del.at >= from or listed[e.name]) then put({k = "del", e = e.name, by = e.del.by, at = e.del.at}) end
+        -- The last visit may have brought only a Knight's reply. Keep removals in catch-up.
+        if e.del and (not mine or e.del.at >= from or listed[e.name]) then put({k = "del", e = e.name, by = e.del.by, at = e.del.at}) end
         if e.add and (e.add.at >= from or listed[e.name]) then put({k = "add", e = e.name, by = e.add.by, note = e.add.note, at = e.add.at}) end
         if (e.round or 0) > 0 and not mine then rounds[#rounds+1] = {k = "round", e = e.name, n = e.round, day = e.soulDay, at = e.claimAt or 0} end
     end
@@ -611,6 +612,12 @@ local function allowed(db, f, roster, sender, mine)
     if f.k == "round" then return not mine end
     local m = roster[ns.shortName(by or "")]
     local rank = m and m.rank
+    -- 0.268.0 (owner, Decide 288): in a catch-up an Officer's fact counts only when an Officer sends the catch-up.
+    -- A death comes from the member who died or from an Officer.
+    local teller = roster[sender] or roster[ns.shortName(sender or "")]
+    local council = mine or (teller and teller.rank == "Inner Council") or false
+    if f.k == "death" then return council or ns.sameName(by, sender) end
+    if (f.k == "clear" or f.k == "rule" or f.k == "del" or f.k == "add") and rank == "Inner Council" and not council then return false end
     if f.k == "clear" or f.k == "rule" or f.k == "del" then return rank == "Inner Council" end
     -- A name by hand: what a Knight tells everyone at login needs the rule. In a catch-up it stands, for the rule may
     -- have changed since. So does the word of a member who has left.
