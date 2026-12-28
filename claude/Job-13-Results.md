@@ -1,0 +1,1071 @@
+# Job-13: the whole in-game list, tried without the game
+
+On commit 6a6a91d, 28 December 2026. Written by Claude and its helpers. Results are from a
+simulated game, not the real one. Rows are ordered by check number.
+
+- Shown without the game: 583
+- Partly shown, the rest needs the game: 154
+- Needs the real game: 252
+- Works, the row needs new words: 32
+- Fault found, passed to the builder: 5
+- Not settled: 16
+
+## Fault found, passed to the builder
+
+- 468 (7. Dungeon): /bl practice squire, /bl practice loot twice, Say it in party chat. The tracker counts 2 of 3 agree and names nobody. But chat prints the practice party line twice, the second time with two full stops. Note: Practice only. In the real game the same button sends one party line and prints Said in party chat.
+- 619 (2. Practice mode): /bl practice, /bl practice repdrive twice, open the Leaderboard. The Reputation drive lines (Runs that raise it, Still need it, There already, You) never show on the Leaderboard page, before or after Share or Stop, so you cannot see yourself listed there. Only the Reputation box shows You: Friendly 1200 of 6000 with a Share or Stop button Note: RECHECK answer: the line h1 saw, 1. Ashgrave: 0 held, 0 earned, is the Souls of the guild list, not the reputation list, so it says nothing about Stop. Share and Stop themselves work (the kept list gains and loses Ashgrave; panel.lua 20816 to 20817 checks that list only). The fault is the display: Trackers.lua 2796 to 2800 inserts the drive lines into the Leaderboard page after the words ranked or not., but since 0.234.0 those words sit in the guild goal bar note (PanelGuild.lua 1548), not in the page text built at PanelGuild.lua 1620, so the lines are never inserted, with or without a guild goal.
+- 641 (4. With Inner Council): /bl practice officer, Leaderboard, Reputation, pick one; /bl practice knight, /bl practice repdrive twice. The guildmate gets the one alert, but the lines Runs that raise it do not show under the guild goal on the Leaderboard Note: Same fault as row 619: Trackers.lua 2796 to 2800 looks for the words ranked or not. in the Leaderboard page text, and since 0.234.0 those words are in the guild goal bar (PanelGuild.lua 1548), so the Reputation drive lines are never put on the page. The alert part is right. The Officer's own pick through the Reputation box was not pressed here; the walk plays it.
+- 889 (1. Alone): /bl practice squire. Right click the minimap button, pick Hide all pieces, look at the screen, right click again, pick Show all pieces. Note: What works: the small menu opens beside the button, every tracker hides, and the same entry, then named Show all pieces, brings them back. What does not: the status pill stays on screen after Hide all pieces. Settings, Floating pieces lists the status pill as a piece, and the enemy alert and proof question do go away. Where: PanelFloat.lua line 1131 shows the pill without asking whether pieces are put away (G.piecesAway, line 1018, is asked only at lines 1138 and 1203). If the pill is meant to stay, this row is SHOWN and only the wording The pieces hide is too wide.
+- 917 (1. Alone): Open Settings, War Room and look at the numbered panel rows. Up cannot be pressed on row 1, which is right. But the page lists only 15 of the 17 War Room panels (Blood Moon and War Camp have no row), and Down on the last listed row, 15. The Lure, can still be pressed Note: Cause: the Settings rows are built once at Panel.lua 7458 by the loop for i = 1, #ns.WAR_PANELS at PanelPvP.lua 1982, when 15 panels exist. Trackers.lua 3092 and 3093 then add War missions and Trespass, so 17 exist. PanelPvP.lua 1996 darkens Down only when i equals the count of 17, which no row reaches. Whether a button that cannot be pressed is drawn dark is the game's drawing; here I read whether it can be pressed.
+
+## Not settled
+
+- 71 (1. Alone): Not reached before my time ran out
+- 149 (1. Alone): Not reached before my time ran out
+- 177 (1. Alone): Not run: /bl look world pvp with Undo, Reset and Close was not tried, I ran out of time
+- 206 (1. Alone): Not reached before my time ran out
+- 212 (1. Alone): Not reached before my time ran out
+- 214 (1. Alone): Not run: Search for Nameplate marks and More in Settings were not tried, I ran out of time
+- 225 (1. Alone): Not run: /bl test card and Names in a tracker were not tried, I ran out of time
+- 230 (1. Alone): Not run: the Most Wanted, part of World PvP switch was not found by that name in one look and not tried further
+- 235 (1. Alone): Not reached before my time ran out
+- 549 (1. Alone): Open New event, Place Bounty, Campaigns, Write a Decree and Member Record and compare where the lines end
+- 556 (1. Alone): Not run: a boss card with Boss notebook, What kills us and Boss quiz off was not opened, I ran out of time
+- 778 (2. Practice mode): Not reached before my time ran out
+- 837 (1. Alone): Not reached before my time ran out
+- 901 (1. Alone): Not reached before my time ran out
+- 962 (4. With Inner Council): Not reached before my time ran out
+- 966 (6. With a guildmate): Not reached before my time ran out
+
+## Works, the row needs new words
+
+- 46 (1. Alone): Type blooding in Search and pick it Note: The addon opens The Blooding as its own screen now. The row expects Words and names with The Blooding on top.
+- 66 (1. Alone): Open PvE, Bone Deck outside a dungeon Note: Twelve cards are listed now, not nine. Compact and no wasted space was not judged: real fonts and widths
+- 104 (1. Alone): Type /bl test ease Note: Home no longer says What should I do now. The card is headed YOUR NEXT STEP and your name, and reads 2 waiting on Guild Notices
+- 105 (1. Alone): Home, the next step card and its Open button, then /bl now Note: Home no longer has a line called What should I do now. It is the card YOUR NEXT STEP with an Open button
+- 118 (1. Alone): /bl test proof, then Home. The charge now reads: Kill Gankor for Morth. 20 Souls. 21 h left. (not Avenge Morth on Gankor). Note: All else in the row is as written.
+- 134 (1. Alone): Settings, Login splash: turn Online and Tip off, Show the splash, turn both on Note: Splash lines now has 21 buttons in four rows, not 19: Emblem, You, Rested, Haul, Away, Waiting, Council, Next step, Event, Oath, Whispers, Omens, Rite, Lockouts, Online, Games, Repair, Tip, Zone, Quiet, News
+- 135 (1. Alone): Type /bl splash lines, then /bl splash omens twice Note: The row says 19 lines. The addon lists 21 now. The rest matches.
+- 138 (1. Alone): Open Souls of the Slain, select the gear, select the Souls tracker row three times; open Favor ledger and select its ?. The gear is now the one gear in the title bar; the header has none. Note: Only the place of the gear changed (0.256.0).
+- 147 (1. Alone): Settings, Feature switches: Simple mode on, look at the tabs, Souls of the Slain on, Simple mode off Note: The switch is now called Simple mode, not Start small. For an Officer Member Record and Mentor Evaluation also stay on the Guild tab
+- 154 (1. Alone): /bl practice squire. Merged screens is off when you start now, so first turn Merged screens on in Settings, Feature switches. Then the Path menu has no rows for Plan my Path, Readiness or Judgments; My Path shows the tabs My Path, Plan my Path, Readiness under the title and the picked one has the gold edge; Deed evidence, By hand +, Paste judgment opens Judgments; with the switch off again the three rows return Note: Everything the row says holds once the switch is on. The row should read: turn Merged screens on first (it is off by default since 0.234.0, Features.lua 81 to 87), and at the end turn it off. The switch was set through the feature function, not by pressing its row in Settings. The gold edge is the colour the addon sets on the picked tab (PanelFrame.lua 378 to 383)
+- 155 (1. Alone): /bl practice recruit, Plan my Path, each branch tab, an open tile, a locked tile, /bl test planner, Compact planner off. The marks changed: a plus is Click to add (Open), a check is On your Path, a lock is Locked. No ring or dot. Note: Columns: the code draws 4, or 3 when the window is narrow (PanelPath.lua 1366-1369); the simulated window gave 3. The real count needs the real window width.
+- 163 (1. Alone): As an Officer: Guild menu; Calendar, New event, main button; Guild News, War Chronicle; Handbook, Words and names; /bl test guildtab. On the Calendar, New event is now the Calendar's own button at the top right, not the header's main button. It still opens Calendar: New event, whose main button leads back.
+- 167 (1. Alone): Settings, Feature switches, turn Merged screens on first. Then Council, Roster Book, the Watch and Member Notes tabs, Guild Notices, Post notice, /bl test counciltab Note: Since 0.234.0 Merged screens is off as it comes, so Watch, Member Notes and Post Notice are listed in the menu. The row holds only after Merged screens is turned on. Even then my run still listed the three under the Council tab cards, so look at the menu once
+- 172 (1. Alone): As an Officer: Council, Deeds, main button and back, Seals, /bl test councilqueue. Deeds no longer opens with the words Waiting for Inner Council: it shows the list with To judge and Judged counts, and the Proof strength line is on the deed's own page. The Waiting for Inner Council count is said only by the test command. Note: The two waiting records for Seal all waiting were stood in as panel.lua 11493 does. The deed came from a second simulated member with a seeded Path.
+- 229 (1. Alone): /bl test pvptrackers. Chat names which tracker holds which. The sample enemy alert no longer shows inside Nearby enemies: it shows as its own floating piece within a second, reading SAMPLE IS NEAR, Seen near you just now, KILL ON SIGHT. Note: With the Enemy alert piece switched off in Floating pieces the old place would be used; not tried.
+- 246 (2. Practice mode): /bl practice squire, open Plan my Path. The top now reads: Epic Quest, Not chosen. Mandatory 0 / 225, 0 of 15 picked. Oath Favor 0 / 500, 600 with Epic. The words Choose with your Mentor are no longer shown.
+- 280 (2. Practice mode): /bl practice knight first, then /bl practice play eight times Note: The row leaves out /bl practice knight. Without it every step says: Play as a Knight or an Officer: /bl practice knight.
+- 298 (4. With Inner Council): /bl practice knight, /bl warden join; officer: /bl warden approve Duskhelm; knight: /bl watch weekdays evening, /bl watch. It reads back days with the word Evening, and no clock time. Note: The row expects the time in your own local time; the line names the part of the day only.
+- 466 (7. Dungeon): /bl practice knight (not squire), then /bl practice play eight times Note: The how-to-do-it-alone text says /bl practice squire, which the addon refuses. As a Knight the box with Good company and Avoid shows. Skip closing it was not pressed.
+- 526 (1. Alone): /bl practice officer, Calendar, New event: press Kind and pick Guild hunt from the list, open the Where list, set day and time, press the button that says Ends a few times, press Cancel Note: Outdated words: Kind is no longer pressed until it says Guild hunt. Pressing Kind opens a list of kinds and you pick Guild hunt. The places are Anywhere, the zone you stand in if it is not in the list, then the zones. The rest is as the row says.
+- 635 (2. Practice mode): /bl practice knight first, then /bl practice quickbounty, wait 15 seconds, three more times Note: The row leaves out /bl practice knight. As the Knight all four steps go through and the second says the 10 seconds are over.
+- 741 (1. Alone): /bl test handsfree, then /bl waiting Note: For the sample, /bl waiting only says in chat: this is where its box opens. No box opens
+- 745 (6. With a guildmate): The Knight's side is right: Shield of the Fallen: you avenged Ashgrave. 5 Souls. But after /bl practice initiate the fallen Initiate still holds 0 Souls: practice does not pay a character you are not playing. The 2 Souls are seen with check 742, or as a line under /bl practice heard initiate. Note: The practice steps in this row promise the fallen's 2 Souls after switching back; that does not happen.
+- 750 (7. Dungeon): Hands-free on, /bl practice handsfree four times, look at Waiting for you, once more Note: The line on Waiting for you reads Word of thanks, not Thank someone
+- 783 (1. Alone): Open War Season and Souls of the Slain Note: Locked frames, marks, the guild's wars and Souls earned match. The words Spent or lost are not on Souls of the Slain in 0.267.0; it shows Souls you hold, earned in 7 days, earned in all, gold owed to you.
+- 789 (2. Practice mode): /bl practice squire, open My Path, then Readiness Note: Readiness now says needs an approved Path on each line, not a Path is needed first
+- 804 (1. Alone): On New event press Choose where: its list opens. Place Bounty has no box that says Pick and no box with a list. A box with a list is, for one, Your Knight Mentor on Plan my Path: a click in it while empty opens the list of Knights. Other such boxes say Pick a name or Pick a day (rank form, campaigns, Give an activity, member notes) Note: The row should name another screen than Place Bounty. The list boxes are made at Panel.lua 5857 to 5864 and PanelPath.lua 3009 to 3042; none belongs to Place Bounty.
+- 806 (1. Alone): Open a screen, press Options +: the buttons read Move up, Move down, Hide screen and Pin to Home (not Up and Down). /bl test grounds: the Grounds tracker says kills ahead or behind for each ground. Note: Whether the long line wraps well in the tracker is for the eye in the game: the simulated game has no text widths.
+- 807 (1. Alone): /bl test proof Note: It reads kill Gankor for me after Morth's name, not kill Gankor for Morth. The ? help being easy to follow is for a person to judge
+- 926 (1. Alone): Settings, Publish my setup, twice Note: It does not say published, and says nothing about members who are away
+- 961 (4. With Inner Council): /bl practice initiate, plan and send a Path; /bl practice officer: Council, Path approvals, Approve, Seal this Path; /bl practice sorrowin and /bl practice arch lich: Seals, Seal it. Officer again: the approved Path opens with no Reject and no Ask for changes button at all, so there is nothing to select. Arch Lich: the page says Three seals approved this. As Arch Lich you alone can take it back: write the reason, then choose Revision required or Rejected. With a reason, Reject sends it back and the list reads Rejected Note: The rule holds. The row's words fit only the older layout: with Compact Path review on (the default here) the Officer is not refused with a reason, the Reject button is simply not there. With Compact Path review off in Feature switches the Officer picks Decision: Rejected, Send decision, and reads the reason
+- 982 (1. Alone): With Open on log in switched on and something waiting, the window opens by itself on Home. Opened by hand with /bl it comes back where you left it. Note: Reviewer: not a fault. Decide 254 is about Open on log in and is built as answered. The row needs the two conditions said.
+
+## Partly shown, the rest needs the game
+
+- 1 (1. Alone): Type /bl, open Settings. A full restart and the newest version number come from the real client
+- 8 (1. Alone): A second click on a picked Oath takes it off and the count goes back to 0 (5 / 350 then 0 / 350). The right-click and the Remove from my Path button need the game: a real mouse click on the tile
+- 17 (1. Alone): Seeded an approved Path, opened Quest journal, clicked Capture Proof: the window hides, the proof stamp shows the quest, evidence code, Vigil, Squire, then Proof saved with the file name in the stamp and in chat. Only the real screenshot file being written by the game needs the game.
+- 19 (1. Alone): In practice get the Squire's Path sealed, then press Track my Path: the My Path tracker lists the quests, each with a Proof button. Taking the proof and seeing it under Proofs needs the game
+- 26 (1. Alone): Point at the ? on a few screens. Whether it sits cleanly is judged on the real drawn screen
+- 30 (1. Alone): /bl test wars; /bl voice off and again. The sample war with score and goal, two Black List posters and the alert are shown; with Myrkul on his war horn voice file plays, off the plain horn file. Hearing them needs real sound.
+- 31 (1. Alone): Typed /bl test blacklist: two alerts and one voice line show. With Myrkul speaks off the two alerts each play a bell sound file instead. Only how the sound really sounds (two heavy tolls) needs the game: real sound
+- 40 (1. Alone): Enemy intelligence: Tips for a class, type a tip, Post tip: the tip is listed with your name and 0 helpful. Marking another member's tip helpful needs a second member's tip.
+- 50 (1. Alone): /bl test hunted, select a name: its traits open under it. Show: Ossuary lists Glowing skull: Grimhal. The skull's glow itself is for the eye in the game.
+- 60 (1. Alone): Type pvp guide in Search and pick it
+- 67 (1. Alone): Open Bone Deck, select cards, select Draw 3. Cards turning gold is a color on the drawn screen
+- 75 (1. Alone): Home has six tiles, and the Whispers and Omens tiles open Whispers of Myrkul and Enemy intelligence. That they sit in two rows of three depends on the real window width: the simulated window laid them two to a row.
+- 81 (1. Alone): Settings: scroll Feature switches and Alert center. Rows lining up with no empty space is judged on the real drawn screen
+- 85 (1. Alone): Guild tab, Bone Games and Saga Book both open from the menu. Whether anything overlaps or wastes space needs the game: real fonts and widths
+- 94 (1. Alone): Type /bl test groupquests for the sample alert. A real item in your bags and its tooltip need the game
+- 95 (1. Alone): With a stand-in for Questie's data: /bl groupquests before deadmines gives the alert that counts the quests you lack, and Dungeons and raids lists each with who gives it. Real Questie data and the waypoint on a selected line need the game with Questie.
+- 99 (1. Alone): Type /bl ready, then /bl keys repair. The durability figure needs the game
+- 120 (1. Alone): Type /bl test ghost, then /bl replay stop. The dots and flashes on the world map need the game
+- 122 (1. Alone): /bl test voice. Chat says what Streamer mode would call you and names the line; the voice file is played. Hearing Myrkul say it needs real sound.
+- 124 (1. Alone): Settings, Myrkul speaks, Voice volume three times: it steps Soft, Loud, Normal and plays the kill line each time, Soft from its own quieter file. How loud it really is, and Loud ignoring the Dialog volume, needs the game: real sound
+- 125 (1. Alone): /bl voice off, /bl test wraith, /bl voice on, /bl test wraith: banner and chat lines are the same both times; off plays the old sound file, on plays Myrkul's voice file. Hearing the words The Wraith Walk begins needs real sound.
+- 131 (1. Alone): Type /bl test card. The mid-screen flash with Big alerts needs the game
+- 132 (1. Alone): Shown here: Settings, Nameplate marks, Kill on Sight row. Icon steps Skull, Warrior, Paladin, Hunter and the preview picture changes each time; size 16 and 22 change the preview, 28 and 36 both draw at 26; the place (Above, Left, Right) changes only its button; tint Red and Gold color the preview; Glow lights it; Reset puts the Skull back. Needs the game: that the game answers the typed name Frostbolt with its icon (a real client function).
+- 136 (1. Alone): Shown: after more than an hour away the splash shows, has no Since you were away line when nothing is new, and Guildmates on now opens the Roster. Repair and bags opening your character window or bags needs the game: a real client function
+- 139 (1. Alone): Open any screen and type /bl test shape. The crimson color is judged on the drawn screen
+- 141 (1. Alone): Type /bl layout, Undo, Done, /bl layout undo. All of it shown with a tracker's place changed by hand. Only the mouse drag itself needs the game: a real client function
+- 143 (1. Alone): Settings, Colors and shape: Next color, Corners +, Shadow and Motion
+- 159 (1. Alone): Type /bl test pathset. The Sacrifice sound needs real sound
+- 162 (1. Alone): Type /bl test pvetab
+- 165 (1. Alone): Type /bl test marks. The marks drawn beside the target frame need the game
+- 171 (1. Alone): Type /bl test deedstates
+- 174 (1. Alone): Type /bl setup save Test one, /bl test setupcopy, /bl test foldaway, Keep them. Copy and paste use the real clipboard
+- 175 (1. Alone): Type /bl test rankready
+- 176 (1. Alone): Shown here: /bl alert war horn opens its choices; each press on Sound asks the game for that sound (Horn, Rush, Legendary, Executioner); Banner color steps Bone, Gold, Crimson; Try it raises the banner in the picked color with a chat line and the picked sound; Reset puts Its own: Horn and The game's own back; Close shuts it. Settings, Alert banner: Place: Lower middle and Size: Large, Try the banner shows the sample low on the screen in the large size. Needs the game: hearing the sounds, and that no alert name in the list is covered by a button (real fonts and widths).
+- 178 (1. Alone): Type /bl test iconlook. Icons drawn without a question mark need the game's own icon files
+- 190 (1. Alone): /bl test kos shows the sample kill alert. The 1, 2, 3 mark beside the target frame in green, yellow, red needs the game: a real client frame and colors
+- 194 (1. Alone): Look at the tiles and buttons in Plan my Path
+- 200 (1. Alone): Type /bl test guildbattle
+- 207 (1. Alone): Type /bl test bringme. The first half (an event where you stand) needs a real position
+- 211 (1. Alone): /bl test spared shows the sample with reason and time left. The icon preview beside the row and that it is not green needs the game: real textures and colors
+- 221 (1. Alone): Look at Back, Options, the buttons in Settings, a popup and a tracker's button
+- 223 (1. Alone): Open the War Room
+- 224 (1. Alone): /bl test card and /bl test hunted: each name has its own line under it and its rank chip, and the bar counts them. The class dot and the card look are for the eye in the game.
+- 226 (1. Alone): /bl test splash, Open the Ledger, again and Close. Greeting by name, a card for each line and both buttons are shown. That the headings are gold needs your eyes in the game.
+- 227 (1. Alone): Open Settings, Alert center: every alert row says its sound, banner and chat line. Whether each row sits on its own card to the end of the page, also in Feature switches, is for the eye in the game
+- 231 (1. Alone): Type /bl setup save and a name, /bl test profiles
+- 234 (1. Alone): Opened Saga Book, War Season, Claimed Grounds, The Blooding and the ? on each: Shepherd and Myrkul's Chosen stand only on War Season. Whether every other word reads plain is a reading by a person, not a game matter
+- 256 (2. Practice mode): /bl practice recruit, /bl eight: 8 of 8 passed on 36 screens, and every screen opens with no error. Whether a screen looks empty, cut off or unclear to a new Recruit is for the eye in the game.
+- 257 (2. Practice mode): Typed /bl practice initiate, /bl eight: 8 of 8 passed, and My quests has Plan my Path. Whether any screen is cut off needs the game: real fonts and widths
+- 258 (2. Practice mode): /bl practice squire, /bl eight, open Readiness. Whether any screen is cut off needs the game's real fonts
+- 259 (2. Practice mode): /bl practice knight, /bl eight: 8 of 8 passed on 42 screens, and every screen opens with no error. Whether a screen looks cut off or unclear, and the look of the tabs, is for the eye in the game.
+- 260 (2. Practice mode): Typed /bl practice officer, /bl eight: 8 of 8 passed, and the Council tab lists Seals, Approvals to seal. Whether any screen is cut off needs the game: real fonts and widths
+- 261 (2. Practice mode): /bl practice arch lich, /bl eight, /bl practice end. Whether any screen is cut off needs the game's real fonts
+- 291 (4. With Inner Council): /bl practice officer, Wars: type Dawnbrand and a reason in the Black List boxes and press Black List: add; seal it under Seals as /bl practice second officer and /bl practice arch lich; /bl practice officer, /bl practice enemy dawnbrand; /bl practice heard knight. Guildmates' own alerts need two players in the game
+- 295 (4. With Inner Council): Shown: /bl practice officer, /bl rally sets the rally point (Guild rally point set in Orgrimmar). The mark on the map needs the game: a real client function (map pins)
+- 299 (4. With Inner Council): /bl practice officer, then /bl practice battle five times
+- 311 (5. Open world, alone): Shown: /bl practice squire, enemy, death records the death by Dawnbrand in Orgrimmar. The red mark on the world map needs the game: a real client function (the world map)
+- 327 (5. Open world, alone): /bl practice squire, /bl practice enemy, /bl practice kill (you claim the Crown), /bl practice mate off, /bl practice enemy stillwater, /bl practice death, open The Hunted
+- 345 (5. Open world, alone): /bl practice squire, /bl practice enemy, /bl practice death. Hearing the voice needs real sound
+- 349 (5. Open world, alone): /bl test outside (not in practice): the alert reads Outside bounty, the name, the gold and the placer, and Bounties lists the outside bounties. Reading a real open bounty out of the Bounty Hunter addon, and a real kill paying nothing extra, need that addon in the game.
+- 356 (5. Open world, alone): /bl practice officer, then /bl practice meet six times; the last step offers the friendly line
+- 368 (6. With a guildmate): /bl practice knight: Battlegrounds, type a Name, New warband, wait 3 seconds, Invite all, Ready check. Also four simulated members: one posts the warband, three Join, the leader selects Invite all and Ready check.
+- 370 (6. With a guildmate): /bl practice squire, Looking for group: From Hillsbrad Foothills, To Arathi Highlands, Escort needed; /bl practice knight, Take; /bl practice squire, /bl practice group, Arrived. The escort's Souls and Safe Passage progress need two players in the game
+- 371 (6. With a guildmate): /bl practice squire, /bl practice enemy, /bl practice death starts the Wraith Walk. /bl wraith as a real ghost needs the game
+- 373 (6. With a guildmate): Take the practice Crown, /bl practice knight, open the War Room: the Knight sees Held by Mournel. Zone, distance, the gold mark on the map and Shared positions need a second real player who shares their place: practice shares none.
+- 389 (6. With a guildmate): Type /bl test groupquests outside practice. Real quest progress of two members needs a real group
+- 392 (6. With a guildmate): Shown: /bl practice doors twice, a group member holds The Scarlet Key under Boss briefings, then nobody. Your own keys listed on a guildmate's screen and roster after 5 minutes needs the game: real messages between two players
+- 394 (6. With a guildmate): /bl practice, Looking for group: type Warsong Gulch 20 in the box and press Post sign-up; /bl practice knight, open Looking for group and select the sign-up; /bl practice initiate, select the sign-up. The real group invitation needs the game
+- 395 (6. With a guildmate): Shown: /bl practice officer, /bl practice away bonewick, add a Kill on Sight name, /bl practice back bonewick, /bl practice bonewick, World PvP lists the name. The While you were away alert at a real login after 30 minutes needs the game: the real clock
+- 396 (6. With a guildmate): /bl link oath and part of a name builds the link line and says it is in your chat box. Seeing it as a link in guild chat and selecting it needs the game's own chat.
+- 400 (6. With a guildmate): /bl practice knight, raise the Banner, within 10 seconds /bl practice initiate
+- 402 (6. With a guildmate): /bl practice squire, /bl practice mate off, three practice kills for Souls, /bl lastword 10 Dawnbrand, /bl practice knight, /bl practice enemy dawnbrand, /bl practice kill, /bl practice squire
+- 405 (6. With a guildmate): /bl practice, /bl practice call. Hearing the voice in place of the notice sound needs real sound
+- 409 (6. With a guildmate): /bl practice squire with 30 Souls, /bl practice away knight, /bl lastword 10 dawnbrand: Souls go 30 to 20; /bl lastword end: back to 30, and a second end says none stands. The guildmate seeing it on their tracker when it is left and after a login, and the next day part, need a second player and a real day.
+- 411 (6. With a guildmate): /bl practice knight, Place Bounty on Dawnbrand for 5 gold; /bl practice squire, /bl practice enemy dawnbrand. The flash and the coin need the game
+- 413 (6. With a guildmate): /bl practice squire, then /bl practice kos six times
+- 414 (6. With a guildmate): Shown: /bl practice call then I'm coming gives Duskhelm knows you are coming, and Duskhelm's addon heard Call to Arms answer. Who hears the call first by level and distance, and what the caller's screen shows, needs the game: real messages between two players
+- 418 (6. With a guildmate): /bl practice squire, /bl practice jobs three times: your job shows on the Warband tracker. That it stays there inside a battleground needs a real battleground.
+- 421 (6. With a guildmate): /bl practice squire, then /bl practice spare five times
+- 423 (6. With a guildmate): /bl practice squire, then /bl practice calls five times
+- 428 (6. With a guildmate): Type /bl test fights; in practice a guildmate with an enemy near shows on Guild fights with Join. A guildmate asking to join needs a real one
+- 429 (6. With a guildmate): /bl practice squire, then /bl practice rise four times. A second player's screen and the real Resurrect click need the game
+- 430 (6. With a guildmate): /bl practice squire, /bl practice strike five times: the strike alert, when to leave, the move to 15 minutes and Leave now all show. Arriving at about the same time from two places needs two players and real distances.
+- 432 (6. With a guildmate): /bl practice squire, /bl practice blind shows 1 of 4 roads watched and names nobody. The gold and red color of the mark on the real map needs the game: a real client function (map pins)
+- 442 (7. Dungeon): /bl practice, /bl practice run, open the Bone Deck, select Myrkul's Coin, press Lock the hand, then /bl practice run three more times. That both of you get the alert needs two players in a real dungeon
+- 444 (7. Dungeon): /bl practice, /bl practice dungeon nine times, /bl rite; then /bl practice recruit and /bl rite
+- 445 (7. Dungeon): /bl practice, /bl rite opens the Bone Deck with the Weekly Rite and its Take the Weekly Rite button. The party standing on the Weekly Rite board needs a real run in the Rite's dungeon with a guildmate.
+- 447 (7. Dungeon): /bl practice, /bl practice dungeon nine times. The wait for the last member or 5 minutes needs a real party
+- 448 (7. Dungeon): With a stand-in for Questie and a finished quest in the log: ending the run raises Turn in with the quest and who takes it, and Dungeons and raids lists it. Real Questie data, leaving a real dungeon and the waypoint need the game.
+- 457 (7. Dungeon): /bl practice knight, /bl practice dungeon once and look at the Current run tracker. The body targeted and after Sacrifice need a real dungeon
+- 464 (7. Dungeon): /bl practice officer, /bl practice fill, open Dungeons and raids: guildmates who can join are listed with the age of their record. A name you cannot ask, with its Whisper button, needs a guildmate without the Black Ledger; practice has none.
+- 484 (11. Over time): When the game reports a looted or received set piece, chat says set piece recorded with the count. Shown with a stand-in loot line and item set. A real loot message and the game's own set data need the game.
+- 506 (1. Alone): Shown here: /bl test zonedanger gives one line about Ashenvale and puts the list Ganks in the last hour beside where the map opens; on a stand-in flight map with points in Ashenvale, Durotar and Moonglade, the Ashenvale and Durotar points are marked and Moonglade is not. Needs the game: the real flight map window at a real flight master (a real client frame), to see the marks sit on its points.
+- 508 (1. Alone): Type /bl test camping, press each button, type it again. Dragging the card and where it comes back need the game
+- 517 (6. With a guildmate): Shown: /bl practice danger, one chat line with the number and the last enemy. The marked flight points and the hover text need the game: a real client function (the flight map)
+- 518 (6. With a guildmate): /bl practice, then /bl practice sights four times
+- 520 (1. Alone): Type /bl test owntime and open the Calendar. The 30 seconds run on the real clock
+- 527 (1. Alone): Type /bl test cityraid, then /bl test portraitframes. The 13 pictures need the game
+- 535 (5. Open world, alone): Shown by /bl practice knight and /bl practice quickbounty: a 5 gold bounty, undo takes it back, a spared player refused with the reason. Pressing the bound key on a real target, and a friendly player, needs the game: a real client function
+- 538 (6. With a guildmate): Settings, Debts to one hunter: choose One mail; /bl test mailpay; press Fill in within 20 seconds. The real Send at a mailbox and both bounties saying paid need the game
+- 541 (6. With a guildmate): /bl practice, then /bl practice frames four times
+- 542 (6. With a guildmate): /bl practice, then /bl practice cityraid six times. Other members' screens need real guildmates
+- 546 (1. Alone): Open every screen once and look at the buttons at the bottom
+- 558 (1. Alone): Type /bl test hold, then /bl test breather. How large HOLD is drawn and its 6 seconds need the game
+- 568 (1. Alone): Shown: with the four switches off 11 lines leave Dungeons and raids (the reasons to run each dungeon), and return when on. The Leaderboard lines and your own wanted list were empty in my state, so not settled
+- 580 (1. Alone): /blackledger check prints the World chart line. The two numbers come from the game's own list of zones, which the simulated game does not have.
+- 586 (1. Alone): Type /bl test bingo (or Leaderboard, Open the bingo card). Squares of one size in even rows are judged on the drawn screen
+- 587 (1. Alone): Saga Book, press Show until The Risen Court, then First kills: both pages open and say what counts. With no guild kills recorded they read 0 of 227 bosses raised and No raid boss has fallen yet. Seeing raised bosses with their group and who is missing needs real guild runs on record.
+- 589 (1. Alone): Shown: with the four switches off, Race night and Guild contest leave the event kinds, and return when on. What Guild bingo and The Risen Court add to the Leaderboard and Saga Book was not on my screens (no data), so that half is not settled
+- 591 (1. Alone): Settings, Other addons lists nine addons, each with not running and the switches that use it, and /bl test addons says Other addons: 0 of 9 running. An addon shown as running, and named in the chat line, needs that addon in the game.
+- 621 (2. Practice mode): Shown: with the four switches off the Tier 0.5 crew and Spelunker run lines leave Dungeons and raids, and all return when on. Head turn-in and Reputation drive had nothing on my screens to leave, so that half is not settled
+- 622 (2. Practice mode): /bl practice officer, /bl practice chart three times
+- 651 (6. With a guildmate): Shown: /bl practice raidloot twice, the raid has Soft Reserve and a guildmate's reserve stands on it. Your own reserve beside it was not clicked in my run; two real members reserving needs the game: real messages between two players
+- 656 (6. With a guildmate): /bl practice, then /bl practice whouse
+- 657 (6. With a guildmate): Shown here: /bl practice squire, /bl practice tonight three times. Tonight's pick lists three dungeons; step 2 shows Dire Maul: 2 votes; step 3, roles turned, a guildmate starts the group and you get the alert Duskhelm starts Dire Maul, the dungeon you voted for, with the vote count on the Looking for group tracker. Needs the game: the group invite itself reaching the other player.
+- 695 (7. Dungeon): Shown: /bl practice knight, /bl practice raidloot five times: the Knight has the Loot job, Practice Blade is up and the rolls show. Everyone in a real raid seeing it needs the game: real messages between players in a raid
+- 696 (1. Alone): Open Souls of the Slain. The joining of an old pot and banked Souls needs saved data from before the update
+- 732 (7. Dungeon): /bl practice squire, /bl practice medals: First try shows as alert, banner and chat with 3 Souls, and the addon asks the game for its medal sound. Hearing the sound needs the game.
+- 740 (1. Alone): Hands-free on, /bl practice, /bl practice handsfree three times. Once a day needs a second real day
+- 756 (6. With a guildmate): Shown: /bl practice squire, /bl practice kos three times, /bl practice knight, enemy dawnbrand, kill, /bl sacrifice: the automatic bounty reads 10 Souls and the sacrifice pays 5. Not seen in my run: a line saying Shield pays 5
+- 769 (1. Alone): /bl practice, /bl practice clicks to step 6
+- 771 (6. With a guildmate): /bl practice, then /bl practice clicks eight times
+- 774 (1. Alone): Open ten screens and look at the buttons
+- 782 (1. Alone): Shown here: /bl practice officer, Looking for group and World PvP. The three boxes on Looking for group carry the words Note, From and To beside them; From, To and the Escort needed button sit at the same height; the World PvP box says Enemy name inside it until you type. Needs the game: that the words and boxes do not overlap and read as one line in the real fonts.
+- 785 (6. With a guildmate): /bl practice pact walk, then My guild record, Offer a pact. The question on the other player's screen needs a real guildmate
+- 790 (2. Practice mode): /bl practice squire, Plan my Path, Pick Epic
+- 792 (1. Alone): Shown: Settings, Alert center lists each alert in plain words (Killing blows and kill streaks, A recap when a dungeon or raid run ends, A warning when a wanted enemy is near...). That your own choices are unchanged since the update needs the game with your own saved settings
+- 795 (1. Alone): Shown here: /bl practice squire, Guild Map. Under SHARING the two switches read Share my location: Guildmates see your dot and Show guild on maps: Guildmates show on your maps; switched off they read Your dot is off everyone's maps and Your maps show no guildmates. The three notes stand last, under ON YOUR MAPS. Needs the game: whether the explaining words fit beside the switch at the real window width and font, because the addon leaves them out when they do not fit.
+- 798 (1. Alone): Open Settings, Feature switches: five parts (PvP, Dungeons and raids, The guild, Getting around, Other addons), each sorted by name, and no switch changes by opening the page. That every description fits on one line is for the eye in the game
+- 805 (1. Alone): Shown here: /bl practice squire, Settings. Trackers: every tracker is its name with one On or Off switch, and one click flips it; Lock trackers, Trackers in combat and Trackers in instances are switches too. Login splash: a click on a piece draws it at four tenths strength and it keeps its name; a second click draws it full again. Needs the game: that the dim piece is easy to tell from a lit one by eye.
+- 808 (1. Alone): Open Settings, Notices, then Nameplate marks
+- 810 (1. Alone): Shown: typing alert gives 8 results and zzqqxx gives Nothing found. Try fewer letters. One line each with its kind at the right, and the whole text on pointing, need the game: real fonts and widths
+- 819 (1. Alone): Shown in practice with the real daily amounts: kills stop paying at 25 of 25 and Souls of the Slain reads Today: 37 of 50 Souls. Not reached in my run: the alert at 50 and the total standing still there
+- 826 (1. Alone): Look at the title bar and the row under it
+- 829 (1. Alone): Open the Calendar, the Guild Roster and Plan my Path, and look at the buttons
+- 839 (1. Alone): Settings, Sample tests, Proof at send (/bl test proofsend). The 5 seconds and the drawn code square need the game
+- 845 (1. Alone): Shown: as Inner Council on Seals with nobody ready, nothing is said about rising. The heading with a count when a member is ready was not shown: I had no ready member in my state
+- 846 (1. Alone): My guild record, Skills
+- 861 (1. Alone): Shown: with the five switches off the Last heard line leaves World PvP and returns when on. The other four had nothing on my screens to leave, so not settled
+- 865 (1. Alone): /bl practice, /bl practice enemy, open Enemy intelligence. Text cut off needs real fonts
+- 870 (1. Alone): Shown here: /bl practice officer, /bl test wars. Wars opens with two sample WANTED posters: BLACK LIST I, Samplerogue, Ganks our Recruits at the Crossroads, and BLACK LIST II, Samplemage, Broke the truce at Southshore, each with a Bounty button. By the layout numbers the reason ends above the button: the reason starts 52 below the top with two lines of size 11 at most, the button's top is 92 below. Needs the game: that the drawn words are readable and nothing really sits under the button in the real font.
+- 872 (1. Alone): Shown: every screen on the Order and Council tabs opens with no error. Whether anything is cut off or runs under a button needs the game: real fonts and widths
+- 876 (1. Alone): Open Member Notes with no name typed
+- 877 (1. Alone): Shown here: /bl practice officer, Write a Decree and Post Notice. Each opens with one plain line: Fill in what the guild wants done, then Copy to post. Set the reward before it begins. and Write a notice for the whole guild. Members see it under Guild, Guild Notices, and you see who has read it. Needs the game: the round corners of the text boxes.
+- 884 (1. Alone): Shown: every one of the 55 sections on the 9 Settings pages opens with no error. Whether anything is cut off or overlaps needs the game: real fonts and widths
+- 888 (1. Alone): Open Quest journal, click Float, click it again
+- 894 (1. Alone): Shown: Looking for group opens Asks, Vouches and Groups with no error. The soft crimson tab with a gold line needs the game: real fonts and widths (how it is drawn)
+- 900 (1. Alone): Shown: text size and a feature switch set before a restart read the same after it. The check is about settings kept across the update to 0.245.0, which needs the game with your own saved settings
+- 918 (1. Alone): /bl haul opens Tonight's haul with three lines: Souls earned, Best moment, Closest goal. In practice it reads 0 Souls and None yet, as practice Souls are not counted there. Seeing your own real Souls, best moment and closest goal needs real play.
+- 975 (6. With a guildmate): /bl practice officer, /bl practice inside, post a battleground sign-up
+- 979 (1. Alone): Turn a feature off and run its command: the chat line carries a Settings link. Clicking a chat link is the client's own action
+- 986 (1. Alone): Open Whispers of Myrkul from Home, then Daily tasks. The same look is judged on the drawn screen
+- 988 (1. Alone): Shown: Do not disturb on, Kill and death sounds: They play keeps the kill voice, Muted takes every kill sound away. Not shown by my runs: the Enemy alerts, notices choice set to They play (no second practice enemy alert came). Keep that half for the game: real sound
+- 1002 (6. With a guildmate): /bl practice officer, Recruit activities: Recruit Bonewick, an activity text, pick tomorrow with the Day button, Give activity; /bl practice recruit and open My activities. Waiting for the day to pass needs the real clock
+
+## Needs the real game
+
+- 2 (1. Alone): Already marked as needing the real game
+- 15 (1. Alone): Compact with no empty space is judged on the real drawn screen (real fonts and widths)
+- 18 (1. Alone): A file in the Screenshots folder: a real client function
+- 27 (1. Alone): Key Bindings is the game's own screen, and a real key press reaches the addon only in the real client.
+- 28 (1. Alone): Compact, no empty space: real fonts and widths
+- 32 (1. Alone): Compact, rows line up, no empty space: real fonts and widths
+- 36 (1. Alone): The red tint is drawn on the game's own world map
+- 37 (1. Alone): Compact with no empty space is a judgment of the real drawn layout with real fonts and widths.
+- 41 (1. Alone): Compact, tip row above the buttons, no empty space: real fonts and widths
+- 44 (1. Alone): Compact, form rows lined up and no empty space need the real drawn layout with real fonts and widths.
+- 92 (1. Alone): Already marked as needing the real game
+- 98 (1. Alone): Already marked as needing the real game
+- 108 (1. Alone): Needs three real logins and the real clock
+- 110 (1. Alone): The game's Key Bindings window and a stamped screenshot: a real client function
+- 111 (1. Alone): Already marked as needing the real game
+- 112 (1. Alone): Already marked as needing the real game
+- 113 (1. Alone): Already marked as needing the real game
+- 117 (1. Alone): Already marked as needing the real game
+- 121 (1. Alone): Already marked as needing the real game
+- 123 (1. Alone): Already marked as needing the real game
+- 127 (1. Alone): Binding a key and pressing it goes through the game's own Key Bindings screen and real key presses.
+- 130 (1. Alone): The splash's place, size, gold lines and horn are real drawing and real sound
+- 137 (1. Alone): Already marked as needing the real game
+- 144 (1. Alone): Already marked as needing the real game
+- 145 (1. Alone): Drawn icons sharp and centered, round corners: real fonts and widths (real drawing)
+- 148 (1. Alone): Needs real days passing (real clock)
+- 153 (1. Alone): Already marked as needing the real game
+- 161 (1. Alone): Whether anything overlaps the emblem in its gold ring is the real drawn title bar.
+- 168 (1. Alone): /bl test fit measures each screen as the real client draws it (real fonts and widths)
+- 169 (1. Alone): /bl test fit measures each screen as drawn: real fonts and widths
+- 179 (1. Alone): Already marked as needing the real game
+- 182 (1. Alone): Already marked as needing the real game
+- 187 (1. Alone): Already marked as needing the real game
+- 188 (1. Alone): Round cards, gold headings, count pills and no white boxes are how the game draws the window: real textures and fonts.
+- 189 (1. Alone): Whether every button fits at the smallest window, the list scrolls and the switches slide: real fonts and widths
+- 199 (1. Alone): Already marked as needing the real game
+- 208 (1. Alone): Already marked as needing the real game
+- 215 (1. Alone): Already marked as needing the real game
+- 216 (1. Alone): Already marked as needing the real game
+- 236 (1. Alone): Buttons sticking out or words sitting on a button at the smallest and largest text depend on real fonts and widths.
+- 237 (1. Alone): Dragging the Size slider and seeing nothing move out of place: real fonts and widths
+- 238 (1. Alone): /bl test fit measures each screen as the real client draws it (real fonts and widths)
+- 241 (1. Alone): Whether the marks stand on the real roads can only be judged on the game's own world map.
+- 243 (1. Alone): Needs the game: a real client function (dragging the line with the mouse)
+- 294 (4. With Inner Council): It needs real messages between two players: the row's own note says an unplayed practice Officer never answers the ask.
+- 300 (5. Open world, alone): Already marked as needing the real game
+- 301 (5. Open world, alone): Already marked as needing the real game
+- 302 (5. Open world, alone): Already marked as needing the real game
+- 303 (5. Open world, alone): Already marked as needing the real game
+- 304 (5. Open world, alone): Already marked as needing the real game
+- 305 (5. Open world, alone): Already marked as needing the real game
+- 306 (5. Open world, alone): Already marked as needing the real game
+- 309 (5. Open world, alone): The after-action report is written from a real fight's combat events; a practice kill does not write one
+- 310 (5. Open world, alone): The game reading an alert aloud is the client's own speech function and real sound.
+- 316 (5. Open world, alone): Already marked as needing the real game
+- 318 (5. Open world, alone): Already marked as needing the real game
+- 319 (5. Open world, alone): Already marked as needing the real game
+- 320 (5. Open world, alone): Already marked as needing the real game
+- 322 (5. Open world, alone): Already marked as needing the real game
+- 323 (5. Open world, alone): Already marked as needing the real game
+- 324 (5. Open world, alone): Already marked as needing the real game
+- 334 (5. Open world, alone): Already marked as needing the real game
+- 337 (5. Open world, alone): Already marked as needing the real game
+- 338 (5. Open world, alone): Already marked as needing the real game
+- 339 (5. Open world, alone): Already marked as needing the real game
+- 340 (5. Open world, alone): Already marked as needing the real game
+- 341 (5. Open world, alone): Already marked as needing the real game
+- 343 (5. Open world, alone): Already marked as needing the real game
+- 346 (5. Open world, alone): Already marked as needing the real game
+- 348 (5. Open world, alone): Already marked as needing the real game
+- 350 (5. Open world, alone): Already marked as needing the real game
+- 351 (5. Open world, alone): Already marked as needing the real game
+- 352 (5. Open world, alone): Needs the game: inside a real dungeon or battleground (and a real duel with a stranger)
+- 353 (5. Open world, alone): Needs the game: a real client function (enemy nameplates and the tooltip)
+- 354 (5. Open world, alone): Already marked as needing the real game
+- 355 (5. Open world, alone): Already marked as needing the real game
+- 357 (5. Open world, alone): Already marked as needing the real game
+- 358 (5. Open world, alone): Already marked as needing the real game
+- 359 (6. With a guildmate): Already marked as needing the real game
+- 360 (6. With a guildmate): Already marked as needing the real game
+- 361 (6. With a guildmate): Already marked as needing the real game
+- 362 (6. With a guildmate): Already marked as needing the real game
+- 366 (6. With a guildmate): Already marked as needing the real game
+- 372 (6. With a guildmate): Already marked as needing the real game
+- 378 (6. With a guildmate): Already marked as needing the real game
+- 390 (6. With a guildmate): Already marked as needing the real game
+- 391 (6. With a guildmate): Already marked as needing the real game
+- 397 (6. With a guildmate): Already marked as needing the real game
+- 398 (6. With a guildmate): Already marked as needing the real game
+- 399 (6. With a guildmate): Already marked as needing the real game
+- 404 (6. With a guildmate): Needs the game: a real client function (the world map playing the fight as dots)
+- 407 (6. With a guildmate): Needs the game: a real client function (targeting a real rare mob)
+- 408 (6. With a guildmate): Needs real guild chat messages between two players
+- 419 (6. With a guildmate): Already marked as needing the real game
+- 433 (7. Dungeon): Already marked as needing the real game
+- 434 (7. Dungeon): Already marked as needing the real game
+- 435 (7. Dungeon): Already marked as needing the real game
+- 436 (7. Dungeon): Already marked as needing the real game
+- 437 (7. Dungeon): Already marked as needing the real game
+- 441 (7. Dungeon): Needs the game: a real client function or event (drinking a real potion)
+- 449 (7. Dungeon): Already marked as needing the real game
+- 450 (7. Dungeon): Already marked as needing the real game
+- 451 (7. Dungeon): It needs a boss targeted inside a real dungeon: the row itself says practice has no boss to target.
+- 452 (7. Dungeon): Already marked as needing the real game
+- 453 (7. Dungeon): Needs the game: a real client function (the wear of your real gear)
+- 454 (7. Dungeon): Needs a real dungeon
+- 456 (7. Dungeon): Already marked as needing the real game
+- 460 (7. Dungeon): Already marked as needing the real game
+- 463 (7. Dungeon): Already marked as needing the real game
+- 467 (7. Dungeon): Already marked as needing the real game
+- 474 (9. Battleground): Already marked as needing the real game
+- 475 (9. Battleground): Already marked as needing the real game
+- 476 (9. Battleground): Already marked as needing the real game
+- 477 (9. Battleground): Already marked as needing the real game
+- 478 (9. Battleground): Already marked as needing the real game
+- 481 (10. Capital city): Needs a real fallen Alliance leader to target in a capital
+- 482 (10. Capital city): The High Order leader's real name and place are a fact of the live game world.
+- 483 (10. Capital city): Already marked as needing the real game
+- 485 (11. Over time): Needs the game: a real client function (the world map banner)
+- 486 (11. Over time): Needs the real clock passing midnight or a next-day login
+- 487 (11. Over time): It asks for the computer's real clock to be moved with the game closed and a real login after.
+- 488 (11. Over time): Needs the game: the real clock (a Monday or Tuesday in server time)
+- 491 (11. Over time): Already marked as needing the real game
+- 492 (11. Over time): Needs the game: the real clock (a day after sending a record)
+- 495 (1. Alone): A button cut off at the right edge, or a name on the left not shown in full, depends on real fonts and widths.
+- 496 (1. Alone): Needs the game: the real clock (how long screens take to open on your computer)
+- 498 (1. Alone): /reload, smooth opening and /bl speed measure the real client's frame time
+- 501 (6. With a guildmate): Already marked as needing the real game
+- 503 (1. Alone): Already marked as needing the real game
+- 504 (1. Alone): Already marked as needing the real game
+- 513 (5. Open world, alone): Already marked as needing the real game
+- 514 (5. Open world, alone): Already marked as needing the real game
+- 515 (6. With a guildmate): Already marked as needing the real game
+- 519 (1. Alone): Already marked as needing the real game
+- 523 (1. Alone): Needs the game: a real client function (the game's own Key Bindings list)
+- 537 (6. With a guildmate): Already marked as needing the real game
+- 547 (1. Alone): Equal columns and no words cut off depend on real fonts and widths.
+- 548 (1. Alone): Needs the game: real fonts and widths
+- 550 (1. Alone): One width for the buttons and ending at the box edge is the real drawn layout.
+- 557 (1. Alone): The Key Bindings list is the client's own screen
+- 561 (1. Alone): Already marked as needing the real game
+- 562 (1. Alone): Needs the game: a real client function (shift-clicking a real item from your bags or chat)
+- 563 (1. Alone): Already marked as needing the real game
+- 567 (1. Alone): Already marked as needing the real game
+- 571 (1. Alone): Already marked as needing the real game
+- 577 (1. Alone): Already marked as needing the real game
+- 578 (1. Alone): Needs the game: another addon or the game's own Legacy Challenges window beside it
+- 579 (1. Alone): Reads the game's own map exploration and the game's zone map
+- 581 (1. Alone): Needs the game: a real client function (what your real map has uncovered)
+- 582 (1. Alone): Needs the game: a real client function (your position in yards and the mark on your map)
+- 583 (1. Alone): Campfire buffs are the game's own
+- 592 (1. Alone): Needs the game: real fonts and widths
+- 593 (1. Alone): Shift-clicking a real item link into chat is a real client function
+- 647 (5. Open world, alone): Already marked as needing the real game
+- 649 (5. Open world, alone): Already marked as needing the real game
+- 650 (5. Open world, alone): Already marked as needing the real game
+- 666 (6. With a guildmate): Already marked as needing the real game
+- 667 (7. Dungeon): Already marked as needing the real game
+- 668 (7. Dungeon): Already marked as needing the real game
+- 669 (7. Dungeon): Already marked as needing the real game
+- 670 (7. Dungeon): Already marked as needing the real game
+- 671 (7. Dungeon): Already marked as needing the real game
+- 672 (7. Dungeon): Already marked as needing the real game
+- 673 (7. Dungeon): It needs a boss kill or a run inside a real dungeon with the game's own events.
+- 674 (7. Dungeon): Already marked as needing the real game
+- 675 (7. Dungeon): Already marked as needing the real game
+- 676 (7. Dungeon): Already marked as needing the real game
+- 677 (7. Dungeon): Already marked as needing the real game
+- 678 (7. Dungeon): Already marked as needing the real game
+- 682 (7. Dungeon): It needs a boss kill or a run inside a real dungeon with the game's own events.
+- 683 (7. Dungeon): Already marked as needing the real game
+- 685 (7. Dungeon): Already marked as needing the real game
+- 686 (7. Dungeon): Already marked as needing the real game
+- 688 (7. Dungeon): It needs a boss kill or a run inside a real dungeon with the game's own events.
+- 694 (7. Dungeon): Needs a real boss to mouse over inside a real dungeon
+- 703 (7. Dungeon): It needs a boss kill or a run inside a real dungeon with the game's own events.
+- 704 (7. Dungeon): Already marked as needing the real game
+- 705 (9. Battleground): Already marked as needing the real game
+- 706 (9. Battleground): Needs a real battleground
+- 720 (5. Open world, alone): Already marked as needing the real game
+- 721 (5. Open world, alone): Already marked as needing the real game
+- 722 (5. Open world, alone): Needs the game: a real client function (moving through a real Alliance town while flagged)
+- 723 (5. Open world, alone): Standing still is read from your real position by a real client function; the practice walk does not cover it
+- 724 (5. Open world, alone): Needs the game: a real client function (walking into and dying in a real Alliance town)
+- 733 (7. Dungeon): It needs a boss kill or a run inside a real dungeon with the game's own events.
+- 735 (7. Dungeon): Needs a real dungeon boss kill inside a real dungeon
+- 736 (9. Battleground): Already marked as needing the real game
+- 737 (9. Battleground): It needs entering a real battleground.
+- 738 (11. Over time): Needs the game: the real clock (three days between two logins of one character)
+- 754 (5. Open world, alone): Needs the game: a real client function (moving and standing still, read from your real position)
+- 757 (7. Dungeon): It needs a boss kill or a run inside a real dungeon with the game's own events.
+- 777 (1. Alone): Needs the game: the real clock (your computer's clock against the server's)
+- 779 (1. Alone): It is about how the game really draws colours, columns and textures: real fonts, widths and art.
+- 793 (1. Alone): Which font the game really draws, and whether button words keep it under the pointer, is only seen with the game's real fonts.
+- 794 (1. Alone): Each font is drawn by the client (real fonts)
+- 799 (1. Alone): It is about how the game really draws colours, columns and textures: real fonts, widths and art.
+- 814 (1. Alone): Needs the game: real fonts and widths
+- 815 (1. Alone): Already marked as needing the real game
+- 816 (1. Alone): Needs the game: real fonts and widths
+- 825 (1. Alone): Needs the game: real fonts and widths (how the new window is drawn)
+- 828 (1. Alone): One wide card, a crimson button, tiles without icons and the left list are the real drawn look after a full restart.
+- 831 (1. Alone): Needs the game: real fonts and widths (window height, cards, checks and rings as drawn)
+- 835 (1. Alone): Text cut off, under a button or shortened with dots depends on real fonts and widths.
+- 836 (1. Alone): Needs the game: real fonts and widths (the month in one panel, the form's layout)
+- 840 (1. Alone): Already marked as needing the real game
+- 864 (1. Alone): Needs the game: real fonts and widths (three figures in a row and a table)
+- 866 (1. Alone): It needs another addon, Overlord, running in the game.
+- 868 (1. Alone): Needs a real battleground match
+- 882 (4. With Inner Council): Already marked as needing the real game
+- 885 (1. Alone): Dragging the Size control with the mouse is a blocked or real client action
+- 886 (1. Alone): Dragging a piece with the mouse and its place after /reload need the real client's frame moving.
+- 890 (1. Alone): Needs the game: a real client function (the game's own Key Bindings)
+- 891 (1. Alone): Finishing a real Oath fires a real client event and takes a real screenshot
+- 897 (1. Alone): It is about how the game really draws colours, columns and textures: real fonts, widths and art.
+- 898 (1. Alone): Whether the count covers a letter of the word Council depends on real font widths.
+- 904 (1. Alone): Needs the game: real fonts and widths (no empty row, Search beside its box)
+- 907 (1. Alone): Needs the game: real fonts and widths
+- 909 (1. Alone): Rows standing closer together is the real drawn layout.
+- 910 (1. Alone): Needs the game: real fonts and widths (corners as drawn)
+- 912 (1. Alone): Whether a long line wraps under itself with no word cut off depends on real fonts and widths.
+- 920 (1. Alone): Already marked as needing the real game
+- 921 (1. Alone): Already marked as needing the real game
+- 925 (1. Alone): Already marked as needing the real game
+- 927 (6. With a guildmate): Already marked as needing the real game
+- 928 (6. With a guildmate): Already marked as needing the real game
+- 929 (6. With a guildmate): Already marked as needing the real game
+- 930 (6. With a guildmate): Already marked as needing the real game
+- 939 (6. With a guildmate): Already marked as needing the real game
+- 942 (6. With a guildmate): Already marked as needing the real game
+- 943 (6. With a guildmate): Already marked as needing the real game
+- 944 (6. With a guildmate): Already marked as needing the real game
+- 945 (1. Alone): Already marked as needing the real game
+- 947 (1. Alone): The box's title font, colours and its own x at the top right are the real drawn look.
+- 948 (1. Alone): Already marked as needing the real game
+- 952 (6. With a guildmate): Already marked as needing the real game
+- 953 (7. Dungeon): Already marked as needing the real game
+- 954 (7. Dungeon): Already marked as needing the real game
+- 955 (7. Dungeon): Already marked as needing the real game
+- 964 (6. With a guildmate): Already marked as needing the real game
+- 967 (10. Capital city): It needs a real raid with one member outside the city: where each member stands comes from the real client.
+- 974 (6. With a guildmate): Already marked as needing the real game
+- 980 (1. Alone): Already marked as needing the real game
+- 987 (1. Alone): It turns on the real clock passing your own midnight.
+- 992 (1. Alone): Already marked as needing the real game
+- 1003 (7. Dungeon): Already marked as needing the real game
+- 1004 (7. Dungeon): Already marked as needing the real game
+- 1006 (7. Dungeon): Already marked as needing the real game
+- 1023 (4. With Inner Council): Needs real messages between two seat holders
+- 1044 (2. Practice mode): Where the PRACTICE line ends beside the Play as button depends on real fonts and widths
+- 1047 (1. Alone): Already marked as needing the real game
+- 1048 (1. Alone): Already marked as needing the real game
+- 1049 (1. Alone): Already marked as needing the real game
+
+## Shown without the game
+
+- 3 (1. Alone): As an Initiate (or /bl practice initiate) type /blackledger and open Plan my Path
+- 4 (1. Alone): As an Initiate open Plan my Path and select each of the three branch tabs.
+- 5 (1. Alone): As an Initiate open Plan my Path and read the counts
+- 6 (1. Alone): /bl practice initiate, open Plan my Path, look at the foot of each of the three branches and hover the last tile
+- 7 (1. Alone): As an Initiate right-click a Mandatory quest; or click it and select Add to my Path.
+- 9 (1. Alone): /bl practice squire, Plan my Path, pick 15 Mandatory quests, then a 16th
+- 10 (1. Alone): /bl practice squire, Plan my Path: pick 15 Mandatory quests with 6, 6 and 3 in the three branches plus the Oaths, read the line under the tree, then open Prepare for Ascension
+- 11 (1. Alone): As an Initiate pick 15 Mandatory with 2 Legacy and 4 or more in each branch, read the line under the tree, open Prepare for Ascension.
+- 12 (1. Alone): As an Initiate on Plan my Path: pick a valid 15, add Oaths worth 30, open Prepare for Ascension
+- 13 (1. Alone): Point at a Mandatory (Marrow) quest tile in the planner.
+- 14 (1. Alone): Look for Tribute to the Bone Lord among the quests offered
+- 16 (1. Alone): Pick three quests, reload (the addon is started again on a copy of its saved data), open Plan my Path.
+- 20 (1. Alone): Open the PvP tab
+- 21 (1. Alone): /bl test warroom, then World PvP.
+- 22 (1. Alone): Settings, War Room: one panel off, Up on another, open the War Room
+- 23 (1. Alone): Type war in Go to anything (Search) and pick a result
+- 24 (1. Alone): /bl test alerts, then one alert set to Off, then /bl test alerts again.
+- 25 (1. Alone): Settings, Profiles, Hunter
+- 29 (1. Alone): Type /bl wars
+- 33 (1. Alone): Type /bl grounds
+- 34 (1. Alone): /bl test grounds
+- 35 (1. Alone): /bl test season
+- 38 (1. Alone): /bl test valor
+- 39 (1. Alone): In practice: a Squire dies to Dawnbrand, then as the Knight place a bounty on Dawnbrand with a Revenge bonus and the for box empty; open Bounties
+- 42 (1. Alone): Type /bl test fights
+- 43 (1. Alone): Guild tab, War Chronicle: press Voice (Proclamation or Plain), Copy for the board, Recruitment line
+- 45 (1. Alone): Guild tab, Words and names
+- 47 (1. Alone): Open Souls of the Slain and point at its ? (all screens on).
+- 48 (1. Alone): Open PvP, The Hunted with no enemy yet
+- 49 (1. Alone): /bl test hunted
+- 51 (1. Alone): Open the War Room
+- 52 (1. Alone): Settings: Feature switches, Alert center and The Hunted
+- 53 (1. Alone): Type /bl test hunted, open another screen and come back
+- 54 (1. Alone): /bl test crown, open the War Room.
+- 55 (1. Alone): /bl test phylactery and /bl test wraith
+- 56 (1. Alone): /bl practice squire, /bl practice enemy, /bl practice kill (the Crown is claimed), /bl practice phylactery twice, /bl practice enemy, /bl practice death (a Wraith Walk starts). Then Settings, Feature switches: Crown of Bones, Phylactery and Wraith Walk off, look at Souls of the Slain, the War Room and the trackers, then on again
+- 57 (1. Alone): The Answered Call I on an approved Path, with answered calls recorded after the approval and one before it. Quest journal on it, then Deed evidence, then Send evidence.
+- 58 (1. Alone): With PvP guide on, open the PvP tab (one alert, none the second time), then /bl guide.
+- 59 (1. Alone): /bl guide, select line 2, a line under it, Open all
+- 61 (1. Alone): Open Home as a Squire and select each of the five numbered lines.
+- 62 (1. Alone): /bl test pact, wardens, lure, calls and guide
+- 63 (1. Alone): /bl practice squire, then /bl practice pact, warden and lure twice each. Settings, Feature switches: Blood Pacts, Wardens of the Veil, The Lure, Answered calls, PvP guide and What do I do off, look at Home, World PvP, War Room, My guild record and the trackers, then on again
+- 64 (1. Alone): Dungeon guide button on the PvE tab, /bl guide pve, and the ? on Dungeons and raids
+- 65 (1. Alone): Settings, Feature switches: Dungeon guide off, look at Dungeons and raids and the Handbook, then on again.
+- 68 (1. Alone): Bone Deck: select the week button to step back a week.
+- 69 (1. Alone): /bl test rite, leave and come back; /bl test weeklyrite, leave and come back
+- 70 (1. Alone): /bl practice squire, /bl practice dungeon three times (a hand is locked, the Bone Deck tracker is up). Settings, Feature switches: Bone Deck off and on, then Weekly Rite off and on. Look at the trackers, the Bone Deck screen and Home. The Home banner needs a Rite Champion from last week
+- 72 (1. Alone): Open PvP, Enemy intelligence
+- 73 (1. Alone): Type /bl test omens
+- 74 (1. Alone): Enemy intelligence, Warn me here.
+- 76 (1. Alone): Log in and wait a minute, open Path, Whispers of Myrkul
+- 77 (1. Alone): Wait a minute after login for the whispers, open Whispers of Myrkul, select a whisper, Refuse this whisper
+- 78 (1. Alone): Whispers of Myrkul tracker on, a minute after login; then all three kept.
+- 79 (1. Alone): /bl test whispers, leave and come back
+- 80 (1. Alone): Turn Myrkul's Omens and Whispers of Myrkul off, then on: the Omens section on Enemy intelligence, the two Home tiles, the Whispers tracker and the Whispers screen leave and return.
+- 82 (1. Alone): Practice on, /bl practice initiate, Path, Plan my Path, the War tab.
+- 83 (1. Alone): /bl test oracle
+- 84 (1. Alone): /bl test saga
+- 86 (1. Alone): Type /bl oracle ask will we hold Tarren Mill tonight, wait for the Undo time, open Bone Games
+- 87 (1. Alone): /bl practice officer, one prophecy open, 30 Souls, Stake until it reads 10, Stake Yes.
+- 88 (1. Alone): Ask a prophecy, stake 10 on Yes, /bl oracle seal yes now and a day later, then wait
+- 89 (1. Alone): /bl practice squire, /bl practice enemy, /bl practice kill (this writes a Saga line), open the Saga Book, select the line, Pin line, open My guild record
+- 90 (1. Alone): Saga Book, Copy lines.
+- 91 (1. Alone): Feature switches: Oracle of Bones and Myrkul's Draft off, open Bone Games
+- 93 (1. Alone): Type /bl test groupquests
+- 96 (1. Alone): Type /bl test keys
+- 97 (1. Alone): Dungeons and raids, select Molten Core under Keys and attunements, select step 1, select it again.
+- 100 (1. Alone): /bl test muster
+- 101 (1. Alone): /bl practice recruit, open Path, First Steps, /bl practice end
+- 102 (1. Alone): Open Looking for group, type Warsong Gulch 20, Post sign-up, then /bl premade cancel
+- 103 (1. Alone): /bl practice officer, /bl bloodmoon start, open the War Room, /bl bloodmoon start again.
+- 106 (1. Alone): Search dead and pick the Dungeon row; in practice kill Dawnbrand, search Dawn and pick the Enemy row
+- 107 (1. Alone): /bl tour, Next screen a few times, Skip tour.
+- 109 (1. Alone): Point at I'm ready, Capture Proof, Post notice, New event, Last word, Phylactery on their screens.
+- 114 (1. Alone): Type /bl test banner
+- 115 (1. Alone): Open the Guild Map, Raise the Banner, then Lower the Banner
+- 116 (1. Alone): Type /bl camp plan 60, /bl camp bring cooking, open the War Room and the Calendar, then /bl camp strike
+- 119 (1. Alone): Get Souls, /bl lastword 5 Testfoe, open Souls of the Slain, /bl lastword end
+- 126 (1. Alone): Type /bl streamer, open Roster and Seals, type /bl streamer again
+- 128 (1. Alone): Type /bl test splash and wait
+- 129 (1. Alone): Log in, then log in again the same day (the addon restarted on the saved data)
+- 133 (1. Alone): /bl test splash
+- 140 (1. Alone): Search souls, select the Souls of the Slain switch row twice; search phylactery and press Enter; search who killed me and press Enter
+- 142 (1. Alone): Open Souls of the Slain, the gear, select the Souls tracker row three times, right-click it. Open Wars, the gear, select the War horn row until it reads Quiet, /bl test alerts, /bl test levels.
+- 146 (1. Alone): As a Knight with all screens on: PvP menu, World PvP main button and back, Claimed Grounds main button and back, Bounties main button and back, The Hunted gear and its last line, then Merged screens off.
+- 150 (1. Alone): Search privacy and press Enter; Handbook page What Inner Council can see.
+- 151 (1. Alone): /bl test start, Keep it private, then Settings, Guild Map: Share my place twice.
+- 152 (1. Alone): Settings, Profiles, Quiet, then log in again (the addon restarted on the saved settings)
+- 156 (1. Alone): /bl practice squire, open Plan my Path. Click an Open Mandatory tile, Add to my Path, the same tile again, Back, then a Locked tile. Then set Tile click to Picks at once (Settings, The Path) and click a tile
+- 157 (1. Alone): In the planner select Prepare for Ascension with an empty plan, then Back; then with a full plan (15 Mandatory, 5 Legacy, 285 Favor in Oaths, a Mentor).
+- 158 (1. Alone): /bl test sacrifice outside a dungeon
+- 160 (1. Alone): As a Squire on Plan my Path: pick 2 Oaths, Clear, Undo clear, Clear, pick one. As a Recruit look for Save my plan
+- 164 (1. Alone): As an Officer open Guild, Recruitment; press Knights: all recruit twice; write your own name, Allow or stop this member; /bl test recruit
+- 166 (1. Alone): As an Officer: Guild, Guild Roster, the Member Record tab, the Mentor Evaluation tab, the gear, /bl test ordertab.
+- 170 (1. Alone): On an approved Path: Capture Proof, then the evidence page for that quest; and the same page with no capture.
+- 173 (1. Alone): As a new member: Home, Run setup, x. Run setup, Dungeons and raids, Normal, Done. Run setup, All of it, Everything, Done
+- 180 (1. Alone): /bl test palette prints good, careful and danger once for each of Standard, Red and green, Blue and yellow, Light and dark. In practice (/bl practice initiate, /bl practice mate off, /bl practice enemy, /bl practice death, World PvP tracker shown, 15 Mandatory quests picked on Plan my Path): Settings, Text, Color blind palette, each palette in turn. The Guild Roster's Where colour and the tracker's Revenge line change at once to that palette's good and danger colours, and the Revenge line gains a ! mark. Back on Standard all reads as before. Plan my Path reads Mandatory, met in every palette
+- 181 (1. Alone): Two simulated members, Vigil and Morth. Vigil opens Looking for group, types a note, selects I'm ready, waits 5 seconds and selects Undo. Then the same again and waits 12 seconds, and types /bl undo. Morth's Looking for group is read after each.
+- 183 (1. Alone): /bl eight
+- 184 (1. Alone): /bl test flood, wait a minute, /bl more
+- 185 (1. Alone): Settings, Feature switches: Souls of the Slain off, look at the PvP tab, on again, no reload
+- 186 (1. Alone): Type /bl test outside and open Bounties; wait a minute
+- 191 (1. Alone): As an Officer, open World PvP. In the Enemy name box at the bottom type skulltaker: camps the crossroads and select Kill on sight. Type SKULLTAKER: camps the crossroads and select Kill on sight again. Type SkullTaker and select Take off list.
+- 192 (1. Alone): Settings, Enemy intelligence: change Who adds names and the color of 1 strike, restart
+- 193 (1. Alone): /bl practice squire, open Plan my Path. Right-click a Mandatory tile twice, right-click an open Sworn Oath tile twice, then left-click it
+- 195 (1. Alone): /bl gametest
+- 196 (1. Alone): With PvP features and trackers on: /bl test rescuer, then /bl test gametests.
+- 197 (1. Alone): Type /bl test group, then Settings, Your dungeon group, each button twice
+- 198 (1. Alone): /bl test likely, /bl test elitequests, Settings: Premade check
+- 201 (1. Alone): Type /bl test fillins
+- 202 (1. Alone): As a level 60 member with nothing begun, Home has no Unfinished business line. Once a guildmate online shares the same dungeon, or you tick one boss of it, Home shows the line. Select it: Dungeons and raids opens with Unfinished business (select one), the dungeon and its bosses. Tick a boss, Hide the dungeon, Show 1 hidden, Show the dungeon.
+- 203 (1. Alone): Dungeons and raids: select Guildmates see what you need: keep it private.
+- 204 (1. Alone): Type /bl test timecheck, then /bl test unfinished
+- 205 (1. Alone): Warbands on, Battlegrounds: Size, For; with a guildmate's warband listed also Role
+- 209 (1. Alone): /bl test leadercalls. Then Settings, Dungeons, Leader calls: press Call text size, Call place and Call time once each, write Stack on me in Your call 1 and press Enter. /bl test leadercalls again.
+- 210 (1. Alone): /bl capped tick, open Looking for group, /bl capped tick, /bl test capped, /bl test leftout.
+- 213 (1. Alone): Settings, pick the Alert center page, close the window, open Settings again.
+- 217 (1. Alone): Recruitment: Guild nights on with the box empty, type nights, on, then off
+- 218 (1. Alone): As a recruiter in a city with the Trade channel: post message 8 to Trade, then look at Recruitment and post again
+- 219 (1. Alone): As an Officer open Recruitment, select the Interested tab. Type Farwalker, Add player; type Greywind, Add player; type farwalker again, Add player. Select Farwalker's line, I've got this, tick PvP, Tue and Bottom: yes. Turn Guild nights on, then off. Select Not now.
+- 220 (1. Alone): /bl test meet, talk, play and stay
+- 222 (1. Alone): Settings, Colors and shape: Section cards off, then on
+- 232 (1. Alone): /bl practice squire, /bl practice phylactery once, look at the Souls tracker; once more for the line inside the dungeon.
+- 233 (1. Alone): Search soul ferry, shepherd, bone scribe and pick one
+- 239 (1. Alone): Type /bl test rise, /bl test strike, /bl test runswith
+- 240 (1. Alone): Bone Deck, PvP cards, pick Lone Grave and Long Night, Take the cards, look at the Souls tracker, End the hand.
+- 242 (1. Alone): As an Officer stand in Ashenvale and type /bl blind here Barrens road
+- 244 (1. Alone): As Inner Council open the Roster Book, select the line 2 things in the guild depend on a single member, then select Warrior Mentor: 1 Knight for 4 members
+- 245 (1. Alone): Settings, Practice: turn Practice mode off, type /bl practice, turn it on again
+- 247 (2. Practice mode): /bl practice squire, plan a full Path with Duskhelm as Mentor and no Epic Quest, Prepare for Ascension, Send to Inner Council.
+- 248 (2. Practice mode): /bl practice squire: Plan my Path with Mentor Duskhelm, Pick Epic (The Citadel of Bones as the proposal), send the Path. /bl practice officer: Path approvals, Approve, Seal this Path. /bl practice arch lich and /bl practice sorrowin: Seals, Seal it. /bl practice knight (Duskhelm): Path, Epic Quest shows Mournel's Epic Quest (as Mentor) with Epic Quest: The Citadel of Bones, the proposal. Pick Epic, choose The Unseen Hand from the list: the line changes to Epic Quest: The Unseen Hand. With no proposal it starts at none chosen yet
+- 249 (2. Practice mode): Type /bl practice squire and look above the window
+- 250 (2. Practice mode): /bl practice squire, then /blackledger practice end: the red strip goes and your own records are untouched
+- 251 (2. Practice mode): Settings, Practice: Clear practice twice.
+- 252 (2. Practice mode): /bl practice squire, /bl practice enemy, /bl practice kill, /bl practice enemy, /bl practice death, wait 5 seconds, Call to Arms, wait 5 seconds, /bl practice end
+- 253 (2. Practice mode): Send a Path as Mournel, /bl practice officer, Council, Path approvals, open the Path, Reject with an empty reason, write a reason, Seal this Path.
+- 254 (2. Practice mode): With Mournel's Path sent with Mentor Duskhelm (as in check 248): /bl practice knight, Order, Mentor, Read on Mournel's row. The heading reads My Squire: Mournel. WHERE THE WORK STANDS lists Dread, War and Skulls, each with its Mandatory, Oaths and Favor. Open the full tree lists every quest of the Path by branch and the button reads Back to the summary. Selecting it again returns the summary and the button reads Open the full tree. Send note and Let my Squire read this note stand in one row at the bottom
+- 255 (2. Practice mode): /bl practice squire, /bl oath
+- 262 (2. Practice mode): /bl practice squire, then /bl practice kos six times, a few seconds apart, in the open world (not in a city). World PvP and Bounties after each.
+- 263 (2. Practice mode): /bl practice officer, /bl practice kos three times, open World PvP. Under GUILD STRIKES press Take off on the Silver Oath line (or type <Silver Oath> with the angle brackets in the name box), press Take off list with no reason, then add a reason and press it again, then /bl practice end
+- 264 (2. Practice mode): /bl practice squire, /bl practice call, press I'm coming on the Call to Arms tracker.
+- 265 (2. Practice mode): /bl practice squire, /bl practice run three times, vote Pull too big in the box, /bl practice run twice more
+- 266 (2. Practice mode): /bl practice premade, then /bl practice gather to its last step
+- 267 (2. Practice mode): /bl practice, then /bl practice battle five times, /bl practice end
+- 268 (2. Practice mode): /bl practice officer, then /bl practice fill four times
+- 269 (2. Practice mode): /bl practice squire, /bl practice run, pick Slow and 1 hour in the box.
+- 270 (2. Practice mode): /bl practice squire, /bl practice unfinished four times.
+- 271 (2. Practice mode): /bl practice bringme five times
+- 272 (2. Practice mode): /bl practice, /bl practice jobs four times, /bl practice end
+- 273 (2. Practice mode): /bl practice squire, then /bl practice calls five times
+- 274 (2. Practice mode): /bl practice squire, /bl practice capped four times.
+- 275 (2. Practice mode): /bl practice officer, then /bl practice newcomer five times
+- 276 (2. Practice mode): /bl practice squire, /bl practice spare five times
+- 277 (2. Practice mode): /bl practice officer, /bl practice totals three times, /bl practice end.
+- 278 (2. Practice mode): /bl practice officer, then /bl practice meet six times
+- 279 (2. Practice mode): /bl practice officer, then /bl practice talk seven times
+- 281 (2. Practice mode): /bl practice bonewick, /bl practice stay three times; /bl practice officer and the same three times.
+- 282 (2. Practice mode): /bl practice officer, then /bl practice journey eight times, /bl practice end
+- 283 (2. Practice mode): /bl practice squire, /bl practice rise four times
+- 284 (2. Practice mode): /bl practice, /bl practice strike five times, then /bl practice runswith
+- 285 (2. Practice mode): /bl practice squire, /bl practice pvpcards four times.
+- 286 (2. Practice mode): /bl practice squire, /bl practice queue four times, then /bl practice blind.
+- 287 (2. Practice mode): /bl practice squire, /bl practice loot three times, /bl practice end
+- 288 (2. Practice mode): Settings, Practice: Clear practice twice; /bl practice squire, /bl practice enemy, /bl practice kill, wait 10 seconds.
+- 289 (2. Practice mode): /bl practice officer; Settings, Practice, Chat line for each practice record on; /bl practice enemy, /bl practice kill; off and again
+- 290 (4. With Inner Council): /bl practice officer, Wars: guild, 10 kills, grievance, Declare war; /bl practice sorrowin, Seals, Seal; /bl practice arch lich, Seals, Seal
+- 292 (4. With Inner Council): /bl practice officer, /bl grounds, type Hillsbrad Foothills, Arathi Highlands, Ashenvale, Pick grounds; /bl practice knight, /bl grounds
+- 293 (4. With Inner Council): /bl practice officer, /bl season, type a Name and a Goal number, Set season, open the War Room.
+- 296 (4. With Inner Council): /bl practice knight, /bl warden join, /bl practice heard graveth, /bl practice warden, /bl watch
+- 297 (4. With Inner Council): /bl practice officer, /bl practice race four times, /bl ghost deadmines, /bl ghost clear deadmines, Sneed, /bl ghost deadmines; /bl practice knight tries the clear
+- 307 (5. Open world, alone): /bl practice squire, /bl practice enemy
+- 308 (5. Open world, alone): /bl practice squire, /bl practice mate off, /bl practice enemy stillwater, /bl practice death, /bl practice knight, /bl practice enemy stillwater
+- 312 (5. Open world, alone): /bl practice knight, Place Bounty on Dawnbrand for 10 gold; /bl practice squire, /bl practice enemy dawnbrand, /bl practice kill, press Sacrifice to Myrkul on the Bounty kill tracker.
+- 313 (5. Open world, alone): /bl practice officer, Wars: Guild Silver Oath, Kills 10, a grievance, Declare war; seal as second officer and arch lich; /bl practice officer, /bl practice enemy stillwater, /bl practice kill
+- 314 (5. Open world, alone): /bl practice officer: three rounds of /bl practice enemy and /bl practice death, one /bl practice enemy and /bl practice kill. Wars: Declare war on Silver Oath, sealed as lichvane and sorrowin. Back as officer, open World PvP.
+- 315 (5. Open world, alone): /bl practice officer, declare war on Silver Oath (10 kills) on the Wars screen, seal it as sorrowin and arch lich, then /bl practice enemy emberlock and /bl practice kill as the Arch Lich. The War tracker gains the line Tag Emberlock for <Silver Oath>, pressing it counts the kill
+- 317 (5. Open world, alone): /bl practice squire, /bl practice enemy three times fast, /bl practice kill
+- 321 (5. Open world, alone): /bl practice squire, /bl practice mate off, /bl practice enemy, /bl practice death, open The Hunted; /bl practice duskhelm, open The Hunted
+- 325 (5. Open world, alone): Clear practice, in the open world /bl practice squire, /bl practice enemy, /bl practice kill; open the War Room and Souls of the Slain.
+- 326 (5. Open world, alone): Take the practice Crown with a kill, then stand flagged outside town for 2 minutes; then rested for 2 minutes.
+- 328 (5. Open world, alone): Hold the Crown, lose it to Stillwater, /bl practice knight, /bl practice enemy stillwater, /bl practice kill
+- 329 (5. Open world, alone): /bl practice squire, /bl practice enemy, /bl practice kill, then /bl practice enemy stillwater and /bl practice kill; wait 15 minutes.
+- 330 (5. Open world, alone): In practice with Souls and no group: Souls of the Slain, Phylactery, Confirm
+- 331 (5. Open world, alone): /bl practice squire, then /bl practice enemy dawnbrand and /bl practice kill six times, a minute apart
+- 332 (5. Open world, alone): Hold the practice Crown flagged in a quiet zone for 7 minutes with no enemy, then /bl practice enemy and wait.
+- 333 (5. Open world, alone): /bl practice squire, wait a minute for the whispers, /bl practice enemy, /bl practice kill
+- 335 (5. Open world, alone): /bl practice squire, /bl practice enemy, /bl practice kill, open World PvP
+- 336 (5. Open world, alone): /bl practice officer, /bl oracle bane emberlock, /bl practice enemy emberlock, /bl practice kill, wait a minute, open Bone Games
+- 342 (5. Open world, alone): /bl practice officer, /bl bloodmoon start, /bl practice enemy, /bl practice kill.
+- 344 (5. Open world, alone): With Myrkul speaks on: /bl practice enemy, /bl practice kill, twice
+- 347 (5. Open world, alone): /bl practice squire, /bl practice enemy two times, read Nearby enemies.
+- 363 (6. With a guildmate): /bl practice squire, mate off, enemy, death, knight, kill; then /bl practice heard squire to read what the fallen was told.
+- 364 (6. With a guildmate): /bl practice squire, /bl practice enemy, /bl practice death, wait, Souls of the Slain, Thank avenger
+- 365 (6. With a guildmate): /bl practice squire, /bl practice enemy, /bl practice death; Order, Death Review: type Duskhelm and a question, Ask for review; within 10 seconds /bl practice knight
+- 367 (6. With a guildmate): /bl practice squire, Battlegrounds, name a warband, New warband, wait
+- 369 (6. With a guildmate): In practice: New warband, Leave, /bl undo; Leave again and wait
+- 374 (6. With a guildmate): /bl practice squire, then /bl practice phylactery five times: the fifth step is the one that breaks.
+- 375 (6. With a guildmate): /bl practice squire, /bl pact duskhelm, wait, open My guild record
+- 376 (6. With a guildmate): /bl practice squire, /bl practice pact twice
+- 377 (6. With a guildmate): /bl practice, then /bl practice pact four times
+- 379 (6. With a guildmate): Four simulated members in one zone: Bone asks to join the Wardens, an Officer approves, Bone types /bl watch now, Ghoul presses Call to Arms, Vigil is the third member. Once with Bone far away, once with Bone at the caller.
+- 380 (6. With a guildmate): /bl practice squire, /bl practice warden to step 6, then World PvP
+- 381 (6. With a guildmate): /bl practice squire, /bl practice warden five times
+- 382 (6. With a guildmate): /bl practice officer, /bl lure open fisher; /bl practice knight, /bl lure bait; /bl practice squire, /bl lure join; look at the Lure tracker as each.
+- 383 (6. With a guildmate): /bl practice squire, /bl practice lure to step 6
+- 384 (6. With a guildmate): /bl practice, /bl practice lure twice, then /bl lure bite
+- 385 (6. With a guildmate): /bl practice squire, /bl practice lure to steps 4, 5 and 6.
+- 386 (6. With a guildmate): /bl practice squire, /bl practice call, /bl coming, /bl practice enemy, /bl practice kill, open World PvP
+- 387 (6. With a guildmate): /bl practice squire, /bl practice warden twice (on watch), /bl practice knight, /bl practice away squire, /bl practice call
+- 388 (6. With a guildmate): Three simulated members: Bone is a Warden on watch, Ghoul calls to arms in the same zone, Bone keeps an enemy player targeted and waits 3 min 44 s with no kill. First with Bond range Same zone, then with 40 yards and Bone standing at the caller's spot, then the same caller again 15 minutes later.
+- 393 (6. With a guildmate): Two simulated members in one zone: one targets a rare elite; the other gets the alert, types /bl rare; a second call at once is silent, after 10 minutes it comes again.
+- 401 (6. With a guildmate): /bl practice knight, /bl camp plan 30, /bl practice initiate, /bl camp bring cooking, War Room; back to the Knight
+- 403 (6. With a guildmate): Two simulated members in The Barrens, Vigil and Morth: each targets an enemy player and gets the honorable kill, 30 seconds apart. Both type /bl match. Vigil, with a PvP Oath on a sealed Path and Whole log at send switched off, opens Deed evidence and selects Attach game log.
+- 406 (6. With a guildmate): Streamer mode on, /bl practice squire, /bl practice call; read the banner, chat and trackers.
+- 410 (6. With a guildmate): /bl practice officer, Recruitment, Mournel, Allow or stop this member; /bl practice squire, Guild tab; then again
+- 412 (6. With a guildmate): /bl practice officer: World PvP, type Skulltaker: camps the Crossroads in the Enemy name box, Kill on sight. Check as knight that the name shows, then back as officer: /bl practice away duskhelm, type Skulltaker, Take off list, /bl practice back duskhelm. /bl practice knight, wait a minute, World PvP; then ten minutes more as each.
+- 415 (6. With a guildmate): /bl practice squire, then /bl practice gather five times.
+- 416 (6. With a guildmate): /bl practice squire, then /bl practice unfinished four times
+- 417 (6. With a guildmate): /bl practice squire, then /bl practice bringme five times
+- 420 (6. With a guildmate): /bl practice squire, /bl practice capped four times.
+- 422 (6. With a guildmate): /bl practice officer, /bl practice totals three times
+- 424 (6. With a guildmate): /bl practice officer, /bl practice meet once.
+- 425 (6. With a guildmate): /bl practice officer, /bl practice talk seven times.
+- 426 (6. With a guildmate): /bl practice officer, /bl practice meet five times, then Say it on the Sermon tracker
+- 427 (6. With a guildmate): /bl practice bonewick, /bl practice stay three times
+- 431 (6. With a guildmate): /bl practice squire, /bl practice queue four times
+- 438 (7. Dungeon): /bl practice knight, then /bl practice dungeon once
+- 439 (7. Dungeon): /bl practice squire, /bl practice dungeon twice (the hand is locked and both practice mates accept).
+- 440 (7. Dungeon): /bl practice squire, /bl practice dungeon four times (the wipe), then go on.
+- 443 (7. Dungeon): /bl practice squire, /bl practice dungeon to the wipe step
+- 446 (7. Dungeon): /bl practice squire; Settings, Bone Deck, Hand locks: At the door; PvE, Bone Deck, Draw 3, Lock the hand: the status reads Hand locked at the door. Go in. and the hand reads The next dungeon: with its cards, with Locked at the door. It binds to the dungeon you enter. Then /bl practice run (you are in the Deadmines): the hand reads Deadmines: with the same cards
+- 455 (7. Dungeon): Enter a dungeon with a guildmate, a boss dies after more than 20 seconds; a later run is compared
+- 458 (7. Dungeon): /bl practice squire, /bl practice run, look at the trackers; then Merged parts off in Feature switches.
+- 459 (7. Dungeon): /bl practice officer, /bl practice race four times, /bl ghost deadmines, /bl practice heard knight.
+- 461 (7. Dungeon): /bl practice squire, /bl practice run to the last step
+- 462 (7. Dungeon): /bl practice squire, then /bl practice run five times
+- 465 (7. Dungeon): /bl practice squire, /bl practice run: the box asks pace and how long you can stay
+- 469 (8. As a Knight): /bl practice squire, /bl practice enemy, /bl practice death; PvP, Death Review: Reviewer Duskhelm, a question, Ask for review. /bl practice knight: Death Review, Show: asked of me, fill Review and Tip, Answer. /bl practice squire: the death now shows the Review words and Tip. PvP, Enemy intelligence, Tips for: Paladin shows the tip with the Knight's name, also for a member who took no part
+- 470 (8. As a Knight): /bl practice knight, Duel Grounds: name a tournament, New tournament, Sign up; Sign up as squire, initiate and recruit; /bl practice knight, Start
+- 471 (8. As a Knight): In practice: post a tournament, four sign up, Start, then press Won: with the winner's name until it ends
+- 472 (8. As a Knight): /bl practice knight, Begin the Blooding for Bonewick; /bl practice recruit, /bl practice group, /bl practice enemy, /bl practice kill; /bl practice knight, Sign next step
+- 473 (8. As a Knight): /bl practice knight; New event: kind Drill, Durotar, a start 10 minutes away, Post event; /bl practice group; Take attendance on the Calendar; Duel Grounds, Send drill note, write Good work tonight, Send drill note; wait a few seconds; /bl practice heard squire.
+- 479 (9. Battleground): /bl practice squire, then /bl practice premade
+- 480 (9. Battleground): /bl practice squire, then /bl practice jobs four times
+- 489 (11. Over time): Open Bone Games on a Friday (the simulated day is Friday 11 Dec)
+- 490 (11. Over time): /bl practice officer, /bl oracle ask and a question, no stake. Move the clock a day and ten minutes on, open Bone Games, press Seal Yes, open the Saga Book.
+- 493 (11. Over time): The same two enemies noted together on 3 different days, then one of them near: the alert and the enemy card.
+- 494 (1. Alone): Type /bl test foldaway, select Keep them
+- 497 (2. Practice mode): /bl practice squire, Settings; Play as on the red strip; End practice
+- 499 (6. With a guildmate): /bl practice squire, /bl practice pact to the pact kill step (step 2).
+- 500 (6. With a guildmate): /bl practice squire, /bl practice warden four times, /bl practice call, /bl coming, /bl practice kill
+- 502 (2. Practice mode): /bl practice knight, open World PvP; /bl practice officer, set Who adds names to Knights too; /bl practice knight again
+- 505 (1. Alone): /bl test mailpay, Fill in
+- 507 (1. Alone): /bl test sightings
+- 509 (2. Practice mode): /bl practice knight, then /bl practice mail four times
+- 510 (2. Practice mode): /bl practice squire, /bl practice danger twice.
+- 511 (2. Practice mode): /bl practice squire, /bl practice sights four times
+- 512 (2. Practice mode): /bl practice, /bl practice camp twice, /bl practice end
+- 516 (6. With a guildmate): /bl practice knight, /bl practice mail three times, open Bounties.
+- 521 (1. Alone): /bl test lastseen, look at World PvP, /bl test lategold.
+- 522 (1. Alone): Settings, Fights: change Debts to one hunter, Late gold and Flight map, /reload, look again.
+- 524 (1. Alone): As a Knight open Place Bounty, /bl test guildbounty.
+- 525 (1. Alone): /bl test golayer, then /bl test guildhunt
+- 528 (2. Practice mode): /bl practice officer, /bl practice time, /bl practice seen twice, /bl practice late twice
+- 529 (2. Practice mode): /bl practice knight, /bl practice guildbounty five times.
+- 530 (2. Practice mode): /bl practice knight, /bl practice quickbounty four times
+- 531 (2. Practice mode): /bl practice, then /bl practice golayer four times
+- 532 (2. Practice mode): /bl practice, then /bl practice guildhunt five times
+- 533 (2. Practice mode): /bl practice squire, /bl practice cityraid six times, watching the Alliance leaders tracker.
+- 534 (2. Practice mode): /bl practice squire, /bl practice frames four times, then /bl practice end.
+- 536 (5. Open world, alone): /bl practice guildhunt five times
+- 539 (6. With a guildmate): /bl practice knight, /bl practice guildbounty five times (step 4 is the same member again within the hour).
+- 540 (6. With a guildmate): /bl practice guildhunt five times
+- 543 (1. Alone): Settings, Raid night: Open, All off, All on, turn What you missed off by hand, Fold, then /reload and look again.
+- 544 (1. Alone): /bl practice officer, Settings, Guild switches and amounts: Raid loot rules off for the guild, then on
+- 545 (1. Alone): /bl test missed, /bl test raidbuddy.
+- 551 (1. Alone): /bl practice officer, /bl practice raidloot, open Practice raid on the Calendar; turn the four Raid night switches off, then on
+- 552 (1. Alone): Dungeons and raids, Boss cards, pick Barrow Deeps; the same with Hyjal Summit
+- 553 (1. Alone): Type /bl cards minderel, then search Hyjal
+- 554 (1. Alone): /bl quiz smite with a wrong first answer, then again with all three right, then a third time all right.
+- 555 (1. Alone): /bl test bossnote
+- 559 (1. Alone): Settings, Your dungeon group: change Show HOLD to me and Count pulls, /reload.
+- 560 (1. Alone): /bl gametest pulls outside
+- 564 (1. Alone): Open Dungeons and raids, select the line Wanted gear: 0 of 12 marked, press Hide, then Share
+- 565 (1. Alone): Dungeons and raids, Time to play: select 30, 60 and 90 minutes, first with no guild runs known, then with three guild runs each of 25, 55 and 75 minutes written into the save.
+- 566 (1. Alone): Type /bl test wantedgear, /bl test helpinghand and /bl test mastery
+- 569 (1. Alone): /bl practice squire, open Looking for group, press Dungeon vote, Tank or heal, Learn a role and Run as a pair in turn
+- 570 (1. Alone): Open Tank or heal, select Would tank, close the box, /reload, open it again, then Not tonight.
+- 572 (1. Alone): /bl tracker lfg, /bl test bettergroups, /bl test wordthanks
+- 573 (1. Alone): Settings: Tonight's pick, Role call and Word of thanks off, open Looking for group; then all three on again.
+- 574 (1. Alone): /bl practice, /bl practice tiercrew, open Dungeons and raids, under Tier 0.5 crew select the line You: step 16 of 29, The Challenge
+- 575 (1. Alone): /bl spelunker, the Novice, Experienced and Master pages, select Not yet on one line, /reload.
+- 576 (1. Alone): /bl test headturn, questhelp, repdrive, dayone.
+- 584 (1. Alone): /bl practice knight, then /bl practice chart, campfire, zoneweek, bound twice and quiet to fill the screens. Settings, Features, World and leveling: All off. Look at Guild Map, Battlegrounds and Whispers. All on again, Guild Map, Show zones.
+- 585 (1. Alone): New event, Kind: Race night, press the end button; Kind: Guild contest, press Counts
+- 590 (1. Alone): Settings: Turn-in reminder, Outside bounties, War fronts and Pull timers
+- 594 (1. Alone): /bl test warroom, look at the War Room, then let the minute pass.
+- 595 (1. Alone): /blackledger check
+- 596 (2. Practice mode): /bl practice officer, then /bl practice raidloot eleven times
+- 597 (2. Practice mode): /bl practice officer, then /bl practice raidplan six times
+- 598 (2. Practice mode): /bl practice missed, then /bl practice buddy three times
+- 599 (2. Practice mode): /bl practice officer, then /bl practice bossplan four times
+- 600 (2. Practice mode): /bl practice squire, /bl practice lastpull three times.
+- 601 (2. Practice mode): /bl practice officer, /bl practice bossbook four times
+- 602 (2. Practice mode): /bl practice squire, /bl practice hold five times.
+- 603 (2. Practice mode): /bl practice squire, /bl tracker run, /bl practice breather five times
+- 604 (2. Practice mode): Turn Hold the pull and Wipe breather off, /bl practice, /bl practice hold, /bl practice breather, then turn them on again
+- 605 (2. Practice mode): /bl practice officer, then /bl practice wanted six times
+- 606 (2. Practice mode): /bl practice squire, /bl practice whouse, press Whisper beside a name.
+- 607 (2. Practice mode): /bl practice squire, /bl tracker run, /bl practice helping three times
+- 608 (2. Practice mode): /bl practice, /bl practice mastery twice, /bl practice playtime twice
+- 609 (2. Practice mode): /bl practice officer, /bl practice tonight three times, /bl practice rolecall twice.
+- 610 (2. Practice mode): /bl practice squire, /bl practice learnrun five times.
+- 611 (2. Practice mode): /bl practice goodpair three times
+- 612 (2. Practice mode): Current run tracker on, /bl practice, then /bl practice staygo three times
+- 613 (2. Practice mode): /bl practice squire with the Current run tracker on, /bl practice dungeonfill four times.
+- 614 (2. Practice mode): /bl practice wordthanks three times
+- 615 (2. Practice mode): /bl practice officer, then /bl practice attunenight twice
+- 616 (2. Practice mode): /bl practice squire, /bl practice doors twice.
+- 617 (2. Practice mode): /bl practice squire, /bl practice tiercrew four times
+- 618 (2. Practice mode): /bl practice headturnin three times
+- 620 (2. Practice mode): /bl practice squire, /bl practice dayone three times.
+- 623 (2. Practice mode): /bl practice squire, /bl practice campfire three times.
+- 624 (2. Practice mode): /bl practice bound three times
+- 625 (2. Practice mode): /bl practice, /bl practice quiet twice, look at Whispers of Myrkul
+- 626 (2. Practice mode): /bl practice officer, then /bl practice race five times
+- 627 (2. Practice mode): /bl practice squire, /bl practice contest five times.
+- 628 (2. Practice mode): /bl practice squire, /bl practice bingo three times.
+- 629 (2. Practice mode): /bl practice squire, /bl practice newcards three times, watching the Bone Deck tracker.
+- 630 (2. Practice mode): /bl practice court four times
+- 632 (2. Practice mode): /bl practice officer, /bl practice raidplan three times (the third step leaves the box Jobs for Practice raid open), then /bl practice end
+- 633 (2. Practice mode): Note your settings, /bl practice squire, /bl practice helping three times, /bl practice end.
+- 634 (2. Practice mode): /bl practice squire, /bl practice kos three times
+- 636 (2. Practice mode): /bl practice squire, /bl practice loot, press Agree on the Current run tracker, then the button that starts with Agree.
+- 637 (4. With Inner Council): /bl practice knight, /bl practice bossbook, write a line, Save; /bl practice officer, Notebook of Mr. Smite, Remove; back to the Knight
+- 638 (4. With Inner Council): /bl practice officer, Settings, Guild switches and amounts: press Wipe breather: wipes until it says 3, wait 6 s; /bl practice second officer, look in Settings; then /bl practice breather four times
+- 639 (4. With Inner Council): /bl practice officer, Settings, Guild switches and amounts: Helping hand: Souls to 3, wait 5 seconds; /bl practice knight, /bl practice helping twice.
+- 640 (4. With Inner Council): /bl practice officer, /bl unlocks, Door, type a name, the dungeon (Deadmines), opened by (Rogue) and a skill, Add it. Dungeons and raids, boss cards for Deadmines now end with Who can open it, in this group and the new door. /bl practice knight sees the same line. Officer again: /bl unlocks, Door, More to page 2, Remove beside the door. It is gone for the Officer and the Knight
+- 642 (4. With Inner Council): /bl practice officer, Calendar, Set a date: name Naxxramas, a day five days on, size 20, Set it; then /bl practice knight, Calendar.
+- 643 (4. With Inner Council): /bl practice officer, Guild Map, Show zones, Change, Pick, then Change, Let the addon pick
+- 644 (4. With Inner Council): /bl practice officer, Guild Map, Show zones; Zone of the week off for the guild, wait, look; then on
+- 645 (4. With Inner Council): /bl practice officer, Settings, Guild switches and amounts: Guild bingo for the guild off, wait 6 s; /bl practice initiate, /bl bingo and the Leaderboard; then on again as the Officer
+- 646 (4. With Inner Council): /bl practice knight, /bl practice court three times; /bl practice officer, /bl practice court three times; Knight: Saga Book, first kills, Onyxia, Write your line, Save line; Officer: the same page shows the Knight's line, Remove a line, Remove; the line is gone for the Officer and for the Knight, and the Knight is offered Write your line again and a new line stands for both
+- 648 (5. Open world, alone): /bl practice squire, /bl practice zoneweek twice: the second step hands in a quest in the Zone of the week.
+- 652 (6. With a guildmate): /bl practice officer, Calendar, New event: Kind Raid, a place, today and a time 20 minutes from now, Post event; /bl practice knight, select the raid, Coming; /bl practice officer, select the raid, Jobs, press Invites beside Duskhelm, Send jobs; /bl practice knight, open the raid and look at the Current run tracker
+- 653 (6. With a guildmate): /bl practice, then /bl practice buddy three times
+- 654 (6. With a guildmate): /bl practice squire, /bl practice bossbook, write a line in the notebook of Mr. Smite and Save, /bl practice bossbook again, Notebook on the card, Agree beside each of the two members' lines.
+- 655 (6. With a guildmate): /bl practice wanted twice
+- 658 (6. With a guildmate): /bl practice learnrun twice
+- 659 (6. With a guildmate): /bl practice, then /bl practice tiercrew four times
+- 660 (6. With a guildmate): /bl practice squire, /bl practice tiercrew once, look at Dungeons and raids; /bl practice spelunker once, look again.
+- 661 (6. With a guildmate): /bl practice chart
+- 662 (6. With a guildmate): /bl practice, then /bl practice campfire three times
+- 663 (6. With a guildmate): /bl practice squire, /bl practice bound three times, open Battlegrounds, then Leave. Roles turned: the mate asks you.
+- 664 (6. With a guildmate): Guild, Guild Roster, select the row of a member below your level (online or offline). The opened row gains one line: Match my level: you, 60, 18 levels above. Link your alts in Settings to compare them
+- 665 (6. With a guildmate): /bl practice, then /bl practice contest five times
+- 679 (7. Dungeon): /bl practice, /bl practice hold twice, /bl hold, then /bl practice hold three more times
+- 680 (7. Dungeon): /bl practice squire, /bl practice breather to step 4
+- 681 (7. Dungeon): /bl practice officer, then /bl practice wanted five times
+- 684 (7. Dungeon): /bl practice squire, /bl practice helping three times
+- 687 (7. Dungeon): /bl practice, /bl practice learnrun five times, then four times more
+- 689 (7. Dungeon): /bl practice doors twice
+- 690 (7. Dungeon): /bl practice squire, /bl practice race five times.
+- 691 (7. Dungeon): /bl practice, then /bl practice court twice
+- 692 (7. Dungeon): /bl practice squire, /bl practice newcards three times.
+- 693 (7. Dungeon): /bl practice, /bl practice court four times
+- 697 (1. Alone): Settings: Souls leaderboard off, open the Leaderboard, then on.
+- 698 (2. Practice mode): /bl practice squire, /bl practice phylactery five times
+- 699 (2. Practice mode): In practice with Souls and a practice group, /bl phylactery, pick 5, 10, 15 and 20.
+- 700 (6. With a guildmate): /bl practice squire, /bl practice totals, open the Leaderboard.
+- 701 (6. With a guildmate): /bl practice officer, /bl oracle souls ashgrave, /bl practice initiate, /bl oracle stake yes 5
+- 702 (7. Dungeon): /bl practice, then /bl practice phylactery four times
+- 707 (1. Alone): /bl reap, Start alone, then a quest turned in (the simulated game reported the turn-in).
+- 708 (1. Alone): /bl reap, Start alone, wait a minute, restart the addon on the saved data
+- 709 (1. Alone): /bl practice, /bl practice reaping three times
+- 710 (1. Alone): /bl practice squire, /bl practice reaping three times to set a best of 11. Move the clock a day on. Run a Reaping that scores 13, then one that scores 15 on the same day, then one of 17 a day later.
+- 711 (2. Practice mode): /bl practice squire, /bl practice medals four times
+- 712 (2. Practice mode): /bl practice, then /bl practice riseagain five times
+- 713 (2. Practice mode): /bl practice trophy four times
+- 714 (2. Practice mode): /bl practice, then /bl practice mission six times
+- 715 (2. Practice mode): /bl practice squire, /bl practice trespass five times.
+- 716 (2. Practice mode): /bl practice squire, /bl practice goal five times.
+- 717 (2. Practice mode): /bl practice reaping five times
+- 718 (2. Practice mode): /bl practice, then /bl practice rested three times
+- 719 (4. With Inner Council): /bl practice officer, /bl practice chart to have zones, Guild Map, Show zones, Rares beside Durotar, add three names, Confirm list; /bl practice knight, Guild Map, Show zones, Rares.
+- 725 (5. Open world, alone): As a member flagged for PvP in the open world: War Room, pick Hold, then ten counted minutes on a ground, with one unflagged minute and one standing-still minute in between. Also /bl practice mission five times: its fifth step is a finished Hold that pays 10 Souls.
+- 726 (5. Open world, alone): /bl practice, /bl practice mission six times (the sixth is Scout)
+- 727 (5. Open world, alone): /bl practice squire, /bl practice mission (as on a new day it picks Strike: 3 kills in your zone), then three different practice enemies killed there: /bl practice enemy dawnbrand, stillwater, emberlock, each with /bl practice kill. Each kill pays its usual Souls and the alert counts Mission: 1 of 3, 2 of 3. The third kill adds Mission done: Strike in Orgrimmar. 10 Souls
+- 728 (5. Open world, alone): /bl practice, /bl practice reaping twice
+- 729 (5. Open world, alone): During a Reaping the same rare killed twice, then a second rare (rare kills reported by the simulated game).
+- 730 (6. With a guildmate): /bl practice reaping, first step
+- 731 (6. With a guildmate): /bl practice squire, /bl practice reaping five times, open the Leaderboard; press Appear on the Leaderboard to switch it off, wait a quarter minute, then on again
+- 734 (7. Dungeon): /bl practice riseagain four times
+- 739 (1. Alone): Hands-free on, open the War Room
+- 742 (2. Practice mode): /bl practice squire, /bl practice enemy, /bl practice death, wait a few seconds.
+- 743 (2. Practice mode): Turn Hands-free on, /bl practice, then /bl practice handsfree five times
+- 744 (5. Open world, alone): Hands-free on, /bl practice squire, /bl practice handsfree
+- 746 (6. With a guildmate): /bl practice, /bl practice mate off, /bl practice enemy dawnbrand, /bl practice death, /bl practice squire, /bl practice enemy dawnbrand, /bl practice death, /bl practice knight, /bl practice enemy dawnbrand, /bl practice kill
+- 747 (6. With a guildmate): As check 745, then again the same day: initiate, enemy, death, knight, enemy dawnbrand, kill.
+- 748 (6. With a guildmate): Hands-free on, /bl practice, /bl practice reaping once
+- 749 (7. Dungeon): Hands-free on, /bl practice knight, /bl practice dungeon once, close the open box, /bl waiting, Yes.
+- 751 (9. Battleground): Hands-free on, /bl practice, /bl practice handsfree twice
+- 752 (1. Alone): /bl practice officer, Settings, Guild switches and amounts: read Black List: Souls, Crown of Bones: Souls a day and PvP cards: at most, and press each value button round its choices. As /bl practice knight the section is not there.
+- 753 (2. Practice mode): Hands-free on, /bl practice handsfree until a question waits, /bl practice end, /bl waiting
+- 755 (5. Open world, alone): /bl practice officer, put Dawnbrand on the Black List and seal it as second officer and arch lich; then as the Officer /bl practice enemy dawnbrand, /bl practice kill, and both once more
+- 758 (1. Alone): As an Initiate: Path, Plan my Path, select the War branch tab. The 15 Favor row of Oaths holds The Red Road IV. Pointing at it reads PvP deed, 15 Favor and Earn 150 honorable kills in the contested zones of the Claimed Grounds list
+- 759 (1. Alone): With something waiting (in practice: /bl practice clicks once), type /bl tracker waiting and select Open
+- 760 (1. Alone): On an approved Path, capture Proof for an Oath, look at Waiting for you, press Open, then send the evidence.
+- 761 (1. Alone): /bl practice, /bl practice clicks four times
+- 762 (1. Alone): A brand new character: log in, wait for the questions, answer the Guild Map one, close the setup with the X, reload, close it with the X again, reload once more.
+- 763 (2. Practice mode): /bl practice squire, /bl practice clicks eight times, /bl practice end
+- 764 (6. With a guildmate): /bl practice squire, /bl practice clicks, Open on Waiting for you, Coming
+- 765 (6. With a guildmate): /bl practice, then /bl practice clicks five times
+- 766 (1. Alone): Select I'm ready on Looking for group, play alone 35 minutes, then join a group
+- 767 (1. Alone): Two simulated members. Morth posts a Calendar event two days ahead and a warband. Vigil opens Settings, Your dungeon group and selects the value of Your usual role three times, reading the Calendar and Battlegrounds after each, then once more and /reload.
+- 768 (1. Alone): As a Squire, Waiting for you on each day of a week with no report, Open, then Publish.
+- 770 (6. With a guildmate): Quiet profile, /bl practice squire, /bl practice call
+- 772 (7. Dungeon): /bl practice squire, /bl practice dungeon five times, watching Current run.
+- 773 (7. Dungeon): Quiet profile, /bl practice squire, /bl practice run four times, look at Waiting for you
+- 775 (1. Alone): New event, Kind, pick Other
+- 776 (1. Alone): /bl practice officer. New event: select Group size, pick 10 members. Enemy Intelligence: select Tips for, pick Mage. Duel Grounds: select Against, pick Rogue.
+- 780 (1. Alone): /bl practice squire, War Room, press each line
+- 781 (1. Alone): Open Calendar on a day with no event, then Death Review with no death
+- 784 (1. Alone): /bl practice officer, War Room, the line Set the guild rally point here
+- 786 (2. Practice mode): /bl practice officer, open Wars, Declare war, Close form.
+- 787 (2. Practice mode): /bl practice officer, Claimed Grounds, Pick grounds with the box empty
+- 788 (2. Practice mode): /bl practice officer. Duel Grounds: read the buttons, New tournament, fill the form, New tournament again, Sign up, Sign out. Battlegrounds: read the boxes, type a name, New warband.
+- 791 (1. Alone): Open Home, then World PvP.
+- 796 (1. Alone): Open Place Bounty and Enemy intelligence
+- 797 (1. Alone): /bl practice squire, /bl practice inside, New event (Other, a title), Post event, /bl practice inside off
+- 800 (1. Alone): Settings, a group with several sections (PvP, Dungeons): scrolling to each section lights exactly that section's row in the list at the left and no other. As an Officer: Council, Roster Book: the list you are on (Log at first) is the dimmed button, and selecting Inactive, Ban list or Birthdays moves the dimmed one
+- 801 (1. Alone): Open ten screens from the menu
+- 802 (1. Alone): As a new Recruit, close the setup question that comes after login, select Run setup on Home, answer PvP, then Normal, then Done. Open Path, First Steps.
+- 803 (1. Alone): Settings: in every group and section each setting that reads On or Off is the same small switch, and one press flips it at once (a second press puts it back)
+- 809 (1. Alone): /bl practice squire, then knight, then officer: open the Guild menu, the Order menu, then Guild Roster.
+- 811 (1. Alone): Settings, Roster: the first two rows are My title and My frame. With a prestige mark (in practice: /bl practice knight, /bl practice court twice) pressing My frame picks Crypt and My title picks Raiser of the Court. With no mark My frame answers Earn a prestige mark to unlock a frame. Guild, Guild Notices with no notices: an Officer reads No notices yet. Post Notice, under Council, sends one to the whole guild. A member reads No notices yet. What Inner Council posts shows here
+- 812 (1. Alone): In practice send a Path as the Squire, then /bl practice officer and open Home: the card says 1 waiting on Path approvals, and Open goes to that screen. For a screen Simple mode hides: as a Knight with Simple mode on, the line is Daily task: Greet the guild in guild chat and Open still opens Daily tasks
+- 813 (1. Alone): Open Settings, The Path. Select the value button of Sacrifice, of Alert: a section opens and of Alert: a deed is verified once each, /reload, select each again, /reload.
+- 817 (1. Alone): As Inner Council (or a Knight) open Home and select the tile with your rank
+- 818 (1. Alone): /bl practice officer, Settings, Guild switches and amounts: the four rows that start with Souls: most; press each value button round its choices.
+- 820 (1. Alone): In practice with at least 10 Souls: /bl lastword 30 Name, /bl lastword 10 Name, /bl lastword end, /bl lastword 10 Name
+- 821 (1. Alone): /bl practice officer, /bl oracle bane with four names, then on Bone Games stake 20 on Yes.
+- 822 (1. Alone): /bl practice squire, open Souls of the Slain, /bl practice enemy, /bl practice kill, look again
+- 823 (1. Alone): /bl practice officer, /bl practice raidloot until the rule is Souls roll, press Pay and roll.
+- 824 (1. Alone): /bl practice reset, /bl practice officer, /bl practice raidloot nine times, Pay and roll, then once more
+- 832 (1. Alone): In practice: as the Squire plan a Path and send it, approve it as Officer, Arch Lich and second Officer, then as the Squire open Deed evidence, Favor ledger and Home. Deed evidence has one crimson button, Send evidence, and the header button Capture Proof is dark. Favor ledger has none. The pinned screens note is on Home only
+- 833 (1. Alone): /bl practice squire with a sealed Path of nine quests. Open Plan my Path, then My Path, and select the line of one quest.
+- 838 (1. Alone): /bl test proofwhere (Settings, Sample tests, Where is my proof)
+- 841 (1. Alone): /bl practice squire, /bl test proofsend with Code square on the stamp on, then off, then on again.
+- 842 (1. Alone): /bl practice squire, Looking for group, Asks, type a need, Ask the guild
+- 843 (1. Alone): /bl practice knight, Looking for group, Asks: type what you need, press Ask the guild, tick your ask, leave Who helped empty and press Close ask
+- 844 (1. Alone): Feature switches: Ask the guild for anything off, open Looking for group; then on again.
+- 847 (1. Alone): /bl practice squire. My guild record, Skills: mark Tanking as Want to learn, wait a second, tick Healing to teach. A practice guildmate who teaches Tanking and My class and wants to learn Healing. Guild Roster, select that guildmate.
+- 848 (1. Alone): Looking for group, Vouches
+- 849 (1. Alone): Handbook, Read beside Book of rulings; then Contents.
+- 850 (1. Alone): As Inner Council open Handbook, Book of rulings. Type a title, a ruling that holds the name Bone and a reason, press Kind until it says Discipline: yes, then Propose ruling
+- 851 (1. Alone): Two simulated members, a Squire and the Arch Lich, both online: the Squire opens My guild record, Concern, types a line and selects Send concern; then the Arch Lich's addon answers. A second run with nobody of Inner Council online.
+- 852 (1. Alone): As Inner Council open Council, Watch
+- 853 (1. Alone): As a Knight open Recruitment, press Brought, select Bone in the list, press the source button until it names a source, press Save what brought them, then press Lines
+- 854 (1. Alone): /bl practice officer. Settings, Feature switches: turn off Skill tags, Vouched roles, Book of rulings, Raise a concern and What brought them. Open My guild record, Looking for group, Handbook, Recruitment and Guild Roster. Turn them back on and open them again.
+- 855 (1. Alone): Settings, Your records, What it reads, Read; then Back to Settings
+- 856 (1. Alone): Open Looking for group and read the foot of the window
+- 857 (1. Alone): Open Favor
+- 858 (1. Alone): Settings, Sample tests, Comfort (/bl test comfort)
+- 859 (1. Alone): Open Battlegrounds and select After
+- 860 (1. Alone): A member with a 4 day Devotion streak kept today. Move the clock two days on, so one day is missed, and open Whispers of Myrkul. Move it on again past a second missed day.
+- 862 (1. Alone): Type /bl test whispers (a sample with a 6 day Devotion streak and no missed day) and read Whispers of Myrkul
+- 863 (1. Alone): A member with a 4 day Devotion streak: miss day 2, keep a whisper on day 3 (streak 5), miss day 4, then open Whispers of Myrkul on day 5.
+- 867 (1. Alone): /bl practice squire, three practice kills (/bl practice enemy dawnbrand, stillwater, emberlock, each with /bl practice kill), then PvP, Souls of the Slain. The first figure reads 13 Souls you hold, the same as the Souls held. Each row under Recent souls carries its day and time as the right-hand text
+- 869 (1. Alone): /bl practice squire, /bl practice dungeon nine times (a whole practice run), then Dungeons and raids, My runs.
+- 873 (1. Alone): On Order, open the second examinations screen
+- 874 (1. Alone): /bl practice officer, Ranks. Select Open on Ashgrave's line, read the page, then Back to the list. Record promotion, the main button of that page, is left alone.
+- 875 (1. Alone): Roster Book, press History, Inactive, Bans, Birthdays
+- 879 (1. Alone): /bl check and read the Guild line
+- 880 (1. Alone): Open Seals, Deeds and Ranks as Inner Council
+- 881 (2. Practice mode): /bl practice officer (Graveth): Member Notes, type Mournel, a reason and a reference, Propose warning. /bl practice squire: Readiness. /bl practice lichvane: Seals, seal. /bl practice squire: Readiness. /bl practice sorrowin: Seals, seal. /bl practice squire: Readiness.
+- 883 (1. Alone): Go to anything, type war, Down twice, Enter; type again and press Escape
+- 887 (1. Alone): Settings, Floating pieces: pick Enemy alert in the Piece list, move Size, See through and Text size. Only Enemy alert takes the new values. The Status pill, My Path tracker, One click proof and Minimap menu keep theirs, and so do the other trackers. The same with My Path tracker picked
+- 892 (1. Alone): Settings, Look; then /bl skin.
+- 893 (1. Alone): Settings, Text: largest text, then open the Guild Roster
+- 895 (1. Alone): Settings, Features, Feature switches: press Flood limit and Color blind palette off and on
+- 896 (1. Alone): A tracker and the status pill on screen (/bl mini), then Settings, Look: Shadow off and on.
+- 899 (1. Alone): Open Settings and look for the named rows
+- 902 (1. Alone): /bl practice officer, /bl practice bound twice so a Bound five stands on Battlegrounds. Open Claimed Grounds, Battlegrounds and Bone Deck and read the small number beside each heading.
+- 903 (1. Alone): With a long name on the Black List, open Wars
+- 905 (1. Alone): Open Settings, Sound (its first part is Notices) and count the switches; then Floating pieces, Trackers and compare the Choices buttons
+- 906 (1. Alone): /bl test guildbattle, open Wars.
+- 908 (1. Alone): Set Text size to 9 and look at the same screens
+- 911 (1. Alone): Settings, Look: Section cards off, then open Ranks and World PvP
+- 913 (1. Alone): Guild, Guild Roster with guildmates online: the Where column reads only the zone (Orgrimmar, Stranglethorn Vale) in green. An offline member reads Offline in grey
+- 914 (1. Alone): Run a few samples, then the proof sample (/bl test card, /bl test hunted, /bl test omens, /bl test proof)
+- 915 (1. Alone): Settings: press Wraith eyes twice.
+- 916 (1. Alone): Settings, press Call the last one with no saved warband
+- 919 (1. Alone): /bl practice squire, /bl practice haul once, open PvP, Souls of the Slain; then /bl practice haul again for the log out card.
+- 922 (1. Alone): World PvP, Place Bounty, then Back
+- 923 (1. Alone): Open Guild News, Polls and Leaderboard
+- 924 (1. Alone): /bl practice officer, /bl streamer on, open Recruitment, then Progress Reports (the Knight and Council reading screen) and Progress Report (your own): each is covered by a dark panel that reads Streamer mode: this screen is hidden. /bl streamer off takes the cover away.
+- 931 (6. With a guildmate): /bl practice officer, /bl practice away knight, ask a guild question, back knight, look as the Knight; away and back once more
+- 932 (1. Alone): Type /bl, then search Boss rite
+- 933 (1. Alone): /bl practice officer, /bl practice raidloot three times, Pick beside Gargul, open the Calendar and the Practice raid
+- 934 (1. Alone): /bl practice officer, /bl practice raidloot until the rule is Souls roll (step 9), look at the item box.
+- 935 (1. Alone): As the row says: practice reset, practice officer, the two DKP settings, 10 seconds, /bl practice raidloot until the rule is DKP, Give points, Bonewick +50 test, Write.
+- 936 (1. Alone): /bl practice reset, /bl practice officer, /bl practice raidloot ten times, set DKP: points lost each week to 10%, wait, /bl raidloot points
+- 937 (1. Alone): /bl practice reset, /bl practice officer, /bl practice contest once; Settings, Guild switches and amounts: turn Guild contest for the guild off; open the Calendar and select the contest; then New event, Kind
+- 938 (1. Alone): /bl practice officer, /bl practice race once, then Settings: Race night off, look at the Current run tracker.
+- 940 (1. Alone): As the row says: Practice raid, Change, Pick beside DKP, Give points, Give beside Attending, /bl practice raidloot to DKP, All lines
+- 941 (1. Alone): /bl practice reset, /bl practice officer, /bl practice raidloot nine times (rule is Souls roll), /bl raidloot Test Helm, Pay and roll, Drop; again /bl raidloot Test Helm, Pay and roll, Give
+- 946 (1. Alone): /bl nonsense, then /bl help
+- 949 (1. Alone): /bl practice officer, open the rank form, open an Initiate who meets every requirement, press I checked this, type a Squire's name in New Squire's Mentor and press Record promotion
+- 950 (1. Alone): /bl practice squire, /bl unfinished done Wailing Caverns, open Dungeons and raids
+- 951 (6. With a guildmate): /bl dnd, /bl practice officer, post a notice, within 10 s /bl practice initiate; then /bl dnd off and the same again.
+- 956 (1. Alone): Settings, Guild switches and amounts: Late records: hours allowed and Streaks: days for one pause
+- 957 (1. Alone): /bl practice squire with the addon's own daily Souls limits (50 a day). Earn Souls until the day is full, then /bl practice run four times: a guildmate's first run ends with the final boss. Open Souls of the Slain. Move the clock one day on and wait a minute.
+- 958 (2. Practice mode): /bl practice officer, Seals, Propose seat list, Withdraw proposal
+- 959 (2. Practice mode): /bl practice officer, Handbook, Book of rulings: type a title, a ruling and a reason, set Discipline: yes, press Propose ruling
+- 960 (4. With Inner Council): /bl practice officer, /bl practice seals to the withdraw step, then /bl practice heard for the others.
+- 963 (4. With Inner Council): /bl practice initiate with a sealed Path of four Mandatory quests and The Last Rite, none verified. My Path, select The Last Rite, then Deed evidence, type a line and select Send evidence.
+- 965 (6. With a guildmate): /bl practice raidloot five times
+- 968 (1. Alone): New event: Dungeon, Deadmines under Where, then Kind to Guild contest and on
+- 969 (1. Alone): World PvP, type a guildmate's name and a reason, Kill on sight
+- 970 (1. Alone): Type /bl premade wsg 20, then /bl premade blorp 20 (the command behind the Battlegrounds form)
+- 971 (6. With a guildmate): /bl practice squire, Looking for group, I'm ready, change For, wait 7 seconds, /bl practice knight, open the list
+- 972 (6. With a guildmate): Two simulated members online, Vigil and Morth. Vigil has seven dungeons on Unfinished business and waits two minutes so the list is shared. Morth opens Dungeons and raids. Vigil turns Unfinished business off in Settings. Morth looks again.
+- 973 (6. With a guildmate): /bl practice officer: Place Bounty on Dawnbrand; knight: enemy dawnbrand, kill; officer: Bounties, Withdraw; knight: /bl sacrifice
+- 976 (6. With a guildmate): /bl practice officer: New tournament; initiate and knight: Sign up; officer: Cancel tournament, Cancel it; initiate: look
+- 977 (1. Alone): /bl practice officer, Settings, Guild switches and amounts: press Rise again, wipes once (Wipes: 4), wait 5 seconds, read the Rise again switch line, read Wars: battleground kills, press the wipes button three more times to return to Wipes: 3.
+- 978 (1. Alone): /bl enemy intelligence, then /bl guild map
+- 981 (1. Alone): Settings, Fights: change Late gold and Flight map, Reset this page, then Undo.
+- 983 (1. Alone): As a member turn Simple mode on (Settings, Window) and open the PvP tab
+- 984 (1. Alone): Souls of the Slain and War Room: select the gear in the title bar on each.
+- 985 (1. Alone): Turn the notice of your own records off, then /bl sacrifice
+- 989 (1. Alone): /bl practice officer, on the Calendar select a Sermon event and press Sermon. Type a title and a few words, press the right arrow, press Close, open the box again and press the left arrow
+- 990 (6. With a guildmate): Two simulated members, Vigil and Morth. Vigil asks a question on Guild questions. Morth selects it and answers four times.
+- 991 (6. With a guildmate): Shown with three simulated members instead of practice: one Officer opens Guild, Recruitment, Interested, Ready replies, changes the the voice chat service reply and presses Save reply, then goes offline. A second Officer stays online. A guildmate then logs in and after the login catch-up holds the changed reply. With no other Officer online the guildmate keeps the first words
+- 993 (1. Alone): Open Souls of the Slain
+- 994 (1. Alone): Enemy intelligence: select Alerts on, then again.
+- 995 (1. Alone): Post Notice: write a title and a notice, select Preview, then Edit
+- 996 (1. Alone): /bl practice officer, Write a Decree, type a name, Save draft, Post to the Board, Not now.
+- 997 (1. Alone): /bl practice knight, Mentor Evaluation, move one slider to 7 and another to 0
+- 998 (1. Alone): In practice get the Squire's Path sealed, then /bl practice officer, open Member Record and type Mournel as the member
+- 999 (6. With a guildmate): /bl practice officer, Post Notice: a title, the notice, Show until tomorrow, Post notice. Guild Notices as the Officer, then /bl practice initiate. Move the clock one day, then one more, and look as both.
+- 1000 (6. With a guildmate): /bl practice squire, Dungeons and raids, Start a run, Go; /bl practice knight, Looking for group
+- 1001 (6. With a guildmate): /bl practice officer, Send a word to Mournel, Send; /bl practice squire, My guild record; /bl practice knight
+- 1005 (1. Alone): Settings, Your records, What it reads, select Read
+- 1007 (2. Practice mode): /bl practice officer, /bl practice away sorrowin, post a guild notice, /bl practice back sorrowin, /bl practice sorrowin, open Guild Notices.
+- 1008 (2. Practice mode): /bl practice officer, /bl practice away duskhelm twice, /bl practice back duskhelm twice.
+- 1009 (2. Practice mode): /bl practice squire, /bl practice inside, Looking for group, Post sign-up, /bl practice heard knight, /bl practice inside off
+- 1010 (2. Practice mode): /bl practice squire, /bl practice inside, Call to Arms on the Guild Map; /bl practice inside off, Call to Arms again
+- 1011 (2. Practice mode): /bl practice squire, press Call to Arms, then /bl practice heard knight
+- 1012 (2. Practice mode): /bl practice squire, /bl practice dungeon nine times.
+- 1013 (2. Practice mode): /bl practice squire, /bl practice dungeon four times, reading chat.
+- 1014 (2. Practice mode): /bl practice squire, /bl practice dungeon seven times
+- 1015 (2. Practice mode): /bl practice squire, /bl practice pact six times
+- 1016 (2. Practice mode): /bl practice, /bl practice pact six times, then four times more
+- 1017 (2. Practice mode): /bl practice squire, then /bl practice warden seven times
+- 1018 (2. Practice mode): /bl practice, /bl practice inside, /bl practice warden
+- 1019 (2. Practice mode): /bl practice squire, /bl practice lure seven times.
+- 1020 (2. Practice mode): /bl practice officer, /bl practice seals seven times.
+- 1021 (2. Practice mode): In the same walk, watch the alerts at step 2 and step 6.
+- 1022 (2. Practice mode): /bl practice council, then /bl practice seals
+- 1024 (6. With a guildmate): /bl practice squire, /bl practice lure twice so you are the Bait. A practice enemy turns on you and the Snap starts. You are dead from then on and the enemy keeps you in its target for 200 seconds. Then you are alive again with the same enemy on you.
+- 1025 (2. Practice mode): /bl practice squire, Call to Arms on the Guild Map, wait 10 seconds, /bl practice heard knight
+- 1026 (2. Practice mode): /bl practice squire, /bl pact Duskhelm, /bl practice heard knight
+- 1027 (2. Practice mode): /bl practice, /bl practice group, /bl practice group
+- 1028 (2. Practice mode): /bl practice, /bl practice away knight, /bl practice group, /bl practice group, /bl practice back knight, /bl practice group
+- 1029 (2. Practice mode): /bl practice knight, a Drill on the Calendar starting in 10 minutes, Take attendance, /bl practice group, Take attendance again.
+- 1030 (2. Practice mode): As the row says, with /bl practice group between the two presses of Arrived
+- 1031 (2. Practice mode): /bl practice knight: The Blooding, type Bonewick under Recruits, Begin the Blooding. /bl practice recruit: /bl practice group, /bl practice enemy, /bl practice kill. /bl practice knight: The Blooding, Sign next step.
+- 1032 (2. Practice mode): /bl practice squire, /bl practice samelayer, /bl layer invite
+- 1033 (2. Practice mode): /bl practice squire, /bl practice dungeon five times
+- 1034 (2. Practice mode): /bl practice knight, then /bl practice dungeon once
+- 1035 (2. Practice mode): Hands-free on, /bl practice knight, /bl practice dungeon once
+- 1036 (2. Practice mode): /bl practice squire, /bl practice raidloot five times.
+- 1037 (2. Practice mode): /bl practice squire, on Looking for group I'm ready for Anything, change For to Dungeon, wait, /bl practice heard knight; then /bl practice knight and open the list.
+- 1038 (2. Practice mode): /bl practice squire, open Dungeons and raids, wait two minutes, /bl practice heard knight
+- 1039 (1. Alone): /bl practice officer, World PvP: type a name and reason, Kill on sight; then /bl practice inside and add another
+- 1040 (2. Practice mode): /bl practice squire, Looking for group, Durotar and Orgrimmar, Escort needed; /bl practice knight, Take
+- 1041 (2. Practice mode): /bl practice officer, /bl practice inside, /bl practice calls
+- 1042 (2. Practice mode): /bl practice squire, /bl practice dungeon three times, /bl practice heard knight.
+- 1043 (2. Practice mode): /bl practice officer, Looking for group, Vouches, then Dungeons and raids
+- 1045 (2. Practice mode): /bl practice officer, /bl medals.
+- 1046 (2. Practice mode): Practice world off in Settings, Practice, then /bl practice inside.
+- 1050 (1. Alone): Wars off in Feature switches, window closed, /bl wars
