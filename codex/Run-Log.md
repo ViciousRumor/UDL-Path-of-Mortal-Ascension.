@@ -342,3 +342,4 @@
 - 2026-12-28 15:20 UTC | 9390d71 269/full2 suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
 - 2026-12-28 15:21 UTC | 9390d71 full2 had 11/12 Courier. Raid history still expected 01-15. Corrected nine history texts, a boss card and the date in the item fixture. Both short and long dates now pass the focused wrapping and page checks. Companion failed only at 165 and 358 as on 0.266.0. All other steps passed. Repeating the full set at 19d15fa.
 - 2026-12-28 15:21 UTC | 19d15fa 269/full3 started full checks against e688640 on clean commit.
+- 2026-12-28 15:21 UTC | 19d15fa 269/full3 1-syntax exit 0. local evidence
