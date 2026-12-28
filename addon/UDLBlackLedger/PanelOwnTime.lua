@@ -116,9 +116,20 @@ function G.reapBest()
     if not best then return "Your first score sets your best" end
     local goal, souls = ns.reapGoal(db, G.serverNow())
     if goal and G.soulsOn() then return ("Your best is %d. Reach %d for %s"):format(best, goal, ns.plural(souls, "Soul")) end
-    return ("Your best is %d"):format(best) .. (souls > 0 and G.soulsOn() and ". Today's Souls are paid" or "")
+    return ("Your best is %d"):format(best) .. (souls > 0 and G.soulsOn() and ". Today's Souls are paid" .. ". " .. ns.backAt(G.serverNow()) or "")
 end
 function G.reapParts(r) return ("Quests %d, kills %d, rares %d, bosses %d"):format(r.n.quest, r.n.kill, r.n.rare, r.n.boss) end
+-- Suggestions turn with the Reaping's quest day. Nothing is added to the score.
+function G.reapIdea(now)
+    local choices = {}
+    for _, task in ipairs({{"quest", "a quest"}, {"kill", "an honorable kill"}, {"rare", "a rare"}, {"boss", "a dungeon boss"}}) do
+        if ns.pveNum(db, "reap-" .. task[1]) > 0 then choices[#choices + 1] = task[2] end
+    end
+    if #choices == 0 then return end
+    local day = math.floor(now / 86400)
+    local verb = #choices == 1 and day % 2 == 1 and "Finish" or "Start"
+    return "Optional today: " .. verb .. " with " .. choices[day % #choices + 1]
+end
 function G.reapBox()
     assert(G.reapOn(), "The Reaping is off in Settings, Feature switches")
     return G.pveBox({key = "reaping", title = "The Reaping", line = function() return G.reapRules() end, rows = function()
@@ -130,9 +141,13 @@ function G.reapBox()
         end
         local btns = {{"Start alone", function() return G.reapGo() end, false, false, "Your 30 minutes begin now."}}
         if G.groupSize() > 1 then btns[2] = {"Start with group", function() return G.reapGo(true) end, false, false, "Your group is asked to start with you."} end
-        return {{text = G.reapBest(), color = gold}, {text = "A boss, a rare or a quest counts once. Target the enemies you kill", color = dim},
+        local rows = {{text = G.reapBest(), color = gold}, {text = "A boss, a rare or a quest counts once. Target the enemies you kill", color = dim},
             {text = ("The same enemy counts %s"):format(same == 1 and "once" or same .. " times"), color = dim},
-            {text = "Week's best on the Leaderboard. " .. ns.weekReset("reaping", G.serverNow()), color = dim}, {buttons = btns}}   -- 0.268.0 (Decide 274)
+            {text = "Week's best on the Leaderboard. " .. ns.weekReset("reaping", G.serverNow()), color = dim}}   -- 0.268.0 (Decide 274)
+        local idea = G.reapIdea(G.serverNow())
+        if idea then rows[#rows + 1] = {text = idea} end
+        rows[#rows + 1] = {buttons = btns}
+        return rows
     end})
 end
 function G.reapTrackRows()
@@ -348,7 +363,7 @@ function G.practiceReaping()
         b.now, b.quests = nil, {}
         deeds(math.max(4, b.best))
         local o = over()
-        line = ("%d points beat your best of %d and pay %d Souls. Once a day"):format(o.score, o.old, o.souls)
+        line = ("%d points beat your best of %d and pay %d Souls. Once a day"):format(o.score, o.old, o.souls) .. ". " .. ns.backAt(G.serverNow())
     else
         db.ui.standings = true
         G.practiceHear(mate, "udl.reap", {week = ns.weekKey(now), score = 17})

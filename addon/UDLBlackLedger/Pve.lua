@@ -14,6 +14,9 @@ function ns.headFeatures(head)
 end
 -- The switch each box belongs to, by the box's key. With several, the box stays while one of them is on.
 ns.BOX_SWITCH = {
+    warbandChoice = "premades", friendLink = "recruittalk",
+    dailyGroups = "", homeStory = "", -- Home links do not have a separate switch.
+    changeMember = "", -- Member Record is always available.
     evidencemore = "deedpage",
     zonerares = "chartworld", cupoff = "duels", startrun = "startrun", matchrecap = "matchrecap", sendword = "watchword", decreepost = "decreepost",
     raidrule = "raidloot", raidaddon = "raidloot", reserve = "raidloot", reserves = "raidloot", raidlead = "raidloot", raiditem = "raidloot", raidvote = "raidloot", raidpoints = "raidloot", raidbook = "raidloot",
@@ -111,8 +114,8 @@ function ns.receivePve(db, json, record, sender, me, roster, now)
     if not member then return nil, "not a guild member" end
     if def.council and member.rank ~= "Inner Council" then return nil, "only Inner Council does this" end
     local who = ns.shortName(sender)
-    local key, what = def.take(db, record, {who = who, me = me, roster = roster, now = now, rank = member.rank, own = ns.sameName(who, me)})
-    if not key then return nil, what or "not kept" end
+    local key, what, reply = def.take(db, record, {who = who, me = me, roster = roster, now = now, rank = member.rank, own = ns.sameName(who, me)})
+    if not key then return nil, what or "not kept", reply end
     if what ~= "known" then ns.pveTrim(db, record.schema, who) end
     return "pve", {schema = record.schema, key = key, what = what, who = who, own = ns.sameName(who, me), record = record, heard = def.heard}
 end
@@ -127,6 +130,7 @@ end
 -- on(feature, id): whether a record of this feature still goes out. id ends with "|" and what the record is about.
 -- member: this character is no Officer now, so what only Inner Council sends stays here. Nobody would take it.
 function ns.myPve(db, now, on, member)
+    if ns.trimReserveReports then ns.trimReserveReports(db, now) end
     local mine, out = ns.pvePart(db, "mine"), {}
     for id, m in pairs(mine) do
         local def = ns.PVE_RECORDS[id:match("^[^|]+")]
@@ -266,6 +270,9 @@ ns.addPveRecord("udl.pve-set", {council = true, keep = 3650 * 86400, heard = "pv
     local set = ns.pvePart(db, "set")
     local old = set[r.key]
     if old and (old.at > r.at or old.at == r.at and (old.v == v or old.by:lower() < ctx.who:lower())) then return r.key, "known" end
+    if r.key == "soulsweek" or r.key == "soulsday" then
+        ns.keepSoulLimit(db, r.at)
+    end
     set[r.key] = {v = v, by = ctx.who, at = r.at}
     ns.evTurn = ns.evTurn + 1
     return r.key, (old and old.v or not guildFeature(r.key) and ns.PVE_SET_BY[r.key].default or 1) ~= v and "new" or "known"

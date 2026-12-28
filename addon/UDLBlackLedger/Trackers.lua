@@ -317,7 +317,13 @@ G.TRACKERS = {
     -- need marked Not needed (a rare spawn the list missed), and a button to the marking picker.
     {key = "marking", first = true, title = "Marking duty", view = "runs", default = true,
         only = function(db) return G.markingDuty(db) ~= nil end,
-        action = function(db) local d = G.markingDuty(db); return d and (d.hunt and "Mark a class" or "Mark a boss") or nil end,
+            action = function(db)
+                local d = G.markingDuty(db)
+                if d and d.hunt then return "Mark a class" end
+                for _, name in ipairs(d and d.progress.missing or {}) do
+                    if name ~= d.progress.final then return "Mark a boss" end
+                end
+            end,
         onAction = function() G.openView("runs") end,
         lines = function(db)
         local duty = G.markingDuty(db)
@@ -329,7 +335,8 @@ G.TRACKERS = {
         local p = duty.progress
         local out = {{p.place .. ": marking for " .. table.concat(duty.members, ", "), "gold"}}
         out[#out+1] = {("Bosses %d / %d"):format(p.done, p.total)}
-        if #p.missing > 0 then out[#out+1] = {"If one never shows, mark it Not needed:"} end
+        if #p.missing == 1 and p.missing[1] == p.final then out[#out+1] = {"Only the final boss remains"}
+            elseif #p.missing > 0 then out[#out+1] = {"If one never shows, mark it Not needed:"} end
         for _, name in ipairs(p.missing) do
             if #out >= LINES - 1 then break end
             if name ~= p.final then out[#out+1] = {"[    ] " .. name} end
@@ -791,6 +798,7 @@ end
 G.TRACKER_OPTS = {scale = "trackerScale", alpha = "trackerAlpha", text = "trackerText", width = "trackerWidth",
     lines = "trackerLines", cards = "trackerCards", tint = "trackerTint", locked = "trackerLocked", hideCombat = "trackerHideCombat", hideInstance = "trackerHideInstance"}
 function G.trackerOpt(ui, s, name)
+    if name == "locked" and ui.trackerLocked then return true end
     if type(s.opts) == "table" and s.opts[name] ~= nil then return s.opts[name] end
     return ui[G.TRACKER_OPTS[name]]
 end
@@ -951,7 +959,10 @@ local function cardLay(f, i, row, y, o)
 end
 -- How many names a list holds, in a pill on its bar.
 local function countPill(f, n, base)
-    if not f.count and n == 0 then return end
+    if not f.count and n == 0 then
+        if f.titleInset ~= base then f.titleInset = base; f.title:SetPoint("TOPRIGHT", base, -4) end
+        return
+    end
     if not f.count then
         f.count = f:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
         f.count:SetPoint("TOPRIGHT", base - 12, -5)
@@ -1071,7 +1082,11 @@ local function makeTracker(def)
         for i = 1, LINES do lineButton(f, def, i) end
     end
     f.lines, f.cards = {}, {}
-    for i = 1, LINES do lineText(f, i) end
+    if def.key == "nearby" then
+        G.listWindow(f, "UDLBlackLedgerNearbyScroll")
+        f.listBody.lines, f.listBody.cards = f.lines, f.cards
+    end
+    for i = 1, LINES do lineText(f.listBody or f, i) end
     f:SetScript("OnDragStart", function(self)
         local ui = G.trackerUi()
         if G.layoutOn or not G.trackerOpt(ui, ui.trackers[def.key], "locked") then self.dragging = true; self:StartMoving() end
@@ -1155,13 +1170,14 @@ function G.mergedRunDef()
         -- The sacrifice first. While it cannot be used yet, Ask a warlock takes its place.
         button = function(db)
             local b = dungeon.button(db)
-            if (not b or not b.enabled) and run.action(db) then return {label = run.action(db), enabled = true, summon = true} end
+            local ask = run.action(db)
+            if ask and (b and not b.enabled or not b and not dungeon.action(db)) then return {label = ask, enabled = true, summon = true} end
             return b
         end,
         onAction = function()
             local d = G.state()
-            local b = dungeon.button(d)
-            if run.action(d) and not (b and b.enabled) and not dungeon.action(d) then return run.onAction() end
+            local b = G.runMerged.button(d)
+            if b and b.summon then return run.onAction() end
             return dungeon.onAction()
         end,
         lineAction = run.lineAction, lineWide = run.lineWide, lineTip = run.lineTip, onLine = run.onLine,
@@ -1169,9 +1185,9 @@ function G.mergedRunDef()
             local out = {}
             local ok, mine = pcall(run.lines, db, now)
             if ok and mine and mine[1] and ns.runs(db).active then out[1] = mine[1] end
-            G.groupRows(out, LINES)
-            -- 0.190.2: the boss card, the ghost and who needs a summon, with room left for the boss list.
-            if #out < LINES - 3 then pcall(G.runExtra, out, LINES - 3) end
+            -- The fourth dungeon line carries the final boss instruction.
+            G.groupRows(out, LINES - 4)
+            if #out < LINES - 4 then pcall(G.runExtra, out, LINES - 4) end
             local ok2, theirs = pcall(dungeon.lines, db, now)
             for _, row in ipairs(ok2 and theirs or {}) do if #out < LINES then out[#out+1] = row end end
             return out
@@ -1340,7 +1356,9 @@ function G.drawTracker(key)
         return
     end
     -- 0.252.0: a tracker that is off and was never drawn has nothing to work out, unless its choices or layout mode are open.
-    if not s.shown and not f and key ~= "proof" and not G.layoutOn and not (G.trackerMenu and G.trackerMenu.key == key) then return end
+    local shown = s.shown or key == "nearby" and ui.nearNotice == "list" and not ui.intelOff and G.intelList and #G.intelList > 0
+        and not G.inCombat and not (InCombatLockdown and InCombatLockdown()) and not G.hushed()
+    if not shown and not f and key ~= "proof" and not G.layoutOn and not (G.trackerMenu and G.trackerMenu.key == key) then return end
     if key == "run" and ns.trackerHost(ui, "dungeon") then def = G.mergedRunDef() end
     local quiet = s.quiet and ns.levelsOn(ui)
     local db = G.state()
@@ -1350,11 +1368,11 @@ function G.drawTracker(key)
     local parts
     if G.MERGE_HOSTS[key] and ns.partsMerged(ui) then
         -- A hidden tracker whose choices are open draws its parts too, so its lines can be chosen.
-        parts = (s.shown or preview) and G.liveParts(ui, key, db, away) or {}
+        parts = (shown or preview) and G.liveParts(ui, key, db, away) or {}
         def = G.mergedDef(key, parts, G.trackerOpt(ui, s, "lines"))
     end
     if f then f.liveDef = def end
-    local hide = not s.shown or (G.inCombat and (quiet or G.trackerOpt(ui, s, "hideCombat"))) or (ui.trackersOff == true)
+    local hide = not shown or (G.inCombat and (quiet or G.trackerOpt(ui, s, "hideCombat"))) or (ui.trackersOff == true)
         or (parts and #parts == 0)
         or (not parts and (away and not G.INSTANCE_OK[key] or def.only and not def.only(db)))
         or (G.proofHiding and key ~= "proof")
@@ -1422,6 +1440,7 @@ function G.drawTracker(key)
     if f.topButton then f.topButton:SetShown(top) end
     local names = 0
     for _, row in ipairs(carded and rows or {}) do if row.card or (def.names and row[3] ~= nil) then names = names + 1 end end
+    if carded and key == "warband" then names = G.warbandCount(G.jobBand()) end
     countPill(f, (G.layoutOn or key == "wanted" or key == "pvp") and 0 or names, top and -86 or -66)
     if not mini then
         -- No taller than its bar. On a narrow tracker the title goes before the count.
@@ -1435,9 +1454,10 @@ function G.drawTracker(key)
     end
     if look and not G.layoutOn then rows = ns.trackerRows(def, rows, s.hide, parts and MOST or o("lines")) end
     local n, tall = 0, carded and 3 or 0
-    local cardLook = carded and {width = width, text = o("text"), alpha = math.min(1, o("alpha") + .1), head = head, body = text}
+    local holder, rowWidth, topEdge = f.listBody or f, f.listBody and width - 26 or width, f.listBody and 0 or 24
+    local cardLook = carded and {width = rowWidth, text = o("text"), alpha = math.min(1, o("alpha") + .1), head = head, body = text}
     for i = 1, math.max(#f.lines, math.min(#rows, MOST)) do
-        local fs, row = f.lines[i] or lineText(f, i), rows[i]
+        local fs, row = f.lines[i] or lineText(holder, i), rows[i]
         if row and f.lineButtons and not f.lineButtons[i] then lineButton(f, G.TRACKER_BY[key], i) end
         if row then
             n = n + 1
@@ -1446,9 +1466,9 @@ function G.drawTracker(key)
                 fs:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", o("text"), "")
             end
             fs:ClearAllPoints()
-            fs:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -24 - tall)
+            fs:SetPoint("TOPLEFT", holder, "TOPLEFT", 8, -topEdge - tall)
             local lb = f.lineButtons and f.lineButtons[i]
-            fs:SetWidth(width - 16 - ((lb and row[3]) and (def.lineWide or 44) + 4 or 0))
+            fs:SetWidth(rowWidth - 16 - ((lb and row[3]) and (def.lineWide or 44) + 4 or 0))
             if lb then
                 lb.questId, lb.part, lb.tip, lb.line = row[3], row.part, row.tip, row[1]
                 lb:SetShown(row[3] ~= nil)
@@ -1471,7 +1491,7 @@ function G.drawTracker(key)
             local listed = row.asCard
             if listed == nil then listed = def.names and not (def.first and i == 1 and row[3] == nil) end
             local onCard = carded and (row.card or listed)
-            if onCard then tall = tall + cardLay(f, i, row, -24 - tall, cardLook) + 3
+            if onCard then tall = tall + cardLay(holder, i, row, -topEdge - tall, cardLook) + 3
             else cardHide(f.cards[i]); tall = tall + lineHeight + wrapped(fs, o("text")) end
         else
             fs:Hide()
@@ -1515,6 +1535,7 @@ function G.drawTracker(key)
         elseif f.actionHint then f.actionHint:Hide() end
     end
     local hintH = stated and stated.hint and 26 or 0
+    if f.listBody then tall = G.fitListWindow(f, width, 24, tall, 4, mini) end
     f:SetSize(mini and (buttons * 20 + 4) or width, mini and 22 or (28 + tall + (action and 28 or 0) + hintH))
     -- Place the tracker only when its saved spot changes, and never while it is being dragged:
     -- re-anchoring every refresh made a dragged tracker jump back under the cursor.
@@ -1674,6 +1695,7 @@ function G.setTracker(key, shown)
     if not (ui and ui.trackers[key]) then return end
     local host = ns.trackerHost(ui, key)
     if host and host ~= "run" then return G.setTrackerPart(host, key, shown) end
+    if key == "nearby" and not shown and ui.nearNotice == "list" then ui.nearNotice = nil end
     ui.trackers[host or key].shown = shown
     G.drawTracker(key)
 end
@@ -1681,9 +1703,46 @@ end
 function G.setTrackerLevel(key, level)
     local ui = G.trackerUi()
     if not (ui and ui.trackers[key]) then return end
+    if key == "nearby" and level == "Off" and ui.nearNotice == "list" then ui.nearNotice = nil end
     ns.setTrackerLevel(ui.trackers[key], level)
     G.drawTracker(key)
     return level
+end
+
+function G.previewLayoutReset(window)
+    local ui = G.trackerUi()
+    local function facts()
+        local placed, folded, looks, hidden = 0, 0, 0, 0
+        for _, s in pairs(ui.trackers) do
+            if s.point then placed = placed + 1 end
+            if s.minimized then folded = folded + 1 end
+            if type(s.opts) == "table" and next(s.opts) then looks = looks + 1 end
+            for _ in pairs(s.hide or {}) do hidden = hidden + 1 end
+        end
+        local rows = {}
+        if window then
+            rows[1] = ("Window: %s, scale %s. Center at scale 1."):format(ui.point and "moved" or "centered", ui.scale or 1)
+        end
+        rows[#rows+1] = ("Clear %d tracker positions. Expand %d trackers."):format(placed, folded)
+        rows[#rows+1] = ("Restore %d hidden lines. Clear %d personal looks."):format(hidden, looks)
+        rows[#rows+1] = "This clears personal locks, cards and hiding rules."
+        rows[#rows+1] = ("Size %s to 1. Opacity %d%% to 85%%."):format(ui.trackerScale, math.floor(ui.trackerAlpha * 100 + .5))
+        rows[#rows+1] = ("Text %s to 12. Width %s to 230."):format(ui.trackerText, ui.trackerWidth)
+        rows[#rows+1] = ("Lines %s to %s. Restore the usual color."):format(ui.trackerLines, LINES)
+        return rows
+    end
+    G.settingsQuestion("layoutreset", window and "Reset window and trackers?" or "Reset trackers?",
+        "Review the changes for this character.", facts, "Reset", function()
+            G.resetTrackers()
+            if window then
+                ui.scale, ui.point = 1, nil
+                G.restoreWindowPoint()
+                if G.nav then G.layout()
+                else UDLBlackLedgerFrame:SetSize(ns.MODERN.width, ns.MODERN.height) end
+            end
+            return window and "Window and trackers reset." or "Trackers reset."
+        end)
+    return "Review the changes, then choose Reset or Cancel."
 end
 
 function G.resetTrackers()
@@ -1758,7 +1817,9 @@ function G.trackerOptionLines(key)
     local lines = {}
     for _, st in ipairs(G.TRACKER_STEPS) do lines[#lines+1] = st.label .. ": " .. st.show(G.trackerOpt(ui, s, st.name)) end
     for _, tg in ipairs(G.TRACKER_TOGGLES) do
-        lines[#lines+1] = tg.label .. ": " .. (G.trackerOpt(ui, s, tg.name) and "yes" or "no")
+        local value = G.trackerOpt(ui, s, tg.name)
+        if tg.name == "locked" then value = s.opts and s.opts.locked end
+        lines[#lines+1] = tg.label .. ": " .. (value and "yes" or "no") .. (tg.name == "locked" and ui.trackerLocked and " (all locked)" or "")
         -- 0.256.0 (owner, Decide 243): a tracker made for those places stays there, and its own choice says so.
         if tg.name == "hideInstance" and G.INSTANCE_OK[key] then lines[#lines] = "Stays in dungeons, raids and battlegrounds" end
     end
@@ -1821,7 +1882,9 @@ local function trackerMenuMake()
     end
     for _, tg in ipairs(G.TRACKER_TOGGLES) do
         local b = menuButton(m, tg.label, 320, function()
-            G.setTrackerOpt(m.key, tg.name, not G.trackerOpt(G.trackerUi(), saved(), tg.name))
+            local value = G.trackerOpt(G.trackerUi(), saved(), tg.name)
+            if tg.name == "locked" then value = saved().opts and saved().opts.locked end
+            G.setTrackerOpt(m.key, tg.name, not value)
             G.showTrackerOptions(m.key)
         end)
         b:SetPoint("TOPLEFT", 10, y)
@@ -1867,6 +1930,13 @@ local function trackerMenuMake()
         G.showTrackerOptions(m.key)
     end)
     m.undo:SetPoint("TOPLEFT", 226, y)
+    m.undo:SetScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Undo restores every tracker's position, look, hidden lines, visibility, minimized state and quiet setting from when these options opened.", .95, .90, .82, true)
+        GameTooltip:Show()
+    end)
+    m.undo:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     m.close = menuButton(m, "Close", 50, function() m:Hide() end)
     m.close:SetPoint("TOPLEFT", 280, y)
     m.height = 30 - y
@@ -1959,7 +2029,7 @@ G.HELP_FIRST = {
     "/bl search and a word - find a screen, a setting or a member",
     "/bl undo - take back what you just sent, while its Undo button counts down",
     "/bl tour - the guided tour. /bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
-    "/bl reset - put the window and trackers back where they started",
+    "/bl reset - preview window position and scale, tracker looks, locks, positions and hidden lines",
     "/bl help and a word - the commands about it, like /bl help raid. /bl help all shows every command",
 }
 -- 0.268.0: /bl help pvp and /bl help guild list the commands that belong there. Any other word is looked for in the lines.
@@ -1985,7 +2055,7 @@ G.slash = {
             "/bl lock - lock or unlock the trackers",
             "/bl mini - close the window and show the status pill",
             "/bl scale <0.6-2> - the window's scale",
-            "/bl reset - put the window and trackers back where they started",
+            "/bl reset - preview window position and scale, tracker looks, locks, positions and hidden lines",
             "/bl note <Name> <your note> - a private note on an enemy (no note removes it)",
             "/bl check - what your game lets the addon see",
             "/bl warroom - open the War Room",
@@ -2207,9 +2277,8 @@ G.slash = {
     end,
     lock = function(rest)
         local ui = G.trackerUi(); if not ui then return end
-        G.clearTrackerOpt("locked")
         if rest == "on" then ui.trackerLocked = true elseif rest == "off" then ui.trackerLocked = false else ui.trackerLocked = not ui.trackerLocked end
-        print("|cffbb9a6eBlack Ledger:|r trackers " .. (ui.trackerLocked and "locked." or "unlocked."))
+        print("|cffbb9a6eBlack Ledger:|r trackers " .. (ui.trackerLocked and "locked. Individual locks are kept." or "unlocked as a group. Individual locks apply."))
         return "lock"
     end,
     note = function(rest)
@@ -2236,10 +2305,7 @@ G.slash = {
     reset = function()
         local db = G.state()
         if not (db and db.ui) then return end
-        db.ui.scale, db.ui.point = 1, nil
-        G.resetTrackers()
-        if G.layout then G.layout() end
-        print("|cffbb9a6eBlack Ledger:|r window and trackers reset.")
+        print("|cffbb9a6eBlack Ledger:|r " .. G.previewLayoutReset(true))
         return "reset"
     end,
 }
@@ -3209,7 +3275,7 @@ G.boxHint(G.blRecruits, "Name, name"); G.boxHint(G.blShepherd, "A Squire")
 G.boxHint(G.bookName, "Member's name"); G.boxHint(G.tipField, "One tip against this class")
 
 -- 0.216.0: what goes in the box, shown while it is empty.
-G.boxHint(G.hbFind, "A word to find"); G.boxHint(G.bookReason, "Why they are banned")
+G.boxHint(G.hbFind, "Find in sections"); G.boxHint(G.bookReason, "Why they are banned")
 G.boxHint(G.esFrom, "Where you are"); G.boxHint(G.esTo, "Where to"); G.boxHint(G.lfgNote, "Level, role or place")
 
 -- 0.217.0
@@ -3218,7 +3284,7 @@ G.boxHint(G.birthdayField, "Month-day, 03-14"); G.boxHint(G.sgField or G.sgFind,
 -- 0.220.0: the boxes with a list, unless one already has a better hint.
 for _, p in ipairs(G.pickWait or {}) do G.boxHint(p[1], p[2]) end
 G.pickWait = nil
-G.boxHint(G.askBox, "Your question")
+G.boxHint(G.askBox, "Question or answer")
 G.boxHint(G.groundPickField, "Three zones, with commas. Empty lists them")
 G.boxHint(G.bnField, "A guildmate to draft, or your question")
 

@@ -1,5 +1,25 @@
 # The Black Ledger: changes
 
+## 0.273.0
+- New members get an opening hint. Home links unfinished daily tasks to matching listings and can feature one recent Guild News story.
+- Bingo points out a missing square. The Court names a last boss. First kills links to anniversaries. Asks and campfires have optional ordering.
+- Find unfinished trophies in the weekly zone, a daily Reaping suggestion and today's tentative events.
+
+## 0.272.0
+- Officers and the Arch Lich can set a weekly Souls limit alongside the daily one. Last week's board keeps its closing limit. Titles backed by guild records wait for those records.
+- Bone Deck checks your run and allows 30 seconds per boss. Hall of Thanes, The Stockade and Upper Blackrock Spire have boss lists. Escorts require a zone change.
+- Words and names has 15 more entries. Guild screens explain actions, recruitment and sign-ups more clearly.
+- Waiting Soft Reserve reports are capped per sender and expire after 45 days. The owner raised the code memory limit from 12000 to 14000 KB on December 28, 2026. Speed and garbage limits stay the same.
+
+## 0.271.0
+- First Steps explains planning before admission and who can help. Home puts notices before the next First Step and bounties. Guild Notices counts who opened the list.
+- Plan my Path explains blocked picks and keeps Undo until a pick changes. Home links, Handbook guides and Guild questions give clearer directions.
+- Raising the Banner temporarily shares location and leaves the member's own setting intact. List run posts in one click. Match recaps lead with the result and guildmates.
+- Group requests, raid preparation, run records, warbands, match totals, tracker controls and bounty alerts give more precise instructions and results.
+- Members share refusals for late Oracle stakes, Draft picks and Soft Reserves. Only a Knight or Inner Council can report that Knight's addition to Kill on Sight.
+- Member Record and Mentor Evaluation limit names to 40 letters and flag missing roster names. Old Path imports need a matching Council decision.
+- Daily limits, Oath suggestions and Draft times use your clock. Send evidence turns crimson after capture. The Seals count is for seat holders.
+
 ## 0.270.0
 - Undo sits beside the status line. Last heard makes room for it. Page buttons stay clear during the countdown.
 - The planner lines up its main action and guide, including after a switch back to compact mode. Prepare for Ascension gives the summary more room.

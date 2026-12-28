@@ -27,11 +27,28 @@ end
 ns.SEAL_RULE_FROM = "2026-12-12T00:20:00.000Z"
 
 -- A record loaded from a file or pasted in carries no seals: an approval made under the rule is refused.
-function ns.unsealedImportAllowed(record)
+-- A date alone cannot establish an old Path. Compare the whole decoded record with the decision
+-- already delivered by Council through seals or confirmed recovery, independent of JSON field order.
+local function sameRecord(a, b)
+    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+    for k, v in pairs(a) do if not sameRecord(v, b[k]) then return false end end
+    for k in pairs(b) do if a[k] == nil then return false end end
+    return true
+end
+function ns.unsealedImportAllowed(record, db)
     if not ns.needsSeals(record) then return true end
     local review = (type(record.review) == "table" and record.review) or (type(record.authorization) == "table" and record.authorization) or {}
     local at = review.recordedAt or record.recordedAt
-    return type(at) == "string" and at < ns.SEAL_RULE_FROM
+    if type(at) ~= "string" or at >= ns.SEAL_RULE_FROM then return false end
+    if record.schema ~= "udl.ascension-council-review" then return true end
+    local key = type(record.draft) == "table" and record.draft.draftId
+    if type(key) ~= "string" or key == "" then return false, "Invalid Path draft" end
+    local kept = db and db.decisions and db.decisions[key]
+    if kept and kept.status == "Approved" and type(kept.json) == "string" then
+        local ok, approved = pcall(ns.decode, kept.json)
+        if ok and sameRecord(record, approved) then return true end
+    end
+    return false, "This old Path needs a matching Inner Council approval. Recover your records first"
 end
 local UNSEALED = "Approvals made since December 11, 2026 need the seals of the Arch Lich and two Officers. They arrive in game"
 ns.UNSEALED_IMPORT = UNSEALED

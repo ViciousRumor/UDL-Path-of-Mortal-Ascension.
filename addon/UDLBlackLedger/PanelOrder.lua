@@ -598,7 +598,7 @@ function G.rosterTooltip(tt, name)
     local bd = ns.birthdayOf(db, name)
     if bd and bd.month == tonumber(today:sub(6, 7)) and bd.day == tonumber(today:sub(9, 10)) then tt:AddLine("Birthday today", .95, .78, .35) end
     local title = type(db.titles) == "table" and db.titles[ns.shortName(name)]
-    if title then tt:AddLine(title, ns.goldText()) end
+    if title and (ns.sameName(name, me) or ns.titleConfirmed(db, name, title, time())) then tt:AddLine(title, ns.goldText()) end
     if myRank() ~= "Inner Council" then return end
     local book = ns.rosterBook(db)
     local ban = ns.banOf(book, name)
@@ -863,6 +863,41 @@ function G.formUpdateCalc(key)
     for field, fs in pairs(f.calcs or {}) do fs:SetText(G.formCalc(key, field)) end
 end
 
+-- Keep the old draft intact until the member change is settled.
+function G.recordMember(key, box)
+    local d, name = G.formDraft(key), box:GetText()
+    local old = d.character or ""
+    if old ~= "" and not ns.sameName(old, name) then
+        for k, v in pairs(d) do
+            if k ~= "character" and v ~= "" and not (k == "rank" and v == "Initiate") then
+                box.syncing = true; box:SetText(old); box.syncing = false
+                if name == "" then return end
+                local function change(clear)
+                    assert(G.formDraft(key) == d and d.character == old, "The form changed. Choose the member again")
+                    box:ClearFocus()
+                    if clear then db.entryDrafts[key] = {character = name} else d.character = name end
+                    G.refreshForm(key)
+                    return clear and "Old fields cleared. Saved entries are kept" or "Old fields kept. Check them before saving"
+                end
+                G.pveBox({key = "changeMember", title = "Change member to " .. safeText(name) .. "?",
+                    line = "Clear the fields for " .. safeText(old) .. " or keep them on the new form?",
+                    rows = function() return {{buttons = {{"Clear fields", function() return change(true) end, true},
+                        {"Keep fields", function() return change(false) end, true}}}} end})
+                return
+            end
+        end
+    end
+    d.character = name
+end
+
+function G.checkRecordMember(key)
+    local f = G.FORMS[key]
+    if f.kind ~= "record" then return end
+    local box = f.widgets.character
+    if box:GetText() ~= (G.formDraft(key).character or "") then G.recordMember(key, box) end
+    assert(not G.boxIs("changeMember"), "Choose whether to clear or keep the old fields first")
+end
+
 function G.buildForm(key)
     local f = G.FORMS[key]
     if f.built then return end
@@ -917,15 +952,21 @@ function G.buildForm(key)
                 w:SetScript("OnEscapePressed", w.ClearFocus)
                 if not multi then w:SetScript("OnEnterPressed", w.ClearFocus) end
                 -- Pickers fill a box with SetText, so every change is kept, except the form's own syncing.
-                w:SetScript("OnTextChanged", function(self)
+                local member = f.kind == "record" and field == "character"
+                if member then w:SetScript("OnEditFocusLost", function(self) G.recordMember(key, self) end) end
+                w:SetScript("OnTextChanged", function(self, typed)
                     if self.syncing == true then return end
+                    if member then
+                        if not (typed and self:HasFocus()) then G.recordMember(key, self) end
+                        return
+                    end
                     G.formDraft(key)[field] = self:GetText()
                     G.formUpdateCalc(key)
                 end)
                 w.formKind, w.bg, w.multi, w.boxHeight = "box", bg, multi, (multi and extra) or 20
                 w.syncing = false
                 if key == "evaluation" and ns.EVAL_KEYS[field] then w.score = G.scoreSlider(c, w, key, field) end   -- 0.257.0
-                if kind == "member" then G.attachMemberPicker(w, extra) end
+                if kind == "member" then w:SetMaxLetters(ns.ENTRY_NAME_MAX); G.attachMemberPicker(w, extra) end
                 if kind == "date" then G.attachDatePicker(w) end
                 if multi then height = (extra or 46) + 8 end
                 f.widgets[field] = w
@@ -939,13 +980,24 @@ function G.buildForm(key)
     f.listHeading:SetJustifyH("LEFT")
     f.entryButtons = {}
     f.saveButton = action(v, 0, 110, "Save entry", function()
+        G.checkRecordMember(key)
         local entry, why = ns.saveMemberEntry(db, f.kind, G.formDraft(key), me, time())
         assert(entry, why)
         refresh()
-        return "Saved: " .. f.title .. " for " .. safeText(entry.fields.character) .. ". It is listed under Saved entries."
+        local note = "Saved: " .. f.title .. " for " .. safeText(entry.fields.character) .. "."
+        local missing = {}
+        for _, field in ipairs({"character", "mentor"}) do
+            local name = entry.fields[field]
+            if name and name:find("%S") and not G.peopleName(name) then missing[#missing+1] = safeText(name) end
+        end
+        if #missing > 0 then
+            return note .. " " .. table.concat(missing, " and ") .. (#missing == 1 and " is" or " are") .. " not on the roster."
+        end
+        return note .. " It is listed under Saved entries."
     end)
     if f.kind == "record" then
         action(v, 114, 150, "Fill from the Ledger", function()
+            G.checkRecordMember(key)
             local d = G.formDraft(key)
             assert(d.character and d.character ~= "", "Choose the member first.")
             local known = ns.prefillRecord(db, d.character, roster)
@@ -958,6 +1010,7 @@ function G.buildForm(key)
         end)
     end
     action(v, f.kind == "record" and 268 or 114, 70, "Copy", function()
+        G.checkRecordMember(key)
         local d = G.formDraft(key)
         local entry = {kind = f.kind, at = ns.timestamp(), by = me, fields = {}}
         for k, value in pairs(d) do entry.fields[k] = value end
@@ -969,6 +1022,7 @@ function G.buildForm(key)
         return "The form is selected: press Ctrl+C to copy it."
     end)
     action(v, f.kind == "record" and 342 or 188, 70, "Clear", function()
+        if f.kind == "record" then G.boxHide("changeMember") end
         db.entryDrafts[key] = {}
         refresh()
         return "Form cleared. Saved entries are kept."
@@ -1288,9 +1342,9 @@ function G.buildSettings()
     local _, tb = G.settingRow("Every tracker")
     G.settingButton(tb, 150, 84, "Show all", function() for _, p in ipairs(G.TRACKER_NAMES) do if not ns.trackerHost(ui(), p[1]) then G.setTracker(p[1], true) end end return "Every tracker is switched on." end)
     G.settingButton(tb, 236, 84, "Hide all", function() for _, p in ipairs(G.TRACKER_NAMES) do if not ns.trackerHost(ui(), p[1]) then G.setTracker(p[1], false) end end end)
-    G.settingButton(tb, 322, 84, "Lock all", function() local u = G.trackerUi(); G.clearTrackerOpt("locked"); u.trackerLocked = true; G.drawTrackers() end)
-    G.settingButton(tb, 408, 84, "Unlock all", function() local u = G.trackerUi(); G.clearTrackerOpt("locked"); u.trackerLocked = false; G.drawTrackers() end)
-    G.settingButton(tb, 494, 84, "Reset all", function() G.resetTrackers(); return "Every tracker is back in its first place and size." end)
+    G.settingButton(tb, 322, 84, "Lock all", function() local u = G.trackerUi(); u.trackerLocked = true; G.drawTrackers() end)
+    G.settingButton(tb, 408, 84, "End lock", function() local u = G.trackerUi(); u.trackerLocked = false; G.drawTrackers(); return "Individual tracker locks apply again." end)
+    G.settingButton(tb, 494, 84, "Reset all", function() return G.previewLayoutReset(false) end)
     for _, pair in ipairs(G.TRACKER_NAMES) do
         local def = {key = pair[1], title = pair[2]}
         -- 0.133.0: each tracker's own choices and Reset, beside its Show button.
@@ -1333,15 +1387,15 @@ function G.buildSettings()
     G.settingSlide(tr4, {name = "Width", from = 160, to = 420, step = 20, show = tostring, get = function() return G.trackerUi().trackerWidth end, set = function(v) local u = G.trackerUi(); G.clearTrackerOpt("width"); u.trackerWidth = v; G.drawTrackers() end})
     G.settingChoice("Tracker rows", "Cards", function() local u = G.trackerUi(); G.clearTrackerOpt("cards"); u.trackerCards = not u.trackerCards; G.drawTrackers() end,
         function() return "Names in a tracker: each on its own card, or plain lines", G.trackerUi().trackerCards and "Cards" or "Lines" end)
-    G.settingChoice("Lock trackers", "Off", function() local u = G.trackerUi(); G.clearTrackerOpt("locked"); u.trackerLocked = not u.trackerLocked end,
-        function() return "Lock the trackers in place", G.switchWord(G.trackerUi().trackerLocked) end)
+    G.settingChoice("Lock trackers", "Off", function() local u = G.trackerUi(); u.trackerLocked = not u.trackerLocked end,
+        function() return "Lock all temporarily. Individual locks stay saved", G.switchWord(G.trackerUi().trackerLocked) end)
     G.settingChoice("Trackers in combat", "Off", function() local u = G.trackerUi(); G.clearTrackerOpt("hideCombat"); u.trackerHideCombat = not u.trackerHideCombat; G.drawTrackers() end,
         function() return "Hide trackers while you fight", G.switchWord(G.trackerUi().trackerHideCombat) end)
     G.settingChoice("Trackers in instances", "Off", function() local u = G.trackerUi(); G.clearTrackerOpt("hideInstance"); u.trackerHideInstance = not u.trackerHideInstance; G.drawTrackers() end,
         function() return ("Hide in dungeons, raids and battlegrounds. %d made for them stay"):format(G.instanceStays()), G.switchWord(G.trackerUi().trackerHideInstance) end)
     G.settingChoice("All trackers", "Hide all", function() local u = G.trackerUi(); u.trackersOff = not u.trackersOff; G.drawTrackers() end,
         function() return "All trackers: " .. (G.trackerUi().trackersOff and "hidden for now" or "as chosen above"), G.trackerUi().trackersOff and "Show them" or "Hide all" end)
-    G.settingChoice("Reset trackers", "Reset trackers", function() G.resetTrackers(); return "Every tracker is back in its first place and size." end, function() return "Put every tracker back in its first place and size", nil end)
+    G.settingChoice("Reset trackers", "Reset trackers", function() return G.previewLayoutReset(false) end, function() return "Preview changes to tracker looks, positions and lines", nil end)
 
     G.settingRow("Screen messages", true)
     G.settingBanner("kills", "Kill announcements", "On", function() ui().killAnnounce = ui().killAnnounce == false end,
@@ -1394,6 +1448,14 @@ function G.buildSettings()
     G.sightSettings()
     G.settingChoice("Enemy alerts", "On", function() ui().intelOff = not ui().intelOff end,
         function() return "Nearby enemies, threat and alerts", G.switchWord(ui().intelOff ~= true) end)
+    G.settingChoice("Nearby enemies", "Off", function()
+        local u = ui()
+        u.nearNotice = u.nearNotice == "list" and "popup" or u.nearNotice ~= "popup" and "list" or nil
+        G.drawTracker("nearby")
+    end, function()
+        local mode = ui().nearNotice
+        return "Show nearby enemies outside combat", mode == "list" and "Floating list" or mode == "popup" and "Popup" or "Off"
+    end)
     G.settingChoice("Alert sounds", "On", function() ui().intelSound = ui().intelSound == false end,
         function() return "A sound with each enemy alert, louder for stealth", G.switchWord(ui().intelSound ~= false) end)
     G.settingChoice("Spoken alerts", "Off", function() ui().intelSpeech = ui().intelSpeech ~= true end,
@@ -2191,15 +2253,20 @@ function G.lsWitness(key)
     return {rows = out, foot = "Your name goes on the record as witness.", empty = "Deeds of members in campaigns you lead arrive here."}
 end
 function G.lsActivities(key)
-    local out = {}
-    for i, row in ipairs(G.activityRows()) do
+    local all, part, out, reports = G.activityRows(), G.LIST_PART[key] or "all", {}, 0
+    if #all == 0 then return {page = true, rows = out} end
+    for i, row in ipairs(all) do
         local a = row.a
         local waits = a.report and not a.ack
-        local function open() return G.lsOpenPage(key, function() G.activity = i end) end
-        out[i] = {name = safeText(a.recruit) .. ", " .. safeText(a.title), sub = "From " .. safeText(a.knight) .. ", " .. safeText(ns.displayDate(a.assignedAt)) .. G.dueFact(a),
-            chip = a.ack and "Done" or waits and "Reported" or "Not done yet", done = not waits, mark = a.ack and "check" or "ring", open = open,
-            acts = {{waits and "Check it" or "Open", open}}}
+        if waits then reports = reports + 1 end
+        if part == "all" or waits then
+            local function open() return G.lsOpenPage(key, function() G.activity = i end) end
+            out[#out + 1] = {name = safeText(a.recruit) .. ", " .. safeText(a.title), sub = "From " .. safeText(a.knight) .. ", " .. safeText(ns.displayDate(a.assignedAt)) .. G.dueFact(a),
+                chip = a.ack and "Done" or waits and "Reported" or "Not done yet", done = not waits, mark = a.ack and "check" or "ring", open = open,
+                acts = {{waits and "Check it" or "Open", open}}}
+        end
     end
-    if #out == 0 then return {page = true, rows = out} end   -- nothing given yet: the form to give the first one
-    return {rows = out, adds = {{"Give an activity", function() return G.lsOpenPage(key) end}}, foot = "Recruits earn no Favor. An activity helps them learn the guild."}
+    return {rows = out, part = part, pills = {{"all", "All " .. #all, G.lsPill(key, "all")}, {"reported", "Reported " .. reports, G.lsPill(key, "reported")}},
+        empty = "No reports are waiting for a Knight.", adds = {{"Give an activity", function() return G.lsOpenPage(key) end}},
+        foot = "Recruits earn no Favor. An activity helps them learn the guild."}
 end

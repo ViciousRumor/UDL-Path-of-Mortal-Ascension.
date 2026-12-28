@@ -291,7 +291,7 @@ function G.mgTell(souls, line)
     if souls > 0 then
         local got, g = G.addSouls(souls) or 0, ns.matchGoal(db)
         if got < souls then   -- the day's top cut it: say what was paid
-            local cut = got > 0 and ns.plural(got, "Soul") or "Today's Souls are earned"
+            local cut = got > 0 and ns.plural(got, "Soul") or "Today's Souls are earned" .. ". " .. ns.backAt(G.serverNow())
             line = line:gsub("%d+ Souls?$", cut)
             g.last = g.last and g.last:gsub("%d+ Souls?$", cut)
         end

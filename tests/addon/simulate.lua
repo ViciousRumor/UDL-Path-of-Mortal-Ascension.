@@ -308,9 +308,18 @@ check(wraith.db.received and wraith.db.received[draftId] and wraith.db.received[
 delivered, waiting = vigil.courier.status(delivery)
 check(#waiting == 0, "every recipient confirmed")
 
--- 9a. A website approval loaded by hand carries no seals: one made before the rule stands, one made after is refused.
+-- 9a. A website approval loaded by hand carries no seals: even an old Path needs its matching Council decision.
 local before = ns.decode(decision)
-check(ns.unsealedImportAllowed(before), "an approval recorded before December 11, 2026 6:20 PM Central stands")
+check(not ns.unsealedImportAllowed(before, {}), "a date alone cannot load an approved Path")
+check(ns.unsealedImportAllowed(before, vigil.db), "the matching decision delivered by Council confirms an old Path")
+do
+    local missing = {judgments = {}}
+    check(ns.importInbox(missing, "Vigil", {decision}) == 0 and not missing.path, "an old Path in a file also needs Council confirmation")
+    missing.decisions = vigil.db.decisions
+    check(ns.importInbox(missing, "Vigil", {decision}) == 1 and missing.path.id == before.draft.draftId, "the same file works after confirmation")
+    before.review.notes = "Different decision"
+    check(not ns.unsealedImportAllowed(before, vigil.db), "a borrowed draft id cannot confirm a different record")
+end
 local afterRule = ns.decode(decision:gsub('"recordedAt":"[^"]*"', '"recordedAt":"2026-12-13T09:00:00.000Z"', 1))
 check(not ns.unsealedImportAllowed(afterRule), "an unsealed approval made under the rule is refused on import")
 local imported = ns.importInbox({judgments = {}}, "Vigil", {(decision:gsub('"recordedAt":"[^"]*"', '"recordedAt":"2026-12-13T09:00:00.000Z"'))})

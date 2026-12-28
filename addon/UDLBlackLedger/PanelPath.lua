@@ -615,9 +615,29 @@ function G.treeNode(i)
     return n
 end
 
+-- One explanation for the card, the tile and a direct pick. Inspecting a blocked pick never consumes Undo.
+function G.planBlock(rank, id, oath, full)
+    if not oath then
+        if full == nil then full = G.pickCount(rank) >= ns.PICK_RULES[rank].picks end
+        if full and not G.planPicks()[id] then return "Mandatory list full. Remove one before adding another." end
+        return
+    end
+    local chosen = planChoices()
+    if chosen[id] then
+        if not ns.treeCanRemove(rank, id, chosen) then return "Remove the Oaths that depend on this one first." end
+        return
+    end
+    local ok, why = ns.treeCanAdd(rank, id, chosen)
+    if ok then return end
+    if why then return why end
+    local q = ns.catalog[id]
+    local branch = ns.branchOf(q.activity)
+    local need = q.favor - ns.treeBelow(rank, branch, q.favor, chosen)
+    return ("Locked. Pick lower Oaths in %s worth %d more Favor."):format(ns.TREE_BRANCHES[branch].name:gsub("^The Branch of ", ""), need)
+end
+
 function G.treeClick(n)
     local id = n.questId
-    G.planCleared = nil
     if n.finalTile then status:SetText("The final step is always on your Path. It comes last."); return end
     if G.treeProgress() then
         for index, q in ipairs(db.path.quests) do
@@ -626,33 +646,11 @@ function G.treeClick(n)
         status:SetText("That quest is not on your approved Path.")
         return
     end
-    if not n.treeOath then
-        -- The Mandatory pool: pick 15.
-        local rank, picks = planRank or "Initiate", G.planPicks()
-        if picks[id] then
-            picks[id] = nil
-        elseif G.pickCount(rank) >= ns.PICK_RULES[rank].picks then
-            status:SetText(("You have picked %d. Remove one before you add another."):format(ns.PICK_RULES[rank].picks))
-            return
-        else
-            picks[id] = true
-        end
-        refresh()
-        return
-    end
-    local rank, chosen, q = planRank or "Initiate", planChoices(), ns.catalog[id]
-    -- The Bone Tree: rows open from the bottom, and an Oath holding up a row above can't be removed first.
-    if chosen[id] then
-        if not ns.treeCanRemove(rank, id, chosen) then status:SetText("Remove the Oaths above it first. They need its Favor."); return end
-        chosen[id] = nil
-    else
-        local canAdd, why = ns.treeCanAdd(rank, id, chosen)
-        if not canAdd then
-            status:SetText(why or ("This row opens once the Oaths below it in %s add up to %d Favor."):format(ns.TREE_BRANCHES[ns.branchOf(q.activity)].name, q.favor))
-            return
-        end
-        chosen[id] = true
-    end
+    local why = G.planBlock(planRank or "Initiate", id, n.treeOath)
+    if why then status:SetText(why); return end
+    local picks = n.treeOath and planChoices() or G.planPicks()
+    picks[id] = not picks[id] or nil
+    G.planCleared = nil
     refresh()
 end
 
@@ -750,7 +748,7 @@ function G.pathGuide(rank)
     lines[#lines+1] = {"Oath Favor", {("%d total%s"):format(t.oathFavor, rank == "Squire" and (" (" .. t.total .. " with Epic)") or ""), "Green numbers count toward it", "Counts after verification"}, {.55, .85, .6}}
     lines[#lines+1] = {"The Bone Tree", {"Marrow: your picks, verified first", "Favor below opens a row", "Key: row still locked"}, {.88, .72, .35}}
     lines[#lines+1] = {"Colours", {"Gold edge: a picked Mandatory quest", "Crimson edge: a Sworn Oath you added", "Grey: not added",
-        "Green number: Favor that counts", "Beside a branch name: its Oath Favor", "Point at any quest for its objectives"}, {.73, .64, .57}}
+        "Green number: Favor that counts", "Branch tab: Mandatory and Sworn Oaths", "Oaths line: Sworn Oaths only", "Point at any quest for its objectives"}, {.73, .64, .57}}
     return lines
 end
 
@@ -936,7 +934,7 @@ end
 function G.tileClick(n, button)
     if button == "RightButton" and not G.treeProgress() then return G.treeClick(n) end
     if n.tile and not n.finalTile and db.ui.tileClick ~= "pick" then
-        G.planPageMode, G.planPageQuest, G.planPageLocked = "quest", n.questId, n.rowLocked or false
+        G.planPageMode, G.planPageQuest = "quest", n.questId
         refresh()
         return
     end
@@ -1019,7 +1017,7 @@ function G.planPageFrame()
 end
 
 -- What the quest card says: the title, the chip line, the two columns, the next step and the main button.
-function G.planQuestCard(id, progress, locked)
+function G.planQuestCard(id, progress)
     local q, rank = ns.catalog[id], planRank or "Initiate"
     local oath = q.category == "Elective"
     local branch = ns.TREE_BRANCHES[ns.branchOf(q.activity)]
@@ -1036,18 +1034,18 @@ function G.planQuestCard(id, progress, locked)
     if rankNow == "Recruit" then right[#right+1] = "Planning ahead. Your Path counts from Initiate" end
     card.right = table.concat(right, "\n")
     local stub = {questId = id, treeOath = oath}
+    local blocked = not progress and G.planBlock(rank, id, oath)
     local function act() G.planPageMode, G.planPageQuest = nil, nil; G.treeClick(stub) end
     if progress then
         local on = false
         for _, pid in ipairs(db.path.quests) do if pid == id then on = true end end
         card.step = on and "Open it in the Quest journal to send proof" or "This quest is not on your approved Path"
         if on then card.label, card.run = "Open in the Quest journal", act end
+    elseif blocked then
+        card.step = blocked
     elseif (oath and planChoices()[id]) or (not oath and G.planPicks()[id]) then
         card.step = "It is on your Path. Go back to the tree, or remove it"
         card.label, card.run = "Remove from my Path", act
-    elseif locked then
-        local need = q.favor - ns.treeBelow(rank, ns.branchOf(q.activity), q.favor, planChoices())
-        card.step = ("Locked. %d more Favor in %s opens it"):format(need, (branch.name:gsub("^The Branch of ", "")))
     else
         card.step = "Add it, or go back to the tree"
         card.label, card.run = "Add to my Path", act
@@ -1082,7 +1080,7 @@ function G.planPageDraw()
     f.right:SetPoint("TOPLEFT", f, "TOPLEFT", 24 + colL, -52)
     f.right:SetWidth(width - 36 - colL)
     if G.planPageMode == "quest" then
-        local card = G.planQuestCard(G.planPageQuest, progress, G.planPageLocked)
+        local card = G.planQuestCard(G.planPageQuest, progress)
         f.title:SetText(card.title)
         f.chips:SetText(card.chips)
         f.left:SetText(card.left)
@@ -1167,7 +1165,7 @@ function G.planNextStep(rank, progress)
     local oaths = electiveFavor(rank)
     if oaths < target.oath then return ("Add %d more Favor in Sworn Oaths"):format(target.oath - oaths) end
     if rank == "Squire" and mentorInput:GetText() == "" then return "Name your Mentor" end
-    return "Send your Path to Inner Council"
+    return "Select Prepare for Ascension"
 end
 
 -- 0.116.0: the branch tab's icon, the member's own choice or the default.
@@ -1228,10 +1226,6 @@ function G.planFooter(rank, picking)
     clear:SetText(G.planCleared and "Undo clear" or "Clear")
     clear:SetShown(picking and (not squire or free))
     save:SetShown(picking and not squire and free and G.planIsRecruit())
-    if G.planNext and picking and G.planIsRecruit() and G.planNextStep(rank, false) == "Send your Path to Inner Council" then
-        -- 0.254.0 (owner, Decide 206): a Recruit may plan and send a Path. It counts from Initiate.
-        G.planNext:SetText("|cffc4b398Your next step:|r Plan ahead. Your Path counts from Initiate")
-    end
     G.fitPlanTree()
 end
 
@@ -1399,6 +1393,7 @@ function G.drawPlanTiles()
         n:Show()
         return n
     end
+    local full = picking and G.pickCount(rank) >= rule.picks
     for _, tier in ipairs(tiers) do
         local ids = sections[tier]
         local order = ns.TREE_BRANCHES[pi].activities
@@ -1413,13 +1408,14 @@ function G.drawPlanTiles()
             local n = 0
             for _, id in ipairs(ids) do if (picking and G.planPicks()[id]) or (progress and verified[id]) then n = n + 1 end end
             local need = rule.perBranch
-            local state = picking and (n >= need and (n .. " picked") or ("%d picked, need %d"):format(n, need))
+            local state = picking and (n >= need and (n .. " picked") or ("%d of %d picked"):format(n, need))
                 or ("%d of %d verified"):format(n, #ids)
             local each = ids[1] and ns.questFavor(ids[1], picking or G.pathMarrow() and true or false) or rule.favor
             G.labelHelp("tsec0", header("tsec0", ("MANDATORY, %d FAVOR EACH"):format(each), state, false), "Mandatory")
         else
             local need = tier - ns.treeBelow(rank, pi, tier, counted)
-            local state = rowOpen and "Open" or ("Locked. %d more Favor in %s opens it"):format(need, short)
+            local state = rowOpen and "Open" or picking and ("Pick lower Oaths: %d more Favor"):format(need)
+                or ("Locked. %d more Favor in %s opens it"):format(need, short)
             G.labelHelp("tsec" .. tier, header("tsec" .. tier, ((ns.treeCapstone(rank, pi, tier) and "CAPSTONE, " or "") .. "OATHS, %d FAVOR EACH"):format(tier),
                 state, not rowOpen), "Sworn Oaths")
         end
@@ -1432,15 +1428,12 @@ function G.drawPlanTiles()
                 local key = verified[id] and "verified" or not lit and "off" or waits and "locked" or sent and "sent" or "path"
                 tile(id, key, verified[id] and "Verified by Inner Council." or lit and "On your Path. Click to open it in the Quest journal." or "Not on your Path.",
                     {index = i, lit = lit, workLocked = waits})
-            elseif oath then
-                local lit = planChoices()[id] and true or false
-                local locked = not rowOpen and not lit
-                tile(id, lit and "path" or locked and "locked" or "open",
-                    lit and "On your Path. " .. G.tileHow("remove") or rowOpen and "Not on your Path. " .. G.tileHow("add") or "Not on your Path. Its row is still locked.",
-                    {index = i, lit = lit, rowLocked = locked})
             else
-                local lit = G.planPicks()[id] and true or false
-                tile(id, lit and "path" or "open", lit and "Picked. " .. G.tileHow("remove") or "Not picked. " .. G.tileHow("pick"), {index = i, lit = lit})
+                local lit = (oath and planChoices() or G.planPicks())[id] and true or false
+                local blocked = G.planBlock(rank, id, oath, full)
+                local hint = lit and ("On your Path. " .. G.tileHow("remove")) or ("Not on your Path. " .. G.tileHow(oath and "add" or "pick"))
+                tile(id, lit and "path" or blocked and "locked" or "open", blocked or hint,
+                    {index = i, lit = lit, rowLocked = oath and not rowOpen and not lit})
             end
         end
         y = y + math.ceil(#ids / cols) * (tileH + gap) + 4
@@ -1541,6 +1534,7 @@ function G.drawPlanTreeFull()
     -- In the planner, the Oaths chosen open the rows; on an approved Path, the quests Inner Council verified do.
     local verifiedSet = G.verifiedSet()
     local counted = progress and verifiedSet or planChoices()
+    local full = picking and G.pickCount(rank) >= ns.PICK_RULES[rank].picks
     for pi, pane in ipairs(G.TREE_PANES) do
         local x0 = (pi - 1) * (paneW + gap)
         local gx = x0 + math.floor((paneW - gridW) / 2)
@@ -1639,7 +1633,7 @@ function G.drawPlanTreeFull()
                 local need = tier - ns.treeBelow(rank, pi, tier, counted)
                 caption("row" .. pi .. "-" .. tier, x0, y,
                     (ns.treeCapstone(rank, pi, tier) and "CAPSTONE, " or "") .. tier .. " FAVOR  "
-                        .. (rowOpen and ns.hueText("good", "8fe09a") .. "open|r" or ("|cff8a7f74earn " .. need .. " more below|r")),
+                        .. (rowOpen and ns.hueText("good", "8fe09a") .. "open|r" or ("|cff8a7f74" .. (picking and "pick " or "earn ") .. need .. " more below|r")),
                     rowOpen and {.79, .54, .48} or {.43, .40, .37}, "Sworn Oaths")
                 y = y + 15
             end
@@ -1669,6 +1663,7 @@ function G.drawPlanTreeFull()
                     edge = lit and {1, .82, .25} or {.25, .25, .25}
                     hint = lit and "Picked. Click to remove it." or "Not picked. Click to pick it."
                 end
+                if picking then hint = G.planBlock(rank, id, n.treeOath, full) or hint end
                 n.edge:SetVertexColor(edge[1], edge[2], edge[3], 1)
                 if n.icon.SetDesaturated then n.icon:SetDesaturated(not lit) end
                 -- Oaths in a locked row are dimmed further, under a key.
@@ -1836,7 +1831,7 @@ function G.planModernFoot(top)
             m:ClearAllPoints()
             m:SetPoint("LEFT", key, "LEFT", kx, 0)
             G.modernMark(m, mark, (mark == "check" or mark == "ring") and U.gold or U.muted)
-            m.text:SetText(name == "open" and "Click to add" or st.say)
+            m.text:SetText(name == "open" and (db.ui.tileClick == "pick" and "Click to add" or "Available") or st.say)
             m.text:SetTextColor(U.muted[1], U.muted[2], U.muted[3])
             local w = tonumber(m.text.GetStringWidth and m.text:GetStringWidth() or nil) or 0
             if w < 10 then w = #m.text:GetText() * 6 end
@@ -2083,7 +2078,10 @@ function refreshPlan()
         local ok, why = ns.picksValid(planRank, set)
         if not ok then extra[#extra+1] = "|cffe8c27aStill needed:|r " .. why end
     end
-    if latest then extra[#extra+1] = "Last sent: " .. deliveryText(latest.delivery) end
+    if latest then
+        local details = deliveryText(latest.delivery)
+        extra[#extra+1] = "Last sent: " .. (details ~= "" and details or "Delivery status unavailable")
+    end
     local oathHint = G.oathHintLine and G.oathHintLine()
     if oathHint then extra[#extra+1] = oathHint end
     planSummary:ClearAllPoints()
@@ -2906,7 +2904,7 @@ function G.lwPayDue()
                 local pay = ns.soulTimes(ns.souls(db), "lastwordpaid", ns.LASTWORD_PAID, now) and (tonumber(rec.stake) or 0) or 0
                 local got = ns.unrested(G.addSouls, pay) or 0
                 G.alert("lastword", got > 0 and ("You killed %s for %s: %s from their last word"):format(rec.enemy, rec.by, ns.plural(got, "Soul"))
-                    or pay > 0 and ("You killed %s for %s. Today's Souls are earned"):format(rec.enemy, rec.by)
+                    or pay > 0 and ("You killed %s for %s. Today's Souls are earned"):format(rec.enemy, rec.by) .. ". " .. ns.backAt(G.serverNow())
                     or ("You killed %s for %s. Two last words a day pay Souls"):format(rec.enemy, rec.by), {subject = rec.id .. "mine"})
                 G.lwDraw()
             end

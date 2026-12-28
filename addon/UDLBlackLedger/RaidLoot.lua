@@ -184,6 +184,107 @@ function ns.reserveCame(db, rule, seen, at)
     local since = (ns.whenToMinutes(seen) - ns.whenToMinutes(rule.starts)) * 60
     return at and ns.tooLate(db, at - since, at) and "refused" or "late"
 end
+-- A refusal names a specific revision. Reserve changes already carry a strictly increasing at.
+-- Keep the report independently of the reserve: either one may arrive before the raid rule.
+ns.LATE_RESERVE = "This reserve arrived too long after the raid began"
+local REFUSAL = "udl.reserve-refusal"
+ns.PVE_MOST[REFUSAL] = {part = "reserveRefusals", under = "", most = 400}
+local function refused(db, event, rule, who, at)
+    local row = (ns.pvePart(db, "reserveRefusals")[event] or {})[low(who)]
+    if not (row and rule and row.starts == rule.starts and row.at == at) then return false end
+    local original = (ns.pvePart(db, "reserves")[event] or {})[low(who)]
+    if original and original.at == at and original.seenAt and original.seen then
+        return (ns.whenToMinutes(original.seen) - ns.whenToMinutes(rule.starts)) * 60 > ns.lateGrace()
+    end
+    return true
+end
+-- Waiting evidence belongs to its sender. Agreed refusals belong to the reserving member.
+local REFUSAL_KEEP = 45 * 86400
+local function removeWitness(all, event, row, key)
+    local waiting = row._witnesses
+    if waiting then
+        waiting[key] = nil
+        if not next(waiting) then row._witnesses = nil end
+    end
+    if not next(row) then all[event] = nil end
+end
+function ns.trimReserveReports(db, now)
+    local all = ns.pvePart(db, "reserveRefusals")
+    local oldest, by = now - REFUSAL_KEEP, {}
+    for event, row in pairs(all) do
+        for k, rec in pairs(row) do
+            if k ~= "_witnesses" and (rec.reported or rec.at or 0) < oldest then row[k] = nil end
+        end
+        local waiting = row._witnesses
+        if waiting then
+            for key, w in pairs(waiting) do
+                if (w.at or 0) < oldest or not w.by then
+                    waiting[key] = nil
+                else
+                    local sender = low(w.by)
+                    local list = by[sender] or {}
+                    by[sender] = list
+                    list[#list+1] = {at = w.at, key = event .. "|" .. key,
+                        drop = function() removeWitness(all, event, row, key) end}
+                end
+            end
+            if not next(waiting) then row._witnesses = nil end
+        end
+        if not next(row) then all[event] = nil end
+    end
+    for _, list in pairs(by) do ns.newestStay(list, ns.PVE_MOST[REFUSAL].most) end
+end
+local function rememberRefusal(db, r, ctx)
+    local clock = ns.realmWhen and ns.realmWhen()
+    if type(r.event) ~= "string" or #r.event > 90 or not ctx.roster[r.subject] or ns.sameName(r.subject, ctx.who)
+        or not ns.validWhen(clock) or not ns.validWhen(r.seen) or r.seen > clock or type(r.at) ~= "number"
+        or type(r.reservedAt) ~= "number" or r.reservedAt > r.at or r.at > ctx.now or r.at < ctx.now - REFUSAL_KEEP
+        or not ns.validWhen(r.starts) or not ns.validWhen(r.when)
+        or r.when >= r.starts or (ns.whenToMinutes(r.seen) - ns.whenToMinutes(r.starts)) * 60 <= ns.lateGrace() then
+        return nil, "invalid late reserve report"
+    end
+    local rule = ns.raidRule(db, r.event)
+    if rule and rule.starts ~= r.starts then return nil, "different raid start" end
+    local all, key = ns.pvePart(db, "reserveRefusals"), low(r.subject)
+    local row = all[r.event]
+    local prior = row and row._witnesses and row._witnesses[key]
+    if prior and (prior.at or 0) < ctx.now - REFUSAL_KEEP then removeWitness(all, r.event, row, key) end
+    all[r.event] = all[r.event] or {}
+    local old = all[r.event][key]
+    if old and old.starts == r.starts and old.at >= r.reservedAt then return r.event, "known" end
+    if not ns.refusalAgreed(all[r.event], key, r.starts .. ":" .. r.reservedAt, ctx.who, ctx.roster, ctx.direct) then
+        all[r.event]._witnesses[key].at = r.at
+        ns.trimReserveReports(db, ctx.now)
+        return r.event, "pending"
+    end
+    all[r.event][key] = {at = r.reservedAt, starts = r.starts, reported = r.at}
+    removeWitness(all, r.event, all[r.event], key)
+    ns.trimReserveReports(db, ctx.now)
+    ns.pveTrim(db, REFUSAL, r.subject)
+    return r.event, "new"
+end
+ns.addPveRecord(REFUSAL, {feature = "raidloot", keep = REFUSAL_KEEP, heard = "rlHeard",
+    id = function(r) return r.event .. "|" .. low(r.subject) end, take = rememberRefusal})
+local function reportReserve(db, event, rule, who, at, when, seen, me, roster, now)
+    if not (me and roster[me] and roster[who]) or ns.sameName(ns.shortName(me), who) then return end
+    local r = {schema = REFUSAL, version = 1, by = me, at = now, subject = who, event = event,
+        starts = rule.starts, reservedAt = at, when = when, seen = seen}
+    local _, what = rememberRefusal(db, r, {direct = true, who = ns.shortName(me), roster = roster, now = now})
+    if what ~= "new" then return end
+    local json = ns.toJson(r)
+    ns.pveKeep(db, json, r, now)
+    return json
+end
+function ns.lateReserveReports(db, event, me, roster, now)
+    local out, rule = {}, ns.raidRule(db, event)
+    for _, r in pairs(ns.pvePart(db, "reserves")[event] or {}) do
+        if rule and r.when < rule.starts and ns.reserveCame(db, rule, r.seen, r.seenAt) == "refused" then
+            local reply = reportReserve(db, event, rule, r.who, r.at, r.when, r.seen, me, roster, now)
+            if reply then out[#out+1] = reply end
+        end
+    end
+    return out
+end
 -- Reserves: a member's own, made before the start. Everyone sees them.
 ns.addPveRecord("udl.raid-reserve", {feature = "raidloot", keep = 45 * 86400, heard = "rlHeard", id = function(r) return r.event end, take = function(db, r, ctx)
     if not (type(r.event) == "string" and type(r.items) == "table" and #r.items <= 10 and ns.validWhen(r.when)) then return nil, "invalid reserve" end
@@ -193,19 +294,21 @@ ns.addPveRecord("udl.raid-reserve", {feature = "raidloot", keep = 45 * 86400, he
     local seen = not ctx.own and ns.realmWhen and ns.realmWhen() or nil
     if seen and not ns.validWhen(seen) then seen = nil end
     local kept = (ns.pvePart(db, "reserves")[r.event] or {})[low(ctx.who)]
-    local came = ns.reserveCame(db, rule, seen, ctx.now)
-    if came == "refused" then return nil, "This reserve arrived too long after the raid began" end
-    -- One that was here in time is not replaced once the raid has begun.
-    if came and kept and not ns.reserveCame(db, rule, kept.seen, kept.seenAt) then return r.event, "known" end
+    if kept and kept.at >= r.at then return r.event, "known" end
+    if refused(db, r.event, rule, ctx.who, r.at) then return nil, ns.LATE_RESERVE end
     local items = {}
     for i, x in ipairs(r.items) do
         if type(x) ~= "table" or type(x.i) ~= "string" or x.i == "" then return nil, "invalid reserve" end
         items[i] = {item = x.i:sub(1, 60), id = tonumber(x.id)}
     end
+    local came = ns.reserveCame(db, rule, seen, ctx.now)
+    if came == "refused" then
+        return nil, ns.LATE_RESERVE, reportReserve(db, r.event, rule, ctx.who, r.at, r.when, seen, ctx.me, ctx.roster, ctx.now)
+    end
+    -- One that was here in time is not replaced once the raid has begun.
+    if came and kept and not ns.reserveCame(db, rule, kept.seen, kept.seenAt) then return r.event, "known" end
     local all = ns.pvePart(db, "reserves")
     all[r.event] = all[r.event] or {}
-    local old = all[r.event][low(ctx.who)]
-    if old and old.at >= r.at then return r.event, "known" end
     all[r.event][low(ctx.who)] = {who = ctx.who, items = items, when = r.when, at = r.at, seen = seen, seenAt = seen and ctx.now or nil}
     return r.event, "new"
 end})
@@ -215,7 +318,7 @@ function ns.reservesOf(db, event, who)
     local r = all[low(who)]
     if not (rule and isRule(rule.rule) and r and r.when < rule.starts) then return {} end
     -- 0.254.0: one that arrived before the raid's rule did is checked here against its start.
-    if ns.reserveCame(db, rule, r.seen, r.seenAt) == "refused" then return {} end
+    if refused(db, event, rule, who, r.at) or ns.reserveCame(db, rule, r.seen, r.seenAt) == "refused" then return {} end
     local out = {}
     for i = 1, math.min(rule.n, #r.items) do out[i] = r.items[i] end
     return out
@@ -223,7 +326,8 @@ end
 -- True for a reserve that names a time before the raid but arrived after it began. The loot master is told.
 function ns.reserveLate(db, event, who)
     local r = (ns.pvePart(db, "reserves")[event] or {})[low(who)]
-    return r ~= nil and ns.reserveCame(db, ns.raidRule(db, event), r.seen, r.seenAt) ~= nil
+    local rule = ns.raidRule(db, event)
+    return r ~= nil and not refused(db, event, rule, who, r.at) and ns.reserveCame(db, rule, r.seen, r.seenAt) ~= nil
 end
 -- item -> who reserved it, most wanted first: {item, id, who = {names}}.
 function ns.reserveList(db, event)

@@ -16,7 +16,7 @@ ns.RITE_WEEKS_KEPT = 12       -- past Weekly Rites kept
 ns.RITE_CLEAR_BOSSES = 4      -- bosses that count as a clear where the final boss is not known
 ns.RITE_DOOR_WAIT = 300       -- seconds a door hand's leader waits for the party to leave and report
 ns.RITE_CHAIN_CARDS = 5       -- cards for the Unbroken Chain mark
-ns.RITE_BOSS_MINUTES = 1      -- 0.268.0 (Decide 293): a record from another member has at least this long for each boss
+ns.RITE_BOSS_MINUTES = 0.5    -- 0.272.0 (Decide 323): a record from another member has at least this long for each boss
 
 ns.RITE_CARDS = {
     {key = "chain", name = "The Unbroken Chain", plain = "No deaths", rule = "No one dies", bonus = 50, check = "Each member's addon reports deaths"},
@@ -327,6 +327,21 @@ function ns.riteBossesHeard(place, bosses, minutes, since, now)
     if minutes < need or since and (now - since) < need * 60 then return nil, "too many bosses for the time" end
     return bosses
 end
+-- Only this member's own run can confirm their hand. A recap can arrive after leaving.
+local function ranHere(db, hand, rec, now)
+    local runs = ns.runs(db)
+    local place = listed(hand.place)
+    if not place or listed(rec.place) ~= place then return false end
+    local since = hand.liveAt or hand.lockedAt or now
+    local function matches(run, finish)
+        return run and run.start and run.start <= now and finish > since and listed(run.place) == place
+    end
+    if matches(runs.active, now) then return true end
+    for _, run in ipairs(runs.list) do
+        if run.ended and matches(run, run.ended) then return true end
+    end
+    return false
+end
 function ns.receiveRite(db, record, sender, roster, now, me)
     if not roster[sender] then return nil, "not a guild member" end
     if not ns.sameName(record.by, sender) then return nil, "a member sends only their own rite messages" end
@@ -361,6 +376,9 @@ function ns.receiveRite(db, record, sender, roster, now, me)
         -- 0.268.0 (owner, Decide 293): the place of your own hand is what this addon knows. A door hand you never took in has none.
         local yours = hand ~= nil and hand.id == id
         local bosses, why = ns.riteBossesHeard(yours and hand.place or rec.place, rec.bosses, rec.minutes, yours and (hand.liveAt or hand.lockedAt) or nil, now)
+        if bosses and yours and (hand.live or hand.accepted[ns.shortName(me or "")]) and not ranHere(db, hand, rec, now) then
+            bosses, why = nil, "no matching run on this copy"
+        end
         if not bosses then
             if not yours then return nil, why end
             local accepted = hand.live == true or hand.accepted[ns.shortName(me or "")] == true

@@ -705,8 +705,8 @@ ns.HELP = {
     mentor = {"Your Squires' Paths.", "Attach a note for Inner Council.", "Notes advise, they approve nothing."},
     orderexams = {"Every Knight's examinations.", "Approve or suggest changes.", "Inner Council only."},
     ordermentor = {"Every Mentor's Squires.", "Approve or suggest changes.", "Inner Council only."},
-    guildnotices = {"Notices from Inner Council.", "Opening this screen tells Inner Council you read them.", "The newest is first."},
-    postnotice = {"Tell the whole guild.", "Members see it on Home.", "You see who has read it."},
+    guildnotices = {"Notices from Inner Council.", "Opening this list marks all its notices Opened.", "The newest is first."},
+    postnotice = {"Tell the whole guild.", "Members see it in Guild Notices.", "Opened counts members who opened the list."},
     news = {"What happened in the guild lately.", "Joins, promotions, deeds and more.", "Say welcome with one button."},
     handbook = {"The Sovereign Archive, the guild's working text.", "22 sections with Inner Council amendments.", "The original stays as history."},
     polls = {"Advisory votes from Officers.", "Your alts count as you.", "Results advise. Inner Council decides."},
@@ -827,7 +827,7 @@ ns.addFeature({key = "proofmatch", name = "Matched proof", line = "Marks a game 
 ns.addFeature({key = "oathfind", name = "Oath suggestion", line = "Suggests one Oath a day from what you did this week", group = "Guild life"})
 ns.addFeature({key = "lastword", name = "The last word", line = "Stake Souls on your killer for a guildmate to avenge you", group = "PvP", trackers = {"lastword"}})
 ns.addFeature({key = "warcamp", name = "War Camp", line = "Plans a guild campfire: who brings which piece", group = "Guild life", trackers = {"warcamp"}})
-ns.addFeature({key = "whatnow", name = "What should I do now", line = "One line at the top of Home picks your next Oath or task", group = "Getting around"})
+ns.addFeature({key = "whatnow", name = "What should I do now", line = "Home recommends a waiting item, First Step, Oath or daily task", group = "Getting around"})
 ns.addFeature({key = "findmore", name = "Search: dungeons and enemies", line = "Search also finds dungeons and enemies", group = "Getting around"})
 ns.addFeature({key = "tour", name = "Guided tour", line = "Walks each of your screens once, with Skip", group = "Getting around"})
 ns.addFeature({key = "loginline", name = "Login splash: chat line", line = "With no splash, one chat line at login: what is new and what is waiting", group = "Getting around"})
@@ -840,7 +840,7 @@ ns.addFeature({key = "shopping", name = "Shopping list", line = "A list of raid 
 ns.addFeature({key = "chatlinks", name = "Chat links", line = "Oaths, bounties and runs as links in chat", group = "Getting around"})
 ns.addFeature({key = "rarecalls", name = "Rare spawn calls", line = "A rare or world boss you see is told to guildmates in the zone", group = "Guild life"})
 ns.addFeature({key = "premades", name = "Warband sign-up", line = "Sign up for a battleground group on Looking for group", group = "PvP"})
-ns.addFeature({key = "welcome", name = "Welcome for new members", line = "A Recruit's tour, Mentor and first three quests on First Steps", group = "Getting around"})
+ns.addFeature({key = "welcome", name = "Welcome for new members", line = "First Steps shows Where things are, Knight help and a preview of Initiate quests", group = "Getting around"})
 ns.addFeature({key = "enemytooltip", name = "Enemy tooltip line", line = "Kill on Sight, wanted, and kills on us, on an enemy's tooltip", group = "PvP"})
 ns.addFeature({key = "platemarks", name = "Nameplate marks", line = "A skull over Kill on Sight and wanted enemies, a coin over bounties", group = "PvP"})
 ns.addFeature({key = "autokos", name = "Automatic names", line = "An enemy who kills a member in the open world joins Kill on Sight at once", group = "PvP"})

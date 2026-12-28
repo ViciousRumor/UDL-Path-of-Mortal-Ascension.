@@ -272,6 +272,27 @@ function ns.buildLfg(me, kind, note, minutes)
         .. ',"note":' .. ns.quote(tostring(note or ""):sub(1, 80)) .. ',"minutes":' .. math.floor(minutes or 0) .. "}"
 end
 -- Who is ready right now, newest first; me is left out.
+-- Match the advertised activity, never a word in a member's note.
+local activities = {
+    group = {Dungeon = true, Raid = true, Battleground = true, Anything = true},
+    grouprun = {Dungeon = true, Battleground = true},
+    run = {Dungeon = true, Raid = true, Battleground = true},
+    boss = {Dungeon = true, Raid = true},
+    battleground = {Battleground = true},
+}
+function ns.dailyGroups(tasks, listings)
+    local matches = {}
+    for _, e in ipairs(listings) do
+        for _, task in ipairs(tasks) do
+            local kinds = activities[task.id]
+            if not task.done and kinds and kinds[e.kind] then
+                matches[#matches+1] = {entry = e, task = task}
+                break
+            end
+        end
+    end
+    return matches
+end
 function ns.lfgList(db, now, me)
     local list = {}
     for name, e in pairs(db.lfg or {}) do
@@ -541,6 +562,21 @@ function ns.dayTurn(now)
     return hour .. " your time"
 end
 function ns.backAt(now) return "Back at " .. ns.dayTurn(now) end
+function ns.localMoment(at)
+    local day, hour = ns.ownClock(at)
+    return day .. " " .. hour .. " your time"
+end
+-- The Oath suggestion turns with the realm date, not with the daily Souls limit.
+function ns.nextOathTime(realm, now)
+    local h, m = realm:match(" (%d%d):(%d%d)")
+    return ns.localMoment(now - now % 60 + (1440 - h * 60 - m) * 60)
+end
+function ns.dailyHint(text)
+    if type(text) == "string" and text:find("once a day", 1, true) then
+        return text:gsub("%.$", "") .. ". " .. ns.backAt()
+    end
+    return text
+end
 -- Decide 274: what turns each week, and when. A number is the days after Thursday 00:00 UTC (Monday 4, Tuesday 5),
 -- "game" follows the game's weekly reset, "own" is Monday by the member's own clock.
 ns.WEEK_TURN = {standings = 4, thanks = 4, draft = 4, saga = 4, reaping = 4, crown = 4, rite = 5, bingo = 5, omens = 0,

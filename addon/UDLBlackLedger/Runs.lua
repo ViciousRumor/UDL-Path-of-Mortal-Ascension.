@@ -119,7 +119,7 @@ function ns.runEnd(db, now)
     r.active = nil
     if a and a.ended then now = a.ended end   -- the moment you logged out in there
     if not a or now - a.start < MIN_SECONDS then return nil end
-    local recap = {place = a.place, kind = a.kind, start = a.start, minutes = math.max(1, math.floor((now - a.start) / 60 + 0.5)),
+    local recap = {place = a.place, kind = a.kind, start = a.start, ended = now, minutes = math.max(1, math.floor((now - a.start) / 60 + 0.5)),
         bosses = {}, deaths = a.deaths, loot = a.loot, with = a.with, role = a.role, fell = a.mdFell or nil}
     for _, b in ipairs(a.bosses) do recap.bosses[#recap.bosses+1] = b.name end
     -- 0.228.0: a death in an earlier visit of the same run is carried on.

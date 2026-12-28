@@ -1907,16 +1907,17 @@ do
     local VP = vigil.ns.panel
     open(vigil)
     VP.layout()
-    check((VP.counts.guildnotices or 0) == 1, "an unread notice shows a badge")
+    check((VP.counts.guildnotices or 0) == 1, "an unopened notice shows a badge")
     check(printedHas(vigil, "guild notice from Rumor"), "and a chat notice")
     vigil.click("Guild Notices")
     network()
     check(anyText(vigil, "Raid night moves to Friday."), "members read the notice in the Black Ledger")
-    check(not VP.counts.guildnotices, "reading it clears the badge")
+    check(not VP.counts.guildnotices, "opening the list clears the badge")
     local id = next(rdb.guildNotices)
-    check(rdb.noticeReads[id] and rdb.noticeReads[id].vigil, "the Officer's addon learns who has read it")
+    check(rdb.noticeReads[id] and rdb.noticeReads[id].vigil, "the Officer's addon learns who opened the list")
     rumor.click("Guild Notices")
-    check(anyText(rumor, "Read by "), "and shows how many have read it and who has not")
+    check(anyText(rumor, "Opened by ") and anyText(rumor, "Opening Guild Notices marks every notice in the list Opened."),
+        "296: the count and the automatic opening rule are visible")
     local forged = bone.ns.buildGuildNotice({author = "Bone", text = "Free gold"})
     check(not rumor.ns.receiveHall(rdb, forged, rumor.ns.decode(forged), "Bone", "Rumor", rumor.ns.readRoster()), "only Inner Council posts guild notices")
     rumor.click("Post Notice")
@@ -2346,7 +2347,7 @@ do
     VP.drawPlanTree()
     check(nodeFor(second).rowLocked and nodeFor(second).lock.shown, "a row not yet open is locked, under a key")
     VP.treeClick(nodeFor(second))
-    check(anyText(vigil, "This row opens once the Oaths below it in The Branch of Dread add up to " .. next .. " Favor."), "a locked row can't be added to, and says why")
+    check(anyText(vigil, "Locked. Pick lower Oaths in Dread worth " .. next .. " more Favor."), "a locked row can't be added to, and says why")
     VP.treeClick(nodeFor(first))
     local other
     for _, id in ipairs(ns2.questsFor("Squire", "Elective")) do local q = ns2.catalog[id]; if ns2.branchOf(q.activity) == 1 and q.favor == low and id ~= first then other = id break end end
@@ -2354,8 +2355,11 @@ do
     check(not nodeFor(second).rowLocked and VP.treeLabels["row1-" .. next].text:find("open", 1, true), "Oaths below adding up to its Favor open the next row")
     VP.treeClick(nodeFor(second))
     check(vdb.planChoices[second], "an open row's Oath can be added")
+    local held = VP.planQuestCard(first, false)
+    check(not held.label and not held.run and held.step:find("depend on this one", 1, true),
+        "a supporting Oath explains the dependency before offering removal")
     VP.treeClick(nodeFor(first))
-    check(vdb.planChoices[first] and anyText(vigil, "Remove the Oaths above it first. They need its Favor."), "an Oath a row above depends on can't be removed first")
+    check(vdb.planChoices[first] and anyText(vigil, "Remove the Oaths that depend on this one first."), "an Oath a row above depends on can't be removed first")
     for k in pairs(vdb.planChoices) do vdb.planChoices[k] = nil end
     for k, v in pairs(saveChoices) do vdb.planChoices[k] = v end
     VP.treePlanning = wasPlanning
@@ -2403,7 +2407,8 @@ do
         planView.height = oldH
         VP.fitPlanTree()
     end
-    check(key.Colours and key.Colours:find("Gold edge: a picked Mandatory quest", 1, true) and key.Colours:find("Beside a branch name: its Oath Favor", 1, true),
+    check(key.Colours and key.Colours:find("Gold edge: a picked Mandatory quest", 1, true) and key.Colours:find("Branch tab: Mandatory and Sworn Oaths", 1, true)
+        and key.Colours:find("Oaths line: Sworn Oaths only", 1, true),
         "What do these mean? holds the colour key")
     -- "What do these mean?" and the row labels explain each group.
     local guide = {}
@@ -2504,6 +2509,18 @@ do
     local joined = newsHas(rdb, "joined")
     check(joined and joined.subject == "Newbie", "a new guild member appears in Guild News")
     open(rumor); RP.openTab("guild"); rumor.click("Guild News")
+    do
+        local room, story = RP.homeRoom
+        RP.homeRoom = 1200
+        RP.drawHomeNews(RP.tabFrames.home)
+        for _, row in ipairs(RP.homeNewsRows) do if row.story == joined then story = row end end
+        check(story, "Home retains the selected joining story")
+        RP.newsIndex = 2
+        story.scripts.OnClick(story)
+        check(rdb.news[RP.newsIndex] == joined and rumor.ns.panelEnv.views.news.announce.text == "Welcome in guild chat",
+            "Home selects the matching story and welcome button")
+        RP.homeRoom = room
+    end
     for i, item in ipairs(rdb.news) do if item.kind == "joined" then RP.newsIndex = i end end
     rumor.env.chat = {}
     rumor.click("Event >")
@@ -2637,6 +2654,14 @@ do
     end
     local sections = 0
     for _, w in ipairs(VP.hbDetails(nil, "rows")) do if w.shown and w.text.text:find("^[IVX]+%. ") then sections = sections + 1 end end
+    do
+        local guide
+        for _, w in ipairs(VP.hbDetails(nil, "rows")) do
+            if w.shown and w.text.text == vigil.ns.handbookPages[1].name then guide = w end
+        end
+        check(guide and guide.rowKind == "bullet" and type(guide.go) == "function" and guide.second.shown,
+            "guides open without an empty checklist mark")
+    end
     check(sections == 22 and anyText(vigil, "THE SOVEREIGN ARCHIVE") and anyText(vigil, "I. Purpose of the Path of Mortal Ascension"), "the handbook's 22 sections are in game")
     VP.hbIndex = 1; VP.refreshHandbook(); check(vigil.button("Contents").shown, "a section has Contents")
     check(anyText(vigil, "Since 1994") and vdb.handbookRead[1], "a section opens and counts as read")
@@ -2872,6 +2897,9 @@ do
     rumor.click("Member Record")
     local RF = rumor.ns.panel.FORMS.memberrecord
     local W = RF.widgets
+    W.character:SetText("Former")
+    rumor.click("Save entry")
+    check(rumor.ns.panelEnv.status.text:find("Former is not on the roster", 1, true), "306: an unlisted member has a warning")
     W.character:SetText("Vigil")
     rumor.click("Fill from the Ledger")
     local draft = rumor.env.UDLBlackLedgerCharDB.entryDrafts.memberrecord
@@ -3223,6 +3251,12 @@ do
         "a member says they are ready and the guild sees it")
     morth.ns.panel.openTab("guild")
     check(morth.ns.panel.badgeCounts().lfg == 1, "someone ready shows as waiting, so it reaches Home")
+    do
+        local panel, row = morth.ns.panel, nil
+        panel.drawHomeNews(panel.tabFrames.home)
+        for _, r in ipairs(panel.homeNewsRows) do if r.openKey == "lfg" and r.text.text:find("Strat live", 1, true) then row = r end end
+        check(row and row.date.text == "Group list >", "Home offers the group list before choosing a whisper")
+    end
     morth.click("Looking for group")
     check(anyText(morth, "Vigil - Dungeon - Strat live, need a healer"), "the list shows who is ready, for what")
     local lfgRows = morth.ns.panel.lfgRows
@@ -3240,6 +3274,8 @@ do
     check(morth.ns.panel.badgeCounts().ask == 1, "a new question waits for the guild")
     morth.click("Guild questions")
     check(anyText(morth, "Vigil asks: Who can craft Arcanite?"), "members read the question")
+    check(morth.ns.panel.askM.name.text == "Question or answer" and anyText(morth, "Type above and choose Answer it."),
+        "the shared box and unanswered question agree")
     morth.env.UDLBlackLedgerAskBox:SetText("I can, mail me the mats")
     morth.click("Answer it")
     network()
@@ -3363,7 +3399,7 @@ do
     end
     local VP2 = vigil.ns.panel
     VP2.openTab("pvp"); vigil.click("World PvP")
-    -- How many names the table shows, and how many stand as lines below it because it had no room.
+    -- Short pages keep the table actions on every page.
     local wp = VP2.views.worldpvp
     local function names()
         local inTable, asLines = 0, 0
@@ -3387,11 +3423,12 @@ do
     wp.height = 300
     VP2.refreshWorldPvp()
     inTable, asLines = names()
-    check(inTable < all and inTable + asLines == all, "in a small window the names without room stand as lines, so none is lost")
+    check(inTable > 0 and inTable < all and asLines == 0 and wp.mWanted.more:IsShown()
+        and wp.mWanted.pages == math.ceil(all / inTable), "a short page keeps the remaining names in the table")
     wp.height = wasHigh
     vigil.click("Top 3")
     inTable, asLines = names()
-    check(inTable + asLines == 3 and VP2.wantedButtons[1].chosen == true, "and back to the top 3")
+    check(inTable > 0 and asLines == 0 and wp.mWanted.pages == math.ceil(3 / inTable) and VP2.wantedButtons[1].chosen == true, "and back to the top 3")
     VP2.setTracker("wanted", true)
     local wt = vigil.env.UDLBlackLedgerTracker_wanted
     wt.topButton.scripts.OnClick(wt.topButton)
@@ -3454,6 +3491,11 @@ do
     vigil.env.GetBattlefieldWinner = function() return 0 end
     vigil.env.UnitFactionGroup = function() return "Horde" end
     vigil.ns.panel.recapDone = nil
+    local fullScores = scores
+    scores = {fullScores[2], fullScores[3]}
+    vigil.event("UPDATE_BATTLEFIELD_SCORE")
+    check(not vigil.ns.panel.recapDone, "a partial scoreboard without your row is retried")
+    scores = fullScores
     vigil.event("UPDATE_BATTLEFIELD_SCORE")
     local r = vigil.ns.warRecord(vdb).recaps[1]
     check(r and r.won == true and r.kb == 4 and r.kbPlace == 2 and r.hk == 12 and r.players == 3, "a recap is made from the scoreboard when the match ends")
@@ -4786,8 +4828,11 @@ do
     morth.env.game.party = {"Bone"}   -- 0.268.0 (Decide 293): the escort's own addon sees the traveller in its group
     clock = clock + 180               -- and the journey took 3 minutes or more
     local mpot = morth.ns.souls(mdb).held
+    local bz, mz = bone.env.game.zone, morth.env.game.zone
+    bone.env.game.zone, morth.env.game.zone = "Escort destination", "Escort destination"
     bone.click("Arrived")
     network()
+    bone.env.game.zone, morth.env.game.zone = bz, mz
     bone.env.game.party = {}
     morth.env.game.party = {}
     check(morth.ns.souls(mdb).held == mpot + morth.ns.pveNum(mdb, "escortsouls") and morth.ns.marks(mdb).counts.passage == 1, "the escort earns Souls and Safe Passage progress")
@@ -5616,6 +5661,9 @@ do
         vg.party, mg.party = {"Morth"}, {"Vigil"}
         vns.rites(vdb).draft.cards, vns.rites(vdb).draft.week = {"chain", "reverse"}, nil
         vdb.ui.riteAtDoor = true
+    VP.openView("bonedeck")
+        VP.refreshBoneDeck()
+    check(anyText(vigil, "At the door: the leader locks the hand before entering."), "the Bone Deck tells the leader to lock outside")
         check(slash(vigil, "rite lock") == "Hand sent. Wait at the door until the party accepts.", "with Hand locks set to At the door, the leader locks outside")
         network()
         local vh, mh = vns.rites(vdb).hand, mns.rites(mdb).hand
@@ -6287,11 +6335,11 @@ do
     -- The data comes from handbook/proposals.
     local bosses, dungeons = 0, 0
     for name, d in pairs(vns.BRIEFINGS) do
-        if not (d.raid or d.extra) then dungeons = dungeons + 1 end
-        check((vns.DUNGEON_BOSSES[name] ~= nil) == not (d.raid or d.extra), "a briefing dungeon is on the dungeon list, a raid is not: " .. name)
+        if not d.raid then dungeons = dungeons + 1 end
+        check((vns.DUNGEON_BOSSES[name] ~= nil) == not d.raid, "a briefing dungeon is on the dungeon list, a raid is not: " .. name)
         for _, boss in ipairs(d.order) do bosses = bosses + 1; check(type(d.cards[boss]) == "table" and #d.cards[boss] <= vns.BRIEFING_LINES, "a card of at most 5 lines: " .. boss) end
     end
-    check(dungeons == 26 and bosses > 190 and #vns.ATTUNEMENTS == 12, "26 dungeons of boss cards and 12 walkthroughs are loaded")
+    check(dungeons == 29 and bosses > 190 and #vns.ATTUNEMENTS == 12, "29 dungeons of boss cards and 12 walkthroughs are loaded")
     check(#vns.briefing({}, "Deadmines", "Mr. Smite") == 3 and vns.briefingMatch({}, "Deadmines", "mr smite") == "Mr. Smite"
         and vns.briefingMatch({}, "Deadmines", "Defias Miner") == nil and vns.briefingDungeon("The Deadmines") == "Deadmines", "a boss is matched to its card by name")
 
@@ -6398,10 +6446,10 @@ do
         and mdb.keyBook.members.Vigil.near.mc[1] == 2 and mdb.keyBook.members.Vigil.locks[1].place == "Molten Core", "each addon tells the guild its keys, attunements and lockouts")
     VP.openView("runs")
     check(anyText(vigil, "KEYS AND ATTUNEMENTS (SELECT ONE FOR ITS STEPS)") and anyText(vigil, "Molten Core, attunement: 2 of 3")
-        and anyText(vigil, "Upper Blackrock Spire, Seal of Ascension: 0 of 7. Holders: Morth") and anyText(vigil, "Blackrock Depths, Shadowforge Key: done. Holders: Vigil"),
+        and anyText(vigil, "Upper Blackrock Spire, Seal of Ascension: 0 of 7") and anyText(vigil, "Holders: Morth") and anyText(vigil, "Blackrock Depths, Shadowforge Key: done") and anyText(vigil, "Holders: Vigil"),
         "Dungeons and raids lists every walkthrough with the key holders")
     MP.openView("runs")
-    check(anyText(morth, "Molten Core, attunement: 0 of 3. Close: Vigil 2 of 3") and anyText(morth, "SAVED THIS WEEK") and anyText(morth, "Molten Core: Vigil. Resets in"),
+    check(anyText(morth, "Molten Core, attunement: 0 of 3") and anyText(morth, "Close: Vigil 2 of 3") and anyText(morth, "SAVED THIS WEEK") and anyText(morth, "Molten Core: Resets in") and anyText(morth, "Saved: Vigil"),
         "a guildmate sees who is close and the lockout board")
     VP.kyOpen = "mc"; VP.openView("runs")
     check(anyText(vigil, "[x] 1. Take the quest from Lothos Riftwaker. (Blackrock Mountain, by the chained window)") and anyText(vigil, "[  ] 3. Return to Lothos Riftwaker. (Blackrock Mountain)"),
@@ -6531,8 +6579,8 @@ do
     vigil.env.game.inInstance, vigil.env.game.kind, vigil.env.game.instanceName, vigil.env.game.party = false, "none", nil, {}
     VP.trackRun()
     slash(vigil, "test keys")
-    check(VP.nav.view == "runs" and VP.kySample ~= nil and anyText(vigil, "Dungeons and raids: sample") and anyText(vigil, "Molten Core, attunement: 1 of 3. Attuned: Bone, Morth. Close: Hollow 2 of 3")
-        and anyText(vigil, "Molten Core: Bone, Morth, Vigil. Resets in 3 days") and anyText(vigil, "Stuns the whole group twice, as he changes weapons."), "/bl test keys shows sample keys, lockouts and a card")
+    check(VP.nav.view == "runs" and VP.kySample ~= nil and anyText(vigil, "Dungeons and raids: sample") and anyText(vigil, "Molten Core, attunement: 1 of 3") and anyText(vigil, "Attuned: Bone, Morth") and anyText(vigil, "Close: Hollow 2 of 3")
+        and anyText(vigil, "Molten Core: Resets in 3 days") and anyText(vigil, "Saved: Bone, Morth, Vigil") and anyText(vigil, "Stuns the whole group twice, as he changes weapons."), "/bl test keys shows sample keys, lockouts and a card")
     tl = runDef.lines(vdb, clock)
     check(tl[#tl][1] == "Needs a summon: Vigil, Hollow" and runDef.action(vdb) == "Ask a warlock", "and a sample Summon line")
     VP.openView("whispers")
@@ -6750,7 +6798,15 @@ do
     end
 
     -- The welcome and the sample.
-    check(#vns.firstOaths(3) == 3 and #vns.WELCOME_TOUR == 4, "the welcome has a tour and three first Oaths")
+    check(#vns.firstOaths(3) == 3 and #vns.WELCOME_TOUR == 4, "the welcome has four directions and three first Oaths")
+    do
+        local alert, told, greeting = VP.alert, vdb.welcomeTold
+        VP.alert = function(_, text) greeting = text end
+        VP.welcomeAlert(true)
+        VP.alert, vdb.welcomeTold = alert, told
+        check(greeting:find("Where things are", 1, true) and greeting:find("preview of Initiate quests", 1, true)
+            and not greeting:find("your Mentor", 1, true), "the welcome points to directions and an Initiate preview")
+    end
     VP.openView("firststeps")
     check(anyText(vigil, "WHERE THINGS ARE") and anyText(vigil, "Your first three quests"), "First Steps opens with the welcome")
     vns.setFeature(vdb.ui, "welcome", false)
@@ -7181,7 +7237,15 @@ do
 
     local ok = pcall(VP.bannerToggle)
     check(not ok and vns.bannerNow(vdb, VP.serverNow()) == nil, "Vigil the Squire is refused")
+    local bearer = morth.env.UDLBlackLedgerCharDB
+    local personal = bearer.shareLocation
+    bearer.shareLocation = false
+    local kind = MP.instanceKind
+    MP.instanceKind = function() return "party" end
+    check(not pcall(MP.bannerToggle) and not MP.mapSharing() and bearer.shareLocation == false, "a refused Banner cannot turn on sharing")
+    MP.instanceKind = kind
     slash(morth, "banner raise")
+    check(MP.mapSharing() and bearer.shareLocation == false, "the active Banner adds only a temporary map dot")
     network()
     check(vns.bannerNow(vdb, VP.serverNow()) and vdb.banner.by == "Morth" and heard("banner: Morth raised the Banner") == 1 and mHeard("banner: ") == 0, "Morth's Banner reaches the guild with one alert")
     local def = tracker("banner")
@@ -7204,6 +7268,8 @@ do
     MP.bfButton.scripts.OnClick(MP.bfButton)
     network()
     check(vns.bannerNow(vdb, VP.serverNow()) == nil and heard("Banner is lowered") == 1 and not def.only(vdb), "lowering it ends it for everyone")
+    check(not MP.mapSharing() and bearer.shareLocation == false, "lowering the Banner leaves sharing off")
+    bearer.shareLocation = personal
 
     -- Same layer?
     local s = vns.layerSuspects({Morth = {since = 100, yards = 12}, Bone = {since = 115, yards = 5}, Hollow = {since = 90, yards = 30}}, {Hollow = 118}, 125)
@@ -8342,7 +8408,7 @@ do
     local vdb = vigil.env.UDLBlackLedgerCharDB
     local n = 0
     for _ in pairs(vigil.ns.DUNGEON_BOSSES) do n = n + 1 end
-    check(n == 26, "the 26 dungeons each have a boss list")
+    check(n == 29, "the 29 dungeons each have a boss list")
     check(vigil.ns.dungeonName("The Deadmines") == "Deadmines" and vigil.ns.dungeonName("Blackrock Spire") == "Lower Blackrock Spire"
         and vigil.ns.dungeonName("Drowned City") == "The Drowned City", "the game's instance names find their list")
     local function run(place, bosses, party)
@@ -9146,7 +9212,10 @@ do
     vigil.env.SlashCmdList.UDLBLACKLEDGER("scale 1.3")
     check(math.abs(vui.scale - 1.3) < 1e-9, "/blackledger scale sets the window's scale")
     vigil.env.SlashCmdList.UDLBLACKLEDGER("reset")
-    check(vui.scale == 1 and vui.trackerWidth == 230, "/blackledger reset puts things back")
+    check(vui.scale == 1.3 and VG.boxIs("layoutreset"), "/blackledger reset shows the changes before applying them")
+    local yes = VG.box.rows[#VG.box.spec.rows()].btn[1]
+    yes.scripts.OnClick(yes)
+    check(vui.scale == 1 and vui.trackerWidth == 230, "/blackledger reset puts things back after confirmation")
 end
 -- 0.253.0: short help in chat, a word it does not know, one name for Simple mode, and words that match what the addon does.
 do
@@ -10353,6 +10422,14 @@ do
     VP.openView("plan")
     local function nodeFor(id) for _, n in ipairs(VP.treeNodes) do if n.shown and n.questId == id then return n end end end
     local function label(key) local l = VP.treeLabels[key]; return l and l.shown and l.text or "" end
+    do
+        local prior = db.myPlan
+        db.myPlan = {}
+        pe.refreshPlan()
+        check(pe.planSummary.text:find("Last sent: Delivery status unavailable", 1, true), "no delivery details gives a useful status")
+        db.myPlan = prior
+        pe.refreshPlan()
+    end
     check(#VP.planTabs == 3 and VP.planTabs[1].picked and VP.planTabs[1].name.text == "Dread"
         and VP.planTabs[1].plain.text == "The guild's presence" and VP.planTabs[2].plain.text == "The guild's blade"
         and VP.planTabs[3].plain.text == "The guild's hunt" and VP.planTabs[1].favor.text == "0 Favor",
@@ -10375,8 +10452,8 @@ do
         if ns.branchOf(q.activity) == 1 and q.favor == rows[1] then if not first then first = id elseif not other then other = id end end
         if ns.branchOf(q.activity) == 1 and q.favor == rows[2] and not second then second = id end
     end
-    check(label("tsec0") == "MANDATORY, 15 FAVOR EACH" and label("tsec0s") == "0 picked, need 4" and label("tsec" .. rows[1] .. "s") == "Open"
-        and label("tsec" .. rows[2] .. "s") == ("Locked. %d more Favor in Dread opens it"):format(rows[2]),
+    check(label("tsec0") == "MANDATORY, 15 FAVOR EACH" and label("tsec0s") == "0 of 4 picked" and label("tsec" .. rows[1] .. "s") == "Open"
+        and label("tsec" .. rows[2] .. "s") == ("Pick lower Oaths: %d more Favor"):format(rows[2]),
         "each section says its Favor once, and a locked row says what opens it")
     check(nodeFor(first).stateName == "Open" and nodeFor(first).state.mMark == "plus"
         and nodeFor(second).stateName == "Locked" and nodeFor(second).state.mMark == "lock" and nodeFor(second).rowLocked,
@@ -10391,7 +10468,7 @@ do
     local mand
     for _, n in ipairs(VP.treeNodes) do if n.shown and not n.treeOath and not n.finalTile and not mand then mand = n end end
     VP.treeClick(mand)
-    check(VP.planPicks()[mand.questId] and label("tsec0s") == "1 picked, need 4" and VP.planNext.text:find("Pick 14 more Mandatory quests", 1, true),
+    check(VP.planPicks()[mand.questId] and label("tsec0s") == "1 of 4 picked" and VP.planNext.text:find("Pick 14 more Mandatory quests", 1, true),
         "picking a Mandatory tile counts in its section and in the next step")
     -- The final step sits at the bottom of the scroll and can't be picked or removed.
     -- Drawn for the Initiate Path, whose final step is The Last Rite.
@@ -10487,11 +10564,15 @@ do
     page.back.scripts.OnClick(page.back)
     check(not page.shown and db.planChoices[first], "Back changes nothing")
     n = nodeFor(second); n.scripts.OnClick(n)
-    check(page.shown and not page.main.shown and page.step.text:find("Locked. ", 1, true) and page.step.text:find("more Favor in Dread opens it", 1, true),
+    check(page.shown and not page.main.shown and page.step.text:find("Locked. ", 1, true) and page.step.text:find("Pick lower Oaths in Dread worth " .. (rows[2] - rows[1]) .. " more Favor.", 1, true),
         "a locked quest opens to read, and says what opens it")
     page.back.scripts.OnClick(page.back)
     -- Tile click set to pick at once.
+    VP.fitPlanTree()
+    check(VP.planKey.marks[2].text.text == "Available", "a plus in reading mode does not promise a pick")
     ui.tileClick = "pick"
+    VP.fitPlanTree()
+    check(VP.planKey.marks[2].text.text == "Click to add", "a plus in direct mode names the click")
     n = nodeFor(first); n.scripts.OnClick(n)
     check(not page.shown and not db.planChoices[first], "with Tile click set to pick at once, a tile picks as before")
     ui.tileClick = nil
@@ -10524,6 +10605,18 @@ do
     local chosen = {}
     for _, id in ipairs(ns.questsFor("Squire", "Elective")) do chosen[id] = true end
     local l2, ready2 = ns.readyCheck("Squire", set, chosen, "Morth")
+    do
+        local oldPicks, oldChoices, oldMentor = db.planPicks, db.planChoices, pe.mentorInput:GetText()
+        db.planPicks, db.planChoices = set, chosen
+        pe.mentorInput:SetText("Morth")
+        check(VP.planNextStep("Squire", false) == "Select Prepare for Ascension", "the finished plan names the review button")
+        local spare
+        for _, id in ipairs(ns.pickable("Squire")) do if not set[id] then spare = id; break end end
+        local full = VP.planQuestCard(spare, false)
+        check(not full.run and not full.label and full.step:find("Remove one before adding another", 1, true), "a full pool offers no Add")
+        db.planPicks, db.planChoices = oldPicks, oldChoices
+        pe.mentorInput:SetText(oldMentor)
+    end
     check(ready2 and l2[1][2] and l2[2][2] and l2[3][2] and l2[4][2] and l2[5][2], "a full plan with a Mentor passes the ready check")
     for k in pairs(db.planChoices) do db.planChoices[k] = nil end
     for k, v in pairs(saveChoices) do db.planChoices[k] = v end
@@ -10671,6 +10764,16 @@ do
         plan.clear.scripts.OnClick(plan.clear)
         check(db.planChoices[first] and plan.clear.text == "Clear", "Undo clear brings the plan back")
     end
+    VP.planClear()
+    VP.treeClick({finalTile = true})
+    check(VP.planCleared and VP.planCleared.choices[first], "the fixed final step keeps Undo clear")
+    local locked
+    for _, id in ipairs(ns.questsFor("Squire", "Elective")) do
+        if ns.branchOf(ns.catalog[id].activity) == 1 and ns.catalog[id].favor == rows[2] then locked = id; break end
+    end
+    VP.tileClick({questId = locked, treeOath = true, tile = true}, "RightButton")
+    check(VP.planCleared and not db.planChoices[locked] and VP.planClear() == "Your plan is back" and db.planChoices[first],
+        "a locked right-click leaves the previous plan available to undo")
     VP.planClear()
     VP.treeClick({questId = first, treeOath = true})
     check(VP.planCleared == nil and db.planChoices[first], "a new pick ends the undo")
@@ -11486,10 +11589,14 @@ do
     vdb.sentPetitions[qid], vdb.sentAt[qid], vdb.judgments[qid], vdb.credits[qid] = nil, nil, nil, nil
     vdb.proofs = {}
     check(VP.evidenceMain() == "Capture Proof", "an Open deed's main button is Capture Proof")
+    vigil.ns.panelEnv.refresh()
+    check(VP.mainButton.udlMain == true, "310: Capture Proof is crimson on an open deed")
+    check(VP.sendButton.shown and VP.sendButton.udlMain ~= true, "310: Send evidence is available but dark before capture")
     vdb.proofs = {{questId = qid, state = "Captured", at = 1, file = "x.jpg"}}
     check(VP.evidenceMain() == "Send evidence", "with proof taken the main button is Send evidence")
     vigil.ns.panelEnv.refresh()
     check(not VP.sendButton.shown, "the page's own Send evidence steps aside while the main button sends")
+    check(VP.mainButton.udlMain == true, "310: the header Send evidence is crimson after capture")
     vdb.sentPetitions[qid], vdb.sentAt[qid] = "id", vigil.env.time() - 100
     vdb.judgments[qid] = {status = "Revision required", reference = "R-1", notes = "Show the boss kill.", storedAt = vigil.env.time()}
     check(VP.evidenceMain() == "Send again", "a revision asked is answered with Send again")
@@ -11654,7 +11761,11 @@ do
     for k, v in pairs(vdb.ui.trackers or {}) do keepTrackers[k] = v and v.shown end
     for i = #VP.customProfiles(), 1, -1 do table.remove(VP.customProfiles(), i) end
     check(VP.saveProfile("Raid night"):find("Raid night saved", 1, true) and VP.customProfiles()[1].setup ~= nil, "a setup is saved under a name")
-    check(VP.saveProfile("Raid night") and #VP.customProfiles() == 1, "the same name saves over it")
+    local prior = VP.customProfiles()[1]
+    check(VP.saveProfile("Raid night") and VP.boxIs("replaceprofile") and VP.customProfiles()[1] == prior, "the same name asks before saving over it")
+    local replace = VP.box.rows[2].btn[1]
+    replace.scripts.OnClick(replace)
+    check(#VP.customProfiles() == 1 and VP.customProfiles()[1] ~= prior, "Replace changes that setup in place")
     vigil.env.SlashCmdList.UDLBLACKLEDGER("setup use Raid night")
     check(vdb.ui.profile == VP.customProfiles()[1].key, "/bl setup use puts a named setup in use")
     vdb.ui.openedSince, vdb.ui.foldAskedAt = vigil.env.time() - 40 * day, nil
@@ -12900,7 +13011,7 @@ do
     RP.setKosRule("council"); network()
     rawset(morth.ns.panelEnv, "C_DeathRecap", nil)
     morth.env.game.target, morth.env.game.targetDead = saved[3], saved[4]
-    -- The wanted stand in a table. Where it has no room for all, the rest are lines in the list under it, so none is lost.
+    -- Every page keeps complete rows with the matching targets and counts.
     local view = vigil.ns.panelEnv.views.worldpvp
     local wasWanted, tall, count = ns.mostWanted, view.height, vdb.ui.wantedCount
     ns.mostWanted = function(_, _, _, n) local out = {}; for i = 1, n do out[i] = {name = "Foe" .. string.char(96 + i), class = "MAGE", guild = "Silver Vow", killedUs = 20 - i, weKilled = i, victims = 1, tags = {}} end return out end
@@ -12911,7 +13022,22 @@ do
     check(names() == 10, "a table with room shows all ten")
     view.height = 300; VP.refreshWorldPvp()
     local held = names()
-    check(held > 0 and held < 10 and anyText(vigil, "MORE OF THE MOST WANTED") and anyText(vigil, VP.ROMAN[held + 1] .. ". Foe" .. string.char(97 + held) .. " <Silver Vow>: killed " .. 19 - held .. " of us") and anyText(vigil, "X. Foej"), "with less room the rest are lines: " .. held)
+    local M, seen = view.mWanted, 0
+    check(held > 0 and held < 10 and M.more:IsShown(), "page controls appear with less room")
+    for page = 1, M.pages do
+        check(M.page == page, "one click advances to the next page")
+        for _, r in ipairs(M.rows) do
+            if r:IsShown() then
+                seen = seen + 1
+                local name = "Foe" .. string.char(96 + seen)
+                check(r.whoParts.name == name and r.bounty.target == name and r.track.target == name
+                    and r.cols[1].text == tostring(seen) and r.cols[4].text == tostring(20 - seen)
+                    and r.track:GetWidth() == r.bounty:GetWidth(), "full Most Wanted row " .. seen)
+            end
+        end
+        M.more:GetScript("OnClick")(M.more)
+    end
+    check(seen == 10 and M.page == 1, "all ten were reached exactly once before wrapping")
     ns.mostWanted, view.height, vdb.ui.wantedCount = wasWanted, tall, count
     VP.refreshWorldPvp()
     -- Marks count 1 to 3.
@@ -13177,7 +13303,7 @@ do
     HP.callToArms(); network()
     check(#VP.heldCalls == 1, "a new call waits again")
     MP.gm.members = MP.gm.members or {}
-    check(MP.imComing("hollow"):find("Hollow knows you are coming", 1, true), "I'm coming tells the caller")
+    check(MP.imComing("hollow"):find("You answered Hollow", 1, true), "I'm coming names the intended caller")
     hollow.env.alerts = {}
     network()
     local seen = HP.rescueLines()
@@ -13234,7 +13360,7 @@ do
     check(ok and said:find("called to arms", 1, true), "/bl practice call has your guildmate call")
     RP.practiceTick(); RP.practiceTick()
     check(RP.rescueLines()[1] and RP.rescueLines()[1][3], "the call reaches you with the button")
-    check(RP.imComing(""):find("knows you are coming", 1, true), "and you answer it")
+    check(RP.imComing(""):find("You answered ", 1, true), "and you answer it")
     RP.practiceTick(); RP.practiceTick()
     local _, mateSees = RP.practiceAs(ns.practiceMate(RP.practice.as.name), RP.rescueLines)
     check(mateSees and mateSees[1] and mateSees[1][1]:find("is coming, level 60", 1, true), "your guildmate sees who and what level")
@@ -14007,7 +14133,7 @@ do
     local mrows = MP.fillRows({}, 8)
     check(mrows[1][3] == "fill:yes:Vigil" and mrows[2][3] == "fill:no:Vigil", "they can accept or ignore it")
     check(vdb.fillin.mine.yes.morth == nil, "nothing is accepted without a click")
-    MP.fillClick("yes:Vigil"); network()
+    check(MP.fillClick("yes:Vigil") == "You said yes to Vigil. Wait for the invite", "a yes does not promise receipt"); network()
     check(vdb.fillin.mine.yes.morth == "Morth" and not pcall(MP.fillAccept, "Vigil"), "the leader hears the yes")
     local invited = {}
     env.C_PartyInfo = {InviteUnit = function(n) invited[#invited+1] = n end}
@@ -14162,16 +14288,16 @@ do
     local list = ns.unfinList(u, 18)
     local names = {}
     for _, s in ipairs(list) do names[#names+1] = s.place end
-    check(table.concat(names, ",") == "Ragefire Chasm,Ruins of Lordaeron,Deadmines,Wailing Caverns", "only dungeons in your level range: " .. table.concat(names, ","))
-    check(#ns.unfinList(u, 12) == 0 and ns.unfinLine(list[3]) == "Deadmines: never finished, 4 of 7 bosses left", "each says what is left")
+    check(table.concat(names, ",") == "Hall of Thanes,Ragefire Chasm,Ruins of Lordaeron,Deadmines,Wailing Caverns", "only dungeons in your level range: " .. table.concat(names, ","))
+    check(#ns.unfinList(u, 12) == 0 and ns.unfinLine(list[4]) == "Deadmines: never finished, 4 of 7 bosses left", "each says what is left")
     ns.unfinDone(u, "Deadmines", "Edwin VanCleef")
-    check(ns.unfinState(u, "Deadmines").finished and ns.unfinList(u, 18)[4].place == "Deadmines" and ns.unfinLine(ns.unfinState(u, "Deadmines")) == "Deadmines: 3 bosses left", "a finished dungeon with bosses left comes last")
+    check(ns.unfinState(u, "Deadmines").finished and ns.unfinList(u, 18)[5].place == "Deadmines" and ns.unfinLine(ns.unfinState(u, "Deadmines")) == "Deadmines: 3 bosses left", "a finished dungeon with bosses left comes last")
     check(ns.unfinTick(u, "Deadmines", "Cookie") == true and ns.unfinTick(u, "Deadmines", "Cookie") == false and ns.unfinTick(u, "Deadmines", "Cookie") == true, "older ones are ticked by hand, and unticked")
     ns.unfinTick(u, "Ragefire Chasm")
-    check(ns.unfinState(u, "Ragefire Chasm") == nil and #ns.unfinList(u, 18) == 3, "a whole dungeon too")
+    check(ns.unfinState(u, "Ragefire Chasm") == nil and #ns.unfinList(u, 18) == 4, "a whole dungeon too")
     u.bossRules = nil
     ns.unfinBook(u).hidden["Wailing Caverns"] = true
-    check(#ns.unfinList(u, 18) == 2 and #ns.unfinList(u, 18, true) == 3, "any entry can be hidden")
+    check(#ns.unfinList(u, 18) == 3 and #ns.unfinList(u, 18, true) == 4, "any entry can be hidden")
     -- Shared, and who needs the same one.
     local ros = {Bone = {}, Morth = {}}
     local s = ns.unfinState(u, "Deadmines")
@@ -14360,7 +14486,7 @@ do
     VP.wbWidgets[8]:GetScript("OnClick")(VP.wbWidgets[8])
     check(VP.wbRoleBtn:GetText() ~= "Role: Damage", "and change with a click: " .. VP.wbRoleBtn:GetText())
     VP.wbRole = 2; VP.refresh()
-    check(anyText(vigil, "Carry the flag, for Morth") and anyText(vigil, "Give the job typed in the Job box below"), "the leader picks from the short list or types one")
+    check(VP.wbName:IsShown() and VP.wbName.label:IsShown() and VP.wbName.label:GetText() == "Job" and anyText(vigil, "Carry the flag, for Morth") and anyText(vigil, "Give the job typed in the Job box below"), "the leader picks from the short list or types one")
     check(VP.jobGive("Morth", "Carry the flag"):find("Morth: Carry the flag", 1, true) and VP.jobCmd("Bone Guard the tunnel~;"):find("Bone: Guard the tunnel", 1, true), "both ways")
     VP.jobGive("Vigil", "Hold midfield")
     local rows = {}
@@ -14432,7 +14558,7 @@ do
     check(RP.jobCmd("Graveth Heal the carrier"):find("Graveth: Heal the carrier", 1, true) and RP.jobSend():find("Jobs sent to 1 member", 1, true), "give and send")
     step("jobs", "Tick who did their job")
     check(RP.jobDid("Graveth"):find("Only they are told", 1, true), "tick")
-    step("jobs", "stays on the Warband tracker all match")
+    step("jobs", "See Battlegrounds or the Warband tracker when shown")
     step("jobs", "ticked your job. Nobody else sees it")
     re.SlashCmdList.UDLBLACKLEDGER("practice reset"); re.SlashCmdList.UDLBLACKLEDGER("practice end")
     check(not (re.UDLBlackLedgerCharDB.bringme and re.UDLBlackLedgerCharDB.bringme.mine) and not (re.UDLBlackLedgerCharDB.warbands or {})["WB-practice-duskhelm"], "practice leaves no record")
@@ -15309,7 +15435,7 @@ do
     check(menv.chat[#menv.chat].kind == "WHISPER" and menv.chat[#menv.chat].text == ns.HELP_LINE and mdb.ads.kind.krag, "a click whispers one friendly line")
     MP.strangers = {krag = {name = "Krag", at = clock}}; MP.helpedKill("Stillwater")
     check(not MP.askNow and not MP.helpedWait, "never twice for one stranger")
-    check(MP.helpedRows()[1][4] == "Send" and MP.killRows()[2]:find("Killed Stillwater in ", 1, true) and MP.killRowClick(MP.killRows()[2]), "the kill line has the button when the game shows nothing")
+    check(MP.helpedRows()[1][4] == "Send" and MP.killRows()[2]:find("Killed Stillwater in ", 1, true) and not MP.killRowClick(MP.killRows()[2]), "only the live tracker offers the friendly line, never history")
     check(not pcall(MP.helpedClick), "and it needs a friendly player in your target")
     menv.game.inInstance, menv.game.kind = true, "pvp"; MP.kills = nil; MP.helpedKill("Emberlock")
     check(not MP.kills, "open world only"); menv.game.inInstance, menv.game.kind = false, "none"
@@ -16485,6 +16611,13 @@ do
     check(not q("Morth", "yes") and #ns.queueMates(d, 3000) == 0, "no answer without an ask, and a wait runs out")
     d.queue.asked.morth = {name = "Morth", at = 1000}; check(q("Morth", "yes") and d.queue.asked.morth.yes and q("Morth", "off") and not d.queue.waits.morth, "yes, and no longer waiting")
     vdb.queue = nil
+    do
+        local inside, size = G.instanceKind, G.groupSize
+        G.instanceKind, G.groupSize = function() return "party" end, function() return 0 end
+        local ok, err = pcall(G.qpSet, "Warsong Gulch")
+        check(not ok and tostring(err):find("Leave the instance", 1, true) and not ns.queueBook(vdb).mine and not G.qpOwnRow(), "no queue wait to lose inside")
+        G.instanceKind, G.groupSize = inside, size
+    end
     check(G.qpSet("Warsong Gulch"):find("told", 1, true) and G.qpSayAt, "you say it by hand")
     local mdb = morth.env.UDLBlackLedgerCharDB
     mdb.queue = nil
@@ -20165,7 +20298,7 @@ do
     -- Cards of raids, and what is not confirmed.
     local B = ns.BRIEFINGS
     check(B["Barrow Deeps"].raid and #B["Barrow Deeps"].order == 9 and B["Hyjal Summit"].raid and #B["Hyjal Summit"].order == 13 and B["Barrow Deeps"].mark and B["Hyjal Summit"].mark, "both raids have cards, marked")
-    check(ns.dungeonName("Barrow Deeps") == nil and ns.dungeonName("Hyjal Summit") == nil and ns.dungeonName("Upper Blackrock Spire") == nil and ns.briefingDungeon("The Barrow Deeps") == "Barrow Deeps", "a raid is no dungeon run")
+    check(ns.dungeonName("Barrow Deeps") == nil and ns.dungeonName("Hyjal Summit") == nil and ns.dungeonName("Upper Blackrock Spire") == "Upper Blackrock Spire" and ns.briefingDungeon("The Barrow Deeps") == "Barrow Deeps", "a raid is no dungeon run")
     check(ns.briefingMatch({}, "Barrow Deeps", "Darlissa") == "Ravus and Darlissa" and ns.briefingMatch({}, "The Shaper's Terrace", "Tor'Rel") == "Ravasaur Hunters" and ns.briefingMatch({}, "Barrow Deeps", "A bat") == nil, "a boss of two units")
     check(table.concat(ns.eventBosses({events = {}}, {id = "x", place = "Hyjal Summit"}), ","):find("^Bandalar,Ancient of Decay"), "a raid's plan starts from its cards")
     for place, x in pairs(B) do for b in pairs(x.unsure or {}) do check(x.cards[b] and #x.cards[b] > 0, "an unsure boss has a card: " .. place) end end
@@ -20468,7 +20601,7 @@ do
     local d = {ui = {}, runs = {list = {}}}
     local function hear(who, schema, f, now) f.schema, f.version, f.by, f.at = schema, 1, who, f.at or T0; return ns.receivePve(d, "", ns.decode(ns.toJson(f)), who, "Vigil", crew, now or T0) end
     -- Places.
-    check(table.concat(ns.dungeonsFor(17), ",") == "Ruins of Lordaeron,Ragefire Chasm,Deadmines,Wailing Caverns" or ns.dungeonsFor(17)[1] == "Ragefire Chasm", "dungeons for a level: " .. table.concat(ns.dungeonsFor(17), ","))
+    check(table.concat(ns.dungeonsFor(17), ",") == "Hall of Thanes,Ragefire Chasm,Ruins of Lordaeron,Deadmines,Wailing Caverns", "dungeons for a level: " .. table.concat(ns.dungeonsFor(17), ","))
     check(#ns.dungeonsFor(5) == 0 and #ns.wantPlaces(5) > 28, "every place can be picked")
     local seen = {}; for _, p in ipairs(ns.wantPlaces(60)) do check(not seen[p], p .. " is listed once"); seen[p] = true end
     check(seen["Onyxia's Lair"] and seen["Upper Blackrock Spire"] and seen["Deadmines"] and not seen["The Deadmines"], "raids and dungeons, by one name")
@@ -20765,7 +20898,7 @@ do
     RG.cwSeen, RG.cwFull, RG.cwLast = nil, nil, nil
     RG.cwFillTick(); check(rns.fillBook(rdb).mine == nil and RG.cwLast.down["Timmy the Cruel"], "a full group needs nobody")
     five.krag, n = nil, 4; RG.cwFillTick()
-    check(asked[1] == "Dungeon fill-in: Krag left. 1 online can fill in", tostring(asked[1])); check(rns.fillNeeds(rns.fillBook(rdb).mine)[1] == "Healer", "the role that is missing")
+    check(asked[1] == "Dungeon fill-in: Krag left. 1 to ask", tostring(asked[1])); check(rns.fillNeeds(rns.fillBook(rdb).mine)[1] == "Healer", "the role that is missing")
     local function lines() local out = {}; for _, q in ipairs(RG.fillRows({}, 20)) do out[#out+1] = q[1] end return table.concat(out, "\n") end
     PVE.has(lines(), "Next boss: "); PVE.lacks(lines(), "Timmy the Cruel"); PVE.has(lines(), "One member must step outside to ask"); PVE.lacks(lines(), "Small", "too low for this dungeon")
     local fine, why = pcall(RG.fillAsk); check(not fine and tostring(why):find("step outside", 1, true) and #posts == 0, "nothing is sent from inside: " .. tostring(why))
@@ -21811,8 +21944,26 @@ do
     PVE.has(txt, "Mr. Smite:"); PVE.has(txt, "bosses 1 /"); check(#rows <= 10, "rows " .. #rows); G.kySample = nil
     local sa, sb = G.summonAction, G.sacrificeButton; local asked = 0; local ask = G.summonAsk; G.summonAsk = function() asked = asked + 1; return "x" end
     G.summonAction = function() return "Ask a warlock" end; G.sacrificeButton = function() return {label = "Sacrifice", enabled = false} end
+    local canSacrifice, buttonOn = ns.canSacrifice, G.featureOn("sacbutton")
+    ns.setFeature(ui, "sacbutton", true)
+    ns.canSacrifice = function() return true end
     local def = G.mergedRunDef(); check(def.button(pe.db).label == "Ask a warlock", "the warlock button"); def.onAction(); check(asked == 1, "asks")
+    ns.canSacrifice = canSacrifice
+    ns.setFeature(ui, "sacbutton", buttonOn)
     local sbOn = G.featureOn("sacbutton"); ns.setFeature(ui, "sacbutton", true); G.sacrificeButton = function() return {label = "Sacrifice", enabled = true} end; check(def.button(pe.db).label == "Sacrifice", "a ready sacrifice comes first")
+    do
+        local before, duty, progress = G.groupRows, G.markingDuty, ns.dungeonProgress
+        local final = {place = "Deadmines", done = 2, total = 3, guildmates = 2, missing = {"Last"}, waived = {}, extra = {}, final = "Last"}
+        G.markingDuty = function() return {members = {"Vigil"}, progress = final} end
+        local mark = G.TRACKER_BY.marking
+        check(mark.lines(pe.db)[3][1] == "Only the final boss remains" and not mark.action(pe.db), "the final boss alone cannot be marked")
+        final.finalDown, final.missing = true, {}
+        ns.dungeonProgress = function() return final end
+        G.groupRows = function(out, max) while #out < max do out[#out + 1] = {"group update"} end end
+        local busy = def.lines(pe.db, e.time())
+        check(#busy == 10 and busy[10][1] == "Sacrifice Last to Myrkul", "the final boss instruction survives a full run tracker")
+        G.groupRows, G.markingDuty, ns.dungeonProgress = before, duty, progress
+    end
     ns.setFeature(ui, "sacbutton", sbOn); G.summonAction, G.sacrificeButton, G.summonAsk = sa, sb, ask; runs.active, G.can.bossEvents = act, seen
     -- An item put up by the raid's own organizer is heard.
     local tonight, ro, up = G.rlTonight, G.rlOn, G.rlNew; local heard
@@ -22189,7 +22340,7 @@ do
     left(1); check(G.soulsSaid(G.addSouls(5)) == ". 1 Soul", "one paid, one said")
     left(2); check(G.addBonusSouls(5) == 2, "a bonus is cut by the day too")
     left(2); G.mgTell(3, "met: 5 killing blows. 3 Souls"); check(said.matchgoal == "Match goal met: 5 killing blows. 2 Souls", "match goal, cut: " .. tostring(said.matchgoal))
-    left(0); G.mgTell(3, "met: 5 killing blows. 3 Souls"); check(said.matchgoal == "Match goal met: 5 killing blows. Today's Souls are earned", "match goal, full: " .. tostring(said.matchgoal))
+    left(0); G.mgTell(3, "met: 5 killing blows. 3 Souls"); check(said.matchgoal == "Match goal met: 5 killing blows. Today's Souls are earned. " .. ns.backAt(G.serverNow()), "match goal, full: " .. tostring(said.matchgoal))
     left(9); G.mgTell(3, "met: 5 killing blows. 3 Souls"); check(said.matchgoal == "Match goal met: 5 killing blows. 3 Souls", "match goal, paid: " .. tostring(said.matchgoal))
     local s = left(4)
     local had = s.held
@@ -22261,7 +22412,7 @@ do
     local function start(with) nth = nth + 1; return ns.runStart(vdb, now - 1500 - nth * 0.001, place, "party", with or {"Morth"}) end
     local function pull(secs, won, boss) G.bpPull = {boss = boss or "Test boss", at = now - secs}; return G.bpPullEnd(won, now) end
     start(); local s0 = held()
-    pull(60, true); check(held() == s0 + 3 and said[1] == "medal: First try: Test boss died on the first pull. 3 Souls", "First try pays 3 Souls: " .. tostring(said[1]))
+    pull(60, true); check(held() == s0 + 3 and said[1] == "medal: First try: Test boss died on the first pull. 3 Souls. Total 1", "First try pays 3 Souls: " .. tostring(said[1]))
     start(); pull(60, true); check(held() == s0 + 3 and #said == 1, "once for each boss")
     start(); vdb.runs.active.with = {}; G.groupGuildmates = function() return {} end
     pull(60, true, "Alone boss"); check(held() == s0 + 3 and #said == 1, "not without a guildmate"); G.groupGuildmates = function() return {"Morth"} end
@@ -22282,8 +22433,8 @@ do
     e.UnitExists = function(u) return u == "player" or u == "party1" or u == "party2" end
     e.UnitIsDeadOrGhost = function(u) return dead[u] == true end
     local run2 = start(); ns.runBoss(vdb, final, now - 5); G.mdBoss(final); check(run2.mdClear, "the end boss is a clear"); run2.mdClear = now - 5
-    G.mdTick(); check(held() == s0 + 7 and said[#said] == "medal: Nobody fell: Shadowfang Keep cleared with no deaths. 2 Souls", "Nobody fell pays 2: " .. tostring(said[#said])); G.mdTick(); check(held() == s0 + 7, "once")
-    run2 = start(); ns.runBoss(vdb, final, now - 5); G.mdBoss(final); run2.mdClear = now - 5; G.mdTick(); check(held() == s0 + 7 and ns.medals(vdb).n.fell == 2, "a second clear shows and pays nothing")
+    G.mdTick(); check(held() == s0 + 7 and said[#said] == "medal: Nobody fell: Shadowfang Keep cleared with no deaths. 2 Souls. Total 1", "Nobody fell pays 2: " .. tostring(said[#said])); G.mdTick(); check(held() == s0 + 7, "once")
+    run2 = start(); ns.runBoss(vdb, final, now - 5); G.mdBoss(final); run2.mdClear = now - 5; G.mdTick(); check(held() == s0 + 7 and ns.medals(vdb).n.fell == 2 and said[#said]:find("Total 2", 1, true), "a second clear shows and pays nothing")
     ns.pvePart(vdb, "paid").medalfell = nil
     run2 = start(); dead.party2 = true; G.mdTick(); dead.party2 = nil; ns.runBoss(vdb, final, now - 5); G.mdBoss(final); run2.mdClear = now - 5; G.mdTick(); check(ns.medals(vdb).n.fell == 2, "one who fell and got up again still fell")
     run2 = start(); e.UnitIsDeadOrGhost = function() return nil end; ns.runBoss(vdb, final, now - 5); G.mdBoss(final); run2.mdClear = now - 5; G.mdTick(); check(ns.medals(vdb).n.fell == 2, "a game that does not say gives no medal")
@@ -23938,6 +24089,9 @@ end
         -- /bl reset gives the size of a new install.
         local ui, f = rumor.env.UDLBlackLedgerCharDB.ui, rumor.env.UDLBlackLedgerFrame
         rumor.env.SlashCmdList.UDLBLACKLEDGER("reset")
+        local box = ns.panel.box
+        local reset = box.rows[#box.spec.rows()].btn[1]
+        reset.scripts.OnClick(reset)
         check(f.width == ns.MODERN.width and f.height == ns.MODERN.height, "/bl reset opens at the one size: " .. tostring(f.width) .. " by " .. tostring(f.height))
     end
     -- 0.228.0: more of the fixes from the full check (the game's calls and the screens).
@@ -26508,6 +26662,7 @@ do
     check(record("Bone") == nil and ns.rites(d).hand and #ns.rites(d).records == 0, "nor closes it, with Souls for bosses nobody killed")
     ns.rites(d).hand.accepted.Rumor = true   -- 0.267.0: a record is yours only for a hand you accepted
     ns.rites(d).hand.lockedAt = now - 3600   -- 0.268.0 (Decide 293): and its bosses need a minute each since the hand was locked
+    ns.runs(d).active = {place = "The Deadmines", start = now - 3500}
     check(record("Morth") == "rite-record" and not ns.rites(d).hand and #ns.rites(d).records == 1, "its leader closes it")
     for i = 1, ns.RITE_LEADER_MOST + 5 do record("Bone", "B" .. i) end
     check(#ns.rites(d).guild == ns.RITE_LEADER_MOST + 1 and ns.rites(d).guild[1].id == "B" .. ns.RITE_LEADER_MOST + 5 and ns.rites(d).guild[#ns.rites(d).guild].id == "H", "one leader fills a part of the list")
@@ -26857,7 +27012,8 @@ do
         ns.realmWhen = function() return "2027-01-17 09:00" end
         kind, info = pve("Vigil", "udl.raid-reserve", {event = "EV-L", items = {{i = "Blade", id = 5}}, when = "2027-01-15 19:30"}, T + 86400)
         check(kind == nil and info == "This reserve arrived too long after the raid began", "one that arrives a day and more after the start is refused: " .. tostring(info))
-        pd.pve.on = nil
+        -- A different member was away. The online witness now remembers its refusal.
+        pd = {pve = {rules = pd.pve.rules}}
         check(pve("Vigil", "udl.raid-reserve", {event = "EV-L", items = {{i = "Blade", id = 5}}, when = "2027-01-15 19:30"}, T + 86400) == "pve" and #ns.reservesOf(pd, "EV-L", "Vigil") == 1, "an addon that was away takes it")
         ns.realmWhen = realm
         -- Decide 214: the bonus counts a raid with the member on its attendance list.
@@ -28803,7 +28959,7 @@ do
         local line = ns.runProofNote(way ~= "none" and way or nil)
         check(#line <= 84 and not line:find("\226") and not line:find("%.%.%."), "the line under My runs is one plain line: " .. line)
     end
-    check(ns.runProofNote("ask") == "When a run ends the addon asks once: save the proof? One click.", "asked, it is the picture's own line")
+    check(ns.runProofNote("ask") == "After a boss kill, you may be asked to save proof at run end. See Proof.", "an optional question after a boss kill")
 
     -- A run is over. With a Path and Auto proof on its proof is taken by itself, as for every deed the addon sees done.
     local id, place
@@ -28893,10 +29049,10 @@ do
     env.GameTooltip = {SetOwner = function() end, AddLine = function() end, Show = function() end, Hide = function() end}
     check(G.runsProofTip(M.rows[1]) == rec.file and G.runsProofTip(M.rows[2]) == nil, "under the pointer a saved proof names its file")
     env.GameTooltip = tipWas
-    check(M.note:IsShown() and M.note:GetText() == "When a run ends the addon saves its proof by itself. Auto proof is on.", "the line says what happens now: " .. tostring(M.note:GetText()))
+    check(M.note:IsShown() and M.note:GetText() == "After a boss kill, Auto proof tries to save a picture at run end. See Proof.", "the line says what happens now: " .. tostring(M.note:GetText()))
     check(pointOf(M.pane, "BOTTOMRIGHT") == 18, "the table gives the line its room")
     db.ui.autoProof = false; R.refresh()
-    check(M.note:GetText() == "When a run ends the addon asks once: save the proof? One click.", "with Auto proof off it is the picture's line")
+    check(M.note:GetText() == "After a boss kill, you may be asked to save proof at run end. See Proof.", "with Auto proof off the note explains the question")
     G.pieceSet("proof", "show", false); R.refresh()
     check(M.note:GetText() == "One click proof is hidden in Settings, Floating pieces. No run asks for its proof.", "and it never promises a question that cannot show")
     G.pieceSet("proof", "show", true); db.ui.autoProof = nil
@@ -28927,11 +29083,18 @@ do
     click(M.start)
     check(G.boxIs("startrun") and #sent == 0 and not db.runs.active, "the click opens the pick, sends nothing and starts no run")
     local rows = G.box.spec.rows()
-    check(#rows == 3 and rows[1].buttons[1][1] == "Go" and rows[1].text:find(names[1], 1, true), "one row for each dungeon, with Go")
+    check(#rows == 3 and rows[1].buttons[1][1] == "List run" and rows[1].text:find(names[1], 1, true)
+        and rows[1].text:find("Online at this level:", 1, true) and rows[1].buttons[1].focusMain, "one-click List run and level count")
+    local button = G.box.rows[1].btn[1]
+    button:GetScript("OnEnter")(button)
+    check(button.udlMain, "the focused List run button is crimson")
+    button:GetScript("OnLeave")(button)
+    check(not button.udlMain, "leaving it clears the main treatment")
     db.lfgUntil, db.lfgStay = nil, nil
-    local said = G.startRunGo("Deadmines")
+    local said
+    for _, row in ipairs(rows) do if row.text:find("Deadmines", 1, true) then said = row.buttons[1][2]() end end
     local lfg = #sent == 1 and ns.decode(sent[1]) or {}
-    check(lfg.schema == "udl.lfg" and lfg.kind == "Dungeon" and lfg.note == "Deadmines" and lfg.minutes == ns.LFG_MINUTES and lfg.character == "Rumor", "Go puts you on Looking for group for that dungeon")
+    check(lfg.schema == "udl.lfg" and lfg.kind == "Dungeon" and lfg.note == "Deadmines" and lfg.minutes == ns.LFG_MINUTES and lfg.character == "Rumor", "List run puts you on Looking for group for that dungeon")
     check(db.lfgUntil and db.lfgUntil > now and said:find("timed by itself once you enter", 1, true) and not db.runs.active, "and says the run itself starts when you enter: " .. tostring(said))
     local keepLfg = H.db.lfg
     H.db.lfg = {}
@@ -28939,6 +29102,15 @@ do
     check(kind == "lfg" and H.db.lfg.Rumor and H.db.lfg.Rumor.note == "Deadmines" and H.db.lfg.Rumor.kind == "Dungeon", "a guildmate's addon lists it as any Looking for group entry")
     H.db.lfg = keepLfg
     check(not pcall(G.startRunGo, "Nowhere Keep") and #sent == 1, "a place the addon does not know is refused")
+    do
+        local size, leads = G.groupSize, G.fillLeads
+        G.groupSize, G.fillLeads = function() return 3 end, function() return false end
+        G.boxHide()
+        R.refresh()
+        check(not M.start:IsShown() and M.startInfo:IsShown() and M.startInfo:GetText() == "Leader lists runs"
+            and not pcall(G.startRunClick) and not G.boxIs("startrun"), "a group member sees the reason before the dungeon picker")
+        G.groupSize, G.fillLeads = size, leads
+    end
     env.game.inInstance, env.game.kind = true, "pvp"
     check(not pcall(G.startRunGo, "Deadmines") and not pcall(G.startRunClick) and #sent == 1, "inside an instance, where guild messages wait, nothing is sent")
     -- Entering starts the run, with no click.
@@ -28946,6 +29118,8 @@ do
     G.trackRun()
     local a = ns.runs(db).active
     check(a and a.start and a.kind == "party", "entering a dungeon still starts the run by itself")
+    R.refresh()
+    check(not M.start:IsShown() and M.startInfo:IsShown() and M.startInfo:GetText():find("In run: ", 1, true), "the elapsed time replaces Start a run immediately")
     said = G.startRunClick()
     check(said:find("started by itself", 1, true) and #sent == 1 and not pcall(G.startRunGo, "Deadmines"), "inside a run the button adds nothing, and says so: " .. tostring(said))
     ns.runs(db).active = nil
@@ -30173,11 +30347,11 @@ do
         "step 6: all three agreed on the loot rule, and it stands beside the roll")
 
     -- 7. One leaves: the fill-in search opens.
-    fine, said = step(7, "Mournel left the group. 1 guildmate online can fill in")
+    fine, said = step(7, "Mournel left the group. 1 possible fill-in")
     local mine = ns.fillBook(pdb).mine
     check(fine and #P.party == 1 and P.party[1] == mate and G.groupSize() == 2 and not ns.runs(odb).active and ns.runs(mdb).active, "step 7: Mournel is out of the party and out of the run: " .. said)
-    check(mine and mine.place == "Deadmines" and mine.gone[1].name == "Mournel" and #G.fillWho() == 1 and G.fillWho()[1].name == "Bonewick" and row("Fill-in, Any: 1 can come")
-        and heard("fillneeded: Mournel left. 1 online can fill in"), "step 7: the fill-in search names who left and who can come")
+    check(mine and mine.place == "Deadmines" and mine.gone[1].name == "Mournel" and #G.fillWho() == 1 and G.fillWho()[1].name == "Bonewick" and row("Fill-in, Any: 1 to ask")
+        and heard("fillneeded: Mournel left. 1 to ask"), "step 7: the fill-in search names who left and who can be asked")
 
     -- 8. The last boss.
     fine, said = step(8, "Edwin VanCleef is dead, the last boss. The Rite counts 2 bosses down, 6 Souls so far")
@@ -30535,7 +30709,12 @@ do
     rumor.click("Arrived")
     check(said() == "Arrived counts 3 minutes after your escort took it" and rns.escorts(PE.db)[eid].state == "Under way", "under 3 minutes Arrived is refused: " .. said())
     clock = clock + 180
+    rumor.click("Arrived")
+    check(said() == "Change zones with your escort before pressing Arrived", "322: waiting alone is not travel: " .. said())
+    local zoneWas = rumor.env.game.zone
+    rumor.env.game.zone = "Escort destination"
     rumor.click("Arrived"); RP.undoSettle(); ticks()
+    rumor.env.game.zone = zoneWas
     check(said() == "Arrived. Your escorts are thanked with Souls." and rns.escorts(PE.db)[eid].state == "Arrived" and rns.escorts(ddb)[eid].state == "Arrived",
         "with the group it ends the escort for both: " .. said())
     typed("group off")
@@ -31189,6 +31368,7 @@ do
     rite("hand", {id = "K2", place = "Stratholme", cards = all, party = "Morth,Rumor"})
     rns.rites(d).hand.accepted.Rumor = true
     rns.rites(d).hand.lockedAt = now - 3600   -- 0.268.0 (Decide 293): locked an hour ago
+    rns.runs(d).active = {place = "Stratholme", start = now - 3500}
     kind, info = record("K2")
     check(kind == "rite-record" and info.mine == true and #rns.rites(d).records == 1, "0.266.0: a record for a hand you accepted is yours")
     -- The same through the game: no Souls and no mark for a hand nobody accepted.
@@ -31419,7 +31599,10 @@ do
     said = press("Behavior", "Show hidden screens")
     check(said:find("No screen is hidden", 1, true), "Show hidden screens with none hidden says so: " .. said)
     said = press("Trackers", "Reset trackers")
-    check(said == "Every tracker is back in its first place and size.", "Reset trackers answers: " .. said)
+    check(said == "Review the changes, then choose Reset or Cancel." and RP.boxIs("layoutreset"), "Reset trackers previews: " .. said)
+    local reset = RP.box.rows[#RP.box.spec.rows()].btn[1]
+    reset.scripts.OnClick(reset)
+    check(not RP.box:IsShown(), "the tracker reset closes after confirmation")
     said = press("Trackers", "Show all")
     check(said == "Every tracker is switched on.", "Show all answers: " .. said)
     said = press("The Path", "Reset to defaults")
@@ -31696,9 +31879,13 @@ do
     check(book.clears.enemies == nil and book.rule == nil and ns.kosFind(a, "Victimone") == nil,
         "0.268.0 (Decide 288): an Initiate's catch-up brings no strikes cleared, no rule and no Officer's name on the list")
     check(victims(a) == "Liar", "0.268.0 (Decide 288): an Initiate's catch-up brings only their own death: " .. victims(a))
-    check(ns.kosFind(a, "Knightfoe") ~= nil, "0.268.0 (Decide 288): a Knight's name on the list still comes with any catch-up")
+    check(ns.kosFind(a, "Knightfoe") == nil, "305: an Initiate cannot relay a Knight's addition")
+    local author = {judgments = {}, ui = {}}
+    catch(author, "Morth")
+    check(ns.kosFind(author, "Knightfoe") ~= nil, "305: the Knight can send their own addition")
     local b = {judgments = {}, ui = {}}
     catch(b, "Hollow")
+    check(ns.kosFind(b, "Knightfoe") ~= nil, "305: an Officer can relay the Knight's addition")
     book = ns.kosBook(b)
     check(book.clears.enemies and book.clears.enemies.by == "Hollow" and book.rule and book.rule.by == "Hollow" and ns.kosFind(b, "Victimone") ~= nil,
         "0.268.0 (Decide 288): an Officer's catch-up brings the Officer facts as before")
@@ -31971,7 +32158,7 @@ do
         check(G.badgeCounts().seals == n - 1, "0.268.0 (280): your own seal on one takes it off the count")
         local seat = P.roster[P.me].seat
         P.roster[P.me].seat = nil
-        print("NOTE 280: Inner Council with no seat, Seals count " .. tostring(G.badgeCounts().seals) .. ", next step " .. tostring(G.whatNow().text))
+        check(not G.badgeCounts().seals and #G.sealsWaitingOnMe() == 0 and (G.whatNow() or {}).view ~= "seals", "311: no seat means no count or seal prompt")
         P.roster[P.me].seat = seat
         db.seals.t267a, db.seals.t267b, db.seals.t267c, db.seals.t267d = nil, nil, nil, nil
         check(#G.sealsWaitingOnMe() == before, "0.268.0 (280): the test records are gone")
@@ -32089,7 +32276,7 @@ do
         rdb.escortPairs = {}
         local function arrive(id, together)
             all[id] = {id = id, by = "Bone", from = "Tarren Mill", to = "Undercity", level = 20, at = now - 600,
-                escorts = {[me] = true}, taken = {[me] = now - 300}, state = "Under way"}
+                escorts = {[me] = true}, taken = {[me] = now - 300}, zones = {[me] = "Escort start"}, state = "Under way"}
             local msg = rns.decode(rns.buildEscortMove("Bone", id, "arrived", {me}))
             return rns.receiveEscort(rdb, msg, "Bone", crew, me, now, function(by) return together and by == "Bone" end)
         end
@@ -32109,11 +32296,19 @@ do
         rite("hand", {id = id, place = place, cards = all, party = "Morth,Rumor"})
         local h = rns.rites(r).hand
         h.accepted.Rumor = true; h.lockedAt = now - back
+        rns.runs(r).active = {place = place, start = now - back}
     end
     local function record(id, place, bosses, minutes)
         return rite("record", {id = id, place = place, cards = all, kept = all, party = "Morth,Rumor", minutes = minutes, bosses = bosses, deaths = 0, start = now - minutes * 60, cleared = 1, leader = "Morth"})
     end
     local most = #rns.DUNGEON_BOSSES.Deadmines.bosses
+    check(not rns.riteBossesHeard("Deadmines", 1, 1, now - 29, now) and rns.riteBossesHeard("Deadmines", 1, 1, now - 30, now) == 1, "323: exactly 30 seconds")
+    hand("outside", "Deadmines", 120)
+    rns.runs(r).active = nil
+    check(record("outside", "Deadmines", 1, 2) == "rite-refused", "321: no local run")
+    hand("wrong", "Deadmines", 120)
+    rns.runs(r).active.place = "Stratholme"
+    check(record("wrong", "Deadmines", 1, 2) == "rite-refused", "321: wrong local run")
     hand("R1", "Deadmines", 60)
     local kind, info = record("R1", "Deadmines", 40, 1)
     check(kind == "rite-refused" and info.why == "too many bosses for the time" and rns.rites(r).hand == nil and #rns.rites(r).records == 0 and #rns.rites(r).guild == 0,
@@ -32125,8 +32320,8 @@ do
     kind, info = record("R3", "Nowhere Keep", 3, 60)
     check(kind == "rite-refused" and info.why == "no boss list for this place" and rns.rites(r).hand == nil, "0.268.0 Decide 293: bosses count only in a listed dungeon: " .. tostring(kind))
     hand("R4", "Deadmines", 3600)
-    kind, info = record("R4", "Deadmines", most, 5)
-    check(kind == "rite-refused", "0.268.0 Decide 293: the record's own minutes must hold a minute for each boss")
+    kind, info = record("R4", "Deadmines", most, 3)
+    check(kind == "rite-refused", "0.268.0 Decide 293: the record's own minutes must hold 30 seconds for each boss")
     hand("R5", "Deadmines", 1800)
     kind, info = record("R5", "Deadmines", most, 25)
     check(kind == "rite-record" and info.mine and info.rec.bosses == most and info.rec.cleared and #rns.rites(r).records == 2, "0.268.0: an ordinary run is kept and yours as before")
@@ -32698,4 +32893,960 @@ do
     check(calls[1] and calls[1].key == "call", "Call to Arms still finds the call action")
 end
 
+-- 0.271.0: agreement after a late stake. The two witnesses and the owner hear it in different orders.
+do
+    local ns = rumor.ns
+    local crew = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Bone = {rank = "Recruit"}}
+    local now = rumor.env.time()
+    local posted = now - 86400 - ns.lateGrace() - 60
+    local witness, away, first, owner = {}, {}, {}, {}
+    local prophecy = ns.buildGame("Rumor", "prophecy", {type = "ask", id = "late271", subject = "A question?", closes = posted + 7 * 86400}, posted)
+    local stake = ns.buildGame("Vigil", "stake", {id = "late271", souls = 10, side = "yes", mult = 120}, posted + 60)
+    local function book(d) return ns.games(d).oracle.late271 end
+    for _, d in ipairs({witness, away, first, owner}) do
+        check(ns.receive(d, prophecy, "Rumor", "Bone", crew) == "game-prophecy", "294: the same question")
+    end
+    ns.onMark(witness, posted + 86400 + 5)
+    local kind, why, tell = ns.receive(witness, stake, "Vigil", "Morth", crew)
+    check(not kind and type(tell) == "string", "294: late refusal has a report: " .. tostring(why))
+    local early = ns.decode(tell)
+    early.at = posted + 86400 + ns.lateGrace()
+    check(not ns.receive(away, ns.toJson(early), "Morth", "Bone", crew), "294: a witness cannot refuse a stake while there is still time")
+    local _, _, again = ns.receive(witness, stake, "Vigil", "Morth", crew)
+    check(not again, "294: a replay does not trigger a second report")
+    check(ns.keep(witness, tell, now) and ns.keptRecords(witness, now, "Knight")[1] == tell, "294: a witness can tell a member who logs in later")
+    check(ns.receive(away, stake, "Vigil", "Bone", crew) == "game-stake", "294: an away member initially accepts")
+    check(not ns.receive(away, tell, "Bone", "Bone", crew) and book(away).stakes.Vigil, "294: the witness must be the sender")
+    local function report(name)
+        local x = ns.decode(tell)
+        x.by = name
+        return ns.toJson(x)
+    end
+    local timely = {}
+    ns.receive(timely, prophecy, "Rumor", "Morth", crew)
+    ns.receiveGame(timely, ns.decode(stake), "Vigil", crew, posted + 60, "Morth")
+    ns.receive(timely, report("Bone"), "Bone", "Morth", crew)
+    ns.receive(timely, report("Rumor"), "Rumor", "Morth", crew)
+    check(book(timely).stakes.Vigil, "N-40: independently received stake survives even Council")
+    local secondWitness = {}
+    ns.receive(secondWitness, prophecy, "Rumor", "Bone", crew)
+    ns.onMark(secondWitness, posted + 86400 + 5)
+    local _, _, corroboration = ns.receive(secondWitness, stake, "Vigil", "Bone", crew)
+    check(corroboration, "N-40: a second independent stake report")
+    ns.receive(away, corroboration, "Bone", "Rumor", crew)
+    ns.receive(away, corroboration, "Bone", "Rumor", crew)
+    check(book(away).stakes.Vigil, "N-40: one member twice is one witness")
+    ns.receive(first, report("Bone"), "Bone", "Rumor", crew)
+    check(ns.receive(away, tell, "Morth", "Bone", crew) == "game-refusal" and not book(away).stakes.Vigil, "294: a refusal corrects a late copy")
+    check(ns.receive(first, tell, "Morth", "Rumor", crew) == "game-refusal" and not ns.receive(first, stake, "Vigil", "Rumor", crew)
+        and not book(first).stakes.Vigil, "294: a refusal also stands before the late copy")
+    local purse = ns.souls(owner)
+    purse.held = 30
+    ns.spendSouls(purse, 10)
+    ns.receiveGame(owner, ns.decode(stake), "Vigil", crew, posted + 60, "Vigil")
+    local wrong = ns.decode(tell)
+    wrong.stakedAt = wrong.stakedAt + 1
+    ns.receive(owner, ns.toJson(wrong), "Morth", "Vigil", crew)
+    check(purse.held == 20 and book(owner).stakes.Vigil, "294: a different stake is left alone")
+    ns.receive(owner, tell, "Morth", "Vigil", crew)
+    ns.receive(owner, tell, "Morth", "Vigil", crew)
+    check(purse.held == 20 and book(owner).stakes.Vigil, "N-40: owner's copy needs corroboration")
+    check(not ns.receive(owner, report("Vigil"), "Vigil", "Vigil", crew), "N-40: cannot witness own stake")
+    ns.receive(owner, report("Bone"), "Bone", "Vigil", crew)
+    ns.receive(owner, report("Bone"), "Bone", "Vigil", crew)
+    check(purse.held == 30 and not book(owner).stakes.Vigil, "294: the stake comes back only once")
+    local function caught(sender)
+        local d = {}
+        ns.kosTake(d, {{k = "add", e = "Rival", by = "Morth", note = "Bridge", at = now}}, sender, "Vigil", crew, now, false)
+        return ns.kosFind(d, "Rival")
+    end
+    check(caught("Morth") and caught("Rumor") and not caught("Bone"), "305: only the authoring Knight or an Officer")
+    local fields = {character = string.rep("a", 40), mentor = "Morth"}
+    check(ns.saveMemberEntry({}, "record", fields, "Rumor", now), "306: forty letters fit")
+    fields.mentor = string.rep("b", 41)
+    check(not ns.saveMemberEntry({}, "record", fields, "Rumor", now), "306: no long Mentor name")
+    fields.character = string.rep("b", 41)
+    local e, msg = ns.saveMemberEntry({}, "evaluation", fields, "Rumor", now)
+    check(not e and msg:find("40", 1, true), "306: the same name limit on evaluations")
+    local offset = ns.ownOffset
+    ns.ownOffset = function() return -5 * 3600 end
+    local mon = 1798416000
+    check(ns.dailyHint("Pays once a day"):find("19:00 your time", 1, true), "308: the hour follows the member")
+    local hint = ns.buttonHelp("wars", "Last word")
+    check(hint:find("19:00 your time", 1, true) and not hint:find("..", 1, true), "308: Last word has the local reset hour")
+    check(not ns.wordLine("Settings backups"):find("Back at", 1, true), "308: backups have no reward reset")
+    check(ns.nextOathTime("2026-12-28 23:30", mon + 21 * 3600 + 1800) == "Monday 17:00 your time", "309: realm midnight is still Monday here")
+    check(ns.localMoment(mon) == "Sunday 19:00 your time" and ns.localMoment(mon + ns.DRAFT_PICK_DAYS * 86400) == "Tuesday 19:00 your time", "309: local Draft boundaries")
+    ns.ownOffset = offset
+end
+
+-- 294: a Draft choice and a Soft Reserve can reach an away member before or after the witness.
+do
+    local ns, now = rumor.ns, rumor.env.time()
+    local crew = {Vigil = {rank = "Squire"}, Morth = {rank = "Knight"}, Rumor = {rank = "Inner Council"}, Bone = {rank = "Recruit"}}
+    local week = ns.mondayWeek(now) - 1
+    local start = ns.mondayStart(week)
+    local pick = ns.buildGame("Vigil", "pick", {week = week, pick = "Bone"}, start + 60)
+    local second = ns.buildGame("Vigil", "pick", {week = week, pick = "Rumor"}, start + 120)
+    local online, away, first, settled = {}, {}, {}, {}
+    ns.onMark(online, start + ns.DRAFT_PICK_DAYS * 86400 + 1)
+    local function hear(db, json, who, me) return ns.receive(db, json, who, me or "Morth", crew) end
+    local k, why, reply = hear(online, pick, "Vigil")
+    check(not k and why == ns.LATE_PICK and type(reply) == "string", "294: witness tells the guild a pick arrived late")
+    check(ns.keep(online, reply, now) and ns.keptRecords(online, now, "Knight")[1] == reply, "294: a missed Draft report can come later")
+    check(hear(away, pick, "Vigil", "Bone") == "game-pick" and hear(away, second, "Vigil", "Bone") == "game-pick", "294: away copy has two picks")
+    local function report(name, change)
+        local x = ns.decode(reply)
+        x.by = name
+        if change then change(x) end
+        return ns.toJson(x)
+    end
+    local council = {}
+    hear(council, pick, "Vigil")
+    hear(council, report("Rumor"), "Rumor")
+    check(ns.draftedCount(council, week, "Bone") == 0, "N-40: Council alone confirms a late choice")
+    local witness2 = {}
+    ns.onMark(witness2, start + ns.DRAFT_PICK_DAYS * 86400 + 1)
+    local _, _, otherPick = hear(witness2, pick, "Vigil", "Bone")
+    check(otherPick, "N-40: a second independent pick report")
+    hear(away, otherPick, "Bone", "Rumor")
+    hear(away, otherPick, "Bone", "Rumor")
+    check(ns.draftedCount(away, week, "Bone") == 1, "N-40: one ordinary witness cannot remove a pick")
+    hear(first, report("Bone"), "Bone", "Rumor")
+    check(hear(away, reply, "Morth", "Bone") == "game-pick-refused", "294: the late pick comes off the board")
+    local team = ns.draftOf(away, week).teams.Vigil
+    check(ns.draftedCount(away, week, "Bone") == 0 and #team.picks == 1 and team.picks[1] == "Rumor" and team.at == start + 120, "294: the other choice keeps its time")
+    check(hear(first, reply, "Morth", "Bone") == "game-pick-refused" and not hear(first, pick, "Vigil", "Bone") and not ns.draftOf(first, week).teams.Vigil, "294: report first, no late team")
+    hear(settled, pick, "Vigil", "Bone")
+    ns.draftOf(settled, week).final = {champion = "Vigil"}
+    hear(settled, reply, "Morth", "Bone")
+    check(ns.draftedCount(settled, week, "Bone") == 1, "294: a finished week is left alone")
+    local repeatTeam = {}
+    ns.receiveGame(repeatTeam, ns.decode(pick), "Vigil", crew, start + 70, "Morth")
+    ns.onMark(repeatTeam, start + ns.DRAFT_PICK_DAYS * 86400 + 1)
+    local _, _, falseReport = hear(repeatTeam, pick, "Vigil")
+    check(not falseReport and ns.draftedCount(repeatTeam, week, "Bone") == 1, "294: an on-time pick repeated later is safe")
+
+    hear(repeatTeam, report("Bone"), "Bone")
+    hear(repeatTeam, report("Rumor"), "Rumor")
+    check(ns.draftedCount(repeatTeam, week, "Bone") == 1, "N-40: an on-time pick survives reports")
+    local realm = ns.realmWhen
+    ns.realmWhen = function() return "2027-01-17 09:00" end
+    local event = "EV-271"
+    local rule = {rule = "sr", n = 1, starts = "2027-01-15 20:00", org = "Rumor"}
+    local function raid() return {pve = {rules = {[event] = rule}}} end
+    local function reserve(at, item)
+        return ns.toJson({schema = "udl.raid-reserve", version = 1, by = "Vigil", at = at, event = event,
+            items = {{i = item}}, when = "2027-01-15 19:00"})
+    end
+    local item = reserve(now - 38 * 3600, "Blade")
+    local function count(d) return #ns.reservesOf(d, event, "Vigil") end
+    local witness, other, before, earlier, later, pending = raid(), raid(), raid(), raid(), raid(), {}
+    ns.onMark(witness, now - 37 * 3600 + 5)
+    k, why, reply = hear(witness, item, "Vigil")
+    check(not k and why == ns.LATE_RESERVE and reply and ns.myPve(witness, now)[1] == reply, "294: a reserve refusal is kept for others")
+    check(hear(other, item, "Vigil", "Bone") == "pve" and count(other) == 1, "294: away copy first shows the reserve")
+    check(not hear(other, report("Rumor", function(x) x.seen = "2027-01-19 09:00" end), "Rumor"), "N-40: no future realm report")
+    check(not hear(other, report("Rumor", function(x) x.at = now + 1 end), "Rumor"), "N-40: no future report time")
+    local raid2 = raid()
+    ns.onMark(raid2, now - 37 * 3600 + 5)
+    local _, _, secondReserve = hear(raid2, item, "Vigil", "Bone")
+    check(secondReserve, "N-40: a second independent reserve report")
+    do
+        local sample = {}
+        local function send(id, by, age)
+            local x = ns.decode(secondReserve)
+            x.event, x.by, x.at, x.reservedAt = id, by, now - age, x.reservedAt - age
+            return hear(sample, ns.toJson(x), by, "Rumor")
+        end
+        send("other", "Morth", 500)
+        for i = 1, 401 do send("wait" .. i, "Bone", 401 - i) end
+        local rows = sample.pve.reserveRefusals
+        check(not rows.wait1 and rows.wait2 and rows.wait401, "N-43a: trim the oldest waiting report first")
+        check(rows.other and rows.other._witnesses, "N-43b: preserve another sender's waiting report")
+        for i = 2, 401 do send("wait" .. i, "Morth", 401 - i) end
+        send("last", "Bone", 0)
+        send("last", "Morth", 0)
+        local n = 0
+        for _, row in pairs(rows) do if not row._witnesses then n = n + 1 end end
+        check(n == 400 and not rows.wait2 and rows.last and not rows.last._witnesses, "N-43c: no empty event or witness table after agreement")
+        ns.myPve(sample, now + 45 * 86400 + 1)
+        check(not next(rows), "N-43d: both waiting and confirmed reports expire after 45 days")
+    end
+    hear(other, secondReserve, "Bone", "Rumor")
+    hear(other, secondReserve, "Bone", "Rumor")
+    check(count(other) == 1, "N-40: one member cannot remove a reserve")
+    hear(before, report("Bone"), "Bone", "Rumor")
+    local timely = raid()
+    ns.realmWhen = function() return "2027-01-15 19:30" end
+    hear(timely, item, "Vigil")
+    ns.realmWhen = function() return "2027-01-17 09:00" end
+    hear(timely, report("Bone"), "Bone")
+    hear(timely, report("Rumor"), "Rumor")
+    check(count(timely) == 1, "N-40: on-time reserve survives reports")
+    check(hear(other, reply, "Morth", "Bone") == "pve" and count(other) == 0 and not ns.reserveLate(other, event, "Vigil"), "294: refusal removes it from the roll")
+    check(hear(before, reply, "Morth", "Bone") == "pve" and not hear(before, item, "Vigil", "Bone") and count(before) == 0, "294: no return after refusal")
+    hear(earlier, reserve(now - 39 * 3600, "Ring"), "Vigil", "Vigil")
+    hear(earlier, reply, "Morth", "Vigil")
+    check(ns.reservesOf(earlier, event, "Vigil")[1].item == "Ring", "294: a different version stays put")
+    hear(later, item, "Vigil", "Bone")
+    ns.onMark(later, now - 37 * 3600 + 5)
+    local _, _, replay = hear(later, item, "Vigil", "Bone")
+    check(not replay, "294: no report for a duplicate reserve")
+    ns.onMark(pending, now - 37 * 3600 + 5)
+    hear(pending, item, "Vigil")
+    ns.pvePart(pending, "rules")[event] = rule
+    check(#ns.lateReserveReports(pending, event, "Morth", crew, now) == 1 and #ns.lateReserveReports(pending, event, "Morth", crew, now) == 0, "294: rule last, report once")
+    ns.realmWhen = realm
+end
+
+-- Job 01. The first week and the owner's answers 295 to 300.
+do
+    local ns, pe = vigil.ns, vigil.ns.panelEnv
+    local G, db = pe.G, pe.db
+    local ctx = {rank = "Recruit", counts = {guildnotices = 1, bounties = 2}, steps = {{text = "Open the map"}}}
+    check(ns.whatNow(ctx).view == "guildnotices", "299: the waiting notice comes first")
+    ctx.counts.guildnotices = 0
+    check(ns.whatNow(ctx).view == "firststeps", "299: a First Step comes before bounties")
+    ctx.steps[1].done = true
+    check(ns.whatNow(ctx).view == "bounties", "299: bounties follow the last step")
+    ctx.steps[1].done, ctx.rank = false, "Knight"
+    check(ns.whatNow(ctx).view == "bounties", "other ranks keep their waiting order")
+
+    local previous, words, oldMentor, on = G.stepsDetails, nil, db.mentor, G.featureOn
+    G.stepsDetails = function(text) words = text end
+    G.featureOn = function(key) if key == "welcome" then return true end return on(key) end
+    db.mentor = nil
+    G.modernSteps({{text = "Open the map"}}, 0, 1)
+    check(words:find("You can plan now to have an idea of how you want to proceed as an Initiate", 1, true) and words:find("Your Path counts from Initiate", 1, true)
+        and not words:find("All steps done", 1, true), "295: a Recruit can plan before admission")
+    check(words:find("Ask any Knight for help", 1, true), "297: an unassigned Recruit can ask any Knight")
+    db.mentor = "Morth"
+    G.modernSteps({{text = "Open the map", done = true}}, 1, 1)
+    check(words:find("Your Mentor: Morth", 1, true) and not words:find("Ask any Knight", 1, true), "an assigned Mentor is named")
+    check(words:find("All steps done. Inner Council admits you next. Plan your Path meanwhile.", 1, true),
+        "298: the last step names the next move")
+    G.stepsDetails, db.mentor, G.featureOn = previous, oldMentor, on
+
+    local first, plan = table.concat(ns.wordsFor("firststeps"), "\n"), table.concat(ns.wordsFor("plan"), "\n")
+    for _, name in ipairs({"Initiate", "Mentor", "Path", "Inner Council", "Favor"}) do
+        check(ns.wordLine(name) and first:find(ns.wordLine(name), 1, true), "First Steps explains " .. name)
+    end
+    for _, name in ipairs({"Sworn Oath", "Legacy", "Prepare for Ascension", "Save my plan"}) do
+        check(ns.wordLine(name) and plan:find(ns.wordLine(name), 1, true), "Plan my Path explains " .. name)
+    end
+    check(ns.wordFind("Save my plan")[3] == "Plan my Path" and ns.wordFind("Nobody left out")[3] == "Guild Roster"
+        and ns.wordFind("Favor and Souls")[3] == "Guild Roster", "draft and roster terms share their screen headings")
+    local guild
+    for _, tab in ipairs(G.TABS) do if tab.key == "guild" then guild = tab.caption end end
+    check(guild and guild:find("Guild questions", 1, true) and guild:find("Handbook", 1, true), "the Guild tab points to help")
+
+    local oldFind = G.hbFind:GetText()
+    G.hbFind:SetText("zzzmissingsectionxyz")
+    local ok, reason = pcall(G.findInHandbook)
+    G.hbFind:SetText(oldFind)
+    check(not ok and tostring(reason):find("Not found in Handbook sections. Guides are separate.", 1, true), "Find names its scope")
+    local gotoSection, shut, target = G.settingsGoto, G.shutReason, nil
+    G.settingsGoto = function(section) target = section end
+    G.shutReason = function() return "Turn on Guild Map", "Feature switches" end
+    local action, label, tip = G.taskHelp("guildmap")
+    action()
+    check(label == "Settings" and target == "Feature switches" and tip == "Turn on Guild Map", "a hidden task goes to the named switch section")
+    local canReach, dailyDetails, link = G.canReach, G.dailyDetails
+    G.canReach = function() return false end
+    G.dailyDetails = function(text, callback)
+        if callback == "rows" then return {} end
+        link = callback
+    end
+    G.dailyModern({tasks = {{id = "group", text = "Find a group"}}, streak = 0, best = 0})
+    local open, help = link("Find a group", {})
+    check(open and help == "Settings", "an unavailable unfinished daily task keeps a route to Settings")
+    G.canReach, G.dailyDetails = canReach, dailyDetails
+    G.settingsGoto, G.shutReason = gotoSection, shut
+end
+
+-- 0.271.0: group and match checks for decisions 301 to 304.
+do
+    local ns, env = vigil.ns, vigil.env
+    local G, db = ns.panelEnv.G, ns.panelEnv.db
+    do
+        local b, share = db.banner, db.shareLocation
+        local now = G.serverNow()
+        db.shareLocation, db.banner = false, {by = ns.panelEnv.me, at = now}
+        check(G.mapSharing() and db.shareLocation == false, "a live Banner overrides only map output")
+        db.banner.at = now - ns.BANNER_SECONDS
+        check(not G.mapSharing(), "expiry restores the private map without a click")
+        db.banner = {by = "Morth", at = now}
+        check(not G.mapSharing(), "somebody else's Banner cannot enable your sharing")
+        db.shareLocation = true
+        check(G.mapSharing(), "a member who shared already keeps sharing")
+        db.banner, db.shareLocation = b, share
+    end
+    do
+        local b = {name = "Zed", members = {{name = "Vigil"}, {name = "Bone"}}, record = {won = 0, lost = 0}}
+        local d = {}
+        ns.saveWarband(d, b)
+        b.name = "Ash"
+        ns.saveWarband(d, b)
+        check(ns.lastWarband(d).name == "Ash", "recall uses save order")
+        b.name = "Zed"
+        ns.saveWarband(d, b)
+        check(ns.lastWarband(d).name == "Zed", "saving an old name makes it the newest")
+        d.lastWarbandName = nil
+        check(ns.lastWarband(d) == nil, "never guess between older saves with no order")
+        d.savedWarbands.Ash = nil
+        check(ns.lastWarband(d).name == "Zed", "a single old roster still works")
+        b.members[3] = {name = "Bone"}
+        check(G.warbandCount(b) == 2 and G.warbandCount(nil) == 0, "the card counts distinct members")
+    end
+    do
+        local board = {{name = "Vigil", hk = 1, deaths = 0}, {name = "Morth", hk = 3}}
+        local recap = ns.battlegroundRecap(board, "Vigil", "Warsong Gulch", false, 1)
+        check(recap.kb == nil and recap.kbPlace == nil and recap.hkPlace == 2, "hidden scores have no place")
+        local desc = ns.recapText(recap)
+        check(desc:find("killing blows unavailable", 1, true) and desc:find("1 honorable kill (#2)", 1, true), desc)
+        local d = {}
+        ns.addRecap(d, recap)
+        local totals = ns.recapTotals(d, 0)
+        check(totals.matches == 1 and totals.kb == nil and totals.hk == 1, "match totals distinguish hidden from zero")
+        board[1].kb = 0
+        recap = ns.battlegroundRecap(board, "Vigil", "Warsong Gulch", false, 1)
+        check(recap.kb == 0 and not recap.kbPlace, "a visible zero with another hidden score has no rank")
+        recap.mates = 1
+        check(ns.matchHeadline(recap) == "Defeat with 1 guildmate", "the loss leads with one guildmate")
+        recap.won, recap.mates, recap.honor = true, 3, 30
+        check(ns.matchHeadline(recap) == "Victory with 3 guildmates. 30 Honor", "the win leads with the group")
+        recap.mates = 0
+        check(ns.matchHeadline(recap) == "Victory. 30 Honor", "no empty guildmate count")
+    end
+    do
+        local ask, n = G.fillOffer({{name = "Free", addon = true, state = "free"},
+            {name = "Check", addon = true, state = "ask"}, {name = "Yes", addon = true, state = "same"}}, {yes = {yes = "Yes"}})
+        check(ask == "1 to ask, 1 to whisper" and n == 1, "only one can be asked by the button")
+        local oldFill, oldUn, fillOn, unOn = ns.fillBook, ns.unfinBook, G.fillOn, G.unOn
+        local oldNote, oldGroup, sample, unSample = G.fillAskNote, G.gatherGroup, G.fillSample, G.unSample
+        local book = ns.unfinBook({})
+        book.asks = {one = {by = "One", role = "Any", place = "Deadmines"}, two = {by = "Two", role = "Any", place = "Deadmines"}}
+        ns.fillBook, ns.unfinBook = function() return book end, function() return book end
+        G.fillOn, G.unOn = function() return true end, function() return true end
+        G.fillAskNote, G.gatherGroup, G.fillSample, G.unSample = function() end, function() return {} end, nil, nil
+        local rows, go = {}, {}
+        G.fillRunRows(rows, go)
+        G.unRunRows(rows, go)
+        ns.fillBook, ns.unfinBook, G.fillOn, G.unOn = oldFill, oldUn, fillOn, unOn
+        G.fillAskNote, G.gatherGroup, G.fillSample, G.unSample = oldNote, oldGroup, sample, unSample
+        for _, name in ipairs({"One", "Two"}) do
+            local a, b = go["Not now: Fill-in for " .. name], go["Not now: Run with " .. name]
+            check(a and b and a ~= b, "two different requests name " .. name)
+        end
+    end
+    do
+        local rr, alert, durable, bags, food = G.rrLines, G.alert, G.kyDurability, G.kyBags, G.kyFood
+        local personal, line
+        G.rrLines = function(only) personal = only; return {{"flaskcall", "Flask first"}, {"resistshort", "Resistance second"}} end
+        G.alert = function(_, text) line = text end
+        G.kyDurability, G.kyBags, G.kyFood = function() return 10 end, function() return 0, 0 end, function() return false end
+        local problems = G.readyCheck(true)
+        check(personal and problems[1] == "Flask first" and problems[2] == "Resistance second" and #problems > 2,
+            "manual checks ask for local advice and put both boss reminders before supplies")
+        G.kyDurability = function() return 60 end
+        G.repairWarn("asked", true)
+        check(line == "No repair warning. Lowest piece 60%", "normal wear still reports the percentage")
+        G.rrLines, G.alert, G.kyDurability, G.kyBags, G.kyFood = rr, alert, durable, bags, food
+    end
+end
+
+-- 0.272.0: guild evidence and weekly limits
+do
+    local ns, now = rumor.ns, 1798459200
+    local d = {pve = {set = {soulsday = {v = 0}, soulsweek = {v = 100}}}}
+    local old, shut = ns.pveDb, ns.soulsShut
+    ns.pveDb, ns.soulsShut = function() return d end, false
+    local s = ns.souls(d)
+    check(ns.soulWeekMost(d) == 100 and ns.earnSouls(s, 95, now) == 95 and ns.earnSouls(s, 10, now + 86400) == 5, "313: stop at the weekly limit with no daily one")
+    check(ns.earnSouls(s, 1, now + 2 * 86400) == 0 and ns.earnSouls(s, 1, now + 7 * 86400) == 1, "313: Monday gives room again")
+    ns.keepSoulLimit(d, now + 7 * 86400)
+    d.pve.set.soulsweek.v = 0
+    check(ns.soulWeekMost(d, now) == 100 and not ns.soulWeekMost(d, now + 7 * 86400), "315: Monday does not change last week")
+    ns.pveDb, ns.soulsShut = old, shut
+    local function shows(t) return ns.titleConfirmed(d, "Bone", t, now) end
+    for _, t in ipairs({"Warbringer", "Champion", "Draft Champion", "Rite Champion", "Bloodsworn", "Bronze Shepherd", "Raiser of the Court", "Nemesis Breaker"}) do
+        check(not shows(t), "319: no record for " .. t)
+    end
+    d.warHistory = {{outcome = "Victory", members = {Bone = 5}}}
+    d.tourneys = {{state = "Done", champion = "Bone"}}
+    d.games = {draft = {{final = {champion = "Bone"}}}}
+    d.hunted = {skulls = {{final = "Bone", tierAtEnd = 4}}}
+    check(shows("Warbringer") and shows("Champion") and shows("Draft Champion") and shows("Nemesis Breaker") and shows("Safe Passage"), "319: late evidence and personal marks")
+    for _, place in ipairs({"Hall of Thanes", "The Stockade", "Upper Blackrock Spire"}) do
+        check(ns.riteBossesHeard(place, 99, 60) == #ns.DUNGEON_BOSSES[place].bosses, "320: cap bosses in " .. place)
+    end
+end
+-- Decisions 326 to 334. A separate character keeps the settings checks independent.
+do
+    local original = clients.Rumor
+    local c = newClient("Rumor")
+    clients.Rumor = original
+    local ns, e, G = c.ns, c.env, c.ns.panel
+    local ui = G.trackerUi()
+    local function press(key, label)
+        check(G.boxIs(key), key .. " opens")
+        local b
+        for _, button in ipairs(G.box.rows[#G.box.spec.rows()].btn) do
+            if button:IsShown() and button:GetText() == label then b = button end
+        end
+        check(b, label .. " is offered")
+        b.scripts.OnClick(b)
+        check(not G.box:IsShown(), label .. " closes the question")
+    end
+    local lines = {{kind = "title", text = "Undead Lords"}}
+    for i = 1, 12 do lines[#lines+1] = {kind = "tip", text = "Tip of the day: Line " .. i} end
+    local f = G.spMake()
+    G.spShow(lines)
+    check(f.rows[1].body, "the welcome has cards")
+    for i = 1, 12 do f.rows[i].body.GetStringHeight = function() return 54 end end
+    G.spShow(lines)
+    check(f:GetHeight() == 500 and f.listBody:GetHeight() > f.listArea:GetHeight() and f.go:IsShown()
+        and f.shut:IsShown() and f.rows[12].body:GetText():find("Line 12", 1, true), "long cards scroll with the last fact intact and the buttons outside")
+    ns.splashConf(ui).cards = false
+    for i = 1, 12 do f.rows[i].text.GetStringHeight = function() return 55 end end
+    G.spShow(lines)
+    check(f:GetHeight() == 500 and f.listBody:GetHeight() > f.listArea:GetHeight() and f.rows[12].text:IsShown(), "long plain lines scroll too")
+    G.spShow({lines[1], lines[2]})
+    check(f:GetHeight() < 500 and f.listBody:GetHeight() == f.listArea:GetHeight(), "a short welcome shrinks again")
+    G.spHide()
+    local near, now = ui.trackers.nearby, e.time()
+    near.shown, near.opts = false, {text = 22, cards = true, lines = 10}
+    ui.trackersOff, ui.intelOff, ui.dndUntil = nil, nil, nil
+    G.nearby = {}
+    for i = 1, 10 do ns.noteEnemy(G.nearby, {name = "Testfoe" .. i, class = "MAGE", level = 58, source = "nameplate"}, now) end
+    G.intelList = ns.intelNearby(G.nearby, G.state(), now, 60)
+    G.drawTracker("nearby")
+    check(not ui.nearNotice and not (G.trackerFrames.nearby and G.trackerFrames.nearby:IsShown()), "no extra list by default")
+    local choose = G.choiceButtons["Nearby enemies"]
+    choose.scripts.OnClick(choose)
+    check(ui.nearNotice == "list" and choose:GetText() == "Floating list", "the setting enables the list")
+    G.drawTracker("nearby")
+    local n = G.trackerFrames.nearby
+    check(n and n:IsShown() and not near.shown and n:GetHeight() == 500 and n.listBody:GetHeight() > n.listArea:GetHeight()
+        and n.lines[10]:IsShown(), "the optional list scrolls without changing a hidden tracker")
+    G.inCombat = true
+    G.drawTracker("nearby")
+    check(not n:IsShown(), "the optional list stands down in combat")
+    local told = 0
+    G.bigAlert = function() told = told + 1 end
+    choose.scripts.OnClick(choose)
+    check(ui.nearNotice == "popup", "the second choice is a popup")
+    G.nearNotice(G.intelList)
+    check(told == 0, "a popup waits in combat")
+    G.inCombat = false
+    G.nearNotice(G.intelList)
+    G.nearNotice(G.intelList)
+    check(told == 1, "one popup covers the group with no repeat")
+    G.nearNotice({{name = "Elsewhere"}})
+    check(told == 2, "another enemy can still be announced")
+    G.nearTold[ns.lowName("Elsewhere")] = now - ns.INTEL_REALERT
+    G.nearNotice({{name = "Elsewhere"}})
+    check(told == 3, "a fresh sighting after the interval can be announced")
+    choose.scripts.OnClick(choose)
+    G.nearNotice({{name = "Faraway"}})
+    check(not ui.nearNotice and told == 3, "off stays silent")
+    ui.practiceMode, ui.partsMoved, ui.scale = true, nil, 1.2
+    local run, features = ui.trackers.run, ui.features
+    run.shown, ui.trackers.dungeon.shown, ui.features.partmerge = false, true, false
+    ui.features.starter = false
+    local account = G.account()
+    account.shared = false
+    check(G.startPractice("officer"), "practice begins")
+    G.state().ui.features.partmerge = true
+    G.trackerUi()
+    check(G.state().ui.trackers.run.shown, "practice can show a merged Current run")
+    G.setupAsk(true)
+    G.setupPick("dungeons")
+    G.setupPick("quiet")
+    local practice = G.state().ui
+    practice.scale, practice.trackerWidth, practice.trackers.run.shown = 1.7, 310, true
+    G.account().shared = true
+    G.saveShared()
+    G.saveProfile("Only in practice")
+    check(G.endPractice() and ui.scale == 1.2 and ui.features == features and not features.starter and ui.trackerWidth == 230
+        and not ui.partsMoved and not ui.features.partmerge and ui.trackers.run == run and run.shown == false and not account.shared and #G.customProfiles() == 0, "practice leaves original setup, look, tracker and shared choices intact")
+    run.opts, near.opts = {locked = true}, {locked = false}
+    G.slash.lock("on")
+    check(G.trackerOpt(ui, near, "locked") and near.opts.locked == false, "all locked preserves the unlocked choice")
+    G.slash.lock("off")
+    check(G.trackerOpt(ui, run, "locked") and not G.trackerOpt(ui, near, "locked"), "personal locks apply again")
+    for _, p in ipairs(ns.PROFILES) do check(not pcall(G.saveProfile, p.name:upper()), "reserve " .. p.name) end
+    local profiles = G.customProfiles()
+    profiles[1] = ns.profileFrom(ui, "Hunter")
+    G.useProfile("Hunter")
+    check(ui.profile == "hunter", "an old duplicate cannot hide a built-in name")
+    G.useProfile(profiles[1].key)
+    check(ui.profile == profiles[1].key, "the old setup stays reachable by key")
+    for i = 2, 6 do G.saveProfile("Trip " .. i) end
+    local old = profiles[3]
+    G.saveProfile("trip 3")
+    press("replaceprofile", "Cancel")
+    check(profiles[3] == old, "Cancel preserves the original setup")
+    G.saveProfile("TRIP 3")
+    press("replaceprofile", "Replace")
+    check(#profiles == 6 and profiles[3] ~= old and profiles[3].name == "TRIP 3", "confirm a case-insensitive replacement at capacity")
+    ui.scale, ui.point, ui.trackerWidth = 1.3, {"TOP", "TOP", 20, 0}, 310
+    run.point, run.minimized, run.hide = {"TOP", "TOP", 11, 0}, true, {first = "First line"}
+    G.slash.reset()
+    local preview = G.box.spec.rows()
+    check(preview[1].text:find("1.3", 1, true) and preview[3].text:find("1 hidden", 1, true)
+        and preview[6].text:find("310", 1, true), "the preview describes this character's changes")
+    press("layoutreset", "Cancel")
+    check(ui.scale == 1.3 and run.point and run.minimized and run.hide.first, "Cancel leaves the layout untouched")
+    G.slash.reset()
+    press("layoutreset", "Reset")
+    check(ui.scale == 1 and not ui.point and ui.trackerWidth == 230 and not run.hide and not run.point and not run.minimized and not run.opts,
+        "only confirmation clears the previewed settings")
+end
+-- Decisions 335 to 344. Use a fresh copy for the screen choices.
+do
+    local old = clients.Rumor
+    local c = newClient("Rumor")
+    clients.Rumor = old
+    local ns, pe = c.ns, c.ns.panelEnv
+    local G, db = pe.G, pe.db
+    local function click(b) b:GetScript("OnClick")(b) end
+    local function choice(row, index) click(G.box.rows[row].btn[index]) end
+    do
+        G.openView("memberrecord")
+        local w = G.FORMS.memberrecord.widgets
+        w.character:SetText("Vigil")
+        w.knightReview:SetText("Old notes")
+        w.character:SetText("Bone")
+        check(G.boxIs("changeMember") and G.formDraft("memberrecord").character == "Vigil", "335: switching waits for a choice")
+        choice(1, 2)
+        check(w.character:GetText() == "Bone" and w.knightReview:GetText() == "Old notes", "335: keep preserves the draft")
+        local focus = w.character.HasFocus
+        w.character.HasFocus = function() return true end
+        w.character:SetText("Vi")
+        check(not G.boxIs("changeMember"), "335: typing a partial name does not interrupt the member")
+        w.character:SetText("Vigil")
+        w.character.HasFocus = focus
+        w.character:GetScript("OnEditFocusLost")(w.character)
+        choice(1, 1)
+        c.click("Fill from the Ledger")
+        check(w.character:GetText() == "Vigil" and w.knightReview:GetText() == "" and G.formDraft("memberrecord").rank == "Squire",
+            "335: clear before filling never carries an old review")
+    end
+    do
+        db.petitions, db.campaignDeeds = {}, {}
+        for i, status in ipairs({"Verified", "Revision required", "Rejected"}) do
+            local d = {character = "Vigil", status = status, receivedAt = i, petition = true, leader = "Morth", questId = "Sample"}
+            db.petitions[i], db.campaignDeeds[i] = d, d
+        end
+        G.LIST_PART.deeds = "done"
+        for _, rows in ipairs({G.lsDeeds("deeds").rows, G.lsCampaignDeeds("cdeeds").rows}) do
+            check(rows[1].mark == "check" and not rows[2].mark and rows[2].chip == "Revision required"
+                and not rows[3].mark and rows[3].chip == "Rejected", "336: only Verified gets a check")
+        end
+        db.petitions, db.campaignDeeds = {}, {}
+        db.activities = {}
+        for i = 1, 4 do
+            db.activities[i] = {title = "Duty " .. i, recruit = "Bone", knight = "Morth", assignedAt = "2026-11-0" .. i,
+                report = i ~= 3 and "Ready" or nil, ack = i == 4}
+        end
+        local all = G.lsActivities("activities")
+        check(#all.rows == 4 and all.rows[1].chip == "Done" and all.rows[2].chip == "Not done yet", "337: all stays newest first")
+        all.pills[2][3]()
+        local reports = G.lsActivities("activities")
+        check(#reports.rows == 2 and reports.rows[1].name:find("Duty 2") and reports.rows[2].chip == "Reported", "337: just reports, still newest first")
+        reports.rows[1].open()
+        check(G.activity == 3, "337: the filtered row still opens the original activity")
+        db.activities[1].ack, db.activities[2].ack = true, true
+        check(#G.lsActivities("activities").rows == 0 and not G.lsActivities("activities").page, "337: an empty filter keeps its pills")
+        db.activities = {}
+    end
+    do
+        local page, resolve, pane = nil, nil, G.subPane
+        G.subPane = function() return {head = {SetText = function() end}, page = function(text, fn) page, resolve = text, fn end} end
+        G.streaming = function() return true end
+        ns.runs(db).list = {{place = "Sample", with = {"Vigil", "Morth"}, bosses = {{name = "Boss", at = 2}}, start = 1, minutes = 1, loot = {}}}
+        G.vouchPane()
+        check(page:find("cannot change while names are hidden") and page:find("A guildmate can tank Sample") and not page:find("Vigil")
+            and not resolve("A guildmate can tank Sample") and not page:find("[ ]", 1, true), "338: no anonymous vouch controls")
+        local ok, msg = pcall(G.vouchToggle, "Vigil", "tank", "Sample")
+        check(not ok and msg:find("names are hidden"), "338: a previous click cannot change a hidden name")
+        G.streaming = function() return false end
+        G.vouchPane()
+        check(resolve("Vigil can tank Sample"), "338: named choices return")
+        G.subPane, ns.runs(db).list = pane, {}
+    end
+    do
+        local now, changed = G.serverNow(), nil
+        local function sign(id, by)
+            return {id = id, by = by, bg = "Warsong Gulch", start = now, signed = {[by] = true}}
+        end
+        local a, b = sign("A", "Vigil"), sign("B", "Morth")
+        db.premades = {A = a, B = b, C = sign("C", "Rumor")}
+        G.premadeToggle = function(p) changed = p end
+        G.muCmd("premade", "join Warsong Gulch")
+        check(not changed and G.boxIs("warbandChoice") and G.box.rows[2].fs:GetText():find("Morth"), "339: choose the leader before joining")
+        choice(2, 1)
+        check(changed == b, "339: second choice joins the second group")
+        changed, a.signed.Rumor, b.signed.Rumor = nil, true, true
+        G.muCmd("premade", "leave")
+        check(not changed and G.boxIs("warbandChoice"), "339: leave asks too")
+        a.signed.Rumor = nil
+        choice(1, 1)
+        check(not changed, "339: changed sign-up cannot reverse the command")
+        choice(2, 1)
+        check(changed == b, "339: leave the chosen warband")
+        changed = nil
+        G.muCmd("premade", "join")
+        check(changed == a, "339: one choice stays immediate")
+        db.premades = {}
+    end
+    do
+        G.talkAdd("Dura", "by hand", "WARRIOR", 30)
+        G.talkAdd("Krag", "by hand", "WARRIOR", 30)
+        G.talkPick = "Dura"
+        G.talkDo("take")
+        G.talkPut(G.talkGet("Krag"), {recruiter = "Morth", claimed = G.serverNow(), event = "EV-first"})
+        G.talkDo("link"); G.talkSelect("Krag")
+        check(G.boxIs("friendLink") and G.talkGet("Dura").friends == "", "340: both records wait")
+        choice(1, 2)
+        check(G.talkGet("Krag").event == "EV-first" and G.talkGet("Krag").recruiter == "Morth", "340: cancelling keeps assignments")
+        G.talkDo("link"); G.talkSelect("Krag")
+        choice(1, 1)
+        check(G.talkGet("Krag").recruiter == "Morth" and G.talkGet("Dura").friends == ""
+            and G.talkGet("Krag").friends == "", "340: an earlier claim keeps both friends unlinked")
+        G.boxHide()
+        G.talkPut(G.talkGet("Krag"), {recruiter = "", claimed = 0})
+        G.talkDo("link"); G.talkSelect("Krag")
+        check(G.boxIs("friendLink") and G.talkGet("Krag").event == "EV-first", "340: a first event alone asks too")
+        choice(1, 1)
+        check(G.talkGet("Krag").recruiter == "Rumor" and G.talkGet("Krag").event == "" and G.talkGet("Dura").friends ~= "",
+            "340: replace and link shares the first player's choices")
+    end
+    do
+        local saved, id = {}, next(ns.catalog)
+        db.path = {quests = {id}, rank = "Squire"}
+        G.captureProof = function(q, why, run) saved[#saved + 1] = {id = q, why = why, run = run} end
+        G.proofAsk(id, "deed")
+        local first = G.proofAsked
+        local run = {place = "Deadmines", start = 42}
+        G.proofAsk(nil, "run", run)
+        G.proofAsk(id, "other")
+        check(G.proofAsked == first and G.proofPiece.words:GetText():find("done. Save", 1, true), "341: another completion keeps the first prompt")
+        click(G.proofPiece.go)
+        check(#saved == 1 and saved[1].id == id and saved[1].why == "deed" and G.proofAsked.run == run, "341: Save uses the visible deed")
+        click(G.proofPiece.no)
+        check(G.proofAsked.why == "other" and #saved == 1, "341: dismissal advances without saving")
+        G.proofAsk(nil, "run", run)
+        G.proofAsked.at = c.env.time() - ns.PROOF_ASKS - 1
+        G.proofHiding = true
+        G.proofAskDraw()
+        check(not G.proofPiece:IsShown() and not G.proofAsked.at, "341: no prompt timer during a screenshot")
+        G.proofHiding = nil
+        G.proofAskDraw()
+        check(G.proofAsked.run == run and G.proofAsked.at == c.env.time(), "341: the next prompt gets its full time")
+        click(G.proofPiece.go)
+        check(#saved == 2 and saved[2].run == run and not G.proofAsked and not G.proofPiece:IsShown(), "341: the last Save keeps the run")
+        local u = G.trackerUi()
+        u.trackersOff, u.trackers.path.shown = true, false
+        G.floatFlip("path")
+        check(not u.trackersOff and pe.status:GetText():find("resumes all enabled pieces"), "342: the reply names the effect on all pieces")
+        check(ns.PIECE_LINES.pill:find("when off") and ns.PIECE_LINES.pill:find("window closes"), "343: Show explains what closing the window does")
+        G.showTrackerOptions("path")
+        local tip
+        c.env.GameTooltip = {SetOwner = function() end, Show = function() end, AddLine = function(_, text) tip = text end}
+        local undo = G.trackerMenu.undo
+        undo:GetScript("OnEnter")(undo)
+        check(tip and tip:find("every tracker's position", 1, true) and tip:find("hidden lines"), "344: Undo covers all trackers")
+    end
+end
+-- 0.273.0: Home guidance
+do
+    local old = clients.Rumor
+    local c = newClient("Rumor")
+    clients.Rumor = old
+    local ns, G, db = c.ns, c.ns.panel, c.ns.panelEnv.db
+    local now = c.env.time()
+    local first = ns.loginLine("0.273.0", nil, {{"Seals", 1}})
+    check(first:find("Type /bl", 1, true) and not first:find("New: ", 1, true) and first:find("Seals 1", 1, true), "345: first login explains opening and retains waiting counts")
+    check(ns.loginLine("0.273.0", "0.272.0", {}):find("New: ", 1, true) and not ns.loginLine("0.273.0", "0.273.0", {}):find("New: ", 1, true), "345: returning members see the change once")
+    db.lfg = {Bone = {kind = "Dungeon", expires = now + 10, at = now, note = "Run"},
+        Vigil = {kind = "Raid", expires = now + 10, at = now, note = "Dungeon"},
+        Morth = {kind = "Battleground", expires = now, at = now, note = ""},
+        Rumor = {kind = "Dungeon", expires = now + 10, at = now, note = ""}}
+    local tasks = {{id = "grouprun", text = "Do a run"}, {id = "boss", done = true}}
+    local list = ns.lfgList(db, now, "Rumor")
+    local found = ns.dailyGroups(tasks, list)
+    check(#found == 1 and found[1].entry.name == "Bone", "350: only open matching activities from others")
+    tasks[1].done = true
+    check(#ns.dailyGroups(tasks, list) == 0, "350: finished tasks have no links")
+    tasks[1].done = false
+    local news = {{kind = "event", text = "Today", at = ns.timestamp(now)}, {kind = "deed", text = "Done", at = ns.timestamp(now - 60)},
+        {kind = "deed", text = "Before", at = ns.timestamp(now - 120)}, {kind = "joined", text = "Old", at = ns.timestamp(now - 8 * 86400)}}
+    db.news = news
+    check(not G.featuredStory(news, nil, now) and not G.featuredStory(news, "joined", now) and G.featuredStory(news, "deed", now) == news[2], "355: off, stale and newest matching item")
+    G.openView("news")
+    local function click(b) b:GetScript("OnClick")(b) end
+    click(c.ns.panelEnv.views.news.homeStory)
+    check(G.boxIs("homeStory"), "355: pick a kind")
+    click(G.box.rows[2].btn[1])
+    check(db.ui.homeStory == "deed", "355: store the member's news choice")
+    local daily = ns.dailyStatus
+    ns.dailyStatus = function(...)
+        local st = daily(...)
+        st.tasks = {{id = "grouprun", text = "Do a run"}, {id = "grow", text = "Grow"}, {id = "thank", text = "Thank"}}
+        return st
+    end
+    G.openView("home")
+    local link, count = nil, 0
+    for _, r in ipairs(G.homeNewsRows) do
+        if r.openKey == "dailyGroups" then link = r end
+        if r.story == news[2] then count = count + 1 end
+    end
+    check(count == 1 and G.homeNewsRows[1].story == news[2] and db.news[1].text == "Today", "355: feature once without reordering Guild News")
+    check(link, "350: Home links to the matches")
+    click(link)
+    check(G.boxIs("dailyGroups") and #G.box.spec.rows() == 1 and G.box.spec.rows()[1].text:find("Bone", 1, true), "350: the link opens only the matching listing")
+    db.lfg.Bone.expires = now
+    check(not G.box.spec.rows()[1].buttons, "350: expiry removes the action")
+    G.boxHide()
+    ns.dailyStatus = daily
+    click(G.homeNewsRows[1])
+    check(db.news[G.newsIndex] == news[2], "355: the featured link selects its own story")
+end
+-- Decisions 346 to 349. All examples belong to this fresh simulated member.
+do
+    local original = clients.Rumor
+    local c = newClient("Rumor")
+    clients.Rumor = original
+    local ns, e, G = c.ns, c.env, c.ns.panel
+    local db, now = G.state(), G.serverNow()
+    db.ui.features.starter = false
+    for _, k in ipairs({"bingo", "risencourt", "needs"}) do ns.setFeature(db.ui, k, true) end
+    e.SlashCmdList.UDLBLACKLEDGER("")
+    local week = ns.bingoWeek(now)
+    local card = ns.bingoCard(week)
+    local function finish(i)
+        for j = 1, card[i].need do ns.bingoMark(db, week, card[i].key, "Helper" .. j) end
+    end
+    -- Row one, column one and the descending diagonal share a missing corner.
+    for _, i in ipairs({2, 3, 4, 5, 6, 11, 16, 21, 7, 13, 19, 25}) do finish(i) end
+    local box = G.ntBingoBox()
+    local b = box.rows[1].btn[1]
+    check(b.udlOpen and b:GetText() == "*" .. card[1].name and not box.rows[1].btn[2].udlOpen, "346: only the missing square gets a mark")
+    check(not box.rows[2].btn[3].udlOpen, "346: a line with several gaps gets no hint")
+    b.scripts.OnClick(b)
+    check(box.line:GetText():find(card[1].how, 1, true) and not ns.bingoState(db, week)[1], "346: selecting the marked square shows its task without completing it")
+    finish(1)
+    G.boxFill()
+    check(not b.udlOpen and not b:GetText():find("*", 1, true), "346: completing the square removes its mark")
+    for _, line in ipairs(ns.BINGO_LINES) do
+        ns.bingoBook(db, week).who = {}
+        for i = 1, 4 do finish(line[i]) end
+        G.boxFill()
+        local at = line[5] - 1
+        check(box.rows[math.floor(at / 5) + 1].btn[at % 5 + 1].udlOpen, "346: one gap in every row, column and diagonal is marked")
+    end
+    G.boxHide()
+
+    local court = ns.court(db)
+    local dungeon = ns.courtPlace("Ragefire Chasm", false)
+    local have = {}
+    court[dungeon.name] = have
+    local function kill(at) return {at = at, who = {"Bone", "Hollow", "Morth", "Grave", "Ghoul", "Vigil"}} end
+    local function findRow(rows, text)
+        for _, row in ipairs(rows) do if row[1]:find(text, 1, true) then return row end end
+    end
+    for i = 2, #dungeon.bosses do have[dungeon.bosses[i]] = kill(now) end
+    local row = findRow(G.ntCourtLines(), "Ragefire Chasm, ")
+    check(row[1]:find("last boss left: " .. dungeon.bosses[1], 1, true), "347: name the missing boss even when it is first in the list")
+    row[2]()
+    check(findRow(G.ntCourtLines(), "Missing: " .. dungeon.bosses[1]) and not findRow(G.ntCourtLines(), "last boss left:"), "347: the expanded list still names the missing boss once")
+    row[2]()
+    have[dungeon.bosses[2]] = nil
+    check(not findRow(G.ntCourtLines(), "last boss left:"), "347: two missing bosses get no last-boss hint")
+    have[dungeon.bosses[1]], have[dungeon.bosses[2]] = kill(now), kill(now)
+    check(not findRow(G.ntCourtLines(), "last boss left:"), "347: a finished dungeon has no hint")
+
+    local raid = ns.courtPlace("Onyxia's Lair", true)
+    local function stamp(y, m, d) return os.time({year = y, month = m, day = d, hour = 12}) end
+    local savedNow = G.serverNow
+    G.serverNow = function() return stamp(2028, 2, 29) end
+    court[raid.name] = {Earlier = kill(stamp(2020, 2, 28)), Onyxia = kill(stamp(2024, 2, 29)), Other = kill(stamp(2028, 2, 29))}
+    court[raid.name].Onyxia.lines = {bone = {by = "Bone", at = now, text = "Remember the first pull."}}
+    G.ntOpenSaga(G.NT_FIRST)
+    G.ntSagaDraw(G.NT_FIRST)
+    local function rendered(page, text)
+        for _, r in ipairs(page(nil, "rows")) do if r:IsShown() and r.raw and r.raw:find(text, 1, true) then return r end end
+    end
+    local link = rendered(G.sgDetails, "Anniversary: Onyxia")
+    check(link and link.go and G.ntFirstLines()[2][1]:find("Anniversary: Onyxia", 1, true), "348: the anniversary link leads First kills on a leap day")
+    link.go()
+    local story = G.ntFirstLines()
+    check(story[3][1]:find("Onyxia", 1, true) and story[4][1]:find("Hollow", 1, true) and story[5][1]:find("Remember the first pull.", 1, true), "348: the link opens the correct raiders and words at the top")
+    local _, copy = G.ntSagaChapter(G.NT_FIRST)
+    check(copy[1].text:find("Earlier", 1, true) and not copy[1].text:find("Anniversary", 1, true), "348: copying keeps chronological order")
+    court[raid.name].Older = kill(stamp(2020, 2, 29))
+    local both = G.ntFirstLines()
+    check(both[2][1]:find("Anniversary: Older", 1, true) and not findRow(both, "Anniversary: Onyxia"), "348: only the earliest matching story is featured")
+    court[raid.name].Onyxia, court[raid.name].Older = nil, nil
+    check(not findRow(G.ntFirstLines(), "Anniversary:"), "348: no link for the same year or a different day")
+    G.serverNow = savedNow
+
+    local needs = ns.pvePart(db, "needs")
+    local function ask(id, kind, age)
+        needs[id] = {owner = "Morth", kind = ns.NEED_KINDS[kind], text = id, at = now - age}
+    end
+    ask("Old item", 1, 100); ask("New item", 1, 10)
+    ask("Old craft", 2, 200); ask("New craft", 2, 20)
+    ask("Expired", 1, 8 * 86400); ask("Closed", 1, 500); needs.Closed.closed = true
+    G.needTab = "asks"
+    G.openView("lfg")
+    G.needDraw()
+    local P = G.needPane
+    local function order()
+        local seen = {}
+        for _, r in ipairs(P.page(nil, "rows")) do
+            if r:IsShown() and r.go then seen[#seen+1] = r.text:GetText() end
+        end
+        return table.concat(seen, "|")
+    end
+    check(P.sort:GetText() == "Oldest first" and order() == "New item|Old item|New craft|Old craft", "349: newest first in each kind by default: " .. order())
+    rendered(P.page, "Old item").go()
+    P.sort.scripts.OnClick(P.sort)
+    check(P.picked == "Old item" and P.sort:GetText() == "Newest first" and order() == "Old item|New item|Old craft|New craft", "349: oldest first preserves groups and the selection: " .. order())
+    P.sort.scripts.OnClick(P.sort)
+    check(order() == "New item|Old item|New craft|Old craft", "349: the original order returns with closed and expired asks still excluded")
+    needs["New item"].at = needs["Old item"].at
+    check(ns.needList(db, now, true)[2].id == "New item" and ns.needList(db, now)[2].id == "New item",
+        "349: equal times keep the same identifier order in both directions")
+end
+-- Decisions 351 to 354. One simulated member, no shared state.
+do
+    local original = clients.Rumor
+    local c = newClient("Rumor")
+    clients.Rumor = original
+    local ns, pe = c.ns, c.ns.panelEnv
+    local G, db = pe.G, pe.db
+    local now = G.serverNow()
+    local function click(b) b:GetScript("OnClick")(b) end
+    do
+        local camps, sit = ns.pvePart(db, "camps"), ns.pvePart(db, "campsit")
+        for i, name in ipairs({"Bone", "Vigil", "Morth", "Ghoul"}) do
+            camps[name:lower()] = {name = name, map = 1421, x = .45, y = .42, zone = "Silverpine Forest", at = now - i}
+        end
+        sit.hollow = {name = "Hollow", of = "bone", at = now - ns.CAMP_FRESH}
+        sit.rumor = {name = "Rumor", of = "morth", at = now}
+        sit.grave = {name = "Grave", of = "vigil", at = now}
+        local function fires()
+            local rows, go = {}, {}
+            G.ldCampRows(rows, go)
+            return rows, go
+        end
+        local rows, go = fires()
+        check(rows[3]:find("Bone's campfire", 1, true) and go["Newest fires first"][2] == "Occupied first", "351: newest by default")
+        go["Newest fires first"][1]()
+        rows, go = fires()
+        check(rows[3]:find("Vigil's campfire", 1, true) and rows[4]:find("Morth's campfire", 1, true)
+            and rows[5]:find("Bone's campfire", 1, true), "351: occupied first, newest within groups and no stale sitters")
+        check(G.ldCamps()[1].name == "Bone" and G.ldCampLines()[1][1]:find("Vigil", 1, true), "351: tracker follows the list without moving the nearest fire")
+        local selected
+        G.ldCampGo = function(fire) selected = fire.name end
+        for text, action in pairs(go) do if text:find("Morth's campfire", 1, true) then action[1]() end end
+        check(selected == "Morth", "351: sorted rows still go to the right fire")
+        go["Occupied fires first"][1]()
+        check(fires()[3]:find("Bone's campfire", 1, true), "351: return to newest")
+    end
+    do
+        local map = 1421
+        G.ldZoneList = {{map = map, name = "Silverpine Forest"}}
+        G.ldWeek = function() return G.ldZoneList[1] end
+        ns.pvePart(db, "rarelist")[tostring(map)] = {names = {"First", "Second", "Third"}}
+        ns.rareKilled(db, map, "First", now)
+        local function zone(only)
+            local rows, go = {}, {}
+            G.ldWeekRows(rows, go, only)
+            for text, action in pairs(go) do
+                if text:find("Levels ", 1, true) then return action, go end
+            end
+        end
+        local row = zone(true)
+        check(row[2] == "Go there" and row[4].text == "2 rares left", "352: link beside this week's zone")
+        row[4].run()
+        check(G.boxIs("zonerares") and G.box.title:GetText() == "Rares: Silverpine Forest", "352: existing checklist for the right map")
+        G.boxHide()
+        ns.rareKilled(db, map, "Second", now)
+        local all, go = zone(false)
+        check(all[4].text == "Change" and go["Silverpine Forest: 1 rare left"][2] == "Rares", "352: Council keeps Change and a separate link")
+        ns.setFeature(db.ui, "chartworld", false)
+        check(not zone(true)[4], "352: chart switch respected")
+        ns.setFeature(db.ui, "chartworld", true)
+        ns.rareKilled(db, map, "Third", now)
+        check(not zone(true)[4], "352: no link when nothing is left")
+        ns.pvePart(db, "trophies")[tostring(map)] = now
+        ns.pvePart(db, "rarelist")[tostring(map)].names[4] = "Fourth"
+        check(not zone(true)[4], "352: a longer list does not undo an earned trophy")
+    end
+    do
+        local day = 20000 * 86400
+        check(G.reapIdea(day) == "Optional today: Start with a quest" and G.reapIdea(day + 86399) == G.reapIdea(day), "353: same challenge all day")
+        local seen = {}
+        for i = 0, 3 do
+            local idea = G.reapIdea(day + i * 86400)
+            check(idea and not seen[idea], "353: four different suggestions")
+            seen[idea] = true
+        end
+        G.reapBox()
+        local shown = false
+        for _, r in ipairs(G.box.rows) do if r.fs:IsShown() and r.fs:GetText() == G.reapIdea(now) then shown = true end end
+        check(shown and not ns.reapLive(db, now), "353: opening The Reaping only suggests a challenge")
+        G.boxHide()
+        local settings = ns.pvePart(db, "set")
+        for _, key in ipairs({"kill", "rare", "boss"}) do settings["reap-" .. key] = {v = 0} end
+        check(G.reapIdea(day + 86400) == "Optional today: Finish with a quest", "353: suggestions skip zero points")
+        settings["reap-quest"] = {v = 0}
+        check(not G.reapIdea(day), "353: no suggestion when nothing counts")
+    end
+    do
+        local today = G.realmNow():sub(1, 10)
+        local function add(id, date, who, status, cancelled)
+            local json = ns.buildEvent({organizer = "Morth", kind = "Other", title = id, place = "Orgrimmar", size = 10,
+                id = id, startsAt = date, cancelled = cancelled, cancelledBy = cancelled and "Morth" or nil})
+            ns.receiveCalendar(db, json, ns.decode(json), "Morth", pe.me, pe.roster)
+            local answer = ns.buildSignup(db.events[id], who, "Damage", status, "", now - 10)
+            ns.receiveCalendar(db, answer, ns.decode(answer), who, pe.me, pe.roster)
+        end
+        db.ui.showCancelled = true
+        add("EV-first", today .. " 17:00", "Rumor", "Coming")
+        add("EV-other", today .. " 18:00", "Vigil", "Tentative")
+        add("EV-early", today .. " 19:00", "Rumor", "Tentative")
+        add("EV-gone", today .. " 20:00", "Rumor", "Tentative", true)
+        add("EV-late", today .. " 22:00", "Rumor", "Tentative")
+        add("EV-tomorrow", ns.shiftDay(today .. " 18:00", 1), "Rumor", "Tentative")
+        G.openView("calendar")
+        G.pickDay(today)
+        local function toggle() click(G.calRows[1].btns[1]) end
+        local function visible()
+            local ids = {}
+            for _, r in ipairs(G.calRows) do
+                if r:IsShown() and r.eventIndex then ids[#ids+1] = G.events()[r.eventIndex].id end
+            end
+            return table.concat(ids, ",")
+        end
+        check(G.calRows[1].text:GetText() == "My tentative events today: 2", "354: only my uncancelled replies on the realm day")
+        toggle()
+        check(visible() == "EV-early,EV-late" and #G.events() == 6 and G.selectedEvent().id == "EV-early", "354: display only, no duplicate upcoming rows")
+        click(pe.views.calendar.next)
+        check(G.selectedEvent().id == "EV-late", "354: navigation skips other events")
+        click(pe.views.calendar.prev)
+        check(G.selectedEvent().id == "EV-early", "354: previous follows the filter")
+        G.signUp("Coming")
+        check(visible() == "EV-late" and db.signups["EV-early"].rumor.status == "Coming", "354: changing the answer clears only that row")
+        G.signUp("Declined")
+        check(visible() == "" and not G.selectedEvent() and G.calRows[1].btns[1]:GetText() == "Show all events", "354: no hidden event selected when empty")
+        toggle()
+        check(visible():find("EV-tomorrow", 1, true) and not G.calTentative and db.ui.showCancelled, "354: back to the whole Calendar")
+    end
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

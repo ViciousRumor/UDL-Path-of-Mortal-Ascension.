@@ -118,7 +118,7 @@ end
 function G.headRow(ui, f)
     local stays = ns.EV_STAY[f.key] and not ns.featureOn(ui, f.key) and G.evAny(f.key) and "One on the Calendar stays until it is over"
     if ns.guildOff(f.key) then return G.settingTwo(f.name, "Turned off by Inner Council" .. (stays and ". " .. stays or "")), "Off" end
-    return G.settingTwo(G.addonName(f.name, f.key), stays or f.line), ns.featureOn(ui, f.key) and "On" or "Off"
+    return G.settingTwo(G.addonName(f.name, f.key), stays or (f.key == "setupbackups" and f.line or ns.dailyHint(f.line))), ns.featureOn(ui, f.key) and "On" or "Off"
 end
 function G.buildHeads(ui)
     for _, head in ipairs(ns.PVE_HEADS) do
@@ -171,7 +171,7 @@ function G.buildHeads(ui)
         local label, row = G.settingRow(s.name)
         local b = G.settingButton(row, inWords and 300 or 440, inWords and 220 or 80, ns.pveSay(s.key, s.default), function() G.pveNext(s.key) end)
         b.udlNarrow = not inWords   -- an amount is short, so its words get the room
-        G.settingRefresh[#G.settingRefresh+1] = function() label:SetText(G.settingTwo(s.name, s.line)); b:SetText(ns.pveSay(s.key, G.pveNow(s.key))) end
+        G.settingRefresh[#G.settingRefresh+1] = function() label:SetText(G.settingTwo(s.name, ns.dailyHint(s.line))); b:SetText(ns.pveSay(s.key, G.pveNow(s.key))) end
     end
 end
 
@@ -279,12 +279,16 @@ function G.boxBtn(r, i)
         if ok and self.closes and G.box.spec == spec then G.boxHide() else G.boxFill() end
     end)
     b:SetScript("OnEnter", function(self)
+        if self.focusMain then G.boxLook(self, false, true) end
         if not (self.tip and GameTooltip) then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOPRIGHT")
         GameTooltip:AddLine(self.tip, .95, .90, .82, true)
         GameTooltip:Show()
     end)
-    b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    b:SetScript("OnLeave", function(self)
+        if self.focusMain then G.boxLook(self, false, false) end
+        if GameTooltip then GameTooltip:Hide() end
+    end)
     r.btn[i] = b
     return b
 end
@@ -374,10 +378,11 @@ function G.boxFill()
             b:SetText(d[1])
             b:SetWidth(w)
             b.act, b.closes, b.tip = d[2], d[3], d[5]
+            b.focusMain = d.focusMain
             b:ClearAllPoints()
             b:SetPoint("TOPRIGHT", f, "TOPLEFT", right, -y)
             b:Show()
-            G.boxLook(b, d[4], d.main or d == main)
+            G.boxLook(b, d[4], d.main or d == main or b.focusMain and b.IsMouseOver and b:IsMouseOver())
             right = right - w - 4
         end
         for j = #btns + 1, #row.btn do row.btn[j]:Hide() end
@@ -564,6 +569,9 @@ function G.rlRuleBox(e)
         end})
 end
 function G.rlRuleHeard(info)
+    if courier and info.what ~= "known" and not G.practice then
+        for _, json in ipairs(ns.lateReserveReports(db, info.key, me, roster, G.serverNow())) do courier.broadcast(json) end
+    end
     if info.what ~= "known" and ns.raidMissed(info.key) then G.rlAskSoon() end   -- lines that came before their rule
     if info.what == "known" or info.own or not G.rlOn() then return end
     local r = ns.raidRule(db, info.key)
@@ -2379,7 +2387,7 @@ function G.rrMine()
     return next(out) and out or nil
 end
 -- What a ready check adds: {alert, text} for a flask and for a resistance.
-function G.rrLines()
+function G.rrLines(personal)
     local boss, e = G.rrNext()
     local out = {}
     if not boss then return out end
@@ -2396,10 +2404,12 @@ function G.rrLines()
         local mine = G.rrMine()
         if mine then
             if (mine[need.school] or 0) < need.need then out[#out+1] = {"resistshort", ("%s resistance %d of %d for %s"):format(need.school, mine[need.school] or 0, need.need, safeText(boss))} end
-            ns.resistKeep(db, e.id, me, mine, G.serverNow())
-            if not G.practice then G.groupSay("resist", ns.resistText(mine)) end
+            if not personal then
+                ns.resistKeep(db, e.id, me, mine, G.serverNow())
+                if not G.practice then G.groupSay("resist", ns.resistText(mine)) end
+            end
         end
-        G.rrAsked = {at = time(), event = e.id, boss = boss}
+        if not personal then G.rrAsked = {at = time(), event = e.id, boss = boss} end
     end
     return out
 end

@@ -181,7 +181,17 @@ function G.ldWeekRows(rows, go, only)
                 see = see or {function() G.pveDo(function() return "The map has no place for it yet" end) end, "Go there", "Marks the middle of the zone on your map"}
                 see[4] = {text = "Change", run = function() G.ldPickBox(i) end, tip = "Pick another zone for these levels this week"}
             end
+            local map = w and G.ldOn("chartworld") and (w.map or G.ztMap(nil, w.name))
+            local t = map and ns.trophyOf(db, map)
+            local left = t and not t.done and t.of > t.n and ns.plural(t.of - t.n, "rare") .. " left"
+            if left and see and not see[4] then
+                see[4] = G.ztClick(map)
+                see[4].text = left
+                left = nil
+            end
             G.ldRow(rows, go, text, see)
+            -- Go there and Change can already fill both spaces on the Council row.
+            if left then G.ldRow(rows, go, w.name .. ": " .. left, G.ztRow(map)) end
         end
     end
     rows[#rows+1] = ""
@@ -315,33 +325,59 @@ function G.ldCampHeard(info)
     end
     G.ldCampDraw()
 end
+-- Reorder only the displayed list. Nearby camp detection still uses the original order.
+function G.ldCampList(now)
+    local camps, sitting = G.ldCamps(), {}
+    if not G.ldOccupied or #camps < 2 then return camps, sitting end
+    local busy, empty = {}, {}
+    for _, c in ipairs(camps) do
+        local names = ns.campSitters(db, c, now)
+        sitting[c] = names
+        local list = #names > 0 and busy or empty
+        list[#list + 1] = c
+    end
+    for _, c in ipairs(empty) do busy[#busy + 1] = c end
+    return busy, sitting
+end
 function G.ldCampRows(rows, go)
     local now = G.serverNow()
-    for i, c in ipairs(G.ldCamps()) do
-        if i == 1 then rows[#rows+1] = "Guild camp:" end
-        local sit = ns.campSitters(db, c, now)
+    local camps, sitting = G.ldCampList(now)
+    if #camps == 0 then return end
+    rows[#rows+1] = "Guild camp:"
+    if #camps > 1 then
+        local function switch()
+            G.ldOccupied = not G.ldOccupied
+            G.ldCampDraw()
+            refresh()
+        end
+        G.ldRow(rows, go, G.ldOccupied and "Occupied fires first" or "Newest fires first",
+            {switch, G.ldOccupied and "Newest first" or "Occupied first", "Change the order on the map and Guild camp tracker"})
+    end
+    for _, c in ipairs(camps) do
+        local sit = sitting[c] or ns.campSitters(db, c, now)
         local text = ("%s's campfire in %s, marked %s ago. %s"):format(c.name, c.zone, G.spanText(now - c.at), #sit > 0 and "There now: " .. table.concat(sit, ", ") or "Nobody sits there yet")
         local out = (ns.sameName(c.name, me) or G.pveIC()) and {text = "Put out", run = function() G.pveDo(G.ldCampOut, c) end, tip = "Takes the campfire off every member's map"} or nil
         G.ldRow(rows, go, text, {function() G.pveDo(G.ldCampGo, c) end, "Go there", "Marks the campfire on your map", out})
     end
     if #rows > 0 then
         local souls = G.soulsOn() and ns.pveNum(db, "campSouls") or 0
-        if souls > 0 then rows[#rows+1] = ns.pvePaid(db, ns.CAMP_PAY, now) > 0 and "  You had today's Souls for sitting with a guildmate" or ("  Sit there with a guildmate for a minute: %s, once a day"):format(ns.plural(souls, "Soul")) end
+        if souls > 0 then rows[#rows+1] = ns.pvePaid(db, ns.CAMP_PAY, now) > 0 and "  You had today's Souls for sitting with a guildmate" .. ". " .. ns.backAt(G.serverNow()) or ("  Sit there with a guildmate for a minute: %s, once a day"):format(ns.plural(souls, "Soul")) .. ". " .. ns.backAt(G.serverNow()) end
         rows[#rows+1] = ""
     end
 end
 function G.ldCampLines()   -- the Guild camp tracker
     local out, now = {}, G.serverNow()
-    for _, c in ipairs(G.ldCamps()) do
+    local camps, sitting = G.ldCampList(now)
+    for _, c in ipairs(camps) do
         local map, x, y = G.ldCampSpot()
         local yards = map and G.spotYards({mapID = map, x = x, y = y}, {mapID = c.map, x = c.x, y = c.y})
         out[#out+1] = {c.name .. ", " .. (yards and yards < 5000 and ns.plural(math.floor(yards + .5), "yard") .. " away" or c.zone), "gold", c.key, "Go"}
-        local sit = ns.campSitters(db, c, now)
+        local sit = sitting[c] or ns.campSitters(db, c, now)
         if #sit > 0 then out[#out+1] = {"There now: " .. table.concat(sit, ", ")} end
         if #out >= 6 then break end
     end
     if #out > 0 and G.soulsOn() and ns.pveNum(db, "campSouls") > 0 then
-        out[#out+1] = {ns.pvePaid(db, ns.CAMP_PAY, now) > 0 and "Today's Souls are yours" or "Sit there with a guildmate: " .. ns.plural(ns.pveNum(db, "campSouls"), "Soul")}
+        out[#out+1] = {ns.pvePaid(db, ns.CAMP_PAY, now) > 0 and "Today's Souls are yours" .. ". " .. ns.backAt(G.serverNow()) or "Sit there with a guildmate: " .. ns.plural(ns.pveNum(db, "campSouls"), "Soul")}
     end
     return out
 end
@@ -672,7 +708,7 @@ function G.practiceCampfire()
         if #G.ldCamps() == 0 then there() end
         for _, who in ipairs({mate, me}) do G.practiceHear(who, "udl.camp-sit", {of = mate}) end
         local souls = G.ldCampPay(mate)
-        line = souls > 0 and ("you and %s sat there for a minute. That pays %s, once a day"):format(mate, ns.plural(souls, "Soul")) or "you sit there again. Today's Souls were paid already"
+        line = souls > 0 and ("you and %s sat there for a minute. That pays %s, once a day"):format(mate, ns.plural(souls, "Soul")) .. ". " .. ns.backAt(G.serverNow()) or "you sit there again. Today's Souls were paid already" .. ". " .. ns.backAt(G.serverNow())
     else line = "select Mark campfire on the Guild Map where you made a fire. The same button puts it out" end
     G.ldCampDraw()
     G.openView("guildmap")

@@ -47,15 +47,24 @@ ns.KEPT = {
         for _, g in ipairs(ns.guildRecords(db)) do if g.place == r.place then return g.minutes == r.minutes and #g.bosses == #r.bosses end end
     end},
     ["udl.bonegame"] = {days = 9, key = function(r)
+        if r.kind == "pick-refusal" then
+            return table.concat({"pick-refusal", low(r.by), tostring(r.week), low(r.subject), low(r.pick), tostring(r.pickedAt)}, ":")
+        end
+        if r.kind == "refusal" then return "refusal:" .. low(r.by) .. ":" .. tostring(r.id) .. ":" .. low(r.subject) end
         return "game:" .. tostring(r.kind) .. ":" .. low(r.by) .. ":" .. tostring(r.id or r.week) .. ":" .. tostring(r.pick or "")
     end, still = function(db, r, now)
         -- A prophecy heard after its stakes closed could be answered wrongly by an addon that missed the kill, and a
         -- week's picks heard after it could crown the wrong champion. A stake without its seal comes back by itself.
         local p = ns.games(db).oracle[tostring(r.id)]
         if r.kind == "prophecy" then return p and not p.result and now <= ns.oracleStakeBy(p) end
-        if r.kind == "stake" then return p and not p.result end
+        if r.kind == "refusal" then return p and not p.result end
+        if r.kind == "stake" then return p and not p.result and p.stakes[ns.shortName(r.by)] ~= nil end
         if r.kind == "seal" then return p and p.type == "ask" end
-        if r.kind == "pick" then return now < ns.mondayStart((tonumber(r.week) or 0) + 1) end
+        if r.kind == "pick-refusal" then return now < ns.mondayStart((tonumber(r.week) or 0) + 2) end
+        if r.kind == "pick" then
+            local week = tonumber(r.week) or 0
+            return now < ns.mondayStart(week + 1) and not ns.pickRefused(ns.draftOf(db, week), r.by, r.pick, r.at)
+        end
         return r.kind == "final"
     end},
     ["udl.bond"] = {days = 60, key = function(r)
@@ -175,14 +184,14 @@ function ns.receive(db, json, sender, me, roster, sealed)
         if have.f == print1(json) and r.schema ~= "udl.tourney-move" and r.schema ~= "udl.unfinished" then return "kept-known", key end
         if tonumber(r.at) and have.at and tonumber(r.at) < have.at and r.auto ~= true then return "kept-known", key end
     end
-    local kind, reason = ns.keptReceive(db, json, sender, me, roster, sealed)
+    local kind, reason, reply = ns.keptReceive(db, json, sender, me, roster, sealed)
     if kind and kind ~= "game-none" then
         note(db, def, key, r, json, time())
         -- Another member changed what you once set: yours is not told again.
         local mine = book(db, "kept")[key]
         if mine and mine.f ~= print1(json) and not ns.sameName(sender, me) then db.kept[key] = nil end
     end
-    return kind, reason
+    return kind, reason, reply
 end
 
 -- Your sign-up or sign-out, when the bracket heard says otherwise: an older one overtook it.

@@ -1086,7 +1086,7 @@ function G.badgeCounts()
     local council, knight = rank == "Inner Council", rank == "Knight"
     local function count(list, test) local n = 0; for _, row in ipairs(list) do if test(row) then n = n + 1 end end; return n end
     if council then
-        c.seals = count(ns.pendingSeals(db), function(row) return not sealedByMe(row.entry) end)
+        if G.hasSealSeat() then c.seals = #G.sealsWaitingOnMe() end
         c.council = count(entries("asCouncil"), function(row) return not row.entry.status end)
         c.deeds = count(petitionRows(), function(row) return not row.entry.status end)
         c.trials = count(trialRows(), function(row) return row.entry.status == "Customized" or row.entry.status == "Offered" end)
@@ -1248,18 +1248,19 @@ function G.starterShut(key)
     end
     return true
 end
-function G.shutLine(key)
+function G.shutReason(key)
     local title = G.titles[key] or "That screen"
     for _, f in ipairs(ns.FEATURES) do
         if not G.featureOn(f.key) then
             for _, c in ipairs(f.cards or {}) do
-                if c == key then return ("%s is off. Turn on %s in Settings, Feature switches"):format(title, f.name) end
+                if c == key then return ("%s is off. Turn on %s in Settings, Feature switches"):format(title, f.name), "Feature switches" end
             end
         end
     end
-    if G.starterShut(key) then return title .. " is hidden by Simple mode. Turn Simple mode off in Settings, Window" end
+    if G.starterShut(key) then return title .. " is hidden by Simple mode. Turn Simple mode off in Settings, Window", "Window" end
     return title .. " is not open to you yet"
 end
+function G.shutLine(key) return (G.shutReason(key)) end
 -- A screen a step or a tile leads to: open, or held back by Start small alone. Such a screen opens all the same.
 function G.canReach(key) return cards[key] ~= nil and (cards[key]:IsShown() or G.starterShut(key)) end
 function G.reach(key)
@@ -1303,6 +1304,7 @@ function G.shareAnswer(yes)
     pcall(G.setupAsk)
     pcall(G.mapTick)
     if frame:IsShown() then refresh() end
+    if not yes and G.bannerSharing() then return "Sharing turns off when your Banner ends" end
     return yes and "Your place is shared on the Guild Map. Settings, Guild Map turns it off"
         or "Your place stays private. Settings, Guild Map turns sharing on"
 end
@@ -1724,8 +1726,9 @@ end
 
 function G.customProfiles()
     if db.ui.profilesShared ~= false and UDLBlackLedgerAccountDB then
-        UDLBlackLedgerAccountDB.profiles = type(UDLBlackLedgerAccountDB.profiles) == "table" and UDLBlackLedgerAccountDB.profiles or {}
-        return UDLBlackLedgerAccountDB.profiles
+        local account = G.account()
+        account.profiles = type(account.profiles) == "table" and account.profiles or {}
+        return account.profiles
     end
     db.ui.profiles = type(db.ui.profiles) == "table" and db.ui.profiles or {}
     return db.ui.profiles
@@ -1740,7 +1743,11 @@ end
 
 function G.useProfile(key)
     local p
-    for _, x in ipairs(G.profileList()) do if x.key == key or x.name:lower() == tostring(key):lower() then p = x end end
+    -- Built-in names win over old copies. Next profile can still select a copy by its own key.
+    local word = tostring(key):lower()
+    for _, x in ipairs(G.profileList()) do
+        if x.key == key or x.name:lower() == word or not x.custom and x.key == word then p = x; break end
+    end
     assert(p, "No profile by that name. Try Hunter, Battleground, Dungeon and raid or Quiet.")
     -- 0.130.0: a setup saved by name carries its switches and hidden screens too.
     if p.setup then ns.applySetupRecord(db.ui, p.setup, G.allTrackerKeys()); db.ui.profile = p.key
@@ -1757,18 +1764,48 @@ function G.nextProfile()
     return G.useProfile(list[at % #list + 1].key)
 end
 
+-- Use the existing question window. Closing it leaves everything alone.
+function G.settingsQuestion(key, title, line, facts, button, act)
+    local owner = db
+    G.pveBox({key = key, title = title, line = line, rows = function()
+        local rows = {}
+        for _, text in ipairs(facts()) do rows[#rows+1] = {text = text} end
+        rows[#rows+1] = {buttons = {{button, function()
+            assert(owner == db, "This character changed. Open the question again")
+            local said = G.undoRun(title, act, "setting")
+            G.saveShared()
+            return said
+        end, true, main = true}, {"Cancel", function() end, true}}}
+        return rows
+    end})
+end
+
 function G.saveProfile(name)
     local list = G.customProfiles()
     name = name and tostring(name):gsub("[^%w ]", ""):gsub("^%s+", ""):gsub("%s+$", "") or ""
     if name == "" then name = "Custom " .. (#list + 1) end
-    -- The same name saves over the old one.
-    for i = #list, 1, -1 do if list[i].name:lower() == name:lower() then table.remove(list, i) end end
-    assert(#list < 6, "You have 6 profiles of your own. Use one of them, or reset them")
-    local p = ns.profileFrom(db.ui, name)
-    p.setup = ns.setupRecord(db.ui, name)
-    list[#list+1] = p
-    db.ui.profile = p.key
-    return p.name .. " saved: " .. ns.plural(#p.trackers, "tracker") .. "."
+    local word = name:lower():gsub(" +", " ")
+    for _, built in ipairs(ns.PROFILES) do
+        assert(word ~= built.name:lower() and word ~= built.key, "That name belongs to a built-in profile. Choose another name")
+    end
+    local function save(i, prior)
+        assert(G.customProfiles() == list and list[i] == prior, "Your profile list changed. Save again")
+        local p = ns.profileFrom(db.ui, name)
+        p.setup = ns.setupRecord(db.ui, name)
+        list[i], db.ui.profile = p, p.key
+        return p.name .. " saved: " .. ns.plural(#p.trackers, "tracker") .. "."
+    end
+    for i, prior in ipairs(list) do
+        if prior.name:lower() == name:lower() then
+            local scope = db.ui.profilesShared ~= false and "This profile is shared across characters." or "This profile belongs to this character."
+            G.settingsQuestion("replaceprofile", "Replace " .. prior.name .. "?", scope, function()
+                return {"Save the current setup over the saved one?"}
+            end, "Replace", function() return save(i, prior) end)
+            return "Choose Replace or Cancel for " .. prior.name .. "."
+        end
+    end
+    assert(#list < 6, "You have 6 profiles. Save with an existing name to replace one")
+    return save(#list + 1)
 end
 
 -- A merged screen's row: kept, so every check that the member has the screen still holds, but unseen and unclickable.
@@ -2115,6 +2152,29 @@ function G.motionPulse(region, on)
     end
     if not region.lookPulse then return end
     if on then if not region.lookPulse:IsPlaying() then region.lookPulse:Play() end else region.lookPulse:Stop() end
+end
+
+-- Keep the title and controls still while the list scrolls. Leave the right edge for its bar.
+function G.listWindow(f, name)
+    local area = CreateFrame("ScrollFrame", name, f, "UIPanelScrollFrameTemplate")
+    local child = CreateFrame("Frame", nil, area)
+    child:SetSize(1, 1)
+    area:SetScrollChild(child)
+    f.listArea, f.listBody = area, child
+end
+
+function G.fitListWindow(f, width, top, tall, bottom, reset)
+    local area, child = f.listArea, f.listBody
+    local visible = math.min(500 - top - bottom, tall)
+    local wide = width - 26
+    area:ClearAllPoints()
+    area:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -top)
+    area:SetSize(wide, math.max(1, visible))
+    child:SetSize(wide, math.max(1, tall))
+    area:SetShown(tall > 0)
+    if area.ScrollBar and type(area.ScrollBar) ~= "function" then area.ScrollBar:SetShown(tall > visible) end
+    if reset or tall <= visible then area:SetVerticalScroll(0) end
+    return visible
 end
 
 -- The splash: its top rule stops short of the round corners.
@@ -4936,7 +4996,7 @@ function G.buildFoundationSettings(ui)
                 -- 0.119.0: a merged switch says where it went. Its button sets the kept switch.
                 local host = ns.switchHost(ui(), f.key)
                 if host then return G.settingTwo(G.addonName(f.name, f.key), "now part of " .. ns.FEATURE_BY[host].name), ns.featureOn(ui(), f.key) and "On" or "Off" end
-                return G.settingTwo(G.addonName(f.name, f.key), f.line), ns.featureOn(ui(), f.key) and "On" or "Off"
+                return G.settingTwo(G.addonName(f.name, f.key), f.key == "setupbackups" and f.line or ns.dailyHint(f.line)), ns.featureOn(ui(), f.key) and "On" or "Off"
             end)
             -- 0.246.0: a switch that is part of another one now has no row of its own.
             if ns.SWITCH_MERGES[f.key] then G.settingGone(function() return ns.switchHost(ui(), f.key) ~= nil end) end
@@ -5235,6 +5295,7 @@ function G.refreshSettings()
 end
 
 function G.account()
+    if G.practice and G.practice.account then return G.practice.account end
     _G.UDLBlackLedgerAccountDB = UDLBlackLedgerAccountDB or {}
     return UDLBlackLedgerAccountDB
 end
@@ -5773,11 +5834,19 @@ function G.playAs(who)
     return true, ("Practice: you are %s. Nothing here reaches the guild."):format(ns.practiceLabel(c))
 end
 
+function G.restoreWindowPoint()
+    local p = db.ui.point
+    frame:ClearAllPoints()
+    if p then frame:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else frame:SetPoint("CENTER") end
+end
+
 function G.endPractice()
     G.undoSettle()
     local P = G.practice
     if not P then return false, "Practice is off." end
     G.practiceNoUndo()
+    if G.layoutOn then pcall(G.layoutDone) end
+    if G.trackerMenu then G.trackerMenu:Hide() end
     pcall(G.practiceRunOut, P)
     G.undoSettle()
     db, me, roster, courier = P.real.db, P.real.me, P.real.roster, P.real.courier
@@ -5802,7 +5871,7 @@ function G.endPractice()
     -- 0.252.0: your own timers that came due meanwhile, and what the guild sent.
     for _, fn in ipairs(P.late or {}) do pcall(fn) end
     G.heardLate = P.heard
-    if frame:IsShown() then refresh() end
+    if frame:IsShown() then refresh() else pcall(G.layout) end
     return true, "Practice is over. You are yourself again, and your records come in as usual."
 end
 
@@ -5860,11 +5929,16 @@ function G.practiceRead(all)
     end
 end
 
--- 0.190.2: practice shares the look (db.ui) and this session's memory with the real character. What a walk writes
--- there by itself is kept when practice starts and put back when it ends.
+-- Keep the original tables, including individual tracker choices. All practice
+-- characters share a working copy for this session, including account settings.
 function G.practiceKeep(P)
     local ui, keep, onMap = P.real.db.ui, {}, {}
-    for _, key in ipairs(ns.PRACTICE_KEEPS) do keep[key] = ns.copyTable(ui[key]) end
+    for key, value in pairs(ui) do keep[key] = value end
+    local copy = ns.copyTable(ui)
+    for key, value in pairs(copy) do ui[key] = value end
+    local account = UDLBlackLedgerAccountDB or {}
+    P.account = ns.copyTable({shared = account.shared, ui = account.ui, unset = account.unset,
+        profiles = account.profiles, characters = account.characters})
     for name in pairs(G.gm and G.gm.members or {}) do onMap[name] = true end
     P.real.ui, P.real.onMap = keep, onMap
     P.real.memory, P.real.caches, P.real.open = {}, {}, {}
@@ -5879,7 +5953,11 @@ end
 function G.practiceGiveBack(P)
     local ui, keep = P.real.db.ui, P.real.ui
     if not keep then return end
-    for _, key in ipairs(ns.PRACTICE_KEEPS) do ui[key] = keep[key] end
+    for key in pairs(ui) do ui[key] = nil end
+    for key, value in pairs(keep) do ui[key] = value end
+    pcall(G.restoreWindowPoint)
+    pcall(G.fontObjects)
+    pcall(G.paletteSync)
     for _, key in ipairs(ns.PRACTICE_MEMORY) do G[key] = P.real.memory[key] end
     for _, key in ipairs(ns.PRACTICE_CACHES) do ns[key] = P.real.caches[key] end
     G.rpState, G.lastWeekShared = P.real.replay, P.real.weekShared

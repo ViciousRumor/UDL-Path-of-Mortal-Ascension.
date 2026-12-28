@@ -267,6 +267,7 @@ end
 
 -- 232 Vouched roles: Looking for group, Vouches --------------------------------------------------------------------
 function G.vouchToggle(name, role, place)
+    assert(not G.streaming(), "Vouches cannot change while names are hidden")
     assert(courier and db and me, "The Black Ledger is still starting")
     local target = G.peopleName(name)
     assert(target, name .. " is not on the guild roster.")
@@ -303,14 +304,19 @@ function G.vouchPane()
     local names = {}
     for name in pairs(roster) do if not ns.sameName(name, me) and #ns.ranWith(db, name) > 0 then names[#names + 1] = name end end
     table.sort(names)
+    if hide then lines[#lines + 1] = "Vouches cannot change while names are hidden" end
     lines[#lines + 1] = "You finished a dungeon with:"
     for _, name in ipairs(names) do
         for _, place in ipairs(ns.ranWith(db, name)) do
             for _, role in ipairs({"tank", "heal"}) do
                 local line = ("%s can %s %s"):format(hide and "A guildmate" or safeText(name), role, safeText(place))
-                while at[line] do line = line .. "|r" end
-                at[line] = {name, role, place}
-                lines[#lines + 1] = (ns.myVouch(db, me, name, role, place) and "[x] " or "[ ] ") .. line
+                if hide then
+                    lines[#lines + 1] = line
+                else
+                    while at[line] do line = line .. "|r" end
+                    at[line] = {name, role, place}
+                    lines[#lines + 1] = (ns.myVouch(db, me, name, role, place) and "[x] " or "[ ] ") .. line
+                end
             end
         end
     end

@@ -132,5 +132,14 @@ function ns.saveWarband(db, w)
     for _, m in ipairs(w.members) do names[#names+1] = {name = m.name, role = m.role} end
     ns.warbands(db)
     db.savedWarbands[w.name] = {name = w.name, bg = w.bg, size = w.size, members = names, record = {won = w.record.won, lost = w.record.lost}}
+    db.lastWarbandName = w.name
     return db.savedWarbands[w.name]
+end
+
+function ns.lastWarband(db)
+    local saved = type(db.savedWarbands) == "table" and db.savedWarbands or {}
+    if saved[db.lastWarbandName] then return saved[db.lastWarbandName] end
+    -- Older saves have no order. A single roster is unambiguous.
+    local key, only = next(saved)
+    if key and not next(saved, key) then return only end
 end

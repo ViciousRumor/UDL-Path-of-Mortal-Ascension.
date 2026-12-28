@@ -395,17 +395,31 @@ function G.ntBingoBox()
         local who = ns.bingoWho(db, week, picked.key)
         return ("%s. %d of %d%s"):format(picked.how, math.min(#who, picked.need), picked.need, #who > 0 and ": " .. safeText(table.concat(who, ", ")) or "")
     end, rows = function()
-        local card, done = ns.bingoCard(ns.bingoWeek(G.serverNow())), (ns.bingoState(db, ns.bingoWeek(G.serverNow())))
-        local out = {}
+        local week = ns.bingoWeek(G.serverNow())
+        local card, done = ns.bingoCard(week), ns.bingoState(db, week)
+        -- Reuse the scoring lines, including both diagonals. A crossing needs only one mark.
+        local out, last = {}, {}
+        for _, line in ipairs(ns.BINGO_LINES) do
+            local missing
+            for _, i in ipairs(line) do
+                if not done[i] then
+                    if missing then missing = nil; break end
+                    missing = i
+                end
+            end
+            if missing then last[missing] = true end
+        end
         for row = 0, 4 do
             local btns = {}
             for col = 1, 5 do
                 local i = row * 5 + col
                 local sq = card[i]
-                btns[col] = {done[i] and ns.hueText("good", "8fe09a") .. sq.name .. "|r" or sq.name, function() picked = sq end, false, false, sq.how .. (done[i] and ". Done" or "")}
+                local label = done[i] and ns.hueText("good", "8fe09a") .. sq.name .. "|r" or last[i] and ("*" .. sq.name) or sq.name
+                btns[col] = {label, function() picked = sq end, false, last[i], sq.how .. (done[i] and ". Done" or last[i] and ". Last square in a line" or "")}
             end
             out[#out+1] = {buttons = btns}
         end
+        if next(last) then out[#out+1] = {text = "* Select the last square in a line to see its task."} end
         local souls = ns.pveNum(db, "bingo-souls")
         out[#out+1] = {text = "Green is done. Five in a line" .. (souls > 0 and G.soulsOn() and (" pay %d Souls to each who helped"):format(souls) or " finish it"), color = {.66, .61, .54}}
         return out
@@ -491,8 +505,10 @@ function G.ntCourtLines()
         table.sort(list)
         for i, b in ipairs(p.bosses) do table.insert(list, i, b) end
         for _, b in ipairs(list) do if up[b] then n = n + 1 else missing[#missing+1] = b end end
-        if n == 0 then none[#none+1] = p
-        elseif row(p.name, p.name .. (#p.bosses == 0 and (", %d raised"):format(n) or n == #list and (", full, all %d raised"):format(n) or (", %d of %d raised"):format(n, #list))) then
+        local last = not p.raid and #missing == 1 and not G.ntCourtOpen[p.name]
+        if n == 0 and (p.raid or #missing ~= 1) then none[#none+1] = p
+        elseif row(p.name, p.name .. (#p.bosses == 0 and (", %d raised"):format(n) or n == #list and (", full, all %d raised"):format(n) or (", %d of %d raised"):format(n, #list))
+            .. (last and (", last boss left: " .. safeText(missing[1])) or "")) then
             for _, b in ipairs(list) do if up[b] then out[#out+1] = {("      %s, %s: %s"):format(safeText(b), G.ntDay(up[b].at), safeText(table.concat(up[b].who, ", ")))} end end
             if #missing > 0 then out[#out+1] = {"      Missing: " .. table.concat(missing, ", ")} end
         end
@@ -502,10 +518,25 @@ function G.ntCourtLines()
     end
     return out
 end
-function G.ntFirstLines()
+function G.ntFirstLines(copying)
     local list = ns.firstKills(db)
     local out = {{("First kills: %s"):format(ns.plural(#list, "raid boss", "raid bosses")) .. ":"}}
     if #list == 0 then out[2] = {("  No raid boss has fallen yet. It takes %d guild members in the raid."):format(ns.COURT_RAID)} end
+    -- Use the same local calendar as the date on the kill. Feature the oldest match.
+    if not copying then
+        local today = date("*t", G.serverNow())
+        for i, f in ipairs(list) do
+            local day = date("*t", f.kill.at)
+            if day.year < today.year and day.month == today.month and day.day == today.day then
+                local key = f.place .. f.boss
+                out[#out+1] = {("\226\128\162 Anniversary: %s, %s"):format(safeText(f.boss), G.ntDay(f.kill.at)),
+                    function() G.ntFirstOpen = key; refresh() end}
+                -- Put the story right under its link while open. The stored and copied order stays the same.
+                if G.ntFirstOpen == key and i > 1 then table.insert(list, 1, table.remove(list, i)) end
+                break
+            end
+        end
+    end
     for _, f in ipairs(list) do
         local x, key = f.kill, f.place .. f.boss
         out[#out+1] = {("\226\128\162 %s, %s%s, %d there"):format(safeText(f.boss), G.ntDay(x.at), (x.pulls or 0) > 0 and ", after " .. ns.plural(x.pulls, "pull") or "", #x.who),
@@ -535,7 +566,7 @@ end
 -- What Copy lines copies.
 function G.ntSagaChapter(mode)
     local out, title = {}, nil
-    for i, l in ipairs(mode == G.NT_COURT and G.ntCourtLines() or G.ntFirstLines()) do
+    for i, l in ipairs(mode == G.NT_COURT and G.ntCourtLines() or G.ntFirstLines(true)) do
         local text = l[1]:gsub("^\226\128\162 ", ""):gsub("^%s+", ""):gsub("^> .*$", "")
         if i == 1 then title = text:gsub(":$", "") elseif text ~= "" then out[#out+1] = {id = mode .. i, text = text} end
     end

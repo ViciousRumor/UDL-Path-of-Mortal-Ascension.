@@ -470,7 +470,7 @@ function G.refreshBoneDeck()
         if #rows > 0 and rows[#rows] ~= "" then rows[#rows+1] = "" end
         rows[#rows+1] = ("Your hand, %d of %d cards:"):format(#r.draft.cards, ns.RITE_HAND_MAX)
         rows[#rows+1] = "  Select a card to add it or take it out."
-        rows[#rows+1] = "  The leader locks the hand inside, before the first boss."
+        rows[#rows+1] = G.riteDoor() and "  At the door: the leader locks the hand before entering." or "  The leader locks the hand inside, before the first boss."
         for _, c in ipairs(ns.RITE_CARDS) do
             local chosen = ns.riteHas(r.draft.cards, c.key)
             local ok, why = ns.riteCanPick(c.key, r.draft.cards, ctx)
@@ -839,7 +839,11 @@ function G.readyCheck(force, why, quiet)
     local free, potions = G.kyBags()
     local problems = ns.readyProblems({durability = G.kyDurability(), free = free, potions = potions, food = G.kyFood()},
         {potions = db.ui.readyPotions ~= false, food = db.ui.readyFood ~= false})
-    if not force or G.practice then local ok, more = pcall(G.rrLines); for _, l in ipairs(ok and more or {}) do problems[#problems+1] = l[2] end end
+    -- Keep the next boss first. A personal check reads the same advice without polling the raid.
+    local ok, more = pcall(G.rrLines, force and not G.practice)
+    if ok and more then
+        for i = #more, 1, -1 do table.insert(problems, 1, more[i][2]) end
+    end
     if #problems == 0 and not force then return problems end
     G.alert("readycheck", #problems == 0 and "Ready check: no problems" or ((why or "Ready check") .. ": " .. table.concat(problems, ". ")),
         {force = force, noChat = quiet or nil, subject = "ready" .. math.floor(time() / 20)})
@@ -872,7 +876,7 @@ function G.repairWarn(why, force)
     if not (db and db.ui) or not (force or G.featureOn("repairwarn")) then return nil end
     local d = G.kyDurability()
     if not d or (d >= ns.REPAIR_AT and not force) then return d end
-    G.alert("repair", d >= ns.REPAIR_AT and ("Repair: nothing is worn. Lowest piece %d%%"):format(d)
+    G.alert("repair", d >= ns.REPAIR_AT and ("No repair warning. Lowest piece %d%%"):format(d)
         or ("Repair before you go: your most worn piece is at %d%%"):format(d), {force = force, subject = tostring(why or "")})
     return d
 end
@@ -919,7 +923,7 @@ function G.kyRunRows(rows, go)
                 for i, c in ipairs(near) do if i <= 3 and not ns.sameName(c.name, me) then close[#close+1] = ("%s %d of %d"):format(c.name, c.have, c.need) end end
                 if #close > 0 then parts[#parts+1] = "Close: " .. table.concat(close, ", ") end
             end
-            local line = safeText(table.concat(parts, ". "))
+        local line = safeText(parts[1])
             local open = G.kyOpen == w.key
             if showWalk then
                 rows[#rows+1] = (open and "> " or "• ") .. line
@@ -927,6 +931,7 @@ function G.kyRunRows(rows, go)
             else
                 rows[#rows+1] = "  " .. line
             end
+        for i = 2, #parts do rows[#rows+1] = "      " .. safeText(parts[i]) end
             if open and showWalk then
                 rows[#rows+1] = "      " .. safeText(w.opens) .. (" Level %d."):format(w.level)
                 if w.note then rows[#rows+1] = "      " .. safeText(w.note) end
@@ -946,7 +951,8 @@ function G.kyRunRows(rows, go)
         if #board > 0 then
             rows[#rows+1] = "Saved this week:"
             for _, p in ipairs(board) do
-                rows[#rows+1] = ("  %s: %s. Resets in %s%s"):format(safeText(p.place), safeText(table.concat(p.names, ", ")), ns.spanDays(p.reset - now), p.id and ". Raid ID " .. p.id or "")
+                rows[#rows+1] = ("  %s: Resets in %s%s"):format(safeText(p.place), ns.spanDays(p.reset - now), p.id and ". Raid ID " .. p.id or "")
+                rows[#rows+1] = "      Saved: " .. safeText(table.concat(p.names, ", "))
             end
             rows[#rows+1] = ""
         end
@@ -1380,7 +1386,8 @@ function G.firstPayAll()
         local souls = d.unpaid and 0 or G.addRunSouls(want)
         -- 0.254.0 (owner, Decide 210): on a full day the bonus waits for the next day. Past the day's bonus runs it takes one of tomorrow's.
         local waits = G.soulsWait("first|" .. name:lower() .. "|" .. tostring(d.place) .. "|" .. tostring(tick.role), want, souls, "First run bonus", d.unpaid and "firstrun" or "runs", d.start)
-        G.alert("firstrun", (mine and "Your first run is done" or "A member finished their first run with you") .. (souls > 0 and ": " .. ns.plural(souls, "Soul") or "") .. waits, {subject = tostring(d.paid) .. name})
+        local done = tick.kind == "role" and ("First run as " .. tick.role .. " complete") or "Your first run is done"
+        G.alert("firstrun", (mine and done or "A member finished their first run with you") .. (souls > 0 and ": " .. ns.plural(souls, "Soul") or "") .. waits, {subject = tostring(d.paid) .. name})
     end
     if b.myFirst then pay(ns.shortName(me), b.myFirst, true) end
     for _, f in pairs(b.first) do pay(f.name, f.tick, false) end
@@ -1913,10 +1920,10 @@ function G.practiceDungeon()
             for _, name in ipairs(d.all) do if name ~= who then P.fillRaid[ns.lowName(name)] = {name = name} end end
             ns.fillBook(db).mine = nil
             local can = G.fillLeft({{name = who}}, place)
-            line = line .. (can > 0 and (". %s online can fill in. Current run has Ask all"):format(ns.plural(can, "guildmate")) or ". Current run looks for a fill-in")
+        line = line .. (can > 0 and (". %s. See Current run"):format(ns.plural(can, "possible fill-in")) or ". Current run looks for a fill-in")
         else line = line .. ". Raid fill-ins is off in Settings, Feature switches, so nobody is looked for" end
     else
-        -- 0.268.0 (Decide 293): a record's bosses need a minute each since the hand was locked. The practice run began
+        -- 0.268.0 (Decide 293): a record's bosses need 30 seconds each since the hand was locked. The practice run began
         -- ten minutes ago, so the hands of the others count from then.
         for _, name in ipairs(d.all) do   -- one who left the group still holds the hand
             if name ~= me then G.practiceAs(name, function()
@@ -2019,7 +2026,7 @@ function G.gatherJoin(name)
     a.joined = true
     courier.post(ns.buildGather(me, "yes", a.id, a.title, time()), {[a.by] = true}, "Group quest answer")
     G.gatherDraw()
-    return a.by .. " knows you will join. Wait for the invite"
+    return "You said yes to " .. a.by .. ". Wait for the invite"
 end
 function G.gatherInvite(name)
     local m = ns.gatherBook(db).mine
@@ -2287,6 +2294,16 @@ function G.fillWho()
     return ns.fillList(db, roster, {place = m.place, lock = ns.lockFor(G.fillLocks(), m.place, G.serverNow()), needs = ns.fillNeeds(m), level = db.ui.fillLevel or 58,
         group = group, me = me, now = G.serverNow(), can = function(n) return G.practice ~= nil or ns.addonStatus(db, n) ~= nil end})
 end
+-- Count only those still waiting to be asked. Others need an individual check.
+function G.fillOffer(list, m)
+    local ask, whisper = 0, 0
+    for _, r in ipairs(list) do
+        if not m.yes[r.name:lower()] then
+            if ns.fillAskable(r) then ask = ask + 1 else whisper = whisper + 1 end
+        end
+    end
+    return ("%d to ask"):format(ask) .. (whisper > 0 and (", %d to whisper"):format(whisper) or ""), ask
+end
 -- Look for a member: from the Calendar, the Dungeons and raids screen or /bl fill healer.
 function G.fillOpen(place, role)
     assert(G.fillOn(), "Raid fill-ins is off in Settings, Feature switches")
@@ -2294,8 +2311,8 @@ function G.fillOpen(place, role)
     place = assert(place or G.fillPlace(), "Go into the raid first, or choose a raid on the Calendar")
     ns.fillBook(db).mine = {place = place, gone = {{role = role or "Any"}}, at = time(), asked = {}, yes = {}, invited = {}}
     G.fillDraw()
-    local n = #G.fillWho()
-    return n == 0 and "Nobody online can fill in for " .. place or ("%d online can fill in for %s. See Dungeons and raids"):format(n, place)
+    local offer = G.fillOffer(G.fillWho(), ns.fillBook(db).mine)
+    return place .. ": " .. offer .. ". See Dungeons and raids"
 end
 function G.fillRole()
     local m = assert(ns.fillBook(db).mine, "You are not looking for a fill-in")
@@ -2361,7 +2378,7 @@ function G.fillAccept(by)
     G.askDone("fill")
     courier.post(ns.buildFill(me, "yes", a.place, a.role, a.id, time()), {[a.by] = true}, "Raid fill-in answer")
     G.fillDraw()
-    return a.by .. " knows you will come. Wait for the invite"
+    return "You said yes to " .. a.by .. ". Wait for the invite"
 end
 function G.fillIgnore(by)
     local g, k = ns.fillBook(db), tostring(by or ""):lower()
@@ -2405,11 +2422,12 @@ function G.fillLeft(gone, place)
     if m.gone[1] and not m.gone[1].name then m.gone = {} end
     for _, x in ipairs(gone) do m.gone[#m.gone+1] = {name = x.name, role = G.fillRoleOf(x, place)} end
     m.at = time()
-    local n, sure = 0, 0
-    for _, r in ipairs(G.fillWho()) do n = n + 1; if ns.fillAskable(r) then sure = sure + 1 end end
+    local list = G.fillWho()
+    local n = #list
+    local offer, sure = G.fillOffer(list, m)
     local who = gone[#gone].name
     if n > 0 then
-        local line = ("%s left. %d online can fill in"):format(who, n)
+        local line = who .. " left. " .. offer
         G.alert("fillneeded", line .. ". See Dungeons and raids", {subject = who})
         if sure > 0 then G.askOne({key = "fill", title = G.cwFillName(place), line = line, buttons = {{("Ask %d of them"):format(sure), G.fillAsk}, {"Show them", function() G.openView("runs"); return "They are listed on Dungeons and raids" end}}}) end
     end
@@ -2456,17 +2474,17 @@ function G.fillRows(out, max)
     local g = ns.fillBook(db)
     for _, a in pairs(g.asks) do
         local note = G.fillAskNote(a)
-        if a.joined then add(("You told %s you will come"):format(a.by), "gold")
+        if a.joined then add(("You said yes to %s. Wait for the invite"):format(a.by), "gold")
         else
             add(("%s needs %s: %s"):format(a.by, a.role == "Any" and "one more" or "a " .. a.role, a.place), "gold", "yes:" .. a.by, "Accept")
-            add("  " .. (note or "Cannot come?"), note and not a.next and "red" or nil, "no:" .. a.by, "Not now")
+            add("  Fill-in for " .. a.by .. (note and ". " .. note or ""), note and not a.next and "red" or nil, "no:" .. a.by, "Not now")
         end
     end
     local m = g.mine
     if not m then return out end
-    local list, sure = G.fillWho(), 0
-    for _, r in ipairs(list) do if ns.fillAskable(r) then sure = sure + 1 end end
-    add(("Fill-in, %s: %d can come"):format(table.concat(ns.fillNeeds(m), " or "), #list), "gold", sure > 0 and "ask" or nil, "Ask all")
+    local list = G.fillWho()
+    local offer, sure = G.fillOffer(list, m)
+    add(("Fill-in, %s: %s"):format(table.concat(ns.fillNeeds(m), " or "), offer), "gold", sure > 0 and "ask" or nil, "Ask all")
     for k, name in pairs(m.yes) do add(name .. " will come", "gold", not m.invited[k] and "invite:" .. name or nil, "Invite") end
     for _, r in ipairs(list) do
         local k = r.name:lower()
@@ -2536,7 +2554,7 @@ function G.fillCmd(rest)
     if not ns.fillBook(db).mine then return G.fillOpen() end
     local list = G.fillWho()
     for i, r in ipairs(list) do if i <= 8 then print("|cffbb9a6eBlack Ledger:|r " .. ns.fillLine(r) .. ".") end end
-    return #list == 0 and "Nobody online can fill in" or "Ask all on Dungeons and raids asks them"
+    return G.fillOffer(list, ns.fillBook(db).mine) .. ". See Dungeons and raids"
 end
 
 -- The game test: a raid ID read from the game's own list, not only the raid's name.
@@ -2707,7 +2725,7 @@ function G.unYes(by)
     G.askDone("unfin")
     courier.post(ns.buildUnfinAsk(me, "yes", a.place, time()), {[a.by] = true}, "Unfinished business answer")
     G.unDraw()
-    return a.by .. " knows you will come. Wait for the invite"
+    return "You said yes to " .. a.by .. ". Wait for the invite"
 end
 function G.unNo(by)
     local b, k = ns.unfinBook(db), tostring(by or ""):lower()
@@ -2806,8 +2824,8 @@ function G.unRows(out, max)
     local b, group = ns.unfinBook(db), G.gatherGroup()
     for _, a in pairs(b.asks) do
         if not group[a.by:lower()] then
-            if a.joined then add(("You told %s you will come"):format(a.by), "gold")
-            else add(("%s goes to %s"):format(a.by, a.place), "gold", "yes:" .. a.by, "Come"); add("  Cannot come?", nil, "no:" .. a.by, "Not now") end
+            if a.joined then add(("You said yes to %s. Wait for the invite"):format(a.by), "gold")
+            else add(("%s goes to %s"):format(a.by, a.place), "gold", "yes:" .. a.by, "Come"); add("  Run with " .. a.by, nil, "no:" .. a.by, "Not now") end
         end
     end
     local m = b.mine
@@ -4299,22 +4317,29 @@ function G.startRunGo(place)
     return ("You are on Looking for group for %s for %d minutes. The run is timed by itself once you enter"):format(place, ns.LFG_MINUTES)
 end
 function G.startRunBox()
-    return G.pveBox({key = "startrun", title = "Start a run", line = "Pick a dungeon and the guild sees you are going. The run is timed by itself once you enter", rows = function()
+    return G.pveBox({key = "startrun", title = "Start a run", line = "List a run on Looking for group. Timing starts when you enter.", rows = function()
         local out = {}
         for _, x in ipairs(G.startRunPlaces()) do
-            out[#out + 1] = {text = ("%s: %s online fit"):format(x.place, x.fit == 1 and "1 other" or x.fit .. " others"),
-                buttons = {{"Go", function() return G.startRunGo(x.place) end, true, nil, "Puts you on Looking for group for this dungeon for 30 minutes"}}}
+            out[#out + 1] = {text = ("%s. Online at this level: %d"):format(x.place, x.fit),
+                buttons = {{"List run", function() return G.startRunGo(x.place) end, true, nil,
+                    ("Lists this dungeon on Looking for group for %d minutes"):format(ns.LFG_MINUTES), focusMain = true}}}
         end
         if #out == 0 then return {{text = "No dungeon suits your level yet"}} end
         return out
     end})
 end
--- The button. Inside a run there is nothing to add, and it says so.
+function G.startRunStatus()
+    local a = ns.runs(db).active
+    if a then return ("In run: %d min"):format(math.max(0, math.floor((time() - a.start) / 60))) end
+    if G.instanceKind() then return "List once outside" end
+    if not G.practice and G.groupSize() >= 2 and not G.fillLeads() then return "Leader lists runs" end
+end
 function G.startRunClick()
     assert(G.startRunOn(), "Start a run is off in Settings, Dungeons and groups")
     local a = ns.runs(db).active
     if a then return ("Your run of %s started by itself %d min ago. It ends when you leave"):format(safeText(a.place), math.max(0, math.floor((time() - a.start) / 60))) end
     assert(not G.instanceKind(), "You are inside an instance, where guild messages wait. Start a run once you are out")
+    assert(G.practice or G.groupSize() < 2 or G.fillLeads(), "Only the group leader lists runs for the group")
     G.startRunBox()
     return "Pick a dungeon. The run is timed by itself once you enter"
 end
@@ -4355,6 +4380,8 @@ function G.runsLook()
         R.start:SetScript("OnEnter", function(self) if G.buttonTip then pcall(G.buttonTip, self) end end)
         R.start:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
         R.start:Hide()
+        R.startInfo = R.bar:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+        R.startInfo:SetPoint("RIGHT", R.bar, "RIGHT", 0, 0)
         R.pane = CreateFrame("Frame", nil, view)
         R.fill = ns.skinBox(R.pane, R.pane, "BACKGROUND", 1, "Fill"):Section()
         R.edge = ns.skinBox(R.pane, R.pane, "BACKGROUND", 2, "Edge"):Section()
@@ -4397,13 +4424,16 @@ function G.runsLook()
         R.set = nil
     end
     R.bar:SetShown(bar)
-    R.start:SetShown(bar and start)
+    local info = start and G.startRunStatus()
+    R.startInfo:SetShown(info and true or false)
+    if info then R.startInfo:SetText(info) end
+    R.start:SetShown(bar and start and not info)
     if bar then
         R.bar:ClearAllPoints()
         R.bar:SetPoint("TOPLEFT", view, "TOPLEFT", 0, base)
         R.bar:SetPoint("RIGHT", view, "RIGHT", part ~= "all" and 0 or -32, 0)   -- it ends where the table ends, or the cards of the list
     end
-    if bar and start then
+    if bar and start and not info then
         G.lsFit(R.start, "Start a run", G.startRunClick)
         R.start:ClearAllPoints()
         -- With no pills it stands where the first one would, as a lone button does on every screen.
