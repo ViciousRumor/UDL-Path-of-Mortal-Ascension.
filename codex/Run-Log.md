@@ -591,3 +591,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 17:24 UTC | Checked the daily text again and added the local hour to the Last word tip. Settings backups stay separate from daily reward times. Focused checks passed. Prepared 95 possible checks for review before handing them over.
 - 2026-12-28 17:26 UTC | Diagnostic screen pass found the old relay expectation at 31699 and a misleading recovery message for an incomplete Path. Checked the three senders, restored Invalid Path draft, and verified the corrected two-request fixture. The diagnostic stub also reports a deliberately absent feedback button. Running the original test harness from a clean commit.
 - 2026-12-28 17:26 UTC | 32fa6f3 271/full1 started full checks against bcee467 on clean commit.
+- 2026-12-28 17:27 UTC | 32fa6f3 271/full1 1-syntax exit 0. local evidence
