@@ -247,3 +247,4 @@
 - 2026-12-28 14:20 UTC | Integrated N-7 through N-13 and N-17 through N-19 after 622e565. Focused checks passed on the 17 rows, status pill, rapid tags, timed Hold and sealed practice war. Pulled through N-22. Testing fit and combined changes next.
 - 2026-12-28 14:22 UTC | Part 4.6 Officer long rows fit, 24 problems on 73 screens, equal to the base count. No new Leaderboard or War Room issue reported. Keep existing fit work for 0.270.0.
 - 2026-12-28 14:22 UTC | Part 4.7 changed all five version locations, retained the Interface list. Running the combined screens with all reviewer cases and the drawing error guard before the single publication commit.
+- 2026-12-28 14:22 UTC | Part 4 combined, tree 3f7cb1955, syntax: passed 171 files
