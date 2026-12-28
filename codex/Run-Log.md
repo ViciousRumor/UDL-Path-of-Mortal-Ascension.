@@ -969,3 +969,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 21:38 UTC | Each final run completed all 33 checks. Addon 12 of 12, Courier 12 of 12, role checks 204, 205, 268, simulated guild 8555 messages. Budget and static checks passed. Only the two known Companion channel checks failed in each run.
 - 2026-12-28 21:38 UTC | No new Decide rows. 52 game rows handed over. N-46 confirms 39 copied, 13 waiting from T-320 to T-332. No live game tests because this is a no-install order. No merge or install.
 - 2026-12-28 21:38 UTC | Handed off 86e7346 for review after the full local run. PR 466 and 467 passed remote checks. PR 468 remote checks started.
+- 2026-12-28 21:43 UTC | GitHub checks passed on all three final commits, including 86e7346 PR 468. Local Companion baseline remains recorded. Builder work complete. No merge or install.
