@@ -1,5 +1,5 @@
 Version: 0.272.0
-Step: Full checks eb23d6c 10-forever
-Last test: passed 10-forever
+Step: Full checks eb23d6c 10 complete
+Last test: failed 10 complete
 Pull requests: none
-Blocked: nothing
+Blocked: Checking results against the baseline
