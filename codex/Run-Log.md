@@ -363,3 +363,4 @@
 - 2026-12-28 15:35 UTC | 19d15fa 269/full3 5-oath-pool exit 0. tests 9 pass 9 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 15:35 UTC | 19d15fa 269/full3 5-path-legacy-wording exit 0. tests 1 pass 1 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 15:36 UTC | 19d15fa 269/full3 5-path-tree exit 0. tests 12 pass 12 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 15:36 UTC | 19d15fa 269/full3 5-preserve exit 0. tests 7 pass 7 fail 0 skipped 0 todo 0 local evidence
