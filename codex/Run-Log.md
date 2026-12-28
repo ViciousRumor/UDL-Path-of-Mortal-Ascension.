@@ -355,3 +355,4 @@
 - 2026-12-28 15:35 UTC | 19d15fa 269/full3 5-campaign-command exit 0. tests 6 pass 6 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 15:35 UTC | 19d15fa 269/full3 5-catalog exit 0. tests 15 pass 15 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 15:35 UTC | 19d15fa 269/full3 5-companion exit 1. tests 4 pass 2 fail 2 skipped 0 todo 0 local evidence
+- 2026-12-28 15:35 UTC | 19d15fa 269/full3 5-exchange exit 0. tests 5 pass 5 fail 0 skipped 0 todo 0 local evidence
