@@ -154,3 +154,7 @@
 - 2026-12-28 07:16 UTC | 283921b 267-third 7-Vigil exit 0. The eight tests: Squire: 17 screens Squire, everything on: 41 screens The eight tests passed, 200 checks. local evidence
 - 2026-12-28 07:16 UTC | 283921b 267-third 7-Morth exit 0. The eight tests: Knight: 16 screens Knight, everything on: 42 screens The eight tests passed, 201 checks. local evidence
 - 2026-12-28 07:16 UTC | 283921b 267-third 7-Rumor exit 0. The eight tests: Officer: 28 screens Officer, everything on: 54 screens The eight tests passed, 264 checks. local evidence
+- 2026-12-28 07:17 UTC | 283921b 267-third 8-simulate exit 0. Simulated guild passed: 8555 addon messages. local evidence
+- 2026-12-28 07:17 UTC | 283921b 267-third 9-diff exit 0. Forbidden lines: 0 local evidence
+- 2026-12-28 07:17 UTC | 283921b 267-third 10-forever exit 0. Checked 1 TOC(s), 175 reference(s), 28 TGA texture(s). Static checks only; does not replace in-game client validation. local evidence
+- 2026-12-28 07:17 UTC | 283921b 267-third suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
