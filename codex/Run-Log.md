@@ -469,3 +469,4 @@
 - 2026-12-28 16:24 UTC | PR 464 open at bcee467 against addon-0.269.0-wording. Test limits and remaining alignment reports listed. No merge or install.
 - 2026-12-28 16:24 UTC | 0.270.0 T-152 to T-181 and D-14 to D-17 ready. Left welcome height, Nearby enemies height and practice persistence to the owner. V270 complete.
 - 2026-12-28 16:25 UTC | Reading jobs 03 and 07 to 12 claimed after PR 464. Using the specified 458b231 source, checking relevance against bcee467 before reporting. Two helpers cover separate screen files. No changes to the addon.
+- 2026-12-28 16:29 UTC | Job-03 17 5 D-18 through D-22. Counts are findings then decisions. Check reset scope, personal locks, names shared by profiles and silent tracker changes. The mixed command prefixes and Simple mode description were already corrected.

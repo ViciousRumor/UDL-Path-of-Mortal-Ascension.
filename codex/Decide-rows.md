@@ -176,3 +176,54 @@ Choices:
 My pick: Restore the earlier tracker setting
 Why it matters: A tracker you hid can come back even without a dungeon run.
 From: 0.270.0, round 2 group 5 F3
+
+ROW D-18
+Topic: Reset changes more than positions
+What I need from you: Help says reset puts the window and trackers back where they started. It also removes individual looks, hidden lines and the chosen window scale. Pick one answer.
+Choices:
+- Describe everything reset changes before the command runs
+- Offer a position-only reset
+My pick: Describe everything reset changes before the command runs
+Why it matters: A player trying to recover a lost window can lose custom settings.
+From: Job 03, F-03-001
+
+ROW D-19
+Topic: Personal tracker locks
+What I need from you: Locking all trackers clears each tracker's own lock choice. The reply only says locked or unlocked. Pick one answer.
+Choices:
+- Keep personal locks and use a temporary global lock
+- Keep the current behavior and explain it
+My pick: Keep personal locks and use a temporary global lock
+Why it matters: An individually pinned tracker can move after a global unlock.
+From: Job 03, F-03-002
+
+ROW D-20
+Topic: Built-in profile names
+What I need from you: Saved profiles follow the built-in ones. If a player names one Hunter, choosing Hunter by name uses the later match. Pick one answer.
+Choices:
+- Reserve the built-in names
+- Label personal copies and ask which to use
+My pick: Reserve the built-in names
+Why it matters: The same name can stand for two different looks.
+From: Job 03, F-03-004
+
+ROW D-21
+Topic: Replacing a saved setup
+What I need from you: A setup saved with a name already used replaces that setup, even with different capital letters. Profiles can be shared across characters. Pick one answer.
+Choices:
+- Ask before replacing an existing name
+- Keep both under distinct names
+My pick: Ask before replacing an existing name
+Why it matters: The player can replace a look used by another character without realizing it.
+From: Job 03, F-03-005
+
+ROW D-22
+Topic: Preview a settings reset
+What I need from you: A short preview could list the layout choices that reset would change on this character. Pick one answer.
+Choices:
+- Preview the affected settings
+- Show only a short warning
+- Leave it
+My pick: Preview the affected settings
+Why it matters: Players could keep a useful layout and still recover a misplaced window.
+From: Job 03, F-03-017
