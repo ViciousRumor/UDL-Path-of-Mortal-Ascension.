@@ -1,5 +1,5 @@
 Version: 0.271.0
-Step: Completing all three records for 294
-Last test: failed Companion baseline only on first run
+Step: Starting second full run
+Last test: passed all three late record checks
 Pull requests: none
 Blocked: nothing
