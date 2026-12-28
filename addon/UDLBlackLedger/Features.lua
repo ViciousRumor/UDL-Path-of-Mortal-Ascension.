@@ -872,7 +872,7 @@ ns.addFeature({key = "quickbounty", name = "Quick bounty", line = "One key puts 
 ns.addFeature({key = "owntime", name = "Your own time", line = "Calendar events and guild battles also show the time on your own clock", group = "Guild"})
 ns.addFeature({key = "lastseen", name = "Last seen", line = "Where each Kill on Sight name was last seen, for 7 days. Needs Guild sightings", group = "PvP"})
 ns.addFeature({key = "lategold", name = "Late gold reminder", line = "Bounty gold you still owe days after the claim: one quiet line a day, at login", group = "PvP"})
-ns.addFeature({key = "camping", name = "Camping card", line = "One enemy kills you twice in 5 minutes: a card with Call to arms and Pledge gold", group = "PvP"})
+ns.addFeature({key = "camping", name = "Camping card", line = "One enemy kills you twice in 5 minutes: a card with Call to Arms and Pledge gold", group = "PvP"})
 ns.addFeature({key = "sightings", name = "Guild sightings", line = "Every enemy player the guild saw in the last 30 minutes, and Track for one of them", group = "PvP"})
 ns.addFeature({key = "zonedanger", name = "Zone warnings", line = "A chat line as you enter a zone with ganks, and marks on the flight map", group = "PvP"})
 ns.addFeature({key = "mailpay", name = "Mailbox help", line = "Bounties you owe, beside an open mailbox. One click fills in the mail", group = "PvP"})

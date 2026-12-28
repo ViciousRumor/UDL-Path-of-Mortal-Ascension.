@@ -190,7 +190,7 @@ end
 -- The words and the click a zone's row on the Guild Map gets.
 function G.ztText(map)
     local t, wait = ns.trophyOf(db, map), G.pveIC() and #ns.rareWaiting(db, map) or 0
-    local out = not t and "" or t.done and (". Trophy: %s"):format(date("%d %b %Y", t.done)) or (". Rares: %d of %d"):format(t.n, t.of)
+    local out = not t and "" or t.done and (". Trophy: %s"):format(ns.displayDate(t.done)) or (". Rares: %d of %d"):format(t.n, t.of)
     return out .. (wait > 0 and (". New rare names: %d"):format(wait) or "")
 end
 function G.ztClick(map)
@@ -222,8 +222,8 @@ function G.ztBox(map)
         local out, t = {}, ns.trophyOf(db, map)
         local ic = G.pveIC() and G.ztDraft
         if not ic then
-            for _, n in ipairs(t and t.names or {}) do out[#out+1] = {text = safeText(n.name) .. ": " .. (n.at and "killed " .. date("%d %b %Y", n.at) or "not yet")} end
-            if t and t.done then out[#out+1] = {text = "Your trophy: " .. date("%d %b %Y", t.done)} end
+            for _, n in ipairs(t and t.names or {}) do out[#out+1] = {text = safeText(n.name) .. ": " .. (n.at and "killed " .. ns.displayDate(n.at) or "not yet")} end
+            if t and t.done then out[#out+1] = {text = "Your trophy: " .. ns.displayDate(t.done)} end
             return out
         end
         local kills = ns.pvePart(db, "rarekills")[tostring(map)] or {}

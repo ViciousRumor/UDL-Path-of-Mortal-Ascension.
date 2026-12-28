@@ -241,7 +241,7 @@ function G.concernPane()
     P.page(table.concat(lines, "\n"), function(text, seg)
         local c = at[text] or at[(text:gsub("^• ", ""))]
         if not c or not seg then return end
-        if c.reader then seg.right = date("%d %b", c.at)
+        if c.reader then seg.right = ns.displayDate(c.at)
         else seg.right = c.received and "Received" or (c.sent and "Sent, not read yet" or "Held until one of them is online") end
     end)
 end
@@ -392,7 +392,7 @@ function G.rulingPane()
         lines[#lines + 1] = safeText(r.title) .. ":"
         lines[#lines + 1] = "• " .. safeText(r.text)
         lines[#lines + 1] = "• Reason: " .. safeText(r.reason)
-        lines[#lines + 1] = "• Sealed " .. date("%d %b %Y", r.at) .. (r.discipline and ". A discipline matter, so no member is named" or "")
+        lines[#lines + 1] = "• Sealed " .. ns.displayDate(r.at) .. (r.discipline and ". A discipline matter, so no member is named" or "")
     end
     if #list == 0 then lines = {"Rulings:", "• " .. (G.rulingWord and G.rulingWord ~= "" and "No ruling has that word" or "No rulings yet")} end
     P.page(table.concat(lines, "\n"))
@@ -439,7 +439,7 @@ function G.concernGroup()
     local rows = {}
     for _, c in ipairs(ns.concernsIn(db)) do
         local name = G.peopleName(c.from) or c.from
-        local cells, sort = G.memberCells(name, date("%d %b", c.at), c.at)
+        local cells, sort = G.memberCells(name, ns.displayDate(c.at), c.at)
         rows[#rows + 1] = {id = "concern" .. c.key, cells = cells, sort = sort, detail = safeText(c.text)}
     end
     return {title = "Concerns raised. Private to the Gatekeeper and Inner Council", empty = "none", rows = rows}
@@ -733,7 +733,7 @@ function G.wordLines()
     if not G.featureOn("watchword") then return rows end
     for _, w in ipairs(ns.wordsIn(db, G.serverNow())) do
         if #rows == 0 then rows[1] = "A word from Inner Council:" end
-        rows[#rows + 1] = ("• %s, %s: %s"):format(safeText(ns.shortName(w.from)), date("%d %b", w.at), safeText(w.text))
+        rows[#rows + 1] = ("• %s, %s: %s"):format(safeText(ns.shortName(w.from)), ns.displayDate(w.at), safeText(w.text))
     end
     if #rows > 0 then rows[#rows + 1] = "" end
     return rows

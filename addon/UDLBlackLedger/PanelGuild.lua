@@ -629,7 +629,7 @@ function G.selectedEvent() return G.events()[G.event] end
 
 function G.eventDetails(e)
     local r = ns.eventRoster(db, e)
-    local lines = {"    " .. safeText(e.place) .. " - " .. e.startsAt .. G.huntWhen(e) .. G.ownText(e.startsAt) .. " - organized by " .. safeText(e.organizer)}
+    local lines = {"    " .. safeText(e.place) .. " - " .. ns.displayDate(e.startsAt, true) .. G.huntWhen(e) .. G.ownText(e.startsAt) .. " - organized by " .. safeText(e.organizer)}
     if e.cancelled then lines[#lines+1] = "    Cancelled by " .. safeText(e.cancelledBy or e.organizer) .. "." end
     if e.notes and e.notes ~= "" then lines[#lines+1] = "    " .. safeText(e.notes) end
     G.huntMore(e, lines)
@@ -1071,9 +1071,8 @@ function G.modernNews(list)
         end
         r.itemId = i
         local day, clock = G.newsLocal(n.at)
-        local yy, mo, dd = tonumber(day:sub(1, 4)), tonumber(day:sub(6, 7)), tonumber(day:sub(9, 10))
         local when = day == today and "Today" or day == yesterday and "Yesterday"
-            or ((yy and mo and dd) and (ns.MONTH_NAMES[mo] .. " " .. dd) or day)
+            or ns.displayDate(day)
         local kind = ns.NEWS_KINDS[n.kind] or tostring(n.kind or "")
         r.tipKind, r.tipWhen = safeText(kind), safeText(when .. (clock ~= "" and (", " .. clock) or ""))
         fontFor(r.day, -1)
@@ -2443,7 +2442,7 @@ function G.sagaChapter()
     G.sg.night = math.max(1, math.min(G.sg.night, math.max(1, #nights)))
     local day = nights[G.sg.night]
     if not day then return "The saga of <Undead Lords>", {} end
-    return ("The saga of <Undead Lords>, %s"):format(date("!%B %d", day * 86400)), ns.sagaNight(sdb, day)
+    return ("The saga of <Undead Lords>, %s"):format(ns.displayDate(day * 86400, false, true)), ns.sagaNight(sdb, day)
 end
 
 function G.refreshSaga()
@@ -3378,13 +3377,13 @@ function G.callToArms()
     if mine then mine.got = time() end
     pcall(ns.bondCallHeard, db, me, zone, time(), pos)
     courier.broadcast(json)
-    return "Call to arms sent to the guild" .. (zone ~= "" and (" from " .. safeText(zone)) or "") .. "."
+    return "Call to Arms sent to the guild" .. (zone ~= "" and (" from " .. safeText(zone)) or "") .. "."
 end
 
 function G.onCallNow(sender, onWatch)
     local c = db.calls and db.calls[tostring(sender):lower()]
     if not c then return end
-    local text = "Black Ledger: " .. (onWatch and "WARDEN, " or "") .. "CALL TO ARMS! " .. tostring(c.by) .. " needs help" .. (c.zone ~= "" and (" in " .. tostring(c.zone)) or "") .. "."
+    local text = "Black Ledger: " .. (onWatch and "WARDEN, " or "") .. "Call to Arms! " .. tostring(c.by) .. " needs help" .. (c.zone ~= "" and (" in " .. tostring(c.zone)) or "") .. "."
         .. (G.featureOn("rescuer") and (c.enemy and (" Enemy level " .. c.enemy .. ".") or "") or "")
     c.heard = true
     if G.drawTracker then pcall(G.drawTracker, "rescue") end
@@ -3525,7 +3524,7 @@ function G.dateLabel(text)
     if not y then return "Choose a day" end
     y, m, d = tonumber(y), tonumber(m), tonumber(d)
     if not ns.MONTH_NAMES[m] then return "Choose a day" end
-    return ("%s, %s %d, %d"):format(ns.DAY_NAMES[ns.weekday(y, m, d) + 1]:sub(1, 3), ns.MONTH_NAMES[m]:sub(1, 3), d, y)
+    return ns.DAY_NAMES[ns.weekday(y, m, d) + 1]:sub(1, 3) .. ", " .. ns.displayDate(text)
 end
 
 function G.timeLabel(text)
@@ -3817,7 +3816,7 @@ function G.recruitModernTop(count, council)
         local C = ns.MODERN_COLORS
         G.recruitHeading:SetText("")
         line:SetText(ns.plural(count, "message") .. ". Select a channel under one to post it. Nothing is posted by itself."
-            .. (db.recruitLinesAt and (" Guild wording set " .. db.recruitLinesAt:sub(1, 10) .. ".") or ""))
+            .. (db.recruitLinesAt and (" Guild wording set " .. ns.displayDate(db.recruitLinesAt) .. ".") or ""))
         line:SetTextColor(C.text[1], C.text[2], C.text[3])
         top = -(math.max(14, tonumber(line.GetStringHeight and line:GetStringHeight()) or 14) + 7)
     end
@@ -4054,7 +4053,7 @@ function G.drawHomeNews(parent, contentHeight)
         local numerals = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"}
         for i, e in ipairs(ns.mostWanted(db, time(), false, topN)) do
             wanted[#wanted+1] = {icon = "Ability_Rogue_Eviscerate", color = e.kos and ns.hueRgb("bad", {1, .45, .40}) or {.95, .88, .75},
-                text = ("%s. %s%s - killed %d of us"):format(numerals[i] or tostring(i), safeText(e.name), e.kos and " (kill on sight)" or "", e.killedUs),
+                text = ("%s. %s%s - killed %d of us"):format(numerals[i] or tostring(i), safeText(e.name), e.kos and " (Kill on Sight)" or "", e.killedUs),
                 right = e.lastZone and safeText(e.lastZone) or ""}
         end
         if cards.worldpvp and cards.worldpvp:IsShown() then section("Most Wanted this week - top " .. topN, "World PvP >", "worldpvp", wanted) end
@@ -4097,8 +4096,7 @@ function G.drawHomeNews(parent, contentHeight)
         local kc = G.newsColor(item.kind)
         if kc then r.text:SetTextColor(kc[1], kc[2], kc[3]) else r.text:SetTextColor(.92, .88, .82) end
         local at = G.newsLocal and G.newsLocal(item.at) or tostring(item.at or ""):sub(1, 10)
-        local mo, dd = tonumber(at:sub(6, 7)), tonumber(at:sub(9, 10))
-        r.date:SetText(at == date("%Y-%m-%d") and "today" or ((mo and dd) and (ns.MONTH_NAMES[mo]:sub(1, 3) .. " " .. dd) or at))
+        r.date:SetText(at == date("%Y-%m-%d") and "today" or ns.displayDate(at))
         r.band:SetVertexColor(1, 1, 1, i % 2 == 0 and .035 or 0)
         place(r, 20)
     end
@@ -4116,7 +4114,7 @@ function G.remind()
         local key = e.id .. "|" .. e.startsAt
         if going and not e.cancelled and left >= 0 and left <= db.ui.reminder and not db.ui.reminded[key] then
             db.ui.reminded[key] = true
-            G.notice("events", ("Black Ledger: %s starts in %s (%s, %s)."):format(tostring(e.title), ns.plural(left, "minute"), e.startsAt .. G.ownText(e.startsAt), tostring(e.place)))
+            G.notice("events", ("Black Ledger: %s starts in %s (%s, %s)."):format(tostring(e.title), ns.plural(left, "minute"), ns.displayDate(e.startsAt, true) .. G.ownText(e.startsAt), tostring(e.place)))
         end
         -- Not signed up yet: one nudge two hours before, with how many are coming.
         if not going and not (signup and signup.status == "Declined") and not e.cancelled and left >= 0 and left <= 120

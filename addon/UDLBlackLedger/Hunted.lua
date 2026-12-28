@@ -265,7 +265,7 @@ function ns.skullLines(s)
 end
 function ns.scarLine(sc, clock)
     clock = clock or date or (os and os.date)
-    return ("Died to %s%s, %s"):format(sc.by, (sc.zone or "") ~= "" and (" in " .. sc.zone) or "", clock and clock("%d %b %H:%M", sc.at) or tostring(sc.at))
+    return ("Died to %s%s, %s"):format(sc.by, (sc.zone or "") ~= "" and (" in " .. sc.zone) or "", clock and ns.displayDate(sc.at, true, false, clock) or tostring(sc.at))
 end
 
 -- Sample ladder for /bl test hunted and the tests.

@@ -190,7 +190,7 @@ function refreshRanks()
         ranksDetails("A Recruit.\n• Inner Council admits Recruits as Initiates with no requirements\n• Admitting records today as the Initiate's entry date\n• Then change their guild rank to Initiate")
     else
         local member = db.members and db.members[row.name:lower()]
-        local entry = member and member.entry and ("Rank entry: " .. member.entry .. "\n\n") or "The day they reached this rank is not recorded here.\n\n"
+        local entry = member and member.entry and ("Rank entry: " .. ns.displayDate(member.entry) .. "\n\n") or "The day they reached this rank is not recorded here.\n\n"
         -- 0.254.0 (owner, Decide 200): a Squire raised by hand has no promotion on record. The screen says how to set that right.
         if row.rank == "Squire" and not (member and member.rank == "Squire") then
             entry = "No promotion to Squire is recorded here.\n• If they were raised by hand, set their guild rank back to Initiate\n• Then record the promotion here. It puts their Mentor and the day on record\n\n"
@@ -667,7 +667,7 @@ function G.seatText()
         for _, n in pairs(list.officers) do officers[#officers+1] = n end
         table.sort(officers)
         lines[1] = ("Sealed seat list (%s): Arch Lich %s. Officers %s. Only those on it hold seats. The Guild Master always holds the Arch Lich's."):format(
-            safeText(list.recordedAt:sub(1, 10)), safeText(list.archLich), safeText(table.concat(officers, ", ")))
+            safeText(ns.displayDate(list.recordedAt)), safeText(list.archLich), safeText(table.concat(officers, ", ")))
     else
         lines[1] = "Officer seats come from guild rank names for now. Propose seat list ties them to named members, so changing a rank gives nobody a seat."
     end
@@ -946,7 +946,7 @@ function G.lsBook(key)
         spec.empty = (typed or "") ~= "" and "No entries for that name." or "Nothing recorded yet. The book fills as the roster changes."
         for _, e in ipairs(ns.bookFilter(book, (typed or "") ~= "" and typed or nil, nil, 60)) do
             local name = tostring(e.name)
-            out[#out + 1] = {cells = {date("%d %b %Y", e.at), safeText(name), safeText((G.BOOK_WORDS[e.kind] or e.kind):format(tostring(e.to or "?")))}, who = 2, tone = G.lsTone(name),
+            out[#out + 1] = {cells = {ns.displayDate(e.at), safeText(name), safeText((G.BOOK_WORDS[e.kind] or e.kind):format(tostring(e.to or "?")))}, who = 2, tone = G.lsTone(name),
                 open = roster[name] and pick(name) or nil}
         end
     elseif mode == "inactive" then
@@ -962,7 +962,7 @@ function G.lsBook(key)
         spec.empty = "Nobody is banned."
         spec.foot = "Type a name and a reason, then Ban."
         for _, b in ipairs(bans) do
-            out[#out + 1] = {name = safeText(b.name), sub = ("%s. By %s, %s"):format(safeText(b.reason ~= "" and b.reason or "No reason given"), safeText(b.by), date("%d %b %Y", b.at)), open = pick(b.name)}
+            out[#out + 1] = {name = safeText(b.name), sub = ("%s. By %s, %s"):format(safeText(b.reason ~= "" and b.reason or "No reason given"), safeText(b.by), ns.displayDate(b.at)), open = pick(b.name)}
         end
     elseif mode == "birthdays" then
         spec.heads, spec.cols = {"Day", "Who"}, {0, .28}
@@ -971,7 +971,7 @@ function G.lsBook(key)
         local month = tonumber(G.today():sub(6, 7))
         for i = 0, 1 do
             local mo = (month - 1 + i) % 12 + 1
-            for _, b in ipairs(ns.birthdaysIn(db, mo, roster)) do out[#out + 1] = {cells = {ns.MONTHS[mo] .. " " .. b.day, safeText(b.name)}, who = 2, tone = G.lsTone(b.name)} end
+            for _, b in ipairs(ns.birthdaysIn(db, mo, roster)) do out[#out + 1] = {cells = {ns.displayDate(b), safeText(b.name)}, who = 2, tone = G.lsTone(b.name)} end
         end
     else
         local lines, go = G.lnRows(true)

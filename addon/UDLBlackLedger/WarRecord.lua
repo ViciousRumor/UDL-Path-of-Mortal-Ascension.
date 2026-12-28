@@ -330,7 +330,7 @@ function ns.wantedReason(db, name, now)
     local g = guildWar(db)
     local n = short(name)
     local k = ns.kosFind(db, name)
-    if k then return "kill on sight" .. (k.note ~= "" and (": " .. k.note) or "") end
+    if k then return "Kill on Sight" .. (k.note ~= "" and (": " .. k.note) or "") end
     for i, w in ipairs(ns.mostWanted(db, now, false, 5)) do
         if w.name == n then return ("Most Wanted #%d: killed %d guild member%s this week"):format(i, w.killedUs, w.killedUs == 1 and "" or "s") end
     end

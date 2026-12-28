@@ -474,7 +474,7 @@ function G.ntOpenSaga(mode)
     G.openView("saga")
     return mode .. " is open in the Saga Book"
 end
-function G.ntDay(at) return date("%d %b", at):gsub("^0", "") end
+function G.ntDay(at) return ns.displayDate(at) end
 -- Its lines: {text, what a click does}.
 function G.ntCourtLines()
     local have, all, full = ns.courtCount(db)

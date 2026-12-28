@@ -2489,9 +2489,7 @@ end
 
 -- 0.234.0: Mentor Notes is one list of every note, newest first, each with its own Hide or Show.
 function G.noteDay(at)
-    local m, d = tostring(at or ""):match("^%d%d%d%d%-(%d%d)%-(%d%d)")
-    local month = m and G.NOTE_MONTHS[tonumber(m)]
-    return month and (month .. " " .. tonumber(d)) or safeText(at)
+    return safeText(ns.displayDate(at))
 end
 function G.mentorNotesModern(rows)
     local view, area = views.mentornotes, _G.UDLBlackLedgerMentorNotesScroll
@@ -3111,7 +3109,7 @@ function G.journeyText(stage, rank)
     local fav = db.path and ns.favorSummary(db)
     local favor = (fav and fav.target) and (" - %d / %d Favor"):format(fav.total + (fav.target.epic > 0 and db.epicCredit and fav.target.epic or 0), fav.target.total) or " - plan your Path under Plan my Path"
     if stage == 2 then return "Tier 2 of 3: Initiate" .. favor .. " - at least 30 days of service, then Squire." end
-    if stage == 3 then return "Tier 3 of 3: Squire" .. favor .. " - at least three months, your Epic Quest and your Mentor, then Knighthood." end
+    if stage == 3 then return "Tier 3 of 3: Squire" .. favor .. " - at least 3 months, your Epic Quest and your Mentor, then Knighthood." end
     return "The Path is walked: " .. tostring(rank) .. ". Lead others along it."
 end
 
@@ -3523,7 +3521,7 @@ function G.restorePart()
     ns.restoreRecords(db, a, ns.timestamp())
     G.exportPop:Hide()
     refresh()
-    return "Your records are restored from the backup of " .. part.stamp:sub(1, 10) .. ". Type /reload to settle every screen. Undo restore is in Settings, Records."
+    return "Your records are restored from the backup of " .. ns.displayDate(part.stamp) .. ". Type /reload to settle every screen. Undo restore is in Settings, Records."
 end
 
 function G.askRecovery()
@@ -3651,7 +3649,7 @@ function G.answerText(id)
     if #proofs == 0 then out[#out+1] = "  None yet. Capture Proof takes a screenshot with a proof stamp." end
     for i, r in ipairs(proofs) do
         if i > 8 then break end
-        out[#out+1] = (r.state == "Captured" and "[x] " or "[ ] ") .. ("%s, %s, %s"):format(date("%d %b %H:%M", r.at), safeText(r.file), ns.proofStatus(db, r))
+        out[#out+1] = (r.state == "Captured" and "[x] " or "[ ] ") .. ("%s, %s, %s"):format(ns.displayDate(r.at, true), safeText(r.file), ns.proofStatus(db, r))
     end
     out[#out+1] = ""
     out[#out+1] = "Inner Council's answer:"

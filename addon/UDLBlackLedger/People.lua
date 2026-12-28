@@ -471,12 +471,12 @@ function ns.dayOk(day)
     local y2, m2, d2 = ns.addDays(y, m, d, 0)
     return y2 == y and m2 == m and d2 == d
 end
--- A day in a few words: "Fri, Jan 1".
+-- A day in a few words: "Fri, 1 Jan".
 function ns.dayWords(day)
     if not ns.dayOk(day) then return nil end
     local y, m, d = day:match("^(%d+)%-(%d+)%-(%d+)$")
     y, m, d = tonumber(y), tonumber(m), tonumber(d)
-    return ("%s, %s %d"):format(ns.DAY_NAMES[ns.weekday(y, m, d) + 1]:sub(1, 3), ns.MONTH_NAMES[m]:sub(1, 3), d)
+    return ns.DAY_NAMES[ns.weekday(y, m, d) + 1]:sub(1, 3) .. ", " .. ns.displayDate(day)
 end
 -- The day a Recruit activity may name: from the day before it was given (clocks differ) to a year on.
 function ns.dueFits(due, assignedAt)

@@ -503,7 +503,7 @@ function ns.sessionText(s)
     add(s.wins, "win", "wins")
     add(s.bosses, "boss", "bosses")
     add(s.groupRuns, "run with guildmates", "runs with guildmates")
-    return ("Last time (%s, %s): %s."):format(date("%d %b", s.from), length, #parts > 0 and table.concat(parts, ", ") or "a quiet session")
+    return ("Last time (%s, %s): %s."):format(ns.displayDate(s.from), length, #parts > 0 and table.concat(parts, ", ") or "a quiet session")
 end
 
 -- Guildmates coming back after a long time away. away: what this character last saw of each member's days

@@ -1147,7 +1147,7 @@ function G.enemyDraw()
         f.ring = G.modernTex(f, "ARTWORK", 2, "RoundEdge"); f.ring:SetAllPoints(f.dark)
         f.icon = G.floatIcon(f, "helm", 26); f.icon:SetPoint("CENTER", f.dark, "CENTER", 0, 0)
         f.name = G.floatText(f, 14, true, C.text); f.name:SetPoint("TOPLEFT", f, "TOPLEFT", 67, -9)
-        f.chip = G.floatChip(f, "KILL ON SIGHT", 10); f.chip:SetPoint("LEFT", f.name, "RIGHT", 8, 0); f.chip:EnableMouse(false)
+        f.chip = G.floatChip(f, "Kill on Sight", 10); f.chip:SetPoint("LEFT", f.name, "RIGHT", 8, 0); f.chip:EnableMouse(false)
         f.what = G.floatText(f, 13, false, C.text)
         f.coin = G.floatIcon(f, "coin", 13)
         f.pay = G.floatText(f, 13, false, C.muted)
@@ -1165,7 +1165,7 @@ function G.enemyDraw()
     f.name:SetText(safeText(a.name):upper() .. (a.kind == "stealth" and " IS IN STEALTH" or a.kind == "revenant" and " RETURNS" or " IS NEAR"))
     f.name:SetTextColor(c[1], c[2], c[3])
     f.chip:SetShown(kos and true or false)
-    if kos then f.chip.say("KILL ON SIGHT", C.soft, C.gold) end
+    if kos then f.chip.say("Kill on Sight", C.soft, C.gold) end
     local gold = 0
     for _, b in ipairs(ns.openBountiesOn(db, a.name, G.today())) do gold = gold + (tonumber(b.gold) or 0) end
     local class = e.class and ((_G.LOCALIZED_CLASS_NAMES_MALE or {})[e.class] or e.class:sub(1, 1) .. e.class:sub(2):lower()) or nil

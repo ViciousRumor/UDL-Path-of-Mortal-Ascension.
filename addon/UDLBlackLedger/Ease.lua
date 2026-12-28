@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.269.0"] = "Dates read 28 Dec. Find Kill on Sight, Call to Arms and Guild Map under the same names everywhere",
     ["0.268.0"] = "See reset times on your clock, find evidence actions under More and use Order for forms",
     ["0.267.0"] = "Faults from a second full round of testing, and the first of the owner's 26 answers",
     ["0.266.0"] = "A command word of a switched off feature says so",
@@ -384,6 +385,7 @@ ns.BUTTON_HELP = {
     ["Take"] = "Takes the open escort request.", ["Arrived"] = "Ends your escort and thanks your escorts with Souls.",
     ["Ask"] = "Asks the guild the question in the box.", ["Answer it"] = "Answers the chosen question.",
     ["Kill on sight"] = "Adds the named enemy to Kill on Sight with your reason: Name: reason.",
+    ["Kill on Sight"] = "Adds the named enemy to Kill on Sight with your reason: Name: reason.",
     ["Take off list"] = "Takes the named enemy off. Inner Council also types <Guild>: reason to clear its strikes.",
     ["Private note"] = "Keeps a note on this enemy that only you see.",
     ["Show"] = "Changes which rows are listed.",

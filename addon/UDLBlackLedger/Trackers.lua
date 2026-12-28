@@ -70,7 +70,7 @@ G.TRACKERS = {
         for i, e in ipairs(ns.mostWanted(db, now, db.ui.wantedAllTime, G.wantedCount())) do
             local tags = ns.tagText(e.tags)
             out[#out+1] = {("%d. %s%s - %d - %s%s"):format(i, e.name, e.kos and " (KOS)" or "", e.killedUs, e.lastZone or "?", tags ~= "" and (" - " .. tags) or ""),
-                e.kos and "red" or nil, card = {name = ("%d. %s"):format(i, e.name), class = e.class, chip = e.kos and "Kill on sight" or nil, red = e.kos,
+                e.kos and "red" or nil, card = {name = ("%d. %s"):format(i, e.name), class = e.class, chip = e.kos and "Kill on Sight" or nil, red = e.kos,
                     sub = ("%s%s%s"):format(ns.plural(e.killedUs, "kill"), e.lastZone and (", last seen in " .. e.lastZone) or "", tags ~= "" and (", " .. tags) or "")}}
         end
         if #out == 0 then out[1] = {"Nobody this week."} end

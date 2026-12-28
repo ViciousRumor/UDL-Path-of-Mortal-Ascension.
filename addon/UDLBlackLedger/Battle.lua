@@ -207,9 +207,7 @@ end
 -- own: the start in your own time, where it differs (0.177.0).
 -- 0.246.0: "2026-12-28 20:00" as it is read: 28 Dec 20:00.
 function ns.battleWhen(b)
-    local m, d, at = tostring(b.when):match("^%d+%-(%d+)%-(%d+) (.+)$")
-    local name = m and ("JanFebMarAprMayJunJulAugSepOctNovDec"):sub(tonumber(m) * 3 - 2, tonumber(m) * 3) or ""
-    return name ~= "" and d .. " " .. name .. " " .. at or tostring(b.when)
+    return ns.displayDate(b.when, true)
 end
 function ns.battleTerms(b, own) return ("%s%s, %d minutes, %d a side"):format(ns.battleWhen(b), own or "", b.minutes, b.team) end
 function ns.battleResult(b)

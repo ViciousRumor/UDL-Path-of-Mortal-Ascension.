@@ -164,8 +164,7 @@ function G.waitProofs(out)
     end
 end
 function G.waitWhen(at)
-    local mo, dd = tonumber(at:sub(6, 7)), tonumber(at:sub(9, 10))
-    return (at:sub(1, 10) == G.today() and "Today" or ns.MONTH_NAMES[mo]:sub(1, 3) .. " " .. dd) .. " " .. at:sub(12, 16)
+    return at:sub(1, 10) == G.today() and ("Today " .. at:sub(12, 16)) or ns.displayDate(at, true)
 end
 -- Gives back true when every event you have not answered is listed.
 function G.waitEvents(out)

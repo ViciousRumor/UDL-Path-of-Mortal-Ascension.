@@ -52,6 +52,29 @@ function ns.notesFor(notes, outcome)
     return (outcome == "Approved" or outcome == "Verified") and outcome .. "." or ""
 end
 
+-- A display date only. Keep the source text or time for comparisons, editing and delivery.
+local SHORT_MONTHS = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}
+function ns.displayDate(value, withTime, utc, clock)
+    clock = clock or date
+    local zone, y, m, d, hm = utc and "!" or ""
+    if type(value) == "number" then
+        local t = clock(zone .. "*t", value)
+        y, m, d = t.year, t.month, t.day
+        if withTime then hm = ("%02d:%02d"):format(t.hour, t.min) end
+    elseif type(value) == "table" then
+        m, d = value.month, value.day   -- birthdays carry no year
+    else
+        local raw = tostring(value or "")
+        y, m, d = raw:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)")
+        y, m, d = tonumber(y), tonumber(m), tonumber(d)
+        if withTime then hm = raw:match("^%d%d%d%d%-%d%d%-%d%d[ T](%d%d:%d%d)") end
+    end
+    if not SHORT_MONTHS[m] or not d or d < 1 or d > 31 then return tostring(value or "") end
+    local text = d .. " " .. SHORT_MONTHS[m]
+    if y and y ~= tonumber(clock(zone .. "%Y", time())) then text = text .. " " .. y end
+    return hm and (text .. " " .. hm) or text
+end
+
 function ns.timestamp(seconds)
     return date("!%Y-%m-%dT%H:%M:%S", seconds or time()) .. ".000Z"
 end

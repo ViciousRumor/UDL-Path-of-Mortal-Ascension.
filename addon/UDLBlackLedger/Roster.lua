@@ -118,7 +118,7 @@ end
 
 -- One plain line for a log entry.
 function ns.bookLine(e)
-    local when = date("%d %b %Y", e.at)
+    local when = ns.displayDate(e.at)
     local who = tostring(e.name)
     if e.kind == "joined" then return ("%s  %s joined the guild"):format(when, who) end
     if e.kind == "rejoined" then return ("%s  %s rejoined the guild"):format(when, who) end
@@ -251,7 +251,7 @@ function ns.birthdayOf(db, name)
     if b and not b.cleared and b.month then return b end
     return nil
 end
-function ns.birthdayText(b) return ns.MONTHS[b.month] .. " " .. b.day end
+function ns.birthdayText(b) return ns.displayDate(b) end
 -- Birthdays in a month, by day; today's are marked.
 function ns.birthdaysIn(db, month, roster)
     local out = {}

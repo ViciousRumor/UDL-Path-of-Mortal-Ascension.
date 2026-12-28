@@ -442,7 +442,7 @@ function ns.describeSeal(entry)
     if r.schema == "udl.war-declare" then
         lines[#lines+1] = "Grievance: " .. tostring(r.grievance)
         lines[#lines+1] = "Goal: " .. tostring(ns.WAR_GOALS and ns.WAR_GOALS[r.goal] or r.goal) .. (r.goal == "kills" and (" (" .. tostring(r.count) .. ")") or "")
-            .. ". Ends " .. date("%d %b %Y", tonumber(r.ends) or 0)
+            .. ". Ends " .. ns.displayDate(tonumber(r.ends) or 0)
     end
     if r.schema == "udl.blacklist" then lines[#lines+1] = (r.op == "add" and "Add: " or "Remove: ") .. tostring(r.name) .. (r.reason ~= "" and (". " .. tostring(r.reason)) or "") end
     if r.schema == "udl.ruling" then
