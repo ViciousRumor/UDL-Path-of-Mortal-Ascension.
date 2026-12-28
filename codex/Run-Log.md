@@ -667,3 +667,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 18:03 UTC | 429b67c 271/full2b 10-forever exit 0. Checked 1 TOC(s), 175 reference(s), 28 TGA texture(s). Static checks only; does not replace in-game client validation. local evidence
 - 2026-12-28 18:03 UTC | 429b67c 271/full2b suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
 - 2026-12-28 18:04 UTC | 429b67c passed Courier 12 of 12. Steps 3 and 6 reported 12011 KB on the 12000 KB limit. Companion was unchanged. Converted the glossary to one line per entry. Verified all 342 terms, meanings, locations, order and lookups against the previous copy. Budget now 11991 KB, limit unchanged. N-39 read. Only the base stylesheet changed since N-36. Full run 3 starts now.
+- 2026-12-28 18:04 UTC | bb57927 271/full3 started full checks against bcee467 on clean commit.
