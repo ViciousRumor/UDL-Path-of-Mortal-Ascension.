@@ -358,3 +358,4 @@
 - 2026-12-28 15:35 UTC | 19d15fa 269/full3 5-exchange exit 0. tests 5 pass 5 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 15:35 UTC | 19d15fa 269/full3 5-guides exit 0. tests 2 pass 2 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 15:35 UTC | 19d15fa 269/full3 5-handbook exit 0. tests 3 pass 3 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 15:35 UTC | 19d15fa 269/full3 5-knight-records exit 0. tests 34 pass 34 fail 0 skipped 0 todo 0 local evidence
