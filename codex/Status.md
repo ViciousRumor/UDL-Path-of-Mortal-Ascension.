@@ -1,5 +1,5 @@
 Version: 0.273.0
-Step: Building guidance
-Last test: not run yet
+Step: Guidance screen checks
+Last test: passed focused Home checks
 Pull requests: none
 Blocked: nothing
