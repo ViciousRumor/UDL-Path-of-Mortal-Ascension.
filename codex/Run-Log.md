@@ -293,3 +293,4 @@
 - 2026-12-28 14:51 UTC | Part 4.10 PR 462. T-66 to T-124 and D-1 to D-13 ready to transfer. These are manual checks and choices, not owner answers. Includes the open title question and whether a Monday limit should rescore the previous week.
 - 2026-12-28 14:52 UTC | Part 5. Started V269 on e688640, addon-0.269.0-wording. No other V269 branch. Pulled pipeline and handled up to N-22. Two helpers cover the spelling report and 15 drafts in separate copies. Builder handles dates and integration.
 - 2026-12-28 14:56 UTC | Part 5 inventory saved first, then prepared 284 and 286. Reviewed spelling and draft handoffs. All addon files match the manifest. Focused spelling and date checks passed. Input fields, record times, wire dates, identifiers, proof logs and policy source stay unchanged.
+- 2026-12-28 14:56 UTC | Part 5 date1, tree 4a7e6b951, syntax: passed 171 files
