@@ -491,7 +491,10 @@ function ns.recordFinite(record, roster, raid, list)
             if not ns.recordFinite(v, roster, raid, key == "who") then return false end
         elseif type(v) == "string" and not ns.FREE_KEYS[key] and not (list or raid and ns.GUEST_KEYS[key]) then
             local n = tonumber(v)
-            if n and (n ~= n or n == math.huge or n == -math.huge) and not (roster and roster[v])
+            -- Some clients do not parse these words as numbers.
+            local word = not n and v:match("^%s*[+-]?(%a+)%s*$")
+            word = word and word:lower()
+            if (n and n - n ~= 0 or word == "nan" or word == "inf" or word == "infinity") and not (roster and roster[v])
                 and not (v:find("%d") and type(key) == "string" and (key == "id" or key == "pid" or key:find("%lId$"))) then return false end
         end
     end

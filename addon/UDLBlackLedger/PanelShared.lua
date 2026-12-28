@@ -5496,7 +5496,7 @@ function G.makeDataBar()
     local libs = G.libs()
     if not libs.ldb then return false end
     G.ezData = libs.ldb:NewDataObject("UDLBlackLedgerBar", {type = "data source", label = "Black Ledger", text = "",
-        icon = "Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64",
+        icon = "Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64.tga",
         OnClick = function(_, mouse) G.onLauncherClick(mouse) end,
         OnTooltipShow = function(tt) G.launcherTooltip(tt) end})
     return G.ezData ~= nil
@@ -5666,7 +5666,7 @@ function G.makeLauncher()
     local libs = G.libs()
     if not libs.ldb or G.launcher then return G.launcher ~= nil end
     G.launcher = libs.ldb:NewDataObject("UDLBlackLedger", {type = "launcher", label = "The Black Ledger",
-        icon = "Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64",
+        icon = "Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64.tga",
         OnClick = function(_, mouse) G.onLauncherClick(mouse) end,
         OnTooltipShow = function(tt) G.launcherTooltip(tt) end})
     if libs.icon then

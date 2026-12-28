@@ -30683,7 +30683,12 @@ do
     check(rns.weekKey(NY - 1) == "2026-12-28" and rns.weekKey(NY) == "2026-12-28" and rns.weekKey(NY + 3 * 86400 - 1) == "2026-12-28" and rns.weekKey(NY + 3 * 86400) == "2027-01-04",
         "the week that holds January 1 is one week, Monday to Sunday")
     check(rns.mondayWeek(NY - 1) == rns.mondayWeek(NY) and rns.mondayWeek(NY + 3 * 86400) == rns.mondayWeek(NY) + 1, "the Draft week is the same week")
-    check(rns.chronicleWeek(NY - 1) == "2026-W52" and rns.chronicleWeek(NY) == "2026-W52" and rns.chronicleWeek(NY + 3 * 86400) == "2027-W01", "the Progress Report week is not split by the new year")
+    -- Progress Reports follow the local calendar, unlike the UTC checks above.
+    local newYear = os.time({year = 2027, month = 1, day = 1, hour = 0, min = 0, sec = 0})
+    local monday = os.time({year = 2027, month = 1, day = 4, hour = 0, min = 0, sec = 0})
+    check(rns.chronicleWeek(newYear - 1) == "2026-W52" and rns.chronicleWeek(newYear) == "2026-W52"
+        and rns.chronicleWeek(monday - 1) == "2026-W52" and rns.chronicleWeek(monday) == "2027-W01",
+        "the Progress Report week is not split by the new year and turns at local Monday midnight")
     -- the Tuesday weeks
     local reset = 1799161200                              -- Tue 2027-01-05 15:00:00 UTC
     check(U(reset) == "Tue 2027-01-05 15:00:00" and rns.resetWeekStart(reset - 1) == reset - 604800 and rns.resetWeekStart(reset) == reset, "the reset week turns on Tuesday 15:00 UTC, to the second")

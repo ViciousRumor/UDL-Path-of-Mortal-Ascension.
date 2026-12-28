@@ -96,7 +96,7 @@ function ns.markTexture(c, class, coords)
         return "Interface\\Icons\\ClassIcon_" .. proper(cls)
     end
     if icon == "typed" and c.tex then return c.tex end
-    if icon == "dot" then return "Interface\\AddOns\\UDLBlackLedger\\Media\\Skin\\Dot" end
+    if icon == "dot" then return "Interface\\AddOns\\UDLBlackLedger\\Media\\Skin\\Dot.tga" end
     if icon:find("^icon:") then return "Interface\\Icons\\" .. icon:sub(6) end
     return "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 end

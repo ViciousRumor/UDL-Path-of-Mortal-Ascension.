@@ -31,7 +31,11 @@ ns.lowName = low
 function ns.toJson(v)
     local t = type(v)
     if t == "string" then return ns.quote(v) end
-    if t == "number" then return v == math.floor(v) and ("%.0f"):format(v) or ("%.2f"):format(v) end
+    if t == "number" then
+        -- A nonfinite value can format as an ordinary count on Windows.
+        assert(v - v == 0, "Number out of range")
+        return v == math.floor(v) and ("%.0f"):format(v) or ("%.2f"):format(v)
+    end
     if t ~= "table" then return v == nil and "null" or tostring(v) end
     local out = {}
     if v[1] ~= nil or next(v) == nil then
