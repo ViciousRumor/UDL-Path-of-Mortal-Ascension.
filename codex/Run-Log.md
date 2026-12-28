@@ -217,3 +217,4 @@
 - 2026-12-28 13:10 UTC | Part 4 m5a, tree caf9b2cc4, panel: failed full soft panel, 667 s, 1 unexpected failures, 1 total notices, exit 0
 - 2026-12-28 13:10 UTC | m5a failed at panel line 21640. Registered the More menu with Deed page in the box switch list. No other soft failure. Rerunning all screens.
 - 2026-12-28 13:10 UTC | Part 4 m5b, tree de60dbef7, syntax: passed 171 files
+- 2026-12-28 13:10 UTC | Part 4 m5b, tree de60dbef7, foundation: passed foundation 3, discovery 6
