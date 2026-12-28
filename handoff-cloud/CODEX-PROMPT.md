@@ -56,6 +56,53 @@ You may use helpers. Rules for them:
    the owner's answer; a soft run of panel.lua on a copy; the fit sweep of one screen;
    one finding job from part 5. Bad helper jobs: anything in part 0.
 
+## No overlap: one owner for every job
+
+No job is ever done twice and no two workers ever work on the same job or the same file.
+
+The job list. Each job has exactly one owner at a time.
+- `BUILDER`: the right to change addon branches, push and open pull requests. One holder.
+- `V267`, `V268`, `V269`, `V270`: the four versions. Strictly one after the other.
+  Only the holder of BUILDER may own them. Never start one before the one before it
+  is published.
+- `H-m1`, `H-m5`, `H-m4`, `H-m3`, `H-m6`, `H-m2`: checking one helper folder for V268.
+- `Job-03`, `Job-07` to `Job-12`: the finding jobs. `Job-04` and `Job-06` are inside
+  V269. `Job-05` is the drafting job.
+- `Job-01` and `Job-02` are DONE. Never redo them.
+
+Claims. A job is owned through a file in `F:\UndeadLords\Black-Ledger\Shared\Claims`.
+1. Before any work on a job, make its claim file so that it fails if the file exists:
+   `( set -o noclobber; echo "OWNER <name> START <date and hour, UTC>" > Shared/Claims/<job>.txt )`
+   If the command fails, the job is taken or done. Do not touch it. Pick another.
+2. The claim also lists the files the job may change, one `FILE <path>` line each.
+   Before you give out a job, read every open claim. If a file is listed in an open
+   claim, the new job may not list it and waits until that claim is DONE.
+3. When the job is finished, append `DONE <date and hour> <commit or result file>`.
+   A claim with a DONE line is closed for good. Its job is never started again.
+4. If a job is given up, append `RELEASED <date and hour> <why>`. Only then may a new
+   claim `<job>-2.txt` be made for it.
+5. A helper owns only the one job in its claim and changes only the files listed there,
+   and only in its own copy under `Scratch\Codex\<helper name>`.
+6. At the start of the run, read every file in `Shared\Claims`, `Shared\Findings` and
+   `Handoffs`, and write in the run log which jobs are DONE, open or free.
+
+The builder lock.
+1. At the start, claim `BUILDER` the same way. If `Shared\Claims\BUILDER.txt` exists
+   with no DONE or RELEASED line and is not yours, STOP and tell the owner: another
+   session is building.
+2. While you hold BUILDER, a Claude session may only copy rows from `For-The-Sheet`
+   into the spreadsheet and read pull requests. It does not change addon branches.
+3. At the end of the run, append DONE to `BUILDER.txt`.
+
+Check the remote before each version, so that nothing is published twice:
+- `git fetch origin` then `git ls-remote --heads origin "addon-0.267.0-*" "addon-0.268.0-*" "addon-0.269.0-*" "addon-0.270.0-*"`
+- `gh pr list --state all --search "Addon 0.26 in:title" --limit 20`
+- Expected before you start: `addon-0.267.0-ease` at 6a6a91d with no pull request, and
+  `addon-0.268.0-parked` (the parked handoff, never published).
+- If the version you are about to build already has a branch you did not make, or a
+  pull request, someone else built it. Do not build it again. Check out that branch,
+  run part 2 on it, write the result in the run log, and go on from it.
+
 ## Part 0. Hard limits (these never bend)
 
 1. Never merge anything. Never push to main. Never force push. Never delete a branch.
@@ -100,6 +147,7 @@ You may use helpers. Rules for them:
 8. Get the plugin for the static check into a folder OUTSIDE the repo:
    `git clone --branch forever https://github.com/JBurlison/WoWAddonAPIAgents ../Scratch/Codex/plugin`
 9. Start the run log (part 6).
+10. Do the "No overlap" start steps: read all claims, claim BUILDER, check the remote.
 
 ## Part 2. The full test set (the gate for every version)
 
@@ -127,6 +175,9 @@ failure at once use the method of `HC/scripts/soft9b.sh` (change its path variab
 It rewrites panel.lua inside its own copy: never copy a file back from a run copy.
 
 ## Part 3. Version 0.267.0 (finish and publish)
+
+Claim `V267` first. Append DONE with the pull request number when it is published.
+Do the same with `V268`, `V269`, `V270` and each finding job in the parts below.
 
 1. `git checkout addon-0.267.0-ease` (commit 6a6a91d). Confirm `handoff-cloud/` is absent.
 2. Run part 2 in full.
