@@ -845,3 +845,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 20:34 UTC | 016a720 272/full3 1-syntax exit 0. local evidence
 - 2026-12-28 20:34 UTC | 016a720 272/full3 2-foundation exit 0. ---------------------------------------------------------------------- Ran 3 tests in 0.106s OK local evidence
 - 2026-12-28 20:34 UTC | 016a720 272/full3 2-discover exit 0. ---------------------------------------------------------------------- Ran 6 tests in 0.115s OK local evidence
+- 2026-12-28 20:36 UTC | 016a720 272/full3 3-addon exit 0. tests 12 pass 12 fail 0 skipped 0 todo 0 local evidence
