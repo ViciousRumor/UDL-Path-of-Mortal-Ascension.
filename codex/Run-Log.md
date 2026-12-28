@@ -877,3 +877,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 20:52 UTC | 016a720 272/full3 9-diff exit 0. Forbidden lines: 0 local evidence
 - 2026-12-28 20:52 UTC | 016a720 272/full3 10-forever exit 0. Checked 1 TOC(s), 175 reference(s), 28 TGA texture(s). Static checks only; does not replace in-game client validation. local evidence
 - 2026-12-28 20:52 UTC | 016a720 272/full3 suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
+- 2026-12-28 20:52 UTC | 016a720 pushed. All 33 checks complete, only Companion has the same two baseline failures. No new warnings across six ranks.
