@@ -1,0 +1,120 @@
+- 2026-12-28 06:24 UTC | Start. Read the full work order from the fetched parked branch. No earlier builder claim or stop marker present.
+- 2026-12-28 06:24 UTC | Part 1.1. environment available. Sandbox startup failed on a read. Approved retry worked.
+- 2026-12-28 06:24 UTC | Part 1.2. Repo2 did not exist. Cloned separately, leaving Repo unchanged.
+- 2026-12-28 06:24 UTC | Part 1.3. Fetched origin and checked out addon-0.268.0-parked at 4ce26286e9c0b78d4c2f5f14b6eb7e63187ccb24.
+- 2026-12-28 06:24 UTC | Part 1.4. Copied handoff-cloud to local evidence outside Repo2.
+- 2026-12-28 06:24 UTC | Part 1.5. Read HANDOFF-TO-PC.md in full.
+- 2026-12-28 06:24 UTC | Part 1.6. Read the last 40 lines of HANDOFF.md and the top of the addon changelog.
+- 2026-12-28 06:24 UTC | Part 1.7. environment v24.24.0 and environment 3.12.16 answered. environment 5.1 and its compiler missing. environment user.name returned no value. environment reported no signed-in host, exit 1.
+- 2026-12-28 06:24 UTC | STOP per part 1.7 and part 7 reason 3. Resume at the tool check after owner sign-in. Deferred environment setup, plugin, claims, remote version checks and all dependent steps. No test changes or other code edits.
+- 2026-12-28 06:24 UTC | 0.267.0 addon-0.267.0-ease, handoff commit 6a6a91d. No tests run or pull request opened here.
+- 2026-12-28 06:24 UTC | 0.268.0 answers, 0.269.0 and 0.270.0 not started. No branches, commits, tests or pull requests made for them. No finding jobs started.
+- 2026-12-28 06:24 UTC | No decisions made for the owner. Zero Decide rows and zero Test in game rows added. Nothing pushed, merged or installed. Game folder untouched.
+- 2026-12-28 06:26 UTC | Resume at part 1.7 after reboot. environment still reports no signed-in host (exit 1). Stop per part 7 reason 3. Parked tree clean at 4ce2628. No builder claim, edits to addon, tests, pushes, merges, installs or new sheet rows. Previous report stands. Next: owner signs in locally, then continue here.
+- 2026-12-28 06:29 UTC | Part 1.7 resumed. environment sign-in verified over HTTPS. environment 24.24.0 and environment 3.12.16 available. environment tools and environment author name missing. Prior sign-in notice resolved.
+- 2026-12-28 06:29 UTC | Part 1.7. Set repository-only environment author to the verified account with its no-reply address. Used the official environment listing for the actual Win64 archive name.
+- 2026-12-28 06:29 UTC | Part 1.7. Direct download returned HTTP 404. Trying the download link on the official listing.
+- 2026-12-28 06:30 UTC | Part 1.7. Official download page also returned HTTP 404. Checking the project directory and official mirrors.
+- 2026-12-28 06:30 UTC | Part 1.7 complete. environment directory confirmed the original handoff filename. Verified SHA256, installed environment tools in local runtime folder and added to user PATH. Both report environment 5.1.5. No addon installed.
+- 2026-12-28 06:31 UTC | Part 1.8. Clone failed: remote branch forever not found. Checking remote heads and tags without using other game references.
+- 2026-12-28 06:31 UTC | Part 1.8. No environment ref forever exists. Official plugin release v3.0.3 df2df87 contains the required forever source branch in its targets.json at 1.60.1.71427, interface 16001. Use only that target under plugins/environment. Client 1.60.1.71542 is newer. No plugin scripts run.
+- 2026-12-28 06:31 UTC | Part 1.9. Continued append-only log. Prior sign-in notice resolved by verified sign-in.
+- 2026-12-28 06:31 UTC | Part 1.10. Read all claims, findings and handoffs. Jobs 01 and 02 DONE with 29 and 37 findings. No open jobs before claiming BUILDER. V267 to V270, all six helper reviews and jobs 03 through 12 free. No helpers started.
+- 2026-12-28 06:32 UTC | Part 1.10 complete. Fresh fetch found only expected 6a6a91d and parked 4ce2628. Title search empty. Direct PR list confirmed latest 460 is 0.266.0. Owner clarified to continue. No tests interrupted.
+- 2026-12-28 06:32 UTC | Part 2 baseline. Started 0.266.0 d01b3ef step 3 in separate scratch export. No changes to older branches.
+- 2026-12-28 06:34 UTC | Baseline 0.266.0 d01b3ef environment addon exit 1. The eight tests pass for a new member of every rank (12265.7964ms) tests 12 pass 10 fail 2 skipped 0 . local evidence
+- 2026-12-28 06:34 UTC | Claimed V267 after checking no overlap. Baseline 0.266.0 had CRLF in the inbox and a one pixel boss quiz overflow at size 22. No tests changed.
+- 2026-12-28 06:34 UTC | Part 3.1. Checked out 6a6a91d, no handoff-cloud folder. Starting part 3.2.
+- 2026-12-28 06:34 UTC | Kept the empty inbox at its committed LF endings via a Repo2-only checkout attribute. The generated catalog uses Windows native newlines. No source or assertion changes.
+- 2026-12-28 06:34 UTC | 6a6a91d 267-first started full checks against origin/addon-0.266.0-commands on clean commit.
+- 2026-12-28 06:34 UTC | 6a6a91d 267-first 1-syntax exit 0. local evidence
+- 2026-12-28 06:34 UTC | 6a6a91d 267-first 2-foundation exit 0. ---------------------------------------------------------------------- Ran 3 tests in 0.096s OK local evidence
+- 2026-12-28 06:34 UTC | 6a6a91d 267-first 2-discover exit 0. ---------------------------------------------------------------------- Ran 6 tests in 0.103s OK local evidence
+- 2026-12-28 06:36 UTC | 6a6a91d 267-first 3-addon exit 1. tests 12 pass 10 fail 2 skipped 0 todo 0 local evidence
+- 2026-12-28 06:40 UTC | Part 3.2 pending. Inbox checkout attribute did not refresh the existing file. Scratch quiz check first failed because it counted the separate result row as part of the answer. Original test suite unchanged.
+- 2026-12-28 06:40 UTC | Part 3.2 pending. Prepared isolated inbox LF and quiz wrap patch in local evidence Patch checks clean. Committed inbox passes exact comparison. Isolated quiz retains words, Pick, score, result and Next after wrapping. Full suite still on unchanged 6a6a91d.
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 4-courier exit 1. tests 12 pass 11 fail 1 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-admission exit 0. tests 5 pass 5 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-ascension-review exit 0. tests 8 pass 8 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-assignment exit 0. tests 6 pass 6 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-attunements exit 0. tests 1 pass 1 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-boss-briefings exit 0. tests 2 pass 2 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-campaign-command exit 0. tests 6 pass 6 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-catalog exit 0. tests 15 pass 15 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-companion exit 1. tests 4 pass 2 fail 2 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-exchange exit 0. tests 5 pass 5 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-guides exit 0. tests 2 pass 2 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-handbook exit 1. tests 3 pass 2 fail 1 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-knight-records exit 0. tests 34 pass 34 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-mandatory-picks exit 0. tests 4 pass 4 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-oath-pool exit 0. tests 9 pass 9 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-path-legacy-wording exit 0. tests 1 pass 1 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-path-tree exit 0. tests 12 pass 12 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-preserve exit 0. tests 7 pass 7 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-promotion-readiness exit 0. tests 7 pass 7 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-proof-match exit 0. tests 1 pass 1 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-record-box exit 0. tests 7 pass 7 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 5-record-catalog exit 0. tests 3 pass 3 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first step 5 tested 21 suites.
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 6-budget exit 0. Rumor, trackers' garbage 11 of 40 KB Rumor, a second of scans 18 of 25 thousand Rumor, a second's garbage 6 of 12 KB Within budget. local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 7-Vigil exit 1. The eight tests: Squire: 17 screens Squire, everything on: 41 screens The eight tests passed, 199 checks. local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 7-Morth exit 0. The eight tests: Knight: 16 screens Knight, everything on: 42 screens The eight tests passed, 200 checks. local evidence
+- 2026-12-28 06:44 UTC | 6a6a91d 267-first 7-Rumor exit 0. The eight tests: Officer: 28 screens Officer, everything on: 54 screens The eight tests passed, 263 checks. local evidence
+- 2026-12-28 06:45 UTC | 6a6a91d 267-first 8-simulate exit 0. Simulated guild passed: 8555 addon messages. local evidence
+- 2026-12-28 06:45 UTC | 6a6a91d 267-first 9-diff exit 0. Forbidden lines: 0 local evidence
+- 2026-12-28 06:45 UTC | 6a6a91d 267-first 10-forever exit 1. ERROR: PanelPvP.lua: Missing or wrong-case addon media path "Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64" ERROR: PanelShared.lua: Missing or wrong-case addon media path "Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64" ERROR: PanelShared.lua: Missing or wrong-case addon media path "Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64" Static checks o local evidence
+- 2026-12-28 06:45 UTC | 6a6a91d 267-first suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
+- 2026-12-28 06:45 UTC | First run review. Panel stopped at 21073 on a nonfinite count. Handbook expects LF. Companion announcement tests failed. Vigil 199 below 200, Morth 200 above 199, Rumor 263. Validator actually reports 6 Emblem64 and 1 Skin/Dot. Both exact-case .tga files exist. Investigating without editing Companion or website.
+- 2026-12-28 06:45 UTC | Compared unmodified 0.266.0 companion, handbook and Vigil results. local evidence and baseline266-handbook.log.
+- 2026-12-28 06:46 UTC | Baseline comparison confirmed 2 identical Companion failures, handbook CRLF failure and Vigil 199. Windows environment formats the fixture coordinate 3570285000 as -2147483648 with %d. Checked prior Forever diagnostics.
+- 2026-12-28 06:46 UTC | Part 3.3 first repair. Windows environment %.0f turns infinity into 1. Refuse nonfinite values before writing JSON. Added a rank check that declining location sharing keeps it off and clears the prompt. Wrapped boss quiz choices at 56. Pinned Inbox LF. Named the exact seven existing .tga paths (six emblem, one dot).
+- 2026-12-28 06:47 UTC | Targeted checks completed on proposed changes. See rank, quiz, validator and serializer results before full rerun.
+- 2026-12-28 06:47 UTC | Confirmed targeted fixes: size 22 Rumor reports 0 problems, Vigil passed 200 checks, nonfinite nested counts rejected and finite counts unchanged. Forever 175 references, 28 textures, no diagnostics. No old test changed.
+- 2026-12-28 06:47 UTC | Part 3.3. Single fix commit b27dd08afcbbed339946b3ecaf7562ea37c79d29 on top of 6a6a91d. Running every step again in a clean local clone with repository line endings except native output for the catalog generator. No website or Companion edits.
+- 2026-12-28 06:47 UTC | b27dd08 267-second started full checks against origin/addon-0.266.0-commands on clean commit.
+- 2026-12-28 06:47 UTC | b27dd08 267-second 1-syntax exit 0. local evidence
+- 2026-12-28 06:47 UTC | b27dd08 267-second 2-foundation exit 0. ---------------------------------------------------------------------- Ran 3 tests in 0.096s OK local evidence
+- 2026-12-28 06:47 UTC | b27dd08 267-second 2-discover exit 0. ---------------------------------------------------------------------- Ran 6 tests in 0.100s OK local evidence
+- 2026-12-28 06:49 UTC | b27dd08 267-second 3-addon exit 0. tests 12 pass 12 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 4-courier exit 1. tests 12 pass 11 fail 1 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-admission exit 0. tests 5 pass 5 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-ascension-review exit 0. tests 8 pass 8 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-assignment exit 0. tests 6 pass 6 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-attunements exit 0. tests 1 pass 1 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-boss-briefings exit 0. tests 2 pass 2 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-campaign-command exit 0. tests 6 pass 6 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-catalog exit 0. tests 15 pass 15 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-companion exit 1. tests 4 pass 2 fail 2 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-exchange exit 0. tests 5 pass 5 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-guides exit 0. tests 2 pass 2 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-handbook exit 0. tests 3 pass 3 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-knight-records exit 0. tests 34 pass 34 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-mandatory-picks exit 0. tests 4 pass 4 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-oath-pool exit 0. tests 9 pass 9 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-path-legacy-wording exit 0. tests 1 pass 1 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-path-tree exit 0. tests 12 pass 12 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-preserve exit 0. tests 7 pass 7 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-promotion-readiness exit 0. tests 7 pass 7 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-proof-match exit 0. tests 1 pass 1 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-record-box exit 0. tests 7 pass 7 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 5-record-catalog exit 0. tests 3 pass 3 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second step 5 tested 21 suites.
+- 2026-12-28 06:58 UTC | b27dd08 267-second 6-budget exit 0. Rumor, trackers' garbage 11 of 40 KB Rumor, a second of scans 18 of 25 thousand Rumor, a second's garbage 6 of 12 KB Within budget. local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 7-Vigil exit 0. The eight tests: Squire: 17 screens Squire, everything on: 41 screens The eight tests passed, 200 checks. local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 7-Morth exit 0. The eight tests: Knight: 16 screens Knight, everything on: 42 screens The eight tests passed, 201 checks. local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 7-Rumor exit 0. The eight tests: Officer: 28 screens Officer, everything on: 54 screens The eight tests passed, 264 checks. local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 8-simulate exit 0. Simulated guild passed: 8555 addon messages. local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 9-diff exit 128. fatal: bad revision 'origin/addon-0.266.0-commands' Forbidden lines: 0 local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second 10-forever exit 0. Checked 1 TOC(s), 175 reference(s), 28 TGA texture(s). Static checks only; does not replace in-game client validation. local evidence
+- 2026-12-28 06:58 UTC | b27dd08 267-second suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
+- 2026-12-28 06:59 UTC | Rerun b27dd08: 12/12 addon, 11/12 courier. Panel cleared 21073 and stopped on nan text at 23541. Handbook passed with LF checkout. Companion same two failures as 0.266.0. Diff failed to resolve the base name in the scratch clone. Static check clean.
+- 2026-12-28 06:59 UTC | Reran step 9 for b27dd08 by base commit d01b3ef: zero forbidden lines. Using base SHA for fresh test copies.
+- 2026-12-28 06:59 UTC | Part 3.3. Preserved base 6a6a91d, consolidated fixes in 283921bded0d0183b5e917ff3311cb660c59af77. Nested invalid numeric text, guest names, notes and identifiers checked. No changes to existing assertions. Full rerun by exact base commit.
+- 2026-12-28 06:59 UTC | 283921b 267-third started full checks against d01b3efef5363e074f0f041ef308682be25a0f07 on clean commit.
+- 2026-12-28 06:59 UTC | 283921b 267-third 1-syntax exit 0. local evidence
+- 2026-12-28 06:59 UTC | 283921b 267-third 2-foundation exit 0. ---------------------------------------------------------------------- Ran 3 tests in 0.094s OK local evidence
+- 2026-12-28 06:59 UTC | 283921b 267-third 2-discover exit 0. ---------------------------------------------------------------------- Ran 6 tests in 0.106s OK local evidence
+- 2026-12-28 07:01 UTC | Coordination. Older reviewer notes name a different builder and older base. Posted roles from the parked order in coordination notes and requested an explicit acknowledgment in coordination notes. No response verified. Sign-in was resolved, historical owner notice retained.
+- 2026-12-28 07:01 UTC | 283921b 267-third 3-addon exit 0. tests 12 pass 12 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:05 UTC | Owner confirmed the roles. Read pipeline protocol and acknowledgment in full at f9c7989. Single builder confirmed, review and spreadsheet handled separately. Added dedicated pipeline worktree. No waiting required.
+- 2026-12-28 07:06 UTC | Pipeline initial review. No reviewer notes or transferred rows yet, handled up to N-0. Publishing only sanitized progress and sheet rows.
