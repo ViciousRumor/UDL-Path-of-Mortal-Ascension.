@@ -229,3 +229,4 @@
 - 2026-12-28 13:33 UTC | Part 4 m3a, tree 72f812c3d, syntax: passed 171 files
 - 2026-12-28 13:33 UTC | Part 4 m3a, tree 72f812c3d, foundation: passed foundation 3, discovery 6
 - 2026-12-28 13:44 UTC | Part 4 m3a, tree 72f812c3d, panel: passed full soft panel, 658 s, 0 unexpected failures, 0 total notices, exit 0
+- 2026-12-28 13:45 UTC | m3a soft assertions passed but four earlier screen errors were caught. The old 227 fixture passed a boolean for practice data. Supplied a practice table, kept the guild silence assertion, and added the final zero-error check for each character now. Rerunning.
