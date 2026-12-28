@@ -301,3 +301,4 @@
 - 2026-12-28 15:08 UTC | Part 5 date1, tree 4a7e6b951, panel: failed full soft panel, 713 s, 3 unexpected failures, 3 total notices, exit 0
 - 2026-12-28 15:09 UTC | Part 5. Local commit 9390d71 on e688640. All five version places updated. Calendar heading, Guild News tooltip and Weekly Rite expectations changed for 286. The UTC boundary assertion is intact. Focused checks passed. Starting full verification.
 - 2026-12-28 15:09 UTC | 9390d71 269/full1 started full checks against e688640 on clean commit.
+- 2026-12-28 15:09 UTC | 9390d71 269/full1 1-syntax exit 0. local evidence
