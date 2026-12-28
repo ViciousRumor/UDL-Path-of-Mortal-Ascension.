@@ -468,3 +468,4 @@
 - 2026-12-28 16:24 UTC | Pushed addon-0.270.0-look bcee467 on 19d15fa. Addon and Courier both 12/12, 20 other suites passed, only the two accepted Companion cases failed at 165 and 358. Within budget, 204/205/268, guild 8555, static checks clean. Settings sweep zero after the fixed inset. Pulled pipeline, handled up to N-29.
 - 2026-12-28 16:24 UTC | PR 464 open at bcee467 against addon-0.269.0-wording. Test limits and remaining alignment reports listed. No merge or install.
 - 2026-12-28 16:24 UTC | 0.270.0 T-152 to T-181 and D-14 to D-17 ready. Left welcome height, Nearby enemies height and practice persistence to the owner. V270 complete.
+- 2026-12-28 16:25 UTC | Reading jobs 03 and 07 to 12 claimed after PR 464. Using the specified 458b231 source, checking relevance against bcee467 before reporting. Two helpers cover separate screen files. No changes to the addon.

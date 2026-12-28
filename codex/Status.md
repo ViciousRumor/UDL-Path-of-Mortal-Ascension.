@@ -1,5 +1,5 @@
 Version: 0.270.0
-Step: Part 5 checks for PR 464
-Last test: failed only the two accepted Companion baseline checks
+Step: Part 5 reading jobs
+Last test: not run for reading only
 Pull requests: 461, 462, 463, 464
 Blocked: nothing
