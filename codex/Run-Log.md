@@ -843,3 +843,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 20:33 UTC | eb23d6c full2 failed on the former list of 26 dungeons and the two known Companion cases. Updated the exact list to 29 and checked both optional cards separately. Both briefing tests passed. Code 12017 of 14000. Repeating all checks.
 - 2026-12-28 20:33 UTC | 016a720 272/full3 started full checks against 1461052 on clean commit.
 - 2026-12-28 20:34 UTC | 016a720 272/full3 1-syntax exit 0. local evidence
+- 2026-12-28 20:34 UTC | 016a720 272/full3 2-foundation exit 0. ---------------------------------------------------------------------- Ran 3 tests in 0.106s OK local evidence
