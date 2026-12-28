@@ -704,3 +704,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 18:29 UTC | bb57927 271/full3 10-forever exit 0. Checked 1 TOC(s), 175 reference(s), 28 TGA texture(s). Static checks only; does not replace in-game client validation. local evidence
 - 2026-12-28 18:29 UTC | bb57927 271/full3 suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
 - 2026-12-28 18:30 UTC | Final tests on bb57927 verified. All 33 commands across ten steps ran. Addon and Courier 12 of 12 each. Other suites 140 of 142. Only Companion at 165 and 358 failed as on 0.266.0. Budget 11991 of 12000 KB. Roles 204, 205 and 268. Simulated guild 8555 messages. Character and static checks passed. No installation or merge.
+- 2026-12-28 18:30 UTC | Pushed addon-0.271.0-decisions at bb57927. Target addon-0.270.0-look has only the workflow and website changes beyond bcee467. Checked the tested tree against the published commit.
