@@ -1,5 +1,5 @@
 Version: 0.273.0
-Step: Full checks 86e7346 9-diff
-Last test: passed 9-diff
+Step: Full checks 86e7346 10-forever
+Last test: passed 10-forever
 Pull requests: none
 Blocked: nothing
