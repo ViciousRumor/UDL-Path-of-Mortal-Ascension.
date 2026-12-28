@@ -32,11 +32,10 @@ function G.refreshBounties()
     G.gbPlaceDraw()
     -- 0.234.0: the board is a row of wanted cards, the open one's facts stand under them, and Place Bounty is
     -- one form on a panel.
-    local okCards, cardsHigh = pcall(G.bountyCards, rows, today)
-    if okCards and (cardsHigh or 0) > 0 then G.bountyHeading:SetText("") end
-    local ok, lines = pcall(G.bountyModernLines, selected, today)
-    pcall(G.placeBountyLay, rule)
-    if ok then G.bountyDetails(table.concat(lines, "\n")) end
+    if (G.bountyCards(rows, today) or 0) > 0 then G.bountyHeading:SetText("") end
+    local lines = G.bountyModernLines(selected, today)
+    G.placeBountyLay(rule)
+    G.bountyDetails(table.concat(lines, "\n"))
     views.placebounty.days:SetText("Lasts " .. ns.BOUNTY_DAYS[G.days] .. (ns.BOUNTY_DAYS[G.days] == 1 and " day" or " days"))
 end
 
@@ -955,7 +954,7 @@ end
 -- What a reward that comes once did not pay because the day was full waits. Returns the words for its line.
 function G.soulsWait(key, want, got, label, kind, run)
     local owed = G.soulsOn() and ns.soulsOwe(ns.souls(db), key, (tonumber(want) or 0) - (tonumber(got) or 0), label, kind, run) or 0
-    return owed > 0 and (". " .. ns.plural(owed, "Soul") .. (owed == 1 and " waits" or " wait") .. " for tomorrow: today's are earned") or ""
+    return owed > 0 and (". " .. ns.plural(owed, "Soul") .. (owed == 1 and " waits" or " wait") .. " until " .. ns.dayTurn(G.serverNow()) .. ": today's are earned") or ""
 end
 
 function G.soulTick()
@@ -1465,6 +1464,11 @@ end
 function G.setWantedCount(n)
     db.ui.wantedCount = n
     refresh()
+    -- 0.268.0: the press answers, also when the list is empty and nothing moves.
+    local have = #ns.mostWanted(db, time(), db.ui.wantedAllTime, n)
+    if have == 0 then status:SetText("Most Wanted is empty. Enemies who kill guildmates come onto it")
+    elseif have < n then status:SetText(("Most Wanted has %s. All are shown"):format(ns.plural(have, "name")))
+    else status:SetText(("Most Wanted shows the top %d"):format(n)) end
 end
 
 -- A Black List poster: a dark card with light words. G.warsModern draws the card behind it.
@@ -1978,15 +1982,15 @@ function G.buildWarRoomSettings(ui)
         local off = ns.warLayout(ui()).tilesOff or {}
         for i, t in ipairs(ns.WAR_TILES) do G.piecePaint(tileButtons[i], t.short, not off[t.key]) end
     end
-    local rowsOf = {}
+    G.warSettingRows = {}
     for i = 1, #ns.WAR_PANELS do
         local _, row = G.settingRow("")
-        rowsOf[i] = row
         local show = G.settingButton(row, 300, 90, "On", function()
             local l = ns.warLayout(ui()); local k = l.order[i]; l.hidden[k] = not l.hidden[k] or nil
         end)
         local up = G.settingButton(row, 394, 60, "Up", function() ns.moveWarPanel(ui(), ns.warLayout(ui()).order[i], -1) end)
         local down = G.settingButton(row, 458, 60, "Down", function() ns.moveWarPanel(ui(), ns.warLayout(ui()).order[i], 1) end)
+        G.warSettingRows[i] = {row = row, up = up, down = down}
         G.settingRefresh[#G.settingRefresh+1] = function()
             local l = ns.warLayout(ui())
             local p = ns.WAR_PANEL_BY[l.order[i]]
@@ -2994,7 +2998,7 @@ function G.soulsDayCheck()
     local s, most = ns.souls(db), ns.soulMost("soulsday")
     if most <= 0 or ns.soulRoomUsed(s, "all") < most or s.room.told then return end
     s.room.told = true
-    G.alert("soulsday", ("Today's Souls are earned: %d. More come tomorrow"):format(most), {subject = "day" .. s.room.day})
+    G.alert("soulsday", ("Today's Souls are earned: %d. More come at %s"):format(most, ns.dayTurn(G.serverNow())), {subject = "day" .. s.room.day})
 end
 -- The day is full, or this kind of earning is ("kills", "bonus", "runs"). A reward that comes once waits for tomorrow.
 function G.soulsFull(key)
@@ -4585,7 +4589,7 @@ function G.lwLeave(text)
     local s = ns.souls(db)
     assert(s.held >= stake, ("You have %s"):format(ns.plural(s.held, "Soul")))
     -- 0.230.0: one last word a day. Counted only once it is left, so a refused try costs nothing (0.230.1).
-    assert(ns.soulTimesUsed(s, "lastword", now) < 1, "One last word a day. Leave the next one tomorrow")
+    assert(ns.soulTimesUsed(s, "lastword", now) < 1, "One last word a day. Leave the next one at " .. ns.dayTurn(now))
     local _, rec = G.lwSend("stake", {enemy = enemy, stake = stake})
     ns.soulTimes(s, "lastword", 1, now)
     ns.spendSouls(s, stake)
@@ -4963,7 +4967,7 @@ end
 function G.spInfo()
     if G.spSample then return G.spSample end
     local fav = ns.favorSummary(db)
-    local info = {guild = "Undead Lords", name = me, rank = myRank(), youView = db.path and "favor" or nil,
+    local info = {guild = "Undead Lords", name = me, rank = ns.rankShown(myRank(), roster[me] and roster[me].seat), youView = db.path and "favor" or nil,
         favor = fav and fav.total, target = fav and fav.target and fav.target.total, waiting = {}}
     local counts = G.badgeCounts()
     for _, key in ipairs(ns.NOW_ORDER) do
@@ -10067,7 +10071,7 @@ function G.cityLines()
     local zone = G.cityOn() and G.cityNow()
     if not zone then return {} end
     local now, mates = time(), G.cityMates()
-    if ns.cityPaid(db, now) then return {{"City raid: done this week"}} end
+    if ns.cityPaid(db, now) then return {{"City raid: done this week"}, {ns.weekReset("cityraid", now)}} end   -- 0.268.0 (Decide 274)
     local n, ends = ns.cityCount(db, zone, now)
     return {{("City raid: %d of %d enemies%s"):format(n, ns.CITY_KILLS, ends and ", " .. ns.huntLeft(ends, now) or ""), "gold"},
         {("Guildmates in your raid: %d of %d"):format(math.min(mates, ns.CITY_MATES), ns.CITY_MATES), mates < ns.CITY_MATES and "red" or nil}}

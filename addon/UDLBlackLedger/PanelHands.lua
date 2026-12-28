@@ -436,9 +436,11 @@ function G.pollVote(id, i)
     local p = db.polls and db.polls[id]
     assert(p and not p.closed, "This poll is closed")
     assert(p.options[i], "Pick one of its answers")
-    local json = ns.buildVote(id, me, i)
+    local prior = db.votes and db.votes[id] and db.votes[id][tostring(me):lower()]
+    local json = ns.buildVote(id, me, i, nil, prior and prior.votedAt)
     local kind, why = ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
     assert(kind, why)
+    assert(G.pollMine(p) == i, "Vote did not change. Try again")
     courier.broadcast(json)
     G.handsDraw()
     return "Your vote: " .. safeText(p.options[i])

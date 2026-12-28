@@ -131,7 +131,8 @@ function G.reapBox()
         local btns = {{"Start alone", function() return G.reapGo() end, false, false, "Your 30 minutes begin now."}}
         if G.groupSize() > 1 then btns[2] = {"Start with group", function() return G.reapGo(true) end, false, false, "Your group is asked to start with you."} end
         return {{text = G.reapBest(), color = gold}, {text = "A boss, a rare or a quest counts once. Target the enemies you kill", color = dim},
-            {text = ("The same enemy counts %s"):format(same == 1 and "once" or same .. " times"), color = dim}, {buttons = btns}}
+            {text = ("The same enemy counts %s"):format(same == 1 and "once" or same .. " times"), color = dim},
+            {text = "Week's best on the Leaderboard. " .. ns.weekReset("reaping", G.serverNow()), color = dim}, {buttons = btns}}   -- 0.268.0 (Decide 274)
     end})
 end
 function G.reapTrackRows()

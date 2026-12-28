@@ -1108,7 +1108,7 @@ function G.finishRun()
     if #recap.bosses > 0 then pcall(G.whisperEvent, "left") end
     local record = ns.beatsGuildRecord(db, recap)
     local extra = record and (" New guild record (was " .. record .. " min)!") or recap.personalBest and (" Your best yet (was " .. recap.beat .. " min)!") or ""
-    G.notice("records", "Black Ledger: run complete. " .. ns.runText(recap) .. "." .. extra)
+    G.notice("records", "Black Ledger: Run complete. " .. ns.runText(recap) .. "." .. extra)
     if db.ui.runAlerts ~= false then pcall(G.bigAlert, ("%s: %d min, %d boss%s.%s"):format(recap.place, recap.minutes, #recap.bosses, #recap.bosses == 1 and "" or "es", extra), ns.lookColor(db.ui, "runs")) end
     if courier and G.guildOK() then
         local json = ns.buildRun(me, recap, time())
@@ -1358,39 +1358,103 @@ G.RIGHT_SCREENS = {
     placebounty = function() return ns.canPlaceBounty(db, myRank()) and true or false end,
 }
 
+-- 0.268.0 (owner, Decide 268): one net under every screen. Damage deep inside one saved record stopped the window with a
+-- Lua error. Now each screen is drawn in the net: one that raises an error has one plain line in its place that says how
+-- to mend it, the tabs and the other screens still work, and the error itself is kept for a bug report: G.drawFaults,
+-- newest first, copied with Settings, Game check, Copy. refresh() is the one place screens are drawn from.
+G.NET_LINE = "This screen could not be drawn. Try Restore in Settings, Records."
+G.NET_STATUS = "The error is kept for a bug report: Settings, Game check, Copy."
+G.NET_KEPT = 5
+G.drawFaults, G.netBad = {}, {}
+G.netLine = body:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+G.netLine:SetPoint("TOPLEFT", body, "TOPLEFT", 2, -6)
+G.netLine:SetPoint("RIGHT", body, "RIGHT", -4, 0)
+G.netLine:SetJustifyH("LEFT")
+G.netLine:SetText(G.NET_LINE)
+G.netLine:Hide()
+-- Keep the error. The same one from the same screen is counted, not kept again.
+function G.netCaught(where, err)
+    local text, top = tostring(err), G.drawFaults[1]
+    if top and top.where == where and top.err == text then top.n, top.at = top.n + 1, time(); return end
+    table.insert(G.drawFaults, 1, {where = where, err = text, at = time(), n = 1})
+    G.drawFaults[G.NET_KEPT + 1] = nil
+end
+-- One step of the drawing. keys: the screens it draws. An error in it stops that step and no other.
+function G.netStep(keys, fn)
+    local ok, err = pcall(fn)
+    if ok then return true end
+    G.netCaught(keys[1], err)
+    for _, key in ipairs(keys) do G.netBad[key] = true end
+    return false
+end
+-- After the drawing: the open screen, if it could not be drawn, gives its place to the line. Drawn again, it is back.
+function G.netShow()
+    local view = G.nav and G.nav.view
+    local bad = G.netBad[view or "window"] == true
+    if not bad then
+        if G.netView then
+            if G.netView == view and views[view] then views[view]:Show() end
+            G.netView = nil
+            G.netLine:Hide()
+        end
+        return
+    end
+    G.netView = view or "window"
+    if view and views[view] then views[view]:Hide() end
+    G.netLine:SetShown(view ~= nil)
+    status:SetText(view and G.NET_STATUS or G.NET_LINE)
+end
+-- The kept errors as lines for a bug report, newest first.
+function G.drawFaultLines()
+    local out = {}
+    for _, f in ipairs(G.drawFaults) do
+        out[#out+1] = ("Screen not drawn: %s, %s, %d time%s: %s"):format(tostring(G.titles and G.titles[f.where] or f.where), ns.timestamp(f.at), f.n, f.n == 1 and "" or "s", f.err)
+    end
+    return out
+end
+
+-- 0.268.0: a screen that is closed to you names who it is for.
+G.RIGHT_WHO = {recruitment = "Inner Council, Knights and Squires with permission", placebounty = "Knights and Inner Council"}
+function G.shutWho(key)
+    local title, may = G.titles[key] or "That screen", G.RANK_SCREENS[key]
+    if G.RIGHT_WHO[key] then return title .. " is closed. It is for " .. G.RIGHT_WHO[key] end
+    if not may then return title .. " is not for your guild rank" end
+    return title .. " is for " .. (may.Knight and (may["Inner Council"] and "Knights and Inner Council" or "Knights") or "Inner Council")
+end
+
 function refresh()
     if not db then return end
     if G.nav and G.rankShut(G.nav.view) then
-        local title, right = G.titles[G.nav.view] or "That screen", G.RIGHT_SCREENS[G.nav.view]
+        local line = G.shutWho(G.nav.view)
         G.nav, activeView = {tab = "home"}, nil
         G.apply()
-        status:SetText(title .. (right and " is closed. You no longer hold that right" or " is not for your guild rank"))
+        status:SetText(line)
         return
     end
     G.featureCardsBack()
-    refreshPlan()
-    refreshExamine()
-    refreshService()
-    refreshSeals()
-    refreshMentorNotes()
-    G.refresh()
-    G.refreshCalendar()
-    G.refreshBounties()
-    G.refreshGuildMap()
-    refreshOperations()
-    refreshCampaignDeeds()
-    refreshWitness()
-    refreshMyCampaign()
-    refreshChronicle()
-    refreshChronicles()
-    refreshEpic()
-    refreshTrials()
-    refreshReadiness()
-    refreshRanks()
-    refreshFavor()
-    refreshDeeds()
-    refreshCouncil()
-    refreshMentor()
+    G.netStep({"plan"}, refreshPlan)
+    G.netStep({"examine"}, refreshExamine)
+    G.netStep({"service"}, refreshService)
+    G.netStep({"seals"}, refreshSeals)
+    G.netStep({"mentornotes"}, refreshMentorNotes)
+    G.netStep({"roster", "activities", "myactivities"}, G.refresh)
+    G.netStep({"calendar"}, G.refreshCalendar)
+    G.netStep({"bounties", "placebounty"}, G.refreshBounties)
+    G.netStep({"guildmap"}, G.refreshGuildMap)
+    G.netStep({"operations"}, refreshOperations)
+    G.netStep({"cdeeds"}, refreshCampaignDeeds)
+    G.netStep({"witness"}, refreshWitness)
+    G.netStep({"campaign"}, refreshMyCampaign)
+    G.netStep({"chronicle"}, refreshChronicle)
+    G.netStep({"chronicles"}, refreshChronicles)
+    G.netStep({"epic"}, refreshEpic)
+    G.netStep({"trials"}, refreshTrials)
+    G.netStep({"readiness"}, refreshReadiness)
+    G.netStep({"ranks"}, refreshRanks)
+    G.netStep({"favor"}, refreshFavor)
+    G.netStep({"deeds"}, refreshDeeds)
+    G.netStep({"council"}, refreshCouncil)
+    G.netStep({"mentor"}, refreshMentor)
     cards.council:SetShown(myRank() == "Inner Council")
     cards.deeds:SetShown(myRank() == "Inner Council")
     cards.ranks:SetShown(myRank() == "Inner Council")
@@ -1488,10 +1552,11 @@ function refresh()
     if key then
         local code = G.proofCode(id) or "?"
         views.evidence.codeLabel:SetText(G.featureOn("stampcode") and ("Evidence code " .. code .. " is on your proof stamp. Then describe the evidence:")
-            or ("Evidence code " .. code .. ": show it in your screenshots (Say code). Then describe the evidence:"))
+            or ("Evidence code " .. code .. ": show it in screenshots (More, Say code). Then describe the evidence:"))
         G.sendLine:SetText(G.evidenceSendLine(id))
         -- With Whole log at send, the log goes on by itself: no button to attach part of it.
-        if G.attachLogButton then G.attachLogButton:SetShown(not G.featureOn("fulllog")) end
+        -- 0.268.0 (Decide 282): it is on the More list, and not there with Whole log at send.
+        if G.attachLogButton then G.attachLogButton:Hide() end
     else
         views.evidence.codeLabel:SetText("Describe your proof: what you did, where and when")
         G.sendLine:SetText("Proof to copy")
@@ -1615,14 +1680,15 @@ G.TABS = {
     {key = "mypath", title = "Path", icon = "INV_Scroll_03", caption = "Your Path of Mortal Ascension", cards = {"firststeps", "plan", "path", "quests",
         "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "whispers", "mentornotes", "myactivities", "myrecord"}},
     {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, the roster, the Guild Map and recruitment",
-        cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "roster", "memberrecord", "evaluation", "guildmap", "polls", "standings", "handbook", "recruitment", "bonegames", "warchronicle", "saga", "words"}},
+        cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "roster", "guildmap", "polls", "standings", "handbook", "recruitment", "bonegames", "warchronicle", "saga", "words"}},
     -- 0.82.0: the PvP tab opens on the War Room, and Bounties moved here from the Guild tab.
     {key = "pvp", title = "PvP", icon = "Ability_DualWield", caption = "The War Room, World PvP, bounties and battleground recaps",
         cards = {"warroom", "worldpvp", "hunted", "wars", "grounds", "season", "duels", "bounties", "placebounty", "intel", "souls", "warfront", "battlegrounds"}},
     {key = "pve", title = "PvE", icon = "INV_Misc_Head_Dragon_01", caption = "Dungeon and raid runs, and the guild's records",
         cards = {"runs", "bonedeck"}},
+    -- 0.268.0 (Decide 281): Member Record and Mentor Evaluation are listed here, not under Guild.
     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
-        cards = {"reviews", "blooding", "examine", "orderexams", "service", "mentor", "ordermentor", "chronicles", "witness", "activities", "decree"}},
+        cards = {"reviews", "blooding", "examine", "orderexams", "service", "mentor", "ordermentor", "memberrecord", "evaluation", "chronicles", "witness", "activities", "decree"}},
     {key = "council", title = "Council", icon = "INV_Crown_01", caption = "Approvals, seals and judgments of Inner Council",
         cards = {"seals", "watch", "membernotes", "rosterbook", "postnotice", "council", "deeds", "ranks", "trials", "operations", "cdeeds"}},
     {key = "settings", title = "Settings", icon = "INV_Misc_Gear_01", caption = "Make the Black Ledger look and work your way"},
@@ -1716,10 +1782,10 @@ card("warroom", "War Room", "Everything happening in PvP, at a glance")
 card("worldpvp", "World PvP", "Most Wanted, kill on sight, your kills and deaths")
 card("wars", "Wars", "War Declarations, war scoreboards and the Black List")
 card("duels", "Duel Grounds", "Practice duels, tournaments and battle drills")
-card("blooding", "The Blooding", "Knights lead Recruits through their first world PvP")
+card("blooding", "The Blooding", "Knights lead a Recruit's first world PvP")
 card("warchronicle", "War Chronicle", "The week's fighting as a story to share")
 card("words", "Words and names", "What each name means, in one line")
-card("reviews", "Death Review", "Ask your Mentor or a Knight about a death. Knights answer here")
+card("reviews", "Death Review", "Ask a Mentor or Knight about a death. Knights answer here")
 card("grounds", "Claimed Grounds", "This week's grounds, who holds them, the zone pressure map")
 card("hunted", "The Hunted", "The guild's most dangerous enemies, and the Ossuary")
 card("season", "War Season", "The season's goal, the guild's record, your marks")
@@ -1868,7 +1934,7 @@ end)
 
 G.sendButton = action(views.evidence, 0, 150, "Send evidence", function() return G.sendEvidence() end)
 
-action(views.evidence, 466, 80, "Say code", function()
+G.sayCodeButton = action(views.evidence, 466, 80, "Say code", function()
     assert(current(), "No approved Path yet. Plan yours, and Inner Council seals it")
     local code = db.evidenceCodes and db.evidenceCodes[db.path.id .. "/" .. current()]
     assert(code, "Open the quest's evidence first")
@@ -1886,7 +1952,7 @@ end)
 G.pasteJudgmentButton:ClearAllPoints()
 G.pasteJudgmentButton:SetPoint("TOPRIGHT", views.evidence, "TOPRIGHT", -88, -148)
 G.pasteJudgmentButton:SetHeight(22)
-action(views.evidence, 312, 150, "Cite attendance", function()
+G.citeButton = action(views.evidence, 312, 150, "Cite attendance", function()
     assert(current(), "No approved Path yet. Plan yours, and Inner Council seals it")
     local attended = ns.attendedBy(db, ns.mainOf(db, me), G.today())
     assert(#attended > 0, "No guild event attendance is recorded for you yet")
@@ -1896,6 +1962,10 @@ action(views.evidence, 312, 150, "Cite attendance", function()
     evidenceInput:SetText(text .. (text ~= "" and "\n" or "") .. ns.attendanceCitation(a))
     return "Cited " .. safeText(a.title) .. ". Select again to cite an earlier event."
 end)
+-- 0.268.0 (owner, Decide 282): Send evidence stands first and is the one crimson button. Attach game log, Cite attendance,
+-- Say code and By hand are reached through More, a dark button that opens them as a list. Each does what it always did.
+G.moreButton = action(views.evidence, 156, 80, "More", function() G.evidenceMore() end)
+for _, b in ipairs({G.attachLogButton, G.citeButton, G.sayCodeButton, G.byHandButton}) do b:Hide() end
 
 -- Guild notices: Inner Council tells the guild; each member's addon says when they have read it.
 G.noticeHeading = label(views.guildnotices, 0, "UDLFontNormalLarge")
@@ -2133,8 +2203,8 @@ G.HANDBOOK_NOTES = {
     ["path-07"] = G.HANDBOOK_NUMBERS,
     ["path-08"] = G.HANDBOOK_NUMBERS,
     ["path-21"] = G.HANDBOOK_NUMBERS,
-    ["path-13"] = "About the record (a Black Ledger note, not the handbook's text) // Knights and Inner Council fill it in on Member Record (Guild tab, Guild Roster) // Fill from the Ledger brings in what the Black Ledger already knows // Each save is kept as a dated entry in the member's history // Select this note to open it",
-    ["path-15"] = "About the worksheet (a Black Ledger note, not the handbook's text) // Mentors score it on Mentor Evaluation (Guild tab, Guild Roster) // The weighted score is worked out for you // Each evaluation is kept as a dated entry in the member's history // Select this note to open it",
+    ["path-13"] = "About the record (a Black Ledger note, not the handbook's text) // Knights and Inner Council fill it in on Member Record (Order tab, or Guild Roster with Merged screens on) // Fill from the Ledger brings in what the Black Ledger already knows // Each save is kept as a dated entry in the member's history // Select this note to open it",
+    ["path-15"] = "About the worksheet (a Black Ledger note, not the handbook's text) // Mentors score it on Mentor Evaluation (Order tab, or Guild Roster with Merged screens on) // The weighted score is worked out for you // Each evaluation is kept as a dated entry in the member's history // Select this note to open it",
     -- A note whose text starts with ">" is shown at the end of the section, beneath what it explains.
     ["path-01"] = ">About the Seven Sacred Objectives (a Black Ledger note, not the handbook's text) // The seven purposes the guild serves, and the reasons behind its quests, campaigns and Decrees // They are not ranks, scores or point totals. Nothing here is tracked on its own // Favor comes only from verified quests // The Legacy: the guild's own traditions, history and roleplay // The Inheritance: the game's Legacy Challenges. One earns Favor only when it finishes a quest or Oath on your Path // In-game Legacy Points never count toward Favor",
     ["path-20"] = "About the Final Judgment (a Black Ledger note, not the handbook's text) // The eleven things a Squire must have done before being Knighted // A checklist for the Mentor and Inner Council. Nothing is ticked here // A Squire tracks their own progress on Readiness (Path tab) // The Favor numbers in the list are the older fixed Path's. A planned Path needs 500 Favor, or 600 with the Epic Quest // Select this note to open it",
@@ -3542,7 +3612,14 @@ G.esWidgets = {G.esList, G.esFrom, G.esFrom.label, G.esTo, G.esTo.label,
     action(views.lfg, 568, 80, "Arrived", function()
         local e = G.myEscort(); assert(e, "You asked for no escort")
         local list = {}
-        for name in pairs(e.escorts) do if G.groupedWith(name) then list[#list+1] = name end end   -- 0.261.0: or /bl practice group
+        local soon = false
+        for name in pairs(e.escorts) do
+            -- 0.268.0 (owner, Decide 293): the journey took time. An escort who took it under 3 minutes ago is not counted.
+            if G.groupedWith(name) then   -- 0.261.0: or /bl practice group
+                if ns.escortWith(e, name, time()) >= ns.ESCORT_MIN_SECONDS then list[#list+1] = name else soon = true end
+            end
+        end
+        assert(#list > 0 or not soon, "Arrived counts 3 minutes after your escort took it")
         assert(#list > 0, "Your escort must be in your group when you arrive")
         local deaths = 0
         for _, d in ipairs(ns.warRecord(db).deaths) do if d.at >= e.at then deaths = deaths + 1 end end
@@ -3662,6 +3739,9 @@ function G.warReceived(kind, reason)
         end
     elseif kind == "escort-done" then
         local e = ns.escorts(db)[reason]
+        if e and e.outOfGroup then
+            G.alert("escort", ("%s arrived, but you were not in their group. Nothing counts"):format(e.by), {subject = reason .. "done"})
+        end
         for _, n in ipairs(e and e.credited or {}) do
             if ns.sameName(n, me) then
                 local souls = ns.pveNum(db, "escortsouls")
@@ -3746,6 +3826,7 @@ function G.relicSoulsLines()
         out[#out+1] = G.crownBanner()
         local c = ns.crown(G.crownDb())
         for _, l in ipairs(ns.crownWeek(G.crownDb(), now)) do out[#out+1] = "  " .. safeText(l) end
+        out[#out+1] = "  The week's Crown record. " .. ns.weekReset("crown", now) .. "."   -- 0.268.0 (Decide 274)
         if (c.mine.reign or 0) + (c.mine.glory or 0) > 0 then out[#out+1] = ("  Your reign: %s, %s of Crown glory. Crownbearer at 24 hours."):format(ns.crownSpan((c.mine.reign or 0) * 60), ns.plural(math.floor(c.mine.glory or 0), "minute")) end
         local r = db.rally
         out[#out+1] = r and ("  Guild rally point: %s, set by %s"):format(safeText(r.zone ~= "" and r.zone or "map " .. r.map), safeText(r.by))
@@ -3972,8 +4053,10 @@ function G.refreshRuns()
     local recs = ns.guildRecords(db)
     if #recs == 0 then rows[#rows+1] = "  None yet." end
     for _, g in ipairs(recs) do
-        rows[#rows+1] = ("  %s: %d min, %d boss%s, led by %s%s"):format(safeText(g.place), ns.saneCount(g.minutes), #g.bosses, #g.bosses == 1 and "" or "es",
-            safeText(g.by), #g.with > 0 and (" with " .. safeText(table.concat(g.with, ", "))) or "")
+        local members = {g.by}
+        for _, name in ipairs(g.with) do if not ns.sameName(g.by, name) then members[#members+1] = name end end
+        rows[#rows+1] = ("  %s: %d min, %d boss%s, with %s"):format(safeText(g.place), ns.saneCount(g.minutes), #g.bosses, #g.bosses == 1 and "" or "es",
+            safeText(table.concat(members, ", ")))
     end
     rows[#rows+1] = ""
     rows[#rows+1] = "Recent guild runs:"
@@ -4874,6 +4957,8 @@ G.warPanel({key = "warcamp", title = "War Camp", more = "/bl camp lists them all
     local camp = ns.campNow(G.bfSample or c.db, G.serverNow())
     return ns.campLines(camp, G.serverNow(), compact, G.campMine(camp))
 end})
+G.warPanel({key = "warmissions", title = "War missions", feature = "warmissions", more = "/bl mission lists them all.", rows = G.miRows, lines = function() return G.miLines(G.miRows()) end})
+G.warPanel({key = "trespass", title = "Trespass", feature = "trespass", more = "/bl trespass lists them all.", rows = G.tpRows, lines = function() return G.miLines(G.tpRows()) end})
 G.oldBfCalendar = G.refreshCalendar
 function G.refreshCalendar()
     G.oldBfCalendar()
@@ -5048,7 +5133,7 @@ ns.addTest({key = "deedstates", about = "Deed states: the eight state words as c
     return table.concat(parts, " ") .. " Your deeds show theirs on Deed evidence, the Favor ledger and My Path."
 end})
 ns.addTest({key = "comfort", about = "Comfort: a sample Back from a break page, as after 9 days away. Select it to close. Nothing is sent", run = function()
-    G.breakShow({days = 9, rank = myRank(), promoted = 2, joined = 3, rulings = 1, events = 2, nextEvent = "Sample raid night",
+    G.breakShow({days = 9, rank = ns.rankShown(myRank(), roster[me] and roster[me].seat), promoted = 2, joined = 3, rulings = 1, events = 2, nextEvent = "Sample raid night",
         versions = ns.breakVersions("0.235.0", G.myVersion or "0.238.0")})
     return "The sample page is on your screen. Select any line to close it. It is private to you."
 end})
@@ -6993,7 +7078,7 @@ function G.redraw()
     G.baseRefresh()
     if db then pcall(G.checkGates) end
     if G.drawTrackers then pcall(G.drawTrackers) end
-    if db and (not G.nav or G.nav.view == "guildnotices" or G.nav.view == "postnotice") then pcall(G.refreshNotices) end
+    if db and (not G.nav or G.nav.view == "guildnotices" or G.nav.view == "postnotice") then G.netStep({"guildnotices", "postnotice"}, G.refreshNotices) end
     if G.warSample and not (G.nav and G.nav.view == "wars") then G.warSample = nil end
     if G.groundSample and not (G.nav and G.nav.view == "grounds") then G.groundSample = nil end
     if G.huntedSampleDb and not (G.nav and G.nav.view == "hunted") then G.huntedSampleDb = nil end
@@ -7016,7 +7101,7 @@ function G.redraw()
             orderexams = function() G.refreshOrderReview("orderexams") end, ordermentor = function() G.refreshOrderReview("ordermentor") end,
             firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
-        if fn then local ok, err = pcall(fn); if not ok then status:SetText(tostring(err)) end end
+        if fn then G.netStep({v}, fn) end   -- 0.268.0 (Decide 268): the net, where the raw error stood in the status line
     end
     if db then pcall(G.emptyForms) end
     if G.nav and db and db.ui then G.layout() end
@@ -7025,9 +7110,19 @@ refresh = function()
     G.speedFrom = G.speedFrom or time()
     G.lookPass, G.themePass = nil, nil
     if db then G.lookPass, G.themePass = G.lookNow(), G.theme() end
+    -- 0.268.0 (owner, Decide 268): the net starts empty, and a screen it covered is tried again.
+    G.netBad = {}
+    if G.netView and G.nav and G.netView == G.nav.view and views[G.netView] then views[G.netView]:Show() end
     local ok, err = G.timed("screen", G.redraw, G.nav and (G.nav.view or G.nav.tab))
     G.lookPass, G.themePass = nil, nil
-    if not ok then error(err, 0) end
+    if not ok then
+        local view = G.nav and G.nav.view
+        G.netCaught(view or G.nav and G.nav.tab or "window", err)
+        G.netBad[view or "window"] = true
+        -- The frame of the window, its tabs and its header are laid out all the same, so every other screen can be opened.
+        if db and db.ui and G.nav then pcall(G.layout) end
+    end
+    G.netShow()
 end
 
 -- The tab bar, the screen header with Back and Pin, and the settings screen.
@@ -7619,9 +7714,9 @@ ns.shape("hunted", {line = "The enemies the guild hunts first, and the Ossuary o
         end
     end})
 ns.shape("wars", {line = "War Declarations, war scoreboards and the Black List", section = "Wars"})
-ns.shape("grounds", {line = "The places the guild holds this week, and where it presses the enemy", section = "Claimed Grounds and seasons",
+ns.shape("grounds", {line = "This week's grounds, and the zone pressure", week = "grounds", section = "Claimed Grounds and seasons",
     main = {label = "War fronts", show = function() return cards.warfront:IsShown() end, run = function() showView("warfront") end}})
-ns.shape("season", {line = "The season's goal, the guild's record, your marks", section = "Claimed Grounds and seasons"})
+ns.shape("season", {line = "The season's goal, guild record, your marks", week = "season", section = "Claimed Grounds and seasons"})
 ns.shape("duels", {line = "Practice duels, tournaments and battle drills"})
 ns.shape("bounties", {line = "Enemies marked for death, and the members who hunt them",
     main = {label = "Place bounty", show = function() return cards.placebounty:IsShown() end, run = function() showView("placebounty") end},
@@ -7675,14 +7770,14 @@ ns.shape("polls", {line = "Questions Inner Council puts to the guild. Every memb
     empty = function(d)
         if #ns.polls(d) == 0 and myRank() ~= "Inner Council" then return "No poll is open. Inner Council asks the guild here, and every member may vote" end
     end})
-ns.shape("standings", {line = "This week's best, the guild goal, bounties and attendance"})
+ns.shape("standings", {line = "This week's best, guild goal, bounties, attendance", week = "standings"})   -- 0.268.0 (Decide 274)
 ns.shape("handbook", {line = "The Sovereign Archive: the guild's rules and guides, and what every name means",
     main = {label = "Words and names", show = function() return cards.words:IsShown() end, run = function() showView("words") end}})
 ns.shape("recruitment", {line = "Lines that call the living to the guild, and who may post them"})
 ns.shape("bonegames", {line = "Guessing games: prophecies staked with Souls, and the weekly Draft of guildmates"})
 ns.shape("saga", {line = "The guild's story, written from what its members did, and the epithets they earned"})
 ns.shape("postevent", {line = "Post a dungeon, raid, battleground or anything else to the Calendar", section = "Calendar", main = G.mergeBack("postevent")})
-ns.shape("warchronicle", {line = "The week's fighting as a story to share", main = G.mergeBack("warchronicle")})
+ns.shape("warchronicle", {week = "warchronicle", line = "The week's fighting as a story to share", main = G.mergeBack("warchronicle")})
 ns.shape("words", {line = "What each name means, in one line", main = G.mergeBack("words")})
 -- 0.119.0: overhaul stage 4, the PvE tab on the frame.
 ns.shape("runs", {line = "Your runs, the guild's best times, keys, lockouts and boss cards", section = "Bone Deck",
@@ -7727,7 +7822,7 @@ ns.shape("favor", {line = "The Favor that Inner Council authorized, quest by que
     if next(d.credits or {}) == nil then return G.noPathEmpty(d) end
 end})
 ns.shape("epic", {line = "The Squire's Epic Quest, written with a Mentor and judged by Inner Council"})
-ns.shape("chronicle", {line = "Your week, filled in from the game log. Add one line and publish"})
+ns.shape("chronicle", {line = "Your week from the game log. Add one line and publish", week = "chronicle"})
 ns.shape("campaign", {line = "The Grand Campaign quests Inner Council gave you"})
 ns.shape("whispers", {line = "Three contracts a day, for Souls"})
 ns.shape("mentornotes", {line = "Notes your Mentor and Inner Council shared with you", main = G.mergeBack("mentornotes")})
@@ -7863,7 +7958,7 @@ end})
 ns.addTest({key = "start", about = "A new member's start: the Guild Map question opens, and a line says what a new member sees", run = function()
     db.ui.shareAsk = true
     G.shareAsk()
-    return "A new member starts with the Path, Calendar, Roster and Notices, on the Quiet profile. The Guild Map question is open: your answer is kept. Simple mode is "
+    return "A new member starts with the Path, Calendar, Roster, Notices, Handbook and Guild Map, on the Quiet profile. The Guild Map question is open: your answer is kept. Simple mode is "
         .. G.onOff(db.ui.features and db.ui.features.starter == true) .. " for you"
 end})
 -- The window fades in when it opens, where motion is on.
@@ -8365,7 +8460,7 @@ SlashCmdList.UDLBLACKLEDGER = function(arg)
     if not G.nav then
         -- Reopen where this character left off; otherwise Home if something waits, else their Path.
         local ui = db.ui
-        if ui.view and (ui.view == "settings" or views[ui.view]) then G.nav = {tab = G.tabOf[ui.view] or ui.tab or "home", view = ui.view}
+        if ui.view and (ui.view == "settings" or views[ui.view]) then G.nav = {tab = G.navTab(ui.view) or ui.tab or "home", view = ui.view}
         elseif ui.tab then G.nav = {tab = ui.tab}
         else G.nav = {tab = "home"} end
         activeView = G.nav.view

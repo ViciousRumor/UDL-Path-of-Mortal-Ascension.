@@ -1128,7 +1128,9 @@ function G.pillDraw()
     p.panel.show(true)
     local on = G.pieceGet("pill", "show")
     -- 0.253.0: away for a proof's picture and outside the guild, also while the window is closed.
-    bar:SetShown((on or not frame:IsShown()) and not G.proofHiding and not G.guildGone)
+    if frame:IsShown() then G.miniRequested = nil end
+    local visible = not G.trackerUi().trackersOff or G.miniRequested
+    bar:SetShown(visible and (on or not frame:IsShown()) and not G.proofHiding and not G.guildGone)
 end
 
 -- An enemy worth knowing about: who, how strong, and what is on their head. The game tells an addon no distance.
@@ -1243,6 +1245,7 @@ function G.menuGo(m)
     if m.view then return G.openView(m.view) end
     if m.key == "hide" then
         local u = G.trackerUi()
+        G.miniRequested = nil
         u.trackersOff = not u.trackersOff or nil
         G.drawTrackers()
         return G.piecesDraw()

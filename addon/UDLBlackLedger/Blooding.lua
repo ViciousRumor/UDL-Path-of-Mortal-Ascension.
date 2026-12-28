@@ -136,6 +136,7 @@ end
 function ns.buildEscort(me, from, to, level, now)
     from, to = trim(from), trim(to)
     assert(from ~= "" and to ~= "", "Type where you start and where you are going")
+    assert(from:lower() ~= to:lower(), "An escort goes from one place to another")
     return '{"schema":"udl.escort","version":1,"id":' .. ns.quote(("ES-%s-%d"):format(short(me):lower(), now)) .. ',"by":' .. ns.quote(me)
         .. ',"from":' .. ns.quote(from:sub(1, 40)) .. ',"to":' .. ns.quote(to:sub(1, 40)) .. ',"level":' .. math.floor(tonumber(level) or 0)
         .. ',"at":' .. math.floor(now) .. "}"
@@ -152,7 +153,14 @@ function ns.mayEscort(e, level)
     return (tonumber(level) or 0) >= (tonumber(e.level) or 0) + ns.ESCORT_LEVELS
 end
 ns.ESCORTS_MOST = 40
-function ns.receiveEscort(db, record, sender, roster, me, now)
+-- 0.268.0 (owner, Decide 293): an escort is a journey. It counts when the two places differ and the escort took it at
+-- least this long before the traveller arrived, by this addon's own clock from the moment it heard the Take.
+ns.ESCORT_MIN_SECONDS = 180
+function ns.escortJourney(e) return trim(e.from):lower() ~= trim(e.to):lower() end
+-- How long the escort has been with the traveller. One taken before 0.267.0 counts from the ask.
+function ns.escortWith(e, name, now) return now - (type(e.taken) == "table" and tonumber(e.taken[short(name)]) or tonumber(e.at) or now) end
+function ns.escortCounts(e, name, now) return e.escorts[short(name)] == true and ns.escortJourney(e) and ns.escortWith(e, name, now) >= ns.ESCORT_MIN_SECONDS end
+function ns.receiveEscort(db, record, sender, roster, me, now, groupedWith)
     local member = roster[sender]
     if not member or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
     local all = ns.escorts(db)
@@ -172,11 +180,14 @@ function ns.receiveEscort(db, record, sender, roster, me, now)
     if record.kind == "take" then
         if e.state == "Arrived" or e.state == "Cancelled" then return nil, "that escort is over" end   -- 0.253.0: heard late, it opened it again
         if not ns.mayEscort(e, member.level) then return nil, "escorts are 10 levels higher, unless the route crosses a contested zone" end
+        e.taken = type(e.taken) == "table" and e.taken or {}
+        if not e.escorts[short(sender)] then e.taken[short(sender)] = now end   -- a Take told again starts no new count
         e.escorts[short(sender)] = true
         e.state = "Under way"
         return "escort-move", record.id
     elseif record.kind == "arrived" or record.kind == "cancel" then
         if not ns.sameName(e.by, sender) then return nil, "only the traveller confirms" end
+        if e.state == "Arrived" or e.state == "Cancelled" then return nil, "that escort is over" end
         e.state = record.kind == "arrived" and "Arrived" or "Cancelled"
         e.deaths = tonumber(record.deaths) or 0
         -- Each escort and traveller pair counts once a day.
@@ -185,7 +196,14 @@ function ns.receiveEscort(db, record, sender, roster, me, now)
             local day = date("%Y-%m-%d", now)
             for _, name in ipairs(type(record.escorts) == "table" and record.escorts or {}) do
                 local key = short(name):lower() .. "|" .. e.by:lower() .. "|" .. day
-                if e.escorts[short(name)] and not db.escortPairs[key] then db.escortPairs[key] = true; credited[#credited+1] = short(name) end
+                if ns.escortCounts(e, name, now) and not db.escortPairs[key] then
+                    if ns.sameName(name, me) and groupedWith and not groupedWith(e.by) then
+                        e.outOfGroup = true
+                    else
+                        db.escortPairs[key] = true
+                        credited[#credited+1] = short(name)
+                    end
+                end
             end
         end
         e.credited = credited

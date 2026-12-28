@@ -1855,6 +1855,7 @@ local function trackerMenuMake()
         end
         G.drawTrackers()
         G.showTrackerOptions(m.key)
+        print("|cffbb9a6eBlack Ledger:|r This look is now on every tracker. Undo takes it back.")   -- 0.268.0
     end)
     m.all:SetPoint("TOPLEFT", 10, y)
     m.reset = menuButton(m, "Reset", 50, function() G.resetTracker(m.key); G.showTrackerOptions(m.key) end)
@@ -1950,7 +1951,7 @@ if C_Timer and C_Timer.NewTicker then
     C_Timer.NewTicker(2, function() G.timed("trackers", G.drawTrackers) end)
 end
 
--- Slash commands: /blackledger <word>. Plain /blackledger opens or closes the window.
+-- Slash commands: /bl <word> (or /blackledger). Plain /bl opens or closes the window.
 G.HELP_FIRST = {
     "/bl - open or close the Black Ledger",
     "/bl now - what to do next",
@@ -1961,6 +1962,10 @@ G.HELP_FIRST = {
     "/bl reset - put the window and trackers back where they started",
     "/bl help and a word - the commands about it, like /bl help raid. /bl help all shows every command",
 }
+-- 0.268.0: /bl help pvp and /bl help guild list the commands that belong there. Any other word is looked for in the lines.
+G.HELP_TOPICS = {pvp = {}, guild = {}}
+for word in ("pvp wanted warroom wars grounds season hunted wraith rally pact warden watch lure banner lastword sacrifice battle spare capped call bringme job jobs rise strike pvpcards queue blind runswith likely helped quickbounty track mission trespass goal reap premade bloodmoon coming note"):gmatch("%a+") do G.HELP_TOPICS.pvp[word] = true end
+for word in ("totals deep interested avoid sermon seat bingo court zones campfire bound quiet oracle gather tonight rally"):gmatch("%a+") do G.HELP_TOPICS.guild[word] = true end
 G.slash = {
     -- 0.253.0: /bl help is the few a member needs. A word shows the lines about it, and all shows every line.
     help = function(rest)
@@ -1971,17 +1976,18 @@ G.slash = {
             for _, line in ipairs(G.HELP_FIRST) do say(line) end
             return "help"
         end
+        local topic = G.HELP_TOPICS[want]
         for _, line in ipairs({
-            "/blackledger - open or close the Black Ledger",
-            "/blackledger pvp, pve, daily, lfg, wanted, board or settings - open that screen",
-            "/blackledger trackers - hide or show all trackers",
-            "/blackledger tracker daily, goal, pvp, wanted, lfg, run or waiting - show or hide one tracker",
-            "/blackledger lock - lock or unlock the trackers",
-            "/blackledger mini - close the window and show the status pill",
-            "/blackledger scale <0.6-2> - the window's scale",
-            "/blackledger reset - put the window and trackers back where they started",
-            "/blackledger note <Name> <your note> - a private note on an enemy (no note removes it)",
-            "/blackledger check - what your game lets the addon see",
+            "/bl - open or close the Black Ledger",
+            "/bl pvp, pve, daily, lfg, wanted, board or settings - open that screen",
+            "/bl trackers - hide or show all trackers",
+            "/bl tracker daily, goal, pvp, wanted, lfg, run or waiting - show or hide one tracker",
+            "/bl lock - lock or unlock the trackers",
+            "/bl mini - close the window and show the status pill",
+            "/bl scale <0.6-2> - the window's scale",
+            "/bl reset - put the window and trackers back where they started",
+            "/bl note <Name> <your note> - a private note on an enemy (no note removes it)",
+            "/bl check - what your game lets the addon see",
             "/bl warroom - open the War Room",
             "/bl wars - open Wars and the Black List",
             "/bl grounds, /bl season - Claimed Grounds and War Season",
@@ -2001,7 +2007,9 @@ G.slash = {
             "/bl ghost and a dungeon - the guild's best boss times. Inner Council: /bl ghost clear Stratholme, Baron. /bl replay 1, pause, next, stop - Battle replay",
             "/bl voice on, off, loud, normal, soft or a line's name - Myrkul speaks. /bl streamer - Streamer mode on or off",
             "/bl splash - the login splash. /bl splash lines, /bl splash and a line - its lines. /bl card and a piece - the enemy card. /bl mark kos icon skull, size, place, tint, glow, off, reset",
-            "/bl lastword 20, end - the last word. /bl oath, hide - the Oath for you. /bl match - log lines guildmates' records bear out",
+            "/bl lastword 20, end - the last word",
+            "/bl sacrifice - offer the final boss or a battleground kill to Myrkul",
+            "/bl oath, hide - the Oath for you. /bl match - log lines guildmates' records bear out",
             "/bl undo - take back what you just sent or removed, while its Undo button counts down",
             "/bl more - lines the Flood limit held back. /bl eight - the eight tests on your own screens",
             "/bl palette and a name, next or off - colors for color blind eyes: red and green, blue and yellow, or light and dark",
@@ -2045,12 +2053,14 @@ G.slash = {
             "/bl look and a name - that tracker's size, color, lines and more",
             "/bl alert and a name - that alert's sound, banner, color and more. /bl alert reset puts every alert back",
             "/bl now - what to do next. /bl tour - the guided tour. /bl link oath, bounty, run - a chat link. /bl shop, add, remove, reset - the shopping list",
-            "/bl rare - a waypoint to the last rare called. /bl premade Battleground 20, join, leave, invite, cancel - a Warband sign-up. /bl bloodmoon, start. /bl catchup",
+            "/bl rare - a waypoint to the last rare called. /bl catchup",
+            "/bl premade Battleground 20, join, leave, invite, cancel - a Warband sign-up",
+            "/bl bloodmoon - the Blood Moon and how long it is up. /bl bloodmoon start, for the Arch Lich and Officers",
             "/bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
             "/bl quickbounty - a bounty on your target, as the key does. /bl undo takes it back",
             "/bl track Name - a map pin where the guild last saw an enemy. /bl track stop",
             "/bl test - sample alerts and screens for each feature",
-            "/blackledger practice <rank>, end or reset - Inner Council: play every rank alone",
+            "/bl practice <rank>, end or reset - Inner Council: play every rank alone",
             "/bl practice enemy, kill, death - a practice enemy comes near, you kill it, or it kills you",
             "/bl practice mate off, on - your practice guildmate stands down, or answers again",
             "/bl practice call - your practice guildmate calls to arms, so you can press I'm coming",
@@ -2173,13 +2183,17 @@ G.slash = {
             "/bl practice lure - seven steps through the Lure: Bait, Snares, the bite, catches, the report",
             "/bl practice seals - seven steps through the three seals as a seat holder: propose, seal, withdraw",
         }) do
-            if (want == "all" or line:lower():find(want, 1, true)) and (not ns.aboutPractice(line) or G.practiceShown()) then say(line) end
+            local about
+            if topic then for word in line:gmatch("/bl (%a+)") do about = about or topic[word] end
+            else about = want == "all" or line:lower():find(want, 1, true) end
+            if about and (not ns.aboutPractice(line) or G.practiceShown()) then say(line) end
         end
         if shown == 0 then say("No command is about that. /bl search and a word looks through every screen and setting") end
         return "help"
     end,
     trackers = function()
         local ui = G.trackerUi(); if not ui then return end
+        G.miniRequested = nil
         ui.trackersOff = not ui.trackersOff
         G.drawTrackers()
         return "trackers"
@@ -2560,7 +2574,8 @@ G.slash.hold = function() local ok, msg = G.pveDo(G.bpHold) return ok and msg or
 function _G.UDLBlackLedger_Hold() G.pveDo(G.bpHold) end
 _G.BINDING_NAME_UDLBLACKLEDGER_HOLD = "Hold the pull, for healers. Press again to let go"
 ns.addTest({key = "hold", about = "Hold the pull: the large HOLD as a tank sees it, for 6 seconds", run = function()
-    G.bpHoldShow("Ashgrave")
+    G.bpSampleUntil = time() + 6
+    G.bpHoldDraw()
     G.alert("hold", "Sample: Hold the pull: Ashgrave is not ready", {force = true})
     C_Timer.After(6, function() G.bpDraw() end)
     return "A sample HOLD shows. Nothing is sent"
@@ -2790,14 +2805,6 @@ function G.calDetails(segs, keepScroll)
     local ok, rows = pcall(G.ulCalRows)
     for i, r in ipairs(ok and rows or {}) do table.insert(segs, math.min(2, #segs) + i, r) end
     return G.oldUlCal(segs, keepScroll)
-end
--- The Reputation drive stands right after the guild goal.
-G.oldUlStand = G.standDetails
-function G.standDetails(text, link)
-    local ok, rows = pcall(G.ulDriveLines)
-    local _, at = tostring(text):find("ranked or not.", 1, true)
-    if ok and #rows > 0 and at then text = text:sub(1, at) .. "\n\n" .. table.concat(rows, "\n") .. text:sub(at + 1) end
-    return G.oldUlStand(text, link)
 end
 G.ulDrive = ns.panelEnv.action(ns.panelEnv.views.standings, 630, 110, "Reputation", function() return G.pveDo(G.ulDriveBox) and nil end)
 G.oldUlStandings = G.refreshStandings
@@ -3089,8 +3096,6 @@ function G.jobScreen(rows, go)
     pcall(G.mgScreen, rows, go)
     return G.mgOldJobs(rows, go)
 end
-G.warPanel({key = "warmissions", title = "War missions", feature = "warmissions", more = "/bl mission lists them all.", rows = G.miRows, lines = function() return G.miLines(G.miRows()) end})
-G.warPanel({key = "trespass", title = "Trespass", feature = "trespass", more = "/bl trespass lists them all.", rows = G.tpRows, lines = function() return G.miLines(G.tpRows()) end})
 G.slash.mission = function(rest) local ok, msg = G.pveDo(G.miCmd, rest) return ok and msg or nil end
 G.slash.trespass = function() local ok, msg = G.pveDo(G.tpCmd) return ok and msg or nil end
 G.slash.goal = function(rest) local ok, msg = G.pveDo(G.mgCmd, rest) return ok and msg or nil end

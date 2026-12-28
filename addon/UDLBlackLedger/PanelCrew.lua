@@ -606,7 +606,7 @@ end
 function G.cwThank(name, i)
     G.cwNeed("wordthanks")
     local x = assert(G.cwThankRun(), "No run in the last half hour, or you thanked someone already")
-    assert(not G.cwThankedToday(name), "You thanked " .. safeText(name) .. " today. It counts again tomorrow")
+    assert(not G.cwThankedToday(name), "You thanked " .. safeText(name) .. " today. It counts again at " .. ns.dayTurn(time()))
     local target = name
     for n in pairs(roster) do if ns.sameName(n, name) then target = n end end
     if not G.practice then

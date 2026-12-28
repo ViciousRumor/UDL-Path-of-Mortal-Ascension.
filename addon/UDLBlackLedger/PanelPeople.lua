@@ -117,7 +117,10 @@ function G.skillToggle(side, tag)
     for t in pairs(mine.learn) do learn[t] = true end
     local set = side == "teach" and teach or learn
     set[tag] = not set[tag] or nil
-    G.pvePost("udl.skills", {pid = G.myPid(), teach = ns.tagList(teach), learn = ns.tagList(learn)})
+    -- The record writer keeps hundredths. Give two clicks in one second distinct times.
+    local at = math.max(G.serverNow(), (mine.at or 0) + 0.01)
+    local info = G.pvePost("udl.skills", {pid = G.myPid(), at = at, teach = ns.tagList(teach), learn = ns.tagList(learn)})
+    assert(info.what == "skills", "Skill tags did not change. Try again")
     return (set[tag] and "Added " or "Removed ") .. tag
 end
 function G.skillPane()

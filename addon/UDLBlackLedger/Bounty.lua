@@ -259,8 +259,9 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
         for i, w in ipairs(type(record.witnesses) == "table" and record.witnesses or {}) do if i <= 40 then witnesses[base(w)] = false end end
         b.claims[record.id] = {json = ns.minify(json), hunter = record.hunter, killedAt = record.killedAt, zone = record.zone,
             witnesses = witnesses, source = record.source}
-        -- The first kill claims the bounty. 0.253.0: once its gold is paid, the paid claim stands.
-        if not b.claim or not b.paid and record.killedAt < b.claims[b.claim].killedAt then b.claim = record.id end
+        -- 0.268.0 (owner, Decide 293): the claim this addon heard first stands. The kill time is the hunter's own word, so a
+        -- later claim never takes it by naming an earlier kill. The placer still settles it: the claim marked paid holds.
+        if not b.claim then b.claim = record.id end
         -- 0.142.0: an automatic bounty closes here, and the next kill on a member opens the next one (Strikes.lua).
         if b.auto then ns.autoClaimed(db, b, me); ns.kosSettle(db) end
         replay(db, record.bountyId, me, roster, today)

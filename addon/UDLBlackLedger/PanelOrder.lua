@@ -1251,7 +1251,9 @@ function G.buildSettings()
     local checkRows = {}
     for i = 1, 9 do local _, r = G.settingRow(""); checkRows[i] = r end
     G.settingButton(checkRows[1], 470, 80, "Copy", function()
-        G.exportParts = {table.concat(G.gameCheck(), "\n")}
+        local lines = G.gameCheck()
+        for _, line in ipairs(G.drawFaultLines()) do lines[#lines+1] = line end   -- 0.268.0 (Decide 268): errors the net caught
+        G.exportParts = {table.concat(lines, "\n")}
         G.showExport(1, {title = function() return "Game check" end,
             help = function() return "Press Ctrl+C and paste this where you were asked for it." end})
     end)

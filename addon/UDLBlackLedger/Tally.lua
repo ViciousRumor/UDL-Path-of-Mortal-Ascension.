@@ -39,6 +39,21 @@ function ns.tallyJump(old, held, earned, at)
     local room = ns.TALLY_JUMP * (1 + math.min(ns.TALLY_JUMP_HOURS, math.max(0, at - old.at) / 3600))
     return earned - old.earned > room and ("jumped by %d"):format(earned - old.earned) or nil
 end
+-- 0.268.0 (owner, Decide 291): a first report above a sane top is marked for Inner Council. A first report has nothing
+-- before it to jump from, so 9999999 Favor and Souls once stood with no flag.
+-- Favor: the highest Path total in the code. Souls: a year of the highest "Souls: most in a day" the screen offers.
+function ns.tallyTops()
+    local favor, day = 0, 0
+    for _, set in ipairs({ns.PATH_TARGETS or {}, ns.PICK_TARGETS or {}}) do for _, t in pairs(set) do favor = math.max(favor, tonumber(t.total) or 0) end end
+    for _, c in ipairs(ns.PVE_SET_BY and ns.PVE_SET_BY.soulsday and ns.PVE_SET_BY.soulsday.choices or {}) do day = math.max(day, c) end
+    return favor, 365 * day
+end
+function ns.tallyAbove(favor, held, earned)
+    local topFavor, topSouls = ns.tallyTops()
+    return topFavor > 0 and (favor or 0) > topFavor or topSouls > 0 and math.max(held or 0, earned or 0) > topSouls
+end
+-- The word Inner Council reads beside such totals. Nobody else is shown it.
+function ns.tallyCheck(t, council) return council and t and t.check and "Check" or nil end
 -- Private Favor is dropped by everyone else's Black Ledger as it arrives.
 function ns.receiveTotals(db, record, sender, me, roster, now, seesAll)
     if not roster[sender] then return nil, "not a guild member" end
@@ -53,9 +68,14 @@ function ns.receiveTotals(db, record, sender, me, roster, now, seesAll)
     local old, private, favor = list[k], tonumber(record.private) == 1 or nil, tonumber(record.favor) or -1
     local why = earned and ns.tallyJump(old, held, earned, at)
     local jump = why and {at = now, line = why} or old and old.jump and now - old.jump.at < ns.TALLY_JUMP_KEEP and old.jump or nil
+    -- 0.268.0 (Decide 291): marked on the first report, and for as long as the totals stay above the top.
     if private and not seesAll then favor = -1 end
+    -- The first Souls report may arrive before the member has a Path.
+    local firstFavor = favor >= 0 and old and old.favor == nil
+    local check = (not old or old.check) and ns.tallyAbove(favor >= 0 and count(favor) or 0, held, earned or held)
+        or firstFavor and ns.tallyAbove(count(favor), 0, 0) or nil
     list[k] = {name = short(sender), favor = favor >= 0 and count(favor) or nil, target = favor >= 0 and count(record.target) or nil, held = held,
-        earned = earned or held, private = private, at = at, jump = jump}
+        earned = earned or held, private = private, at = at, jump = jump, check = check}
     return "totals", short(sender)
 end
 -- What is known of a member, or nil and why. seesAll again here, for a rank may change after it arrived.
@@ -64,7 +84,7 @@ function ns.tallyOf(db, name, me, seesAll)
     local m = ns.tallyBook(db).members[low(name)]
     if not m then return nil, "not shared" end
     if not m.held then return nil, "not shared" end
-    if m.private and not seesAll then return {name = m.name, held = m.held, earned = m.earned or m.held, private = true, at = m.at} end
+    if m.private and not seesAll then return {name = m.name, held = m.held, earned = m.earned or m.held, private = true, at = m.at, check = m.check} end
     return m
 end
 function ns.tallyFavor(t) return not t.favor and (t.private and "Favor private" or "No Favor") or t.target and t.target > 0 and ("%d of %d Favor"):format(t.favor, t.target) or t.favor .. " Favor" end
@@ -107,7 +127,7 @@ function ns.tallySoulBoard(db, me, roster, now)
             local m = ns.tallyBook(db).members[low(name)]
             local less = math.min(ns.phylUnproven(db, name, now), t.held)
             out[#out+1] = {name = short(name), held = t.held - less, earned = math.max(0, t.earned - less), unproven = less,
-                jump = m and m.jump and now - m.jump.at < ns.TALLY_JUMP_KEEP and m.jump.line or nil}
+                jump = m and m.jump and now - m.jump.at < ns.TALLY_JUMP_KEEP and m.jump.line or nil, check = m and m.check or nil}
         end
     end
     table.sort(out, function(a, b) if a.held ~= b.held then return a.held > b.held end if a.earned ~= b.earned then return a.earned > b.earned end return a.name < b.name end)

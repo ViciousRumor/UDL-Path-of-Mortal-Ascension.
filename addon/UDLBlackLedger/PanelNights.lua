@@ -391,7 +391,7 @@ function G.ntBingoBox()
     local picked
     return G.pveBox({key = "bingo", title = "Guild bingo", line = function()
         local week = ns.bingoWeek(G.serverNow())
-        if not picked then return G.ntBingoLine() .. ". Select a square to see it" end
+        if not picked then return G.ntBingoLine() .. ". Select a square. " .. ns.weekReset("bingo", G.serverNow()) end   -- 0.268.0 (Decide 274)
         local who = ns.bingoWho(db, week, picked.key)
         return ("%s. %d of %d%s"):format(picked.how, math.min(#who, picked.need), picked.need, #who > 0 and ": " .. safeText(table.concat(who, ", ")) or "")
     end, rows = function()

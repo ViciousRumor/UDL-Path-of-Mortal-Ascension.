@@ -2646,6 +2646,7 @@ function G.omenRows()
     local odb, now = G.myrkulDb(), G.serverNow()
     local o = ns.omens(odb)
     local rows = {G.myrkulSampleDb and "Myrkul's Omens (forecast), sample:" or "Myrkul's Omens (forecast):"}
+    rows[#rows+1] = "  The week of sightings. " .. ns.weekReset("omens", now) .. "."   -- 0.268.0 (Decide 274)
     local zone = G.zoneName()
     if zone ~= "" then rows[#rows+1] = "  Now: " .. safeText(ns.omenText(ns.omenAt(odb, zone, now), "this hour")) end
     local from, to = G.omenWindow(now)
@@ -3199,7 +3200,11 @@ function G.practiceReceiver(name)
         end
         if kind then pcall(G.practiceCaught, name, kind, json) end   -- 0.260.0: noted, for the line when one who was away is back
         local c = P.couriers[name]
-        if c and name ~= me then ns.releaseSeals(P.dbs[name], c, name, P.roster) end
+        if c and name ~= me then
+            ns.releaseSeals(P.dbs[name], c, name, P.roster)
+            -- The other practice seats have no screen to announce their completed seal.
+            if kind == "war-sealed" then c.broadcast(reason) end
+        end
         pcall(G.practiceGot, name, kind, reason, json, sender)   -- 0.260.0: for /bl practice heard
         -- 0.108.0: the practice guildmate answers what the member you play just did.
         if P.as and name == ns.practiceMate(P.as.name) and ns.sameName(sender, me) then pcall(G.practiceMateHeard, ns.decode(json)) end
@@ -3527,11 +3532,11 @@ function G.askRecovery()
     for name, m in pairs(roster) do
         if m.rank == "Inner Council" and m.online and not ns.sameName(name, me) then to[name] = true; n = n + 1 end
     end
-    assert(n > 0, "No Inner Council member is online. Try again when two are, so they can confirm your records.")
+    assert(n > 0, "No Inner Council member is online. For approvals, try again with the Arch Lich and an Officer online.")
     db.recovery = type(db.recovery) == "table" and db.recovery or {}
     db.recovery.askedAt = time()
     courier.post(ns.buildRecoverRequest(me, time()), to, "Recovery request")
-    return ("Asked %d Inner Council member%s online for your official records. A record is restored once two of them send it."):format(n, n == 1 and "" or "s")
+    return ("Asked %d Inner Council member%s online for your official records. For approvals, two must send it, including the Arch Lich."):format(n, n == 1 and "" or "s")
 end
 
 function G.setMain(name)
@@ -3665,12 +3670,17 @@ function G.drawDeedPage(id)
     local area = _G.UDLBlackLedgerPetitionOutputScroll
     if area then area:SetShown(not folded) end
     G.answerArea:SetShown(on and folded and id ~= nil)
-    G.byHandButton:SetShown(G.featureOn("byhand"))
+    G.byHandButton:Hide()   -- 0.268.0 (Decide 282): it is on the More list
     G.byHandButton:SetText(G.byHandOpen and "By hand -" or "By hand +")
     G.pasteJudgmentButton:SetShown(G.featureOn("byhand") and G.byHandOpen or false)
     -- The page's own Send button steps aside when the main button sends.
     local label = G.evidenceMain()
     G.sendButton:SetShown(not (label == "Send evidence" or label == "Send again"))
+    -- 0.268.0 (Decide 282): More stands beside Send evidence, or first when the main button sends.
+    if G.moreButton then
+        G.moreButton:ClearAllPoints()
+        G.moreButton:SetPoint("BOTTOMLEFT", views.evidence, "BOTTOMLEFT", G.sendButton:IsShown() and 156 or 0, 5)
+    end
     pcall(G.modernDeedLay)
     if G.nav and G.nav.view == "evidence" then pcall(G.shapeDraw, "evidence") end
 end
@@ -3692,10 +3702,11 @@ function G.modernDeedLay()
     -- Both small buttons are as wide as their words need, so the line beside them keeps its room.
     local handW, pasteW = 70, 106
     G.byHandButton:SetWidth(handW); G.pasteJudgmentButton:SetWidth(pasteW)
-    local room = G.featureOn("byhand") and (G.byHandOpen and -(handW + pasteW + 12) or -(handW + 8)) or 0
+    -- 0.268.0 (Decide 282): By hand is on the More list, so Paste judgment ends on the box's edge and the line has the rest.
+    local room = G.featureOn("byhand") and G.byHandOpen and -(pasteW + 8) or 0
     G.sendLine:SetPoint("TOPRIGHT", ev, "TOPRIGHT", room + edge, -153 + up)
     G.byHandButton:SetPoint("TOPRIGHT", ev, "TOPRIGHT", edge, -148 + up)
-    G.pasteJudgmentButton:SetPoint("TOPRIGHT", ev, "TOPRIGHT", -(handW + 4) + edge, -148 + up)
+    G.pasteJudgmentButton:SetPoint("TOPRIGHT", ev, "TOPRIGHT", edge, -148 + up)
     -- The list has the room: the paste box is one line high, for the rare judgment that did not arrive.
     span(_G.UDLBlackLedgerJudgmentFeedbackScroll, ju, -30, 100)
     G.judgmentPasteNote:ClearAllPoints()
@@ -3741,6 +3752,25 @@ function G.judgmentPage(id, judgment)
         if not i or i == selected then return nil end
         return function() selected = i; showView("judgments") end, "Read", "Shows what Inner Council said about this quest"
     end
+end
+
+-- 0.268.0 (owner, Decide 282): the More list on Deed evidence. Each line presses the button it always was, so nothing
+-- about what they do has changed. A line is left out as its button was: Attach game log with Whole log at send, By hand
+-- with Website route folded off.
+function G.evidenceMore()
+    local function press(b) return function() b:GetScript("OnClick")(b) end end
+    local function tip(name) return ns.buttonHelp and ns.buttonHelp("evidence", name, name) or nil end
+    local list = {}
+    if not G.featureOn("fulllog") then list[#list+1] = {"Attach game log", press(G.attachLogButton), true, false, tip("Attach game log")} end
+    list[#list+1] = {"Cite attendance", press(G.citeButton), false, false, tip("Cite attendance")}
+    list[#list+1] = {"Say code", press(G.sayCodeButton), true, false, tip("Say code")}
+    if G.featureOn("byhand") then list[#list+1] = {"By hand", press(G.byHandButton), true, false, tip("By hand")} end
+    local rows, row = {}, nil
+    for _, b in ipairs(list) do
+        if not row or #row.buttons == 2 then row = {buttons = {}}; rows[#rows+1] = row end
+        row.buttons[#row.buttons+1] = b
+    end
+    return G.pveBox({key = "evidencemore", title = "More", line = "More for this evidence. Send evidence is all you need", rows = function() return rows end})
 end
 
 function G.toggleByHand()

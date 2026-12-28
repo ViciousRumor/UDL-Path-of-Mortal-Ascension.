@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.268.0"] = "See reset times on your clock, find evidence actions under More and use Order for forms",
     ["0.267.0"] = "Faults from a second full round of testing, and the first of the owner's 26 answers",
     ["0.266.0"] = "A command word of a switched off feature says so",
     ["0.265.0"] = "Faults found by a full round of testing: bad records, dates, strips and columns",
@@ -83,7 +84,28 @@ ns.WHATS_NEW = {
 -- Screens with something waiting, most pressing first.
 ns.NOW_ORDER = {"seals", "council", "deeds", "trials", "cdeeds", "examine", "witness", "mentor", "myactivities", "judgments",
     "guildnotices", "mentornotes", "chronicles", "activities", "bounties"}
--- ctx: counts {view = n}, titles {view = title}, shown(view), rank, steps {{text, done}}, oath (name), hasPath, tasks {{text, done}}.
+-- ctx: counts {view = n}, titles {view = title}, shown(view), rank, steps {{text, done}}, oath (name), hasPath, pathSent, tasks {{text, done}}.
+ns.PATH_SENT_LINE = "Your Path is with Inner Council"
+-- A Path is sent and not yet answered: no approved Path, and no decision that sent this one back.
+ns.PATH_WAIT_LINE = "Waiting for delivery to Inner Council"
+ns.PATH_REFUSED_LINE = "Inner Council could not take your Path. Check delivery on Plan my Path"
+function ns.pathSent(db, courier, roster)
+    local id = type(db.myPlan) == "table" and db.myPlan.draftId
+    if not id or db.path then return false end
+    local d = type(db.decisions) == "table" and db.decisions[id]
+    if type(d) == "table" and (d.status == "Rejected" or d.status == "Revision required") then return false end
+    if courier and db.myPlan.delivery then
+        local delivered, waiting, refused = courier.status(db.myPlan.delivery)
+        for _, name in ipairs(delivered or {}) do
+            if roster[name] and roster[name].rank == "Inner Council" then return true end
+        end
+        for _, name in ipairs(waiting or {}) do
+            if roster[name] and roster[name].rank == "Inner Council" then return ns.PATH_WAIT_LINE end
+        end
+        if refused and #refused > 0 then return ns.PATH_REFUSED_LINE end
+    end
+    return ns.PATH_WAIT_LINE
+end
 -- Returns {text, view}. The view is nil when there is nowhere to go.
 function ns.whatNow(ctx)
     local shown = ctx.shown or function() return true end
@@ -100,6 +122,9 @@ function ns.whatNow(ctx)
     end
     if ctx.oath then return {text = "Your next Oath: " .. ctx.oath, view = "quests"} end
     if not ctx.hasPath and (ctx.rank == "Initiate" or ctx.rank == "Squire") and shown("plan") then
+        -- 0.268.0: a Path that is sent waits for its seals. Before, this still said to send it.
+        if type(ctx.pathSent) == "string" then return {text = ctx.pathSent, view = "plan"} end
+        if ctx.pathSent then return {text = ns.PATH_SENT_LINE .. ". It waits for 3 seals", view = "plan"} end
         return {text = "Plan your Path and send it to Inner Council", view = "plan"}
     end
     for _, t in ipairs(ctx.tasks or {}) do
@@ -326,6 +351,7 @@ ns.BUTTON_HELP = {
     ["By hand"] = "Opens or folds the website route: copy your proof, paste the judgment.",
     ["Paste judgment"] = "Opens the box to paste a judgment you got back by hand.",
     ["Cite attendance"] = "Adds an event you attended to this evidence.",
+    ["More"] = "Opens the rest: game log, attendance, the code and the website route.",
     ["Post notice"] = "Posts the notice in the box to the guild.",
     ["Withdraw my latest"] = "Takes back the last notice you posted.",
     ["Preview"] = "Shows the notice as members will see it. Nothing is sent. Select it again to edit.",

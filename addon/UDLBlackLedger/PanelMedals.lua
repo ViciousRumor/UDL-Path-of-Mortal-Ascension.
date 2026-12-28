@@ -321,7 +321,7 @@ function G.practiceRiseAgain()
         line = "the boss is dead, and you get what it held"
     else
         pull(120, false)
-        line = "another wipe on it today. It holds nothing more until tomorrow"
+        line = "another wipe on it today. It holds nothing more until " .. ns.dayTurn(G.serverNow())
         P.riseRun = nil
         G.mdPracticeEnd(P)
     end

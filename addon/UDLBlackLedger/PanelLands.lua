@@ -194,7 +194,7 @@ function G.ldPick(range, zone)
     return zone and ("Levels %s: %s this week"):format(ns.rangeText(range), zone.name) or "Levels " .. ns.rangeText(range) .. ": the addon picks again"
 end
 function G.ldPickBox(range)
-    return G.pveBox({key = "zonepick", title = "Zone of the week", line = "For levels " .. ns.rangeText(range) .. ". Quests there pay a few Souls until the weekly reset.", rows = function()
+    return G.pveBox({key = "zonepick", title = "Zone of the week", line = "For levels " .. ns.rangeText(range) .. ". Quests pay a few Souls. " .. ns.weekReset("zone"), rows = function()
         local out = {}
         for _, z in ipairs(ns.zonesFor(G.ldZones(), range)) do
             out[#out+1] = {text = ("%s, levels %d to %d"):format(z.name, z.lo, z.hi), buttons = {{"Pick", function() return G.ldPick(range, z) end}}}
@@ -688,7 +688,7 @@ function G.practiceZoneWeek()
     else
         P.ldQuests = (P.ldQuests or 0) + 1
         local souls = w and G.ldQuest("practice" .. P.ldQuests, w.map, w.name) or 0
-        line = souls > 0 and ("you handed in a quest in %s. It paid %s"):format(w.name, ns.plural(souls, "Soul")) or "today's quests are all paid. Tomorrow it pays again"
+        line = souls > 0 and ("you handed in a quest in %s. It paid %s"):format(w.name, ns.plural(souls, "Soul")) or "today's quests are all paid. It pays again at " .. ns.dayTurn(G.serverNow())
     end
     G.ldZonesOpen = true
     G.openView("guildmap")

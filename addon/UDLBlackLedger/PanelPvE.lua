@@ -295,6 +295,10 @@ function G.onRiteHeard(kind, info, sender)
     elseif kind == "rite-boss" then
         local run = ns.runs(db).active
         if run and ns.handBossOK(run.place, info.name, #run.bosses) and ns.runBoss(db, info.name, time()) then pcall(G.onDungeonBoss, info.name) end
+    elseif kind == "rite-refused" then
+        -- 0.268.0 (owner, Decide 293): the leader's record named bosses this addon cannot count. No Souls and no mark.
+        G.askDone("ritehand")
+        if info.mine then G.alert("riterecord", "Rite Record not counted: " .. tostring(info.why), {subject = info.rec.id}) end
     elseif kind == "rite-record" then
         local rec = info.rec
         if info.mine then G.riteReward(rec)
@@ -484,7 +488,7 @@ function G.refreshBoneDeck()
     local w = ns.weeklyRite(week)
     if G.featureOn("weeklyrite") and w then
         rows[#rows+1] = ("Weekly Rite, %s:"):format(ns.riteWeekName(week))
-        rows[#rows+1] = "  The same dungeon and cards for the whole guild."
+        rows[#rows+1] = "  The same dungeon and cards for the whole guild. " .. ns.weekReset("rite", now) .. "."   -- 0.268.0 (Decide 274)
         rows[#rows+1] = "  " .. safeText(w.place) .. " with these cards:"
         for _, k in ipairs(w.cards) do rows[#rows+1] = "  " .. safeText(ns.riteCardName(k)) end
         if G.bd.back == 0 then
@@ -828,7 +832,8 @@ function G.kyFood()
     return found
 end
 
-function G.readyCheck(force, why)
+-- quiet (0.268.0): /bl ready prints its own line, so the alert adds none in chat.
+function G.readyCheck(force, why, quiet)
     if not (db and db.ui) then return nil end
     if not (force or G.featureOn("readycheck")) then G.rrAlone() return nil end
     local free, potions = G.kyBags()
@@ -837,7 +842,7 @@ function G.readyCheck(force, why)
     if not force or G.practice then local ok, more = pcall(G.rrLines); for _, l in ipairs(ok and more or {}) do problems[#problems+1] = l[2] end end
     if #problems == 0 and not force then return problems end
     G.alert("readycheck", #problems == 0 and "Ready check: no problems" or ((why or "Ready check") .. ": " .. table.concat(problems, ". ")),
-        {force = force, subject = "ready" .. math.floor(time() / 20)})
+        {force = force, noChat = quiet or nil, subject = "ready" .. math.floor(time() / 20)})
     return problems
 end
 
@@ -1001,8 +1006,8 @@ end
 function G.kyCmd(rest)
     local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
     if word == "ready" then
-        local problems = G.readyCheck(true)
-        return #problems == 0 and "Ready check: no problems" or ("Ready check: %d problem%s"):format(#problems, #problems == 1 and "" or "s")
+        local problems = G.readyCheck(true, nil, true)
+        return #problems == 0 and "Ready check: no problems" or ("Ready check: " .. table.concat(problems, ". "))
     end
     if word == "repair" then
         local d = G.repairWarn("asked", true)
@@ -1473,7 +1478,8 @@ function G.groupFrameMake()
         b:SetHeight(20)
         b:SetScript("OnClick", function(self)
             local ok, msg = pcall(self.act)
-            print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".")
+            local line = tostring(msg):gsub("^.-:%d+: ", "")
+            print("|cffbb9a6eBlack Ledger:|r " .. line .. (line:find("[.!?]$") and "" or "."))
             if ok and (self.closes == true or self.closes and self.closes()) then f:Hide() elseif f:IsShown() then G.groupFill() end
         end)
         f.buttons[i] = b
@@ -1910,6 +1916,14 @@ function G.practiceDungeon()
             line = line .. (can > 0 and (". %s online can fill in. Current run has Ask all"):format(ns.plural(can, "guildmate")) or ". Current run looks for a fill-in")
         else line = line .. ". Raid fill-ins is off in Settings, Feature switches, so nobody is looked for" end
     else
+        -- 0.268.0 (Decide 293): a record's bosses need a minute each since the hand was locked. The practice run began
+        -- ten minutes ago, so the hands of the others count from then.
+        for _, name in ipairs(d.all) do   -- one who left the group still holds the hand
+            if name ~= me then G.practiceAs(name, function()
+                local h = ns.rites(db).hand
+                if h then h.lockedAt, h.liveAt = d.run.start, d.run.start end
+            end) end
+        end
         G.practiceDungeonEach(P, function() ns.runEnd(db, time()) end)
         G.finishRun()
         -- The Rite Record reaches the others, and they keep it in records of their own.
@@ -3988,7 +4002,7 @@ function G.ltTell()
     local b = G.gp
     assert(b and b.loot, "Pick a loot rule first")
     local text = "Loot rule: " .. ns.LOOT_RULES[b.loot.rule].line .. "."
-    if G.practice then return G.practiceSay("to the party: " .. text) end
+    if G.practice then return G.practiceSay("to the party: " .. text, true) end
     assert(G.groupSize() > 1, "Join a group first")
     G.chatLine(text, "PARTY")
     return "Said in party chat"

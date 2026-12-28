@@ -15,6 +15,14 @@ function ns.councilSeat(rankName, rankIndex)
     if name == "officer" then return "Officer" end
 end
 
+-- 0.268.0 (owner, Decide 285): one member's own rank reads Officer on every screen, and Arch Lich for that seat.
+-- "Inner Council" stays the name of the body, of the UDL rank in rules, and of the value in saved data.
+-- rank: the UDL rank. seat: the seat, when it is known (ns.councilSeat).
+function ns.rankShown(rank, seat)
+    if rank ~= "Inner Council" then return rank end
+    return seat == "Arch Lich" and "Arch Lich" or "Officer"
+end
+
 -- The rule took effect on December 11, 2026 at 6:20 PM Central. Approvals recorded before then stand.
 ns.SEAL_RULE_FROM = "2026-12-12T00:20:00.000Z"
 

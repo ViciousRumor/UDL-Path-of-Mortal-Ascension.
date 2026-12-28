@@ -16,6 +16,7 @@ ns.RITE_WEEKS_KEPT = 12       -- past Weekly Rites kept
 ns.RITE_CLEAR_BOSSES = 4      -- bosses that count as a clear where the final boss is not known
 ns.RITE_DOOR_WAIT = 300       -- seconds a door hand's leader waits for the party to leave and report
 ns.RITE_CHAIN_CARDS = 5       -- cards for the Unbroken Chain mark
+ns.RITE_BOSS_MINUTES = 1      -- 0.268.0 (Decide 293): a record from another member has at least this long for each boss
 
 ns.RITE_CARDS = {
     {key = "chain", name = "The Unbroken Chain", plain = "No deaths", rule = "No one dies", bonus = 50, check = "Each member's addon reports deaths"},
@@ -313,6 +314,19 @@ function ns.riteMine(db, rec)
     return true
 end
 
+-- 0.268.0 (owner, Decide 293): the bosses of a Rite Record another member sends. They count only in a listed dungeon,
+-- only up to the bosses the list holds for it, and only with a minute or more for each: by the record's own minutes
+-- and, for a hand of yours, by this addon's clock since the hand was locked (since).
+-- Returns the bosses that count, or nil and why none does.
+function ns.riteBossesHeard(place, bosses, minutes, since, now)
+    if bosses <= 0 then return 0 end
+    local def = ns.DUNGEON_BOSSES and ns.DUNGEON_BOSSES[listed(place)]
+    if not def then return nil, "no boss list for this place" end
+    bosses = math.min(bosses, #def.bosses)
+    local need = bosses * ns.RITE_BOSS_MINUTES
+    if minutes < need or since and (now - since) < need * 60 then return nil, "too many bosses for the time" end
+    return bosses
+end
 function ns.receiveRite(db, record, sender, roster, now, me)
     if not roster[sender] then return nil, "not a guild member" end
     if not ns.sameName(record.by, sender) then return nil, "a member sends only their own rite messages" end
@@ -344,6 +358,17 @@ function ns.receiveRite(db, record, sender, roster, now, me)
         for _, k in ipairs(split(record.cards)) do if ns.riteCard(k) and not has(rec.cards, k) then rec.cards[#rec.cards+1] = k end end
         for _, k in ipairs(split(record.kept)) do if has(rec.cards, k) and not has(rec.kept, k) then rec.kept[#rec.kept+1] = k end end
         for i, n in ipairs(split(record.party)) do if i <= 40 then rec.with[#rec.with+1] = n:sub(1, 40) end end
+        -- 0.268.0 (owner, Decide 293): the place of your own hand is what this addon knows. A door hand you never took in has none.
+        local yours = hand ~= nil and hand.id == id
+        local bosses, why = ns.riteBossesHeard(yours and hand.place or rec.place, rec.bosses, rec.minutes, yours and (hand.liveAt or hand.lockedAt) or nil, now)
+        if not bosses then
+            if not yours then return nil, why end
+            local accepted = hand.live == true or hand.accepted[ns.shortName(me or "")] == true
+            r.hand = nil   -- the hand is over all the same
+            return "rite-refused", {rec = rec, why = why, mine = accepted}
+        end
+        rec.bosses = bosses
+        if bosses == 0 then rec.cleared = nil end
         rec.souls = ns.riteSouls(rec)
         local new = ns.riteKeep(db, rec, now)
         -- The hand you were in: it is done, and the record is yours too.
