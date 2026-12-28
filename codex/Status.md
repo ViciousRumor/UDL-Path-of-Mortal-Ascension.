@@ -1,5 +1,5 @@
 Version: 0.267.0
-Step: Part 3.3, third run diagnosed
-Last test: failed Courier at the local week boundary
+Step: Part 3.3, bb7566f ready for fourth run
+Last test: passed local week checks at three offsets
 Pull requests: none
-Blocked: Correct the calendar fixture and rerun all steps
+Blocked: Full rerun pending
