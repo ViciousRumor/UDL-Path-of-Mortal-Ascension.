@@ -1,5 +1,5 @@
 Version: 0.271.0
-Step: Local clock and proof display
-Last test: passed syntax on changed files
+Step: Late stake agreement
+Last test: not run yet
 Pull requests: none
 Blocked: nothing
