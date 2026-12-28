@@ -114,6 +114,14 @@ Check the remote before each version, so that nothing is published twice:
   pull request, someone else built it. Do not build it again. Check out that branch,
   run part 2 on it, write the result in the run log, and go on from it.
 
+## The pipeline with Claude
+
+Claude reviews your pull requests and keeps the spreadsheet. You talk to Claude only
+through the branch `pipeline` of this repo. Read `PIPELINE.md` on that branch from the
+first line to the last and do what it says for Codex: push your log, status and rows
+there after every finished step, and read `claude/Notes.md` before each version and
+before each pull request. Never wait for Claude.
+
 ## The owner's words in the chat
 
 The owner controls the run by typing in the chat. They never have to make or delete a
