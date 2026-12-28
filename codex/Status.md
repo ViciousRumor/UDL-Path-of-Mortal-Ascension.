@@ -1,5 +1,5 @@
 Version: 0.274.0
-Step: Full checks 9b0fcdc 8-simulate
-Last test: passed 8-simulate
+Step: Full checks 9b0fcdc 9-diff
+Last test: passed 9-diff
 Pull requests: none
 Blocked: nothing
