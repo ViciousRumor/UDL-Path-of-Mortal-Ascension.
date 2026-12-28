@@ -1,5 +1,5 @@
 Version: 0.271.0
-Step: Complete, 99 rows handed over, no merge or install
-Last test: failed only the two unchanged Companion checks
+Step: Freeing memory for N-40
+Last test: not run yet
 Pull requests: 466
 Blocked: nothing
