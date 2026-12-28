@@ -1,5 +1,5 @@
 Version: 0.273.0
-Step: Full suite after Home fix
-Last test: passed screen file check
+Step: Full checks 86e7346 starting
+Last test: not run starting
 Pull requests: none
 Blocked: nothing
