@@ -242,3 +242,4 @@
 - 2026-12-28 14:09 UTC | Applied 289 to 291. Focused checks passed for choice limits, weekly totals, flags and visibility. A first Favor report still counts after a Souls-only report. Old out-of-choice amounts stay stored but do not relay. 292 remains unbuilt.
 - 2026-12-28 14:09 UTC | Part 4 m2a, tree 1a119018a, syntax: passed 171 files
 - 2026-12-28 14:09 UTC | Part 4 m2a, tree 1a119018a, foundation: passed foundation 3, discovery 6
+- 2026-12-28 14:20 UTC | Part 4 m2a, tree 1a119018a, panel: passed full soft panel, 656 s, 0 unexpected failures, 0 total notices, exit 0
