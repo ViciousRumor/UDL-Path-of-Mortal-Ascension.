@@ -345,3 +345,4 @@
 - 2026-12-28 15:21 UTC | 19d15fa 269/full3 1-syntax exit 0. local evidence
 - 2026-12-28 15:21 UTC | 19d15fa 269/full3 2-foundation exit 0. ---------------------------------------------------------------------- Ran 3 tests in 0.100s OK local evidence
 - 2026-12-28 15:21 UTC | 19d15fa 269/full3 2-discover exit 0. ---------------------------------------------------------------------- Ran 6 tests in 0.108s OK local evidence
+- 2026-12-28 15:23 UTC | 19d15fa 269/full3 3-addon exit 0. tests 12 pass 12 fail 0 skipped 0 todo 0 local evidence
