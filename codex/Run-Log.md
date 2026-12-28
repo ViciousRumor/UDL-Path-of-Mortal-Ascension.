@@ -719,3 +719,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 18:54 UTC | Pulled 385ba85 and read N-40 through the end. Starting the fix on 466 from bb57927. Freeing space within the 12000 KB limit first. No merges or installs.
 - 2026-12-28 18:58 UTC | N-40 focused checks passed including two independent reports in all three cases, timely receipt, replay, Council, both clocks and one refund. All 342 tips matched. Memory 11971 of 12000 KB.
 - 2026-12-28 18:58 UTC | fb904e6 271/mend1 started full checks against bb57927 on clean commit.
+- 2026-12-28 18:59 UTC | fb904e6 271/mend1 1-syntax exit 0. local evidence
