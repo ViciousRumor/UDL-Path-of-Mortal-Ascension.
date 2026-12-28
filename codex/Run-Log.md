@@ -478,3 +478,106 @@
 - 2026-12-28 16:37 UTC | Job-12 10 10 D-34 through D-43. Counts are findings then decisions. Ten optional ideas on existing screens. Start with one missing bingo square, one last dungeon boss and a first kill anniversary. The newer date and reset lines leave those proposals open. No new screens, rewards or features built.
 - 2026-12-28 16:39 UTC | Part 7 verification. Matched 178 source and test files against bb7566f and repeated the Rumor layout run including text 9 and 22, zero problems on 55 screens. Checked all four open branch pairs. Both helpers checked the report evidence. Handled up to N-32.
 - 2026-12-28 16:39 UTC | Added the Rite acceptance fixture, singular Snare, local calendar, font and layout checks to the test details of PR 461. Confirmed the updated description. No branch or test changed.
+
+## Final report | 2026-12-28 16:41 UTC | Work order part 7, goal reached
+
+All four pull requests are open. Each version targets the one before it.
+- 0.267.0 addon-0.267.0-ease bb7566f PR 461 into addon-0.266.0-commands. Role checks 200, 201, 264.
+- 0.268.0 addon-0.268.0-answers e688640 PR 462 into addon-0.267.0-ease. Role checks 204, 205, 268.
+- 0.269.0 addon-0.269.0-wording 19d15fa PR 463 into addon-0.268.0-answers. Role checks 204, 205, 268.
+- 0.270.0 addon-0.270.0-look bcee467 PR 464 into addon-0.269.0-wording. Role checks 204, 205, 268.
+
+### Results for each of the four commits
+- All ten steps ran. Syntax, foundation 3/3, discovery 6/6, addon 12/12 and Courier 12/12 passed. Neither group of twelve skipped a check.
+- Each passed 20 of 21 other suites. Each full runner exited 1. Companion passed two and failed two.
+- The guild gathering and announcement checks at simulate.lua 165 and panel.lua 358 fail the same way here on 0.266.0. The owner accepted this baseline. Companion was left unchanged.
+- Budget and all role runs passed. Each simulated guild passed with 8,555 messages. No forbidden additions or static diagnostics.
+- The site checks do not run the addon. The completed Courier results are local. See N-30.
+- Independent screen runs passed for 461 and 462. For 463 the spelling and date checks passed but the separate full run was cut off. For 464 the reviewer found no fault in the changes or focused measurements. Full independent results for 463 and 464 were pending at N-32.
+
+### 0.267.0 choices and existing tests
+- Named the speaker in fight notes. Only Inner Council can check admissions. An admitted Recruit can submit as an Initiate before the game catches up. Wraith night keeps the 6 o'clock boundary.
+- Kept the palette, wrapped long quiz answers with one Pick action, used actual texture filenames and preserved the empty inbox line ending. Normalized test inputs for the handbook and catalog without editing either source.
+- The first two Courier failures required rejecting nonfinite counts and numeric text in numeric fields. Their checks stayed intact.
+- The third failure on 283921b used midnight UTC while the Progress Report still saw Sunday locally. Base line 30685 now tests both sides of local New Year and Monday. The UTC and clock change checks remain. No week rule changed.
+- Base 26387 records an accepted hand before closing it. Base 29356 expects 1 Snare in the practice reply. Added a refusal check for map sharing.
+- Drawing uses the selected font set. The layout sweep also checks windows and alignment. Rumor reported no problems on 55 screens at both text limits. Real game fonts still need a check.
+
+### 0.268.0 choices
+- Decide 268: built. A broken screen gives Restore guidance. Game check keeps up to five recent drawing errors. Other screens can still open.
+- Decide 274: built. Each weekly screen gives the reset on the member's clock. Helping hand and the main Leaderboard name their separate weeks. War Season labels its week separately from the four-week season.
+- Decide 275: built. Daily return messages give the local hour. Reset times stay the same.
+- Decide 277: built. Simple mode keeps the Handbook and Guild Map.
+- Decide 278: built. Empty tabs hide. The saved location falls back to Home when the last tab disappears.
+- Decide 280: verified. Seals already leads the default Council list and Home next step. Personal ordering and the pending seatless count stay as before.
+- Decide 281: built. Member Record and Mentor Evaluation move to Order. When merged, both still open under Guild Roster, including on Back and reopen.
+- Decide 282: built. Send evidence comes first in crimson. More groups Attach game log, Cite attendance, Say code and By hand when applicable.
+- Decide 285: built. A member's rank reads Officer or Arch Lich. The body and saved rank keep the name Inner Council.
+- Decide 287: built. Two matching recovery copies are still needed. An approval requires the Arch Lich's own copy. Live approval still requires the Arch Lich and two Officers.
+- Decide 288: built. Officer facts come from Officers. A later Officer reply can bring a removal missed when a Knight answered first.
+- Decide 289: built. Only offered amounts are accepted and sent, including cached and relayed settings. Unlisted amounts already stored stay local until replaced.
+- Decide 290: built. The board uses seven times the current daily limit. Zero stays unlimited. Existing tie order stands. The current limit can affect unsettled earlier weeks.
+- Decide 291: built. Inner Council sees Check for a first report above 600 Favor or 54,750 Souls held or earned. These are review flags only. A first Favor value arriving after Souls still gets checked.
+- Decide 293: built. The first bounty claim heard stands until payment. An escort needs two different places, a three-minute wait and grouping on both sides. A refused arrival leaves the pair's daily credit available. A shared Bone Deck record uses the dungeon list and one minute per counted boss. No clear or Chain mark from a zero-boss report.
+
+Decide 292 waits for the owner. Other members currently hear a title without an event proving the mark was earned. Applying a blanket check now would hide honest titles too. No title rule was changed. The minimum journey and boss times, unlisted dungeons, older settings, week limits, warning visibility and early Blood Moon ending are listed for review.
+
+## Other changes
+
+Path delivery distinguishes a Council receipt from a pending, refused or Mentor-only delivery. Ready replies once. Help uses /bl and lists relevant topics. The run recap, Blood Moon timer, mission list, first loot pick, Most Wanted, tracker application, practice status and rank messages now give more precise feedback.
+
+Practice prints a party loot rule once and shares a sealed war across all ranks. Reputation drives appear above the ranks. War Room settings cover all 17 panels. Hide all pieces includes the pill and /blackledger mini still works. A second quick skill choice or vote survives delayed delivery. Guild run records name participants. The sample Hold lasts six seconds.
+
+### 0.268.0 existing tests by base line
+Line numbers refer to the base panel tests.
+
+- 61, 4259 and 25447-25449 record enabled buttons, count War Room settings and verify hiding, mini and reopening.
+- 2276 checks the Arch Lich label and preserved Council rank. 2866, 2885 and 23476-23481 use Order for both forms. 2998, 26557 and 28274 expect the eligible ranks.
+- 4771-4775 and 30418 use the reciprocal group and elapsed time and check early refusal. 5325 reads the guild record without assigning leadership.
+- 6629 and 12696-12717 distinguish Knight facts from Officer replies and cover a missed removal. 10889 and 23787 require the Arch Lich's recovery copy before an approval can count.
+- 10197, 10264 and 28163-28291 follow the Simple mode choices, including the tour, hidden tabs and Handbook. The old empty-tab explanation no longer applies.
+- 19743-19744 use a real allowed amount and an old invalid amount to check resends. 20298 checks the Hold sample at five and seven seconds.
+- 20505 presses the actual party button. 20516, 22329 and 26609 check the reset day or hour. 20815 reads rendered Leaderboard rows.
+- 23011 and 24737 exercise rapid choices and out-of-order delivery. 26170 names the first claim heard. 26384-26388 and 31065 onward allow enough elapsed time to test acceptance, including guild delivery without personal credit.
+- 27200 supplies practice data in the form the map and roster read. The original check still requires silence outside practice. Every simulated character must finish with zero unexpected screen errors.
+
+### 0.269.0 choices
+- 284. Buttons, captions, tooltips, notices, search results and the in-game guide use Kill on Sight, Call to Arms and Guild Map. Older lookup keys still resolve. General heading styles, command words, saved keys and handbook sources stay as before. The source for the generated guide still uses the old casing. The spelling check will catch it if a rebuild brings it back.
+- 286. A date reads 8 Dec. A different year reads 8 Dec 2025. A time follows the date at the original hour and minute. The display keeps the existing local, realm or UTC clock. Birthdays show no year. Relative labels such as Today remain. Service requirements use 3 months.
+- The change is for display. Dates used for input, saved values, comparisons, identifiers, posted invitations and messages sent to other players retain their existing form. The seal policy keeps its original cutoff text.
+- 283 has 15 drafts for owner correction outside the addon. 292 waits for the answer to 319. The answers to 294 through 311 are for a later version.
+
+### 0.269.0 existing tests by base line
+All line numbers refer to tests/addon/panel.lua on the base.
+
+- 2734, 3330, 3333, 3352, 3509, 4356, 10144, 12258-12259, 12772, 17384, 17823, 25863, 29728, 29864, 30290, 30444 and 30449 use the new spelling in clicked buttons, alerts, sample rows, live Undo checks, reasons, call replies and practice transcripts.
+- 2218, 2537, 2798 and 31352 expect day before month on Calendar, Guild News and date buttons. The news check compares the whole tooltip including time.
+- 3995, 4008, 4013, 25645, 25833, 30784, 31748 and 31750 use the new joining, birthday, battle, history, Weekly Rite and rank dates. The fixture clock makes 2026 a different year.
+- 18776-18781, 19259-19261, 19285-19286, 19373, 19507 and 19919 now expect 15 Jan 2027 or 20 Jan 2027 in raid history and the boss card. The item pagination test covers both a short date and a year that makes the recipient wrap. Point totals, credit, corrections and page limits stay the same.
+- Added a check of quoted text across the addon manifest and checks for the current and previous years, a birthday, a non-date label, UTC time and exact saved timestamp.
+
+### 0.270.0 choices and existing tests
+- Undo now sits in the 26-pixel footer, clear of every page action. The message and Last heard reserve space for it and expand again when it disappears. Countdown and delivery rules are unchanged.
+- Compact planner clears old row positions on return from the full planner. Prepare for Ascension and What do these mean? share a measured column. Clear and the mode switch fit above the tiles. The ready summary gets the full page and does not need a blank line above What happens next.
+- Page actions on Guild questions, Seals, Readiness and the planner are 22 high. The Campaign picker gives each name a row. My runs and guild runs reserve more of the table for dates with a year. Reset this page aligns with the scrollable cards and keeps its position on shorter pages. Recruitment columns use the full row, the bounty form aligns with its reason box and tracker choices use an even gap.
+- The Modern palette now covers the flat main button, planner tiers, strips, note dots, chip and editor borders, day marks, progress track, Recruitment fields, welcome panel and Layout bar. The named accent a member can select stays separate. The stamp stays black and white and class colors stay intact.
+- No change to practice persistence, the welcome window height or Nearby enemies height. These have choices for the owner. No changes to guild rules, awards, buttons offered, or screen access.
+The earlier panel check at base line 10446 now expects the documented default 6B0301. The test for the separate selectable Crimson accent stays unchanged. Added regression checks for changing planner modes, button spacing, Undo with and without Last heard, restoring status width, date column width and every Campaign choice including its index.
+- N-20 reviewed. The long Officer check had 24 alignment reports in 0.268.0 and 0.269.0.
+- Before the final fixed inset for Reset this page, measured 73 regular screens per rank at text 9 and 22 and scales 0.6 and 2. The regular pages had no clipping or overlap reports. Alignment findings were 0 each for Recruit, Initiate and Squire, 8 for Knight, 12 each for Officer and Arch Lich. The base Officer check had 24. The final inset passed 33 position checks, the focused Settings sweep and the existing fixed-position test.
+- Additional pop-up checks returned 188 reports for Recruit at small text and 205 for Officer at large text during development. They include 177 and 180 measurements respectively against underlying sign-up and calendar screens. The detailed checks no longer show a clipped date or the ready text over Back.
+
+## Layout limits
+
+- The scanner records offsets between nearby controls even when one sits inside a card. Import judgment and the Operations picker sit beside inset editors, Next is a separate action, Recruitment bands sit inside the section, and Bounty sits within a frame. Their edges are not identical. The Guild Roster page button starts at the page edge while the list and its column headings start three pixels inside.
+- The expanded sweep compares controls on different layers of New event and Looking for group. Verify these with the actual game mouse. Learning run and Interested use independent right-aligned rows. The banner distance, target count and stamp caption intentionally extend outside their icons. The two wide alert banners are overlays. The setup sample's white button is a visibility limitation of the test environment.
+
+### Reading jobs and transfer
+- Read 458b231 as assigned and compared cited areas with bcee467. Jobs 03, 07, 08, 09, 10, 11 and 12 contain 17, 24, 23, 31, 12, 15 and 10 entries respectively. The 132 entries include ten ideas and older findings already addressed.
+- Reports and handoffs are in the shared project. No changes built from these jobs. No tests run for reading jobs. Verify the observations before building. F-08-001 already has answer 296.
+- Of 43 Decide rows in For-The-Sheet, 17 transferred to 312 through 324 and 326 through 329. The 15 glossary drafts are together at 325. The 26 remaining questions are D-18 through D-43. No owner answers entered.
+- All 181 Test in game rows transferred to 1051 through 1231. Zero left to copy. Transfer is not a play test. N-28 confirms corrected T-125 through T-151, including Show zones for T-126.
+- Leave 292 for the answer to 319. Leave 294 through 311 for the version the owner names. No glossary implementation before approval.
+- No real client, guild data, live delivery or clock boundary test. Verify fonts, layering, mouse targets and delivery in game. The reference 1.60.1.71427 predates client 1.60.1.71542.
+- Nothing merged or installed. No push to main. Handled up to N-32.
+- 2026-12-28 16:41 UTC | Part 7 complete. Final evidence checked against all four logs. The seven reading jobs are closed. Handled up to N-32. All four pull requests are open. No merge or install.
