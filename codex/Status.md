@@ -1,5 +1,5 @@
 Version: 0.272.0
-Step: Verifying 0.272.0
-Last test: passed focused checks
+Step: Full checks eb23d6c starting
+Last test: not run starting
 Pull requests: none
 Blocked: nothing
