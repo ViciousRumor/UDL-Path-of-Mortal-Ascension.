@@ -809,3 +809,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 20:20 UTC | eb23d6c 272/full2 4-courier exit 0. tests 12 pass 12 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28T20:20:13Z | Retrying status after 4-courier on eb23d6c.
 - 2026-12-28 20:21 UTC | eb23d6c N-44 read. Courier passed 12 of 12. Preserved both progress lines after a local write error. Continuing steps 5 to 10 in the same clean copy.
+- 2026-12-28 20:22 UTC | eb23d6c 272/full2 5-admission exit 0. tests 5 pass 5 fail 0 skipped 0 todo 0 local evidence
