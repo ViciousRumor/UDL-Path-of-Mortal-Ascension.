@@ -1,5 +1,5 @@
-Version: 0.270.0
-Step: Part 7 complete, four pull requests and seven reports
-Last test: failed only the two accepted Companion baseline checks on each version
-Pull requests: 461, 462, 463, 464
+Version: 0.271.0
+Step: Building answers 294 through 311
+Last test: not run yet
+Pull requests: none
 Blocked: nothing

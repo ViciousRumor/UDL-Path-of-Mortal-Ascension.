@@ -581,3 +581,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - No real client, guild data, live delivery or clock boundary test. Verify fonts, layering, mouse targets and delivery in game. The reference 1.60.1.71427 predates client 1.60.1.71542.
 - Nothing merged or installed. No push to main. Handled up to N-32.
 - 2026-12-28 16:41 UTC | Part 7 complete. Final evidence checked against all four logs. The seven reading jobs are closed. Handled up to N-32. All four pull requests are open. No merge or install.
+- 2026-12-28 17:03 UTC | Owner named 0.271.0. Pulled 0d009a0 first and handled up to N-34. Both prior panel runs passed. D-18 through D-43 transferred. Started addon-0.271.0-decisions from bcee467. Two helpers preparing separate proposals for the approved findings. Only 294 through 311 in scope.
