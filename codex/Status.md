@@ -1,5 +1,5 @@
 Version: 0.268.0
-Step: Part 4 m4 done
-Last test: passed syntax, foundation, discovery and full soft panel
+Step: Part 4 m3a
+Last test: not run on this tree
 Pull requests: 461
 Blocked: nothing
