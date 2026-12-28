@@ -1,5 +1,5 @@
-Version: 0.273.0
-Step: Job 14 complete
-Last test: failed six expected outcomes in 43 checks
-Pull requests: 468
+Version: 0.274.0
+Step: Reproducing six faults
+Last test: not run yet
+Pull requests: none
 Blocked: nothing
