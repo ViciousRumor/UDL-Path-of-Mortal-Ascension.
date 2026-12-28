@@ -920,3 +920,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 21:20 UTC | 2e73644 273/full1 suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
 - 2026-12-28 21:21 UTC | N-45 read. On 2e73644 the screen file rule failed. Moved the Home choices inside their function and that test passed. No new fit warnings. Only other failures were Companion. Repeating all tests.
 - 2026-12-28 21:21 UTC | 86e7346 273/full2 started full checks against 016a720 on clean commit.
+- 2026-12-28 21:21 UTC | 86e7346 273/full2 1-syntax exit 0. local evidence
