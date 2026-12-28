@@ -1,5 +1,5 @@
 Version: 0.270.0
-Step: Part 5 local commit
-Last test: passed targeted tests, alignment notes recorded
+Step: Full checks 9f87304 starting
+Last test: not run starting
 Pull requests: 461, 462, 463
 Blocked: nothing
