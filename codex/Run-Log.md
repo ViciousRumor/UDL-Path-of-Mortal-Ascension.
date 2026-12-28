@@ -197,3 +197,4 @@
 - 2026-12-28 08:45 UTC | bb7566f 267-fourth 9-diff exit 0. Forbidden lines: 0 local evidence
 - 2026-12-28 08:45 UTC | bb7566f 267-fourth 10-forever exit 0. Checked 1 TOC(s), 175 reference(s), 28 TGA texture(s). Static checks only; does not replace in-game client validation. local evidence
 - 2026-12-28 08:45 UTC | bb7566f 267-fourth suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
+- 2026-12-28 08:48 UTC | bb7566f fourth run passed all Black Ledger checks including 12/12 Courier. Only two Companion checks failed, same messages and lines on 0.266.0. Three reviews finished. Quiz review received directly after report file write was refused. Extra checks passed for wrapped first answer and second Pick, score, feedback, Next, practice names, unknown switch, note help and held answers. Owner now wants two helpers.
