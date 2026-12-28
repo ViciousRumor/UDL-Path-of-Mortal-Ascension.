@@ -630,3 +630,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 17:44 UTC | Handled through N-38. Added exact Draft choice times and Soft Reserve revisions to late refusal reports. The original grace tests and new arrival order, replay, pending raid rule and settled Draft checks passed. Verified the base advances only its workflow. No change there. Repeating all ten steps from the updated local commit.
 - 2026-12-28 17:44 UTC | 429b67c 271/full2 started full checks against bcee467 on clean commit.
 - 2026-12-28 17:45 UTC | An object write failed in the status push before the first test started. Retrying the working copy from the same clean commit 429b67c. No checks were skipped.
+- 2026-12-28 17:45 UTC | 429b67c 271/full2b started full checks against bcee467 on clean commit.

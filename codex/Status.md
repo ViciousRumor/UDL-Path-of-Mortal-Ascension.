@@ -1,5 +1,5 @@
 Version: 0.271.0
-Step: Repeating all tests on 429b67c
-Last test: not run on this commit yet
+Step: Full checks 429b67c starting
+Last test: not run starting
 Pull requests: none
 Blocked: nothing
