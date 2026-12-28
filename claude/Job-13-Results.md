@@ -1152,3 +1152,52 @@ Checks tried again with several copies of the addon talking to each other. The s
 - 988 SHOWN: tests/addon/panel.lua lines 27850 to 27882: plays when on, muted when off
 - 1004 SHOWN: With guildmates 1, and the recap shows places, kills, deaths and honor
 - 1006 SHOWN: tests/addon/panel.lua line 27091: the cancel line says it waits
+
+## Third round, the Partly checks
+
+Mostly on the simulated game at 6a6a91d, layout measured at bb7566f. Sheet revision 2227. Column L now: Skip 764, Partly 96, Needs the game 242, Wait for 0.268.0 5.
+
+- 40 SHOWN: selecting a guildmate's tip: 1 helpful, and the writer sees it
+- 85 SHOWN: fit.lua and fitsweep.lua: nothing cut off or overlapping. Small edge misses are in N-20
+- 174 SHOWN: one line starting BLSETUP1, pasted and in use, the fold away question closes
+- 206 PART: type a job in the Job box, save the jobs and use them again
+- 256 PART: every screen reads clearly to a new Recruit
+- 257 SHOWN: fit.lua and fitsweep.lua: nothing cut off or overlapping. Small edge misses are in N-20
+- 258 SHOWN: fit.lua and fitsweep.lua: nothing cut off or overlapping. Small edge misses are in N-20
+- 260 SHOWN: fit.lua and fitsweep.lua: nothing cut off or overlapping. Small edge misses are in N-20
+- 261 SHOWN: fit.lua and fitsweep.lua: nothing cut off or overlapping. Small edge misses are in N-20
+- 370 SHOWN: the escort took it, arrived: 5 Souls and an alert
+- 371 SHOWN: the Wraith word goes out while dead and the guildmate gets the alert
+- 373 PART: the gold mark on the world map
+- 389 SHOWN: the other member's count shows beside yours: you 5 of 8, Morth 3 of 8
+- 392 SHOWN: the other screen lists the member as holder and attuned after a few minutes
+- 394 SHOWN: alert, signed, and the leader's press invites them
+- 395 SHOWN: after 40 minutes away: 1 new Kill on Sight name
+- 402 SHOWN: Morth killed Emberlock for you and took your 10 Souls
+- 409 SHOWN: a guildmate's bounty list and tooltip show the last word with its Souls
+- 413 PART: the gold in a real mail
+- 414 SHOWN: the caller sees who is coming, their level and place
+- 418 SHOWN: the job Defend stands on their tracker, also inside the battleground
+- 421 PART: Spared on the enemy's nameplate
+- 428 SHOWN: Morth asks to join your fight, on top, with Invite
+- 429 PART: click Resurrect at zero, both at once
+- 442 SHOWN: the hidden card is shown to both at the first boss
+- 444 SHOWN: both got the record and the same 4 Souls
+- 447 SHOWN: the record counts the death: 1 card, none kept
+- 520 SHOWN: the sample time is gone after 33 seconds
+- 546 PART: the bottom buttons are equal in width
+- 558 FAULT: the HOLD sample goes after a second or two, not 6. A real hold is not touched
+- 568 SHOWN: the wanted list, the dungeon list and Helping hand go away
+- 589 SHOWN: tests/addon/panel.lua lines 21250 to 21254: all four off, nothing left
+- 657 SHOWN: 2 votes for both, Start group invites the other, who gets the alert
+- 704 SHOWN: begun inside Stratholme, kept through a reload
+- 740 SHOWN: starts by itself once, not again the same day, and again the next
+- 774 PART: the buttons look even and lined up
+- 782 SHOWN: fit.lua and fitsweep.lua: nothing cut off or overlapping. Small edge misses are in N-20
+- 785 SHOWN: the guildmate gets the pact question on their own screen, with Open
+- 795 SHOWN: fit.lua and fitsweep.lua: nothing cut off or overlapping. Small edge misses are in N-20
+- 845 SHOWN: 1 member ready to rise, see Ranks; nothing when none is ready
+- 861 PART: the back from a break part also goes away
+- 872 SHOWN: fit.lua and fitsweep.lua: nothing cut off or overlapping. Small edge misses are in N-20
+- 884 SHOWN: fit.lua and fitsweep.lua: nothing cut off or overlapping. Small edge misses are in N-20
+- 979 SHOWN: tests/addon/panel.lua lines 28342 to 28376: the link in the chat line opens Settings at that place
