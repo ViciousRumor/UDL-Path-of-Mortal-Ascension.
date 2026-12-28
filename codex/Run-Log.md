@@ -190,3 +190,6 @@
 - 2026-12-28 08:43 UTC | bb7566f 267-fourth 5-record-catalog exit 0. tests 3 pass 3 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 08:43 UTC | bb7566f 267-fourth step 5 tested 21 suites.
 - 2026-12-28 08:43 UTC | bb7566f 267-fourth 6-budget exit 0. Rumor, trackers' garbage 11 of 40 KB Rumor, a second of scans 18 of 25 thousand Rumor, a second's garbage 6 of 12 KB Within budget. local evidence
+- 2026-12-28 08:44 UTC | bb7566f 267-fourth 7-Vigil exit 0. The eight tests: Squire: 17 screens Squire, everything on: 41 screens The eight tests passed, 200 checks. local evidence
+- 2026-12-28 08:44 UTC | bb7566f 267-fourth 7-Morth exit 0. The eight tests: Knight: 16 screens Knight, everything on: 42 screens The eight tests passed, 201 checks. local evidence
+- 2026-12-28 08:44 UTC | bb7566f 267-fourth 7-Rumor exit 0. The eight tests: Officer: 28 screens Officer, everything on: 54 screens The eight tests passed, 264 checks. local evidence
