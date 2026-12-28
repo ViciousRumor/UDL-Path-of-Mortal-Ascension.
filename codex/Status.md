@@ -1,5 +1,5 @@
 Version: 0.269.0
-Step: Full checks 9390d71 1-syntax
-Last test: passed 1-syntax
+Step: Part 5 restart full verification
+Last test: cut off while recording step 2
 Pull requests: 461, 462
 Blocked: nothing
