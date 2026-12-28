@@ -1069,3 +1069,86 @@ simulated game, not the real one. Rows are ordered by check number.
 - 1045 (2. Practice mode): /bl practice officer, /bl medals.
 - 1046 (2. Practice mode): Practice world off in Settings, Practice, then /bl practice inside.
 - 1050 (1. Alone): Wars off in Feature switches, window closed, /bl wars
+
+## Second round
+
+Checks tried again with several copies of the addon talking to each other. The simulated game only.
+
+- 60 SHOWN: the ? on World PvP opens the guide at Fighting together
+- 67 SHOWN: choose two, take one back: the count reads 1, 2, 1 of 5; Draw 3 gives 3. Gold color is look only
+- 71 SHOWN: line 2 opens During the run and the parts under it
+- 149 SHOWN: the hint changes with the switch
+- 159 SHOWN: each setting changes at once, the sound file is asked for, Reset puts the icons back
+- 162 SHOWN: title, one line, main button Dungeon guide; pressing it opens the guide
+- 171 SHOWN: the state chip, Next box, main button and By hand all work
+- 175 SHOWN: all four buttons work, the restored setting is back
+- 194 WORDING: each tile shows its name; its row heading says Mandatory or its Favor
+- 200 SHOWN: the form fills the zone from My spot
+- 212 SHOWN: Follow, not shared, and the two columns change
+- 214 SHOWN: Search and More in Settings both land on the right part
+- 223 SHOWN: the hidden number is gone
+- 225 SHOWN: cards and lines change for all and for one tracker
+- 230 SHOWN: Most Wanted leaves and returns
+- 231 SHOWN: each profile shows its own trackers, no PvP tracker twice, yours comes back
+- 235 SHOWN: a switch turned off stays off after a reload, the others stay on
+- 259 SHOWN: a practice Knight has no Council tab, an Officer has
+- 299 SHOWN: Call off takes the battle and its event off
+- 316 SHOWN: 30 minutes flagged on a ground: your name stands under Present with minutes
+- 318 SHOWN: Souls stay the same after a death, the combo is over
+- 319 SHOWN: your own tip stands in an enemy's tooltip
+- 320 SHOWN: a stranger duel records nothing, and the check says read from chat
+- 322 SHOWN: tier and record stand in the tooltip
+- 323 SHOWN: the alert says you walk as a Wraith, the tracker lists each enemy
+- 324 SHOWN: the end of the Wraith Walk says minutes, seen and kills
+- 334 SHOWN: the Black Ledger lines stand in the tooltip, no error
+- 337 SHOWN: the alert and the Saga Book line read: outnumbered 3 to one in The Barrens. Foe1 died anyway
+- 340 SHOWN: the tooltip reads Kill on Sight with the reason, then Killed 1 of us
+- 362 SHOWN: a title picked in Settings shows in a guildmate's tooltip
+- 366 SHOWN: chat says won and lost, Duel Grounds shows the record
+- 372 SHOWN: a guildmate kills an enemy your ghost saw: alert and 3 Souls
+- 378 SHOWN: offer, accept, sworn: the pact line stands in the partner's tooltip
+- 390 SHOWN: Share all shares each quest the game allows, one after the other
+- 391 SHOWN: after leaving, the tracker names the member and Invite invites them
+- 399 SHOWN: they get the alert, and Invite on their tracker invites you
+- 436 SHOWN: 8 of 8 bosses, the emote names Arugal
+- 437 SHOWN: Graveyard done, the other wings open
+- 452 SHOWN: tests/addon/panel.lua line 6453: the tracker reads Needs a summon and offers Ask a warlock
+- 475 SHOWN: after the sacrifice the tracker reads Human 1 of 14
+- 476 SHOWN: a battleground death is not on The Hunted
+- 477 SHOWN: with the switch on it is
+- 491 SHOWN: each saved raid shows its Raid ID, the two characters differ
+- 501 SHOWN: a real pact, the partner dies, practice and back: the Vow goes on with the time left
+- 586 SHOWN: tests/addon/panel.lua lines 21157 and 21230: 25 squares, equal widths
+- 621 SHOWN: tests/addon/panel.lua lines 20816 to 20835
+- 622 SHOWN: tests/addon/panel.lua line 20957
+- 696 SHOWN: tests/addon/panel.lua line 3691: old pot and bank become one total
+- 704 PART: kept through a reload once made; not tried with the run already begun
+- 756 SHOWN: tests/addon/panel.lua line 22752: Shield pays 5
+- 769 SHOWN: one click votes, another changes it
+- 790 SHOWN: the picked Epic Quest stands on the planner
+- 819 SHOWN: the alert says 50, then the daily total holds
+- 837 SHOWN: both switches turn, typed words show
+- 846 SHOWN: 
+- 865 SHOWN: all four pills open their own page. That no text is cut off is covered by the fit tests
+- 876 SHOWN: the note is listed, selecting it opens that member
+- 918 SHOWN: real kills fill Tonight's haul
+- 920 SHOWN: the card shows during the countdown and leaves when you stay
+- 921 SHOWN: logged out at an inn, back after 11 minutes: Last haul: 1 Soul
+- 925 SHOWN: a pin the player set is still theirs after logging back in
+- 927 SHOWN: set the goal while a guildmate is offline; they log in and see it
+- 928 SHOWN: tournament and sign-up reach a guildmate who was offline
+- 929 SHOWN: the opt-out reaches a guildmate who was offline
+- 930 SHOWN: a guildmate who was offline sees no open warband
+- 943 SHOWN: tests/addon/panel.lua lines 21057 to 21333: both name the same winner after the wait
+- 952 SHOWN: post, reload at once: the notice arrives once
+- 953 SHOWN: the line says why it is not sent, and the guildmate hears nothing after you leave
+- 954 SHOWN: back within 30 minutes: the same run. Longer: a new one
+- 955 SHOWN: late joiners: each list counts one run, not two
+- 964 SHOWN: the holder leaves the guild: the Crown is unclaimed and the next kill claims it
+- 966 SHOWN: tests/addon/panel.lua line 8710
+- 974 SHOWN: three members, one kill: the ground moves by one
+- 975 SHOWN: tests/addon/panel.lua lines 27049 and 27080: each line says it, the guildmate gets it after you leave
+- 980 SHOWN: the words are back after a reload, nothing sent
+- 988 SHOWN: tests/addon/panel.lua lines 27850 to 27882: plays when on, muted when off
+- 1004 SHOWN: With guildmates 1, and the recap shows places, kills, deaths and honor
+- 1006 SHOWN: tests/addon/panel.lua line 27091: the cancel line says it waits
