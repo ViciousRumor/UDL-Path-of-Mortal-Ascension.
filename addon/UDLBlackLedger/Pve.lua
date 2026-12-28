@@ -31,7 +31,11 @@ ns.lowName = low
 function ns.toJson(v)
     local t = type(v)
     if t == "string" then return ns.quote(v) end
-    if t == "number" then return v == math.floor(v) and ("%.0f"):format(v) or ("%.2f"):format(v) end
+    if t == "number" then
+        -- A nonfinite value can format as an ordinary count on Windows.
+        assert(v - v == 0, "Number out of range")
+        return v == math.floor(v) and ("%.0f"):format(v) or ("%.2f"):format(v)
+    end
     if t ~= "table" then return v == nil and "null" or tostring(v) end
     local out = {}
     if v[1] ~= nil or next(v) == nil then
@@ -244,7 +248,8 @@ local function guildFeature(key)
 end
 ns.addPveRecord("udl.pve-set", {council = true, keep = 3650 * 86400, heard = "pveSetHeard", id = function(r) return r.key end, take = function(db, r, ctx)
     local v = tonumber(r.value)
-    if not (v and v >= 0 and v <= 10000 and (guildFeature(r.key) and v <= 1 or ns.PVE_SET_BY[r.key or ""])) then return nil, "unknown setting" end
+    -- 0.267.0: a whole number. A record made by hand once set 2.5 times a day.
+    if not (v and v >= 0 and v <= 10000 and v == math.floor(v) and (guildFeature(r.key) and v <= 1 or ns.PVE_SET_BY[r.key or ""])) then return nil, "unknown setting" end
     local def = ns.PVE_SET_BY[r.key]
     if def and def.names and not def.words and not def.names[v] then return nil, "unknown setting" end
     local set = ns.pvePart(db, "set")

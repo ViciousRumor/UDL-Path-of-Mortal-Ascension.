@@ -36,7 +36,7 @@ function G.subTabs(viewKey, list, heading)
                 if l == t then
                     local b = buttons[i]
                     b:ClearAllPoints()
-                    b:SetPoint("TOPRIGHT", view, "TOPRIGHT", -(#shown - n) * 65, 2)
+                    b:SetPoint("TOPRIGHT", view, "TOPRIGHT", -(#shown - n) * 66, 2)   -- 4 between them, as between every other row of buttons
                     b:SetFrameLevel((tonumber((view:GetFrameLevel())) or 1) + 12)
                     if b.SetEnabled then b:SetEnabled(b.key ~= G.subTab[viewKey]) end
                     G.openPill(b, b.key == G.subTab[viewKey])
@@ -283,7 +283,7 @@ function G.vouchPane()
         local mate = ns.practiceMate and ns.practiceMate(me)
         if mate and roster[mate] then
             local r = ns.runs(db)
-            r.list[#r.list + 1] = {place = "Sample dungeon", kind = "party", start = 1, with = {mate}, bosses = {{name = "Sample boss", at = 2}}, loot = {}, sample = true}
+            r.list[#r.list + 1] = {place = "Sample dungeon", kind = "party", start = 1, minutes = 1, with = {mate}, bosses = {{name = "Sample boss", at = 2}}, loot = {}, sample = true}
         end
     end
     P.head:SetText("Two vouches count. A claim, never proof")

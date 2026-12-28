@@ -111,6 +111,7 @@ for _, r in ipairs(RANKS) do if next(only) == nil or only[r[1]] then
     for _ = 1, 20 do tick(); G.scanTick() end
     check(G.shareFrame and G.shareFrame.shown, who .. ": the Guild Map question is asked")
     G.shareAnswer(false)
+    check(db.shareLocation == false and not db.ui.shareAsk, who .. ": declining map sharing keeps the location private and clears the question")
     check(G.setupFrame and G.setupFrame.shown, who .. ": then First-time setup")
     G.setupPick("dungeons"); G.setupPick("quiet"); G.setupPick("done")
     check(not G.setupFrame.shown and db.ui.setupAsk == nil, who .. ": setup is done in three clicks")

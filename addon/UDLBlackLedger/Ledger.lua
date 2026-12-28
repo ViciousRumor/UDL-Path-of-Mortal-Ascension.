@@ -5,10 +5,12 @@ local function nonempty(value, limit)
 end
 
 function ns.approvedPath(row, character)
+    -- Pasted text may be a bare number or word, or a record with parts missing.
+    assert(type(row) == "table" and type(row.review) == "table", "Approved Council Path required")
     local draft = row.draft
     assert(row.schema == "udl.ascension-council-review" and row.version == 1
         and row.status == "Approved" and row.review.outcome == "Approved", "Approved Council Path required")
-    assert(draft.schema == "udl.ascension-plan" and draft.version == 1
+    assert(type(draft) == "table" and draft.schema == "udl.ascension-plan" and draft.version == 1
         and (draft.rank == "Initiate" or draft.rank == "Squire")
         and nonempty(draft.draftId, 200), "Invalid Path draft")
     assert(nonempty(draft.character, 200) and draft.character:lower() == character:lower(),
@@ -66,11 +68,15 @@ function ns.exportPetition(petition)
 end
 
 function ns.judgment(path, row)
+    -- Pasted text may be a bare number or word, or a record with parts missing.
+    assert(type(row) == "table", "Expected a manual deed judgment")
     local p, review = row.petition, row.review
     assert(row.schema == "udl.deed-review" and row.version == 1 and row.favorAwarded == false
         and row.authority == "Unverified manual record", "Expected a manual deed judgment")
     assert(row.status == "Verified" or row.status == "Revision required" or row.status == "Rejected",
         "Invalid judgment outcome")
+    assert(type(review) == "table", "Missing Council judgment details")
+    assert(type(p) == "table" and type(p.evidence) == "string", "That judgment is for another deed or Path")
     assert(review.role == "Inner Council" and nonempty(review.reference, 4000)
         and nonempty(review.reviewer, 4000) and nonempty(review.notes, 4000)
         and nonempty(review.recordedAt, 40), "Missing Council judgment details")

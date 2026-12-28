@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.267.0"] = "Faults from a second full round of testing, and the first of the owner's 26 answers",
     ["0.266.0"] = "A command word of a switched off feature says so",
     ["0.265.0"] = "Faults found by a full round of testing: bad records, dates, strips and columns",
     ["0.264.0"] = "A practice command never shows a Lua error, and heard names records as members know them",
@@ -301,7 +302,7 @@ end
 -- Hover help: one line for every button ---------------------------------------------------------------------
 -- Keyed by the button's name, or the part before its colon. "screen|name" wins over the plain name.
 ns.BUTTON_HELP = {
-    ["Alerts on"] = "Turns your enemy alerts off or on. The same choice stands in Settings.",
+    ["Alerts on"] = "Turns your enemy alerts off or on. Also in Settings, Enemy intelligence.",
     ["Activity day"] = "Picks a day. The Recruit is reminded once and nothing counts it. Right-click for none.",
     ["Send a word"] = "Whispers a short private word to this member's Black Ledger. Nobody else sees it.",
     ["Recap"] = "Shows all this match kept: places, honorable kills, deaths and honor.",

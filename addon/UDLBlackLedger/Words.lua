@@ -336,7 +336,7 @@ ns.WORDS = {
     {"Rare call", "A rare or world boss a guildmate saw in your zone. Zone only: layers are hidden", "Looking for group"},
     {"Catch-up", "Kill on Sight names and gank marks you missed while offline, asked from guildmates at login", "Enemy intelligence"},
     {"Blood Moon", "A 1 hour guild PvP event an Officer starts, at most once a day. Each kill pays 1 Soul more, up to 10", "War Room"},
-    {"Nameplate mark", "An icon over a marked enemy. Pick icon, size, place, tint and glow for each kind in Settings", "Enemy intelligence"},
+    {"Nameplate mark", "An icon over a marked enemy. Pick icon, size, place, tint and glow in Settings, Nameplate marks", "Enemy intelligence"},
     {"Nearby enemies", "The tracker of enemies around you, with race, guild, likely spec, range and guild history", "Enemy intelligence"},
     -- Bone Games and the Saga Book (0.92.0)
     {"Bone Games", "The Oracle of Bones and Myrkul's Draft, on one screen", "Bone Games"},

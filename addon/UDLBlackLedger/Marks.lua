@@ -96,7 +96,7 @@ function ns.markTexture(c, class, coords)
         return "Interface\\Icons\\ClassIcon_" .. proper(cls)
     end
     if icon == "typed" and c.tex then return c.tex end
-    if icon == "dot" then return "Interface\\AddOns\\UDLBlackLedger\\Media\\Skin\\Dot" end
+    if icon == "dot" then return "Interface\\AddOns\\UDLBlackLedger\\Media\\Skin\\Dot.tga" end
     if icon:find("^icon:") then return "Interface\\Icons\\" .. icon:sub(6) end
     return "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 end
@@ -302,7 +302,7 @@ ns.SPLASH_TIPS = {
     {"Looking for group lists guildmates who need the same dungeon", "lfg"},
     {"Every alert has its own sound, banner and voice in Settings, Alert center", "settings"},
     {"Streamer mode hides member names. /bl streamer turns it on or off", "settings"},
-    {"Each nameplate mark has its own icon, size and place in Settings", "settings"},
+    {"Each mark has its own icon, size and place in Settings, Nameplate marks", "settings"},
     {"The Calendar lists guild events. Sign up so the leader can plan", "calendar"},
     {"The War Room shows who holds the Crown of Bones and whether a Blood Moon is up", "warroom"},
 }

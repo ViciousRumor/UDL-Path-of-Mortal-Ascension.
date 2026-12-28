@@ -3671,7 +3671,7 @@ function G.playSettings()
     G.settingRow("After a run", true)
     G.settingChoice("Ask who was good company after a run", "On", function() db.ui.companyOff = not db.ui.companyOff or nil end,
         function() return "Ask who was good company after a run", db.ui.companyOff and "Off" or "On" end)
-    G.settingChoice("Names to avoid", "Open the list", function() pcall(G.avoidCmd, "") end, function() return "Names to avoid: " .. #ns.avoidList(db, G.serverNow()), "Open the list" end)
+    G.settingChoice("Names to avoid", "Open the list", function() return G.avoidCmd("") end, function() return "Names to avoid: " .. #ns.avoidList(db, G.serverNow()), "Open the list" end)
 end
 function G.practicePlay()
     local P = G.practice
@@ -4106,7 +4106,7 @@ end
 function G.ltTick() if G.ltUntil and time() >= G.ltUntil then G.ltHide() end end
 function G.ltSettings()
     G.bpSettings()
-    G.settingChoice("Loot rule at a roll", "Beside the roll", function() db.ui.lootLineAt = nil; if G.ltBar and G.ltBar:IsShown() then G.ltShow(20, G.gp and G.gp.loot and G.gp.loot.rule or 1) end end,
+    G.settingChoice("Loot rule at a roll", "Beside the roll", function() local was = db.ui.lootLineAt; db.ui.lootLineAt = nil; if G.ltBar and G.ltBar:IsShown() then G.ltShow(20, G.gp and G.gp.loot and G.gp.loot.rule or 1) end return was and "The loot rule is back beside the roll." or "The loot rule already stands beside the roll. Drag it to move it." end,
         function() return "The agreed rule, beside each loot roll. Drag it where you like", db.ui.lootLineAt and "Put it back" or "Beside the roll" end)
 end
 function G.ltCheckLine()
@@ -4163,7 +4163,7 @@ function G.runsPartRows(part)
     if part == "mine" then
         for i, rc in ipairs(ns.runs(db).list) do
             if i > 10 then break end
-            out[#out + 1] = {safeText(rc.place), date("%d %b", rc.start), rc.minutes .. " min", tostring(#rc.bosses), tostring(rc.deaths or 0), G.runsWith(rc.with)}
+            out[#out + 1] = {safeText(rc.place), date("%d %b", rc.start), (tonumber(rc.minutes) or 0) .. " min", tostring(#rc.bosses), tostring(rc.deaths or 0), G.runsWith(rc.with)}
             if G.runProofOn() then
                 local proof = ns.runProofOf(db, rc)
                 out[#out].proof, out[#out].file = proof and "Saved" or "None", proof and proof.file or nil

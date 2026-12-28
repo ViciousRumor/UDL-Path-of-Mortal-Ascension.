@@ -211,7 +211,7 @@ function G.bbQuizBox(place, boss)
                 local color
                 if q.picked and i == x.right then color = {ns.hue("good", .45, .85, .45)} elseif q.picked == i then color = {ns.hue("bad", .95, .45, .40)} end
                 local said = q.picked and (i == x.right and "Right: " or q.picked == i and "Yours: ") or ""
-                G.bbLong(out, {text = said .. safeText(o), color = color, buttons = {{"Pick", function() return G.bbPick(q, i) end}}}, 66)
+                G.bbLong(out, {text = said .. safeText(o), color = color, buttons = {{"Pick", function() return G.bbPick(q, i) end}}}, 56)
             end
             if q.picked then
                 out[#out+1] = {text = q.picked == x.right and "That is right" or "Not this one", buttons = {{"Next", function() G.bbNext(q, place, boss) end}}}

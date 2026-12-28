@@ -491,7 +491,10 @@ function ns.recordFinite(record, roster, raid, list)
             if not ns.recordFinite(v, roster, raid, key == "who") then return false end
         elseif type(v) == "string" and not ns.FREE_KEYS[key] and not (list or raid and ns.GUEST_KEYS[key]) then
             local n = tonumber(v)
-            if n and (n ~= n or n == math.huge or n == -math.huge) and not (roster and roster[v])
+            -- Some clients do not parse these words as numbers.
+            local word = not n and v:match("^%s*[+-]?(%a+)%s*$")
+            word = word and word:lower()
+            if (n and n - n ~= 0 or word == "nan" or word == "inf" or word == "infinity") and not (roster and roster[v])
                 and not (v:find("%d") and type(key) == "string" and (key == "id" or key == "pid" or key:find("%lId$"))) then return false end
         end
     end
@@ -659,6 +662,10 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.ascension-plan" then
         if not pcall(ns.checkPlan, record) then return nil, "invalid Path" end
         if not ns.sameName(record.character, sender) then return nil, "not the sender's own Path" end
+        -- 0.267.0 (Decide 272): a Path is for the rank its sender holds on the roster.
+        -- A Recruit whom Inner Council admitted walks the Initiate's Path before the game rank changes.
+        local holds = senderRank == "Recruit" and not ns.unadmittedRecruit(db, sender, roster) and "Initiate" or senderRank
+        if holds and record.rank ~= holds then return nil, "the Path is not for the sender's rank" end
         local asCouncil = myRank == "Inner Council"
         local asMentor = record.rank == "Squire" and ns.sameName(record.mentor, me)
         if not asCouncil and not asMentor then return nil, "not for this character" end

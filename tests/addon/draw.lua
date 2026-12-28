@@ -60,7 +60,15 @@ function FONTOF(w)
     if p then return {p, s} end
     local o = rawget(w, "fontObject")
     if type(o) == "table" then o = o.name end
-    if tostring(o):find("^UDLFont") or w.kind == "Button" then return {"Alegreya", (OBJ[o] or 12) + 1 + (LOOKSTEP and LOOKSTEP() or 0), o} end
+    if tostring(o):find("^UDLFont") or w.kind == "Button" then
+        -- FONTSET (fitsweep.lua, FONTS=): the text styles follow the member's font choice. Website is Crimson Pro. The game's own
+        -- fonts and the three sets made of them have no width table, so the stand-in for the game's font measures them.
+        local set = FONTSET
+        if set == "Website" then return {"Crimson", (OBJ[o] or 12) + 1 + (LOOKSTEP and LOOKSTEP() or 0), o} end
+        if set == "Game" then return {"game", (OBJ[o] or 12) + (LOOKSTEP and LOOKSTEP() or 0), o} end
+        if set == "Clean" or set == "Classic" or set == "Gothic" then return {"game", (OBJ[o] or 12) + 1 + (LOOKSTEP and LOOKSTEP() or 0), o} end
+        return {"Alegreya", (OBJ[o] or 12) + 1 + (LOOKSTEP and LOOKSTEP() or 0), o}
+    end
     return {"game", OBJ[o] or 12, o}
 end
 -- The color a text shows in: its own, or that of its style. The addon's styles have theirs in Fonts.xml.

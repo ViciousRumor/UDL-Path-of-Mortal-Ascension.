@@ -32,8 +32,9 @@ function ns.practicePerson(word)
     word = (tostring(word or ""):gsub("^%s+", ""):gsub("%s+$", "")):lower()
     if word == "" then return nil end
     if word == "mentor" then word = "knight" end
-    if word == "officer 2" or word == "second officer" then word = "sorrowin" end
+    if word == "officer 2" or word == "second officer" or word == "officer2" or word == "secondofficer" then word = "sorrowin" end
     if word == "council" or word == "inner council" then word = "officer" end
+    if word == "archlich" or word == "lich" then word = "arch lich" end   -- 0.267.0: typed as one word
     for _, c in ipairs(ns.PRACTICE_CAST) do
         if c.name:lower() == word or c.rank:lower() == word or c.rankName:lower() == word or c.role:lower() == word then return c end
     end

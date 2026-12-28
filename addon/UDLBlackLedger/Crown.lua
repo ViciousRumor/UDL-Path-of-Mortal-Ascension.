@@ -262,7 +262,10 @@ end
 -- A night runs from 6 in the morning to 6 the next morning.
 function ns.nightKey(now)
     local clock = date or (os and os.date)
-    return clock and clock("%Y-%m-%d", now - 6 * 3600) or tostring(math.floor((now - 6 * 3600) / 86400))
+    if not clock then return tostring(math.floor((now - 6 * 3600) / 86400)) end
+    -- 0.267.0 (Decide 273): by the clock's own hour, so the night turns at 6 on the days the clocks change too.
+    local hour = tonumber(clock("%H", now)) or 12
+    return clock("%Y-%m-%d", hour < 6 and now - 12 * 3600 or now)
 end
 function ns.wraithNight(db, now)
     local w, key = ns.wraith(db), ns.nightKey(now)

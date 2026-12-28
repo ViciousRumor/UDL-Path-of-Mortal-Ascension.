@@ -966,7 +966,7 @@ function G.refreshRosterRows(rank, filter)
         if st then have = have + 1; if cmp < 0 then older = older + 1 end end
         total = total + 1
     end
-    G.rosterHeading:SetText(("%d members shown - %d of %d have the addon%s"):format(#rows, have, total,
+    G.rosterHeading:SetText(("%s shown - %d of %d have the addon%s"):format(ns.plural(#rows, "member"), have, total,
         older > 0 and (", " .. older .. " on older versions") or ""))
     G.rosterDrawn = true
     G.drawRoster(rows, rank)
@@ -1963,7 +1963,7 @@ function G.lookCard(host, i)
     local t, look = G.theme(), G.lookNow()
     c.drop:Fit(look.card, 1, 2); c.fill:Fit(look.card); c.edge:Fit(look.card)
     c.drop:SetColor(0, 0, 0, .40)
-    c.fill:SetColor(t.card[1] * 1.12, t.card[2] * 1.12, t.card[3] * 1.12, 1)
+    c.fill:SetColor(t.card[1], t.card[2], t.card[3], 1)   -- the palette's panel color, as every other card
     c.edge:SetColor(t.border[1], t.border[2], t.border[3], look.edge)
     c.drop:SetShown(look.shadow and look.cards); c.fill:SetShown(look.cards); c.edge:SetShown(look.cards)
     return c
@@ -2395,7 +2395,7 @@ function G.styledButton(parent)
     highlight:SetVertexColor(.83, .72, .55, .15)
     item.badgeBg = item:CreateTexture(nil, "ARTWORK")
     item.badgeBg:SetTexture("Interface\\Buttons\\WHITE8X8")
-    item.badgeBg:SetVertexColor(.53, .02, .02, 1)
+    item.badgeBg:SetVertexColor(ns.MODERN_COLORS.crimson[1], ns.MODERN_COLORS.crimson[2], ns.MODERN_COLORS.crimson[3], 1)
     item.badgeBg:SetPoint("TOPRIGHT", -4, -4)
     item.badgeBg:SetSize(20, 14)
     item.badgeBg:Hide()
@@ -3567,7 +3567,8 @@ function G.openDateMenu(target, anchor)
     G.dateTarget = target
     G.menuAt(G.dateMenu, anchor, anchor:GetObjectType() == "EditBox" and -6 or 0, 196)
     local y, m = target:GetText():match("^(%d%d%d%d)%-(%d%d)")
-    if not y then y, m = G.realmNow():match("^(%d%d%d%d)%-(%d%d)") end
+    -- A typed month that does not exist opens on this month.
+    if not y or not ns.MONTH_NAMES[tonumber(m)] then y, m = G.realmNow():match("^(%d%d%d%d)%-(%d%d)") end
     G.dateMonth = {y = tonumber(y), m = tonumber(m)}
     G.fillDateMenu()
     G.dateMenu:Show()
@@ -3780,8 +3781,10 @@ function G.paintInput(b)
     if b.udlField then
         if art then
             b.udlField:Fit(look.button); b.udlRim:Fit(look.button)
-            b.udlField:SetColor(t.card[1] * 1.55, t.card[2] * 1.6, t.card[3] * 1.5, 1)
-            b.udlRim:SetColor(t.border[1] * 1.6, t.border[2] * 1.6, t.border[3] * 1.6, 1)
+            -- The palette's control color with the faint divider, as the tall text box of a form has (G.modernBox).
+            local C = ns.MODERN_COLORS
+            b.udlField:SetColor(C.control[1], C.control[2], C.control[3], 1)
+            b.udlRim:SetColor(C.divider[1], C.divider[2], C.divider[3], 1)
         end
         b.udlField:SetShown(art); b.udlRim:SetShown(art)
     end
@@ -3822,17 +3825,18 @@ function G.switchPaint(b, word)
     end
     s.fill:SetShown(on); s.edge:SetShown(on); s.dot:SetShown(on)
     if on then
-        local t, yes = G.theme(), word == "On"
+        local t, yes, C = G.theme(), word == "On", ns.MODERN_COLORS
         s.dot:ClearAllPoints()
         s.dot:SetPoint(yes and "RIGHT" or "LEFT", s.at, yes and "RIGHT" or "LEFT", yes and -3 or 3, 0)
         if yes then
-            s.fill:SetColor(t.active[1] * 1.2, t.active[2], t.active[3], 1)
+            -- In the palette: soft crimson and a light dot when on, the control color and a muted dot when off.
+            s.fill:SetColor(t.active[1], t.active[2], t.active[3], 1)
             s.edge:SetColor(t.accent[1], t.accent[2], t.accent[3], 1)
-            s.dot:SetVertexColor(1, .92, .88, 1)
+            s.dot:SetVertexColor(C.text[1], C.text[2], C.text[3], 1)
         else
-            s.fill:SetColor(t.card[1] * 1.6, t.card[2] * 1.6, t.card[3] * 1.6, 1)
-            s.edge:SetColor(t.border[1] * 1.6, t.border[2] * 1.6, t.border[3] * 1.6, 1)
-            s.dot:SetVertexColor(.61, .55, .46, 1)
+            s.fill:SetColor(C.control[1], C.control[2], C.control[3], 1)
+            s.edge:SetColor(C.border[1], C.border[2], C.border[3], 1)
+            s.dot:SetVertexColor(C.muted[1], C.muted[2], C.muted[3], 1)
         end
     end
     if b.udlBorder then G.paintSkin(b) end
@@ -4827,7 +4831,9 @@ function G.settingButton(row, x, width, text, fn)
         local ok, why = pcall(G.undoRun, text, fn, "setting")
         if ok then G.saveShared() end
         G.layout(); G.refreshSettings()
-        if not ok then status:SetText(safeText(ns.plainError(why) or "")) end
+        if not ok then status:SetText(safeText(ns.plainError(why) or ""))
+        -- 0.266.1: a button that changes nothing you can see answers in one line at the foot.
+        elseif type(why) == "string" and why ~= "" then status:SetText(safeText(why)) end
     end)
     return b
 end
@@ -4965,9 +4971,10 @@ function G.buildFoundationSettings(ui)
     G.settingButton(pb, 274, 60, "Older", function()
         local n = #(G.ownRecords().settingsBackups or {})
         G.backupPick = n > 0 and (G.backupPick or 1) % n + 1 or 1
+        if n < 2 then return n == 0 and "No settings backup yet. Back up now makes one." or "Only one settings backup is kept so far." end
     end)
     G.settingButton(pb, 338, 120, "Restore settings", function() local ok, msg = pcall(G.restoreSettingsBackup); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end)
-    G.settingButton(pb, 462, 96, "Back up now", function() ns.backupSettings(G.ownRecords(), time()); G.backupPick = 1 end)
+    G.settingButton(pb, 462, 96, "Back up now", function() ns.backupSettings(G.ownRecords(), time()); G.backupPick = 1; return "Your settings are backed up. Restore settings brings them back." end)
     G.settingRefresh[#G.settingRefresh+1] = function()
         local list = G.ownRecords().settingsBackups or {}
         local b = list[math.max(1, math.min(G.backupPick or 1, #list))]
@@ -5205,7 +5212,7 @@ function G.buildAlertCenter(ui)
         local bLook
         bLook = G.settingButton(row, 424, 80, "Choices", function() G.showAlertOptions(a.key, bLook) end)
         G.settingButton(row, 506, 56, "Try it", function() G.tryAlert(a.key) end)
-        local bReset = G.settingButton(row, 300, 60, "Reset", function() ns.resetAlert(ui(), a.key) end)
+        local bReset = G.settingButton(row, 300, 60, "Reset", function() ns.resetAlert(ui(), a.key); return "This alert is back to its first choices." end)
         G.settingRefresh[#G.settingRefresh+1] = function()
             bOn:SetText(ns.levelsOn(ui()) and ns.alertLevel(ui(), a.key) or (ns.alertConf(ui(), a.key).on and "On" or "Off"))
             bReset:SetShown(ns.alertChanged(ui(), a.key))
@@ -5489,7 +5496,7 @@ function G.makeDataBar()
     local libs = G.libs()
     if not libs.ldb then return false end
     G.ezData = libs.ldb:NewDataObject("UDLBlackLedgerBar", {type = "data source", label = "Black Ledger", text = "",
-        icon = "Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64",
+        icon = "Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64.tga",
         OnClick = function(_, mouse) G.onLauncherClick(mouse) end,
         OnTooltipShow = function(tt) G.launcherTooltip(tt) end})
     return G.ezData ~= nil
@@ -5659,7 +5666,7 @@ function G.makeLauncher()
     local libs = G.libs()
     if not libs.ldb or G.launcher then return G.launcher ~= nil end
     G.launcher = libs.ldb:NewDataObject("UDLBlackLedger", {type = "launcher", label = "The Black Ledger",
-        icon = "Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64",
+        icon = "Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64.tga",
         OnClick = function(_, mouse) G.onLauncherClick(mouse) end,
         OnTooltipShow = function(tt) G.launcherTooltip(tt) end})
     if libs.icon then
@@ -5754,6 +5761,7 @@ function G.playAs(who)
     if not c then return false, "No practice character called " .. tostring(who) .. "." end
     if P.away and P.away[c.name] then G.practiceSay(G.practiceReturn(c.name)) end   -- 0.260.0: one who is away comes back first
     if c.name ~= me then G.vow = nil end   -- 0.169.0: a vow stays with the character it was opened for
+    if c.name ~= me and G.tour and not G.tour.offer then G.tour = nil; pcall(G.tourDraw) end   -- a tour walks the screens of whoever started it
     evidenceKey = nil   -- 0.252.0: the evidence on screen is of whoever wrote it
     db, me, roster, courier = P.dbs[c.name], c.name, P.roster, P.couriers[c.name]
     P.as, ns.me = c, c.name
@@ -5779,6 +5787,7 @@ function G.endPractice()
     ns.me, G.vow = me, P.real.vow and P.real.vow.till >= time() and P.real.vow or nil
     G.practice = nil
     pcall(G.practiceUnshadow)
+    if G.tour and not G.tour.offer then G.tour = nil; pcall(G.tourDraw) end   -- a tour walks the screens of whoever started it
     pcall(G.payReset)
     pcall(G.campHide)
     if G.sermonBox then G.sermonBox.shownScene = nil end
