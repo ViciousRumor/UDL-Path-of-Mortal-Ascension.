@@ -1,13 +1,17 @@
 # Black Ledger: work order for Codex
 
-How to start it, on the owner's PC, in Git Bash:
-1. Save `handoff-cloud/run-codex.sh` from the branch `addon-0.268.0-parked` anywhere.
-2. `bash run-codex.sh`
-The script fetches this work order, starts Codex on it with no questions, and starts
-it again each time a session ends, until `Shared\Claims\BUILDER.txt` says DONE.
-To stop it: make the file `Shared\Claims\STOP.txt`.
-Or by hand: paste this whole file as the first message of a Codex session started in
-F:\UndeadLords\Black-Ledger.
+How to start it: open a Codex chat on the owner's PC in the folder
+F:\UndeadLords\Black-Ledger and paste this one message:
+
+    Clone https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension..git into Repo2
+    if it is not there, fetch the branch addon-0.268.0-parked, and read
+    handoff-cloud/CODEX-PROMPT.md on that branch from the first line to the last.
+    It is my work order. Do it in full, in order. I will say pause, continue,
+    status or stop in this chat.
+
+The owner steers the run by talking in that chat. See "The owner's words in the chat".
+(`handoff-cloud/run-codex.sh` is a second way, for a run with no chat at all. It is
+not needed.)
 
 It replaces the older rule in AGENTS.md and Paste-Into-Codex.md that Codex never pushes.
 For this work order Codex is the one builder. No other session builds while it runs.
@@ -110,9 +114,36 @@ Check the remote before each version, so that nothing is published twice:
   pull request, someone else built it. Do not build it again. Check out that branch,
   run part 2 on it, write the result in the run log, and go on from it.
 
+## The owner's words in the chat
+
+The owner controls the run by typing in the chat. They never have to make or delete a
+file. These words can come at any time, in any wording that means the same:
+
+- **pause** (also: hold, wait, hold on): finish the command that is running if it ends
+  within two minutes, otherwise stop it. Stop all helpers. Write a log line saying
+  exactly where you are. Answer in three short lines: what is done, what you were in
+  the middle of, what comes next. Then do nothing until the owner speaks again.
+- **continue** (also: go, resume, keep going, yes): go on from the log. A test that
+  was stopped counts as not run: run it again. Do not ask what to do.
+- **status** (also: where are we): answer in short lines without stopping the work:
+  the version in hand, the step, the last test result, pull requests opened so far,
+  what waits for the owner.
+- **stop** (also: stop everything): as pause, and also append
+  `RELEASED <date and hour> stopped by the owner` to `BUILDER.txt` and to every open
+  claim of yours. A later "continue" claims them again as `<job>-2` and goes on.
+- Anything else the owner types is an instruction from the owner and comes before this
+  work order, except that part 0 still holds unless the owner lifts a limit by name.
+
+A pause or a stop never loses work: local work commits stay, the log says where to go
+on. If this chat is closed and a new one is opened with the same first message, read
+"Restart" and go on from the log the same way.
+
+When you end a turn for any reason other than a pause, a stop or the goal, say in one
+line why, and that "continue" takes it up again.
+
 ## Running without the owner
 
-This run is automatic. The owner is not watching.
+This run is automatic. Do not count on the owner watching the chat.
 1. Never ask a question and wait. Make the choice the rules point to, write it in the
    run log, and go on. Each choice also goes into that version's pull request.
 2. Your owner name in every claim is `Codex-main`. Helpers are `Codex-h1` to `Codex-h5`.
@@ -121,7 +152,8 @@ This run is automatic. The owner is not watching.
 4. If only the owner can unblock the run (part 7, reasons 3 and 4), write
    `Shared\Claims\NEEDS-OWNER.txt` with one plain line saying what is needed. The
    start script then stops. The owner deletes the file to go on.
-5. If `Shared\Claims\STOP.txt` exists, finish the step you are in, log it, and end.
+5. If `Shared\Claims\STOP.txt` exists, treat it as the word "pause" (only the start
+   script way uses this; in a chat the owner just says pause).
 6. When everything in part 7 reason 1 is done, append DONE to `BUILDER.txt`. That is
    what ends the run. Never write it earlier.
 
