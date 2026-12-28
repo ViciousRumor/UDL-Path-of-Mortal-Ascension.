@@ -1,5 +1,5 @@
 Version: 0.270.0
-Step: Part 5 fixed reset position
-Last test: passed 33 focused Settings checks
+Step: Full checks bcee467 starting
+Last test: not run starting
 Pull requests: 461, 462, 463
 Blocked: nothing
