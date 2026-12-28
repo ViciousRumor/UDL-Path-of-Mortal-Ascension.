@@ -2549,3 +2549,107 @@ You should see: Only that sender's oldest waiting evidence leaves. Expired repor
 Who you need: Just you
 How to do it alone: Shown without the game: The simulation sends 401 reports, confirms them with another witness and advances time.
 From: N-43
+
+ROW T-320
+Session: 1. Alone
+Do this: Forever check: 0.273.0. Compare a first login with returning after an update.
+You should see: A first login shows how to open Home. Returning members see the version news once. Waiting counts remain.
+Who you need: Just you
+How to do it alone: Needs the real game: The login line check covers first, returning and repeated logins.
+From: Decide 345
+
+ROW T-321
+Session: 2. Practice mode
+Do this: 0.273.0. Look for a Guild bingo line with four completed squares. Select the star.
+You should see: The missing square shows its task and progress. Selecting it gives no credit.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: The practice check covers all rows, columns and diagonals.
+From: Decide 346
+
+ROW T-322
+Session: 2. Practice mode
+Do this: 0.273.0. Collapse a dungeon in The Risen Court with one boss still missing.
+You should see: The row names the remaining boss. With two left the hint disappears.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Compare a nearly complete dungeon with a raid.
+From: Decide 347
+
+ROW T-323
+Session: 11. Over time
+Do this: Forever check: 0.273.0. On a first kill anniversary, open First kills and select the Anniversary link.
+You should see: The matching kill opens at the top with the raiders and their words. Multiple matches feature the oldest.
+Who you need: Just you
+How to do it alone: Needs the real game: The date examples include leap day.
+From: Decide 348
+
+ROW T-324
+Session: 2. Practice mode
+Do this: 0.273.0. Open Asks with several requests of each kind. Choose Oldest first.
+You should see: Older requests lead within each kind. Closed and expired requests stay out. Newest first restores the default.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Compare timestamps and kinds before and after the change.
+From: Decide 349
+
+ROW T-325
+Session: 6. With a guildmate
+Do this: Forever check: 0.273.0. With a dungeon or battleground daily task unfinished, ask a guildmate to list a raid and then a dungeon.
+You should see: Home offers the dungeon as a match. The raid alone gives no link for that task.
+Who you need: A guildmate
+How to do it alone: Needs the real game: The simulation excludes expired listings and your own entry.
+From: Decide 350
+
+ROW T-326
+Session: 2. Practice mode
+Do this: 0.273.0. Open Groups for daily tasks and finish the task or let the listing expire.
+You should see: The entry no longer offers Whisper. With no matching listings the link disappears from Home.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: The test expires a listed dungeon while the window is open.
+From: Decide 350
+
+ROW T-327
+Session: 2. Practice mode
+Do this: 0.273.0. Open Guild camp with a newer empty fire and an older occupied one. Choose Occupied first.
+You should see: Occupied fires lead on the map and tracker. Newest first restores the time order.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Compare both displays before and after the switch.
+From: Decide 351
+
+ROW T-328
+Session: 2. Practice mode
+Do this: 0.273.0. Find a weekly zone where rare trophies are missing. Follow the count.
+You should see: The matching checklist opens. Finishing all trophies removes the unfinished hint.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Compare the count to the unchecked entries.
+From: Decide 352
+
+ROW T-329
+Session: 11. Over time
+Do this: 0.273.0. Read the optional Reaping suggestion on two successive days.
+You should see: The suggestion changes with the day. Your best score and the scoring rules stay the same.
+Who you need: Just you
+How to do it alone: Shown without the game: Compare simulated dates.
+From: Decide 353
+
+ROW T-330
+Session: 2. Practice mode
+Do this: 0.273.0. Mark one event today and one tomorrow Tentative. Filter Calendar to your tentative events today.
+You should see: Only today's tentative event appears. Show all events restores the list.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Change your reply and check that the event leaves the filter.
+From: Decide 354
+
+ROW T-331
+Session: 2. Practice mode
+Do this: 0.273.0. Choose Home story on Guild News and feature Deeds. Open the featured item from Home.
+You should see: The newest deed from the last seven days appears once and opens its own news entry. The full news order stays unchanged.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: The simulation chooses the second item in the original list.
+From: Decide 355
+
+ROW T-332
+Session: 2. Practice mode
+Do this: 0.273.0. Choose a news kind with no recent match, then turn Home story off.
+You should see: No unrelated story replaces it. Normal Guild News stays available.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: The test covers an eight-day-old story and the default off setting.
+From: Decide 355

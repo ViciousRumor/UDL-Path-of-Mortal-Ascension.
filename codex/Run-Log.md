@@ -956,3 +956,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 21:37 UTC | 86e7346 273/full2 10-forever exit 0. Checked 1 TOC(s), 175 reference(s), 28 TGA texture(s). Static checks only; does not replace in-game client validation. local evidence
 - 2026-12-28 21:37 UTC | 86e7346 273/full2 suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
 - 2026-12-28 21:37 UTC | 86e7346 pushed after 33 checks with only the two baseline Companion failures. No existing assertions changed.
+- 2026-12-28 21:38 UTC | 86e7346 PR 468 opened. Handing over T-320 to T-332 for the sheet. No merge or install.
