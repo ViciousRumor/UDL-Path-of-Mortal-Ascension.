@@ -796,3 +796,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 19:41 UTC | Started separate practice copies for settings and form checks. Retrying the initial status write.
 - 2026-12-28 19:48 UTC | Added weekly Souls options, 15 words, three dungeon lists, checks for a local run and travel and the 30 second rule. Testing next.
 - 2026-12-28 19:52 UTC | Integrated both sets of screens and regression tests. Confirmed the new memory number is code only. Focused checks passed. Running the larger screen simulation.
+- 2026-12-28 19:59 UTC | N-43 read. Limited pending Soft Reserve reports to 400 per sender, cleared spent witnesses and expired both kinds at 45 days. Four focused checks passed. Updated level lists and the new confirmation window switches after the screen diagnostic.
