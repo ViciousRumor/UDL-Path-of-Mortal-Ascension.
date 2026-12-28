@@ -18,7 +18,7 @@ function ns.newObserver(db, env)
     db.logState = db.logState or {zones = {}, skills = {}}
     local state = db.logState
 
-    -- Guild members in the group. On WoW: Forever the roster names carry surnames ("Zelax Iceblood") while
+    -- Guild members in the group. On WoW: Forever the roster names carry surnames ("Duskhelm Ashgrave") while
     -- the group shows first names, so a first name matches too.
     local function guildmates()
         local roster, names = env.roster(), {}
@@ -160,6 +160,10 @@ function ns.logLines(db, questId, since)
     -- A dungeon quest also carries its sacrifices to Myrkul (Sacrifice.lua).
     if ns.sacrificeLogLines then
         for i, l in ipairs(ns.sacrificeLogLines(db, questId, since)) do table.insert(lines, i, l) end
+    end
+    -- Answered Calls to Arms and Warden saves (Bonds.lua): the call and the kill behind each.
+    if ns.bondLogLines then
+        for i, l in ipairs(ns.bondLogLines(db, questId, since)) do table.insert(lines, i, l) end
     end
     if #lines > 60 then
         local trimmed = {}

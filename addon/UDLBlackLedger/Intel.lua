@@ -80,15 +80,16 @@ function ns.intelNearby(state, db, now, myLevel)
     end
     local g = ns.guildWar(db)
     local w = ns.warRecord(db)
+    local ctx = {myLevel = myLevel}
     for _, e in ipairs(list) do
         local together = 0
         for _, o in ipairs(list) do if o ~= e and math.abs((o.lastSeen or 0) - (e.lastSeen or 0)) <= ns.INTEL_TOGETHER then together = together + 1 end end
         local ge, me = g.enemies[e.name], w.enemies[e.name]
-        e.kos = g.kos[e.name] ~= nil
+        e.kos = ns.kosFind(db, e.name) ~= nil
         e.together = together
-        e.score = ns.threatScore(e, {myLevel = myLevel, kos = e.kos, together = together,
-            killedUs = ge and ge.killedUs or 0, killedMe = me and me.killedMe or 0,
-            tags = math.max(ns.tagCount(ge and ge.tags), ns.tagCount(me and me.tags))})
+        ctx.kos, ctx.together, ctx.killedUs, ctx.killedMe = e.kos, together, ge and ge.killedUs or 0, me and me.killedMe or 0
+        ctx.tags = math.max(ns.tagCount(ge and ge.tags), ns.tagCount(me and me.tags))
+        e.score = ns.threatScore(e, ctx)
         e.band = ns.threatBand(e.score)
     end
     table.sort(list, function(a, b) if a.score ~= b.score then return a.score > b.score end return a.name < b.name end)
@@ -104,7 +105,7 @@ end
 
 -- The gank map ---------------------------------------------------------------------------------------------
 
--- kind: "killed" (a member died to an enemy player) or "attacked" (a member was set upon).
+-- kind: "killed" (a member died to an enemy player), "attacked" (a member was set upon) or "wraith" (seen by a member's ghost, 0.88.0).
 function ns.buildGank(me, kind, enemyName, mapID, x, y, zone, now)
     return '{"schema":"udl.gank","version":1,"by":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind)
         .. ',"enemy":' .. ns.quote(enemyName or "") .. ',"map":' .. math.floor(tonumber(mapID) or 0)
@@ -114,12 +115,14 @@ end
 
 function ns.noteGank(db, record, sender, now)
     local i = ns.intel(db)
-    if record.kind ~= "killed" and record.kind ~= "attacked" then return nil, "invalid kind" end
+    if record.kind ~= "killed" and record.kind ~= "attacked" and record.kind ~= "wraith" then return nil, "invalid kind" end
     local map, x, y, at = tonumber(record.map), tonumber(record.x), tonumber(record.y), tonumber(record.at)
     if not (map and map > 0 and x and y and at and x >= 0 and x <= 10000 and y >= 0 and y <= 10000) then return nil, "invalid place" end
+    if record.kind ~= "wraith" and type(record.enemy) ~= "string" then return nil, "no enemy named" end
     local key = tostring(sender):lower() .. "|" .. record.kind .. "|" .. at
     if i.seenGank[key] then return "gank", key end
     i.seenGank[key] = at
+    if ns.noteHarm and record.enemy ~= "" and record.kind ~= "wraith" then ns.noteHarm(record.enemy, sender, record.kind, now or at) end
     table.insert(i.ganks, 1, {by = ns.shortName(sender), kind = record.kind, enemy = record.enemy ~= "" and record.enemy or nil,
         mapID = map, x = x / 10000, y = y / 10000, zone = record.zone, at = at})
     while #i.ganks > ns.GANK_KEEP do table.remove(i.ganks) end
@@ -143,8 +146,9 @@ function ns.gankMarks(db, now, seconds)
     return out
 end
 function ns.gankLabel(g)
+    if g.kind == "wraith" then return ("%s saw %s as a Wraith, %s"):format(g.by or "?", g.enemy or "an enemy", ns.displayDate(g.at, true)) end
     return ("%s %s%s, %s"):format(g.by or "?", g.kind == "killed" and "killed" or "attacked", g.enemy and (" by " .. g.enemy) or "",
-        date("%d %b %H:%M", g.at))
+        ns.displayDate(g.at, true))
 end
 
 -- After-action reports --------------------------------------------------------------------------------------
@@ -190,7 +194,7 @@ function ns.fightEnd(db, f, now)
 end
 function ns.aarText(r)
     local secs = math.max(0, (r.ended or r.at) - r.at)
-    local parts = {("%s, %s, %s, %dm %02ds"):format(r.outcome, r.zone or "?", date("%d %b %H:%M", r.at), math.floor(secs / 60), secs % 60)}
+    local parts = {("%s, %s, %s, %dm %02ds"):format(r.outcome, r.zone or "?", ns.displayDate(r.at, true), math.floor(secs / 60), secs % 60)}
     if #r.enemies > 0 then parts[#parts+1] = "enemies " .. table.concat(r.enemies, ", ") end
     if #r.allies > 0 then parts[#parts+1] = "with " .. table.concat(r.allies, ", ") end
     if #r.kills > 0 then parts[#parts+1] = "slain " .. table.concat(r.kills, ", ") end

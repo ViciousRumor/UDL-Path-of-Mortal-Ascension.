@@ -51,10 +51,16 @@ function ns.challengeTotal(fields)
 end
 
 -- Totals the form works out itself: Favor against the rank's target, and challenges across all areas.
+-- More Mandatory Favor than the picks give means a Path from the older fixed list, which keeps its own total.
+function ns.recordTarget(target, fields)
+    if not target then return nil end
+    if (num(fields.mandatoryFavor) or 0) > target.mandatory then return ns.PATH_TARGETS[fields.rank].total end
+    return target.oathFavor + ((num(fields.epicFavor) or 0) > 0 and target.epic or 0)
+end
 function ns.recordTotals(fields)
-    local target = ns.PATH_TARGETS[fields.rank or ""]
+    local target = ns.PICK_TARGETS[fields.rank or ""]
     local favor = (num(fields.mandatoryFavor) or 0) + (num(fields.electiveFavor) or 0) + (num(fields.epicFavor) or 0)
-    return {favor = favor, target = target and target.total or nil, challenges = ns.challengeTotal(fields)}
+    return {favor = favor, target = ns.recordTarget(target, fields), challenges = ns.challengeTotal(fields)}
 end
 
 -- What this character's Black Ledger already knows about a member, to start a Member Record.
@@ -67,22 +73,21 @@ function ns.prefillRecord(db, character, roster)
     end
     local out = {character = character, rank = rank, entry = member.entry, mentor = member.mentor}
     if rank ~= "Initiate" and rank ~= "Squire" then return out end
-    local quests, draftId = nil, nil
-    for k, entry in pairs(db.received or {}) do
-        if entry.status == "Approved" and ns.sameName(entry.character, character) and entry.rank == rank then
-            local ok, draft = pcall(ns.decode, entry.plan)
-            if ok and type(draft) == "table" then quests, draftId = draft, k end
-        end
-    end
+    local draftId, quests = ns.approvedPlan(db, character, rank)
     local done, mandatory, elective = {}, 0, 0
+    -- 0.254.0: a quest counts once, also when an earlier Path of this rank and the newest both hold a deed for it.
+    local told, paid = {}, {}
     for _, entry in pairs(db.petitions or {}) do
-        if ns.sameName(entry.character, character) and entry.draftId == draftId and draftId then
+        if ns.deedCounts(entry, character, rank, draftId, quests) then
             local quest = ns.catalog[entry.questId]
-            if quest and entry.status == "Verified" and quest.category == "Mandatory" then
+            if quest and entry.status == "Verified" and quest.category == "Mandatory" and not told[entry.questId] then
+                told[entry.questId] = true
                 done[#done+1] = entry.questId:match("(%d+)$") or entry.questId
             end
-            if quest and entry.credit then
-                if quest.category == "Mandatory" then mandatory = mandatory + quest.favor else elective = elective + quest.favor end
+            if quest and entry.credit and not paid[entry.questId] then
+                paid[entry.questId] = true
+                -- 0.253.0: a picked Mandatory quest gives the Favor of a pick.
+                if quest.category == "Mandatory" then mandatory = mandatory + ns.questFavor(entry.questId, quests and quests.mandatoryPicks == true) else elective = elective + quest.favor end
             end
         end
     end
@@ -131,14 +136,6 @@ function ns.memberEntries(db, character, kind)
 end
 
 -- Every member with a saved entry, by name.
-function ns.membersWithEntries(db)
-    local out = {}
-    for _, list in pairs(db.memberEntries or {}) do
-        if list[1] then out[#out+1] = list[1].fields.character end
-    end
-    table.sort(out)
-    return out
-end
 
 -- An entry as text, to copy and paste.
 function ns.entryText(entry)

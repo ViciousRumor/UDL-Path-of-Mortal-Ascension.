@@ -4,9 +4,19 @@
 
 **Status: proposed expansion for Inner Council approval.** The six named campaigns already exist in Section XII of the handbook. The four-week format, numerical goals, campaign quests, new Favor awards, honorary distinctions and evaluation criteria below are additions, not replacements for approved policy.
 
-Grand Campaigns are guild-wide organized undertakings. Initiates complete approved assignments. Squires organize and lead. Knights establish targets, witness deeds, approve outcomes and uphold agreements. Recruits may participate without automatically earning formal Initiate Favor. Each campaign follows Muster, Advance, Dominion and Offering over four approximate weeks. The six campaigns form a suggested 24-week rotating cycle, adjustable to attendance, content and available guild resources. Guild rank requirements remain Recruit > Initiate (30 days minimum) > Squire (Knight Mentor, 3 months minimum. Mandatory 100-Favor Epic Quest) > Knight (Inner Council approval and ceremony).
+- Grand Campaigns are guild-wide organized undertakings.
+- Initiates complete approved assignments.
+- Squires organize and lead.
+- Knights establish targets, witness deeds, approve outcomes and uphold agreements.
+- Recruits may participate without automatically earning formal Initiate Favor.
+- Each campaign follows Muster, Advance, Dominion and Offering over four approximate weeks.
+- The six campaigns form a suggested 24-week rotating cycle, adjustable to attendance, content and available guild resources.
+- Guild rank requirements remain Recruit > Initiate (30 days minimum) > Squire (Knight Mentor, 3 months minimum. Mandatory 100-Favor Epic Quest) > Knight (Inner Council approval and ceremony).
 
-Participation is not an automatic Favor grant. Distinct, assigned and verified achievements may contribute to existing objectives. Favor, DKP, raid Soft Reserve and Legacy Points remain separate. No duplicate Favor or retrospective reward inflation.
+- Participation is not an automatic Favor grant.
+- Distinct, assigned and verified achievements may contribute to existing objectives.
+- Favor, DKP, raid Soft Reserve and Legacy Points remain separate.
+- No duplicate Favor or retrospective reward inflation.
 # 1. The Month of the Crimson Harvest
 *PvP, honorable combat, warbands and the harvesting of souls*
 > The living have grown accustomed to the beating of their hearts. Let us remind them that such comforts are temporary.
@@ -597,7 +607,10 @@ These are temporary duties, not guild ranks or independent promotion authority.
 
 ## Favor and campaign assignments
 
-Proposed general reward bands: Minor 5, Standard 10, Greater 15, approved operations leadership 15 to 20, multi-stage coordination 20 to 25, substantial reusable resource 15 to 25. Approved Epic Quests continue to award exactly 100 Favor through the existing Epic Quest procedure. Knights must announce awards and objective requirements **before** an assignment begins. Matching an activity to multiple quest objectives does not authorize duplicate Favor rewards.
+- Proposed general reward bands: Minor 5, Standard 10, Greater 15, approved operations leadership 15 to 20, multi-stage coordination 20 to 25, substantial reusable resource 15 to 25.
+- Approved Epic Quests continue to award exactly 100 Favor through the existing Epic Quest procedure.
+- Knights must announce awards and objective requirements **before** an assignment begins.
+- Matching an activity to multiple quest objectives does not authorize duplicate Favor rewards.
 
 ## Suggested campaign evaluation
 
@@ -630,6 +643,8 @@ Evidence requirements: [Requirements]
 
 ## Six honorary campaign seals: proposed
 
-Crimson Seal (PvP), Iron Seal (logistics), Obsidian Seal (PvE), Shadow Seal (intelligence), Ivory Seal (traditions) and Azure Seal (Legacy). Earning all six may qualify a member for the **Sixfold Covenant of Myrkul**, an honorary distinction. None of these seals is an official rank, confers authority or replaces any eligibility requirement.
+- Crimson Seal (PvP), Iron Seal (logistics), Obsidian Seal (PvE), Shadow Seal (intelligence), Ivory Seal (traditions) and Azure Seal (Legacy).
+- Earning all six may qualify a member for the **Sixfold Covenant of Myrkul**, an honorary distinction.
+- None of these seals is an official rank, confers authority or replaces any eligibility requirement.
 
 > The Crimson Harvest establishes military strength. The Black Arsenal sustains it. The Desecration of the Deep refines it. The Long Shadow directs it. The Vigil of the Bone Lord preserves the guild that wields it. The Great Inheritance passes its accomplishments to the next generation.

@@ -96,24 +96,13 @@ function ns.rosterChanges(db, roster, nowSeconds)
             end
         end
     end
+    -- 0.228.0: most of the guild "joining" at once is a roster that only now came in whole, not news.
+    if #out.joined > 20 and #out.joined * 2 > count then out.joined = {} end
     table.sort(out.joined)
     return out
 end
 -- New guild members, from the roster compared with the last one this addon saw. The first roster only
 -- remembers who is there.
-function ns.newMembers(db, roster)
-    local out = {}
-    if not db.knownMembers then
-        db.knownMembers = {}
-        for name in pairs(roster) do db.knownMembers[key(name)] = true end
-        return out
-    end
-    for name in pairs(roster) do
-        if not db.knownMembers[key(name)] then db.knownMembers[key(name)] = true; out[#out+1] = name end
-    end
-    table.sort(out)
-    return out
-end
 
 -- Polls ----------------------------------------------------------------------------------------------
 -- Advisory votes: an Officer or the Arch Lich asks; each person votes once (their alts count as them).
@@ -137,9 +126,16 @@ function ns.closePoll(p, clock)
     for _, o in ipairs(p.options) do opts[#opts+1] = o end
     return ns.buildPoll({id = p.id, question = p.question, options = table.concat(opts, ","), by = p.by, closed = true, clock = clock})
 end
-function ns.buildVote(pollId, voter, choice, clock)
+function ns.buildVote(pollId, voter, choice, clock, previous)
+    local stamp = ns.timestamp(clock)
+    -- A second click in the same second sorts after the first, even on an older client.
+    if previous and previous:sub(1, 19) == stamp:sub(1, 19) then
+        local ms = tonumber(previous:match("%.(%d%d%d)Z$")) or 0
+        assert(ms < 999, "Try again in a moment")
+        stamp = stamp:sub(1, 19) .. (".%03dZ"):format(ms + 1)
+    end
     return "{" .. table.concat({'"schema":"udl.vote"', '"version":1', '"pollId":' .. ns.quote(pollId), '"voter":' .. ns.quote(voter),
-        '"choice":' .. tonumber(choice), '"votedAt":' .. ns.quote(ns.timestamp(clock))}, ",") .. "}"
+        '"choice":' .. tonumber(choice), '"votedAt":' .. ns.quote(stamp)}, ",") .. "}"
 end
 -- Results by choice, counting each person once (their latest vote on any of their characters).
 function ns.pollResults(db, poll)
@@ -160,7 +156,7 @@ function ns.polls(db)
     for _, p in pairs(db.polls or {}) do rows[#rows+1] = p end
     table.sort(rows, function(a, b)
         if a.closed ~= b.closed then return not a.closed end
-        return a.postedAt > b.postedAt
+        return tostring(a.postedAt or "") > tostring(b.postedAt or "")
     end)
     return rows
 end
@@ -168,10 +164,10 @@ end
 -- Call to arms ---------------------------------------------------------------------------------------
 -- A member under attack asks the guild for help: where they are, kept for five minutes.
 ns.CALL_LASTS = 300
-function ns.buildCall(by, zone, pos, clock)
+function ns.buildCall(by, zone, pos, clock, enemyLevel)
     return "{" .. table.concat({'"schema":"udl.call"', '"version":1', '"by":' .. ns.quote(by), '"zone":' .. ns.quote(zone or ""),
         '"mapID":' .. (pos and pos.mapID or 0), '"x":' .. (pos and pos.x or 0), '"y":' .. (pos and pos.y or 0),
-        '"at":' .. ns.quote(ns.timestamp(clock))}, ",") .. "}"
+        '"enemyLevel":' .. math.max(0, math.floor(tonumber(enemyLevel) or 0)), '"at":' .. ns.quote(ns.timestamp(clock))}, ",") .. "}"
 end
 
 -- Standings ------------------------------------------------------------------------------------------
@@ -210,10 +206,11 @@ function ns.standings(db, today)
     }
 end
 
+ns.ARMS_GAP = 30   -- seconds between two calls to arms of one member
 -- A Recruit's first steps ----------------------------------------------------------------------------
 -- Each is found from what the addon already sees; none awards Favor.
 ns.FIRST_STEPS = {
-    {key = "handbook", text = "Read the first three sections of the handbook (Guild, Handbook)"},
+    {key = "handbook", text = "Read the first three sections of the Handbook"},
     {key = "event", text = "Sign up for a guild event on the Calendar"},
     {key = "map", text = "Find your guildmates on the Guild Map"},
     {key = "activity", text = "Meet a Knight: report a Recruit activity, if one was given to you"},
@@ -301,6 +298,7 @@ function ns.buildConductWarning(input)
 end
 
 -- Receiving ------------------------------------------------------------------------------------------
+ns.VOTES_MOST = 500   -- 0.252.0: votes of one member, the newest stay
 function ns.receiveCommunity(db, json, record, sender, me, roster)
     if record.version ~= 1 then return nil, "invalid record" end
     local council = roster[sender] and roster[sender].rank == "Inner Council"
@@ -309,13 +307,15 @@ function ns.receiveCommunity(db, json, record, sender, me, roster)
             return nil, "invalid news"
         end
         if not (ns.sameName(record.by, sender) and council) then return nil, "only Inner Council announces news" end
-        local added = ns.addNews(db, {key = record.key, kind = record.kind, text = record.text, at = record.at, subject = record.subject})
+        local added = ns.addNews(db, {key = record.key, kind = record.kind, text = record.text,
+            at = type(record.at) == "string" and #record.at <= 30 and record.at or nil, subject = type(record.subject) == "string" and record.subject or nil})
         db.newsJson = db.newsJson or {}
         db.newsJson[record.key] = ns.minify(json)
         return "news", added and record.key or nil
     elseif record.schema == "udl.poll" then
         if not (type(record.id) == "string" and type(record.question) == "string" and type(record.options) == "table"
-            and #record.options >= 2 and #record.options <= 6) then return nil, "invalid poll" end
+            and #record.options >= 2 and #record.options <= 6 and type(record.postedAt) == "string") then return nil, "invalid poll" end
+        for _, o in ipairs(record.options) do if type(o) ~= "string" then return nil, "invalid poll" end end
         if not (ns.sameName(record.by, sender) and council) then return nil, "only Inner Council asks the guild" end
         db.polls = db.polls or {}
         local old = db.polls[record.id]
@@ -336,12 +336,26 @@ function ns.receiveCommunity(db, json, record, sender, me, roster)
         local old = db.votes[record.pollId][key(sender)]
         if old and old.votedAt >= record.votedAt then return "vote", record.pollId end
         db.votes[record.pollId][key(sender)] = {choice = record.choice, votedAt = record.votedAt, json = ns.minify(json)}
+        local rows, mine = {}, key(sender)
+        for id, l in pairs(db.votes) do
+            if l[mine] then rows[#rows+1] = {at = tostring(l[mine].votedAt), key = id, drop = function() l[mine] = nil; if not next(l) then db.votes[id] = nil end end} end
+        end
+        ns.newestStay(rows, ns.VOTES_MOST)
         return "vote", record.pollId
     elseif record.schema == "udl.call" then
         if not (ns.sameName(record.by, sender) and type(record.at) == "string") then return nil, "not the sender's own call" end
         db.calls = db.calls or {}
-        db.calls[key(sender)] = {by = record.by, zone = record.zone, mapID = record.mapID, x = record.x, y = record.y, at = record.at}
+        -- The game hands guild messages back to their sender: the same call again changes nothing.
+        local old = db.calls[key(sender)]
+        if type(old) == "table" and old.at == record.at then return "call", nil end
+        -- 0.228.0: one call a member in half a minute, so nobody floods the guild with them.
+        local heard = time and time() or 0
+        if type(old) == "table" and old.heardAt and heard - old.heardAt >= 0 and heard - old.heardAt < ns.ARMS_GAP then return "call", nil end
+        db.calls[key(sender)] = {heardAt = heard, by = record.by, zone = record.zone, mapID = tonumber(record.mapID), x = tonumber(record.x), y = tonumber(record.y), at = record.at,
+            enemy = (tonumber(record.enemyLevel) or 0) > 0 and tonumber(record.enemyLevel) or nil}
         return "call", sender
+    elseif record.schema == "udl.call-answer" then
+        return ns.receiveCallAnswer(db, record, sender, roster)
     elseif record.schema == "udl.council-note" then
         if not (ns.sameName(record.author, sender) and council) then return nil, "only Inner Council writes member notes" end
         if not (roster[me] and roster[me].rank == "Inner Council") then return nil, "not for this character" end
@@ -373,14 +387,27 @@ end
 -- What this character re-sends when someone comes online: news it announced, polls it asked, its votes.
 function ns.myCommunityRecords(db, me)
     local out = {}
-    for _, p in pairs(db.polls or {}) do if ns.sameName(p.by, me) then out[#out+1] = p.json end end
-    for _, votes in pairs(db.votes or {}) do
-        local v = votes[key(me)]
-        if v then out[#out+1] = v.json end
+    -- 0.228.0: only what is still worth hearing goes out again: open polls and those of the last 30 days,
+    -- votes on open polls, and news of the last 7 days that is still on the list. Older news is dropped here.
+    local monthAgo, weekAgo = ns.timestamp(time() - 30 * 86400), ns.timestamp(time() - 7 * 86400)
+    for _, p in pairs(db.polls or {}) do
+        if ns.sameName(p.by, me) and (not p.closed or tostring(p.postedAt or "") >= monthAgo) then out[#out+1] = p.json end
     end
-    for _, j in pairs(db.newsJson or {}) do
-        local ok, r = pcall(ns.decode, j)
-        if ok and ns.sameName(r.by, me) then out[#out+1] = j end
+    for id, votes in pairs(db.votes or {}) do
+        local v = votes[key(me)]
+        local poll = db.polls and db.polls[id]
+        if v and poll and not poll.closed then out[#out+1] = v.json end
+    end
+    local kept = {}
+    for _, n in ipairs(db.news or {}) do kept[n.key] = n end
+    for k, j in pairs(db.newsJson or {}) do
+        local n = kept[k]
+        if not n then
+            db.newsJson[k] = nil
+        elseif tostring(n.at or "") >= weekAgo then
+            local ok, r = pcall(ns.decode, j)
+            if ok and ns.sameName(r.by, me) then out[#out+1] = j end
+        end
     end
     return out
 end

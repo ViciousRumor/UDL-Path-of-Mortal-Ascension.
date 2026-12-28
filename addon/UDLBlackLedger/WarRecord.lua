@@ -95,23 +95,38 @@ function ns.warTotals(db, from)
             if k.wanted then t.wanted = t.wanted + 1 end
         end
     end
-    for _, d in ipairs(w.deaths) do if d.at >= (from or 0) then t.deaths = t.deaths + 1; if d.pvp then t.pvpDeaths = t.pvpDeaths + 1 end end end
+    for _, d in ipairs(w.deaths) do if d.at >= (from or 0) then t.deaths = t.deaths + 1; if d.pvp and not d.blooding then t.pvpDeaths = t.pvpDeaths + 1 end end end
     return t
 end
 
 -- The guild's war: shared deaths and kills, Most Wanted and kill on sight -----------------------------
 
-function ns.buildWarEvent(me, kind, enemyName, class, zone, now, guild, tags)
+-- extra (0.87.0, optional): pack (other enemies seen near), level (the enemy's), mine (the member's level), for traits,
+-- and bg (1 in a battleground or arena), so the Hierarchy counts the open world only by default.
+function ns.buildWarEvent(me, kind, enemyName, class, zone, now, guild, tags, extra)
     tags = ns.cleanTags and ns.cleanTags(tags) or {}
+    local more = ""
+    -- 0.88.0: wraith (1 for a Wraith sighting).
+    for _, k in ipairs({"pack", "level", "mine", "bg", "wraith", "pact", "vow", "guess", "inst", "duel", "noguild", "battle"}) do
+        local v = type(extra) == "table" and tonumber(extra[k])
+        if v then more = more .. ',"' .. k .. '":' .. math.floor(math.max(-1, math.min(v, 999))) end
+    end
+    -- 0.142.0 (Strikes.lua): when a death counts toward Kill on Sight, its server time and the killer's surname.
+    if type(extra) == "table" and tonumber(extra.stamp) then more = more .. ',"stamp":' .. ("%d"):format(extra.stamp) end
+    -- 0.179.0 (GuildHunt.lua): the server time of a kill that counts for a hunt its killer signed up for.
+    if type(extra) == "table" and tonumber(extra.hunt) then more = more .. ',"hunt":' .. ("%d"):format(extra.hunt) end
+    -- 0.180.0 (CityRaid.lua): a kill in an Alliance capital from a raid of ten guildmates or more carries how many they were.
+    if type(extra) == "table" and tonumber(extra.city) then more = more .. ',"city":' .. ("%d"):format(extra.city) end
+    if type(extra) == "table" and type(extra.sur) == "string" and extra.sur ~= "" then more = more .. ',"sur":' .. ns.quote(extra.sur:sub(1, 30)) end
     return '{"schema":"udl.war-event","version":1,"by":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind)
-        .. (#tags > 0 and (',"tags":' .. ns.quote(table.concat(tags, ","))) or "")
+        .. (#tags > 0 and (',"tags":' .. ns.quote(table.concat(tags, ","))) or "") .. more
         .. ',"enemy":' .. ns.quote(enemyName) .. ',"class":' .. ns.quote(class or "") .. ',"guild":' .. ns.quote(guild or "")
         .. ',"zone":' .. ns.quote(zone or "") .. ',"week":' .. ns.quote(ns.weekKey(now)) .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
 end
 function ns.buildKos(me, enemyName, add, note, now)
     return '{"schema":"udl.kos","version":1,"by":' .. ns.quote(me) .. ',"enemy":' .. ns.quote(enemyName)
         .. ',"add":' .. (add and "true" or "false") .. ',"note":' .. ns.quote(tostring(note or ""):sub(1, 100))
-        .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
+        .. ',"t":' .. ("%d"):format(tonumber(now) or 0) .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
 end
 
 local function guildWar(db)
@@ -132,10 +147,16 @@ function ns.noteWarEvent(db, record, sender, now)
     local key = tostring(sender):lower() .. "|" .. tostring(record.kind) .. "|" .. name:lower() .. "|" .. tostring(record.at)
     if g.seen[key] then return "war-event", name end
     g.seen[key] = now
+    -- 0.142.0: one death is counted once, even when it is sent again with another time on it.
+    if ns.deathCounts and ns.deathCounts(record) and ns.deathKnown(db, sender, tonumber(record.stamp)) then return "war-event", name end
+    local fresh = g.enemies[name] == nil
     local e = g.enemies[name] or {killedUs = 0, weKilled = 0, week = {}, victims = {}}
+    if fresh then e.from = short(sender) end   -- 0.255.0: whose report brought the name here, for ns.warMemberTrim
     if record.class and record.class ~= "" then e.class = record.class end
     if record.guild and record.guild ~= "" then e.guild = record.guild end
-    local week = type(record.week) == "string" and record.week or ns.weekKey(now)
+    -- 0.253.0: a week there was. A made-up one filled the enemy's list and showed nowhere.
+    local week = ns.weekKey(now)
+    for back = 1, 4 do if record.week == ns.weekKey(now - back * 7 * 86400) then week = record.week; break end end
     e.week[week] = e.week[week] or {killedUs = 0, weKilled = 0}
     if record.kind == "death" then
         e.killedUs = e.killedUs + 1
@@ -152,10 +173,95 @@ function ns.noteWarEvent(db, record, sender, now)
         e.week[week].weKilled = e.week[week].weKilled + 1
     end
     e.lastSeen, e.lastZone, e.lastBy = now, record.zone, short(sender)
+    e.lastBg = tonumber(record.bg) == 1 or nil   -- 0.255.0: for a war tag on this report (Wars.lua)
     g.enemies[name] = e
+    if fresh then ns.warMemberTrim(db, e.from) end
+    if ns.kosSpell and ns.kosSpell(db, record.enemy) then ns.kosSettle(db) end
+    if ns.mercyEvent then pcall(ns.mercyEvent, db, record, sender, now) end
+    if ns.kosEvent then pcall(ns.kosEvent, db, record, sender, now) end
+    -- Zone pressure counts each guild kill and death once (WarRoom.lua).
+    if ns.notePressure and (record.kind == "death" or record.kind == "kill") then pcall(ns.notePressure, db, record.zone, record.kind, now) end
+    -- Wars and the Black List (Wars.lua) count it too, and tell the screen what to announce.
+    if record.kind == "death" or record.kind == "kill" then
+        if ns.matchupNote then pcall(ns.matchupNote, db, record, ns.memberClass and ns.memberClass(sender)) end
+        if record.kind == "death" and ns.noteHarm then ns.noteHarm(record.enemy, sender, "killed", now) end
+        if ns.seasonNoteEvent then pcall(ns.seasonNoteEvent, db, record, now) end
+        if ns.groundNoteEvent then
+            local ok, hit = pcall(ns.groundNoteEvent, db, record, sender, now)
+            if ok and hit and ns.groundHitHook then pcall(ns.groundHitHook, hit) end
+        end
+    end
+    -- The Hierarchy of the Hunted (Hunted.lua) climbs, scars and learns traits from every event.
+    if ns.huntedNoteEvent then
+        local ok, changes = pcall(ns.huntedNoteEvent, db, record, sender, now)
+        if ok and ns.huntedHook then for _, c in ipairs(changes) do pcall(ns.huntedHook, c, sender) end end
+    end
+    -- The Crown of Bones and Wraith assists (Crown.lua).
+    if ns.crownNoteEvent then
+        local ok, changes = pcall(ns.crownNoteEvent, db, record, sender, now, ns.me, ns.crownGone)
+        if ok and ns.crownHook then for _, c in ipairs(changes) do pcall(ns.crownHook, c, sender) end end
+        if ok and ns.scribeNote then for _, c in ipairs(changes) do pcall(ns.scribeLine, db, "crown", c, sender, now) end end
+    end
+    -- Blood Pacts, Wardens' saves and Lure catches (Bonds.lua).
+    if ns.bondNoteEvent then
+        local ok, changes = pcall(ns.bondNoteEvent, db, record, sender, now, ns.me)
+        if ok and ns.bondHook then for _, c in ipairs(changes) do pcall(ns.bondHook, c, sender) end end
+        if ok and ns.scribeNote then for _, c in ipairs(changes) do pcall(ns.scribeLine, db, "bond", c, sender, now) end end
+    end
+    -- The Bone Scribe (Scribe.lua) counts the deed and writes the notable ones. The Oracle hears a subject fall.
+    if ns.scribeNote then pcall(ns.scribeLine, db, "war", record, sender, now) end
+    if ns.oracleNoteKill and record.kind == "kill" and tonumber(record.bg) ~= 1 then pcall(ns.oracleNoteKill, db, record.enemy, now) end
+    -- Myrkul's Omens (Myrkul.lua) keep every sighting by zone and hour.
+    if ns.omenNote and ns.featureOn and ns.featureOn(db.ui, "omens") then pcall(ns.omenNote, db, record, now) end
+    if ns.warNoteEvent and (record.kind == "death" or record.kind == "kill") then
+        local ok, hits = pcall(ns.warNoteEvent, db, record, sender, now)
+        if ok and ns.warHitHook then for _, h in ipairs(hits) do pcall(ns.warHitHook, h) end end
+    end
     -- Forget the counted-event keys after two weeks.
     for k, t in pairs(g.seen) do if t < now - 14 * 86400 then g.seen[k] = nil end end
     return "war-event", name
+end
+
+-- 0.255.0 (Decide 225): what one member brings to the guild's book of enemies. A name counts for the member whose report
+-- brought it here. While the book holds more than ns.ENEMIES_KEPT, a member who brought over half of that loses their own
+-- names first, the longest unseen first, so made-up names cannot push out the names others met.
+-- Names on Kill on Sight stay. A name written before this version says nothing about who brought it, and stays too.
+ns.ENEMIES_MEMBER = 500
+function ns.warMemberTrim(db, who)
+    local g, rows, n = guildWar(db), {}, 0
+    for name, e in pairs(g.enemies) do
+        n = n + 1
+        if e.from == who and not g.kos[name] then rows[#rows+1] = {at = tonumber(e.lastSeen) or 0, key = name, drop = function() g.enemies[name] = nil end} end
+    end
+    if n > ns.ENEMIES_KEPT then ns.newestStay(rows, math.max(ns.ENEMIES_MEMBER, #rows - (n - ns.ENEMIES_KEPT))) end
+end
+
+-- 0.253.0: both books of enemies grew with every name for as long as the guild plays. Over the limit, those met least
+-- and not seen for a month go first. Names on Kill on Sight and names with your own note stay. Weeks gone by are not read.
+ns.ENEMIES_KEPT = 1000
+function ns.warTrim(db, now)
+    local g, w = guildWar(db), ns.warRecord(db)
+    local weeks = {[ns.weekKey(now - 7 * 86400)] = true, [ns.weekKey(now)] = true, [ns.weekKey(now + 7 * 86400)] = true}
+    for _, e in pairs(g.enemies) do
+        for week in pairs(e.week or {}) do if not weeks[week] then e.week[week] = nil end end
+    end
+    local function trim(book, a, b, stays)
+        local n, old = 0, {}
+        for name, e in pairs(book) do
+            n = n + 1
+            local seen = tonumber(e.lastSeen) or 0
+            if seen < now - 30 * 86400 and not stays(name) then old[#old+1] = {name = name, met = (tonumber(e[a]) or 0) + (tonumber(e[b]) or 0), seen = seen} end
+        end
+        if n <= ns.ENEMIES_KEPT then return end
+        table.sort(old, function(x, y)
+            if x.met ~= y.met then return x.met < y.met end
+            if x.seen ~= y.seen then return x.seen < y.seen end
+            return x.name < y.name
+        end)
+        for i = 1, math.min(#old, n - ns.ENEMIES_KEPT) do book[old[i].name] = nil end
+    end
+    trim(g.enemies, "killedUs", "weKilled", function(name) return g.kos[name] ~= nil end)
+    trim(w.enemies, "killedMe", "iKilled", function(name) return ns.enemyNote(db, name) ~= nil end)
 end
 
 function ns.receiveWar(db, json, record, sender, me, roster, now)
@@ -168,30 +274,22 @@ function ns.receiveWar(db, json, record, sender, me, roster, now)
         if type(record.enemy) ~= "string" or record.enemy == "" then return nil, "no enemy" end
         return ns.noteWarEvent(db, record, sender, now)
     elseif record.schema == "udl.kos" then
-        -- Owner decision, December 17, 2026: any member adds a name with a reason; Knights and Inner Council remove.
+        -- 0.172.0: Inner Council adds a name with a reason, Knights too by their rule. Only Inner Council takes one off.
         -- A member who turned Kill on Sight sync off keeps their own list as it is.
         if db.ui and db.ui.kosSync == false and not ns.sameName(sender, me) then return nil, "Kill on Sight sync is off" end
         if type(record.enemy) ~= "string" or record.enemy == "" then return nil, "no enemy" end
         if not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
-        local g = guildWar(db)
-        local name = short(record.enemy)
-        if record.add then
-            local note = tostring(record.note or ""):gsub("^%s+", ""):gsub("%s+$", "")
-            if note == "" then return nil, "a name goes on the list with a reason" end
-            g.kos[name] = {by = short(sender), note = note:sub(1, 100), at = now}
-        else
-            if member.rank ~= "Knight" and member.rank ~= "Inner Council" then return nil, "Knights and Inner Council take names off the list" end
-            g.kos[name] = nil
-        end
-        return "kos", name
+        -- 0.142.0: dated, so the newest action wins (Strikes.lua).
+        return ns.kosHand(db, record, sender, member.rank, now, roster)
     end
     return nil, "unknown"
 end
 
 -- How many fair-fight tags an enemy carries in all (Giant slayer is about us, not them).
 function ns.tagCount(tags)
+    if type(tags) ~= "table" then return 0 end
     local n = 0
-    for k, v in pairs(type(tags) == "table" and tags or {}) do if k ~= "giant" then n = n + (tonumber(v) or 0) end end
+    for k, v in pairs(tags) do if k ~= "giant" then n = n + (tonumber(v) or 0) end end
     return n
 end
 
@@ -231,7 +329,8 @@ end
 function ns.wantedReason(db, name, now)
     local g = guildWar(db)
     local n = short(name)
-    if g.kos[n] then return "kill on sight" .. (g.kos[n].note ~= "" and (": " .. g.kos[n].note) or "") end
+    local k = ns.kosFind(db, name)
+    if k then return "Kill on Sight" .. (k.note ~= "" and (": " .. k.note) or "") end
     for i, w in ipairs(ns.mostWanted(db, now, false, 5)) do
         if w.name == n then return ("Most Wanted #%d: killed %d guild member%s this week"):format(i, w.killedUs, w.killedUs == 1 and "" or "s") end
     end
@@ -253,15 +352,21 @@ function ns.rivals(db, field, limit)
 end
 
 -- Your own notes on enemy players. They stay on this character and are never sent to anyone.
+-- The name a note is kept under. Typed in small letters it is still the same enemy.
+function ns.noteName(notes, name)
+    name = short(name)
+    if notes[name] == nil then for n in pairs(notes) do if ns.sameName(n, name) then return n end end end
+    return name
+end
 function ns.enemyNote(db, name)
     local w = ns.warRecord(db)
-    return w.notes and w.notes[short(name)] or nil
+    return w.notes and w.notes[ns.noteName(w.notes, name)] or nil
 end
 function ns.setEnemyNote(db, name, text)
     local w = ns.warRecord(db)
     w.notes = type(w.notes) == "table" and w.notes or {}
     text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", ""):sub(1, 120)
-    w.notes[short(name)] = text ~= "" and text or nil
+    w.notes[ns.noteName(w.notes, name)] = text ~= "" and text or nil
     return text ~= ""
 end
 

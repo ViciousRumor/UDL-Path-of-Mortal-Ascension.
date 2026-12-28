@@ -33,7 +33,7 @@ for name, member in pairs(roster) do member.full = name .. "-Forever" end
 local clients, sent = {}, 0
 local function client(name)
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Intel.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Stamp.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "HandsFree.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Needs.lua", "People.lua", "Comfort.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Balance.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua"}) do
         assert(loadfile(root .. file))("UDLBlackLedger", ns)
     end
     local db = {judgments = {}}
@@ -67,6 +67,7 @@ local function client(name)
         local kind, reason = ns.receive(db, json, sender, name, env.roster())
         c.log[#c.log+1] = {kind = kind, reason = reason, from = sender}
         -- A witness's addon answers Inner Council's question on its own.
+        ns.releaseSeals(db, c.courier, name, env.roster())
         if kind == "witness-query" then c.courier.post(reason, {[sender] = true}, "Witness answer") end
         return kind, reason
     end)
@@ -107,6 +108,7 @@ local function rosterOf() local copy = {}; for k, v in pairs(roster) do copy[k] 
 local function sealed(proposer, json, to, sealers)
     local wrapper, recipients = proposer.ns.seal(proposer.db, json, to, proposer.name, rosterOf())
     proposer.courier.post(wrapper, recipients, "Seal")
+    proposer.ns.releaseSeals(proposer.db, proposer.courier, proposer.name, rosterOf())
     settle()
     local key = proposer.ns.fingerprint(proposer.ns.minify(json))
     for _, name in ipairs(sealers or {"Hollow", "Grave"}) do
@@ -116,6 +118,7 @@ local function sealed(proposer, json, to, sealers)
             check(entry, name .. " received the record to seal")
             local w, r = c.ns.seal(c.db, entry.json, entry.to, c.name, rosterOf())
             c.courier.post(w, r, "Seal")
+            c.ns.releaseSeals(c.db, c.courier, c.name, rosterOf())
             settle()
         end
     end
@@ -153,6 +156,39 @@ table.sort(electives, function(a, b) local fa, fb = ns.catalog[a].favor, ns.cata
 local ok, err = pcall(ns.buildPlan, {rank = "Squire", picks = picksFor("Squire"), character = "Vigil", mentor = "Morth", epic = "UDL-E-0004",
     electives = {electives[1]}, now = now()})
 check(not ok and tostring(err):find("Your Path needs 500 Oath Favor"), "a Path with too little Favor is refused")
+do
+    -- A pick-15 Path needs the full Oath Favor: 200 for an Initiate, 275 for a Squire. Stored Paths stay.
+    check(ns.oathFloor("Initiate", true) == 200 and ns.oathFloor("Squire", true) == 275, "a pick-15 Path asks 200 and 275 Oath Favor")
+    check(ns.oathFloor("Initiate", false) == 30 and ns.oathFloor("Squire", false) == 80, "an older Path keeps 30 and 80")
+    check(ns.oathFloor("Squire", true, "2026-12-19T23:00:00Z") == 275 and ns.oathFloor("Initiate", true, "2026-01-01T00:00:00Z") == 200,
+        "a pick-15 Path asks the full Oath Favor whenever it was drafted")
+    local some, sum = {}, 0
+    for _, id in ipairs(electives) do
+        if sum >= 80 then break end
+        some[#some+1] = id; sum = sum + ns.catalog[id].favor
+    end
+    check(sum >= 80 and sum < 275, "the sample Path sits between the old and the new minimum")
+    local ok2, err2 = pcall(ns.buildPlan, {rank = "Squire", picks = picksFor("Squire"), character = "Vigil", mentor = "Morth",
+        electives = some, now = now()})
+    check(not ok2 and tostring(err2):find("Your Path needs 500 Oath Favor"), "80 Oath Favor no longer plans a pick-15 Squire Path")
+    local full, total = {}, 0
+    for _, id in ipairs(electives) do
+        if total >= 275 then break end
+        full[#full+1] = id; total = total + ns.catalog[id].favor
+    end
+    local okFull, json = pcall(ns.buildPlan, {rank = "Squire", picks = picksFor("Squire"), character = "Vigil", mentor = "Morth",
+        electives = full, now = now()})
+    check(okFull, "275 Oath Favor plans a Squire Path: " .. tostring(json))
+    if okFull then
+        local draft = ns.decode(json)
+        table.sort(some)
+        draft.electiveQuestIds, draft.plannedElectiveFavor = some, sum
+        draft.createdAt = "2026-12-21T10:00:00Z"
+        check(not pcall(ns.checkPlan, draft), "a new pick-15 Path under 275 Oath Favor is refused")
+        draft.createdAt = "2026-12-18T10:00:00Z"
+        check(not pcall(ns.checkPlan, draft), "a pick-15 Path under 275 Oath Favor is refused whenever it was drafted")
+    end
+end
 do
     local top
     for _, id in ipairs(electives) do if ns.treeCapstone("Squire", ns.branchOf(ns.catalog[id].activity), ns.catalog[id].favor) then top = id end end
@@ -252,10 +288,13 @@ settle()
 check(not vigil.db.path, "two Officers' seals without the Arch Lich approve nothing")
 check(refusedFrom(vigil, "Liar", "sender is not the Arch Lich or an Officer"), "a seal from someone without a seat is refused")
 check(refusedFrom(vigil, "Morth", "sender is not the Arch Lich or an Officer"), "a Knight's seal is refused")
-check(vigil.db.seals[skey] and not vigil.db.seals[skey].done, "the member holds the record unsealed")
+check(not (vigil.db.seals and vigil.db.seals[skey]) and not (morth.db.seals and morth.db.seals[skey]), "before three seals the member and the Mentor hold nothing")
+check(hollow.db.seals[skey] and not hollow.db.seals[skey].done, "Inner Council holds the record, not yet complete")
 -- The Arch Lich seals; the record takes effect everywhere.
 local w3, t3 = grave.ns.seal(grave.db, grave.db.seals[skey].json, grave.db.seals[skey].to, "Grave", rosterOf())
+check(not t3.Vigil and not t2.Vigil and not to.Vigil, "no seal is addressed to the member before the record is complete")
 grave.courier.post(w3, t3, "Seal")
+grave.ns.releaseSeals(grave.db, grave.courier, "Grave", rosterOf())
 settle()
 check(vigil.db.path and vigil.db.path.id == draftId and #vigil.db.path.quests > 15, "the member's addon loads the approved Path")
 check(vigil.db.decisions[draftId].status == "Approved", "the member sees the decision")
@@ -612,7 +651,8 @@ local skipped = rumor.ns.buildPromotion({character = "Ashen", from = "Initiate",
 sealed(rumor, skipped, {Ashen = true})
 settle()
 check(refusedFrom(ashen, "Liar", "needs the seals of the Arch Lich and two Officers"), "a promotion from someone else is refused")
-check(refusedFrom(ashen, "Grave", "invalid promotion"), "a sealed promotion that skips a rank is still refused")
+local refusedSkip = refusedFrom(ashen, "Grave", "invalid promotion") or refusedFrom(ashen, "Hollow", "invalid promotion") or refusedFrom(ashen, "Rumor", "invalid promotion")
+check(refusedSkip, "a sealed promotion that skips a rank is still refused")
 check(not pcall(rumor.ns.buildPromotion, {character = "Ashen", from = "Initiate", reviewer = "Rumor", reference = "X"}),
     "a new Squire needs a Mentor")
 local promotion = rumor.ns.buildPromotion({character = "Ashen", from = "Initiate", mentor = "Morth", reviewer = "Rumor",
@@ -843,8 +883,6 @@ local recruits = rumor.ns.rosterRows(rumor.db, rosterOf(), "Inner Council", "Rec
 local onlyRecruits = true
 for _, row in ipairs(recruits) do if row.rank ~= "Recruit" then onlyRecruits = false end end
 check(onlyRecruits and #recruits < #councilRows and recruits[#recruits].name == "Ghoul", "the roster filters by rank")
-check(ns.rosterLine(byName.Bone):find("Initiate since", 1, true), "a roster line names time in rank")
-check(ns.rosterLine(byName.Bone):find("change it to Initiate", 1, true), "the roster flags a guild rank that was not changed by hand")
 
 -- 26. Recruitment messages fit one chat message each, and the channel is found by name.
 for _, m in ipairs(ns.RECRUITMENT) do check(#m.text <= 255, "recruitment line fits in one chat message") end
@@ -931,13 +969,6 @@ settle()
 check(rumor.db.events[eid].cancelled, "a cancelled event stays cancelled")
 -- Events more than a day past are cleared.
 check(#ns.upcomingEvents(rumor.db, "2026-12-20 12:00") == 0, "past events are cleared")
--- Blizzard's events are read from the game's calendar.
-local fake = {calendar = {GetNumDayEvents = function(m, d) return (m == 0 and d == 13) and 1 or 0 end,
-    GetDayEvent = function() return {title = "Darkmoon Faire", calendarType = "HOLIDAY"} end},
-    today = function() return {year = 2026, month = 12, monthDay = 11} end}
-local holidays = ns.blizzardEvents(fake, 14)
-check(#holidays == 1 and holidays[1].day == "2026-12-13" and holidays[1].title == "Darkmoon Faire", "Blizzard's events come from the game's calendar")
-check(ns.blizzardEvents({}, 14) == nil, "a client with no calendar is noticed")
 
 -- 29. The Bounty Hunter. Vigil puts 500 gold on the enemy Gorehowl. Bone lands the killing blow with Ashen
 -- and Ghoul in his group; Ashen's own combat log saw it and confirms; Vigil marks the gold paid.
@@ -1161,6 +1192,46 @@ do
     check(#pacedCourier.queue == queued - 1, "the retry does not queue a record that is still going out")
     pacedCourier.flush(10)
     check(#sentNow == queued and #pacedCourier.queue == 0, "every part goes out once")
+end
+
+-- 28. Hello first (0.126.1). A record goes only to members whose addon has said hello; the rest wait and go
+-- when the hello comes. Unanswered tries slow down after a few.
+do
+    local box, sentTo, t0 = {}, {}, 1765900000
+    local hellos = {Morth = true}
+    local c = ns.newCourier(box, {
+        now = function() return t0 end, random = function() return 7 end,
+        roster = function() return {Morth = {rank = "Knight", online = true, full = "Morth-Forever"},
+            Grave = {rank = "Inner Council", online = true, full = "Grave-Forever"}} end,
+        hasAddon = function(name) return hellos[name] == true end,
+        send = function(_, text, target) sentTo[#sentTo+1] = ns.shortName(target) end,
+    }, function() end)
+    local id = c.post("{}", {Morth = true, Grave = true}, "Roster Book")
+    c.flush(10)
+    local to = {}
+    for _, n in ipairs(sentTo) do to[n] = (to[n] or 0) + 1 end
+    check(to.Morth == 1 and not to.Grave, "a record goes only to members whose addon said hello")
+    check(box.outbox[id].to.Grave.noAddon and not box.outbox[id].to.Grave.done, "the record waits for the member without the addon")
+    for _ = 1, 20 do t0 = t0 + 120; c.pump(); c.flush(10) end
+    to = {}
+    for _, n in ipairs(sentTo) do to[n] = (to[n] or 0) + 1 end
+    check(not to.Grave, "no retries go to a member who has not said hello")
+    check(to.Morth and to.Morth < 10, "retries with no answer slow down: " .. tostring(to.Morth) .. " tries in 40 minutes")
+    check(ns.courierWait(0) == 120 and ns.courierWait(2) == 120 and ns.courierWait(3) == 240 and ns.courierWait(20) == 3600,
+        "the wait is 2 minutes for the first 3 tries, then doubles up to an hour")
+    local before = #sentTo
+    c.hello("Grave-Forever")
+    c.pump(); c.flush(10)
+    check(sentTo[#sentTo] == "Grave" and #sentTo == before + 1, "the record goes as soon as the member says hello")
+    c.onMessage(ns.PREFIX, "A:" .. id, "Grave-Forever")
+    check(box.outbox[id].to.Grave.done, "and is confirmed")
+    -- Without the hello check (an older caller), every online member is tried as before.
+    local plain, n2 = {}, 0
+    local c2 = ns.newCourier(plain, {now = function() return t0 end, random = function() return 7 end,
+        roster = function() return {Grave = {rank = "Inner Council", online = true, full = "Grave-Forever"}} end,
+        send = function() n2 = n2 + 1 end}, function() end)
+    c2.post("{}", {Grave = true}, "Test"); c2.flush(10)
+    check(n2 == 1, "a courier with no hello check sends as before")
 end
 
 for _, name in ipairs({"Vigil", "Morth", "Rumor"}) do

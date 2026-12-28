@@ -1,4 +1,4 @@
-# The Undead Lords Companion 0.3.0
+# The Undead Lords Companion 0.3.1
 
 The Undead Lords Companion is the guild-wide addon for every member. It runs beside the Black Ledger and is separate from it. It has four modules, down the left side of its window, each with its pages as tabs along the top:
 

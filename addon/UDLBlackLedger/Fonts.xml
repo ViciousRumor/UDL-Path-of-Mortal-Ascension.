@@ -1,0 +1,12 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+	<!-- The addon's own text styles. They start as the game's, and G.fontObjects gives them the member's font. -->
+	<Font name="UDLFontNormal" inherits="GameFontNormal" virtual="true"><Color r="0.847" g="0.773" b="0.655"/></Font>
+	<Font name="UDLFontNormalSmall" inherits="GameFontNormalSmall" virtual="true"><Color r="0.847" g="0.773" b="0.655"/></Font>
+	<Font name="UDLFontNormalLarge" inherits="GameFontNormalLarge" virtual="true"><Color r="0.847" g="0.773" b="0.655"/></Font>
+	<Font name="UDLFontHighlight" inherits="GameFontHighlight" virtual="true"><Color r="0.910" g="0.851" b="0.757"/></Font>
+	<Font name="UDLFontHighlightSmall" inherits="GameFontHighlightSmall" virtual="true"><Color r="0.910" g="0.851" b="0.757"/></Font>
+	<Font name="UDLFontDisable" inherits="GameFontDisable" virtual="true"/>
+	<Font name="UDLFontDisableSmall" inherits="GameFontDisableSmall" virtual="true"><Color r="0.769" g="0.702" b="0.596"/></Font>
+	<Font name="UDLFontChat" inherits="ChatFontNormal" virtual="true"><Color r="0.910" g="0.851" b="0.757"/></Font>
+	<Font name="UDLFontNumber" inherits="NumberFontNormalLarge" virtual="true"><Color r="0.910" g="0.851" b="0.757"/></Font>
+</Ui>

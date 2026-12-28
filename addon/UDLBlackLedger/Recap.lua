@@ -61,9 +61,10 @@ function ns.summarizeRecap(entries, maxHealth, me, now)
     local function enemyName(e)
         if not isPlayerGuid(e.sourceGUID) then return nil end
         if hostile(e.sourceFlags) == false then return nil end
-        local name = ns.shortName(tostring(e.sourceName or ""))
+        -- 0.142.0: the first name alone, as every other screen has it. The surname goes to the Armory link.
+        local name = ns.shortName(tostring(e.sourceName or "")):match("^(%S+)") or ""
         if name == "" or name == myName then return nil end
-        return name
+        return name, tostring(e.sourceName):match("^%S-[%-%s](.+)$")
     end
     -- The killing blow: the last hit that overkilled, else the last hit.
     local blow
@@ -84,7 +85,7 @@ function ns.summarizeRecap(entries, maxHealth, me, now)
     local out = {attackers = order, stamp = stamp}
     local blowName = enemyName(blow)
     if blowName then
-        out.killer = {name = blowName, guid = blow.sourceGUID, blow = true}
+        out.killer = {name = blowName, guid = blow.sourceGUID, blow = true, sur = select(2, enemyName(blow))}
     elseif #order > 0 then
         local top = order[1]
         for _, n in ipairs(order) do if damage[n] > damage[top] then top = n end end
@@ -181,3 +182,25 @@ function ns.tagText(tags)
     end
     return table.concat(parts, ", ")
 end
+
+-- The camping card (0.176.0): when the camper tag comes, once for one enemy every 10 minutes.
+ns.CAMP_REPEAT = 600
+ns.CAMP_SHOW = 120                      -- the card leaves by itself after this long
+function ns.campDue(said, name, now)
+    local key = ns.shortName(tostring(name or "")):lower()
+    for k, at in pairs(said) do if now - at >= ns.CAMP_REPEAT or at > now then said[k] = nil end end
+    if key == "" or said[key] then return false end
+    said[key] = now
+    return true
+end
+-- What the card may offer besides the call: "pledge" on an open automatic bounty, "place" when no bounty is open and your
+-- rank may place one, or nil and the bounty that stands in the way.
+function ns.campOffer(db, name, rank, today)
+    local auto = ns.kosOpenBounty(db, name)
+    if auto then return "pledge", auto end
+    for _, b in pairs(db.bounties or {}) do
+        if b.status == "Open" and not b.claim and not b.auto and ns.sameName(b.target, name) and (not b.expiresOn or b.expiresOn >= today) then return nil, b end
+    end
+    if ns.canPlaceBounty(db, rank) then return "place" end
+end
+ns.PRACTICE_CAMP = {"once", "again"}

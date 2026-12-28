@@ -15,6 +15,14 @@ function ns.councilSeat(rankName, rankIndex)
     if name == "officer" then return "Officer" end
 end
 
+-- 0.268.0 (owner, Decide 285): one member's own rank reads Officer on every screen, and Arch Lich for that seat.
+-- "Inner Council" stays the name of the body, of the UDL rank in rules, and of the value in saved data.
+-- rank: the UDL rank. seat: the seat, when it is known (ns.councilSeat).
+function ns.rankShown(rank, seat)
+    if rank ~= "Inner Council" then return rank end
+    return seat == "Arch Lich" and "Arch Lich" or "Officer"
+end
+
 -- The rule took effect on December 11, 2026 at 6:20 PM Central. Approvals recorded before then stand.
 ns.SEAL_RULE_FROM = "2026-12-12T00:20:00.000Z"
 
@@ -30,9 +38,14 @@ ns.UNSEALED_IMPORT = UNSEALED
 
 -- Which records are approvals that need the seals.
 function ns.needsSeals(record)
+    if type(record) ~= "table" then return false end   -- pasted text that is a bare number or word is no record
     local s = record.schema
     if s == "udl.favor-credit" or s == "udl.admission" or s == "udl.promotion" or s == "udl.mentor-note-approval"
         or s == "udl.recruitment-lines" or s == "udl.council-seats" or s == "udl.conduct-warning" or s == "udl.order-review" then return true end
+    -- 0.83.0: wars and the Black List.
+    if s == "udl.war-declare" or s == "udl.war-truce" or s == "udl.blacklist" then return true end
+    -- 0.237.0: publishing a ruling and naming the Gatekeeper.
+    if s == "udl.ruling" or s == "udl.gatekeeper" then return true end
     if s == "udl.ascension-council-review" or s == "udl.epic-review" then return record.status == "Approved" end
     -- Showing Knights' feedback to a member is an approval; hiding it again needs one member.
     if s == "udl.chronicle-share" then return record.shared == true end
@@ -49,12 +62,26 @@ function ns.reviewerOf(record)
     return record.approver or record.reviewer or record.by
 end
 
+-- The chapters inside a final offering, or the assignment inside a campaign deed.
+function ns.deepPart(record)
+    local deep = type(record.packet) == "table" and type(record.packet.review) == "table" and record.packet.review.customization
+        or type(record.petition) == "table" and record.petition.assignment
+    return type(deep) == "table" and deep or nil
+end
+
 -- The member a record is about, for display.
 function ns.subjectOf(record)
-    if record.schema == "udl.recruitment-lines" then return "the whole guild" end
+    if record.schema == "udl.recruitment-lines" or record.schema == "udl.ruling" then return "the whole guild" end
+    if record.schema == "udl.gatekeeper" then return record.name ~= "" and tostring(record.name) or "nobody" end
     if record.schema == "udl.council-seats" then return "Inner Council's seats" end
     if record.schema == "udl.conduct-warning" then return tostring(record.member) end
+    if record.schema == "udl.war-declare" then return "<" .. tostring(record.guild) .. ">" end
+    if record.schema == "udl.war-truce" then return tostring(record.id) end
+    if record.schema == "udl.blacklist" then return tostring(record.name) end
     if record.schema == "udl.order-review" then return tostring(record.knight) .. " on " .. tostring(record.member) end
+    -- 0.253.0: the final offering and a campaign deed carry the member one part deeper.
+    local deep = ns.deepPart(record)
+    if deep and type(deep.character) == "string" then return deep.character end
     for _, field in ipairs({"self", "draft", "petition", "customization"}) do
         local part = field == "self" and record or record[field]
         if type(part) == "table" and type(part.character) == "string" then return part.character end
@@ -112,6 +139,15 @@ function ns.sealsWanted(entry)
     return table.concat(wanted, " and ")
 end
 
+-- 0.253.0: what a record still waits for, in words. With all three seals on it may still wait, and then it says for what.
+function ns.sealsLeft(entry)
+    local wanted = ns.sealsWanted(entry)
+    if wanted ~= "" then return "Still needs " .. wanted .. "." end
+    if entry.held then return "All three seals are on it, but it is not taken here yet: " .. tostring(entry.held) .. "." end
+    local ok, r = pcall(ns.decode, entry.json)
+    return "All three seals are on it. It takes effect here once the seal of " .. tostring(ok and ns.reviewerOf(r) or "its maker") .. " arrives."
+end
+
 -- Keep a seal. When the seals are complete, act on the record exactly as if its maker had sent it.
 function ns.receiveSeal(db, record, sender, me, roster)
     local member = roster[sender]
@@ -129,11 +165,25 @@ function ns.receiveSeal(db, record, sender, me, roster)
     if (db.sealsPrunedAt or 0) + 86400 < time() then
         db.sealsPrunedAt = time()
         for k, e in pairs(db.seals) do
-            if e.done and (e.receivedAt or 0) + 30 * 86400 < time() then db.seals[k] = nil end
+            if (e.done or e.held) and (e.receivedAt or 0) + 30 * 86400 < time() then db.seals[k] = nil end
         end
     end
     local key = fingerprint(record.record)
     local entry = db.seals[key]
+    -- 0.254.0: a proposal its maker withdrew stays withdrawn. One withdrawn before it arrived here is known by its maker.
+    if entry and entry.withdrawn then
+        if entry.json or ns.sameName(entry.withdrawn, ns.reviewerOf(inner)) then
+            entry.json, entry.schema, entry.subject = record.record, inner.schema, ns.subjectOf(inner)
+            for _, name in ipairs(record.to) do entry.to[name] = true end
+            entry.sealers[tostring(sender)] = seat
+            -- The third seal and the withdrawal crossed on the way. It took effect where the third seal was given, so it does on every addon.
+            if not ns.sealsComplete(entry) then return nil, "this proposal was withdrawn" end
+            entry.withdrawn, entry.done, entry.hold, entry.heldBack = nil, nil, entry.heldBack, nil
+            if ns.sealCrossed then pcall(ns.sealCrossed, entry) end
+        else
+            entry, db.seals[key] = nil, nil
+        end
+    end
     if entry and entry.json ~= record.record then return nil, "conflicting record" end
     entry = entry or {json = record.record, schema = inner.schema, subject = ns.subjectOf(inner), sealers = {}, to = {},
         receivedAt = time()}
@@ -146,15 +196,114 @@ function ns.receiveSeal(db, record, sender, me, roster)
     local maker
     for name in pairs(entry.sealers) do if ns.sameName(name, reviewer) then maker = name end end
     if not maker then return "seal", key end
-    entry.done = true
-    return ns.receive(db, record.record, maker, me, roster, true)
+    -- 0.228.0: a record counts as done only once it was taken. One refused for now (a Favor credit
+    -- that arrived before its deed was verified here) is tried again after the next one lands.
+    local kind, why = ns.receive(db, record.record, maker, me, roster, true)
+    if not kind then
+        entry.held = why
+        return kind, why
+    end
+    entry.done, entry.held = true, nil
+    -- 0.229.0: tried again until nothing more lands, so a chain that arrived out of order is not left waiting.
+    for _ = 1, 4 do
+    local landed = false
+    for otherKey, other in pairs(db.seals) do
+        if other.held and not other.done and otherKey ~= key then
+            local otherOk, otherInner = pcall(ns.decode, other.json)
+            local otherMaker
+            if otherOk and type(otherInner) == "table" then
+                local otherReviewer = ns.reviewerOf(otherInner)
+                for name in pairs(other.sealers) do if ns.sameName(name, otherReviewer) then otherMaker = name end end
+            end
+            local lateKind, lateWhy
+            if otherMaker then lateKind, lateWhy = ns.receive(db, other.json, otherMaker, me, roster, true) end
+            if lateKind then
+                other.done, other.held, landed = true, nil, true
+                if lateKind == "war-sealed" and ns.warSealedLate then pcall(ns.warSealedLate, lateKind, lateWhy) end
+            end
+        end
+    end
+    if not landed then break end
+    end
+    return kind, why
+end
+
+-- 0.254.0 (owner, Decide 198): the member who proposed a record may withdraw it while a seal is still missing.
+function ns.buildWithdraw(key, by, now)
+    return ns.toJson({schema = "udl.seal-withdraw", version = 1, key = key, by = by, at = ns.timestamp(now)})
+end
+
+-- Whether this character may withdraw the proposal. Returns true, or false and the reason.
+function ns.canWithdraw(entry, name)
+    if not entry or entry.withdrawn then return false, "This proposal is withdrawn already" end
+    if entry.done or entry.held or ns.sealsComplete(entry) then return false, "All three seals are on it. It cannot be withdrawn" end
+    local ok, inner = pcall(ns.decode, entry.json)
+    if not (ok and ns.sameName(ns.reviewerOf(inner), name)) then return false, "Only the member who proposed it withdraws it" end
+    return true
+end
+
+-- What waited on the proposal on this character's own screens is free again.
+local function freeProposed(db, r)
+    if r.schema == "udl.favor-credit" then
+        for _, book in ipairs({db.petitions or {}, db.epics or {}, db.campaignDeeds or {}}) do
+            for _, e in pairs(book) do
+                if type(e) == "table" and ns.sameName(e.character, r.character) and e.questId == r.questId and not e.credit then e.creditProposed = nil end
+            end
+        end
+    elseif r.schema == "udl.mentor-note-approval" then
+        for _, e in pairs(db.received or {}) do
+            if type(e) == "table" and type(e.share) == "table" and e.share.id == r.noteId and not e.share.approved then e.share.proposed = nil end
+        end
+    end
+end
+
+ns.WITHDRAWN_MOST = 40   -- withdrawals of one member kept here for proposals that have not arrived
+function ns.receiveWithdraw(db, record, sender, me, roster)
+    local m = roster[sender]
+    local seat = m and m.rank == "Inner Council" and m.seat
+    if seat ~= "Arch Lich" and seat ~= "Officer" then return nil, "sender is not the Arch Lich or an Officer" end
+    if not (record.version == 1 and type(record.key) == "string" and ns.sameName(record.by, sender)) then return nil, "invalid withdrawal" end
+    if #record.key > 100 then return nil, "invalid withdrawal" end
+    if not (roster[me] and roster[me].rank == "Inner Council") then return nil, "not for this character" end
+    db.seals = db.seals or {}
+    local entry = db.seals[record.key]
+    if not entry then
+        -- The proposal has not arrived here yet. It is refused when it does, if this sender made it.
+        local n, oldest = 0, nil
+        for k, e in pairs(db.seals) do
+            if e.withdrawn and not e.json and ns.sameName(e.withdrawn, sender) then
+                n = n + 1
+                local at = e.receivedAt or 0
+                if not oldest or at < (db.seals[oldest].receivedAt or 0) or (at == (db.seals[oldest].receivedAt or 0) and k < oldest) then oldest = k end
+            end
+        end
+        if n >= ns.WITHDRAWN_MOST then db.seals[oldest] = nil end
+        db.seals[record.key] = {withdrawn = tostring(sender), done = true, sealers = {}, to = {}, receivedAt = time()}
+        return "seal-withdrawn", record.key
+    end
+    if entry.withdrawn then return "seal-withdrawn", record.key end
+    local can, why = ns.canWithdraw(entry, sender)
+    if not can then return nil, why end
+    entry.withdrawn, entry.done, entry.heldBack, entry.hold = tostring(sender), true, entry.hold, nil
+    local ok, inner = pcall(ns.decode, entry.json)
+    if ok and type(inner) == "table" then freeProposed(db, inner) end
+    return "seal-withdrawn", record.key
 end
 
 -- This Inner Council member proposes or seals a record. Returns the seal to post, its recipients,
 -- and the outcome if this seal completed it.
+-- 0.242.0: until the three seals are on, it stays inside Inner Council. The members it is about get it afterwards,
+-- from ns.releaseSeals.
+local function lateNames(to, me, roster)
+    local late = {}
+    for name in pairs(to) do
+        if not (roster[name] and roster[name].rank == "Inner Council") and not ns.sameName(name, me) then late[name] = true end
+    end
+    return late
+end
+
 function ns.seal(db, recordJson, to, me, roster)
     local recipients = {}
-    for name in pairs(to) do recipients[name] = true end
     for name, member in pairs(roster) do
         if member.rank == "Inner Council" and not ns.sameName(name, me) then recipients[name] = true end
     end
@@ -162,16 +311,89 @@ function ns.seal(db, recordJson, to, me, roster)
     local kind, reason = ns.receiveSeal(db, ns.decode(wrapper), me, me, roster)
     local kept = db.seals and db.seals[fingerprint(ns.minify(recordJson))]
     assert(kept and kept.sealers[tostring(me)], "Cannot seal: " .. tostring(reason))
+    kept.hold = next(lateNames(kept.to, me, roster)) ~= nil or nil
     recipients[me] = nil
     for name in pairs(recipients) do if ns.sameName(name, me) then recipients[name] = nil end end
     return wrapper, recipients, kind, reason
 end
 
+-- Send this Inner Council member's own seal on every record that is now complete to the members it is about. Each of
+-- the three sealers does the same, so the member's addon counts three seals from three senders, as before.
+function ns.releaseSeals(db, courier, me, roster)
+    local ready = {}
+    for _, entry in pairs(db.seals or {}) do
+        if entry.hold and ns.sealsComplete(entry) and entry.sealers[tostring(me)] then ready[#ready+1] = entry end
+    end
+    -- Oldest first: Favor follows the verification it rests on.
+    table.sort(ready, function(a, b)
+        if (a.receivedAt or 0) ~= (b.receivedAt or 0) then return (a.receivedAt or 0) < (b.receivedAt or 0) end
+        return a.json < b.json
+    end)
+    for _, entry in ipairs(ready) do
+        entry.hold = nil
+        local late = lateNames(entry.to, me, roster)
+        if next(late) then courier.post(ns.buildSeal(entry.json, entry.to), late, "Sealed record") end
+    end
+    return #ready
+end
+
 -- Seals awaiting this Inner Council member, oldest first.
+-- 0.117.0: where the three seals stand on one member's Path, as one line.
+function ns.pathSealLine(db, character)
+    for _, entry in pairs(db.seals or {}) do
+        -- 0.253.0: only an open proposal on a Path is read. Every finished one was read too, once for each petition on the list.
+        local open = not entry.done and not entry.held and type(entry.json) == "string" and entry.json:find("udl.ascension-council-review", 1, true)
+        local ok, r
+        if open then ok, r = pcall(ns.decode, entry.json) end
+        if ok and r.schema == "udl.ascension-council-review" and ns.sameName(ns.subjectOf(r), character) then
+            local arch, officers = ns.sealCount(entry)
+            return ("Arch Lich %d of %d, Officers %d of %d"):format(math.min(arch, ns.SEALS.archLich), ns.SEALS.archLich,
+                math.min(officers, ns.SEALS.officers), ns.SEALS.officers), arch + officers
+        end
+    end
+    return "None yet. It needs the Arch Lich and two Officers", 0
+end
+
+-- 0.253.0: the open proposal that says the same as this record. Only who wrote it, when and under which reference may differ.
+-- What must change is the member's to read, so a decision that sends something back is the same only with the same notes.
+-- 0.253.0: who wrote it, when and under which reference, for the kinds that keep them outside the review. Everything else
+-- must be the same: another note, piece of work or week is a proposal of its own.
+local SAID = {
+    ["udl.mentor-note-approval"] = {approver = true, reference = true, approvedAt = true},
+    ["udl.chronicle-share"] = {by = true, at = true},
+    ["udl.council-seats"] = {by = true, reference = true, recordedAt = true},
+    ["udl.gatekeeper"] = {by = true, at = true, id = true},   -- the id is only the time
+}
+local function sentBack(r) return r.status ~= "Approved" and r.status ~= "Verified" and type(r.review) == "table" and r.review.notes or nil end
+local function same(a, b, top)
+    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+    local said = top and (SAID[a.schema] or {})
+    local function skip(k) return top and (k == "review" or k == "authorization" or said[k]) end
+    for k, v in pairs(a) do if not skip(k) and not same(v, b[k]) then return false end end
+    for k in pairs(b) do if a[k] == nil and not skip(k) then return false end end
+    return true
+end
+-- One whose maker left Inner Council can never take effect, so nobody is sent to it.
+function ns.openProposal(db, json, roster)
+    local ok, r = pcall(ns.decode, json)
+    if not (ok and ns.SEAL_ONCE[r.schema]) then return nil end
+    for _, row in ipairs(ns.pendingSeals(db)) do
+        local okR, other = pcall(ns.decode, row.entry.json)
+        local maker = okR and roster and tostring(ns.reviewerOf(other)):lower()
+        for name, m in pairs(maker and roster or {}) do if m.seat and name:lower() == maker then maker = nil break end end
+        if okR and not maker and same(r, other, true) and sentBack(r) == sentBack(other) then return row end
+    end
+end
+ns.SEAL_ONCE = {["udl.ascension-council-review"] = true, ["udl.deed-review"] = true, ["udl.favor-credit"] = true,
+    ["udl.epic-review"] = true, ["udl.epic-judgment"] = true, ["udl.campaign-judgment"] = true}
+
+-- 0.253.0: and what else two Officers may propose about one matter.
+for _, schema in ipairs({"udl.order-review", "udl.mentor-note-approval", "udl.chronicle-share", "udl.council-seats", "udl.gatekeeper"}) do ns.SEAL_ONCE[schema] = true end
+
 function ns.pendingSeals(db)
     local rows = {}
     for key, entry in pairs(db.seals or {}) do
-        if not entry.done then rows[#rows+1] = {key = key, entry = entry} end
+        if not entry.done and not entry.held then rows[#rows+1] = {key = key, entry = entry} end
     end
     table.sort(rows, function(a, b)
         if (a.entry.receivedAt or 0) ~= (b.entry.receivedAt or 0) then return (a.entry.receivedAt or 0) < (b.entry.receivedAt or 0) end
@@ -193,6 +415,13 @@ local LABELS = {
     ["udl.chronicle-share"] = "Show Knights' Progress Report feedback to the member",
     ["udl.recruitment-lines"] = "Replace the guild's recruitment lines",
     ["udl.order-review"] = "Review a Knight's work",
+    ["udl.war-declare"] = "Declare war",
+    ["udl.war-truce"] = "End a war in truce",
+    ["udl.blacklist"] = "Change the Black List",
+    ["udl.ruling"] = "Publish a ruling",
+    ["udl.gatekeeper"] = "Name the Gatekeeper",
+    ["udl.conduct-warning"] = "Give a conduct warning",
+    ["udl.council-seats"] = "Set who holds the seats",
 }
 
 function ns.describeSeal(entry)
@@ -200,9 +429,9 @@ function ns.describeSeal(entry)
     if not ok then return "Unreadable record" end
     local lines = {(LABELS[r.schema] or r.schema) .. " - " .. tostring(ns.subjectOf(r))}
     if r.schema == "udl.promotion" then lines[1] = lines[1] .. " to " .. tostring(r.rank) end
-    local questId = r.questId or (type(r.petition) == "table" and r.petition.questId)
+    local questId = r.questId or (type(r.petition) == "table" and r.petition.questId) or (ns.deepPart(r) or {}).questId
     local quest = questId and ns.catalog[questId]
-    if quest then lines[#lines+1] = tostring(quest.name) .. " - " .. tostring(quest.id) end
+    if quest then lines[#lines+1] = tostring(quest.name) .. " - " .. tostring(questId) end
     if r.favor then lines[#lines+1] = tostring(r.favor) .. " Favor - " .. tostring(r.category) end
     if r.schema == "udl.mentor-note-approval" then lines[#lines+1] = "Mentor: " .. tostring(r.mentor) end
     if r.schema == "udl.order-review" then
@@ -210,6 +439,25 @@ function ns.describeSeal(entry)
             .. (r.text ~= "" and (": " .. tostring(r.text)) or "")
     end
     if r.schema == "udl.chronicle-share" then lines[#lines+1] = "Progress Report week " .. tostring(r.week) end
+    if r.schema == "udl.war-declare" then
+        lines[#lines+1] = "Grievance: " .. tostring(r.grievance)
+        lines[#lines+1] = "Goal: " .. tostring(ns.WAR_GOALS and ns.WAR_GOALS[r.goal] or r.goal) .. (r.goal == "kills" and (" (" .. tostring(r.count) .. ")") or "")
+            .. ". Ends " .. ns.displayDate(tonumber(r.ends) or 0)
+    end
+    if r.schema == "udl.blacklist" then lines[#lines+1] = (r.op == "add" and "Add: " or "Remove: ") .. tostring(r.name) .. (r.reason ~= "" and (". " .. tostring(r.reason)) or "") end
+    if r.schema == "udl.ruling" then
+        lines[#lines+1] = tostring(r.title) .. (r.discipline and " (discipline, no names)" or "")
+        lines[#lines+1] = tostring(r.text)
+        lines[#lines+1] = "Reason: " .. tostring(r.reason)
+    end
+    -- 0.253.0: nobody seals a warning without its reason, or a seat list without its names.
+    if r.schema == "udl.conduct-warning" then lines[#lines+1] = "Reason: " .. tostring(r.reason) end
+    if r.schema == "udl.council-seats" then
+        lines[#lines+1] = "Arch Lich: " .. tostring(r.archLich)
+        local names = {}
+        for i, n in ipairs(type(r.officers) == "table" and r.officers or {}) do names[i] = tostring(n) end
+        lines[#lines+1] = "Officers: " .. table.concat(names, ", ")
+    end
     if r.schema == "udl.recruitment-lines" and type(r.lines) == "table" then
         for i, l in ipairs(r.lines) do lines[#lines+1] = ("%d. %s - %s: %s"):format(i, tostring(l.channel), tostring(l.topic), tostring(l.text)) end
     end
@@ -219,6 +467,6 @@ function ns.describeSeal(entry)
     local sealers = {}
     for _, name in ipairs(nameList(entry.sealers)) do sealers[#sealers+1] = name .. " (" .. entry.sealers[name] .. ")" end
     lines[#lines+1] = "\nSealed by: " .. table.concat(sealers, ", ")
-    lines[#lines+1] = entry.done and "Complete." or ("Still needs " .. ns.sealsWanted(entry) .. ".")
+    lines[#lines+1] = entry.done and "Complete." or ns.sealsLeft(entry)
     return table.concat(lines, "\n")
 end

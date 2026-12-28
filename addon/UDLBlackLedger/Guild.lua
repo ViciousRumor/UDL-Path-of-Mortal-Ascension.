@@ -62,9 +62,10 @@ end
 -- What the addon knows about a member beyond the roster columns, item by item.
 function ns.rosterDetail(row)
     local more = {}
-    if row.entry then more[#more+1] = (row.recordRank or row.rank) .. " since " .. row.entry end
+    -- 0.268.0 (Decide 285): one member's rank reads Officer or Arch Lich, never the name of the body.
+    if row.entry then more[#more+1] = ns.rankShown(row.recordRank or row.rank, row.seat) .. " since " .. ns.displayDate(row.entry) end
     if row.recordRank and row.recordRank ~= row.rank then
-        more[#more+1] = "guild rank in game still " .. row.rank .. ": change it to " .. row.recordRank
+        more[#more+1] = "guild rank in game still " .. ns.rankShown(row.rank, row.seat) .. ": change it to " .. ns.rankShown(row.recordRank, row.seat)
     end
     if row.service then more[#more+1] = row.service end
     if row.mentor then more[#more+1] = "Mentor " .. row.mentor end
@@ -79,18 +80,6 @@ function ns.rosterDetail(row)
     return more
 end
 
-function ns.rosterLine(row)
-    local parts = {row.name .. " - " .. row.rank}
-    if row.seat then parts[#parts+1] = row.seat end
-    if row.level then parts[#parts+1] = "level " .. row.level .. (row.class and (" " .. row.class) or "") end
-    parts[#parts+1] = row.online and ("online" .. (row.zone and row.zone ~= "" and (" in " .. row.zone) or "")) or "offline"
-    local line = table.concat(parts, " - ")
-    local more = ns.rosterDetail(row)
-    if row.addon == false then more[#more+1] = "no Black Ledger seen"
-    elseif row.addon then more[#more+1] = "Black Ledger " .. row.addon end
-    if #more > 0 then line = line .. "\n      " .. table.concat(more, " - ") end
-    return line
-end
 
 -- Recruit activities -----------------------------------------------------------------------------
 -- No Favor: Recruits earn none. A Knight or Inner Council member gives one; the Recruit reports back.
@@ -113,12 +102,20 @@ function ns.buildRecruitActivity(input)
     assert(#proof <= 1000, "Keep the proof note shorter")
     local at = ns.timestamp(input.now)
     local id = ("RA-%s-%s"):format(recruit:lower(), at:gsub("[^%d]", ""))
-    return "{" .. table.concat({
+    local parts = {
         '"schema":"udl.recruit-activity"', '"version":1', '"id":' .. ns.quote(id),
         '"recruit":' .. ns.quote(recruit), '"knight":' .. ns.quote(knight), '"title":' .. ns.quote(title),
         '"objectives":' .. ns.quote(objectives), '"proof":' .. ns.quote(proof), '"assignedAt":' .. ns.quote(at),
         '"favor":0', '"authority":"Voluntary activity, no Favor"',
-    }, ",") .. "}"
+    }
+    -- 0.257.0: a day the Knight named, or none. Without one the record is what it always was.
+    if input.due ~= nil and input.due ~= "" then
+        assert(ns.dayOk(input.due), "Pick the day from the list, or leave it empty")
+        assert(input.due >= (input.today or at:sub(1, 10)), "Pick today or a later day, or leave it empty")
+        assert(ns.dueFits(input.due, at), "Pick a day within a year, or leave it empty")
+        parts[#parts + 1] = '"due":' .. ns.quote(input.due)
+    end
+    return "{" .. table.concat(parts, ",") .. "}"
 end
 
 function ns.buildRecruitReport(activityJson, recruit, report, now)
@@ -161,9 +158,11 @@ function ns.receiveRecruit(db, json, record, sender, me, roster)
         if record.favor ~= 0 then return nil, "Recruit activities carry no Favor" end
         local recruitRank = roster[ns.shortName(record.recruit)] and roster[ns.shortName(record.recruit)].rank
         if recruitRank and recruitRank ~= "Recruit" then return nil, "only Recruits receive Recruit activities" end
+        -- 0.257.0: a day that is no day, or far from the day it was given, is refused with its activity.
+        if record.due ~= nil and not ns.dueFits(record.due, record.assignedAt) then return nil, "the day named is not a day" end
         if entry then return "activity", record.id end
         db.activities[record.id] = {json = ns.minify(json), recruit = record.recruit, knight = record.knight,
-            title = record.title, objectives = record.objectives, proof = record.proof, assignedAt = record.assignedAt}
+            title = record.title, objectives = record.objectives, proof = record.proof, assignedAt = record.assignedAt, due = record.due}
         return "activity", record.id
     end
     if not entry then return nil, "no such activity here" end
@@ -181,7 +180,7 @@ end
 
 -- Recruitment messages ---------------------------------------------------------------------------
 -- Starting lines in the guild's voice; Inner Council may replace them. Each fits one chat message.
--- Ten messages. The first seven are the wording the owner approved (December 15, 2026). The last three stay
+-- Ten messages. The first seven are the wording the owner approved (December 15, 2026). The last stays
 -- blank until a member writes their own or Inner Council seals the guild's wording.
 ns.RECRUITMENT = {
     {channel = "General", topic = "The Call of Myrkul", text = "<Undead Lords> is recruiting. A guild of PvP and dark roleplay since 1994, now on WoW Forever. We serve Myrkul, keep a strict hierarchy and earn every rank. Whisper me to begin as a Recruit."},
@@ -191,8 +190,9 @@ ns.RECRUITMENT = {
     {channel = "General", topic = "Dungeons and raids", text = "<Undead Lords> runs dungeons and raids as a guild, with roles, plans and leaders who teach. Bring your class, we bring the group. PvP and roleplay too. Whisper me to join."},
     {channel = "General", topic = "New players", text = "New to WoW Forever? <Undead Lords> welcomes players who want to learn. A Knight guides you from your first week, and guildmates help you level and gear. Whisper me to start as a Recruit."},
     {channel = "Trade", topic = "Bounty hunters", text = "<Undead Lords> keeps a Most Wanted list and hunts it. If you like tracking enemies across the world and collecting on bounties, we want you. PvP, roleplay and the dead behind you. Whisper me."},
-    {channel = "General", topic = "Message 8", text = ""},
-    {channel = "General", topic = "Message 9", text = ""},
+    -- 0.156.0: the owner's wording of December 22, 2026. The guild nights go in by themselves, before Whisper me (Ads.lua).
+    {channel = "General", topic = "Ride with us", text = "Horde RP PVP, US. <Undead Lords> fights as a guild: world PvP, battlegrounds, dungeons and raids. New to roleplay is fine. Whisper me and ride with us once before you join."},
+    {channel = "General", topic = "Earn your rank", text = "<Undead Lords>, Horde RP PVP, US. PvP first, with dark roleplay, dungeons and raids. Serving Myrkul since 1994. Everyone starts as a Recruit and earns rank by deeds. Whisper me with any question."},
     {channel = "General", topic = "Message 10", text = ""},
 }
 -- Where a recruitment message can be posted: General, Trade, Looking for Group, a yell, your party or your raid.

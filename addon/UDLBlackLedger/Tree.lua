@@ -15,9 +15,9 @@ ns.TREE_LORE = "Its roots drink from the grave. Each proven deed feeds it souls,
 ns.TREE_BRANCHES = {
     -- Owner decision, December 17, 2026: each branch means one thing. Dread is the guild's presence, War its blade, Skulls its hunt.
     -- Owner decision, December 17, 2026: Terror (Alliance leaders slain in their own capitals) joins Dread.
-    {name = "The Branch of Dread", kinds = "Roleplay, Legacy, Guild service & Terror", activities = {Legacy = 1, Roleplay = 2, ["Guild service"] = 3, Terror = 4}},
-    {name = "The Branch of War", kinds = "PvP & Reconnaissance", activities = {PvP = 1, Reconnaissance = 2}},
-    {name = "The Branch of Skulls", kinds = "Dungeons, raids & Logistics", activities = {PvE = 1, Logistics = 2}},
+    {name = "The Branch of Dread", plain = "The guild's presence", kinds = "Roleplay, Legacy, Guild service & Terror", activities = {Legacy = 1, Roleplay = 2, ["Guild service"] = 3, Terror = 4}},
+    {name = "The Branch of War", plain = "The guild's blade", kinds = "PvP & Reconnaissance", activities = {PvP = 1, Reconnaissance = 2}},
+    {name = "The Branch of Skulls", plain = "The guild's hunt", kinds = "Dungeons, raids & Logistics", activities = {PvE = 1, Logistics = 2}},
 }
 
 function ns.branchOf(activity)
@@ -25,8 +25,13 @@ function ns.branchOf(activity)
     return 3
 end
 
+-- Lists made once and kept, beside the ones in ns.questsFor (0.135.0). Callers only read them.
 local function oaths(rank, branch)
-    local list = {}
+    local key = "oaths:" .. tostring(rank) .. ":" .. tostring(branch)
+    local list = ns.questLists[key]
+    if list then return list end
+    list = {}
+    ns.questLists[key] = list
     for _, id in ipairs(ns.questsFor(rank, "Elective")) do
         if ns.branchOf(ns.catalog[id].activity) == branch then list[#list+1] = id end
     end
@@ -35,7 +40,10 @@ end
 
 -- The Favor values of a branch's Oath rows, lowest first.
 function ns.treeRows(rank, branch)
+    local key = "rows:" .. tostring(rank) .. ":" .. tostring(branch)
+    if ns.questLists[key] then return ns.questLists[key] end
     local seen, rows = {}, {}
+    ns.questLists[key] = rows
     for _, id in ipairs(oaths(rank, branch)) do
         local f = ns.catalog[id].favor
         if not seen[f] then seen[f] = true; rows[#rows+1] = f end
@@ -118,8 +126,21 @@ end
 
 -- May evidence for this quest be sent now? Mandatory quests and the Epic Quest always may.
 -- Returns open, and when closed a plain reason.
-function ns.treeEvidenceOpen(id, verified, mandatory)
+-- quests: the Path's own quests. With it, the rank's last step opens only once every other quest is verified.
+function ns.treeEvidenceOpen(id, verified, mandatory, quests)
     local q = ns.catalog[id]
+    -- 0.254.0 (owner, Decide 204): the last step comes last.
+    if q and q.finalStep and quests then
+        local done, total = 0, 0
+        for _, other in ipairs(quests) do
+            if other ~= id then
+                total = total + 1
+                if verified[other] then done = done + 1 end
+            end
+        end
+        if done < total then return false, ("%s comes last. %d of %d of your other quests are verified."):format(q.name, done, total) end
+        return true
+    end
     if not q or q.category ~= "Elective" then return true end
     local branch = ns.branchOf(q.activity)
     local b = ns.TREE_BRANCHES[branch]
@@ -147,7 +168,11 @@ ns.PICK_RULES = {Initiate = {picks = 15, favor = 10, perBranch = 4, legacy = 3},
 
 -- The quests a member may pick from. Quests the owner retired are no longer offered.
 function ns.pickable(rank)
-    local ids = {}
+    local key = "pick:" .. tostring(rank)
+    local ids = ns.questLists[key]
+    if ids then return ids end
+    ids = {}
+    ns.questLists[key] = ids
     for id, q in pairs(ns.catalog) do
         if q.rank == rank and q.category == "Mandatory" and not q.retired and not q.finalStep then ids[#ids+1] = id end
     end
@@ -195,4 +220,35 @@ function ns.questFavor(id, picks)
     if q.finalStep then return 0 end
     if picks and q.category == "Mandatory" then return ns.PICK_RULES[q.rank].favor end
     return q.favor
+end
+
+-- The ready check before a Path is sent (0.114.0, the Path mockup C4). picked and chosen are sets of quest ids.
+-- Returns the lines, each {text, ok}, and whether every line is met.
+function ns.readyCheck(rank, picked, chosen, mentor)
+    local r, target = ns.PICK_RULES[rank], ns.pathTarget(rank, true)
+    local lines = {}
+    if not r then return lines, false end
+    local total, legacy, branches = 0, 0, {0, 0, 0}
+    for id in pairs(picked or {}) do
+        local q = ns.catalog[id]
+        if q and q.rank == rank and q.category == "Mandatory" and not q.finalStep then
+            total = total + 1
+            branches[ns.branchOf(q.activity)] = branches[ns.branchOf(q.activity)] + 1
+            if q.activity == "Legacy" then legacy = legacy + 1 end
+        end
+    end
+    local low = math.min(branches[1], branches[2], branches[3])
+    local oath = 0
+    for id in pairs(chosen or {}) do
+        local q = ns.catalog[id]
+        if q and q.rank == rank and q.category == "Elective" then oath = oath + q.favor end
+    end
+    lines[#lines+1] = {("%d of %d Mandatory quests picked"):format(total, r.picks), total == r.picks}
+    lines[#lines+1] = {("At least %d from each branch"):format(r.perBranch), low >= r.perBranch}
+    lines[#lines+1] = {("%d of %d Legacy quests among them"):format(math.min(legacy, r.legacy), r.legacy), legacy >= r.legacy}
+    lines[#lines+1] = {("%d of %d Favor in Sworn Oaths"):format(oath, target.oath), oath >= target.oath}
+    if rank == "Squire" then lines[#lines+1] = {"A Knight Mentor named", type(mentor) == "string" and mentor ~= ""} end
+    local ready = true
+    for _, l in ipairs(lines) do if not l[2] then ready = false end end
+    return lines, ready
 end

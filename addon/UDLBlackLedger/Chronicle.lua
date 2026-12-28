@@ -14,8 +14,9 @@ local function trim(value)
 end
 
 -- The week a moment falls in, Monday to Sunday, as "2026-W50".
+-- 0.253.0: named by the noon of its Monday, so the week that holds New Year stays one week.
 function ns.chronicleWeek(seconds)
-    return date("%Y-W%W", seconds or time())
+    return date("%Y-W%W", ns.weekStart(seconds) + 43200)
 end
 
 -- Start of the week (Monday 00:00 local time) containing a moment.
@@ -23,7 +24,12 @@ function ns.weekStart(seconds)
     seconds = seconds or time()
     local t = date("*t", seconds)
     local sinceMonday = (t.wday + 5) % 7
-    return seconds - sinceMonday * 86400 - t.hour * 3600 - t.min * 60 - t.sec
+    local start = seconds - sinceMonday * 86400 - t.hour * 3600 - t.min * 60 - t.sec
+    -- In a week when the clocks change, that lands an hour before or after midnight. Back to midnight.
+    local s = date("*t", start)
+    local past = s.hour * 3600 + s.min * 60 + s.sec
+    if past > 43200 then start = start + 86400 - past elseif past > 0 then start = start - past end
+    return start
 end
 
 -- A summary of this week's game log, for a member to add to their Chronicle.
@@ -129,6 +135,9 @@ end
 function ns.receiveChronicle(db, json, record, sender, me, roster)
     local senderRank = roster[sender] and roster[sender].rank
     local myRank = roster[me] and roster[me].rank
+    if type(record.week) ~= "string" or not record.week:match("^%d%d%d%d%-W%d%d$") or type(record.character) ~= "string" then
+        return nil, "not a Progress Report's week"
+    end
     if record.schema == "udl.chronicle" then
         if not (ns.sameName(record.character, sender) and AUTHORS[record.rank] and type(record.text) == "string"
             and type(record.week) == "string" and record.week:match("^%d%d%d%d%-W%d%d$")) then
@@ -145,13 +154,16 @@ function ns.receiveChronicle(db, json, record, sender, me, roster)
         -- forwards the earlier comments to the member, so the member also accepts them from Inner Council.
         local fromAuthor = READERS[senderRank] and ns.sameName(record.author, sender)
         local forwarded = mine and senderRank == "Inner Council"
-        if not ((fromAuthor or forwarded) and type(record.text) == "string" and type(record.id) == "string"
+        if not ((fromAuthor or forwarded) and type(record.text) == "string" and type(record.id) == "string" and type(record.commentedAt) == "string"
             and READERS[roster[ns.shortName(record.author)] and roster[ns.shortName(record.author)].rank]) then
             return nil, "not a Knight's or Inner Council member's own comment"
         end
         if not (READERS[myRank] or mine) then return nil, "not for this character" end
         local c, key = entryFor(db, record.character, record.week)
         if mine and not c.shared then return nil, "feedback not shared" end
+        -- 0.253.0: a comment stays with the one who wrote it.
+        local old = c.comments[record.id]
+        if old and not ns.sameName(old.author, record.author) then return nil, "that comment belongs to someone else" end
         c.comments[record.id] = {author = record.author, text = record.text, at = record.commentedAt}
         return "comment", key
     elseif record.schema == "udl.chronicle-share" then

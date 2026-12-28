@@ -137,12 +137,13 @@ function ns.newGuildMap(api)
     return gm
 end
 
+ns.MARK_WORDS = {killed = "Killed", attacked = "Attacked", wraith = "Wraith"}
 -- Drawing. Each map gets an overlay of small class-colored dots with the member's name on mouseover.
 -- Every call is guarded: a map this client lacks is simply skipped.
 function ns.newMapPainter(gm, api)
     local painter = {sets = {}}
     local function color(class)
-        if class == "UDL_CALL" then return 1, 0.12, 0.08 end
+        if class == "UDL_CALL" then if ns.hue then return ns.hue("bad", 1, 0.12, 0.08) end return 1, 0.12, 0.08 end
         local c = api.classColors and api.classColors[class]
         if c then return c.r, c.g, c.b end
         return 0.8, 0.8, 0.8
@@ -168,14 +169,14 @@ function ns.newMapPainter(gm, api)
             d:SetScript("OnEnter", function(self)
                 if api.GameTooltip then
                     api.GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    api.GameTooltip:SetText(self.label or "")
+                    api.GameTooltip:SetText(ns.streamText and ns.streamText(self.label or "") or self.label or "", ns.goldText())
                     api.GameTooltip:Show()
                 end
             end)
             d:SetScript("OnLeave", function() if api.GameTooltip then api.GameTooltip:Hide() end end)
             -- A click on a member's pin sets a waypoint to them (TomTom when installed).
             d:SetScript("OnMouseUp", function(self) if self.pin and api.onPinClick then api.onPinClick(self.pin) end end)
-            d.nameText = d:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            d.nameText = d:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
             d.nameText:SetPoint("LEFT", d, "RIGHT", 2, 0)
             set.dots[i] = d
         end
@@ -226,7 +227,7 @@ function ns.newMapPainter(gm, api)
                 d.pin = {name = name, mapID = p.mapID, x = p.x, y = p.y}
                 d.label = name .. (p.level and p.level > 0 and (" (" .. p.level .. ")") or "")
                 d:SetSize(size, size)
-                d.nameText:SetText(names and name or "")
+                d.nameText:SetText(names and (ns.streamText and ns.streamText(name) or name) or "")
                 d:Show()
             end
         end
@@ -256,10 +257,13 @@ function ns.newMapPainter(gm, api)
                 d:SetSize(size, size)
                 paint(d, nil)
                 if m.color then d.texture:SetVertexColor(m.color[1], m.color[2], m.color[3])
-                elseif m.kind == "killed" then d.texture:SetVertexColor(0.85, 0.08, 0.06) else d.texture:SetVertexColor(1, 0.55, 0.1) end
+                elseif m.kind == "killed" then d.texture:SetVertexColor(ns.hue("bad", 0.85, 0.08, 0.06))
+                elseif m.kind == "wraith" then d.texture:SetVertexColor(0.72, 0.84, 1) else d.texture:SetVertexColor(ns.hue("warn", 1, 0.55, 0.1)) end
                 d.pin = m.color and {name = m.label, mapID = m.mapID, x = m.x, y = m.y} or nil
                 d.label = m.label or (ns.gankLabel and ns.gankLabel(m)) or ""
-                d.nameText:SetText("")
+                -- A short word beside the mark: always where a color was the only sign, else with a color blind palette.
+                local tag = m.tag or m.kind and ns.MARK_WORDS[m.kind]
+                d.nameText:SetText(tag and (m.tagAlways or ns.paletteNow) and tag or "")
                 d:Show()
             end
         end
@@ -321,7 +325,7 @@ function ns.newMapPainter(gm, api)
                     f.pin = {name = name, mapID = p.mapID, x = p.x, y = p.y}
                     f.label = name .. (p.level and p.level > 0 and (" (" .. p.level .. ")") or "")
                 end
-                d.nameText:SetText(names and name or "")
+                d.nameText:SetText(names and (ns.streamText and ns.streamText(name) or name) or "")
                 m.nameText:SetText("")
                 pins:AddWorldMapIconMap(painter, d, p.mapID, p.x, p.y, api.HBD_SHOW_WORLD or 3)
                 if not skipMinimap then pins:AddMinimapIconMap(painter, m, p.mapID, p.x, p.y, false, false) end

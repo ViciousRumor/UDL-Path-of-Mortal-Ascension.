@@ -2,6 +2,9 @@
     <Binding name="UDLBLACKLEDGER_TOGGLE" header="UDLBLACKLEDGER" category="ADDONS">
         UDLBlackLedger_Toggle()
     </Binding>
+    <Binding name="UDLBLACKLEDGER_SEARCH" category="ADDONS">
+        UDLBlackLedger_Search()
+    </Binding>
     <Binding name="UDLBLACKLEDGER_CALL" category="ADDONS">
         UDLBlackLedger_CallToArms()
     </Binding>
@@ -13,5 +16,92 @@
     </Binding>
     <Binding name="UDLBLACKLEDGER_SACRIFICE" category="ADDONS">
         UDLBlackLedger_Sacrifice()
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PROFILE" category="ADDONS">
+        UDLBlackLedger_NextProfile()
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_DND" category="ADDONS">
+        UDLBlackLedger_DoNotDisturb()
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_WARROOM" category="ADDONS">
+        UDLBlackLedger_OpenWarRoom()
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_WRAITH" category="ADDONS">
+        UDLBlackLedger_WraithWord()
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_LUREBITE" category="ADDONS">
+        UDLBlackLedger_LureBite()
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PROOF" category="ADDONS">
+        UDLBlackLedger_CaptureProof()
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PHYLACTERY" category="ADDONS">
+        UDLBlackLedger_Phylactery()
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_STREAMER" category="ADDONS">
+        UDLBlackLedger_Streamer()
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_LAYOUT" category="ADDONS">
+        UDLBlackLedger_Layout()
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_LEAD1" category="ADDONS">
+        UDLBlackLedger_LeadCall(1)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_LEAD2" category="ADDONS">
+        UDLBlackLedger_LeadCall(2)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_LEAD3" category="ADDONS">
+        UDLBlackLedger_LeadCall(3)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_LEAD4" category="ADDONS">
+        UDLBlackLedger_LeadCall(4)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_LEAD5" category="ADDONS">
+        UDLBlackLedger_LeadCall(5)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_LEAD6" category="ADDONS">
+        UDLBlackLedger_LeadCall(6)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_LEAD7" category="ADDONS">
+        UDLBlackLedger_LeadCall(7)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_LEAD8" category="ADDONS">
+        UDLBlackLedger_LeadCall(8)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_QUICKBOUNTY" category="ADDONS">
+        UDLBlackLedger_QuickBounty()
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_HOLD" category="ADDONS">
+        UDLBlackLedger_Hold()
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_SPARE" category="ADDONS">
+        UDLBlackLedger_Spare()
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PIN1" category="ADDONS">
+        UDLBlackLedger_Pin(1)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PIN2" category="ADDONS">
+        UDLBlackLedger_Pin(2)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PIN3" category="ADDONS">
+        UDLBlackLedger_Pin(3)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PIN4" category="ADDONS">
+        UDLBlackLedger_Pin(4)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PIN5" category="ADDONS">
+        UDLBlackLedger_Pin(5)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PIN6" category="ADDONS">
+        UDLBlackLedger_Pin(6)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PIN7" category="ADDONS">
+        UDLBlackLedger_Pin(7)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PIN8" category="ADDONS">
+        UDLBlackLedger_Pin(8)
+    </Binding>
+    <Binding name="UDLBLACKLEDGER_PIN9" category="ADDONS">
+        UDLBlackLedger_Pin(9)
     </Binding>
 </Bindings>

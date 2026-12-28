@@ -998,6 +998,11 @@ function G.refreshAll()
 end
 
 function G.toggle(page)
+    if G.guildLock() == "locked" then
+        if frame then frame:Hide() end
+        say("This addon is for members of <" .. ns.GUILD_NAME .. ">. It opens once this character is in the guild.")
+        return
+    end
     if not frame then
         -- Settings comes last, after the modules from the other files.
         G.addModule("settings", "Settings")
@@ -1058,6 +1063,17 @@ function G.readRoster()
     end
     G.roster = roster
 end
+-- The Companion serves one guild, as the Black Ledger does. The game reports no realm, so the guild's name is the test.
+ns.GUILD_NAME = "Undead Lords"
+-- "ok" in <Undead Lords>, "pending" while the game has not said yet, "locked" in no guild or another one.
+function G.guildLock()
+    if not IsInGuild() then return "locked" end
+    local ok, name = pcall(GetGuildInfo, "player")
+    if not ok or not readable(name) or type(name) ~= "string" or name == "" then return "pending" end
+    return (name:gsub("^%s+", ""):gsub("%s+$", "")) == ns.GUILD_NAME and "ok" or "locked"
+end
+-- A sender must be on the guild roster. Until it has loaded nobody is: finds are asked for again in each zone.
+function G.inGuild(name) return G.roster[ns.shortName(name)] ~= nil end
 function G.isCouncilMe() local r = G.roster[me]; return r and ns.isCouncil(r.rankName, r.rankIndex) or false end
 function G.db() return db end
 function G.me() return me end
@@ -1079,11 +1095,11 @@ local function start()
     end)
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(ns.SYNC_PREFIX) end
     sync = ns.newSync(store, {
-        now = now, me = me, random = function(n) return math.random(n) end,
+        now = now, me = me, random = function(n) return math.random(n) end, inGuild = G.inGuild,
         sendGuild = function(prefix, msg)
             -- Guild messages get no confirmation, so they wait (queued) while the game blocks addon
             -- messages, or, when it cannot say, while inside a dungeon, raid, battleground or arena.
-            if not IsInGuild() or G.holdGuild() then return "throttled" end
+            if G.guildLock() ~= "ok" or G.holdGuild() then return "throttled" end
             local result = C_ChatInfo.SendAddonMessage(prefix, msg, "GUILD")
             local codes = Enum and Enum.SendAddonMessageResult
             if codes and (result == codes.AddonMessageThrottle or result == codes.ChannelThrottle) then return "throttled" end
@@ -1178,7 +1194,7 @@ events:SetScript("OnEvent", function(_, event, ...)
         end
     elseif event == "CHAT_MSG_ADDON" then
         local prefix, msg, channel, sender = ...
-        if prefix == ns.SYNC_PREFIX and channel == "GUILD" and readable(msg) and readable(sender) then
+        if prefix == ns.SYNC_PREFIX and channel == "GUILD" and readable(msg) and readable(sender) and G.guildLock() == "ok" then
             sync.onMessage(msg, sender)
         end
     elseif event == "ZONE_CHANGED_NEW_AREA" then
@@ -1212,7 +1228,7 @@ SlashCmdList.UDLCOMPANION = function(msg)
         local mapID, x, y = playerPosition()
         say("Position: " .. (mapID and ("%s (%d) %.1f, %.1f"):format(mapName(mapID), mapID, x * 100, y * 100) or "not available here")
             .. ". Zone size: " .. (mapID and mapSize(mapID) and "known" or "unknown") .. ".")
-        say("Guild sharing: " .. (db.settings.share and "on" or "off") .. ", " .. (IsInGuild() and "in a guild" or "not in a guild")
+        say("Guild sharing: " .. (db.settings.share and "on" or "off") .. ", " .. (({ok = "in <" .. ns.GUILD_NAME .. ">", pending = "guild name not read yet", locked = "not in <" .. ns.GUILD_NAME .. ">"})[G.guildLock()])
             .. (G.holdGuild() and ", messages held here (instance or game lockdown)" or "")
             .. ". Messages waiting: " .. #sync.queue .. ".")
         for _, fn in ipairs(G.checkHooks or {}) do

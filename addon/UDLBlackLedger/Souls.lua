@@ -21,7 +21,7 @@ ns.PVP_TITLES = {"Private", "Corporal", "Sergeant", "Master Sergeant", "Sergeant
 
 ns.RUSH_WINDOW = 60          -- seconds: the next kill inside this climbs the Bloodrush
 ns.RUSH_NAMES = {[2] = "Double", [3] = "Triple", [4] = "Rampage", [5] = "Massacre"}
-ns.RUSH_TOP = "Myrkul's Chosen"
+ns.RUSH_TOP = "top step"
 ns.CHEAT_HP = 10             -- percent: a kill with this much health or less is Cheated Death
 ns.REVENANT_REALERT = 600    -- seconds between alerts for the same Revenant
 ns.HUNGER_PER_DAY = 4        -- Myrkul's Hunger: four times a day, one in each six hours
@@ -39,8 +39,14 @@ function ns.souls(db)
     s.ranks = type(s.ranks) == "table" and s.ranks or {}
     s.tiers = type(s.tiers) == "table" and s.tiers or {}
     s.recent = type(s.recent) == "table" and s.recent or {}
-    s.banks = type(s.banks) == "table" and s.banks or {}
-    s.pot, s.run, s.banked, s.lost, s.bestPot = tonumber(s.pot) or 0, tonumber(s.run) or 0, tonumber(s.banked) or 0, tonumber(s.lost) or 0, tonumber(s.bestPot) or 0
+    s.log = type(s.log) == "table" and s.log or {}               -- {at, amount} for each hour, newest first
+    s.held, s.earned, s.spent, s.run = tonumber(s.held) or 0, tonumber(s.earned) or 0, tonumber(s.spent) or 0, tonumber(s.run) or 0
+    -- 0.191.0: the pot and the bank of older versions become the one total, once.
+    if s.pot or s.banked then
+        local old = (tonumber(s.pot) or 0) + (tonumber(s.banked) or 0)
+        s.held, s.earned, s.run = s.held + old, s.earned + old, 0
+    end
+    s.pot, s.banked, s.lost, s.bestPot, s.banks, s.potLegend = nil, nil, nil, nil, nil, nil
     s.rush = type(s.rush) == "table" and s.rush or {n = 0}
     s.bestRush = tonumber(s.bestRush) or 0
     s.cheated = tonumber(s.cheated) or 0
@@ -205,33 +211,138 @@ function ns.codexCounts(s)
     return found, total, ranks
 end
 
--- Press your luck: each kill adds its soul's value times the kills in this run. Bank it, or lose it all on death.
-function ns.potKill(s, tier)
-    s.run = s.run + 1
-    local gain = tier.value * s.run
-    s.pot = s.pot + gain
-    s.bestPot = math.max(s.bestPot, s.pot)
-    return gain
+-- One total (0.191.0): what you earn goes in, what you spend goes out. Dying takes nothing.
+-- 0.230.0: what a member earns in one day has a top, and so has each kind of earning. most 0: no limit.
+-- How much of n still fits under most today, and counts it.
+-- 0.230.1: the day is the server's, whatever time a caller passes, and it only moves forward. A PC clock on
+-- another day once gave two days that wiped each other.
+local function today() return ns.dayKey(GetServerTime and GetServerTime() or time()) end
+local function room(s)
+    local day = today()
+    if type(s.room) ~= "table" or type(s.room.n) ~= "table" or type(s.room.day) ~= "string" or day > s.room.day then s.room = {day = day, n = {}} end
+    return s.room
 end
-function ns.bankPot(s, now)
-    local amount = s.pot
-    if amount <= 0 then return 0 end
-    s.banked = s.banked + amount
-    table.insert(s.banks, 1, {at = now, amount = amount, run = s.run})
-    while #s.banks > 100 do table.remove(s.banks) end
-    s.pot, s.run = 0, 0
-    return amount
+function ns.soulRoom(s, key, n, most, now)
+    n = math.floor(tonumber(n) or 0)
+    if n <= 0 then return 0 end
+    most = math.floor(tonumber(most) or 0)
+    if most <= 0 then return n end
+    room(s)
+    local used = s.room.n[key] or 0
+    local fit = math.max(0, math.min(n, most - used))
+    s.room.n[key] = used + fit
+    return fit
 end
-function ns.losePot(s)
-    local amount = s.pot
-    s.lost = s.lost + amount
-    s.pot, s.run = 0, 0
-    return amount
+function ns.soulRoomUsed(s, key, now)
+    return type(s.room) == "table" and type(s.room.n) == "table" and s.room.day == today() and s.room.n[key] or 0
 end
-function ns.bankedSince(s, since)
-    local n = 0
-    for _, b in ipairs(s.banks) do if b.at >= since then n = n + b.amount end end
+-- Times a daily key was used today, without counting one more.
+function ns.soulTimesUsed(s, key, now)
+    return type(s.times) == "table" and s.times.day == ns.dayKey(now) and s.times.n[tostring(key):lower()] or 0
+end
+-- The guild's number for a limit. Outside the panel there is no ledger, so no limit.
+function ns.soulMost(key)
+    local d = ns.pveDb and ns.pveDb()
+    return d and ns.PVE_SET_BY and ns.PVE_SET_BY[key] and ns.pveNum(d, key) or 0
+end
+function ns.earnSouls(s, n, now)
+    n = ns.soulsShut and 0 or math.floor(tonumber(n) or 0)
+    if n <= 0 then return 0 end
+    now = now or time()
+    n = ns.soulRoom(s, "all", n, ns.soulMost("soulsday"), now)
+    if n <= 0 then return 0 end
+    s.held, s.earned, s.untold = s.held + n, s.earned + n, (tonumber(s.untold) or 0) + n
+    local hour = now - now % 3600
+    if s.log[1] and s.log[1].at == hour then s.log[1].amount = s.log[1].amount + n
+    else
+        table.insert(s.log, 1, {at = hour, amount = n})
+        while #s.log > 800 do table.remove(s.log) end
+    end
     return n
+end
+-- 0.254.0 (owner, Decide 210): a reward that comes once and found the day full is not lost. It waits for a day with room.
+-- kind: "all" for the day's top alone, "runs" for what dungeons pay, "firstrun" for a First run bonus past the day's runs.
+function ns.soulsOwe(s, key, n, label, kind, run)
+    n = math.floor(tonumber(n) or 0)
+    if n <= 0 then return 0 end
+    s.owed = type(s.owed) == "table" and s.owed or {}
+    local o = type(s.owed[key]) == "table" and s.owed[key] or {n = 0}
+    o.n, o.label, o.kind = math.min(9999, (tonumber(o.n) or 0) + n), tostring(label), kind or "all"
+    o.run = run   -- the bonuses of one run take one bonus run together
+    s.owed[key] = o
+    return n
+end
+function ns.soulsOwed(s)
+    local n = 0
+    for _, o in pairs(type(s.owed) == "table" and s.owed or {}) do n = n + (type(o) == "table" and tonumber(o.n) or 0) end
+    return n
+end
+-- Pays what waits, as far as pay(n, o) finds room. Returns what was paid: {label, got}, in a fixed order.
+function ns.soulsSettle(s, pay)
+    local keys, out = {}, {}
+    for key in pairs(type(s.owed) == "table" and s.owed or {}) do keys[#keys+1] = key end
+    table.sort(keys)
+    for _, key in ipairs(keys) do
+        local o = s.owed[key]
+        local n = type(o) == "table" and math.floor(tonumber(o.n) or 0) or 0
+        if n <= 0 then s.owed[key] = nil
+        else
+            local got = math.max(0, math.min(n, math.floor(tonumber(pay(n, o)) or 0)))
+            if got > 0 then
+                o.n = n - got
+                out[#out+1] = {label = o.label, got = got, left = o.n}
+                if o.n <= 0 then s.owed[key] = nil end
+            end
+        end
+    end
+    return out
+end
+function ns.spendSouls(s, n)
+    assert(s.held >= n, ("You have %s"):format(ns.plural(s.held, "Soul")))
+    s.held, s.spent = s.held - n, s.spent + n
+end
+-- A stake that comes back was never spent, and is not earned again.
+-- One staked before 0.191.0 was not in the total, so it joins it.
+function ns.returnSouls(s, n)
+    s.held, s.earned = s.held + n, s.earned + math.max(0, n - s.spent)
+    s.spent = math.max(0, s.spent - n)
+end
+function ns.earnedSince(s, since)
+    local n = 0
+    for _, b in ipairs(s.log) do if b.at + 3599 >= since then n = n + b.amount end end
+    return n
+end
+
+-- Limits that keep two friends from making Souls out of nothing (0.191.0). Whether this may pay once more today, and counts it.
+ns.SOUL_SAME = 5        -- times a day the same enemy pays you
+ns.SOUL_PAIR = 3        -- times a day one caller pays the same Warden, each way
+function ns.soulTimes(s, key, max, now)
+    local day = ns.dayKey(now)
+    if type(s.times) ~= "table" or s.times.day ~= day then s.times = {day = day, n = {}} end
+    key = tostring(key):lower()
+    local n = (s.times.n[key] or 0) + 1
+    if n > max then return false end
+    s.times.n[key] = n
+    return true
+end
+
+-- Kill combos: each kill counts one more time, up to five. A death or 15 minutes without a kill ends it.
+ns.COMBO_TOP, ns.COMBO_GAP = 5, 900
+-- A clock set back ends it too (0.253.0), or it would never run out.
+function ns.comboLeft(s, now) return s.run > 0 and s.runAt and now - s.runAt >= -60 and math.min(ns.COMBO_GAP, math.max(0, ns.COMBO_GAP - (now - s.runAt))) or 0 end
+function ns.soulCombo(s, tier, now)
+    s.run = ns.comboLeft(s, now) > 0 and s.run + 1 or 1
+    s.runAt = now
+    return tier.value * math.min(s.run, ns.COMBO_TOP)
+end
+-- A kill whose enemy the game did not show: it pays once and keeps a combo going, but adds nothing to it.
+function ns.soulUnseen(s, tier, now)
+    if ns.comboLeft(s, now) > 0 then s.runAt = now end
+    return tier.value
+end
+function ns.comboText(s, now)
+    local left = ns.comboLeft(s, now)
+    return left > 0 and ("Kill combo x%d, %d min left"):format(math.min(s.run, ns.COMBO_TOP), math.ceil(left / 60)) or nil
 end
 
 -- Bloodrush: kills within a minute of each other climb the combo.
@@ -301,7 +412,10 @@ function ns.hungerDay(dayStart)
 end
 function ns.hungerNow(now)
     now = math.floor(tonumber(now) or 0)
-    for _, h in ipairs(ns.hungerDay(now - now % 86400)) do
+    -- The day's times are worked out once (0.135.0): the Souls tracker asks each second.
+    local day, kept = now - now % 86400, ns.hungerKept
+    if not kept or kept.day ~= day then kept = {day = day, list = ns.hungerDay(day)}; ns.hungerKept = kept end
+    for _, h in ipairs(kept.list) do
         if now >= h.start and now < h.ends then return h end
     end
     return nil
@@ -311,8 +425,8 @@ function ns.hungerText(h) return ("%s %ss"):format(h.race, h.class) end
 -- Guild messages ------------------------------------------------------------------------------------------------------
 
 -- kind: revenant (one is seen), slain (a Revenant slain), cheated, soul (an Epic or Legendary soul), rush (Rampage
--- or better), bank (souls banked), hunger (a Hunger won).
-ns.SOUL_KINDS = {revenant = true, slain = true, cheated = true, soul = true, rush = true, bank = true, hunger = true}
+-- or better), bank (Souls earned lately, for the week's board), hunger (a Hunger won).
+ns.SOUL_KINDS = {revenant = true, slain = true, cheated = true, soul = true, rush = true, bank = true, hunger = true, revstreak = true}
 function ns.buildSoul(me, kind, fields, now)
     local parts = {'{"schema":"udl.soul","version":1,"by":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind)}
     for _, key in ipairs({"enemy", "zone", "tier", "id", "rush"}) do
@@ -322,10 +436,18 @@ function ns.buildSoul(me, kind, fields, now)
     parts[#parts+1] = ',"at":' .. math.floor(tonumber(now) or 0) .. "}"
     return table.concat(parts)
 end
-local function weekKey(at) return math.floor((tonumber(at) or 0) / (7 * 86400)) end
+-- 0.253.0: weeks turn on Monday, as everywhere else (ns.mondayWeek). They turned on Thursday, so the Draft and the Oracle lost days.
+local function weekKey(at) return math.floor((math.floor((tonumber(at) or 0) / 86400) + 3) / 7) end
+ns.SOUL_REPORT = 2000      -- the most one report adds to the week's board
 function ns.noteSoul(db, record, sender, now)
     local kind, at = record.kind, tonumber(record.at)
-    if not ns.SOUL_KINDS[kind] or not at then return nil, "invalid soul report" end
+    if not ns.SOUL_KINDS[kind] or not at or now and at > now + 600 then return nil, "invalid soul report" end
+    -- The words of a report are short words or left out, and its id is a word or a number. Anything else is refused.
+    for _, k in ipairs({"enemy", "zone", "tier", "rush"}) do
+        local v = record[k]
+        if v ~= nil and (type(v) ~= "string" or #v > 60) then return nil, "invalid soul report" end
+    end
+    if record.id ~= nil and type(record.id) ~= "string" and type(record.id) ~= "number" then return nil, "invalid soul report" end
     local g = ns.soulGuild(db)
     local name = ns.shortName(sender)
     local key = name:lower() .. "|" .. kind .. "|" .. at .. "|" .. tostring(record.id or record.enemy or "") .. "|" .. tostring(record.amount or "")
@@ -333,11 +455,14 @@ function ns.noteSoul(db, record, sender, now)
     g.seen[key] = at
     for k, t in pairs(g.seen) do if t < (now or at) - 14 * 86400 then g.seen[k] = nil end end
     if kind == "bank" then
-        local amount = math.max(0, math.min(1000000, math.floor(tonumber(record.amount) or 0)))
+        local amount = math.max(0, math.min(ns.SOUL_REPORT, math.floor(tonumber(record.amount) or 0)))
         local wk = weekKey(at)
         local b = g.board[name]
-        if not b or b.week ~= wk then b = {week = wk, souls = 0}; g.board[name] = b end
-        b.souls = b.souls + amount
+        -- The week before stays, for the Draft and the Oracle are settled on Monday. A late report counts for its own week.
+        if not b or wk > b.week then b = {week = wk, souls = 0, was = b and {week = b.week, souls = b.souls}}; g.board[name] = b end
+        if wk < b.week and (not b.was or wk > b.was.week) then b.was = {week = wk, souls = 0} end
+        local w = wk == b.week and b or b.was and wk == b.was.week and b.was
+        if w then w.souls = w.souls + amount end
     elseif kind == "hunger" then
         local id = tostring(record.id or "")
         if not id:match("^%d+%-%d$") then return nil, "invalid Hunger" end
@@ -354,11 +479,19 @@ function ns.receiveSoul(db, record, sender, roster, now)
     if not ns.sameName(record.by, sender) then return nil, "a member reports only their own deeds" end
     return ns.noteSoul(db, record, sender, now)
 end
--- This week's banked souls, most first.
+-- 0.268.0 (owner, Decide 290): a member's week on the board stops at what the daily limit allows: 7 times
+-- "Souls: most in a day" as Inner Council has it now. nil while that limit is 0, which is no limit.
+-- 300 reports made by hand once put 600000 on the board, which decides the Draft and an Oracle prophecy.
+function ns.soulWeekMost(db)
+    local day = ns.PVE_SET_BY and ns.PVE_SET_BY.soulsday and tonumber(ns.pveNum(db, "soulsday")) or 0
+    return day > 0 and 7 * day or nil
+end
+-- This week's earned Souls, most first.
 function ns.soulBoard(db, now)
-    local out, wk = {}, weekKey(now)
+    local out, wk, most = {}, weekKey(now), ns.soulWeekMost(db)
     for name, b in pairs(ns.soulGuild(db).board) do
-        if b.week == wk and b.souls > 0 then out[#out+1] = {name = name, souls = b.souls} end
+        local w = b.week == wk and b or b.was and b.was.week == wk and b.was
+        if w and w.souls > 0 then out[#out+1] = {name = name, souls = most and math.min(w.souls, most) or w.souls} end
     end
     table.sort(out, function(a, b) if a.souls ~= b.souls then return a.souls > b.souls end return a.name < b.name end)
     return out
@@ -369,9 +502,14 @@ function ns.soulLine(f)
     if f.kind == "revenant" then return ("%s sees Revenant %s%s"):format(who, f.enemy or "?", f.zone and (" in " .. f.zone) or "") end
     if f.kind == "slain" then return ("%s slew Revenant %s"):format(who, f.enemy or "?") end
     if f.kind == "cheated" then return ("%s cheated death against %s"):format(who, f.enemy or "an enemy") end
-    if f.kind == "soul" then return ("%s took a %s soul from %s"):format(who, f.tier or "rare", f.enemy or "an enemy") end
+    if f.kind == "soul" then
+        local tier = f.tier or "rare"
+        return ("%s took %s %s soul from %s"):format(who, tier:find("^[AEIOUaeiou]") and "an" or "a", tier, f.enemy or "an enemy")
+    end
+    if f.kind == "rush" and (f.rush == ns.RUSH_TOP or f.rush == "Myrkul's Chosen") then return who .. " is at the top step of a Bloodrush" end
     if f.kind == "rush" then return ("%s is on a %s"):format(who, f.rush or "Bloodrush") end
-    if f.kind == "bank" then return ("%s banked %d souls"):format(who, f.amount or 0) end
+    if f.kind == "bank" then return ("%s earned %s"):format(who, ns.plural(f.amount or 0, "soul")) end
     if f.kind == "hunger" then return ("%s fed Myrkul's Hunger"):format(who) end
+    if f.kind == "revstreak" then return ("%s slew %d Revenants in a row"):format(who, f.amount or 0) end
     return who
 end

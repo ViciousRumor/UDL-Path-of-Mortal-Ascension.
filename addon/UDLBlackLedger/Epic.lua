@@ -74,7 +74,7 @@ function ns.buildEpicReview(customizationJson, input)
         '"customization":' .. ns.minify(customizationJson),
         '"status":' .. ns.quote(input.outcome),
         '"review":' .. review("Inner Council", text(input.reviewer, 200, "Reviewer name missing"),
-            text(input.reference, 4000, "Enter the Black Ledger reference"), text(input.notes, 4000, "Write the decision notes"), input.now),
+            text(input.reference, 4000, "Enter the Black Ledger reference"), text(ns.notesFor(input.notes, input.outcome), 4000, "Write what must change, so the member knows"), input.now),
         '"authority":"Unverified manual record"', '"favorAwarded":false',
     }, ",") .. "}"
 end
@@ -102,7 +102,7 @@ function ns.buildEpicJudgment(petitionJson, input)
         '"packet":' .. ns.minify(petitionJson),
         '"status":' .. ns.quote(input.outcome),
         '"review":' .. review("Inner Council", text(input.reviewer, 200, "Reviewer name missing"),
-            text(input.reference, 4000, "Enter the Black Ledger reference"), text(input.notes, 4000, "Write the judgment notes"), input.now),
+            text(input.reference, 4000, "Enter the Black Ledger reference"), text(ns.notesFor(input.notes, input.outcome), 4000, "Write what must change, so the member knows"), input.now),
         '"favorProposed":' .. (input.outcome == "Verified" and 100 or 0), '"favorAwarded":false',
         '"authority":"Unverified manual record"',
     }, ",") .. "}"
@@ -135,6 +135,14 @@ local function epicEntry(db, draftId, c)
 end
 ns.epicEntry = epicEntry
 
+-- 0.254.0 (owner, Decide 205): approved chapters stand. The Mentor sends new ones only after Inner Council sent them back.
+function ns.chaptersStand(entry)
+    if not entry then return false end
+    if entry.status == "Verified" or entry.status == "Offered" then return true end
+    local ok, review = pcall(ns.decode, entry.review or "")
+    return ok and type(review) == "table" and review.status == "Approved" or false
+end
+
 -- Keep an Epic Quest record another character sent. Returns kind, key, or nil and the reason.
 function ns.receiveEpic(db, json, record, sender, me, roster)
     local senderRank = roster[sender] and roster[sender].rank
@@ -147,6 +155,16 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
         local plan = db.received and db.received[record.draftId]
         if myRank ~= "Inner Council" then return nil, "not for this character" end
         if not (plan and plan.status == "Approved") then return nil, "no approved Squire Path on file" end
+        -- 0.228.0: only the Mentor named in the approved Path, and never over a verified Epic Quest.
+        local okPlan, held = pcall(ns.decode, plan.plan or "")
+        if okPlan and type(held) == "table" and held.mentor and not ns.sameName(held.mentor, sender) then return nil, "not from the assigned Mentor" end
+        local on = db.epics and db.epics[record.draftId]
+        if on and on.status == "Verified" then return "epic", record.draftId end
+        -- 0.253.0: chapters that arrive after the decision on them, or after newer ones, change nothing.
+        if on and on.customization == minified then return "epic", record.draftId end
+        local okOn, kept = pcall(ns.decode, on and on.customization or "")
+        if okOn and type(kept.createdAt) == "string" and type(record.createdAt) == "string" and kept.createdAt > record.createdAt then return "epic", record.draftId end
+        if ns.chaptersStand(on) then return nil, "these chapters are approved. New ones come only after Inner Council sends them back" end
         local entry = epicEntry(db, record.draftId, record)
         entry.customization, entry.status, entry.review, entry.petition, entry.judgment = minified, "Customized", nil, nil, nil
         return "epic", record.draftId
@@ -158,22 +176,47 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
     end
     if record.schema == "udl.epic-review" then
         local c = record.customization
-        if not (type(c) == "table" and OUTCOMES[record.status]) then return nil, "invalid decision" end
+        if not (type(c) == "table" and type(c.draftId) == "string" and type(c.character) == "string" and OUTCOMES[record.status]) then return nil, "invalid decision" end
         if not (ns.sameName(c.character, me) or ns.sameName(c.mentor, me) or myRank == "Inner Council") then
             return nil, "not for this character"
         end
+        -- 0.253.0: a decision heard again, or after a newer one or its own judgment, changes nothing.
+        local on = db.epics and db.epics[c.draftId]
+        -- The judgment may come first. The Squire needs the approval beside it to offer again.
+        if on and not on.review and on.judgment and ns.jsonPart(ns.jsonPart(on.judgment, "packet") or "", "review") == minified then on.review = minified end
+        if on and (on.status == "Verified" or on.review == minified or ns.keptIsNewer(on.review, record)
+            or on.judgment and ns.jsonPart(ns.jsonPart(on.judgment, "packet") or "", "review") == minified) then return "epic", c.draftId end
+        local okKept, keptReview = pcall(ns.decode, on and on.review or "")
+        local why = ns.undoRefused(okKept and type(keptReview) == "table" and keptReview.status or nil, record, sender, roster)
+        if why then return nil, why end
+        local chapters = ns.jsonPart(minified, "customization")
+        -- The same chapters approved twice keep the final offering made on them.
+        if on and on.customization == chapters and record.status == "Approved" and (on.petition or on.judgment) then return "epic", c.draftId end
         local entry = epicEntry(db, c.draftId, c)
-        entry.customization = minified:match('"customization":(%b{})')
-        entry.review, entry.status = minified, record.status
+        -- New chapters are not done yet.
+        if ns.sameName(c.character, me) and entry.customization ~= chapters then db.epicDone = nil end
+        entry.customization = chapters
+        entry.review, entry.status, entry.petition, entry.judgment = minified, record.status, nil, nil
         return "epic", c.draftId
     elseif record.schema == "udl.epic-judgment" then
         local c = record.packet and record.packet.review and record.packet.review.customization
-        if not (type(c) == "table" and JUDGMENTS[record.status] and record.favorAwarded == false) then return nil, "invalid judgment" end
+        if not (type(c) == "table" and type(c.draftId) == "string" and type(c.character) == "string" and JUDGMENTS[record.status] and record.favorAwarded == false) then return nil, "invalid judgment" end
         if not (ns.sameName(c.character, me) or ns.sameName(c.mentor, me) or myRank == "Inner Council") then
             return nil, "not for this character"
         end
         local entry = epicEntry(db, c.draftId, c)
+        if ns.keptIsNewer(entry.judgment, record) then return "epic", c.draftId end
+        local credited = entry.credit or db.creditsIssued and db.creditsIssued["epic|" .. c.draftId] or ns.sameName(c.character, me) and db.epicCredit
+        local why = ns.undoRefused(entry.status, record, sender, roster, credited)
+        if why then return nil, why end
+        local undone = ns.isUndo(entry.status, record.status)
         entry.judgment, entry.status = minified, record.status
+        if undone then
+            -- 0.254.0: the Arch Lich took the verification back.
+            if ns.sameName(c.character, me) and db.path and db.path.id == c.draftId then db.epicVerified = nil end
+            local m = db.members and db.members[c.character:lower()]
+            if m then m.epicVerified = nil end
+        end
         if record.status == "Verified" then
             if ns.sameName(c.character, me) and db.path and db.path.id == c.draftId then db.epicVerified = true end
             db.members = db.members or {}
@@ -195,9 +238,13 @@ function ns.receiveEpicPetition(db, json, record, sender, me, roster)
         return nil, "not the Squire's own Epic Quest"
     end
     if myRank ~= "Inner Council" then return nil, "not for this character" end
-    local entry = epicEntry(db, c.draftId, c)
-    if entry.status == "Verified" then return "epic", c.draftId end
-    entry.petition, entry.status = ns.minify(json), "Offered"
-    entry.review = entry.review or ns.minify(json):match('"review":(%b{})')
+    -- 0.228.0: only an Epic Quest whose sealed approval this addon holds can be offered.
+    local on = db.epics and db.epics[c.draftId]
+    if not (on and on.review) then return nil, "no approved Epic Quest on file here" end
+    -- It is the Squire's own, and chapters that were sent back are not offered. An offering that was sent back may come again (0.253.0).
+    if not ns.sameName(on.character, sender) or on.status == "Revision required" and not on.judgment or on.status == "Rejected" then return nil, "no approved Epic Quest on file here" end
+    local entry, offering = on, ns.minify(json)
+    if entry.status == "Verified" or entry.judgment and ns.jsonPart(entry.judgment, "packet") == offering then return "epic", c.draftId end
+    entry.petition, entry.status, entry.judgment = offering, "Offered", nil
     return "epic", c.draftId
 end

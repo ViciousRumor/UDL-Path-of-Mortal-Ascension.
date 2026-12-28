@@ -4,7 +4,7 @@
 -- a member coming online asks the guild, and each online member re-sends only what they made.
 local _, ns = ...
 
-ns.EVENT_KINDS = {"Dungeon", "Raid", "Battleground", "Other"}
+ns.EVENT_KINDS = {"Dungeon", "Raid", "Battleground", "Duel night", "Drill", "Guild hunt", "Sermon", "Race night", "Guild contest", "Other"}
 ns.EVENT_SIZES = {5, 10, 15, 20, 40}
 ns.SIGNUP_ROLES = {"Tank", "Healer", "Damage"}
 ns.SIGNUP_STATUS = {"Coming", "Tentative", "Declined"}
@@ -19,16 +19,22 @@ local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "
 function ns.validWhen(when)
     local y, mo, d, h, mi = tostring(when or ""):match("^(%d%d%d%d)%-(%d%d)%-(%d%d) (%d%d):(%d%d)$")
     y, mo, d, h, mi = tonumber(y), tonumber(mo), tonumber(d), tonumber(h), tonumber(mi)
-    return y and mo >= 1 and mo <= 12 and d >= 1 and d <= 31 and h <= 23 and mi <= 59 or false
+    if not (y and mo >= 1 and mo <= 12 and d >= 1 and d <= 31 and h <= 23 and mi <= 59) then return false end
+    -- A day that exists: February 30 or April 31 would be read as a day of the next month.
+    local y2, m2, d2 = ns.addDays(y, mo, d, 0)
+    return y2 == y and m2 == mo and d2 == d
 end
 
 function ns.buildEvent(input)
     local organizer, title, place, notes = trim(input.organizer), trim(input.title), trim(input.place), trim(input.notes)
     assert(KINDS[input.kind], "Choose the kind of event")
     assert(place ~= "" and #place <= 80, "Name the dungeon, raid or battleground")
-    if title == "" then title = place end
+    if title == "" then title = ns.nightTitle(input) or "" end
+    if title == "" then title = input.kind == ns.HUNT_KIND and "Guild hunt: " .. place or place == ns.HUNT_ANY and input.kind or place end
+    local hunt = ns.timedKind(input.kind)
+    assert(not hunt or ns.validWhen(input.ends) and ns.huntSpan(input.from, input.to), "A hunt needs an end, 15 minutes to 2 days after its start")
     assert(#title <= 100, "Keep the title shorter")
-    assert(ns.validWhen(input.startsAt), "Enter the date and time as YYYY-MM-DD HH:MM (realm time)")
+    assert(ns.validWhen(input.startsAt), "Choose the day and the time")
     assert(not input.now or input.startsAt >= input.now, "That time has passed")
     local size = tonumber(input.size)
     assert(size and size >= 2 and size <= 40, "Choose the group size")
@@ -42,6 +48,8 @@ function ns.buildEvent(input)
         '"cancelled":' .. (input.cancelled and "true" or "false"),
         '"cancelledBy":' .. (input.cancelledBy and ns.quote(input.cancelledBy) or "null"),
         '"updatedAt":' .. ns.quote(at),
+        -- 0.179.0: a Guild hunt has an end, and both times as server seconds.
+        hunt and ('"ends":' .. ns.quote(input.ends) .. ',"from":' .. ("%d"):format(input.from) .. ',"to":' .. ("%d"):format(input.to) .. (input.count and ',"count":' .. ns.quote(input.count) or "")) or nil,
     }, ",") .. "}"
 end
 
@@ -49,35 +57,46 @@ end
 function ns.cancelEvent(eventJson, by, clock)
     local e = ns.decode(eventJson)
     return ns.buildEvent({id = e.id, organizer = e.organizer, kind = e.kind, title = e.title, place = e.place,
-        startsAt = e.startsAt, size = e.size, notes = e.notes, cancelled = true, cancelledBy = by, clock = clock})
+        startsAt = e.startsAt, size = e.size, notes = e.notes, cancelled = true, cancelledBy = by, clock = clock,
+        ends = e.ends, from = e.from, to = e.to, count = e.count})
 end
 
-function ns.buildSignup(event, character, role, status, note, clock)
+-- 0.228.0: since is when this member first said Coming. It keeps their place when they only change role.
+function ns.buildSignup(event, character, role, status, note, clock, since)
     assert(ROLES[role], "Choose a role")
     assert(STATUS[status], "Choose Coming, Tentative or Declined")
     note = trim(note)
     assert(#note <= 120, "Keep the note short")
     return "{" .. table.concat({'"schema":"udl.event-signup"', '"version":1', '"eventId":' .. ns.quote(event.id),
         '"character":' .. ns.quote(character), '"role":' .. ns.quote(role), '"status":' .. ns.quote(status),
-        '"note":' .. ns.quote(note), '"signedAt":' .. ns.quote(ns.timestamp(clock))}, ",") .. "}"
+        '"note":' .. ns.quote(note), '"signedAt":' .. ns.quote(ns.timestamp(clock))}, ",")
+        .. (status == "Coming" and type(since) == "string" and ',"comingSince":' .. ns.quote(since) or "") .. "}"
 end
 
-function ns.buildCalendarSync(by, clock)
-    return '{"schema":"udl.calendar-sync","version":1,"by":' .. ns.quote(by) .. ',"askedAt":' .. ns.quote(ns.timestamp(clock)) .. "}"
+-- marks, turn (0.252.0): what is here of former Officers' settings and loot rules, and whose turn it is to answer.
+function ns.buildCalendarSync(by, clock, marks, turn)
+    return '{"schema":"udl.calendar-sync","version":1,"by":' .. ns.quote(by) .. ',"askedAt":' .. ns.quote(ns.timestamp(clock))
+        .. (marks and turn and ',"pve":' .. ns.quote(marks) .. ',"turn":' .. ("%d"):format(turn) or "") .. "}"
 end
 
+-- 0.252.0: what one member may fill. The newest stay.
+ns.EVENTS_MOST, ns.SIGNUPS_MOST = 300, 500
 function ns.receiveCalendar(db, json, record, sender, me, roster)
     if record.version ~= 1 then return nil, "invalid record" end
     db.events, db.signups = db.events or {}, db.signups or {}
+    ns.evTurn = ns.evTurn + 1
     if record.schema == "udl.calendar-sync" then
         if not ns.sameName(record.by, sender) then return nil, "not the sender's own request" end
+        ns.syncAsk = {who = sender, marks = record.pve, turn = record.turn}
         return "calendar-sync", sender
     elseif record.schema == "udl.event" then
         if not (type(record.id) == "string" and KINDS[record.kind] and ns.validWhen(record.startsAt)
-            and type(record.size) == "number" and record.size >= 2 and record.size <= 40 and type(record.title) == "string"
+            and type(record.size) == "number" and record.size >= 2 and record.size <= 40 and type(record.title) == "string" and type(record.place) == "string"
             and type(record.updatedAt) == "string") then
             return nil, "invalid event"
         end
+        local hunt = ns.timedKind(record.kind)
+        if hunt and not (ns.validWhen(record.ends) and ns.huntSpan(record.from, record.to)) then return nil, "invalid hunt" end
         local byOrganizer = ns.sameName(record.organizer, sender)
         local byCouncil = record.cancelled == true and type(record.cancelledBy) == "string" and ns.sameName(record.cancelledBy, sender)
             and roster[sender] and roster[sender].rank == "Inner Council"
@@ -87,9 +106,16 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
         if old and old.cancelled and not record.cancelled then return nil, "event was cancelled" end
         if old and old.updatedAt >= record.updatedAt and not (record.cancelled and not old.cancelled) then return "event", record.id end
         db.events[record.id] = {json = ns.minify(json), id = record.id, organizer = record.organizer, kind = record.kind,
-            title = record.title, place = record.place, startsAt = record.startsAt, size = record.size, notes = record.notes,
+            title = record.title, place = record.place, startsAt = record.startsAt, size = record.size, notes = type(record.notes) == "string" and record.notes or nil,
             cancelled = record.cancelled == true, cancelledBy = type(record.cancelledBy) == "string" and record.cancelledBy or nil,
-            updatedAt = record.updatedAt}
+            updatedAt = record.updatedAt, ends = hunt and record.ends or nil, from = hunt and record.from or nil, to = hunt and record.to or nil, count = hunt and type(record.count) == "string" and #record.count <= 90 and record.count or nil}
+        if record.cancelled and ns.raidCalledOff then ns.raidCalledOff(db, db.events[record.id]) end
+        if record.cancelled and ns.nightOff then ns.nightOff(db, db.events[record.id]) end
+        local rows = {}
+        for id, e in pairs(db.events) do
+            if ns.sameName(e.organizer, record.organizer) then rows[#rows+1] = {at = tostring(e.updatedAt), key = id, drop = function() db.events[id] = nil end} end
+        end
+        ns.newestStay(rows, ns.EVENTS_MOST)
         return "event", record.id
     elseif record.schema == "udl.event-signup" then
         if not (type(record.eventId) == "string" and ROLES[record.role] and STATUS[record.status]
@@ -101,27 +127,44 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
         local key = tostring(record.character):lower()
         local old = list[key]
         if old and old.signedAt >= record.signedAt then return "signup", record.eventId end
+        local since
+        if record.status == "Coming" then
+            -- 0.228.0: a place already held in the line is kept, whatever the new record says.
+            if old and old.status == "Coming" then since = old.since or old.signedAt
+            elseif type(record.comingSince) == "string" and #record.comingSince <= 30 and record.comingSince <= record.signedAt then
+                since = record.comingSince
+            end
+        end
         list[key] = {json = ns.minify(json), character = record.character, role = record.role, status = record.status,
-            note = record.note, signedAt = record.signedAt}
+            note = type(record.note) == "string" and record.note or nil, signedAt = record.signedAt, since = since}
         db.signups[record.eventId] = list
+        local rows = {}
+        for id, l in pairs(db.signups) do
+            local s = l[key]
+            if s then rows[#rows+1] = {at = tostring(s.signedAt), key = id, drop = function() l[key] = nil; if not next(l) then db.signups[id] = nil end end} end
+        end
+        ns.newestStay(rows, ns.SIGNUPS_MOST)
         return "signup", record.eventId
     end
     return nil, "unsupported record"
 end
 
 -- Events from now on, soonest first. Events more than a day past are cleared.
+local dayOf, dayBefore
+local function soonest(a, b) if a.startsAt ~= b.startsAt then return a.startsAt < b.startsAt end return a.id < b.id end
 function ns.upcomingEvents(db, now)
-    local yesterday = ns.shiftDay(now, -1)
+    if dayOf ~= now then dayOf, dayBefore = now, ns.shiftDay(now, -1) end   -- asked every second, and new once a minute
+    local yesterday = dayBefore
     local rows = {}
     for id, e in pairs(db.events or {}) do
-        if e.startsAt < yesterday then
+        if (e.ends or e.startsAt) < yesterday then
             db.events[id] = nil
             if db.signups then db.signups[id] = nil end
         else
             rows[#rows+1] = e
         end
     end
-    table.sort(rows, function(a, b) if a.startsAt ~= b.startsAt then return a.startsAt < b.startsAt end return a.id < b.id end)
+    if #rows > 1 then table.sort(rows, soonest) end
     return rows
 end
 
@@ -170,7 +213,8 @@ function ns.eventRoster(db, event)
         list[#list+1] = s
     end
     local order = function(a, b)
-        if a.signedAt ~= b.signedAt then return a.signedAt < b.signedAt end
+        local x, y = a.since or a.signedAt, b.since or b.signedAt
+        if x ~= y then return x < y end
         return tostring(a.character) < tostring(b.character)
     end
     table.sort(coming, order); table.sort(tentative, order); table.sort(declined, order)
@@ -195,24 +239,6 @@ function ns.myCalendarRecords(db, me, now)
 end
 
 -- Blizzard's events for the next days from the game's calendar, if this client has one.
-function ns.blizzardEvents(api, days)
-    if not (api and api.calendar and api.calendar.GetNumDayEvents and api.today) then return nil end
-    local today = api.today()
-    local lines = {}
-    for offset = 0, (days or 14) - 1 do
-        local y, m, d = ns.addDays(today.year, today.month, today.monthDay, offset)
-        local monthOffset = (y - today.year) * 12 + (m - today.month)
-        local seen = {}
-        for i = 1, (api.calendar.GetNumDayEvents(monthOffset, d) or 0) do
-            local e = api.calendar.GetDayEvent(monthOffset, d, i)
-            if e and e.title and not seen[e.title] and e.calendarType ~= "GUILD_ANNOUNCEMENT" then
-                seen[e.title] = true
-                lines[#lines+1] = {day = ("%04d-%02d-%02d"):format(y, m, d), title = e.title, kind = e.calendarType}
-            end
-        end
-    end
-    return lines
-end
 
 -- A month as the game's calendar shows it: six weeks of seven days, Sunday first, with the days of the
 -- months before and after filling the first and last weeks.
@@ -252,4 +278,22 @@ ns.EVENT_PLACES = {
     Raid = {{name = "Barrow Deeps", size = 10}, {name = "Hyjal Summit", size = 20}, {name = "Onyxia's Lair", size = 40}},
     Battleground = {{name = "Warsong Gulch", size = 10}, {name = "Arathi Basin", size = 15}, {name = "Alterac Valley", size = 40},
         {name = "Darkspear Islands"}},
+    Sermon = {{name = "Undercity", size = 40}, {name = "Orgrimmar", size = 40}, {name = "Thunder Bluff", size = 40}, {name = "Brill", size = 40}, {name = "The Sepulcher", size = 40},
+        {name = "Tarren Mill", size = 40}, {name = "The Crossroads", size = 40}, {name = "Booty Bay", size = 40}, {name = "The Bulwark", size = 40}},
 }
+
+-- Your own time (0.177.0). Events are kept in realm time. shift: how many minutes your clock is ahead of the realm's, to the
+-- nearest quarter hour, or nil when both say the same.
+function ns.ownShift(realmNow, localNow)
+    if not (ns.validWhen(realmNow) and ns.validWhen(localNow)) then return nil end
+    local d = math.floor((ns.whenToMinutes(localNow) - ns.whenToMinutes(realmNow)) / 15 + .5) * 15
+    return d ~= 0 and d or nil
+end
+-- "02:15 your time", with the day when it is another one there: "Sat 02:15 your time". nil when there is nothing to add.
+function ns.ownTime(when, shift)
+    if not (shift and ns.validWhen(when)) then return nil end
+    local own = ns.shiftWhen(when, shift)
+    local y, m, d = own:match("^(%d+)%-(%d+)%-(%d+)")
+    local day = own:sub(1, 10) ~= when:sub(1, 10) and ns.DAY_NAMES[ns.weekday(tonumber(y), tonumber(m), tonumber(d)) + 1]:sub(1, 3) .. " " or ""
+    return day .. own:sub(12, 16) .. " your time"
+end

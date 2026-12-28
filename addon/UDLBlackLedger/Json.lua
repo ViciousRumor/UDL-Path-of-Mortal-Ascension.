@@ -89,11 +89,39 @@ function ns.decode(source)
         if fraction then pos = pos + #fraction; number = number .. fraction end
         local exponent = source:sub(pos):match("^[eE][+-]?%d+")
         if exponent then pos = pos + #exponent; number = number .. exponent end
-        return tonumber(number)
+        number = tonumber(number)
+        assert(number and number - number == 0, "Number out of range")   -- 0.252.0: 1e999 reads as infinite
+        return number
     end
     local result = value(0)
     assert(skip() == "", "Unexpected data after record")
     return result
+end
+
+-- 0.202.0: one object out of a record's text, by its name. Braces inside a member's own words do not count.
+function ns.jsonPart(text, key)
+    local _, start = text:find('"' .. key .. '":{', 1, true)
+    if not start then return nil end
+    local pos, depth = start, 0
+    while true do
+        local at = text:find('["{}]', pos)
+        if not at then return nil end
+        local ch = text:sub(at, at)
+        pos = at + 1
+        if ch == '{' then depth = depth + 1
+        elseif ch == '}' then
+            depth = depth - 1
+            if depth == 0 then return text:sub(start, at) end
+        else
+            while true do
+                local stop = text:find('["\\]', pos)
+                if not stop then return nil end
+                pos = stop + 1
+                if text:sub(stop, stop) == '"' then break end
+                pos = pos + 1
+            end
+        end
+    end
 end
 
 function ns.quote(value)

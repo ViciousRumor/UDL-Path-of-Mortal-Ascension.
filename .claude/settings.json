@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(lua5.1:*)",
+      "Bash(luac5.1:*)",
+      "Bash(node --test:*)",
+      "Bash(timeout:*)",
+      "Bash(python3:*)",
+      "Bash(grep:*)",
+      "Bash(sed -n:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(wc:*)",
+      "Bash(sha256sum:*)",
+      "Bash(mkdir -p:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git checkout:*)",
+      "Bash(git fetch:*)",
+      "Bash(git cherry-pick:*)",
+      "Bash(git push -u origin:*)",
+      "Bash(git push -q -u origin:*)",
+      "Bash(gh api:*)",
+      "mcp__Claude_Docs__read",
+      "mcp__Claude_Docs__update",
+      "mcp__Claude_Docs__guide"
+    ]
+  }
+}

@@ -8,14 +8,12 @@ local _, ns = ...
 
 ns.ROSTER_LOG_KEEP = 600         -- entries kept in the guild log
 ns.ROSTER_DEDUPE = 2 * 86400     -- seconds: two Council addons seeing the same change this close is one entry
-ns.LEVEL_MERGE = 86400           -- seconds: level-ups this close for one member read as one entry
 ns.RETURN_AWAY = 14              -- days away that make a member's return news
 ns.INACTIVE_STEPS = {14, 30, 60, 90}
 ns.INACTIVE_DEFAULT = 30
 
 ns.ROSTER_KINDS = {joined = "Joined", rejoined = "Rejoined", left = "Left", promoted = "Promoted", demoted = "Demoted",
     level = "Level", note = "Public note", onote = "Officer note", returned = "Returned", banned = "Banned player rejoined"}
-ns.ROSTER_KIND_ORDER = {"joined", "rejoined", "left", "promoted", "demoted", "level", "note", "onote", "returned", "banned"}
 
 local function key(name) return ns.shortName(tostring(name or "")):lower() end
 local function day(at) return date("!%Y-%m-%d", math.floor(tonumber(at) or 0)) end
@@ -120,7 +118,7 @@ end
 
 -- One plain line for a log entry.
 function ns.bookLine(e)
-    local when = date("%d %b %Y", e.at)
+    local when = ns.displayDate(e.at)
     local who = tostring(e.name)
     if e.kind == "joined" then return ("%s  %s joined the guild"):format(when, who) end
     if e.kind == "rejoined" then return ("%s  %s rejoined the guild"):format(when, who) end
@@ -204,6 +202,9 @@ function ns.receiveRosterLog(db, record, sender, me, roster)
     if not council(roster, sender) then return nil, "only Inner Council shares the Roster Book" end
     if not council(roster, me) then return nil, "the Roster Book is for Inner Council" end
     if not ns.sameName(record.by or "", sender) then return nil, "a Council member shares only what they saw" end
+    for _, key in ipairs({"from", "to"}) do
+        if type(record[key]) == "table" or #tostring(record[key] or "") > 40 then return nil, "not a Roster Book line" end
+    end
     local entry = ns.bookAdd(ns.rosterBook(db), {kind = record.kind, name = record.name, at = record.at, from = record.from, to = record.to, by = sender})
     return "roster-log", entry
 end
@@ -222,7 +223,7 @@ ns.MONTHS = {"January", "February", "March", "April", "May", "June", "July", "Au
 function ns.parseBirthday(text)
     local m, d = tostring(text or ""):match("^%s*(%d%d?)%s*[%-/%. ]%s*(%d%d?)%s*$")
     m, d = tonumber(m), tonumber(d)
-    if not (m and d) or m < 1 or m > 12 or d < 1 or d > DAYS[m] then return nil end
+    if not (m and d) or m % 1 ~= 0 or d % 1 ~= 0 or m < 1 or m > 12 or d < 1 or d > DAYS[m] then return nil end
     return m, d
 end
 function ns.buildBirthday(by, month, day, now)
@@ -236,7 +237,7 @@ function ns.noteBirthday(db, record, sender)
     if old and (old.at or 0) > at then return "birthday", old end
     local m, d = tonumber(record.month), tonumber(record.day)
     if m == 0 and d == 0 then db.birthdays[k] = {name = ns.shortName(sender), at = at, cleared = true}; return "birthday", db.birthdays[k] end
-    if not (m and d) or m < 1 or m > 12 or d < 1 or d > DAYS[m] then return nil, "not a real day" end
+    if not (m and d) or m % 1 ~= 0 or d % 1 ~= 0 or m < 1 or m > 12 or d < 1 or d > DAYS[m] then return nil, "not a real day" end
     db.birthdays[k] = {name = ns.shortName(sender), month = m, day = d, at = at}
     return "birthday", db.birthdays[k]
 end
@@ -250,7 +251,7 @@ function ns.birthdayOf(db, name)
     if b and not b.cleared and b.month then return b end
     return nil
 end
-function ns.birthdayText(b) return ns.MONTHS[b.month] .. " " .. b.day end
+function ns.birthdayText(b) return ns.displayDate(b) end
 -- Birthdays in a month, by day; today's are marked.
 function ns.birthdaysIn(db, month, roster)
     local out = {}

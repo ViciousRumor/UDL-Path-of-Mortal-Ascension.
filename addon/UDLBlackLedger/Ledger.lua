@@ -5,10 +5,12 @@ local function nonempty(value, limit)
 end
 
 function ns.approvedPath(row, character)
+    -- Pasted text may be a bare number or word, or a record with parts missing.
+    assert(type(row) == "table" and type(row.review) == "table", "Approved Council Path required")
     local draft = row.draft
     assert(row.schema == "udl.ascension-council-review" and row.version == 1
         and row.status == "Approved" and row.review.outcome == "Approved", "Approved Council Path required")
-    assert(draft.schema == "udl.ascension-plan" and draft.version == 1
+    assert(type(draft) == "table" and draft.schema == "udl.ascension-plan" and draft.version == 1
         and (draft.rank == "Initiate" or draft.rank == "Squire")
         and nonempty(draft.draftId, 200), "Invalid Path draft")
     assert(nonempty(draft.character, 200) and draft.character:lower() == character:lower(),
@@ -49,7 +51,7 @@ function ns.petition(path, id, evidence)
     end
     assert(assigned, "Select an assigned quest")
     evidence = evidence:gsub("^%s+", ""):gsub("%s+$", "")
-    assert(nonempty(evidence, 12000), "Enter an evidence reference and description (up to 12,000 bytes)")
+    assert(nonempty(evidence, 12000), "Describe your proof first: what you did, where and when")
     return {
         schema="udl.deed-petition", character=path.character, rank=path.rank,
         draftId=path.id, questId=id, evidence=evidence, status="Submitted",
@@ -66,23 +68,46 @@ function ns.exportPetition(petition)
 end
 
 function ns.judgment(path, row)
+    -- Pasted text may be a bare number or word, or a record with parts missing.
+    assert(type(row) == "table", "Expected a manual deed judgment")
     local p, review = row.petition, row.review
     assert(row.schema == "udl.deed-review" and row.version == 1 and row.favorAwarded == false
         and row.authority == "Unverified manual record", "Expected a manual deed judgment")
     assert(row.status == "Verified" or row.status == "Revision required" or row.status == "Rejected",
         "Invalid judgment outcome")
+    assert(type(review) == "table", "Missing Council judgment details")
+    assert(type(p) == "table" and type(p.evidence) == "string", "That judgment is for another deed or Path")
     assert(review.role == "Inner Council" and nonempty(review.reference, 4000)
         and nonempty(review.reviewer, 4000) and nonempty(review.notes, 4000)
         and nonempty(review.recordedAt, 40), "Missing Council judgment details")
     for key, value in pairs(ns.petition(path, p.questId, p.evidence)) do
-        assert(p[key] == value, "Judgment belongs to a different petition or Path")
+        assert(p[key] == value, "That judgment is for another deed or Path")
     end
     return p.questId, {status=row.status, reference=review.reference, notes=review.notes, recordedAt=review.recordedAt}
 end
 
+function ns.pathIsNext(db, path, me, guildRank)
+    local held, order = db.path, ns.RANK_ORDER
+    if held and held.rank == path.rank and held.id ~= path.id and (held.recordedAt or "") > path.recordedAt then return false end
+    return (order[path.rank] or 0) >= (order[ns.rankAhead(db, me, guildRank) or guildRank or ""] or 0)
+end
+
 function ns.storePath(db, path)
     if not db.path or db.path.id ~= path.id or db.path.rank ~= path.rank then
-        db.judgments = {}
+        -- 0.254.0 (owner, Decide 203): a new Path of the same rank keeps the quests Inner Council verified, where it holds them too.
+        local old, kept, on = db.path or db.pathUndone, {}, {}
+        for _, id in ipairs(path.quests or {}) do on[id] = true end
+        if old and old.rank == path.rank and old.id ~= path.id then
+            for id, j in pairs(db.judgments or {}) do
+                if on[id] and j.status == "Verified" then j.from = j.from or old.id; kept[id] = j end
+            end
+        elseif old and old.rank == path.rank then
+            -- The same Path approved again after the Arch Lich took its approval back.
+            for id, j in pairs(db.judgments or {}) do if on[id] and j.status == "Verified" then kept[id] = j end end
+        end
+        db.judgments, db.pathUndone = kept, nil
+        -- 0.253.0: what was sent for the old Path is not sent for this one.
+        db.sentPetitions, db.sentAt = nil, nil
         -- Honorable kills from here on count toward this Path.
         path.killsBaseline = db.logState and db.logState.kills or nil
         path.storedAt = time()
@@ -98,6 +123,8 @@ function ns.storeJudgment(db, id, judgment)
     if previous and previous.recordedAt >= judgment.recordedAt then
         return false
     end
+    -- When it reached this character, so evidence sent again after it reads Sent (ns.deedState).
+    judgment.storedAt = judgment.storedAt or time()
     db.judgments[id] = judgment
     return true
 end

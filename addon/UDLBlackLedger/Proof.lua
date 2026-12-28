@@ -29,8 +29,8 @@ end
 function ns.newProof(db, p, at, format)
     local list = ns.proofs(db)
     local rec = {id = ("P%d-%d"):format(at, #list + 1), questId = p.questId, questName = p.questName, branch = p.branch,
-        character = p.character, rank = p.rank, source = p.source or "button", at = at, file = ns.proofFileName(at, format),
-        state = "Pending"}
+        character = p.character, rank = p.rank, code = p.code, source = p.source or "button", at = at, file = ns.proofFileName(at, format),
+        state = "Pending", run = p.run, place = p.place}
     table.insert(list, 1, rec)
     while #list > ns.PROOF_MAX do table.remove(list) end
     return rec
@@ -77,4 +77,147 @@ function ns.proofLogLines(db, questId, since)
         end
     end
     return lines
+end
+
+-- Run proof (0.257.0, the owner's answer "Build them" on the Proof column of Dungeons and raids). A run's proof is a
+-- capture that saved while the run lasted, or one taken as it ended, which carries the run's start and place. It is a
+-- screenshot the member uploads, as every capture is. It is a claim, never verification.
+ns.RUN_PROOF_LATE = 180      -- seconds after its end a run may still get its proof
+function ns.runProofOf(db, rc)
+    if type(rc) ~= "table" then return nil end
+    local start = tonumber(rc.start) or 0
+    local last = start + ns.saneCount(rc.minutes) * 60 + 60
+    for _, r in ipairs(ns.proofs(db)) do
+        if r.state == "Captured" then
+            if r.run then
+                if r.run == start and r.place == rc.place then return r end
+            elseif start > 0 and (tonumber(r.at) or 0) >= start and r.at <= last then return r end
+        end
+    end
+    return nil
+end
+-- The word in the Proof column.
+function ns.runProofWord(db, rc) return ns.runProofOf(db, rc) and "Saved" or "None" end
+-- The run in one line, for the proof stamp.
+function ns.runProofLine(rc)
+    local bosses, deaths = #(rc.bosses or {}), ns.saneCount(rc.deaths)
+    return ("%s: %d min, %d boss%s, %d death%s"):format(tostring(rc.place), ns.saneCount(rc.minutes), bosses, bosses == 1 and "" or "es", deaths, deaths == 1 and "" or "s")
+end
+-- Whether a run that just ended may get its proof now: a boss fell, it ended moments ago and no proof stands for it yet.
+function ns.runProofDue(db, rc, now)
+    if type(rc) ~= "table" or #(rc.bosses or {}) == 0 then return false end
+    if (tonumber(now) or 0) - ((tonumber(rc.start) or 0) + ns.saneCount(rc.minutes) * 60) > ns.RUN_PROOF_LATE then return false end
+    return ns.runProofOf(db, rc) == nil
+end
+-- What stands under My runs. way: "auto", "ask" or nil when the question has nowhere to show.
+function ns.runProofNote(way)
+    if way == "auto" then return "When a run ends the addon saves its proof by itself. Auto proof is on." end
+    if way == "ask" then return "When a run ends the addon asks once: save the proof? One click." end
+    return "One click proof is hidden in Settings, Floating pieces. No run asks for its proof."
+end
+
+-- One deed, one state (0.127.0, owner, Decide row 152). The same eight words everywhere a deed's state shows.
+-- Each is read from a record that exists: no state is invented.
+ns.DEED_STATES = {"Open", "Proof taken", "Sent", "Revision asked", "Rejected", "Verified", "Favor authorized", "Closed"}
+ns.DEED_STATE_COLOR = {["Open"] = "e0b85a", ["Proof taken"] = "d8c5a7", ["Sent"] = "c4b398", ["Revision asked"] = "e07a50",
+    ["Rejected"] = "d04848", ["Verified"] = "8fd18f", ["Favor authorized"] = "6fe06f", ["Closed"] = "8a7f70"}
+ns.DEED_STATE_ROLE = {["Open"] = "warn", ["Revision asked"] = "bad", ["Rejected"] = "bad", ["Verified"] = "good", ["Favor authorized"] = "good"}
+ns.DEED_NEXT = {["Open"] = "Capture proof, then send it", ["Proof taken"] = "Send your evidence",
+    ["Sent"] = "Inner Council has it", ["Revision asked"] = "Inner Council asks for more: read the answer below",
+    ["Rejected"] = "Inner Council refused it: read the answer below", ["Verified"] = "Verified. Favor waits on Inner Council",
+    ["Favor authorized"] = "Done. The Favor is authorized", ["Closed"] = "Finish the row below on your Path first"}
+
+-- gateOpen: false when the deed's Bone Tree row is not open yet (G.gateFor), nil when not known.
+function ns.deedState(db, id, gateOpen)
+    if db.credits and db.credits[id] then return "Favor authorized" end
+    local j = db.judgments and db.judgments[id]
+    local sentAt = db.sentAt and tonumber(db.sentAt[id]) or nil
+    local sent = db.sentPetitions and db.sentPetitions[id] ~= nil
+    if j and j.status == "Verified" then return "Verified" end
+    -- Evidence sent again after Inner Council answered is Sent once more.
+    local resent = j and sent and sentAt and j.storedAt and sentAt > j.storedAt
+    if j and j.status == "Revision required" and not resent then return "Revision asked" end
+    if j and j.status == "Rejected" and not resent then return "Rejected" end
+    if sent then return "Sent" end
+    if gateOpen == false then return "Closed" end
+    for _, r in ipairs(ns.proofsFor(db, id)) do if r.state == "Captured" then return "Proof taken" end end
+    return "Open"
+end
+
+-- The state as a chip in its color, for text lines.
+function ns.deedChip(state)
+    local hex, role = ns.DEED_STATE_COLOR[state] or "c4b398", ns.DEED_STATE_ROLE[state]
+    return (role and ns.hueText and ns.hueText(role, hex) or "|cff" .. hex) .. "[" .. tostring(state) .. "]|r"
+end
+
+-- Where is my proof (0.236.0, idea 235): one line on Deed evidence after proof is sent. Counts only: how long it
+-- waits, whether it is judged, whether the Favor waits for its seals, and the usual wait. Never who has or has not sealed.
+-- All of it is read from this member's own records: the day they sent, the judgment they hold, and the seals their
+-- addon was sent for their own Favor credit.
+ns.PROOF_WAIT_MIN = 2      -- judgments needed before a usual wait is said
+
+-- The usual wait in seconds: the middle one of this member's own answered deeds. nil with fewer than two.
+function ns.proofUsualWait(db)
+    local waits = {}
+    for id, j in pairs(db.judgments or {}) do
+        local sent, got = db.sentAt and tonumber(db.sentAt[id]), type(j) == "table" and tonumber(j.storedAt)
+        if sent and got and got > sent then waits[#waits + 1] = got - sent end
+    end
+    if #waits < ns.PROOF_WAIT_MIN then return nil end
+    table.sort(waits)
+    return waits[math.ceil(#waits / 2)]
+end
+
+-- How many seals this member's Favor credit for the deed has so far, and how many it needs. nil when none arrived.
+function ns.proofSeals(db, id, me)
+    local most
+    for _, entry in pairs(db.seals or {}) do
+        if entry.schema == "udl.favor-credit" and not entry.done then
+            local ok, inner = pcall(ns.decode, entry.json)
+            if ok and type(inner) == "table" and inner.questId == id and ns.sameName(tostring(inner.character), me or "") then
+                local n = 0
+                for _ in pairs(entry.sealers or {}) do n = n + 1 end
+                most = math.max(most or 0, n)
+            end
+        end
+    end
+    return most, (ns.SEALS.archLich or 1) + (ns.SEALS.officers or 2)
+end
+
+function ns.proofSpan(seconds)
+    seconds = math.max(0, tonumber(seconds) or 0)
+    if seconds < 3600 then return "under an hour" end
+    if seconds < 2 * 86400 then return ns.plural(math.floor(seconds / 3600), "hour") end
+    return ns.plural(math.floor(seconds / 86400), "day")
+end
+
+-- The line, or nil when the deed is not waiting on Inner Council.
+function ns.proofWhere(db, id, me, now)
+    local state = ns.deedState(db, id)
+    if state ~= "Sent" and state ~= "Verified" then return nil end
+    local sent = db.sentAt and tonumber(db.sentAt[id])
+    local parts = {}
+    if state == "Sent" then
+        parts[#parts + 1] = sent and ("Waiting " .. ns.proofSpan(now - sent)) or "Waiting"
+        parts[#parts + 1] = "Not judged yet"
+    else
+        local n, need = ns.proofSeals(db, id, me)
+        parts[#parts + 1] = "Judged and verified"
+        -- 0.242.0: a member's addon gets the Favor once all seals are on, so before that there is no count to show.
+        parts[#parts + 1] = n and ("Favor has %d of %d seals"):format(n, need) or ("Favor waits for %d seals"):format(need)
+    end
+    local usual = ns.proofUsualWait(db)
+    parts[#parts + 1] = usual and ("Your usual wait is " .. ns.proofSpan(usual)) or "No usual wait known yet"
+    return table.concat(parts, ". ")
+end
+
+
+-- The same two lines for the sample test in Settings: sample records, never the member's own.
+function ns.proofSample(sample, id, now, seals)
+    local state = seals and "Verified" or "Sent"
+    local span = ns.proofSpan(now - sample.sentAt[id])
+    local usual = ns.proofUsualWait(sample)
+    local tail = usual and ("Your usual wait is " .. ns.proofSpan(usual)) or "No usual wait known yet"
+    if state == "Sent" then return "Waiting " .. span .. ". Not judged yet. " .. tail end
+    return "Judged and verified. Favor waits for " .. seals .. " seals. " .. tail
 end
