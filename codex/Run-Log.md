@@ -207,3 +207,4 @@
 - 2026-12-28 12:47 UTC | Part 4 m1a, tree 36432babd, foundation: passed foundation 3, discovery 6
 - 2026-12-28 12:51 UTC | Read m4 and m3 reviews. Check saved navigation when a tab vanishes, screen errors and existing reward checks. Started last two helper reviews. m1a screens still running.
 - 2026-12-28 12:53 UTC | All six initial reviews received from the two helpers. Verify active resends, the first Favor report, restricted screens and Most Wanted. Preparing local reset labels against existing clocks. No change to week boundaries.
+- 2026-12-28 12:55 UTC | m1a focused recovery and catch-up checks passed on tree 36432babd. Prepared follow-up checks for saved tabs, refusal then valid escort, no Chain on a zero-boss record and a damaged notice. Full screen run still in progress.
