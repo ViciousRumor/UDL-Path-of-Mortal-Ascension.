@@ -16,7 +16,7 @@ ns.UDL = {
     text = {.910, .851, .757},      -- E8D9C1: text
     muted = {.769, .702, .596},     -- C4B398: muted text
     gold = {.847, .773, .655},      -- D8C5A7: headings and gold accents
-    crimson = {.353, .012, .004},   -- 5A0301 (0.204.0, a shade under the emblem): the title bar, main buttons, items on or picked
+    crimson = {.420, .012, .004},   -- 6B0301: default main button face
     soft = {.204, .071, .063},      -- 341210: the soft crimson highlight
 }
 -- Color blind palettes (0.137.0, overhaul stage 7). Three roles carry a meaning: good, warn (careful) and bad (danger).

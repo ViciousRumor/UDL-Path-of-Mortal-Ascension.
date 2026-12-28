@@ -615,7 +615,7 @@ function G.stResetButton(view)
         view.stReset = b
     end
     b:ClearAllPoints()
-    b:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -20, 2)
+    b:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 2)   -- keep the same edge with or without a scroll bar
     b:SetShown(#G.stResetList() > 0)
     pcall(G.paintSkin, b)
     return b

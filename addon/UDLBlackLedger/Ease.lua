@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.270.0"] = "Undo has its own space. Plan my Path, raid dates and campaign choices have more room",
     ["0.269.0"] = "Dates read 28 Dec. Find Kill on Sight, Call to Arms and Guild Map under the same names everywhere",
     ["0.268.0"] = "See reset times on your clock, find evidence actions under More and use Order for forms",
     ["0.267.0"] = "Faults from a second full round of testing, and the first of the owner's 26 answers",

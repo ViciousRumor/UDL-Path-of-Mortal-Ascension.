@@ -1870,10 +1870,9 @@ function G.askModern(list)
     if hint then hint:SetText("Type it here") end
     local nameW = math.ceil((m.name.GetStringWidth and m.name:GetStringWidth()) or 90)
     local lineH = math.max(22, math.ceil((m.name.GetStringHeight and m.name:GetStringHeight()) or 14) + 8)
-    local buttonH = math.max(24, lineH)
+    local buttonH = 22
     -- A long list: the buttons stand on the box's line, so the answers keep their room.
     local tight = #list > 5
-    if tight then buttonH = lineH end
     m.top:SetHeight(tight and (10 + lineH + 10) or (10 + lineH + 8 + buttonH + 10))
     -- Laid once the cards have their heights: a box laid on a card of no height has no round corners.
     for _, f in ipairs({m.top, m.card}) do
@@ -1885,8 +1884,8 @@ function G.askModern(list)
     G.askBox:SetHeight(lineH)
     G.askBox:SetPoint("TOPLEFT", m.top, "TOPLEFT", 12 + nameW + 16, -10)
     local function wide(b) return math.max(96, math.ceil(((b.GetTextWidth and b:GetTextWidth()) or 60) + 28)) end
-    G.askIt:SetSize(wide(G.askIt), buttonH); G.askIt:SetPoint("BOTTOMRIGHT", m.top, "BOTTOMRIGHT", -12, 10)
-    G.answerIt:SetSize(wide(G.answerIt), buttonH); G.answerIt:SetPoint("RIGHT", G.askIt, "LEFT", -6, 0)
+    G.askIt:SetSize(wide(G.askIt), buttonH); G.askIt:SetPoint("BOTTOMRIGHT", m.top, "BOTTOMRIGHT", -12, 10 + (tight and (lineH - buttonH) / 2 or 0))
+    G.answerIt:SetSize(wide(G.answerIt), buttonH); G.answerIt:SetPoint("RIGHT", G.askIt, "LEFT", -4, 0)
     if tight then G.askBox:SetPoint("RIGHT", G.answerIt, "LEFT", -8, 0) else G.askBox:SetPoint("RIGHT", m.top, "RIGHT", -12, 0) end
     m.count:SetShown(not tight)
     m.count:ClearAllPoints(); m.count:SetPoint("LEFT", m.top, "BOTTOMLEFT", 12, 10 + buttonH / 2)
@@ -3554,8 +3553,8 @@ function G.fillDateMenu()
         local past = cell.date < today or (last ~= nil and cell.date > last)
         b.past = past
         b:EnableMouse(not past)
-        if cell.date == chosen then b.mark:SetVertexColor(.55, .38, .12, .9)
-        elseif cell.date == today then b.mark:SetVertexColor(.30, .22, .16, .9)
+        if cell.date == chosen then G.modernTint(b.mark, ns.MODERN_COLORS.crimson, .9)
+        elseif cell.date == today then G.modernTint(b.mark, ns.MODERN_COLORS.divider, .9)
         else b.mark:SetVertexColor(0, 0, 0, 0) end
         if past then b.text:SetTextColor(.48, .45, .42)
         elseif cell.date == chosen then b.text:SetTextColor(ns.goldText())
@@ -3638,7 +3637,7 @@ function G.buildRecruit()
         c.tag:SetPoint("TOPRIGHT", -8, -8)
         c.boxBg = c:CreateTexture(nil, "ARTWORK")
         c.boxBg:SetTexture("Interface\\Buttons\\WHITE8X8")
-        c.boxBg:SetVertexColor(.10, .08, .09, 1)
+        G.modernTint(c.boxBg, ns.MODERN_COLORS.control)
         c.boxBg:SetPoint("TOPLEFT", 8, -24)
         c.boxBg:SetPoint("TOPRIGHT", -8, -24)
         c.boxBg:SetHeight(44)
@@ -3962,7 +3961,7 @@ function G.drawHomeTiles(parent, rowsTop)
         t.barBg:SetShown(d.bar ~= nil)
         t.barFill:SetShown(d.bar ~= nil and d.bar > 0)
         if d.bar then
-            t.barBg:SetVertexColor(.16, .11, .09, 1)
+            G.modernTint(t.barBg, ns.MODERN_COLORS.control)
             t.barFill:SetVertexColor(.70, .15, .12, 1)
             t.barFill:SetWidth(math.max(1, (tileW - 16) * d.bar))
         end
@@ -5738,8 +5737,9 @@ end
 -- 0.203.0: a choice with many options opens them as a list, instead of one click for each.
 function G.pickList(title, line, options, now, fn)
     local rows, row = {}, nil
+    local columns = options == ns.CAMPAIGNS and 1 or 2
     for i, name in ipairs(options) do
-        if not row or #row.buttons == 2 then row = {buttons = {}}; rows[#rows+1] = row end
+        if not row or #row.buttons == columns then row = {buttons = {}}; rows[#rows+1] = row end
         row.buttons[#row.buttons+1] = {type(name) == "number" and name .. " members" or tostring(name), function() fn(name, i); refresh(); return title .. ": " .. tostring(name) end, true, name == now}
     end
     local spec = {title = title, line = line, rows = function() return rows end}
