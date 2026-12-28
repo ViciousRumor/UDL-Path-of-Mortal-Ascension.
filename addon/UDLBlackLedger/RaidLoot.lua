@@ -191,12 +191,19 @@ local REFUSAL = "udl.reserve-refusal"
 ns.PVE_MOST[REFUSAL] = {part = "reserveRefusals", under = "", most = 400}
 local function refused(db, event, rule, who, at)
     local row = (ns.pvePart(db, "reserveRefusals")[event] or {})[low(who)]
-    return row and rule and row.starts == rule.starts and row.at == at
+    if not (row and rule and row.starts == rule.starts and row.at == at) then return false end
+    local original = (ns.pvePart(db, "reserves")[event] or {})[low(who)]
+    if original and original.at == at and original.seenAt and original.seen then
+        return (ns.whenToMinutes(original.seen) - ns.whenToMinutes(rule.starts)) * 60 > ns.lateGrace()
+    end
+    return true
 end
 local function rememberRefusal(db, r, ctx)
+    local clock = ns.realmWhen and ns.realmWhen()
     if type(r.event) ~= "string" or #r.event > 90 or not ctx.roster[r.subject] or ns.sameName(r.subject, ctx.who)
+        or not ns.validWhen(clock) or not ns.validWhen(r.seen) or r.seen > clock or type(r.at) ~= "number"
         or type(r.reservedAt) ~= "number" or r.reservedAt > r.at or r.at > ctx.now
-        or not ns.validWhen(r.starts) or not ns.validWhen(r.seen) or not ns.validWhen(r.when)
+        or not ns.validWhen(r.starts) or not ns.validWhen(r.when)
         or r.when >= r.starts or (ns.whenToMinutes(r.seen) - ns.whenToMinutes(r.starts)) * 60 <= ns.lateGrace() then
         return nil, "invalid late reserve report"
     end
@@ -206,6 +213,9 @@ local function rememberRefusal(db, r, ctx)
     all[r.event] = all[r.event] or {}
     local old = all[r.event][key]
     if old and old.starts == r.starts and old.at >= r.reservedAt then return r.event, "known" end
+    if not ns.refusalAgreed(all[r.event], key, r.starts .. ":" .. r.reservedAt, ctx.who, ctx.roster, ctx.direct) then
+        return r.event, "pending"
+    end
     all[r.event][key] = {at = r.reservedAt, starts = r.starts}
     ns.pveTrim(db, REFUSAL, r.subject)
     return r.event, "new"
@@ -216,7 +226,7 @@ local function reportReserve(db, event, rule, who, at, when, seen, me, roster, n
     if not (me and roster[me] and roster[who]) or ns.sameName(ns.shortName(me), who) then return end
     local r = {schema = REFUSAL, version = 1, by = me, at = now, subject = who, event = event,
         starts = rule.starts, reservedAt = at, when = when, seen = seen}
-    local _, what = rememberRefusal(db, r, {who = ns.shortName(me), roster = roster, now = now})
+    local _, what = rememberRefusal(db, r, {direct = true, who = ns.shortName(me), roster = roster, now = now})
     if what ~= "new" then return end
     local json = ns.toJson(r)
     ns.pveKeep(db, json, r, now)

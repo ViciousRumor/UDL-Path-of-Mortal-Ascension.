@@ -268,7 +268,16 @@ local function sameStake(s, at, side, souls)
     return s and s.at == at and s.side == side and s.souls == souls
 end
 
-local function refuseStake(db, p, r, by, me, roster, now)
+-- Only direct observations, Council or two distinct witnesses settle the same revision.
+function ns.refusalAgreed(book, key, revision, by, roster, direct)
+    if direct or ns.isCouncil(roster, by) then return true end
+    book["_witnesses"] = book["_witnesses"] or {}
+    local prior = book["_witnesses"][key]
+    if prior and prior.revision == revision and not ns.sameName(prior.by, by) and roster[prior.by] then return true end
+    book["_witnesses"][key] = {by = by, revision = revision}
+    return false
+end
+local function refuseStake(db, p, r, by, me, roster, now, direct)
     local who, at, souls = r.subject, tonumber(r.stakedAt), tonumber(r.souls)
     local close = ns.oracleStakeBy(p)
     if type(who) ~= "string" or not roster[who] or ns.sameName(who, by)
@@ -281,6 +290,8 @@ local function refuseStake(db, p, r, by, me, roster, now)
     if p.result or (s and (s.paid or not sameStake(s, at, r.side, souls))) then return "game-none" end
     p.refused = p.refused or {}
     if sameStake(p.refused[who], at, r.side, souls) then return "game-none" end
+    if s and s.seenAt and s.seenAt <= close + ns.lateGrace() then return "game-none" end
+    if not ns.refusalAgreed(p, who, at .. ":" .. r.side .. ":" .. souls, by, roster, direct) then return "game-none" end
     p.refused[who] = {at = at, side = r.side, souls = souls}
     local refund = s and ns.sameName(who, short(me)) and s.souls
     p.stakes[who] = nil
@@ -297,7 +308,7 @@ end
 function ns.pickRefused(d, owner, pick, at)
     return d.refused and d.refused[pickKey(owner, pick)] == at
 end
-local function refusePick(d, week, r, by, roster, now)
+local function refusePick(d, week, r, by, roster, now, direct)
     local owner, pick, at = r.subject, r.pick, tonumber(r.pickedAt)
     local close = ns.mondayStart(week) + ns.DRAFT_PICK_DAYS * 86400
     if not roster[owner] or not roster[pick] or ns.sameName(owner, by) or ns.sameName(owner, pick)
@@ -307,12 +318,15 @@ local function refusePick(d, week, r, by, roster, now)
     end
     if ns.pickRefused(d, owner, pick, at) then return "game-none" end
     local t = d.teams[owner]
+    if t and t.seenAt and t.seenAt[pick] and t.seenAt[pick] <= close + ns.lateGrace() then return "game-none" end
+    if not ns.refusalAgreed(d, pickKey(owner, pick), at, by, roster, direct) then return "game-none" end
     if t then
         for i, member in ipairs(t.picks) do
             if ns.sameName(member, pick) then
                 local original = t.pickAt and t.pickAt[member] or (i == 1 and t.at)
                 if original ~= at then return "game-none" end
                 table.remove(t.picks, i)
+                if t.seenAt then t.seenAt[member] = nil end
                 if t.pickAt then t.pickAt[member] = nil end
                 if #t.picks == 0 then d.teams[owner] = nil
                 elseif i == 1 and t.pickAt then t.at = t.pickAt[t.picks[1]] or t.at end
@@ -356,12 +370,12 @@ function ns.receiveGame(db, record, sender, roster, now, me)
             if not me or ns.sameName(by, short(me)) then return nil, late end
             local report = {schema = "udl.bonegame", version = 1, kind = "refusal", by = me, at = now,
                 id = p.id, subject = by, stakedAt = at, side = side, souls = souls}
-            if refuseStake(db, p, report, short(me), me, roster, now) == "game-refusal" then return nil, late, ns.toJson(report) end
+            if refuseStake(db, p, report, short(me), me, roster, now, true) == "game-refusal" then return nil, late, ns.toJson(report) end
             return nil, late
         end
         if p.type == "souls" and ns.sameName(short(p.subject), by) then return nil, "nobody stakes on themselves" end
         local mult = math.max(ns.ORACLE_MULT_MIN * 100, math.min(ns.ORACLE_MULT_MAX * 100, math.floor(tonumber(record.mult) or 0)))
-        p.stakes[by] = {side = side, souls = souls, mult = mult, at = at}
+        p.stakes[by] = {seenAt = not ns.sameName(by, short(me)) and now or nil, side = side, souls = souls, mult = mult, at = at}
         return "game-stake", {p = p, by = by}
     elseif kind == "seal" then
         if not ns.isCouncil(roster, sender) then return nil, "only Inner Council seals a prophecy" end
@@ -385,7 +399,7 @@ function ns.receiveGame(db, record, sender, roster, now, me)
             if me and roster[me] and not ns.sameName(short(me), by) then
                 local report = {schema = "udl.bonegame", version = 1, kind = "pick-refusal", by = me, at = now,
                     week = week, subject = by, pick = short(record.pick), pickedAt = at}
-                if refusePick(d, week, report, short(me), roster, now) == "game-pick-refused" then
+                if refusePick(d, week, report, short(me), roster, now, true) == "game-pick-refused" then
                     return nil, ns.LATE_PICK, ns.toJson(report)
                 end
             end
@@ -397,6 +411,10 @@ function ns.receiveGame(db, record, sender, roster, now, me)
         local t = d.teams[by]
         t.pickAt = t.pickAt or {}
         t.pickAt[found] = at
+        if not ns.sameName(by, short(me)) then
+            t.seenAt = t.seenAt or {}
+            t.seenAt[found] = now
+        end
         table.insert(t.picks, found)
         return "game-pick", {week = week, by = by, pick = found}
     elseif kind == "final" then

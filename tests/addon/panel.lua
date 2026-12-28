@@ -32886,6 +32886,26 @@ do
     check(ns.keep(witness, tell, now) and ns.keptRecords(witness, now, "Knight")[1] == tell, "294: a witness can tell a member who logs in later")
     check(ns.receive(away, stake, "Vigil", "Bone", crew) == "game-stake", "294: an away member initially accepts")
     check(not ns.receive(away, tell, "Bone", "Bone", crew) and book(away).stakes.Vigil, "294: the witness must be the sender")
+    local function report(name)
+        local x = ns.decode(tell)
+        x.by = name
+        return ns.toJson(x)
+    end
+    local timely = {}
+    ns.receive(timely, prophecy, "Rumor", "Morth", crew)
+    ns.receiveGame(timely, ns.decode(stake), "Vigil", crew, posted + 60, "Morth")
+    ns.receive(timely, report("Bone"), "Bone", "Morth", crew)
+    ns.receive(timely, report("Rumor"), "Rumor", "Morth", crew)
+    check(book(timely).stakes.Vigil, "N-40: independently received stake survives even Council")
+    local secondWitness = {}
+    ns.receive(secondWitness, prophecy, "Rumor", "Bone", crew)
+    ns.onMark(secondWitness, posted + 86400 + 5)
+    local _, _, corroboration = ns.receive(secondWitness, stake, "Vigil", "Bone", crew)
+    check(corroboration, "N-40: a second independent stake report")
+    ns.receive(away, corroboration, "Bone", "Rumor", crew)
+    ns.receive(away, corroboration, "Bone", "Rumor", crew)
+    check(book(away).stakes.Vigil, "N-40: one member twice is one witness")
+    ns.receive(first, report("Bone"), "Bone", "Rumor", crew)
     check(ns.receive(away, tell, "Morth", "Bone", crew) == "game-refusal" and not book(away).stakes.Vigil, "294: a refusal corrects a late copy")
     check(ns.receive(first, tell, "Morth", "Rumor", crew) == "game-refusal" and not ns.receive(first, stake, "Vigil", "Rumor", crew)
         and not book(first).stakes.Vigil, "294: a refusal also stands before the late copy")
@@ -32899,6 +32919,10 @@ do
     check(purse.held == 20 and book(owner).stakes.Vigil, "294: a different stake is left alone")
     ns.receive(owner, tell, "Morth", "Vigil", crew)
     ns.receive(owner, tell, "Morth", "Vigil", crew)
+    check(purse.held == 20 and book(owner).stakes.Vigil, "N-40: owner's copy needs corroboration")
+    check(not ns.receive(owner, report("Vigil"), "Vigil", "Vigil", crew), "N-40: cannot witness own stake")
+    ns.receive(owner, report("Bone"), "Bone", "Vigil", crew)
+    ns.receive(owner, report("Bone"), "Bone", "Vigil", crew)
     check(purse.held == 30 and not book(owner).stakes.Vigil, "294: the stake comes back only once")
     local function caught(sender)
         local d = {}
@@ -32940,6 +32964,24 @@ do
     check(not k and why == ns.LATE_PICK and type(reply) == "string", "294: witness tells the guild a pick arrived late")
     check(ns.keep(online, reply, now) and ns.keptRecords(online, now, "Knight")[1] == reply, "294: a missed Draft report can come later")
     check(hear(away, pick, "Vigil", "Bone") == "game-pick" and hear(away, second, "Vigil", "Bone") == "game-pick", "294: away copy has two picks")
+    local function report(name, change)
+        local x = ns.decode(reply)
+        x.by = name
+        if change then change(x) end
+        return ns.toJson(x)
+    end
+    local council = {}
+    hear(council, pick, "Vigil")
+    hear(council, report("Rumor"), "Rumor")
+    check(ns.draftedCount(council, week, "Bone") == 0, "N-40: Council alone confirms a late choice")
+    local witness2 = {}
+    ns.onMark(witness2, start + ns.DRAFT_PICK_DAYS * 86400 + 1)
+    local _, _, otherPick = hear(witness2, pick, "Vigil", "Bone")
+    check(otherPick, "N-40: a second independent pick report")
+    hear(away, otherPick, "Bone", "Rumor")
+    hear(away, otherPick, "Bone", "Rumor")
+    check(ns.draftedCount(away, week, "Bone") == 1, "N-40: one ordinary witness cannot remove a pick")
+    hear(first, report("Bone"), "Bone", "Rumor")
     check(hear(away, reply, "Morth", "Bone") == "game-pick-refused", "294: the late pick comes off the board")
     local team = ns.draftOf(away, week).teams.Vigil
     check(ns.draftedCount(away, week, "Bone") == 0 and #team.picks == 1 and team.picks[1] == "Rumor" and team.at == start + 120, "294: the other choice keeps its time")
@@ -32954,6 +32996,9 @@ do
     local _, _, falseReport = hear(repeatTeam, pick, "Vigil")
     check(not falseReport and ns.draftedCount(repeatTeam, week, "Bone") == 1, "294: an on-time pick repeated later is safe")
 
+    hear(repeatTeam, report("Bone"), "Bone")
+    hear(repeatTeam, report("Rumor"), "Rumor")
+    check(ns.draftedCount(repeatTeam, week, "Bone") == 1, "N-40: an on-time pick survives reports")
     local realm = ns.realmWhen
     ns.realmWhen = function() return "2027-01-17 09:00" end
     local event = "EV-271"
@@ -32970,6 +33015,23 @@ do
     k, why, reply = hear(witness, item, "Vigil")
     check(not k and why == ns.LATE_RESERVE and reply and ns.myPve(witness, now)[1] == reply, "294: a reserve refusal is kept for others")
     check(hear(other, item, "Vigil", "Bone") == "pve" and count(other) == 1, "294: away copy first shows the reserve")
+    check(not hear(other, report("Rumor", function(x) x.seen = "2027-01-19 09:00" end), "Rumor"), "N-40: no future realm report")
+    check(not hear(other, report("Rumor", function(x) x.at = now + 1 end), "Rumor"), "N-40: no future report time")
+    local raid2 = raid()
+    ns.onMark(raid2, now - 37 * 3600 + 5)
+    local _, _, secondReserve = hear(raid2, item, "Vigil", "Bone")
+    check(secondReserve, "N-40: a second independent reserve report")
+    hear(other, secondReserve, "Bone", "Rumor")
+    hear(other, secondReserve, "Bone", "Rumor")
+    check(count(other) == 1, "N-40: one member cannot remove a reserve")
+    hear(before, report("Bone"), "Bone", "Rumor")
+    local timely = raid()
+    ns.realmWhen = function() return "2027-01-15 19:30" end
+    hear(timely, item, "Vigil")
+    ns.realmWhen = function() return "2027-01-17 09:00" end
+    hear(timely, report("Bone"), "Bone")
+    hear(timely, report("Rumor"), "Rumor")
+    check(count(timely) == 1, "N-40: on-time reserve survives reports")
     check(hear(other, reply, "Morth", "Bone") == "pve" and count(other) == 0 and not ns.reserveLate(other, event, "Vigil"), "294: refusal removes it from the roll")
     check(hear(before, reply, "Morth", "Bone") == "pve" and not hear(before, item, "Vigil", "Bone") and count(before) == 0, "294: no return after refusal")
     hear(earlier, reserve(now - 39 * 3600, "Ring"), "Vigil", "Vigil")
