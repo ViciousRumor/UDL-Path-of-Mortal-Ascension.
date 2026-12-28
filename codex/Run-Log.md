@@ -833,3 +833,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 20:29 UTC | eb23d6c 272/full2 step 5 tested 21 suites.
 - 2026-12-28 20:29 UTC | eb23d6c 272/full2 6-budget exit 0. Rumor, trackers' garbage 11 of 40 KB Rumor, a second of scans 18 of 25 thousand Rumor, a second's garbage 6 of 12 KB Within budget. local evidence
 - 2026-12-28T20:30:03Z | Retrying status after 6-budget on eb23d6c.
+- 2026-12-28 20:30 UTC | eb23d6c 272/full2 7-Vigil exit 0. The eight tests: Squire: 19 screens Squire, everything on: 41 screens The eight tests passed, 204 checks. local evidence
