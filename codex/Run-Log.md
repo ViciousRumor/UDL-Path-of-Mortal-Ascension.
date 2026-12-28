@@ -310,3 +310,4 @@
 - 2026-12-28 15:09 UTC | 9390d71 269/full2 2-discover exit 0. ---------------------------------------------------------------------- Ran 6 tests in 0.107s OK local evidence
 - 2026-12-28 15:11 UTC | 9390d71 269/full2 3-addon exit 0. tests 12 pass 12 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 15:18 UTC | 9390d71 269/full2 4-courier exit 1. tests 12 pass 11 fail 1 skipped 0 todo 0 local evidence
+- 2026-12-28 15:18 UTC | 9390d71 269/full2 5-admission exit 0. tests 5 pass 5 fail 0 skipped 0 todo 0 local evidence
