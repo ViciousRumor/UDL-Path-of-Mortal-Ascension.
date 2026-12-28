@@ -1,5 +1,5 @@
 Version: 0.271.0
-Step: First week and Oracle checks
-Last test: passed focused checks on two simulated members
+Step: Group and play screens
+Last test: passed focused checks on both sets of changes
 Pull requests: none
 Blocked: nothing
