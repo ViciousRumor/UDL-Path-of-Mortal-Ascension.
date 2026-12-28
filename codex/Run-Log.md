@@ -337,3 +337,4 @@
 - 2026-12-28 15:19 UTC | 9390d71 269/full2 7-Morth exit 0. The eight tests: Knight: 18 screens Knight, everything on: 42 screens The eight tests passed, 205 checks. local evidence
 - 2026-12-28 15:19 UTC | 9390d71 269/full2 7-Rumor exit 0. The eight tests: Officer: 30 screens Officer, everything on: 54 screens The eight tests passed, 268 checks. local evidence
 - 2026-12-28 15:20 UTC | 9390d71 269/full2 8-simulate exit 0. Simulated guild passed: 8555 addon messages. local evidence
+- 2026-12-28 15:20 UTC | 9390d71 269/full2 9-diff exit 0. Forbidden lines: 0 local evidence
