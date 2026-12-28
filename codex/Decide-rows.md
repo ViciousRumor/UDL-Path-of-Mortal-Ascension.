@@ -329,3 +329,13 @@ Choices:
 My pick: Label Undo with its full scope in a hint
 Why it matters: A player correcting one window may lose a wanted change to another.
 From: Job 09, F-09-015
+
+ROW D-33
+Topic: First login guidance
+What I need from you: On first login the version headline gives returning members the latest changes. Should a new member get a different greeting? Pick one answer.
+Choices:
+- Use a first-login opening hint and keep version news for returning members
+- Keep one headline for everyone and summarize the verified changes in plain words
+My pick: Use a first-login opening hint and keep version news for returning members
+Why it matters: A first-time player may need help opening the addon before reading about changes.
+From: Job 11, F-11-012
