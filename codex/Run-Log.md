@@ -160,3 +160,5 @@
 - 2026-12-28 07:17 UTC | 283921b 267-third suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
 - 2026-12-28 08:20 UTC | 283921b third run, steps 8 to 10 passed. Recovered interrupted status rebase. Courier stopped at panel.lua 30686. Monday 00:00 UTC falls on local Sunday. Companion matches the two failures on 0.266.0. Owner accepts this baseline. No other builder, V267 active, Jobs 01 and 02 done. Read owner brief, handled up to N-10 for this version. N-7 to N-9 queued for 0.268.0, N-10 shares N-8.
 - 2026-12-28 08:20 UTC | bb7566f consolidates the fixes above 6a6a91d. Only panel.lua changed since 283921b. Local New Year and Monday midnight tested at offsets -6, 0, +9 including the previous seconds. Clean clone for fourth run. No addon week rule changed.
+- 2026-12-28 08:21 UTC | bb7566f 267-fourth started full checks against d01b3ef on clean commit.
+- 2026-12-28 08:21 UTC | bb7566f 267-fourth 1-syntax exit 0. local evidence
