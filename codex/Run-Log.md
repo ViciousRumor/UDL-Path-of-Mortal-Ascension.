@@ -601,3 +601,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 17:40 UTC | 32fa6f3 271/full1 5-assignment exit 0. tests 6 pass 6 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 17:40 UTC | 32fa6f3 271/full1 5-attunements exit 0. tests 1 pass 1 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 17:40 UTC | 32fa6f3 271/full1 5-boss-briefings exit 0. tests 2 pass 2 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 17:40 UTC | 32fa6f3 271/full1 5-campaign-command exit 0. tests 6 pass 6 fail 0 skipped 0 todo 0 local evidence
