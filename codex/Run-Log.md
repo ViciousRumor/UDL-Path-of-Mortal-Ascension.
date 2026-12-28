@@ -205,3 +205,4 @@
 - 2026-12-28 12:47 UTC | m1 applied with direct context matching because the patches lack base blob IDs. First syntax launcher exited before the compiler started. Retrying by its complete path. Strengthened the revision check and carried removals past a visit without a council reply.
 - 2026-12-28 12:47 UTC | Part 4 m1a, tree 36432babd, syntax: passed 171 files
 - 2026-12-28 12:47 UTC | Part 4 m1a, tree 36432babd, foundation: passed foundation 3, discovery 6
+- 2026-12-28 12:51 UTC | Read m4 and m3 reviews. Check saved navigation when a tab vanishes, screen errors and existing reward checks. Started last two helper reviews. m1a screens still running.
