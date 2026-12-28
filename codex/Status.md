@@ -1,5 +1,5 @@
 Version: 0.270.0
-Step: Full checks 9f87304 5-guides
-Last test: passed 5-guides
+Step: Full checks 9f87304 5-handbook
+Last test: passed 5-handbook
 Pull requests: 461, 462, 463
 Blocked: nothing
