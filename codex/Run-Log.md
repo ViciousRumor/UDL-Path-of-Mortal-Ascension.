@@ -378,3 +378,4 @@
 - 2026-12-28 15:37 UTC | 19d15fa 269/full3 10-forever exit 0. Checked 1 TOC(s), 175 reference(s), 28 TGA texture(s). Static checks only; does not replace in-game client validation. local evidence
 - 2026-12-28 15:37 UTC | 19d15fa 269/full3 suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
 - 2026-12-28 15:37 UTC | Pushed addon-0.269.0-wording 19d15fa. Addon 12/12 and Courier 12/12. Only the accepted Companion baseline at lines 165 and 358 failed. Within budget, role checks 204/205/268, simulated guild 8555, static checks clean. Pulled pipeline, handled up to N-26. Review of 462 passed. Rows will include Shown without the game.
+- 2026-12-28 15:37 UTC | PR 463 opened at 19d15fa against addon-0.268.0-answers. Includes all changed test lines, practice and game checks, and the accepted baseline. No merge or install.
