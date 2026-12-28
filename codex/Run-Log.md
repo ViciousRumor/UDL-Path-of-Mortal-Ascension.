@@ -605,3 +605,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 17:40 UTC | 32fa6f3 271/full1 5-catalog exit 0. tests 15 pass 15 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 17:40 UTC | 32fa6f3 271/full1 5-companion exit 1. tests 4 pass 2 fail 2 skipped 0 todo 0 local evidence
 - 2026-12-28 17:40 UTC | 32fa6f3 271/full1 5-exchange exit 0. tests 5 pass 5 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 17:40 UTC | 32fa6f3 271/full1 5-guides exit 0. tests 2 pass 2 fail 0 skipped 0 todo 0 local evidence
