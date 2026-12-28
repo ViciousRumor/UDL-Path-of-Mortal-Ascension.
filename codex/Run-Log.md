@@ -254,3 +254,4 @@
 - 2026-12-28 14:34 UTC | e688640 268/full1 started full checks against bb7566f on clean commit.
 - 2026-12-28 14:34 UTC | e688640 268/full1 1-syntax exit 0. local evidence
 - 2026-12-28 14:34 UTC | e688640 268/full1 2-foundation exit 0. ---------------------------------------------------------------------- Ran 3 tests in 0.098s OK local evidence
+- 2026-12-28 14:34 UTC | e688640 268/full1 2-discover exit 0. ---------------------------------------------------------------------- Ran 6 tests in 0.107s OK local evidence
