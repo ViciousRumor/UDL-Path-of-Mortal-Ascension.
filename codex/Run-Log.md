@@ -118,3 +118,6 @@
 - 2026-12-28 07:01 UTC | 283921b 267-third 3-addon exit 0. tests 12 pass 12 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 07:05 UTC | Owner confirmed the roles. Read pipeline protocol and acknowledgment in full at f9c7989. Single builder confirmed, review and spreadsheet handled separately. Added dedicated pipeline worktree. No waiting required.
 - 2026-12-28 07:06 UTC | Pipeline initial review. No reviewer notes or transferred rows yet, handled up to N-0. Publishing only sanitized progress and sheet rows.
+- 2026-12-28 07:06 UTC | Added per-step progress publishing for this test run. It ends after the final check. No scheduled launcher or second builder.
+- 2026-12-28 07:07 UTC | Owner confirmed spreadsheet duties. Each handoff lists pending decision and in-game test row IDs. Reviewer checks both lists, transfers missing rows, and records their sheet numbers. Answer and result cells stay with the owner.
+- 2026-12-28 07:07 UTC | 0.267.0 interim handoff: zero decision rows and zero test rows ready. Tests in progress. No sheet entries due yet.
