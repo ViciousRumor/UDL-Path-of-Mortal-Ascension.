@@ -31004,4 +31004,35 @@ do
     RP.openTab("home")
     if not wasShown then re.SlashCmdList.UDLBLACKLEDGER("") end
 end
+-- 0.266.0: a command word of a feature that is switched off says so and opens nothing.
+do
+    local RP, rns, re = rumor.ns.panel, rumor.ns, rumor.env
+    local penv = rns.panelEnv
+    local ui = penv.db.ui
+    local wasSet = ui.features
+    ui.features = type(ui.features) == "table" and ui.features or {}
+    local set, n = ui.features, 0
+    for word, key in pairs(RP.SLASH_FEATURE) do
+        check(type(RP.slash[word]) == "function" and rns.FEATURE_BY[key] ~= nil, "0.266.0: " .. word .. " is a command of a feature that exists")
+        local was = set[key]
+        set[key] = false
+        if not RP.featureOn(key) then
+            n = n + 1
+            local from = #re.printed
+            local ok, back = pcall(re.SlashCmdList.UDLBLACKLEDGER, word)
+            local line = tostring(re.printed[#re.printed] or "")
+            check(ok and back == nil and #re.printed == from + 1 and line:find(rns.FEATURE_BY[key].name .. " is off. Turn on ", 1, true) and line:find("Settings, ", 1, true),
+                "0.266.0: /bl " .. word .. " with its feature off says so: " .. tostring(back) .. " " .. line)
+        end
+        set[key] = true
+        check(RP.slashOff(word, "") == nil, "0.266.0: /bl " .. word .. " runs with its feature on")
+        set[key] = was
+    end
+    check(n >= 20, "0.266.0: the command words were tried with their feature off: " .. n)
+    set.pveguide = false
+    check(tostring(RP.slashOff("guide", "pve")):find("Dungeon guide is off", 1, true) and (RP.slashOff("guide", "") == nil or not RP.featureOn("guide")), "0.266.0: /bl guide pve asks the Dungeon guide switch")
+    set.pveguide = nil
+    check(RP.slashOff("check", "") == nil and RP.slashOff("settings", "") == nil, "0.266.0: a word with no switch is never held")
+    ui.features = wasSet
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
