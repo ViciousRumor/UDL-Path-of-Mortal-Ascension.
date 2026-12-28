@@ -1,5 +1,5 @@
 Version: 0.268.0
-Step: Full checks e688640 5-record-catalog
-Last test: passed 5-record-catalog
+Step: Full checks e688640 5
+Last test: failed 5
 Pull requests: 461
-Blocked: nothing
+Blocked: Checking results against the baseline
