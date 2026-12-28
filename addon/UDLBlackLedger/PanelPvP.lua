@@ -713,6 +713,26 @@ function G.intelLevel(unit)
     return ok and G.readable(lvl) and tonumber(lvl) or nil
 end
 
+-- Wait for combat to end. A group arriving together gets one popup.
+function G.nearNotice(list)
+    if db.ui.nearNotice ~= "popup" or db.ui.intelOff or G.inCombat or (InCombatLockdown and InCombatLockdown()) or G.hushed() then return end
+    local now = time()
+    G.nearTold = G.nearTold or {}
+    for key, at in pairs(G.nearTold) do if now - at >= ns.INTEL_REALERT then G.nearTold[key] = nil end end
+    local first, count
+    for _, e in ipairs(list) do
+        local key = e.name:lower()
+        if not G.nearTold[key] then
+            G.nearTold[key] = now
+            -- A Kill on Sight banner already covers this name.
+            if not (e.kos and db.ui.bigAlerts and G.intelAlerted[e.name] and now - G.intelAlerted[e.name] < ns.INTEL_REALERT) then
+                first, count = first or e.name, (count or 0) + 1
+            end
+        end
+    end
+    if first then G.bigAlert("Nearby enemies: " .. safeText(first) .. (count > 1 and (" and " .. (count - 1) .. " more") or "")) end
+end
+
 -- Scan what the game shows, score the list and raise the alerts. Runs every second.
 function G.intelScan()
     if not (db and db.ui) or db.ui.intelOff then return end
@@ -734,6 +754,7 @@ function G.intelScan()
         end
     end
     G.intelList = list
+    if db.ui.nearNotice == "popup" then pcall(G.nearNotice, list) end
     pcall(G.revenantCheck, list)
     pcall(G.crownPlates)
     if G.drawTracker then pcall(G.drawTracker, "nearby"); if not ns.trackerHost(db.ui, "intelalert") then pcall(G.drawTracker, "intelalert") end end   -- inside Nearby enemies it was just drawn
@@ -3013,6 +3034,8 @@ function G.soulsFull(key)
     if not G.soulsOn() then return false end
     local s = ns.souls(db)
     local function full(k, set) local most = ns.soulMost(set); return most > 0 and ns.soulRoomUsed(s, k) >= most end
+    local week = ns.soulMost("soulsweek")
+    if week > 0 and ns.earnedSince(s, ns.mondayStart(ns.mondayWeek(G.serverNow()))) >= week then return true end
     return full("all", "soulsday") or key ~= nil and full(key, key .. "day") or false
 end
 function G.soulsTodayLine()
@@ -3023,6 +3046,11 @@ function G.soulsTodayLine()
     -- 0.254.0: and what waits for a day with room.
     local wait = ns.soulsOwed(s)
     local tail = wait > 0 and (" " .. ns.plural(wait, "Soul") .. (wait == 1 and " waits" or " wait") .. " for a day with room.") or ""
+    local week = ns.soulMost("soulsweek")
+    if week > 0 then
+        local used = ns.earnedSince(s, ns.mondayStart(ns.mondayWeek(G.serverNow())))
+        tail = (" This week: %d of %d Souls."):format(used, week) .. tail
+    end
     if ns.soulMost("soulsday") <= 0 and ns.soulMost("killsday") <= 0 and ns.soulMost("bonusday") <= 0 and ns.soulMost("runsday") <= 0 then return "Today: no limit on Souls." .. tail end
     return ("Today: %s. Kills %s, kill bonuses %s, dungeons %s."):format(top, part("kills", "killsday"), part("bonus", "bonusday"), part("runs", "runsday")) .. tail
 end
@@ -5038,15 +5066,16 @@ function G.spMake()
     f.sub = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
     f.sub:SetPoint("TOPLEFT", 66, -36)
     f.sub:SetTextColor(ns.UDL.muted[1], ns.UDL.muted[2], ns.UDL.muted[3])
+    G.listWindow(f, "UDLBlackLedgerSplashScroll")
     f.rows = {}
     for i = 1, #ns.SPLASH_PIECES - 1 do
-        local r = CreateFrame("Button", nil, f)
+        local r = CreateFrame("Button", nil, f.listBody)
         r:SetHeight(18)
         r.text = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
         r.text:SetPoint("LEFT", 0, 0)
-        r.text:SetPoint("RIGHT", 0, 0)
+        r.text:SetWidth(426)
         r.text:SetJustifyH("LEFT")
-        if r.text.SetWordWrap then r.text:SetWordWrap(false) end
+        if r.text.SetWordWrap then r.text:SetWordWrap(true) end
         r:SetScript("OnClick", function(self)
             local view, open = self.view, self.open
             G.spHide()
@@ -5082,7 +5111,7 @@ function G.spShow(given, again)
     if emblem then f.title:SetText(ns.streamText(lines[1].text)) end
     local carded = G.lookNow().cards and c.cards ~= false
     if not carded then G.spPlain(f) end
-    local y, n = emblem and -64 or -12, 0
+    local top, y, n = emblem and 64 or 12, 0, 0
     for i = emblem and 2 or 1, #lines do
         n = n + 1
         local r, line = f.rows[n], lines[i]
@@ -5094,12 +5123,14 @@ function G.spShow(given, again)
             r.text:SetTextColor(color[1], color[2], color[3])
             r.view, r.open = line.view, line.open
             r:Show()
-            y = y - 18
+            local high = math.max(18, (tonumber((r.text:GetStringHeight())) or 14) + 4)
+            r:SetHeight(high)
+            y = y - high
         end
     end
     for i = n + 1, #f.rows do f.rows[i]:Hide() end
-    f:SetSize(480, -y + 10)
-    if carded then G.spCards(f, lines, color) end
+    if carded then G.spCards(f, lines, color)
+    else f:SetSize(480, top + G.fitListWindow(f, 480, top, -y, 10, true) + 10) end
     f:ClearAllPoints()
     f:SetPoint(place.point, UIParent, place.point, 0, place.y)
     if f.SetScale then f:SetScale(size.scale) end
@@ -7435,10 +7466,10 @@ end
 
 -- 0.161.0: the splash's lines as cards, a heading and its fact beside it, with the two buttons the mockup has.
 function G.spCards(f, lines, rgb)
-    local wide, colon, y, n = 600, 158, -12, 0
+    local wide, colon, top, y, n = 600, 158, 12, 0, 0
     local first, name = 1, nil
     if lines[1].kind == "title" then
-        first, y = 2, -64
+        first, top = 2, 64
         local you = lines[2] and lines[2].kind == "you" and lines[2] or nil
         if you then
             first, name = 3, you.text:match("^([^,%.]+)")
@@ -7463,23 +7494,24 @@ function G.spCards(f, lines, rgb)
                 r.head:SetPoint("LEFT", 10, 0)
                 r.head:SetWidth(colon - 14)
                 r.head:SetJustifyH("LEFT")
-                if r.head.SetWordWrap then r.head:SetWordWrap(false) end
+                if r.head.SetWordWrap then r.head:SetWordWrap(true) end
                 r.body = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
                 r.body:SetPoint("LEFT", colon, 0)
-                r.body:SetWidth(wide - 24 - colon - 10)
+                r.body:SetWidth(wide - 26 - 24 - colon - 10)
                 r.body:SetJustifyH("LEFT")
             end
             G.face(r.head, 11, true); G.face(r.body, 13)
             r.head:SetText(h); r.head:SetTextColor(U.gold[1], U.gold[2], U.gold[3]); r.head:Show()
             r.body:SetText(ns.streamText(body)); r.body:SetTextColor(rgb[1], rgb[2], rgb[3]); r.body:Show()
-            local high = math.max(22, (tonumber((r.body:GetStringHeight())) or 14) + 8)
+            local high = math.max(14, tonumber((r.body:GetStringHeight())) or 14, tonumber((r.head:GetStringHeight())) or 14) + 8
             r:ClearAllPoints()
             r:SetPoint("TOPLEFT", 12, y)
             r:SetPoint("TOPRIGHT", -12, y)
             r:SetHeight(high)
             r.view, r.open = line.view, line.open
             r:Show()
-            local c = G.lookCard(f, n)
+            local c = G.lookCard(f.listBody, n)
+            f.lookCards = f.listBody.lookCards
             c.at:ClearAllPoints()
             c.at:SetPoint("TOPLEFT", r, "TOPLEFT", 0, 0)
             c.at:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", 0, 0)
@@ -7493,10 +7525,11 @@ function G.spCards(f, lines, rgb)
         f.shut:SetPoint("LEFT", f.go, "RIGHT", 6, 0)
     end
     f.go:ClearAllPoints()
-    f.go:SetPoint("TOPLEFT", 12, y - 4)
+    local visible = G.fitListWindow(f, wide, top, -y, 34, true)
+    f.go:SetPoint("TOPLEFT", 12, -top - visible - 4)
     f.go:Show(); f.shut:Show()
     for i = n + 1, #f.rows do f.rows[i]:Hide() end
-    f:SetSize(wide, -y + 34)
+    f:SetSize(wide, top + visible + 34)
 end
 -- Back to plain lines: what only the cards use is put away.
 function G.spPlain(f)

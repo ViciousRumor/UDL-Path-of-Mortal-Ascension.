@@ -506,7 +506,7 @@ ns.PAGE_RESET = {
     ["Valor and reviews"] = {"oddsSound", "tipLine"},
     ["Nearby enemies card"] = {"cardPieces"},
     ["Nameplate marks"] = {"plateMarks"},
-    ["Enemy intelligence"] = {"likelyMin", "sightsMute", "layerAge", "layerAskOff", "intelOff", "intelSound", "intelSpeech", "strikeColors", "armoryRegion"},
+    ["Enemy intelligence"] = {"likelyMin", "sightsMute", "layerAge", "layerAskOff", "intelOff", "nearNotice", "intelSound", "intelSpeech", "strikeColors", "armoryRegion"},
     ["Souls of the Slain"] = {"soulsOff", "soulSounds", "heartbeat", "ferryAuto", "hungerAlerts", "soulShouts"},
     ["War Room"] = {"warroom.compact", "warroom.tilesOff", "warroom.hidden", "hideKD"},
     ["Wars"] = {"warTagAsk", "blacklistGeneral"},
@@ -1194,14 +1194,24 @@ end
 -- run (0.257.0): the run that just ended, {start, place, line}. It asks with or without a deed on the Path.
 function G.proofAsk(questId, why, run)
     if not (db and (run or db.path and questId) and G.pieceGet("proof", "show")) then return end
-    G.proofAsked = {id = questId, why = why, at = time(), run = run}
+    local ask = {id = questId, why = why, run = run, book = db}
+    local current = G.proofAsked
+    if current and current.book == db then
+        while current.next do current = current.next end
+        current.next = ask
+    else G.proofAsked = ask end
     G.proofAskDraw()
-    if C_Timer then C_Timer.After(ns.PROOF_ASKS + 1, function() G.proofAskDraw() end) end
     return true
 end
 function G.proofAskDraw()
     local a, f = G.proofAsked, G.proofPiece
-    if a and time() - a.at > ns.PROOF_ASKS then G.proofAsked, a = nil, nil end
+    if a and a.book ~= db then G.proofAsked, a = nil, nil end
+    if a and a.at and time() - a.at > ns.PROOF_ASKS then G.proofAsked, a = a.next, a.next end
+    -- Give each question its own timer, starting after any screenshot in progress.
+    if a and not a.at and not G.proofHiding then
+        a.at = time()
+        if C_Timer then C_Timer.After(ns.PROOF_ASKS + 1, function() if G.proofAsked == a then G.proofAskDraw() end end) end
+    end
     if not a or G.piecesAway() or not G.pieceGet("proof", "show") then if f then f:Hide() end return end
     local C = ns.MODERN_COLORS
     if not f then
@@ -1210,16 +1220,20 @@ function G.proofAskDraw()
         f.words = G.floatText(f, 13, false, C.text); f.words:SetPoint("LEFT", f, "LEFT", 37, 0)
         f.go = G.pieceMain(f, "Save", function()
             local ask = G.proofAsked
-            G.proofAsked = nil
+            G.proofAsked = ask and ask.next
             f:Hide()
-            if ask then G.captureProof(ask.id, ask.why or "piece", ask.run) end
+            if ask and ask.book == db then G.captureProof(ask.id, ask.why or "piece", ask.run) end
+            G.proofAskDraw()
         end)
         f.go:SetPoint("RIGHT", f, "RIGHT", -34, 0)
         f.no = CreateFrame("Button", nil, f)
         f.no:SetSize(20, 20)
         f.no:SetPoint("RIGHT", f, "RIGHT", -8, 0)
         f.no.icon = G.floatIcon(f.no, "close", 12, C.muted); f.no.icon:SetPoint("CENTER", f.no, "CENTER", 0, 0)
-        f.no:SetScript("OnClick", function() G.proofAsked = nil; f:Hide() end)
+        f.no:SetScript("OnClick", function()
+            G.proofAsked = G.proofAsked and G.proofAsked.next
+            G.proofAskDraw()
+        end)
         G.proofPiece = f
     end
     local q = ns.catalog[a.id]
@@ -1440,9 +1454,11 @@ function G.floatPlace(key)
 end
 function G.floatFlip(key)
     local on = not G.trackerShown(key)
+    local resume = on and G.trackerUi().trackersOff
     if on then G.trackerUi().trackersOff = nil; G.floatPlace(key) end
     G.setTracker(key, on)
-    status:SetText(G.TRACKER_BY[key].title .. (on and " floats on your game screen. Drag it where you like." or " is off your game screen."))
+    status:SetText(resume and "Float resumes all enabled pieces. " .. G.TRACKER_BY[key].title .. " is on."
+        or G.TRACKER_BY[key].title .. (on and " floats on your game screen. Drag it where you like." or " is off your game screen."))
     G.layout()
 end
 function G.floatButton(open)
@@ -1463,11 +1479,13 @@ function G.floatButton(open)
     for _, it in ipairs(list) do if G.trackerShown(it.key) then up = up + 1 end end
     local one = #list == 1
     b.says = one and list[1].name .. (up > 0 and ": take it off your game screen" or ": put it on your game screen") or "Put a piece of this screen on your game screen"
+    local warn = G.trackerUi().trackersOff and up < #list
+    if warn then b.says = b.says .. ". Float resumes all enabled pieces." end
     G.lsFit(b, one and up > 0 and "Floating" or "Float", function()
         if one then return G.floatFlip(list[1].key) end
         local names = {}
         for i, it in ipairs(list) do names[i] = it.name .. (G.trackerShown(it.key) and ", on now" or "") end
-        G.pickList("Float", "Pick what to put on your game screen, or to take off", names, nil, function(_, i) G.floatFlip(list[i].key) end)
+        G.pickList("Float", warn and "Turning one on resumes all enabled pieces" or "Pick what to put on your game screen, or to take off", names, nil, function(_, i) G.floatFlip(list[i].key) end)
     end)
     pcall(G.skin, b); pcall(G.paintSkin, b)
     return b

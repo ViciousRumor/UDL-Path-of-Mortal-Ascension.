@@ -11,6 +11,9 @@ local _, ns = ...
 -- a boss Not needed if a list holds one that does not always appear. Scarlet Monastery, Dire Maul and Stratholme
 -- are run a wing or side at a time: their progress adds up across runs, and each wing's last boss is sacrificed.
 ns.DUNGEON_BOSSES = {
+    ["Hall of Thanes"] = {bosses = {"Faldrim Anvilmar", "Magmatus", "Plunder", "Durgen Dirgehammer"}, final = "Durgen Dirgehammer"},
+    ["The Stockade"] = {bosses = {"Targorr the Dread", "Kam Deepfury", "Hamhock", "Dextren Ward", "Bazil Thredd"}, final = "Bazil Thredd"},
+    ["Upper Blackrock Spire"] = {bosses = {"Pyroguard Emberseer", "Solakar Flamewreath", "Goraluk Anvilcrack", "Warchief Rend Blackhand", "The Beast", "General Drakkisath"}, final = "General Drakkisath"},
     ["Ragefire Chasm"] = {bosses = {"Oggleflint", "Taragaman the Hungerer", "Jergosh the Invoker", "Bazzalan"},
         final = "Bazzalan"},
     ["Ruins of Lordaeron"] = {bosses = {"Witherfang", "The Abandoned", "The Butcher", "Lordaeron Captain", "Viktor the Vile", "Bjork", "Rath'mael"},

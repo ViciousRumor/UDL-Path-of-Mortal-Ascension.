@@ -1923,7 +1923,7 @@ function G.practiceDungeon()
         line = line .. (can > 0 and (". %s. See Current run"):format(ns.plural(can, "possible fill-in")) or ". Current run looks for a fill-in")
         else line = line .. ". Raid fill-ins is off in Settings, Feature switches, so nobody is looked for" end
     else
-        -- 0.268.0 (Decide 293): a record's bosses need a minute each since the hand was locked. The practice run began
+        -- 0.268.0 (Decide 293): a record's bosses need 30 seconds each since the hand was locked. The practice run began
         -- ten minutes ago, so the hands of the others count from then.
         for _, name in ipairs(d.all) do   -- one who left the group still holds the hand
             if name ~= me then G.practiceAs(name, function()

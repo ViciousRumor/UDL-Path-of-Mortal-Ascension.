@@ -181,7 +181,7 @@ end
 function ns.endWar(db, w, outcome, now)
     if not w or w.status ~= "Active" then return nil, "no such war" end
     w.status, w.outcome, w.endedAt = "Ended", outcome, now
-    table.insert(db.warHistory, 1, {id = w.id, guild = w.guild, grievance = w.grievance, outcome = outcome, us = w.us.total, them = w.them.total,
+    table.insert(db.warHistory, 1, {id = w.id, guild = w.guild, grievance = w.grievance, outcome = outcome, members = w.us.members, us = w.us.total, them = w.them.total,
         declaredAt = w.declaredAt, endedAt = now, truceSeason = outcome == "Truce" and ns.season(now).n or nil})
     ns.wars(db)[w.id] = nil
     if ns.warEndHook then pcall(ns.warEndHook, w, outcome) end
