@@ -291,3 +291,4 @@
 - 2026-12-28 14:51 UTC | Part 4.9 pushed addon-0.268.0-answers at e688640 on bb7566f. No merge or install. Pulling review notes before opening the request.
 - 2026-12-28 14:51 UTC | Part 4.9 handled up to N-22. Opened PR 462 at e688640 against addon-0.267.0-ease. One commit, review only. Baseline disclosed.
 - 2026-12-28 14:51 UTC | Part 4.10 PR 462. T-66 to T-124 and D-1 to D-13 ready to transfer. These are manual checks and choices, not owner answers. Includes the open title question and whether a Monday limit should rescore the previous week.
+- 2026-12-28 14:52 UTC | Part 5. Started V269 on e688640, addon-0.269.0-wording. No other V269 branch. Pulled pipeline and handled up to N-22. Two helpers cover the spelling report and 15 drafts in separate copies. Builder handles dates and integration.

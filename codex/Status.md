@@ -1,5 +1,5 @@
-Version: 0.268.0
-Step: Part 4 complete
-Last test: failed only the two accepted Companion baseline checks, addon 12/12 and Courier 12/12 passed
+Version: 0.269.0
+Step: Part 5 names and dates
+Last test: not run on 0.269.0
 Pull requests: 461, 462
 Blocked: nothing
