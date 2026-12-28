@@ -1,5 +1,5 @@
 Version: 0.272.0
-Step: Full checks 016a720 5-record-catalog
-Last test: passed 5-record-catalog
+Step: Full checks 016a720 5
+Last test: failed 5
 Pull requests: none
-Blocked: nothing
+Blocked: Checking results against the baseline
