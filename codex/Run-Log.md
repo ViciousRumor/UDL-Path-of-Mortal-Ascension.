@@ -759,3 +759,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 19:20 UTC | 1461052 271/mend2 1-syntax exit 0. local evidence
 - 2026-12-28 19:20 UTC | 1461052 271/mend2 2-foundation exit 0. ---------------------------------------------------------------------- Ran 3 tests in 0.130s OK local evidence
 - 2026-12-28 19:20 UTC | 1461052 271/mend2 2-discover exit 0. ---------------------------------------------------------------------- Ran 6 tests in 0.137s OK local evidence
+- 2026-12-28 19:22 UTC | 1461052 271/mend2 3-addon exit 0. tests 12 pass 12 fail 0 skipped 0 todo 0 local evidence
