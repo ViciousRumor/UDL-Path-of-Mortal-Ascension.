@@ -574,10 +574,17 @@ function G.refreshCalendar()
     local now = G.realmNow()
     local today = now:sub(1, 10)
     local events = G.events()
+    local tentative = G.calTentativeToday(events, today)
+    if G.calTentative ~= today then G.calTentative = nil end
     -- Until the member picks a day, the Calendar shows the next guild event's day (or today).
     -- Moving between events moves the calendar too.
     if not G.calPicked and (G.event or 0) == 0 and #events > 0 then G.event = 1 end
     if #events == 0 then G.event = 0 else G.event = math.max(0, math.min(G.event, #events)) end
+    if G.calTentative then
+        local match
+        for _, i in ipairs(tentative) do if i == G.event then match = i break end end
+        G.event = match or tentative[1] or 0
+    end
     local selected = events[G.event]
     if G.calLastEvent ~= G.event then
         G.calLastEvent = G.event
@@ -674,8 +681,16 @@ function G.refreshCalendar()
     -- The chosen day: in capitals in the palette's gold, the realm time beside it.
     local segs = {{text = (ns.DAY_NAMES[ns.weekday(y, m, dd) + 1] .. ", " .. ns.displayDate(d)):upper() .. (d == today and "  |cffe8d9c1TODAY|r" or ""),
         color = ns.MODERN_COLORS.gold, head = true, right = "Realm time " .. now:sub(12, 16) .. G.ownText(now)}}
+    if #tentative > 0 or G.calTentative then
+        local function toggle()
+            G.calShownDay, G.calOpenAt, G.calCollapsed = nil, "day", false
+            G.pickDay(G.realmNow():sub(1, 10), not G.calTentative)
+        end
+        table.insert(segs, 1, {text = "My tentative events today: " .. #tentative,
+            buttons = {{G.calTentative and "Show all events" or "Show only", toggle}}})
+    end
     local blizzard = G.blizzardOn(y, m, dd)
-    local brief = week and #(blizzard or {}) == 0   -- a short window leaves out what has nothing to say
+    local brief = G.calTentative or week and #(blizzard or {}) == 0   -- a short window leaves out what has nothing to say
     if not brief then segs[#segs+1] = {text = "In the game today", color = {.847, .773, .655}, band = {.42, .30, .14, .30}} end
     if brief then
     elseif blizzard == nil then segs[#segs+1] = {text = "  This game client has no in-game calendar to read from."}
@@ -698,15 +713,23 @@ function G.refreshCalendar()
             segs[#segs+1] = {text = G.eventDetails(e), detail = true}
         end
     end
-    local todays = byDay[d] or {}
-    if #todays == 0 then segs[#segs+1] = {text = "  None yet. Select New event to post one.", color = {.66, .61, .54}} end
-    for _, e in ipairs(todays) do eventRow(e, e.startsAt:sub(12, 16), "day") end
+    if G.calTentative then
+        if #tentative == 0 then segs[#segs+1] = {text = "No tentative events left today."} end
+        for _, i in ipairs(tentative) do
+            local e = events[i]
+            eventRow(e, e.startsAt:sub(12, 16), "day")
+        end
+    else
+        local todays = byDay[d] or {}
+        if #todays == 0 then segs[#segs+1] = {text = "  None yet. Select New event to post one.", color = {.66, .61, .54}} end
+        for _, e in ipairs(todays) do eventRow(e, e.startsAt:sub(12, 16), "day") end
+    end
     -- Every guild event still to come, so none is missed in another month.
-    if #events > 0 then
+    if not G.calTentative and #events > 0 then
         segs[#segs+1] = {text = "Upcoming guild events (select one to open it)", color = {.847, .773, .655}, band = {.42, .30, .14, .30}}
         for _, e in ipairs(events) do eventRow(e, e.startsAt, "up") end
     end
-    if (G.hiddenCancelled or 0) > 0 and not db.ui.showCancelled then
+    if not G.calTentative and (G.hiddenCancelled or 0) > 0 and not db.ui.showCancelled then
         segs[#segs+1] = {text = (" \n%d cancelled event%s hidden. Select Show cancelled to see %s."):format(G.hiddenCancelled,
             G.hiddenCancelled == 1 and "" or "s", G.hiddenCancelled == 1 and "it" or "them"), color = {.6, .56, .5}}
     end
@@ -722,7 +745,8 @@ function G.refreshCalendar()
     -- The buttons sit centered at the bottom, one row for answering, one for the guild's events.
     local cv = views.calendar
     -- 0.204.0: with no event there is nothing to answer, and with one nothing to step through.
-    cv.prev:SetShown(#events > 1); cv.next:SetShown(#events > 1)
+    local several = #(G.calTentative and tentative or events) > 1
+    cv.prev:SetShown(several); cv.next:SetShown(several)
     for _, b in ipairs({cv.role, cv.coming, cv.tentative, cv.decline}) do b:SetShown(selected ~= nil) end
     G.centerRow(cv, {cv.prev, cv.next, cv.role, cv.coming, cv.tentative, cv.decline}, G.calFootAt(selected ~= nil))
     -- New event stands at the top right, as the design has it, where the month's row has the room.
@@ -2043,6 +2067,9 @@ G.newsIndex = 1
 G.NEWS_COLORS = {joined = {.45, .85, .45}, left = {.85, .45, .40}, promoted = ns.MODERN_COLORS.gold, demoted = {.85, .55, .35},
     level60 = {.65, .55, 1}, knighting = ns.MODERN_COLORS.gold, promotion = ns.MODERN_COLORS.gold, admission = {.45, .85, .45}}
 G.NEWS_ROLES = {joined = "good", admission = "good", left = "bad", demoted = "warn"}
+views.news.homeStory = action(views.news, 0, 154, "Home story", function()
+    G.chooseHomeStory()
+end)
 views.news.welcome = action(views.news, 168, 220, "Say welcome", function()
     local item = (db.news or {})[G.newsIndex]
     assert(item and item.kind == "joined", "Choose a new member's news item")
@@ -6714,8 +6741,8 @@ views.calendar:HookScript("OnSizeChanged", function(self, w, h)
     pcall(refresh)
     G.calSizing = false
 end)
-views.calendar.prev = action(views.calendar, 0, 70, "< Event", function() G.event = math.max(1, G.event - 1); refresh() end)
-views.calendar.next = action(views.calendar, 74, 70, "Event >", function() G.event = G.event + 1; refresh() end)
+views.calendar.prev = action(views.calendar, 0, 70, "< Event", function() G.calStep(-1) end)
+views.calendar.next = action(views.calendar, 74, 70, "Event >", function() G.calStep(1) end)
 views.calendar.role = action(views.calendar, 148, 120, "Role", function()
     G.signRoleNext()
     refresh()

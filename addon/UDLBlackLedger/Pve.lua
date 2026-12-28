@@ -15,6 +15,7 @@ end
 -- The switch each box belongs to, by the box's key. With several, the box stays while one of them is on.
 ns.BOX_SWITCH = {
     warbandChoice = "premades", friendLink = "recruittalk",
+    dailyGroups = "", homeStory = "", -- Home links do not have a separate switch.
     changeMember = "", -- Member Record is always available.
     evidencemore = "deedpage",
     zonerares = "chartworld", cupoff = "duels", startrun = "startrun", matchrecap = "matchrecap", sendword = "watchword", decreepost = "decreepost",

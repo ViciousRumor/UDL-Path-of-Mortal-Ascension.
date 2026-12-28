@@ -84,15 +84,19 @@ ns.addPveRecord("udl.need-heard", {feature = "needs", heard = "needHeard", label
     return id, "ask"
 end})
 
--- The open asks, newest first.
-function ns.needList(db, now)
+-- The open asks, newest first unless the reader picks oldest first.
+function ns.needList(db, now, oldest)
     local out = {}
     for id, e in pairs(ns.pvePart(db, "needs")) do
         if not e.closed and (e.at or 0) + ns.NEED_DAYS * DAY > now then
             out[#out + 1] = {id = id, owner = e.owner, kind = e.kind, text = e.text, at = e.at, relayed = e.relayed}
         end
     end
-    table.sort(out, function(a, b) if a.at ~= b.at then return a.at > b.at end return a.id < b.id end)
+    table.sort(out, function(a, b)
+        if a.at == b.at then return a.id < b.id end
+        if oldest then return a.at < b.at end
+        return a.at > b.at
+    end)
     return out
 end
 

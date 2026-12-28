@@ -272,6 +272,27 @@ function ns.buildLfg(me, kind, note, minutes)
         .. ',"note":' .. ns.quote(tostring(note or ""):sub(1, 80)) .. ',"minutes":' .. math.floor(minutes or 0) .. "}"
 end
 -- Who is ready right now, newest first; me is left out.
+-- Match the advertised activity, never a word in a member's note.
+local activities = {
+    group = {Dungeon = true, Raid = true, Battleground = true, Anything = true},
+    grouprun = {Dungeon = true, Battleground = true},
+    run = {Dungeon = true, Raid = true, Battleground = true},
+    boss = {Dungeon = true, Raid = true},
+    battleground = {Battleground = true},
+}
+function ns.dailyGroups(tasks, listings)
+    local matches = {}
+    for _, e in ipairs(listings) do
+        for _, task in ipairs(tasks) do
+            local kinds = activities[task.id]
+            if not task.done and kinds and kinds[e.kind] then
+                matches[#matches+1] = {entry = e, task = task}
+                break
+            end
+        end
+    end
+    return matches
+end
 function ns.lfgList(db, now, me)
     local list = {}
     for name, e in pairs(db.lfg or {}) do

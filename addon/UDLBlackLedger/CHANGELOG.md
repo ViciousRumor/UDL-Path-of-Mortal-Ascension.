@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.273.0
+- New members get an opening hint. Home links unfinished daily tasks to matching listings and can feature one recent Guild News story.
+- Bingo points out a missing square. The Court names a last boss. First kills links to anniversaries. Asks and campfires have optional ordering.
+- Find unfinished trophies in the weekly zone, a daily Reaping suggestion and today's tentative events.
+
 ## 0.272.0
 - Officers and the Arch Lich can set a weekly Souls limit alongside the daily one. Last week's board keeps its closing limit. Titles backed by guild records wait for those records.
 - Bone Deck checks your run and allows 30 seconds per boss. Hall of Thanes, The Stockade and Upper Blackrock Spire have boss lists. Escorts require a zone change.

@@ -523,9 +523,31 @@ function G.events()
     G.hiddenCancelled = #all - #out
     return out
 end
+-- Only the Calendar's visible list is filtered. An event keeps its original index.
+function G.calTentativeToday(events, today)
+    local out, mine = {}, tostring(me):lower()
+    for i, e in ipairs(events) do
+        local answer = db.signups and db.signups[e.id] and db.signups[e.id][mine]
+        if not e.cancelled and e.startsAt:sub(1, 10) == today and answer and answer.status == "Tentative" then
+            out[#out + 1] = i
+        end
+    end
+    return out
+end
+function G.calStep(step)
+    if G.calTentative then
+        local list = G.calTentativeToday(G.events(), G.realmNow():sub(1, 10))
+        for i, index in ipairs(list) do
+            if index == G.event then G.event = list[i + step] or index; break end
+        end
+    else G.event = math.max(1, G.event + step) end
+    refresh()
+end
+
 
 function G.buildCalendarGrid()
     if G.calCells then return end
+    views.calendar:HookScript("OnHide", function() G.calTentative = nil end)
     G.calCells, G.calWeekdays = {}, {}
     G.calPrev = G.squareButton(views.calendar, "<", 26)
     G.calPrev:SetScript("OnClick", function() G.shiftMonth(-1) end)
@@ -533,6 +555,7 @@ function G.buildCalendarGrid()
     G.calNext:SetScript("OnClick", function() G.shiftMonth(1) end)
     G.calCancelled = G.squareButton(views.calendar, "Show cancelled", 94)
     G.calCancelled:SetScript("OnClick", function()
+        G.calTentative = nil
         db.ui.showCancelled = not (db.ui.showCancelled == true)
         refresh()
     end)
@@ -583,6 +606,7 @@ function G.calWeekRow(grid, byDay, room)
 end
 
 function G.shiftMonth(step)
+    G.calTentative = nil
     G.calPicked = true
     local y, m = G.calMonth[1], G.calMonth[2] + step
     if m < 1 then y, m = y - 1, 12 elseif m > 12 then y, m = y + 1, 1 end
@@ -591,7 +615,8 @@ function G.shiftMonth(step)
 end
 
 -- Choosing a day selects its first guild event, if it has one.
-function G.pickDay(day)
+function G.pickDay(day, tentative)
+    G.calTentative = tentative and day or nil
     G.calPicked = true
     G.calDay = day
     G.calMonth = {tonumber(day:sub(1, 4)), tonumber(day:sub(6, 7))}
@@ -1020,7 +1045,7 @@ function G.modernNews(list)
         G.newsList = L
     end
     local item = list[G.newsIndex]
-    local foot = item ~= nil and (myRank() == "Inner Council" or item.kind == "joined")
+    local foot = v.homeStory or (item ~= nil and (myRank() == "Inner Council" or item.kind == "joined"))
     L.area:ClearAllPoints()
     L.area:SetPoint("TOPLEFT", v, "TOPLEFT", 3, -4)
     L.area:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, foot and 42 or 5)
@@ -4009,6 +4034,60 @@ function G.drawHomeTiles(parent, rowsTop)
     return rowsUsed * 52 + 6 + whatDo + hero + event
 end
 
+function G.chooseHomeStory()
+    local stories = {
+        {"promoted", "Promotions"}, {"deed", "Deeds"}, {"bounty", "Bounties"},
+        {"event", "Events"}, {"joined", "New members"}, {false, "Off"},
+    }
+    G.pveBox({key = "homeStory", title = "Home story", line = "Feature the newest matching story from the last seven days.", rows = function()
+        local rows = {}
+        for _, choice in ipairs(stories) do
+            local kind, label = choice[1], choice[2]
+            local selected = (db.ui.homeStory or false) == kind
+            rows[#rows+1] = {text = label .. (selected and " (current)" or ""), buttons = {{kind and "Feature" or "Turn off", function()
+                db.ui.homeStory = kind or nil
+                refresh()
+                return "Home story: " .. label
+            end, true}}}
+        end
+        return rows
+    end})
+end
+function G.featuredStory(items, kind, now)
+    if not kind then return end
+    local cutoff, today = ns.timestamp(now - 7 * 86400), ns.timestamp(now)
+    for _, item in ipairs(items) do
+        local promotion = kind == "promoted" and (item.kind == "promotion" or item.kind == "knighting")
+        if (item.kind == kind or promotion) and type(item.at) == "string" and item.at >= cutoff and item.at <= today then return item end
+    end
+end
+function G.openDailyGroups()
+    local function matches()
+        if not (G.canReach("daily") and G.canReach("lfg")) then return {} end
+        local now = time()
+        return ns.dailyGroups(ns.dailyStatus(db, now).tasks, ns.lfgList(db, now, me))
+    end
+    G.pveBox({key = "dailyGroups", title = "Groups for daily tasks", line = "Open listings for your unfinished tasks", rows = function()
+        local rows = {}
+        for _, match in ipairs(matches()) do
+            local entry = match.entry
+            local function ask()
+                for _, current in ipairs(matches()) do
+                    local e = current.entry
+                    if e.name == entry.name and e.kind == entry.kind and e.at == entry.at then
+                        G.openChat("/w " .. e.name .. " ")
+                        return "Whisper " .. safeText(e.name) .. " in the chat box."
+                    end
+                end
+                error("That listing no longer matches", 0)
+            end
+            rows[#rows+1] = {text = safeText(entry.name) .. " - " .. entry.kind .. ": " .. match.task.text,
+                buttons = {{"Whisper", ask, true, nil, safeText(entry.note or "")}}}
+        end
+        if #rows == 0 then rows[1] = {text = "No matching listings remain"} end
+        return rows
+    end})
+end
 function G.drawHomeNews(parent, contentHeight)
     G.homeNewsRows = G.homeNewsRows or {}
     local function row(i)
@@ -4039,6 +4118,7 @@ function G.drawHomeNews(parent, contentHeight)
         r.hl:SetVertexColor(.83, .72, .55, .12)
         r:SetScript("OnClick", function(self)
             local k = self.openKey or "news"
+            if k == "dailyGroups" then G.openDailyGroups(); return end
             if cards[k] and cards[k]:IsShown() then
                 if k == "news" and self.story then
                     for index, item in ipairs(db.news or {}) do
@@ -4091,6 +4171,37 @@ function G.drawHomeNews(parent, contentHeight)
         y = y + 8
     end
     if db then
+        local story = G.featuredStory(items, db.ui and db.ui.homeStory, time())
+        if story and G.canReach("news") then
+            used = used + 1
+            local r = row(used)
+            r.openKey, r.story = "news", story
+            r.icon:Show()
+            G.setIcon(r.icon, G.NEWS_ICONS[story.kind] or "INV_Scroll_03")
+            r.text:SetText(safeText(story.text))
+            r.text:SetTextColor(.90, .80, .62)
+            r.date:SetText("Featured >")
+            G.modernBand(r.band, .30, .22, .16, .55)
+            place(r, 22)
+            local rest = {}
+            for _, item in ipairs(items) do if item ~= story then rest[#rest+1] = item end end
+            items = rest
+        end
+        local listings = ns.lfgList(db, time(), me)
+        if #listings > 0 and G.canReach("daily") and G.canReach("lfg") then
+            local matches = ns.dailyGroups(ns.dailyStatus(db, time()).tasks, listings)
+            if #matches > 0 then
+                used = used + 1
+                local r = row(used)
+                r.openKey = "dailyGroups"
+                r.icon:Hide()
+                r.text:SetText("Daily: " .. matches[1].task.text)
+                r.text:SetTextColor(.90, .80, .62)
+                r.date:SetText("Groups (" .. #matches .. ") >")
+                G.modernBand(r.band, .30, .22, .16, .55)
+                place(r, 22)
+            end
+        end
         -- Home follows the same Top 3, 5 or 10 the member chose on the World PvP screen.
         local wanted, topN = {}, G.wantedCount()
         local numerals = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"}
@@ -4101,7 +4212,7 @@ function G.drawHomeNews(parent, contentHeight)
         end
         if cards.worldpvp and cards.worldpvp:IsShown() then section("Most Wanted this week - top " .. topN, "World PvP >", "worldpvp", wanted) end
         local ready = {}
-        for i, e in ipairs(ns.lfgList(db, time(), me)) do
+        for i, e in ipairs(listings) do
             if i > 3 then break end
             ready[#ready+1] = {icon = "Ability_Warrior_BattleShout", color = {.92, .88, .82},
                 text = safeText(e.name) .. " - " .. e.kind .. (e.note ~= "" and (" - " .. safeText(e.note)) or ""), right = "Group list >"}
@@ -4117,7 +4228,7 @@ function G.drawHomeNews(parent, contentHeight)
     head.date:SetText(#items > 0 and "all news >" or "")
     G.modernBand(head.band, .30, .22, .16, .55)
     place(head, 22, 20)
-    if #items == 0 then
+    if #items == 0 and #(db and db.news or {}) == 0 then
         used = used + 1
         local r = row(used)
         r.icon:Hide()

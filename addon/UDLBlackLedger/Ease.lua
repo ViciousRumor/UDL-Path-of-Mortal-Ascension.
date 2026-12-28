@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.273.0"] = "Home can show a guild story and groups for your daily tasks. Find tentative plans on Calendar",
     ["0.272.0"] = "Check weekly Souls in Settings. Travel to another zone for escorts. Bone Deck looks for your own run",
     ["0.271.0"] = "Recruits can plan ahead. List run posts a group. The Banner shares your location only while raised",
     ["0.270.0"] = "Undo has its own space. Plan my Path, raid dates and campaign choices have more room",
@@ -150,7 +151,11 @@ end
 function ns.loginLine(version, last, waiting)
     local parts = {"Black Ledger " .. tostring(version) .. "."}
     local news = ns.WHATS_NEW[tostring(version)]
-    if news and last ~= version then parts[#parts+1] = "New: " .. news .. "." end
+    if not last or last == "" then
+        parts[#parts+1] = "Type /bl to open the Black Ledger and see your next step on Home."
+    elseif news and last ~= version then
+        parts[#parts+1] = "New: " .. news .. "."
+    end
     local total, names = 0, {}
     for _, w in ipairs(waiting or {}) do
         total = total + w[2]
@@ -379,6 +384,7 @@ decree|Save draft	Keeps this Decree on this character. Nothing is sent.
 < News	Shows the news item before.
 News >	Shows the next news item.
 Say welcome	Welcomes the new member in guild chat.
+Home story	Choose a kind of Guild News to feature on Home for up to a week.
 Announce in guild chat	Says this news item in guild chat.
 Contents	Lists the handbook's sections.
 < Section	Opens the section before.

@@ -33561,4 +33561,292 @@ do
         check(tip and tip:find("every tracker's position", 1, true) and tip:find("hidden lines"), "344: Undo covers all trackers")
     end
 end
+-- 0.273.0: Home guidance
+do
+    local old = clients.Rumor
+    local c = newClient("Rumor")
+    clients.Rumor = old
+    local ns, G, db = c.ns, c.ns.panel, c.ns.panelEnv.db
+    local now = c.env.time()
+    local first = ns.loginLine("0.273.0", nil, {{"Seals", 1}})
+    check(first:find("Type /bl", 1, true) and not first:find("New: ", 1, true) and first:find("Seals 1", 1, true), "345: first login explains opening and retains waiting counts")
+    check(ns.loginLine("0.273.0", "0.272.0", {}):find("New: ", 1, true) and not ns.loginLine("0.273.0", "0.273.0", {}):find("New: ", 1, true), "345: returning members see the change once")
+    db.lfg = {Bone = {kind = "Dungeon", expires = now + 10, at = now, note = "Run"},
+        Vigil = {kind = "Raid", expires = now + 10, at = now, note = "Dungeon"},
+        Morth = {kind = "Battleground", expires = now, at = now, note = ""},
+        Rumor = {kind = "Dungeon", expires = now + 10, at = now, note = ""}}
+    local tasks = {{id = "grouprun", text = "Do a run"}, {id = "boss", done = true}}
+    local list = ns.lfgList(db, now, "Rumor")
+    local found = ns.dailyGroups(tasks, list)
+    check(#found == 1 and found[1].entry.name == "Bone", "350: only open matching activities from others")
+    tasks[1].done = true
+    check(#ns.dailyGroups(tasks, list) == 0, "350: finished tasks have no links")
+    tasks[1].done = false
+    local news = {{kind = "event", text = "Today", at = ns.timestamp(now)}, {kind = "deed", text = "Done", at = ns.timestamp(now - 60)},
+        {kind = "deed", text = "Before", at = ns.timestamp(now - 120)}, {kind = "joined", text = "Old", at = ns.timestamp(now - 8 * 86400)}}
+    db.news = news
+    check(not G.featuredStory(news, nil, now) and not G.featuredStory(news, "joined", now) and G.featuredStory(news, "deed", now) == news[2], "355: off, stale and newest matching item")
+    G.openView("news")
+    local function click(b) b:GetScript("OnClick")(b) end
+    click(c.ns.panelEnv.views.news.homeStory)
+    check(G.boxIs("homeStory"), "355: pick a kind")
+    click(G.box.rows[2].btn[1])
+    check(db.ui.homeStory == "deed", "355: store the member's news choice")
+    local daily = ns.dailyStatus
+    ns.dailyStatus = function(...)
+        local st = daily(...)
+        st.tasks = {{id = "grouprun", text = "Do a run"}, {id = "grow", text = "Grow"}, {id = "thank", text = "Thank"}}
+        return st
+    end
+    G.openView("home")
+    local link, count = nil, 0
+    for _, r in ipairs(G.homeNewsRows) do
+        if r.openKey == "dailyGroups" then link = r end
+        if r.story == news[2] then count = count + 1 end
+    end
+    check(count == 1 and G.homeNewsRows[1].story == news[2] and db.news[1].text == "Today", "355: feature once without reordering Guild News")
+    check(link, "350: Home links to the matches")
+    click(link)
+    check(G.boxIs("dailyGroups") and #G.box.spec.rows() == 1 and G.box.spec.rows()[1].text:find("Bone", 1, true), "350: the link opens only the matching listing")
+    db.lfg.Bone.expires = now
+    check(not G.box.spec.rows()[1].buttons, "350: expiry removes the action")
+    G.boxHide()
+    ns.dailyStatus = daily
+    click(G.homeNewsRows[1])
+    check(db.news[G.newsIndex] == news[2], "355: the featured link selects its own story")
+end
+-- Decisions 346 to 349. All examples belong to this fresh simulated member.
+do
+    local original = clients.Rumor
+    local c = newClient("Rumor")
+    clients.Rumor = original
+    local ns, e, G = c.ns, c.env, c.ns.panel
+    local db, now = G.state(), G.serverNow()
+    db.ui.features.starter = false
+    for _, k in ipairs({"bingo", "risencourt", "needs"}) do ns.setFeature(db.ui, k, true) end
+    e.SlashCmdList.UDLBLACKLEDGER("")
+    local week = ns.bingoWeek(now)
+    local card = ns.bingoCard(week)
+    local function finish(i)
+        for j = 1, card[i].need do ns.bingoMark(db, week, card[i].key, "Helper" .. j) end
+    end
+    -- Row one, column one and the descending diagonal share a missing corner.
+    for _, i in ipairs({2, 3, 4, 5, 6, 11, 16, 21, 7, 13, 19, 25}) do finish(i) end
+    local box = G.ntBingoBox()
+    local b = box.rows[1].btn[1]
+    check(b.udlOpen and b:GetText() == "*" .. card[1].name and not box.rows[1].btn[2].udlOpen, "346: only the missing square gets a mark")
+    check(not box.rows[2].btn[3].udlOpen, "346: a line with several gaps gets no hint")
+    b.scripts.OnClick(b)
+    check(box.line:GetText():find(card[1].how, 1, true) and not ns.bingoState(db, week)[1], "346: selecting the marked square shows its task without completing it")
+    finish(1)
+    G.boxFill()
+    check(not b.udlOpen and not b:GetText():find("*", 1, true), "346: completing the square removes its mark")
+    for _, line in ipairs(ns.BINGO_LINES) do
+        ns.bingoBook(db, week).who = {}
+        for i = 1, 4 do finish(line[i]) end
+        G.boxFill()
+        local at = line[5] - 1
+        check(box.rows[math.floor(at / 5) + 1].btn[at % 5 + 1].udlOpen, "346: one gap in every row, column and diagonal is marked")
+    end
+    G.boxHide()
+
+    local court = ns.court(db)
+    local dungeon = ns.courtPlace("Ragefire Chasm", false)
+    local have = {}
+    court[dungeon.name] = have
+    local function kill(at) return {at = at, who = {"Bone", "Hollow", "Morth", "Grave", "Ghoul", "Vigil"}} end
+    local function findRow(rows, text)
+        for _, row in ipairs(rows) do if row[1]:find(text, 1, true) then return row end end
+    end
+    for i = 2, #dungeon.bosses do have[dungeon.bosses[i]] = kill(now) end
+    local row = findRow(G.ntCourtLines(), "Ragefire Chasm, ")
+    check(row[1]:find("last boss left: " .. dungeon.bosses[1], 1, true), "347: name the missing boss even when it is first in the list")
+    row[2]()
+    check(findRow(G.ntCourtLines(), "Missing: " .. dungeon.bosses[1]) and not findRow(G.ntCourtLines(), "last boss left:"), "347: the expanded list still names the missing boss once")
+    row[2]()
+    have[dungeon.bosses[2]] = nil
+    check(not findRow(G.ntCourtLines(), "last boss left:"), "347: two missing bosses get no last-boss hint")
+    have[dungeon.bosses[1]], have[dungeon.bosses[2]] = kill(now), kill(now)
+    check(not findRow(G.ntCourtLines(), "last boss left:"), "347: a finished dungeon has no hint")
+
+    local raid = ns.courtPlace("Onyxia's Lair", true)
+    local function stamp(y, m, d) return os.time({year = y, month = m, day = d, hour = 12}) end
+    local savedNow = G.serverNow
+    G.serverNow = function() return stamp(2028, 2, 29) end
+    court[raid.name] = {Earlier = kill(stamp(2020, 2, 28)), Onyxia = kill(stamp(2024, 2, 29)), Other = kill(stamp(2028, 2, 29))}
+    court[raid.name].Onyxia.lines = {bone = {by = "Bone", at = now, text = "Remember the first pull."}}
+    G.ntOpenSaga(G.NT_FIRST)
+    G.ntSagaDraw(G.NT_FIRST)
+    local function rendered(page, text)
+        for _, r in ipairs(page(nil, "rows")) do if r:IsShown() and r.raw and r.raw:find(text, 1, true) then return r end end
+    end
+    local link = rendered(G.sgDetails, "Anniversary: Onyxia")
+    check(link and link.go and G.ntFirstLines()[2][1]:find("Anniversary: Onyxia", 1, true), "348: the anniversary link leads First kills on a leap day")
+    link.go()
+    local story = G.ntFirstLines()
+    check(story[3][1]:find("Onyxia", 1, true) and story[4][1]:find("Hollow", 1, true) and story[5][1]:find("Remember the first pull.", 1, true), "348: the link opens the correct raiders and words at the top")
+    local _, copy = G.ntSagaChapter(G.NT_FIRST)
+    check(copy[1].text:find("Earlier", 1, true) and not copy[1].text:find("Anniversary", 1, true), "348: copying keeps chronological order")
+    court[raid.name].Older = kill(stamp(2020, 2, 29))
+    local both = G.ntFirstLines()
+    check(both[2][1]:find("Anniversary: Older", 1, true) and not findRow(both, "Anniversary: Onyxia"), "348: only the earliest matching story is featured")
+    court[raid.name].Onyxia, court[raid.name].Older = nil, nil
+    check(not findRow(G.ntFirstLines(), "Anniversary:"), "348: no link for the same year or a different day")
+    G.serverNow = savedNow
+
+    local needs = ns.pvePart(db, "needs")
+    local function ask(id, kind, age)
+        needs[id] = {owner = "Morth", kind = ns.NEED_KINDS[kind], text = id, at = now - age}
+    end
+    ask("Old item", 1, 100); ask("New item", 1, 10)
+    ask("Old craft", 2, 200); ask("New craft", 2, 20)
+    ask("Expired", 1, 8 * 86400); ask("Closed", 1, 500); needs.Closed.closed = true
+    G.needTab = "asks"
+    G.openView("lfg")
+    G.needDraw()
+    local P = G.needPane
+    local function order()
+        local seen = {}
+        for _, r in ipairs(P.page(nil, "rows")) do
+            if r:IsShown() and r.go then seen[#seen+1] = r.text:GetText() end
+        end
+        return table.concat(seen, "|")
+    end
+    check(P.sort:GetText() == "Oldest first" and order() == "New item|Old item|New craft|Old craft", "349: newest first in each kind by default: " .. order())
+    rendered(P.page, "Old item").go()
+    P.sort.scripts.OnClick(P.sort)
+    check(P.picked == "Old item" and P.sort:GetText() == "Newest first" and order() == "Old item|New item|Old craft|New craft", "349: oldest first preserves groups and the selection: " .. order())
+    P.sort.scripts.OnClick(P.sort)
+    check(order() == "New item|Old item|New craft|Old craft", "349: the original order returns with closed and expired asks still excluded")
+    needs["New item"].at = needs["Old item"].at
+    check(ns.needList(db, now, true)[2].id == "New item" and ns.needList(db, now)[2].id == "New item",
+        "349: equal times keep the same identifier order in both directions")
+end
+-- Decisions 351 to 354. One simulated member, no shared state.
+do
+    local original = clients.Rumor
+    local c = newClient("Rumor")
+    clients.Rumor = original
+    local ns, pe = c.ns, c.ns.panelEnv
+    local G, db = pe.G, pe.db
+    local now = G.serverNow()
+    local function click(b) b:GetScript("OnClick")(b) end
+    do
+        local camps, sit = ns.pvePart(db, "camps"), ns.pvePart(db, "campsit")
+        for i, name in ipairs({"Bone", "Vigil", "Morth", "Ghoul"}) do
+            camps[name:lower()] = {name = name, map = 1421, x = .45, y = .42, zone = "Silverpine Forest", at = now - i}
+        end
+        sit.hollow = {name = "Hollow", of = "bone", at = now - ns.CAMP_FRESH}
+        sit.rumor = {name = "Rumor", of = "morth", at = now}
+        sit.grave = {name = "Grave", of = "vigil", at = now}
+        local function fires()
+            local rows, go = {}, {}
+            G.ldCampRows(rows, go)
+            return rows, go
+        end
+        local rows, go = fires()
+        check(rows[3]:find("Bone's campfire", 1, true) and go["Newest fires first"][2] == "Occupied first", "351: newest by default")
+        go["Newest fires first"][1]()
+        rows, go = fires()
+        check(rows[3]:find("Vigil's campfire", 1, true) and rows[4]:find("Morth's campfire", 1, true)
+            and rows[5]:find("Bone's campfire", 1, true), "351: occupied first, newest within groups and no stale sitters")
+        check(G.ldCamps()[1].name == "Bone" and G.ldCampLines()[1][1]:find("Vigil", 1, true), "351: tracker follows the list without moving the nearest fire")
+        local selected
+        G.ldCampGo = function(fire) selected = fire.name end
+        for text, action in pairs(go) do if text:find("Morth's campfire", 1, true) then action[1]() end end
+        check(selected == "Morth", "351: sorted rows still go to the right fire")
+        go["Occupied fires first"][1]()
+        check(fires()[3]:find("Bone's campfire", 1, true), "351: return to newest")
+    end
+    do
+        local map = 1421
+        G.ldZoneList = {{map = map, name = "Silverpine Forest"}}
+        G.ldWeek = function() return G.ldZoneList[1] end
+        ns.pvePart(db, "rarelist")[tostring(map)] = {names = {"First", "Second", "Third"}}
+        ns.rareKilled(db, map, "First", now)
+        local function zone(only)
+            local rows, go = {}, {}
+            G.ldWeekRows(rows, go, only)
+            for text, action in pairs(go) do
+                if text:find("Levels ", 1, true) then return action, go end
+            end
+        end
+        local row = zone(true)
+        check(row[2] == "Go there" and row[4].text == "2 rares left", "352: link beside this week's zone")
+        row[4].run()
+        check(G.boxIs("zonerares") and G.box.title:GetText() == "Rares: Silverpine Forest", "352: existing checklist for the right map")
+        G.boxHide()
+        ns.rareKilled(db, map, "Second", now)
+        local all, go = zone(false)
+        check(all[4].text == "Change" and go["Silverpine Forest: 1 rare left"][2] == "Rares", "352: Council keeps Change and a separate link")
+        ns.setFeature(db.ui, "chartworld", false)
+        check(not zone(true)[4], "352: chart switch respected")
+        ns.setFeature(db.ui, "chartworld", true)
+        ns.rareKilled(db, map, "Third", now)
+        check(not zone(true)[4], "352: no link when nothing is left")
+        ns.pvePart(db, "trophies")[tostring(map)] = now
+        ns.pvePart(db, "rarelist")[tostring(map)].names[4] = "Fourth"
+        check(not zone(true)[4], "352: a longer list does not undo an earned trophy")
+    end
+    do
+        local day = 20000 * 86400
+        check(G.reapIdea(day) == "Optional today: Start with a quest" and G.reapIdea(day + 86399) == G.reapIdea(day), "353: same challenge all day")
+        local seen = {}
+        for i = 0, 3 do
+            local idea = G.reapIdea(day + i * 86400)
+            check(idea and not seen[idea], "353: four different suggestions")
+            seen[idea] = true
+        end
+        G.reapBox()
+        local shown = false
+        for _, r in ipairs(G.box.rows) do if r.fs:IsShown() and r.fs:GetText() == G.reapIdea(now) then shown = true end end
+        check(shown and not ns.reapLive(db, now), "353: opening The Reaping only suggests a challenge")
+        G.boxHide()
+        local settings = ns.pvePart(db, "set")
+        for _, key in ipairs({"kill", "rare", "boss"}) do settings["reap-" .. key] = {v = 0} end
+        check(G.reapIdea(day + 86400) == "Optional today: Finish with a quest", "353: suggestions skip zero points")
+        settings["reap-quest"] = {v = 0}
+        check(not G.reapIdea(day), "353: no suggestion when nothing counts")
+    end
+    do
+        local today = G.realmNow():sub(1, 10)
+        local function add(id, date, who, status, cancelled)
+            local json = ns.buildEvent({organizer = "Morth", kind = "Other", title = id, place = "Orgrimmar", size = 10,
+                id = id, startsAt = date, cancelled = cancelled, cancelledBy = cancelled and "Morth" or nil})
+            ns.receiveCalendar(db, json, ns.decode(json), "Morth", pe.me, pe.roster)
+            local answer = ns.buildSignup(db.events[id], who, "Damage", status, "", now - 10)
+            ns.receiveCalendar(db, answer, ns.decode(answer), who, pe.me, pe.roster)
+        end
+        db.ui.showCancelled = true
+        add("EV-first", today .. " 17:00", "Rumor", "Coming")
+        add("EV-other", today .. " 18:00", "Vigil", "Tentative")
+        add("EV-early", today .. " 19:00", "Rumor", "Tentative")
+        add("EV-gone", today .. " 20:00", "Rumor", "Tentative", true)
+        add("EV-late", today .. " 22:00", "Rumor", "Tentative")
+        add("EV-tomorrow", ns.shiftDay(today .. " 18:00", 1), "Rumor", "Tentative")
+        G.openView("calendar")
+        G.pickDay(today)
+        local function toggle() click(G.calRows[1].btns[1]) end
+        local function visible()
+            local ids = {}
+            for _, r in ipairs(G.calRows) do
+                if r:IsShown() and r.eventIndex then ids[#ids+1] = G.events()[r.eventIndex].id end
+            end
+            return table.concat(ids, ",")
+        end
+        check(G.calRows[1].text:GetText() == "My tentative events today: 2", "354: only my uncancelled replies on the realm day")
+        toggle()
+        check(visible() == "EV-early,EV-late" and #G.events() == 6 and G.selectedEvent().id == "EV-early", "354: display only, no duplicate upcoming rows")
+        click(pe.views.calendar.next)
+        check(G.selectedEvent().id == "EV-late", "354: navigation skips other events")
+        click(pe.views.calendar.prev)
+        check(G.selectedEvent().id == "EV-early", "354: previous follows the filter")
+        G.signUp("Coming")
+        check(visible() == "EV-late" and db.signups["EV-early"].rumor.status == "Coming", "354: changing the answer clears only that row")
+        G.signUp("Declined")
+        check(visible() == "" and not G.selectedEvent() and G.calRows[1].btns[1]:GetText() == "Show all events", "354: no hidden event selected when empty")
+        toggle()
+        check(visible():find("EV-tomorrow", 1, true) and not G.calTentative and db.ui.showCancelled, "354: back to the whole Calendar")
+    end
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

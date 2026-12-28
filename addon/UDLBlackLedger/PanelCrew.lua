@@ -1064,6 +1064,12 @@ function G.needDraw()
         P.head = P:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
         P.head:SetPoint("TOPLEFT", 2, -5)
         P.head:SetJustifyH("LEFT")
+        P.sort = G.menuButton(P, "Oldest first", 118, function()
+            P.oldest = not P.oldest
+            G.needDraw()
+        end)
+        P.sort:SetPoint("TOPRIGHT", -2, 0)
+        P.head:SetPoint("TOPRIGHT", P.sort, "TOPLEFT", -8, -5)
         P.page = scrollText(P, "UDLBlackLedgerNeedScroll", -24, 64)
         P.box = field(P, 6, 0, 300, ns.NEED_TEXT)
         G.boxHint(P.box, "What you need, in a few words")
@@ -1097,7 +1103,8 @@ function G.needDraw()
         end
     end
     local now = G.serverNow()
-    local list = ns.needList(db, now)
+    local list = ns.needList(db, now, P.oldest)
+    P.sort:SetText(P.oldest and "Newest first" or "Oldest first")
     -- One card for each kind that has an ask. A row: the ask, then who asks and the days it has left.
     local lines, at = {}, {}
     for _, kind in ipairs(ns.NEED_KINDS) do
