@@ -435,3 +435,4 @@
 - 2026-12-28 16:09 UTC | bcee467 270/full2 2-discover exit 0. ---------------------------------------------------------------------- Ran 6 tests in 0.107s OK local evidence
 - 2026-12-28 16:10 UTC | bcee467 270/full2 3-addon exit 0. tests 12 pass 12 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 16:21 UTC | bcee467 270/full2 4-courier exit 0. tests 12 pass 12 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 16:21 UTC | bcee467 270/full2 5-admission exit 0. tests 5 pass 5 fail 0 skipped 0 todo 0 local evidence
