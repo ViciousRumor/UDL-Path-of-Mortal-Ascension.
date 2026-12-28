@@ -1201,3 +1201,19 @@ Mostly on the simulated game at 6a6a91d, layout measured at bb7566f. Sheet revis
 - 872 SHOWN: fit.lua and fitsweep.lua: nothing cut off or overlapping. Small edge misses are in N-20
 - 884 SHOWN: fit.lua and fitsweep.lua: nothing cut off or overlapping. Small edge misses are in N-20
 - 979 SHOWN: tests/addon/panel.lua lines 28342 to 28376: the link in the chat line opens Settings at that place
+
+## Fourth round
+
+On the simulated game at 6a6a91d. Sheet revision 2228. Column L now: Skip 775, Partly 85, Needs the game 242, Wait for 0.268.0 5. No new fault.
+
+- 8 SHOWN: added 15, Remove from my Path and the right click both bring the counts back to 0
+- 19 SHOWN: one proof is kept for that quest and listed under Your proofs
+- 75 SHOWN: measured: six tiles of one size, two rows of three
+- 206 SHOWN: typed Carry the flag, saved, emptied and given back by the saved list
+- 464 SHOWN: six guildmates listed with the age of their record, those without the addon with Whisper
+- 587 SHOWN: a three member run raised two bosses: who was there and who is missing
+- 651 SHOWN: both reserves stand on all three screens
+- 656 SHOWN: one whisper with the link, a second press is refused
+- 771 SHOWN: as last time in chat, and the guildmate gets Select Agree
+- 861 SHOWN: back after 9 days: the page shows with the switch on, not with it off. The other four before
+- 888 SHOWN: the bar and marks, 1 of 3 after one approved deed
