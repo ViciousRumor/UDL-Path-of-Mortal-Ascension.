@@ -822,3 +822,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 20:25 UTC | eb23d6c 272/full2 5-handbook exit 0. tests 3 pass 3 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 20:25 UTC | eb23d6c 272/full2 5-knight-records exit 0. tests 34 pass 34 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 20:25 UTC | eb23d6c 272/full2 5-mandatory-picks exit 0. tests 4 pass 4 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 20:26 UTC | eb23d6c 272/full2 5-oath-pool exit 0. tests 9 pass 9 fail 0 skipped 0 todo 0 local evidence
