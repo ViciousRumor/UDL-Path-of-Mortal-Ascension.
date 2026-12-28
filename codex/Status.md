@@ -1,5 +1,5 @@
 Version: 0.272.0
-Step: Opening pull request
+Step: Handed over T-289 to T-319
 Last test: failed only Companion baseline
-Pull requests: none
+Pull requests: 467
 Blocked: nothing

@@ -2301,3 +2301,251 @@ You should see: The report is refused and the list stays the same.
 Who you need: A guildmate
 How to do it alone: Shown without the game: Reserve clock checks.
 From: N-40, Decide 294
+
+ROW T-289
+Session: 6. With a guildmate
+Do this: Forever check: 0.272.0. Open Settings with an older saved amount outside today's choices.
+You should see: The old amount still works locally until changed. It is not sent to others.
+Who you need: A guildmate
+How to do it alone: Needs the real game: Compare a second copy after a sync.
+From: Decide 312
+
+ROW T-290
+Session: 4. With Inner Council
+Do this: 0.272.0. As Officer or Arch Lich, set daily Souls to 0 and weekly to 100. Earn 95 then 10.
+You should see: The second reward adds 5. Weekly earnings stop at 100 until Monday.
+Who you need: 2 seat holders
+How to do it alone: Shown without the game: The weekly earnings simulation covers both sides of Monday.
+From: Decide 313
+
+ROW T-291
+Session: 4. With Inner Council
+Do this: 0.272.0. Give two members equal top Souls totals and settle the Oracle.
+You should see: The first name alphabetically wins the tie.
+Who you need: 2 seat holders
+How to do it alone: Shown without the game: Compare the tied names on the board.
+From: Decide 314
+
+ROW T-292
+Session: 2. Practice mode
+Do this: 0.272.0. Change the limit on Monday and check Sunday's board.
+You should see: The earlier week still uses its closing limit.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: The simulation keeps last week's 100 after removing the cap.
+From: Decide 315
+
+ROW T-293
+Session: 2. Practice mode
+Do this: 0.272.0. Compare first reports of 54750 and 54751 as Officer and Mentor.
+You should see: Only the Officer sees Check on the higher first total. The narrow roster columns have no Check.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Use two practice ranks.
+From: Decide 316 to 318
+
+ROW T-294
+Session: 6. With a guildmate
+Do this: Forever check: 0.272.0. Hover a member wearing Champion before and after their tournament victory reaches you.
+You should see: Champion appears only with the win. A personal title such as Safe Passage still shows.
+Who you need: A guildmate
+How to do it alone: Needs the real game: Compare the simulated titles with and without a guild record.
+From: Decide 292 and 319
+
+ROW T-295
+Session: 2. Practice mode
+Do this: 0.272.0. Open the boss lists for Hall of Thanes, The Stockade and Upper Blackrock Spire.
+You should see: Each dungeon has its own list and last boss.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: The simulated records count at most the bosses listed.
+From: Decide 320
+
+ROW T-296
+Session: 7. Dungeon
+Do this: Forever check: 0.272.0. Accept a Bone Deck hand but stay outside when the party runs the dungeon.
+You should see: The record gives you no Souls. Entering a matching run lets your own copy count it.
+Who you need: A group
+How to do it alone: Needs the real game: Simulated missing and mismatched runs were refused.
+From: Decide 321
+
+ROW T-297
+Session: 6. With a guildmate
+Do this: Forever check: 0.272.0. Group with your escort and press Arrived after three minutes in the same zone. Then travel together and retry.
+You should see: Waiting asks you to change zones. Arriving in another zone counts.
+Who you need: A guildmate
+How to do it alone: Needs the real game: The practice check supplies a second zone.
+From: Decide 322
+
+ROW T-298
+Session: 7. Dungeon
+Do this: 0.272.0. Compare shared Bone Deck results with one boss after 29 and 30 seconds.
+You should see: The first is too soon. The second meets the time rule.
+Who you need: A group
+How to do it alone: Shown without the game: The simulation tests both times exactly.
+From: Decide 323
+
+ROW T-299
+Session: 11. Over time
+Do this: Forever check: 0.272.0. Watch a Blood Moon through its last minute.
+You should see: It runs the full hour and ends automatically.
+Who you need: Just you
+How to do it alone: Needs the real game: Compare its start and end times.
+From: Decide 324
+
+ROW T-300
+Session: 1. Alone
+Do this: 0.272.0. Look up Marrow, Mandatory, Status pill and Battleground Hunt in Words and names.
+You should see: The 15 approved explanations are searchable as written.
+Who you need: Just you
+How to do it alone: Shown without the game: Compare each with decision 325.
+From: Decide 325
+
+ROW T-301
+Session: 1. Alone
+Do this: Forever check: 0.272.0. Scroll a long welcome in cards and plain text.
+You should see: The window stays within 500 high. The last fact is reachable and controls stay visible.
+Who you need: Just you
+How to do it alone: Needs the real game: Confirm wheel input and text size in game.
+From: Decide 326
+
+ROW T-302
+Session: 5. Open world, alone
+Do this: Forever check: 0.272.0. Choose Floating list with the tracker off and ten nearby enemies at large text.
+You should see: The list stays within 500 high. Scroll to the last enemy.
+Who you need: Just you, with enemy players near
+How to do it alone: Needs the real game: The simulation checks height and rows.
+From: Decide 327
+
+ROW T-303
+Session: 5. Open world, alone
+Do this: Forever check: 0.272.0. Change Nearby enemies from Off to Popup. Leave combat and approach the same group twice.
+You should see: No popup in combat or repeat for that group within two minutes. Off stops the notices.
+Who you need: Just you, with enemy players near
+How to do it alone: Needs the real game: Check with real enemy players nearby.
+From: Decide 327
+
+ROW T-304
+Session: 2. Practice mode
+Do this: 0.272.0. Start practice with Current run off. Change scale, setup, tracker parts and profiles. Leave practice.
+You should see: Your earlier setup, appearance, profiles and Current run setting return.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: The practice simulation compares the saved choices.
+From: Decide 328 and 329
+
+ROW T-305
+Session: 2. Practice mode
+Do this: 0.272.0. Move a tracker and change scale. Type /bl reset. Cancel, then repeat and confirm.
+You should see: The preview lists the changes. Cancel keeps them. Reset restores the defaults listed.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: The reset command simulation checks both steps.
+From: Decide 330 and 334
+
+ROW T-306
+Session: 2. Practice mode
+Do this: 0.272.0. Lock only one tracker. Lock all and then End lock.
+You should see: Only the originally locked tracker stays locked.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Check movement on both trackers.
+From: Decide 331
+
+ROW T-307
+Session: 2. Practice mode
+Do this: 0.272.0. Try a built-in profile name in capitals.
+You should see: You are asked for another name.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: The built-in name remains reserved.
+From: Decide 332
+
+ROW T-308
+Session: 2. Practice mode
+Do this: 0.272.0. Save an existing profile name at the six-profile limit.
+You should see: Cancel keeps the old setup. Replace changes it without adding another.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: The test compares the saved entry before and after replacement.
+From: Decide 333
+
+ROW T-309
+Session: 2. Practice mode
+Do this: 0.272.0. Change a name on a filled Member Record form.
+You should see: Clear fields removes old details. Keep fields preserves them.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Try both answers with practice members.
+From: Decide 335
+
+ROW T-310
+Session: 2. Practice mode
+Do this: 0.272.0. Review Verified, Revision required and Rejected work in both deeds lists.
+You should see: Only Verified has a check mark. Other outcomes appear in words.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Compare campaign deeds and ordinary deeds.
+From: Decide 336
+
+ROW T-311
+Session: 2. Practice mode
+Do this: 0.272.0. Choose Reported on Recruit activities. Open Check it.
+You should see: Counts are shown and the newest report stays first. Check it opens the right assignment.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Switch back to All for the full list.
+From: Decide 337
+
+ROW T-312
+Session: 2. Practice mode
+Do this: 0.272.0. Hide names and try to change a vouch. Then show names.
+You should see: Hidden names disable changes with an explanation. Named choices return.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Check two members on the same run.
+From: Decide 338
+
+ROW T-313
+Session: 2. Practice mode
+Do this: 0.272.0. Choose the second of two warband sign-ups and then leave it.
+You should see: The list identifies leader, battleground and local time. Only your chosen sign-up changes.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Repeat with one available sign-up.
+From: Decide 339
+
+ROW T-314
+Session: 2. Practice mode
+Do this: 0.272.0. Link friends who already have assignments in Recruitment.
+You should see: Replacement asks first. An earlier claim that prevents the move leaves both assignments intact.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Cancel once and confirm once.
+From: Decide 340
+
+ROW T-315
+Session: 2. Practice mode
+Do this: 0.272.0. Receive a second proof request while the first is open.
+You should see: The first remains visible. The next appears after it.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: The simulated requests are shown in order.
+From: Decide 341
+
+ROW T-316
+Session: 2. Practice mode
+Do this: 0.272.0. Hide all pieces and use Float on a disabled tracker.
+You should see: A warning explains that all enabled pieces resume.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Check another enabled tracker too.
+From: Decide 342
+
+ROW T-317
+Session: 2. Practice mode
+Do this: 0.272.0. Read the Status pill hint beside Show and close the main window.
+You should see: The hint explains when the pill appears with the window closed.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Compare Show off with Hide all pieces.
+From: Decide 343
+
+ROW T-318
+Session: 2. Practice mode
+Do this: 0.272.0. Open one tracker's options, move another tracker and hover Undo.
+You should see: The hint explains that Undo restores all tracker settings from opening.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Check both positions after Undo.
+From: Decide 344
+
+ROW T-319
+Session: 11. Over time
+Do this: 0.272.0. Compare outstanding Soft Reserve reports after one sender exceeds 400. Check again after 45 days.
+You should see: Only that sender's oldest waiting evidence leaves. Expired reports and empty event rows disappear.
+Who you need: Just you
+How to do it alone: Shown without the game: The simulation sends 401 reports, confirms them with another witness and advances time.
+From: N-43
