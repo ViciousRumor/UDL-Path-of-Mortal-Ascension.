@@ -1,0 +1,325 @@
+diff -ru m0/addon/UDLBlackLedger/Blooding.lua m3/addon/UDLBlackLedger/Blooding.lua
+--- m0/addon/UDLBlackLedger/Blooding.lua	2026-12-28 04:51:51.931711611 +0000
++++ m3/addon/UDLBlackLedger/Blooding.lua	2026-12-28 04:54:33.124403745 +0000
+@@ -136,6 +136,7 @@
+ function ns.buildEscort(me, from, to, level, now)
+     from, to = trim(from), trim(to)
+     assert(from ~= "" and to ~= "", "Type where you start and where you are going")
++    assert(from:lower() ~= to:lower(), "An escort goes from one place to another")
+     return '{"schema":"udl.escort","version":1,"id":' .. ns.quote(("ES-%s-%d"):format(short(me):lower(), now)) .. ',"by":' .. ns.quote(me)
+         .. ',"from":' .. ns.quote(from:sub(1, 40)) .. ',"to":' .. ns.quote(to:sub(1, 40)) .. ',"level":' .. math.floor(tonumber(level) or 0)
+         .. ',"at":' .. math.floor(now) .. "}"
+@@ -152,6 +153,13 @@
+     return (tonumber(level) or 0) >= (tonumber(e.level) or 0) + ns.ESCORT_LEVELS
+ end
+ ns.ESCORTS_MOST = 40
++-- 0.267.0 (owner, Decide 293): an escort is a journey. It counts when the two places differ and the escort took it at
++-- least this long before the traveller arrived, by this addon's own clock from the moment it heard the Take.
++ns.ESCORT_MIN_SECONDS = 180
++function ns.escortJourney(e) return trim(e.from):lower() ~= trim(e.to):lower() end
++-- How long the escort has been with the traveller. One taken before 0.267.0 counts from the ask.
++function ns.escortWith(e, name, now) return now - (type(e.taken) == "table" and tonumber(e.taken[short(name)]) or tonumber(e.at) or now) end
++function ns.escortCounts(e, name, now) return e.escorts[short(name)] == true and ns.escortJourney(e) and ns.escortWith(e, name, now) >= ns.ESCORT_MIN_SECONDS end
+ function ns.receiveEscort(db, record, sender, roster, me, now)
+     local member = roster[sender]
+     if not member or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
+@@ -172,6 +180,8 @@
+     if record.kind == "take" then
+         if e.state == "Arrived" or e.state == "Cancelled" then return nil, "that escort is over" end   -- 0.253.0: heard late, it opened it again
+         if not ns.mayEscort(e, member.level) then return nil, "escorts are 10 levels higher, unless the route crosses a contested zone" end
++        e.taken = type(e.taken) == "table" and e.taken or {}
++        if not e.escorts[short(sender)] then e.taken[short(sender)] = now end   -- a Take told again starts no new count
+         e.escorts[short(sender)] = true
+         e.state = "Under way"
+         return "escort-move", record.id
+@@ -185,7 +195,7 @@
+             local day = date("%Y-%m-%d", now)
+             for _, name in ipairs(type(record.escorts) == "table" and record.escorts or {}) do
+                 local key = short(name):lower() .. "|" .. e.by:lower() .. "|" .. day
+-                if e.escorts[short(name)] and not db.escortPairs[key] then db.escortPairs[key] = true; credited[#credited+1] = short(name) end
++                if ns.escortCounts(e, name, now) and not db.escortPairs[key] then db.escortPairs[key] = true; credited[#credited+1] = short(name) end
+             end
+         end
+         e.credited = credited
+diff -ru m0/addon/UDLBlackLedger/Bounty.lua m3/addon/UDLBlackLedger/Bounty.lua
+--- m0/addon/UDLBlackLedger/Bounty.lua	2026-12-28 04:51:51.931877756 +0000
++++ m3/addon/UDLBlackLedger/Bounty.lua	2026-12-28 04:53:37.164405997 +0000
+@@ -259,8 +259,9 @@
+         for i, w in ipairs(type(record.witnesses) == "table" and record.witnesses or {}) do if i <= 40 then witnesses[base(w)] = false end end
+         b.claims[record.id] = {json = ns.minify(json), hunter = record.hunter, killedAt = record.killedAt, zone = record.zone,
+             witnesses = witnesses, source = record.source}
+-        -- The first kill claims the bounty. 0.253.0: once its gold is paid, the paid claim stands.
+-        if not b.claim or not b.paid and record.killedAt < b.claims[b.claim].killedAt then b.claim = record.id end
++        -- 0.267.0 (owner, Decide 293): the claim this addon heard first stands. The kill time is the hunter's own word, so a
++        -- later claim never takes it by naming an earlier kill. The placer still settles it: the claim marked paid holds.
++        if not b.claim then b.claim = record.id end
+         -- 0.142.0: an automatic bounty closes here, and the next kill on a member opens the next one (Strikes.lua).
+         if b.auto then ns.autoClaimed(db, b, me); ns.kosSettle(db) end
+         replay(db, record.bountyId, me, roster, today)
+diff -ru m0/addon/UDLBlackLedger/Panel.lua m3/addon/UDLBlackLedger/Panel.lua
+--- m0/addon/UDLBlackLedger/Panel.lua	2026-12-28 04:51:51.929866778 +0000
++++ m3/addon/UDLBlackLedger/Panel.lua	2026-12-28 05:00:37.620367418 +0000
+@@ -1358,6 +1358,61 @@
+     placebounty = function() return ns.canPlaceBounty(db, myRank()) and true or false end,
+ }
+ 
++-- 0.267.0 (owner, Decide 268): one net under every screen. Damage deep inside one saved record stopped the window with a
++-- Lua error. Now each screen is drawn in the net: one that raises an error has one plain line in its place that says how
++-- to mend it, the tabs and the other screens still work, and the error itself is kept for a bug report: G.drawFaults,
++-- newest first, copied with Settings, Game check, Copy. refresh() is the one place screens are drawn from.
++G.NET_LINE = "This screen could not be drawn. Mend it in Settings, Records: Restore or Recover."
++G.NET_STATUS = "The error is kept for a bug report: Settings, Game check, Copy."
++G.NET_KEPT = 5
++G.drawFaults, G.netBad = {}, {}
++G.netLine = body:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
++G.netLine:SetPoint("TOPLEFT", body, "TOPLEFT", 2, -6)
++G.netLine:SetPoint("RIGHT", body, "RIGHT", -4, 0)
++G.netLine:SetJustifyH("LEFT")
++G.netLine:SetText(G.NET_LINE)
++G.netLine:Hide()
++-- Keep the error. The same one from the same screen is counted, not kept again.
++function G.netCaught(where, err)
++    local text, top = tostring(err), G.drawFaults[1]
++    if top and top.where == where and top.err == text then top.n, top.at = top.n + 1, time(); return end
++    table.insert(G.drawFaults, 1, {where = where, err = text, at = time(), n = 1})
++    G.drawFaults[G.NET_KEPT + 1] = nil
++end
++-- One step of the drawing. keys: the screens it draws. An error in it stops that step and no other.
++function G.netStep(keys, fn)
++    local ok, err = pcall(fn)
++    if ok then return true end
++    G.netCaught(keys[1], err)
++    for _, key in ipairs(keys) do G.netBad[key] = true end
++    return false
++end
++-- After the drawing: the open screen, if it could not be drawn, gives its place to the line. Drawn again, it is back.
++function G.netShow()
++    local view = G.nav and G.nav.view
++    local bad = G.netBad[view or "window"] == true
++    if not bad then
++        if G.netView then
++            if G.netView == view and views[view] then views[view]:Show() end
++            G.netView = nil
++            G.netLine:Hide()
++        end
++        return
++    end
++    G.netView = view or "window"
++    if view and views[view] then views[view]:Hide() end
++    G.netLine:SetShown(view ~= nil)
++    status:SetText(view and G.NET_STATUS or G.NET_LINE)
++end
++-- The kept errors as lines for a bug report, newest first.
++function G.drawFaultLines()
++    local out = {}
++    for _, f in ipairs(G.drawFaults) do
++        out[#out+1] = ("Screen not drawn: %s, %s, %d time%s: %s"):format(tostring(G.titles and G.titles[f.where] or f.where), ns.timestamp(f.at), f.n, f.n == 1 and "" or "s", f.err)
++    end
++    return out
++end
++
+ function refresh()
+     if not db then return end
+     if G.nav and G.rankShut(G.nav.view) then
+@@ -1368,29 +1423,29 @@
+         return
+     end
+     G.featureCardsBack()
+-    refreshPlan()
+-    refreshExamine()
+-    refreshService()
+-    refreshSeals()
+-    refreshMentorNotes()
+-    G.refresh()
+-    G.refreshCalendar()
+-    G.refreshBounties()
+-    G.refreshGuildMap()
+-    refreshOperations()
+-    refreshCampaignDeeds()
+-    refreshWitness()
+-    refreshMyCampaign()
+-    refreshChronicle()
+-    refreshChronicles()
+-    refreshEpic()
+-    refreshTrials()
+-    refreshReadiness()
+-    refreshRanks()
+-    refreshFavor()
+-    refreshDeeds()
+-    refreshCouncil()
+-    refreshMentor()
++    G.netStep({"plan"}, refreshPlan)
++    G.netStep({"examine"}, refreshExamine)
++    G.netStep({"service"}, refreshService)
++    G.netStep({"seals"}, refreshSeals)
++    G.netStep({"mentornotes"}, refreshMentorNotes)
++    G.netStep({"roster", "activities", "myactivities"}, G.refresh)
++    G.netStep({"calendar"}, G.refreshCalendar)
++    G.netStep({"bounties", "placebounty"}, G.refreshBounties)
++    G.netStep({"guildmap"}, G.refreshGuildMap)
++    G.netStep({"operations"}, refreshOperations)
++    G.netStep({"cdeeds"}, refreshCampaignDeeds)
++    G.netStep({"witness"}, refreshWitness)
++    G.netStep({"campaign"}, refreshMyCampaign)
++    G.netStep({"chronicle"}, refreshChronicle)
++    G.netStep({"chronicles"}, refreshChronicles)
++    G.netStep({"epic"}, refreshEpic)
++    G.netStep({"trials"}, refreshTrials)
++    G.netStep({"readiness"}, refreshReadiness)
++    G.netStep({"ranks"}, refreshRanks)
++    G.netStep({"favor"}, refreshFavor)
++    G.netStep({"deeds"}, refreshDeeds)
++    G.netStep({"council"}, refreshCouncil)
++    G.netStep({"mentor"}, refreshMentor)
+     cards.council:SetShown(myRank() == "Inner Council")
+     cards.deeds:SetShown(myRank() == "Inner Council")
+     cards.ranks:SetShown(myRank() == "Inner Council")
+@@ -3542,7 +3597,14 @@
+     action(views.lfg, 568, 80, "Arrived", function()
+         local e = G.myEscort(); assert(e, "You asked for no escort")
+         local list = {}
+-        for name in pairs(e.escorts) do if G.groupedWith(name) then list[#list+1] = name end end   -- 0.261.0: or /bl practice group
++        local soon = false
++        for name in pairs(e.escorts) do
++            -- 0.267.0 (owner, Decide 293): the journey took time. An escort who took it under 3 minutes ago is not counted.
++            if G.groupedWith(name) then   -- 0.261.0: or /bl practice group
++                if ns.escortWith(e, name, time()) >= ns.ESCORT_MIN_SECONDS then list[#list+1] = name else soon = true end
++            end
++        end
++        assert(#list > 0 or not soon, "Arrived counts 3 minutes after your escort took it")
+         assert(#list > 0, "Your escort must be in your group when you arrive")
+         local deaths = 0
+         for _, d in ipairs(ns.warRecord(db).deaths) do if d.at >= e.at then deaths = deaths + 1 end end
+@@ -3663,7 +3725,10 @@
+     elseif kind == "escort-done" then
+         local e = ns.escorts(db)[reason]
+         for _, n in ipairs(e and e.credited or {}) do
+-            if ns.sameName(n, me) then
++            if ns.sameName(n, me) and not G.groupedWith(e.by) then
++                -- 0.267.0 (owner, Decide 293): the escort's own addon sees the group. Not grouped with the traveller, nothing counts.
++                G.alert("escort", ("%s arrived, but you were not in their group. Nothing counts"):format(e.by), {subject = reason .. "done"})
++            elseif ns.sameName(n, me) then
+                 local souls = ns.pveNum(db, "escortsouls")
+                 if not (G.soulsOn() and souls > 0 and ns.soulTimes(ns.souls(db), "escort", ns.pveNum(db, "escortday"), G.serverNow())) then souls = 0 end
+                 souls = G.addSouls(souls)
+@@ -7016,7 +7081,7 @@
+             orderexams = function() G.refreshOrderReview("orderexams") end, ordermentor = function() G.refreshOrderReview("ordermentor") end,
+             firststeps = G.refreshSteps, watch = G.refreshWatch, membernotes = G.refreshNotes, decree = G.refreshDecree,
+             memberrecord = function() G.refreshForm("memberrecord") end, evaluation = function() G.refreshForm("evaluation") end})[v]
+-        if fn then local ok, err = pcall(fn); if not ok then status:SetText(tostring(err)) end end
++        if fn then G.netStep({v}, fn) end   -- 0.267.0 (Decide 268): the net, where the raw error stood in the status line
+     end
+     if db then pcall(G.emptyForms) end
+     if G.nav and db and db.ui then G.layout() end
+@@ -7025,9 +7090,19 @@
+     G.speedFrom = G.speedFrom or time()
+     G.lookPass, G.themePass = nil, nil
+     if db then G.lookPass, G.themePass = G.lookNow(), G.theme() end
++    -- 0.267.0 (owner, Decide 268): the net starts empty, and a screen it covered is tried again.
++    G.netBad = {}
++    if G.netView and G.nav and G.netView == G.nav.view and views[G.netView] then views[G.netView]:Show() end
+     local ok, err = G.timed("screen", G.redraw, G.nav and (G.nav.view or G.nav.tab))
+     G.lookPass, G.themePass = nil, nil
+-    if not ok then error(err, 0) end
++    if not ok then
++        local view = G.nav and G.nav.view
++        G.netCaught(view or G.nav and G.nav.tab or "window", err)
++        G.netBad[view or "window"] = true
++        -- The frame of the window, its tabs and its header are laid out all the same, so every other screen can be opened.
++        if db and db.ui and G.nav then pcall(G.layout) end
++    end
++    G.netShow()
+ end
+ 
+ -- The tab bar, the screen header with Back and Pin, and the settings screen.
+diff -ru m0/addon/UDLBlackLedger/PanelOrder.lua m3/addon/UDLBlackLedger/PanelOrder.lua
+--- m0/addon/UDLBlackLedger/PanelOrder.lua	2026-12-28 04:51:51.931032967 +0000
++++ m3/addon/UDLBlackLedger/PanelOrder.lua	2026-12-28 04:58:35.142694018 +0000
+@@ -1251,7 +1251,9 @@
+     local checkRows = {}
+     for i = 1, 9 do local _, r = G.settingRow(""); checkRows[i] = r end
+     G.settingButton(checkRows[1], 470, 80, "Copy", function()
+-        G.exportParts = {table.concat(G.gameCheck(), "\n")}
++        local lines = G.gameCheck()
++        for _, line in ipairs(G.drawFaultLines()) do lines[#lines+1] = line end   -- 0.267.0 (Decide 268): errors the net caught
++        G.exportParts = {table.concat(lines, "\n")}
+         G.showExport(1, {title = function() return "Game check" end,
+             help = function() return "Press Ctrl+C and paste this where you were asked for it." end})
+     end)
+diff -ru m0/addon/UDLBlackLedger/PanelPvE.lua m3/addon/UDLBlackLedger/PanelPvE.lua
+--- m0/addon/UDLBlackLedger/PanelPvE.lua	2026-12-28 04:51:51.929464269 +0000
++++ m3/addon/UDLBlackLedger/PanelPvE.lua	2026-12-28 05:20:21.490371684 +0000
+@@ -295,6 +295,10 @@
+     elseif kind == "rite-boss" then
+         local run = ns.runs(db).active
+         if run and ns.handBossOK(run.place, info.name, #run.bosses) and ns.runBoss(db, info.name, time()) then pcall(G.onDungeonBoss, info.name) end
++    elseif kind == "rite-refused" then
++        -- 0.267.0 (owner, Decide 293): the leader's record named bosses this addon cannot count. No Souls and no mark.
++        G.askDone("ritehand")
++        if info.mine then G.alert("riterecord", "Rite Record not counted: " .. tostring(info.why), {subject = info.rec.id}) end
+     elseif kind == "rite-record" then
+         local rec = info.rec
+         if info.mine then G.riteReward(rec)
+@@ -1910,6 +1914,14 @@
+             line = line .. (can > 0 and (". %s online can fill in. Current run has Ask all"):format(ns.plural(can, "guildmate")) or ". Current run looks for a fill-in")
+         else line = line .. ". Raid fill-ins is off in Settings, Feature switches, so nobody is looked for" end
+     else
++        -- 0.267.0 (Decide 293): a record's bosses need a minute each since the hand was locked. The practice run began
++        -- ten minutes ago, so the hands of the others count from then.
++        for _, name in ipairs(d.all) do   -- one who left the group still holds the hand
++            if name ~= me then G.practiceAs(name, function()
++                local h = ns.rites(db).hand
++                if h then h.lockedAt, h.liveAt = d.run.start, d.run.start end
++            end) end
++        end
+         G.practiceDungeonEach(P, function() ns.runEnd(db, time()) end)
+         G.finishRun()
+         -- The Rite Record reaches the others, and they keep it in records of their own.
+diff -ru m0/addon/UDLBlackLedger/Rites.lua m3/addon/UDLBlackLedger/Rites.lua
+--- m0/addon/UDLBlackLedger/Rites.lua	2026-12-28 04:51:51.928979072 +0000
++++ m3/addon/UDLBlackLedger/Rites.lua	2026-12-28 04:56:23.513715608 +0000
+@@ -16,6 +16,7 @@
+ ns.RITE_CLEAR_BOSSES = 4      -- bosses that count as a clear where the final boss is not known
+ ns.RITE_DOOR_WAIT = 300       -- seconds a door hand's leader waits for the party to leave and report
+ ns.RITE_CHAIN_CARDS = 5       -- cards for the Unbroken Chain mark
++ns.RITE_BOSS_MINUTES = 1      -- 0.267.0 (Decide 293): a record from another member has at least this long for each boss
+ 
+ ns.RITE_CARDS = {
+     {key = "chain", name = "The Unbroken Chain", plain = "No deaths", rule = "No one dies", bonus = 50, check = "Each member's addon reports deaths"},
+@@ -313,6 +314,19 @@
+     return true
+ end
+ 
++-- 0.267.0 (owner, Decide 293): the bosses of a Rite Record another member sends. They count only in a listed dungeon,
++-- only up to the bosses the list holds for it, and only with a minute or more for each: by the record's own minutes
++-- and, for a hand of yours, by this addon's clock since the hand was locked (since).
++-- Returns the bosses that count, or nil and why none does.
++function ns.riteBossesHeard(place, bosses, minutes, since, now)
++    if bosses <= 0 then return 0 end
++    local def = ns.DUNGEON_BOSSES and ns.DUNGEON_BOSSES[listed(place)]
++    if not def then return nil, "no boss list for this place" end
++    bosses = math.min(bosses, #def.bosses)
++    local need = bosses * ns.RITE_BOSS_MINUTES
++    if minutes < need or since and (now - since) < need * 60 then return nil, "too many bosses for the time" end
++    return bosses
++end
+ function ns.receiveRite(db, record, sender, roster, now, me)
+     if not roster[sender] then return nil, "not a guild member" end
+     if not ns.sameName(record.by, sender) then return nil, "a member sends only their own rite messages" end
+@@ -344,6 +358,16 @@
+         for _, k in ipairs(split(record.cards)) do if ns.riteCard(k) and not has(rec.cards, k) then rec.cards[#rec.cards+1] = k end end
+         for _, k in ipairs(split(record.kept)) do if has(rec.cards, k) and not has(rec.kept, k) then rec.kept[#rec.kept+1] = k end end
+         for i, n in ipairs(split(record.party)) do if i <= 40 then rec.with[#rec.with+1] = n:sub(1, 40) end end
++        -- 0.267.0 (owner, Decide 293): the place of your own hand is what this addon knows. A door hand you never took in has none.
++        local yours = hand ~= nil and hand.id == id
++        local bosses, why = ns.riteBossesHeard(yours and hand.place or rec.place, rec.bosses, rec.minutes, yours and (hand.liveAt or hand.lockedAt) or nil, now)
++        if not bosses then
++            if not yours then return nil, why end
++            local accepted = hand.live == true or hand.accepted[ns.shortName(me or "")] == true
++            r.hand = nil   -- the hand is over all the same
++            return "rite-refused", {rec = rec, why = why, mine = accepted}
++        end
++        rec.bosses = bosses
+         rec.souls = ns.riteSouls(rec)
+         local new = ns.riteKeep(db, rec, now)
+         -- The hand you were in: it is done, and the record is yours too.

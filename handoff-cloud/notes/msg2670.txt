@@ -1,0 +1,10 @@
+Addon 0.267.0: a second full round of testing and the first owner answers
+
+Fixes from five testers: exploits, glitches, confusing text, button
+alignment and one-person stories. The owner's answers 270 to 273:
+a fight note names its sender, Inner Council keeps no campaign deed of
+an unadmitted Recruit, a Path is for the sender's roster rank, and
+Wraith night turns at 6 on clock change days.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GQi64wE9ypsKomF8N9xjXB

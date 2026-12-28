@@ -1,0 +1,170 @@
+diff -ru m0/addon/UDLBlackLedger/PanelGuild.lua m2/addon/UDLBlackLedger/PanelGuild.lua
+--- m0/addon/UDLBlackLedger/PanelGuild.lua	2026-12-28 04:51:51.929182659 +0000
++++ m2/addon/UDLBlackLedger/PanelGuild.lua	2026-12-28 04:56:24.038320837 +0000
+@@ -4582,13 +4582,18 @@
+     G.tallyDraw()
+     return b.private and "Only Inner Council and Mentors see your Favor. Every member sees your Souls" or "Every member can see your Favor and Souls"
+ end
++-- 0.267.0 (owner, Decide 291): a first report above a sane top reads "Check" for Inner Council alone.
++function G.tallyLine(t)
++    local word = ns.tallyCheck(t, myRank() == "Inner Council")
++    return ns.tallyLine(t) .. (word and ". " .. word or "")
++end
+ function G.tallyFor(name)
+     if not G.tallyOn() then return nil end
+     return ns.tallyOf(db, name, me, G.tallySeesAll())
+ end
+ function G.tallyText(name)
+     local t, why = G.tallyFor(name)
+-    if t then return ns.tallyLine(t) end
++    if t then return G.tallyLine(t) end
+     return why and "Favor and Souls: " .. why or nil
+ end
+ function G.tallyFollow(name)
+@@ -4616,7 +4621,7 @@
+     else for _, n in ipairs(b.track) do local t, why = ns.tallyOf(db, n, me, all); list[#list+1] = {name = n, t = t, why = why} end end
+     for i, x in ipairs(list) do
+         if #out == max - 1 and i < #list then out[#out+1] = {(#list - i + 1) .. " more on the Roster"}; break end
+-        out[#out+1] = {x.name .. ": " .. (x.t and ns.tallyLine(x.t) or x.why), nil, not mode and x.name or nil, not mode and "Drop" or nil}
++        out[#out+1] = {x.name .. ": " .. (x.t and G.tallyLine(x.t) or x.why), nil, not mode and x.name or nil, not mode and "Drop" or nil}
+     end
+     return out
+ end
+@@ -4669,6 +4674,7 @@
+         local line = ("  %d. %s: %d held, %d earned"):format(i, safeText(x.name), x.held, x.earned)
+         if x.unproven > 0 then line = line .. (". %d from an unconfirmed Phylactery not counted"):format(x.unproven) end
+         if x.jump then line = ns.hueText("warn", "ffb840") .. line .. ". " .. x.jump .. "|r" end
++        if ns.tallyCheck(x, myRank() == "Inner Council") then line = line .. ". Check" end   -- 0.267.0 (Decide 291)
+         rows[#rows+1] = line
+     end
+     rows[#rows+1] = "  Members without the Black Ledger are not listed."
+diff -ru m0/addon/UDLBlackLedger/PanelRaid.lua m2/addon/UDLBlackLedger/PanelRaid.lua
+--- m0/addon/UDLBlackLedger/PanelRaid.lua	2026-12-28 04:51:51.950922596 +0000
++++ m2/addon/UDLBlackLedger/PanelRaid.lua	2026-12-28 04:55:50.978806739 +0000
+@@ -68,6 +68,8 @@
+ -- Inner Council's guild switches and amounts. An amount goes out once it has stood still for five seconds.
+ function G.pveSet(key, value)
+     assert(G.pveIC(), "Only Inner Council sets this")
++    -- 0.267.0 (owner, Decide 289): only a choice the screen offers goes out.
++    assert(key:find("^guild:") or ns.pveChoice(key, value), "Pick one of the choices on the screen")
+     G.pvePost("udl.pve-set", {key = key, value = value})
+     return key:find("^guild:") and (ns.FEATURE_BY[key:sub(7)].name .. " is now " .. (value == 1 and "on" or "off") .. " for the guild") or ns.PVE_SET_BY[key].name .. ": " .. (ns.PVE_SET_BY[key].names and ns.pveSay(key, value) or value)
+ end
+diff -ru m0/addon/UDLBlackLedger/Pve.lua m2/addon/UDLBlackLedger/Pve.lua
+--- m0/addon/UDLBlackLedger/Pve.lua	2026-12-28 04:51:51.929079894 +0000
++++ m2/addon/UDLBlackLedger/Pve.lua	2026-12-28 04:55:50.977989454 +0000
+@@ -242,12 +242,21 @@
+     local f = type(key) == "string" and ns.FEATURE_BY[key:match("^guild:(.+)$") or ""]
+     return f and f.guild and f or nil
+ end
++-- 0.267.0 (owner, Decide 289): an amount or limit is held to the choices the Settings screen offers for it.
++-- One Officer's record made by hand once set 9999 Souls a day.
++function ns.pveChoice(key, v)
++    local def = type(key) == "string" and ns.PVE_SET_BY[key]
++    for _, c in ipairs(def and def.choices or {}) do if c == v then return true end end
++    return false
++end
+ ns.addPveRecord("udl.pve-set", {council = true, keep = 3650 * 86400, heard = "pveSetHeard", id = function(r) return r.key end, take = function(db, r, ctx)
+     local v = tonumber(r.value)
+     -- 0.267.0: a whole number. A record made by hand once set 2.5 times a day.
+     if not (v and v >= 0 and v <= 10000 and v == math.floor(v) and (guildFeature(r.key) and v <= 1 or ns.PVE_SET_BY[r.key or ""])) then return nil, "unknown setting" end
+     local def = ns.PVE_SET_BY[r.key]
+     if def and def.names and not def.words and not def.names[v] then return nil, "unknown setting" end
++    -- 0.267.0 (Decide 289): one of the choices on the screen, also when another Officer passes it on.
++    if not guildFeature(r.key) and not ns.pveChoice(r.key, v) then return nil, "not a choice of this setting" end
+     local set = ns.pvePart(db, "set")
+     local old = set[r.key]
+     if old and (old.at > r.at or old.at == r.at and (old.v == v or old.by:lower() < ctx.who:lower())) then return r.key, "known" end
+@@ -257,7 +266,10 @@
+ end})
+ ns.PVE_PASSED["udl.pve-set"] = function(db)
+     local out = {}
+-    for key, s in pairs(ns.pvePart(db, "set")) do if type(s) == "table" then out[#out+1] = {key = key, value = s.v, by = s.by, at = s.at} end end
++    -- 0.267.0 (Decide 289): an amount outside the choices is not passed on. Nobody would take it.
++    for key, s in pairs(ns.pvePart(db, "set")) do
++        if type(s) == "table" and (guildFeature(key) or ns.pveChoice(key, s.v)) then out[#out+1] = {key = key, value = s.v, by = s.by, at = s.at} end
++    end
+     return out
+ end
+ function ns.pveNum(db, key)
+diff -ru m0/addon/UDLBlackLedger/Souls.lua m2/addon/UDLBlackLedger/Souls.lua
+--- m0/addon/UDLBlackLedger/Souls.lua	2026-12-28 04:51:51.953279389 +0000
++++ m2/addon/UDLBlackLedger/Souls.lua	2026-12-28 04:55:59.547951801 +0000
+@@ -479,12 +479,19 @@
+     if not ns.sameName(record.by, sender) then return nil, "a member reports only their own deeds" end
+     return ns.noteSoul(db, record, sender, now)
+ end
++-- 0.267.0 (owner, Decide 290): a member's week on the board stops at what the daily limit allows: 7 times
++-- "Souls: most in a day" as Inner Council has it now. nil while that limit is 0, which is no limit.
++-- 300 reports made by hand once put 600000 on the board, which decides the Draft and an Oracle prophecy.
++function ns.soulWeekMost(db)
++    local day = ns.PVE_SET_BY and ns.PVE_SET_BY.soulsday and tonumber(ns.pveNum(db, "soulsday")) or 0
++    return day > 0 and 7 * day or nil
++end
+ -- This week's earned Souls, most first.
+ function ns.soulBoard(db, now)
+-    local out, wk = {}, weekKey(now)
++    local out, wk, most = {}, weekKey(now), ns.soulWeekMost(db)
+     for name, b in pairs(ns.soulGuild(db).board) do
+         local w = b.week == wk and b or b.was and b.was.week == wk and b.was
+-        if w and w.souls > 0 then out[#out+1] = {name = name, souls = w.souls} end
++        if w and w.souls > 0 then out[#out+1] = {name = name, souls = most and math.min(w.souls, most) or w.souls} end
+     end
+     table.sort(out, function(a, b) if a.souls ~= b.souls then return a.souls > b.souls end return a.name < b.name end)
+     return out
+diff -ru m0/addon/UDLBlackLedger/Tally.lua m2/addon/UDLBlackLedger/Tally.lua
+--- m0/addon/UDLBlackLedger/Tally.lua	2026-12-28 04:51:51.954162815 +0000
++++ m2/addon/UDLBlackLedger/Tally.lua	2026-12-28 04:56:24.035340102 +0000
+@@ -39,6 +39,21 @@
+     local room = ns.TALLY_JUMP * (1 + math.min(ns.TALLY_JUMP_HOURS, math.max(0, at - old.at) / 3600))
+     return earned - old.earned > room and ("jumped by %d"):format(earned - old.earned) or nil
+ end
++-- 0.267.0 (owner, Decide 291): a first report above a sane top is marked for Inner Council. A first report has nothing
++-- before it to jump from, so 9999999 Favor and Souls once stood with no flag.
++-- Favor: the highest Path total in the code. Souls: a year of the highest "Souls: most in a day" the screen offers.
++function ns.tallyTops()
++    local favor, day = 0, 0
++    for _, set in ipairs({ns.PATH_TARGETS or {}, ns.PICK_TARGETS or {}}) do for _, t in pairs(set) do favor = math.max(favor, tonumber(t.total) or 0) end end
++    for _, c in ipairs(ns.PVE_SET_BY and ns.PVE_SET_BY.soulsday and ns.PVE_SET_BY.soulsday.choices or {}) do day = math.max(day, c) end
++    return favor, 365 * day
++end
++function ns.tallyAbove(favor, held, earned)
++    local topFavor, topSouls = ns.tallyTops()
++    return topFavor > 0 and (favor or 0) > topFavor or topSouls > 0 and math.max(held or 0, earned or 0) > topSouls
++end
++-- The word Inner Council reads beside such totals. Nobody else is shown it.
++function ns.tallyCheck(t, council) return council and t and t.check and "Check" or nil end
+ -- Private Favor is dropped by everyone else's Black Ledger as it arrives.
+ function ns.receiveTotals(db, record, sender, me, roster, now, seesAll)
+     if not roster[sender] then return nil, "not a guild member" end
+@@ -53,9 +68,11 @@
+     local old, private, favor = list[k], tonumber(record.private) == 1 or nil, tonumber(record.favor) or -1
+     local why = earned and ns.tallyJump(old, held, earned, at)
+     local jump = why and {at = now, line = why} or old and old.jump and now - old.jump.at < ns.TALLY_JUMP_KEEP and old.jump or nil
++    -- 0.267.0 (Decide 291): marked on the first report, and for as long as the totals stay above the top.
++    local check = (not old or old.check) and ns.tallyAbove(favor >= 0 and count(favor) or 0, held, earned or held) or nil
+     if private and not seesAll then favor = -1 end
+     list[k] = {name = short(sender), favor = favor >= 0 and count(favor) or nil, target = favor >= 0 and count(record.target) or nil, held = held,
+-        earned = earned or held, private = private, at = at, jump = jump}
++        earned = earned or held, private = private, at = at, jump = jump, check = check}
+     return "totals", short(sender)
+ end
+ -- What is known of a member, or nil and why. seesAll again here, for a rank may change after it arrived.
+@@ -64,7 +81,7 @@
+     local m = ns.tallyBook(db).members[low(name)]
+     if not m then return nil, "not shared" end
+     if not m.held then return nil, "not shared" end
+-    if m.private and not seesAll then return {name = m.name, held = m.held, earned = m.earned or m.held, private = true, at = m.at} end
++    if m.private and not seesAll then return {name = m.name, held = m.held, earned = m.earned or m.held, private = true, at = m.at, check = m.check} end
+     return m
+ end
+ function ns.tallyFavor(t) return not t.favor and (t.private and "Favor private" or "No Favor") or t.target and t.target > 0 and ("%d of %d Favor"):format(t.favor, t.target) or t.favor .. " Favor" end
+@@ -107,7 +124,7 @@
+             local m = ns.tallyBook(db).members[low(name)]
+             local less = math.min(ns.phylUnproven(db, name, now), t.held)
+             out[#out+1] = {name = short(name), held = t.held - less, earned = math.max(0, t.earned - less), unproven = less,
+-                jump = m and m.jump and now - m.jump.at < ns.TALLY_JUMP_KEEP and m.jump.line or nil}
++                jump = m and m.jump and now - m.jump.at < ns.TALLY_JUMP_KEEP and m.jump.line or nil, check = m and m.check or nil}
+         end
+     end
+     table.sort(out, function(a, b) if a.held ~= b.held then return a.held > b.held end if a.earned ~= b.earned then return a.earned > b.earned end return a.name < b.name end)

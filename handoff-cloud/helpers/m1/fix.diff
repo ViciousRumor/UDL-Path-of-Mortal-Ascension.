@@ -1,0 +1,103 @@
+diff -ru m0/addon/INSTALL.md m1/addon/INSTALL.md
+--- m0/addon/INSTALL.md	2026-12-28 04:51:51.924006025 +0000
++++ m1/addon/INSTALL.md	2026-12-28 04:54:28.824234314 +0000
+@@ -106,6 +106,7 @@
+ - **Ask Inner Council**
+   - Recovers your official records (approved Path, deed judgments and Favor) from the online Inner Council members, if you have no backup.
+   - A record comes back once two of them send it. One officer alone cannot restore it.
++  - An approval comes back only if the Arch Lich's own addon sends it too. Until then it waits.
+ 
+ You can also copy the file the game writes, `WTF\Account\<account>\<realm>\<character>\SavedVariables\UDLBlackLedger.lua`, while the game is closed.
+ 
+diff -ru m0/addon/UDLBlackLedger/Backup.lua m1/addon/UDLBlackLedger/Backup.lua
+--- m0/addon/UDLBlackLedger/Backup.lua	2026-12-28 04:51:51.931476756 +0000
++++ m1/addon/UDLBlackLedger/Backup.lua	2026-12-28 04:54:17.087971088 +0000
+@@ -316,6 +316,8 @@
+ -- The member's side. A record is restored once two different Inner Council members have sent it, so no single
+ -- officer can write a member's records alone. 0.228.0: the officer who signed a record no longer restores it alone when
+ -- the record is one that needs seals, and a bundle nobody asked for is refused.
++-- 0.267.0 (owner, Decide 287): an approval that needs the seals is restored only once the Arch Lich's own character is
++-- one of the two or more who sent it.
+ -- Returns "recover-bundle" and how many records were restored by this bundle.
+ function ns.receiveRecoverBundle(db, record, sender, me, roster)
+     local senderRank = roster[sender] and roster[sender].rank
+@@ -342,7 +344,13 @@
+             if ok and type(inner) == "table" and ORDER[inner.schema] then
+                 local count, bySigner = 0, ns.sameName(signer(inner), sender)
+                 for _ in pairs(seen) do count = count + 1 end
+-                if count >= 2 or (bySigner and not ns.needsSeals(inner)) then ready[#ready+1] = {json = json, record = inner} end
++                -- 0.267.0 (owner, Decide 287): a recovered approval counts only if the Arch Lich's own addon sent it too.
++                -- Until then it waits here with the Officers' copies.
++                local sealed, arch = ns.needsSeals(inner), false
++                for name in pairs(sealed and roster or {}) do
++                    if ns.archLich(roster, name) and (seen[name:lower()] or seen[ns.shortName(name):lower()]) then arch = true end
++                end
++                if (count >= 2 and (arch or not sealed)) or (bySigner and not sealed) then ready[#ready+1] = {json = json, record = inner} end
+             end
+         end
+     end
+diff -ru m0/addon/UDLBlackLedger/Muster.lua m1/addon/UDLBlackLedger/Muster.lua
+--- m0/addon/UDLBlackLedger/Muster.lua	2026-12-28 04:51:51.930838335 +0000
++++ m1/addon/UDLBlackLedger/Muster.lua	2026-12-28 04:54:17.087483068 +0000
+@@ -205,7 +205,8 @@
+         for part in tostring(record.kos or ""):gmatch("[^;]+") do
+             local name, by, note, at = part:match("^(.-)~(.-)~(.-)~(%d+)$")
+             local m = roster[short(by or "")]
+-            if name and name ~= "" and note ~= "" and m and m.rank == "Inner Council" and not ns.kosFind(db, name) and added < ns.CATCHUP_KOS
++            -- 0.267.0 (owner, Decide 288): an Officer's name on the list is taken only from an Officer.
++            if name and name ~= "" and note ~= "" and m and m.rank == "Inner Council" and roster[sender].rank == "Inner Council" and not ns.kosFind(db, name) and added < ns.CATCHUP_KOS
+                 and not ns.kosMate(name, roster) then   -- 0.255.0: never a guildmate
+                 g.kos[name] = {by = by, note = note:sub(1, 100), at = tonumber(at)}
+                 added = added + 1
+diff -ru m0/addon/UDLBlackLedger/PanelGuild.lua m1/addon/UDLBlackLedger/PanelGuild.lua
+--- m0/addon/UDLBlackLedger/PanelGuild.lua	2026-12-28 04:51:51.929182659 +0000
++++ m1/addon/UDLBlackLedger/PanelGuild.lua	2026-12-28 04:54:28.826226984 +0000
+@@ -2736,11 +2736,15 @@
+     local last = tonumber(db.catchSeen)
+     if not force and last and now - last < ns.CATCHUP_AWAY then return 0 end
+     local n = 0
+-    for name, m in pairs(roster) do
+-        if n < 2 and m.online and not ns.sameName(name, me) and ns.addonStatus(db, name, G.myVersion) then
+-            ns.catchAsked[ns.shortName(name)] = true
+-            courier.post(ns.buildCatchAsk(me, last or (now - 7 * 86400)), {[name] = true}, "Catch-up")
+-            n = n + 1
++    -- 0.267.0 (owner, Decide 288): Officers are asked first, since an Officer's facts are taken only from an Officer.
++    for pass = 1, 2 do
++        for name, m in pairs(roster) do
++            if n < 2 and m.online and not ns.sameName(name, me) and ((m.rank == "Inner Council") == (pass == 1))
++                and ns.addonStatus(db, name, G.myVersion) then
++                ns.catchAsked[ns.shortName(name)] = true
++                courier.post(ns.buildCatchAsk(me, last or (now - 7 * 86400)), {[name] = true}, "Catch-up")
++                n = n + 1
++            end
+         end
+     end
+     return n
+diff -ru m0/addon/UDLBlackLedger/PanelPath.lua m1/addon/UDLBlackLedger/PanelPath.lua
+--- m0/addon/UDLBlackLedger/PanelPath.lua	2026-12-28 04:51:51.929103849 +0000
++++ m1/addon/UDLBlackLedger/PanelPath.lua	2026-12-28 04:54:28.823632961 +0000
+@@ -3531,7 +3531,7 @@
+     db.recovery = type(db.recovery) == "table" and db.recovery or {}
+     db.recovery.askedAt = time()
+     courier.post(ns.buildRecoverRequest(me, time()), to, "Recovery request")
+-    return ("Asked %d Inner Council member%s online for your official records. A record is restored once two of them send it."):format(n, n == 1 and "" or "s")
++    return ("Asked %d Inner Council member%s online for your official records. Two must send a record, and an approval needs the Arch Lich too."):format(n, n == 1 and "" or "s")
+ end
+ 
+ function G.setMain(name)
+diff -ru m0/addon/UDLBlackLedger/Strikes.lua m1/addon/UDLBlackLedger/Strikes.lua
+--- m0/addon/UDLBlackLedger/Strikes.lua	2026-12-28 04:51:51.954064050 +0000
++++ m1/addon/UDLBlackLedger/Strikes.lua	2026-12-28 04:54:17.087163519 +0000
+@@ -611,6 +611,12 @@
+     if f.k == "round" then return not mine end
+     local m = roster[ns.shortName(by or "")]
+     local rank = m and m.rank
++    -- 0.267.0 (owner, Decide 288): in a catch-up an Officer's fact counts only when an Officer sends the catch-up.
++    -- A death comes from the member who died or from an Officer.
++    local teller = roster[sender] or roster[ns.shortName(sender or "")]
++    local council = mine or (teller and teller.rank == "Inner Council") or false
++    if f.k == "death" then return council or ns.sameName(by, sender) end
++    if (f.k == "clear" or f.k == "rule" or f.k == "del" or f.k == "add") and rank == "Inner Council" and not council then return false end
+     if f.k == "clear" or f.k == "rule" or f.k == "del" then return rank == "Inner Council" end
+     -- A name by hand: what a Knight tells everyone at login needs the rule. In a catch-up it stands, for the rule may
+     -- have changed since. So does the word of a member who has left.

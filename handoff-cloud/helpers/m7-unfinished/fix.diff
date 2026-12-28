@@ -1,0 +1,202 @@
+diff -ru m0/addon/UDLBlackLedger/Panel.lua m7/addon/UDLBlackLedger/Panel.lua
+--- m0/addon/UDLBlackLedger/Panel.lua	2026-12-28 04:51:51.929866778 +0000
++++ m7/addon/UDLBlackLedger/Panel.lua	2026-12-28 05:35:04.945875889 +0000
+@@ -3276,7 +3276,9 @@
+ -- Undo (0.138.0): the button, with the seconds left on it. G.undoRun in PanelShared.lua does the work.
+ G.undoBtn = CreateFrame("Button", "UDLBlackLedgerUndo", frame, "UIPanelButtonTemplate")
+ G.undoBtn:SetSize(90, 22)
+-G.undoBtn:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 28)
++-- 0.267.0: on the message line's row at the window's foot, under the page, so it covers no button of any screen.
++-- G.footFit ends the message line and the last heard line before it.
++G.undoBtn:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, 4)
+ G.undoBtn:SetText("Undo")
+ G.undoBtn:Hide()
+ G.undoBtn:SetScript("OnClick", function() status:SetText(G.undoNow()) end)
+diff -ru m0/addon/UDLBlackLedger/PanelComfort.lua m7/addon/UDLBlackLedger/PanelComfort.lua
+--- m0/addon/UDLBlackLedger/PanelComfort.lua	2026-12-28 04:51:51.949828298 +0000
++++ m7/addon/UDLBlackLedger/PanelComfort.lua	2026-12-28 05:35:12.336005990 +0000
+@@ -66,7 +66,7 @@
+     local view = G.nav and G.nav.view
+     local line = db and view and G.featureOn("lastheard") and ns.heardLine(db, view, G.serverNow()) or nil
+     f:SetShown(line ~= nil)
+-    if not line then return end
++    if not line then pcall(G.footFit); return end
+     local C = ns.MODERN_COLORS.muted
+     f:SetTextColor(C[1], C[2], C[3])
+     f:SetText(line)
+@@ -74,6 +74,7 @@
+     f:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 6)
+     -- The message line ends where this one begins.
+     status:SetPoint("RIGHT", frame, "RIGHT", -(36 + (tonumber((f:GetStringWidth())) or 130)), 0)
++    pcall(G.footFit)
+ end
+ 
+ -- 246 Back from a break: one private page at login, on the login splash's own window ------------------------------
+diff -ru m0/addon/UDLBlackLedger/PanelGuild.lua m7/addon/UDLBlackLedger/PanelGuild.lua
+--- m0/addon/UDLBlackLedger/PanelGuild.lua	2026-12-28 04:51:51.929182659 +0000
++++ m7/addon/UDLBlackLedger/PanelGuild.lua	2026-12-28 05:34:17.732399956 +0000
+@@ -1868,10 +1868,9 @@
+     if hint then hint:SetText("Type it here") end
+     local nameW = math.ceil((m.name.GetStringWidth and m.name:GetStringWidth()) or 90)
+     local lineH = math.max(22, math.ceil((m.name.GetStringHeight and m.name:GetStringHeight()) or 14) + 8)
+-    local buttonH = math.max(24, lineH)
++    local buttonH = 22   -- 0.267.0: a page button is 22 high, as on every screen
+     -- A long list: the buttons stand on the box's line, so the answers keep their room.
+     local tight = #list > 5
+-    if tight then buttonH = lineH end
+     m.top:SetHeight(tight and (10 + lineH + 10) or (10 + lineH + 8 + buttonH + 10))
+     -- Laid once the cards have their heights: a box laid on a card of no height has no round corners.
+     for _, f in ipairs({m.top, m.card}) do
+@@ -1883,8 +1882,8 @@
+     G.askBox:SetHeight(lineH)
+     G.askBox:SetPoint("TOPLEFT", m.top, "TOPLEFT", 12 + nameW + 16, -10)
+     local function wide(b) return math.max(96, math.ceil(((b.GetTextWidth and b:GetTextWidth()) or 60) + 28)) end
+-    G.askIt:SetSize(wide(G.askIt), buttonH); G.askIt:SetPoint("BOTTOMRIGHT", m.top, "BOTTOMRIGHT", -12, 10)
+-    G.answerIt:SetSize(wide(G.answerIt), buttonH); G.answerIt:SetPoint("RIGHT", G.askIt, "LEFT", -6, 0)
++    G.askIt:SetSize(wide(G.askIt), buttonH); G.askIt:SetPoint("BOTTOMRIGHT", m.top, "BOTTOMRIGHT", -12, 10 + (tight and math.floor((lineH - buttonH) / 2) or 0))
++    G.answerIt:SetSize(wide(G.answerIt), buttonH); G.answerIt:SetPoint("RIGHT", G.askIt, "LEFT", -4, 0)
+     if tight then G.askBox:SetPoint("RIGHT", G.answerIt, "LEFT", -8, 0) else G.askBox:SetPoint("RIGHT", m.top, "RIGHT", -12, 0) end
+     m.count:SetShown(not tight)
+     m.count:ClearAllPoints(); m.count:SetPoint("LEFT", m.top, "BOTTOMLEFT", 12, 10 + buttonH / 2)
+diff -ru m0/addon/UDLBlackLedger/PanelModern.lua m7/addon/UDLBlackLedger/PanelModern.lua
+--- m0/addon/UDLBlackLedger/PanelModern.lua	2026-12-28 04:51:51.950442990 +0000
++++ m7/addon/UDLBlackLedger/PanelModern.lua	2026-12-28 05:35:04.963981069 +0000
+@@ -305,6 +305,7 @@
+     status:ClearAllPoints()
+     status:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 12, 8)
+     status:SetPoint("RIGHT", frame, "RIGHT", -12, 0)
++    pcall(G.footFit)
+ end
+ 
+ -- 0.233.0: a screen's header. No icon. The title, and its one plain line beside it where there is
+diff -ru m0/addon/UDLBlackLedger/PanelOrder.lua m7/addon/UDLBlackLedger/PanelOrder.lua
+--- m0/addon/UDLBlackLedger/PanelOrder.lua	2026-12-28 04:51:51.931032967 +0000
++++ m7/addon/UDLBlackLedger/PanelOrder.lua	2026-12-28 05:34:17.714678065 +0000
+@@ -1976,10 +1976,10 @@
+     local at, low = 0, 0
+     for i, add in ipairs(spec.adds or {}) do
+         local b = P.adds[i]
+-        if not b then b = G.lsButton(P, 24); P.adds[i] = b end
++        if not b then b = G.lsButton(P, 22); P.adds[i] = b end
+         local w = G.lsFit(b, add[1], add[2])
+         b:ClearAllPoints(); b:SetPoint("BOTTOMLEFT", P, "BOTTOMLEFT", at, 0)
+-        at, low = at + w + 6, 32
++        at, low = at + w + 4, 32
+     end
+     for i = #(spec.adds or {}) + 1, #P.adds do P.adds[i]:Hide() end
+     P.foot:SetShown(spec.foot and true or false)
+@@ -1987,7 +1987,7 @@
+         P.foot:SetText(spec.foot); G.lsInk(P.foot, C.muted)
+         P.foot:SetWidth(W - at - (at > 0 and 6 or 0))
+         P.foot:ClearAllPoints()
+-        if at > 0 then P.foot:SetPoint("LEFT", P, "BOTTOMLEFT", at + 6, 12) else P.foot:SetPoint("BOTTOMLEFT", P, "BOTTOMLEFT", 0, 2); low = 22 end
++        if at > 0 then P.foot:SetPoint("LEFT", P, "BOTTOMLEFT", at + 6, 11) else P.foot:SetPoint("BOTTOMLEFT", P, "BOTTOMLEFT", 0, 2); low = 22 end
+     end
+     P.at:ClearAllPoints()
+     P.at:SetPoint("TOPLEFT", P, "TOPLEFT", 0, -y)
+diff -ru m0/addon/UDLBlackLedger/PanelPath.lua m7/addon/UDLBlackLedger/PanelPath.lua
+--- m0/addon/UDLBlackLedger/PanelPath.lua	2026-12-28 04:51:51.929103849 +0000
++++ m7/addon/UDLBlackLedger/PanelPath.lua	2026-12-28 05:34:17.748164209 +0000
+@@ -82,7 +82,7 @@
+     local h = math.max(44, 7 + math.ceil(tonumber((b.small:GetStringHeight())) or 11) + 2 + math.ceil(tonumber((b.big:GetStringHeight())) or 13) + 8)
+     b:SetHeight(h)
+     b.icon:ClearAllPoints(); b.icon:SetPoint("LEFT", b, "LEFT", 12, 0)
+-    b.open:ClearAllPoints(); b.open:SetPoint("RIGHT", b, "RIGHT", -10, 0); b.open:SetSize(math.max(bw, 1), 24)
++    b.open:ClearAllPoints(); b.open:SetPoint("RIGHT", b, "RIGHT", -10, 0); b.open:SetSize(math.max(bw, 1), 22)
+     b:Show()
+     local c = G.lookCard(view, 1)
+     c.at:ClearAllPoints(); c.at:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0); c.at:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+@@ -1794,11 +1794,11 @@
+     band.edge:SetVertexColor(U.border[1], U.border[2], U.border[3], 1)
+     band.fill:SetVertexColor(U.panel[1], U.panel[2], U.panel[3], 1)
+     band.edge:Show(); band.fill:Show()
+-    local mainW = 0
++    local mainW, mainB = 0, nil
+     for _, b in ipairs({v.prepare, G.planSend}) do
+         if b then
+             local w = put(b, "BOTTOMRIGHT", -3, 32, 22)
+-            if b:IsShown() then mainW = w end
++            if b:IsShown() then mainW, mainB = w, b end
+         end
+     end
+     if G.planNext then
+@@ -1808,11 +1808,21 @@
+         if G.planNext.SetWordWrap then G.planNext:SetWordWrap(false) end
+     end
+     -- The last line: the other buttons from the right, the key from the left.
+-    local x = 0
++    -- 0.267.0: they end where the main button over them ends, 3 in from the band's edge, and the one right
++    -- under the main button is as wide as it, so the two stand as one column.
++    local x = 3
+     for _, name in ipairs({"guide", "epicNext", "savePlan"}) do
+         local b = v[name]
+         if b then
+             local w = put(b, "BOTTOMRIGHT", -x, 4, 22)
++            if x == 3 and mainB and b:IsShown() then
++                w = math.max(w, mainW)
++                b:SetWidth(w)
++                if mainW < w then
++                    mainB:SetWidth(w); mainW = w
++                    if G.planNext then G.planNext:SetWidth(math.max(40, W - 10 - mainW - 12)) end
++                end
++            end
+             if b:IsShown() then x = x + w + 4 end
+         end
+     end
+@@ -1840,11 +1850,11 @@
+     key:Show()
+     -- The card's top line: Clear and Show my Path at its right, this branch's Oath Favor and kinds of deed at its left.
+     local stripY = -(top - 4 - PM.strip) - 3
+-    local sx = 4
++    local sx = 3
+     for _, name in ipairs({"clear", "treeMode"}) do
+         local b = v[name]
+         if b then
+-            local w = put(b, "TOPRIGHT", -sx, stripY, 18)
++            local w = put(b, "TOPRIGHT", -sx, stripY + 2, 22)   -- 0.267.0: 22 high as the page's other buttons, round the same middle
+             if b:IsShown() then sx = sx + w + 4 end
+         end
+     end
+diff -ru m0/addon/UDLBlackLedger/PanelPvP.lua m7/addon/UDLBlackLedger/PanelPvP.lua
+--- m0/addon/UDLBlackLedger/PanelPvP.lua	2026-12-28 04:51:51.930232463 +0000
++++ m7/addon/UDLBlackLedger/PanelPvP.lua	2026-12-28 05:36:00.700571218 +0000
+@@ -244,7 +244,7 @@
+         v.mNote:SetText("The hunter claims it by a sacrifice to Myrkul within two minutes of the kill.")
+     end
+     G.placeHelp:SetWidth(W)
+-    local pad, right = 12, W - 12
++    local pad, right = 12, W - 25   -- 0.267.0: the one-line boxes end where the reason box under them ends
+     local function wide(fs) return G.modernWide(fs) end
+     local function high(fs) return math.ceil(tonumber((fs:GetStringHeight())) or 12) end
+     local top = high(G.placeHelp) + 8
+diff -ru m0/addon/UDLBlackLedger/PanelShared.lua m7/addon/UDLBlackLedger/PanelShared.lua
+--- m0/addon/UDLBlackLedger/PanelShared.lua	2026-12-28 04:51:51.930055810 +0000
++++ m7/addon/UDLBlackLedger/PanelShared.lua	2026-12-28 05:36:35.944883727 +0000
+@@ -2609,6 +2609,18 @@
+     local p = G.undoPending
+     G.undoBtn:SetShown(p ~= nil)
+     if p then G.undoBtn:SetText(("Undo (%d)"):format(math.max(0, p.till - time()))) end
++    pcall(G.footFit)
++end
++-- 0.267.0: the window's foot row. While Undo shows at its right end, the message line and the last heard line end 4 before it.
++function G.footFit()
++    local u = (G.undoBtn and G.undoBtn:IsShown()) and ((tonumber((G.undoBtn:GetWidth())) or 90) + 4) or 0
++    local f = G.heardText
++    local heard = f and f:IsShown()
++    if heard then
++        f:ClearAllPoints()
++        f:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -(u > 0 and 12 + u or 24), 6)
++    end
++    status:SetPoint("RIGHT", frame, "RIGHT", heard and -((u > 0 and 24 + u or 36) + (tonumber((f:GetStringWidth())) or 130)) or -(12 + u), 0)
+ end
+ 
+ -- Once a second, from G.SCANS.
+@@ -7498,7 +7510,7 @@
+ -- takes two or more places when its words need them, and a line that is full goes on below. Returns the height used.
+ function G.cardLine(card, list, x, y, width, places)
+     local N, gap = places or 6, 4
+-    local col = math.floor((width - gap * (N - 1)) / N)
++    local col = (width - gap * (N - 1)) / N   -- 0.267.0: not rounded, so the last button ends where the band over it ends
+     local units, used, room = {}, 0, nil
+     for _, b in ipairs(list) do
+         local u

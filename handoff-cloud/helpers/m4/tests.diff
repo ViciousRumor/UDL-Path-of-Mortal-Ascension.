@@ -1,0 +1,296 @@
+--- m0/tests/addon/panel.lua	2026-12-28 04:51:51.957368866 +0000
++++ m4/tests/addon/panel.lua	2026-12-28 05:27:57.144542474 +0000
+@@ -2863,7 +2863,7 @@
+ end
+ do
+     -- Member Record and Mentor Evaluation: the handbook's fill-in forms, saved as dated entries.
+-    rumor.ns.panel.openTab("guild")
++    rumor.ns.panel.openTab("order")   -- 0.267.0 (Decide 281): both are listed under Order
+     check(rumor.button("Member Record").shown and rumor.button("Mentor Evaluation").shown and not vigil.button("Member Record").shown,
+         "Knights and Inner Council keep Member Records and Mentor Evaluations")
+     rumor.click("Member Record")
+@@ -2882,7 +2882,7 @@
+     check(RF.entryButtons[1] and RF.entryButtons[1].shown and RF.listHeading.text:find("Saved entries for Vigil %(1%)"), "saved records are listed beneath the form")
+     RF.entryButtons[1].scripts.OnClick(RF.entryButtons[1])
+     check(rumor.env.UDLBlackLedgerExportBox.text:find("Black Ledger record: Vigil", 1, true), "a saved record opens to read and copy")
+-    rumor.ns.panel.openTab("guild")
++    rumor.ns.panel.openTab("order")
+     rumor.click("Mentor Evaluation")
+     local EF = rumor.ns.panel.FORMS.evaluation
+     EF.widgets.character:SetText("Vigil")
+@@ -10194,7 +10194,8 @@
+     ns.setFeature(ui, "starter", true)
+     VP.openView("path")
+     check(cards.path.shown and cards.calendar.shown and cards.guildnotices.shown and cards.roster.shown, "with Start small the four stay on the menu")
+-    check(not cards.worldpvp.shown and not cards.runs.shown and not cards.polls.shown and not cards.handbook.shown, "and the rest leave it")
++    check(not cards.worldpvp.shown and not cards.runs.shown and not cards.polls.shown, "and the rest leave it")
++    check(cards.handbook.shown and cards.guildmap.shown, "0.267.0 (Decide 277): the Handbook and the Guild Map stay too")
+     ui.features.starter = nil
+     VP.openView("path")
+     check(cards.worldpvp.shown and cards.runs.shown and cards.polls.shown, "Start small off: every screen is back")
+@@ -10261,7 +10262,7 @@
+     -- The test command opens the question again and says what a new member sees.
+     local was = db.shareLocation
+     local said = ns.TEST_BY.start.run()
+-    check(said:find("Path, Calendar, Roster and Notices", 1, true) and env.UDLBlackLedgerShareAsk.shown, "/bl test start opens the Guild Map question")
++    check(said:find("Path, Calendar, Roster, Notices, Handbook and Guild Map", 1, true) and env.UDLBlackLedgerShareAsk.shown, "/bl test start opens the Guild Map question")
+     VP.shareAnswer(was ~= false)
+     -- 144: nearby enemies and enemy alerts stay off the CurseForge page, and nothing reads the combat log.
+     local h = io.open("addon/CURSEFORGE.md", "r")
+@@ -23473,12 +23474,12 @@
+         end
+         check(not G.choiceButtons["Dots"].text:find(":", 1, true), "the button is the choice alone")
+     end
+-    -- 0.225.0: Guild Roster stands in the Guild menu, with its two tabs.
++    -- 0.225.0: Guild Roster stands in the Guild menu. 0.267.0 (Decide 281): its two tabs are listed under Order.
+     do
+         local G = vigil.ns.panelEnv.G
+-        check(G.tabOf.roster == "guild" and G.tabOf.memberrecord == "guild" and G.tabOf.evaluation == "guild" and G.tabOf.decree == "order", "the roster and its tabs are in the Guild menu")
++        check(G.tabOf.roster == "guild" and G.tabOf.memberrecord == "order" and G.tabOf.evaluation == "order" and G.tabOf.decree == "order", "the roster is in the Guild menu, Member Record and Mentor Evaluation in Order")
+         for _, key in ipairs({"roster", "memberrecord", "evaluation"}) do
+-            check(vigil.ns.starterShows("guild", key), "Start small keeps it, and it is never offered to fold away: " .. key)
++            check(vigil.ns.starterShows(G.tabOf[key], key), "Start small keeps it, and it is never offered to fold away: " .. key)
+         end
+         G.openView("roster"); check(G.nav.tab == "guild", "opening it lights Guild")
+     end
+@@ -28160,41 +28161,34 @@
+         G.openTab("home")
+     end
+ 
+-    -- Decide 236: in Simple mode the PvP and PvE tabs stay, and each says in one line how to turn its screens on.
++    -- Decide 236 said the PvP and PvE tabs stay in Simple mode with a line. 0.267.0 (Decide 278): a tab with no screen is not shown.
+     do
+         local P = bone.ns.panelEnv
+         local G, ui = P.G, P.db.ui
+         local keepFeatures, keepGroups = ui.features, ui.setupGroups
+         ui.features = {}   -- the switches a check before this one turned on would bring their screens along
+         local function tab(key) G.nav = {tab = key}; P.activeView = nil; G.apply() end
+-        local function line(key) local o = G.overview[key]; return o.shut and o.shut.shown and o.shut.text or nil end
+         ns.setFeature(ui, "starter", true); ui.setupGroups = nil
+         G.openTab("home")
+-        check(G.tabButtons.pvp.shown and G.tabButtons.pve.shown and G.tabButtons.guild.shown, "in Simple mode the PvP and PvE tabs are in the row of tabs")
++        check(not G.tabButtons.pvp.shown and not G.tabButtons.pve.shown and G.tabButtons.guild.shown, "in Simple mode the PvP and PvE tabs have no screen and are not in the row of tabs")
+         check(not P.cards.worldpvp.shown and not P.cards.runs.shown, "their screens stay off the menu")
+-        click(G.tabButtons.pvp)
+-        check(G.nav.tab == "pvp" and G.nav.view == nil and line("pvp") == "PvP is hidden by Simple mode. Turn Simple mode off in Settings, Window", "the PvP tab says how to turn it on: " .. tostring(line("pvp")))
+-        click(G.tabButtons.pve)
+-        check(G.nav.tab == "pve" and G.nav.view == nil and line("pve") == "PvE is hidden by Simple mode. Turn Simple mode off in Settings, Window", "the PvE tab says how to turn it on: " .. tostring(line("pve")))
+-        tab("guild")
+-        check(line("guild") == nil, "a tab that has screens says nothing of the kind")
++        tab("pvp")
++        check(G.nav.tab == "home" and G.nav.view == nil, "a tab that is not shown cannot be open: Home is")
+         local onWindow = false
+         G.openTab("settings"); G.settingsGoto("Window")
+         for _, s in ipairs(G.stSections()) do
+             for k = 0, s.rows - 1 do onWindow = onWindow or (s.text == "Window" and G.settingName[s.row + k] == "Simple mode") end
+         end
+-        check(onWindow and G.choiceButtons["Simple mode"] ~= nil, "the setting it names is Simple mode, on Settings, Window")
++        check(onWindow and G.choiceButtons["Simple mode"] ~= nil, "Simple mode is on Settings, Window")
+         ui.setupGroups = {PvP = true}
+         tab("pvp")
+-        check(G.tabButtons.pvp.shown and P.cards.worldpvp.shown and line("pvp") == nil and G.tabButtons.pve.shown, "with PvP chosen in setup its tab has its screens and no such line")
+-        tab("pve")
+-        check(line("pve") ~= nil, "and PvE still says its line")
++        check(G.tabButtons.pvp.shown and P.cards.worldpvp.shown and G.nav.tab == "pvp" and not G.tabButtons.pve.shown, "with PvP chosen in setup its tab is back with its screens, and PvE is still away")
+         ui.setupGroups = nil
+         ns.setFeature(ui, "starter", false)
+         tab("pvp")
+-        check(G.tabButtons.pvp.shown and P.cards.worldpvp.shown and line("pvp") == nil, "with Simple mode off the PvP tab has its screens and the line is gone")
++        check(G.tabButtons.pvp.shown and P.cards.worldpvp.shown and G.nav.tab == "pvp", "with Simple mode off the PvP tab has its screens")
+         tab("pve")
+-        check(P.cards.runs.shown and line("pve") == nil, "and so has PvE")
++        check(G.tabButtons.pve.shown and P.cards.runs.shown and G.nav.tab == "pve", "and so has PvE")
+         ui.features, ui.setupGroups = keepFeatures, keepGroups
+         G.openTab("home")
+     end
+@@ -28226,7 +28220,7 @@
+         ui.hidden.calendar = keep[5]
+         ns.setFeature(ui, "starter", true); ui.setupGroups = nil
+         G.openTab("home")
+-        check(not P.cards.guildmap.shown and not P.cards.handbook.shown and table.concat(G.tourList(), " ") == table.concat(keys, " "), "in Simple mode the stops are the same, as a step opens them all the same")
++        check(P.cards.guildmap.shown and P.cards.handbook.shown and table.concat(G.tourList(), " ") == table.concat(keys, " "), "in Simple mode the stops are the same: the Guild Map and the Handbook stay open (0.267.0, Decide 277)")
+         ui.features.starter, ui.setupGroups = keep[3], keep[4]
+         ui.tourOffered, ui.tourDone = keep[1], keep[2]
+         G.openTab("home")
+@@ -28288,7 +28282,7 @@
+         ns.setFeature(P.db.ui, "starter", true); P.db.ui.setupGroups = nil
+         G.openTab("home")
+         heard(bone, function() bone.env.SlashCmdList.UDLBLACKLEDGER("handbook") end)
+-        check(G.nav.view == "handbook", "a screen that Simple mode alone hides opens by its name all the same")
++        check(G.nav.view == "handbook", "the Handbook opens by its name in Simple mode")
+         P.db.ui.features.starter, P.db.ui.setupGroups = keepStarter, keepGroups
+         G.openTab("home"); vigil.ns.panelEnv.G.openTab("home")
+     end
+@@ -31478,4 +31472,172 @@
+     check(bad == 0, "0.267.0: a night runs from 6 to 6 by the clock on every day: " .. bad)
+ end
+ 
++-- 0.267.0: the owner's answers 277, 278, 280 and 281: which screens are listed where.
++do
++    collectgarbage("setpause", 115)
++    local function click(b) b.scripts.OnClick(b, "LeftButton") end
++    local function heard(c, fn)
++        local out, keep = {}, c.env.print
++        local own = rawget(c.ns.panelEnv, "print")
++        c.env.print = function(...) out[#out + 1] = tostring((...)) end
++        local ok, err = pcall(fn)
++        c.env.print = keep
++        rawset(c.ns.panelEnv, "print", own)
++        if not ok then error(err, 0) end
++        return table.concat(out, "\n")
++    end
++    local function tabsOf(G) local row = {} for _, t in ipairs(G.TABS) do if G.tabButtons[t.key].shown then row[#row + 1] = t.key end end return row end
++    -- The row of tabs: the same width each, the same gap, from the left pad to the right pad of a window 736 wide.
++    local function even(c, G)
++        local D, row, ok = c.ns.MODERN, tabsOf(G), true
++        local w = (D.width - 2 * D.tabPad - (#row - 1) * D.tabGap) / #row
++        for i, key in ipairs(row) do
++            local b = G.tabButtons[key]
++            local _, _, _, x = b:GetPoint(1)
++            if math.abs(b.width - w) > 0.01 or math.abs(x - (D.tabPad + (i - 1) * (w + D.tabGap))) > 0.01 then ok = false end
++        end
++        return ok and D.width == 736 and D.height <= 500
++    end
++    local function tabCards(G, key) for _, t in ipairs(G.TABS) do if t.key == key then return t.cards end end end
++    local function par(w) local p = rawget(w, "parentFrame"); if type(p) == "table" then return p end return w.parent end
++    local function has(list, key) for _, k in ipairs(list) do if k == key then return true end end return false end
++
++    -- Decide 281: Member Record and Mentor Evaluation are listed under Order.
++    do
++        local P = rumor.ns.panelEnv
++        local G, ui, ns = P.G, P.db.ui, rumor.ns
++        if not rumor.env.UDLBlackLedgerFrame.shown then rumor.env.SlashCmdList.UDLBLACKLEDGER() end
++        check(G.tabOf.memberrecord == "order" and G.tabOf.evaluation == "order", "0.267.0 (281): both screens belong to the Order tab")
++        check(has(tabCards(G, "order"), "memberrecord") and has(tabCards(G, "order"), "evaluation") and not has(tabCards(G, "guild"), "memberrecord") and not has(tabCards(G, "guild"), "evaluation"),
++            "0.267.0 (281): Order lists them and Guild does not")
++        check(G.tabOf.roster == "guild" and has(tabCards(G, "guild"), "roster"), "0.267.0 (281): the Guild Roster stays under Guild")
++        local merges = ui.features and ui.features.merges
++        ns.setFeature(ui, "merges", false)
++        G.openTab("order")
++        check(P.cards.memberrecord.shown and P.cards.evaluation.shown and not P.cards.memberrecord.offMenu and par(P.cards.memberrecord) == G.sideFrames.order
++            and par(P.cards.evaluation) == G.sideFrames.order, "0.267.0 (281): Inner Council has both rows in the Order list")
++        check(G.titles.memberrecord == "Member Record" and G.titles.evaluation == "Mentor Evaluation", "0.267.0 (281): the names stay")
++        click(P.cards.memberrecord)
++        check(G.nav.view == "memberrecord" and G.nav.tab == "order" and G.headerTitle.text == "MEMBER RECORD", "0.267.0 (281): Member Record opens and lights Order: " .. tostring(G.headerTitle.text))
++        click(P.cards.evaluation)
++        check(G.nav.view == "evaluation" and G.nav.tab == "order", "0.267.0 (281): Mentor Evaluation opens and lights Order")
++        -- With Merged screens on they are tabs of the Guild Roster, as before, and the Guild tab is lit there.
++        ns.setFeature(ui, "merges", true); P.refresh()
++        G.openView("roster"); G.openView("evaluation")
++        check(G.nav.view == "evaluation" and G.nav.tab == "guild" and G.headerTitle.text == "GUILD ROSTER: MENTOR EVALUATION", "0.267.0 (281): merged, it opens under the Roster and lights Guild: " .. tostring(G.nav.tab))
++        ui.features.merges = merges; P.refresh()
++        local MP, VPn = morth.ns.panelEnv, vigil.ns.panelEnv
++        check(MP.cards.memberrecord.shown and MP.cards.evaluation.shown, "0.267.0 (281): a Knight has both, as before")
++        check(not VPn.cards.memberrecord.shown and not VPn.cards.evaluation.shown, "0.267.0 (281): a Squire has neither, as before")
++        check(G.HANDBOOK_NOTES["path-13"]:find("Member Record (Order tab)", 1, true) and G.HANDBOOK_NOTES["path-15"]:find("Mentor Evaluation (Order tab)", 1, true),
++            "0.267.0 (281): the handbook notes say Order tab")
++        -- Inner Council's Order page has two columns now, so a card's words must fit half the page at the largest text.
++        local first = P.cards.reviews.caption.text:gsub("%. .*", "")
++        check(#P.cards.blooding.caption.text <= 41 and #first <= 41 and not first:find(",", 1, true), "0.267.0 (281): the two long Order cards have a first sentence that fits two columns: " .. first)
++        G.openTab("home")
++    end
++
++    -- Decide 280: Seals is first in the Council list, and the Home next step names it with the count of your own seals.
++    do
++        local P = rumor.ns.panelEnv
++        local G, db, ns = P.G, P.db, rumor.ns
++        check(tabCards(G, "council")[1] == "seals", "0.267.0 (280): Seals is the first screen of the Council tab")
++        local order = db.ui.order.council; db.ui.order.council = nil
++        local list
++        for _, t in ipairs(G.TABS) do if t.key == "council" then list = G.tabCards(t) end end
++        check(list[1] == "seals" and P.cards.seals.shown, "0.267.0 (280): and first in Inner Council's own list")
++        db.ui.order.council = order
++        check(ns.NOW_ORDER[1] == "seals", "0.267.0 (280): Seals is the first thing What should I do now looks at")
++        db.seals = db.seals or {}
++        local before = #G.sealsWaitingOnMe()
++        local json = '{"schema":"udl.admission","version":1}'
++        db.seals.t267a = {json = json, schema = "udl.admission", subject = "Testa", sealers = {}, to = {}, receivedAt = 1}
++        db.seals.t267b = {json = json, schema = "udl.admission", subject = "Testb", sealers = {Sorrowin = "Officer"}, to = {}, receivedAt = 2}
++        db.seals.t267c = {json = json, schema = "udl.admission", subject = "Testc", sealers = {[P.me] = "Officer"}, to = {}, receivedAt = 3}
++        db.seals.t267d = {json = json, schema = "udl.admission", subject = "Testd", sealers = {}, to = {}, receivedAt = 4, done = true}
++        local n = before + 2
++        local whatnow = db.ui.features and db.ui.features.whatnow
++        ns.setFeature(db.ui, "whatnow", true)
++        local sample = G.ezSample; G.ezSample = nil
++        check(#G.sealsWaitingOnMe() == n and G.badgeCounts().seals == n, "0.267.0 (280): two more wait for this seat holder's own seal. One sealed already and one done are not counted: " .. tostring(G.badgeCounts().seals))
++        local pick = G.whatNow()
++        check(pick and pick.view == "seals" and pick.text == n .. " waiting on Seals", "0.267.0 (280): the next step names Seals with that count: " .. tostring(pick and pick.text))
++        db.seals.t267a.sealers[P.me] = "Officer"
++        check(G.badgeCounts().seals == n - 1, "0.267.0 (280): your own seal on one takes it off the count")
++        local seat = P.roster[P.me].seat
++        P.roster[P.me].seat = nil
++        print("NOTE 280: Inner Council with no seat, Seals count " .. tostring(G.badgeCounts().seals) .. ", next step " .. tostring(G.whatNow().text))
++        P.roster[P.me].seat = seat
++        db.seals.t267a, db.seals.t267b, db.seals.t267c, db.seals.t267d = nil, nil, nil, nil
++        check(#G.sealsWaitingOnMe() == before, "0.267.0 (280): the test records are gone")
++        local after = G.whatNow()
++        check(before > 0 or not (after and after.view == "seals"), "0.267.0 (280): with nothing to seal the next step is not Seals")
++        db.ui.features.whatnow = whatnow; G.ezSample = sample
++        local VG = vigil.ns.panelEnv.G
++        check(not vigil.ns.panelEnv.cards.seals.shown and (VG.badgeCounts().seals or 0) == 0, "0.267.0 (280): a Squire has no Seals and no count")
++    end
++
++    -- Decide 277 and 278, as a Recruit in Simple mode.
++    do
++        local P = bone.ns.panelEnv
++        local G, ui, ns = P.G, P.db.ui, bone.ns
++        if not bone.env.UDLBlackLedgerFrame.shown then bone.env.SlashCmdList.UDLBLACKLEDGER() end
++        check(P.roster[P.me].rank == "Recruit", "Bone is a Recruit")
++        local keepFeatures, keepGroups, keepHidden = ui.features, ui.setupGroups, ui.hidden
++        ui.features, ui.hidden = {}, {}
++        ns.setFeature(ui, "starter", true); ui.setupGroups = nil
++        G.openTab("home")
++        -- 277
++        check(P.cards.handbook.shown and P.cards.guildmap.shown, "0.267.0 (277): Simple mode lists the Handbook and the Guild Map")
++        check(not P.cards.polls.shown and not P.cards.standings.shown and P.cards.calendar.shown and P.cards.roster.shown and P.cards.guildnotices.shown, "0.267.0 (277): the other Guild screens are as before")
++        check(ns.starterShows("guild", "handbook") and ns.starterShows("guild", "guildmap") and not ns.starterShows("guild", "polls") and not ns.starterShows("guild", "words"), "0.267.0 (277): the rule keeps those two only")
++        check(G.canReach("handbook") and not G.starterShut("handbook") and not G.starterShut("guildmap") and G.starterShut("polls"), "0.267.0 (277): a First Steps row finds the Handbook open, not locked")
++        G.openTab("guild")
++        check(G.nav.tab == "guild" and G.rows.handbook.shown and G.rows.guildmap.shown, "0.267.0 (277): both are on the Guild tab's page")
++        click(P.cards.handbook)
++        check(G.nav.view == "handbook" and P.views.handbook.shown, "0.267.0 (277): the Handbook opens from the list")
++        click(P.cards.guildmap)
++        check(G.nav.view == "guildmap" and P.views.guildmap.shown, "0.267.0 (277): the Guild Map opens from the list")
++        G.openTab("home")
++        local open = ns.STARTER_OPEN; ns.STARTER_OPEN = {}
++        P.refresh()
++        check(not P.cards.handbook.shown and not P.cards.guildmap.shown, "0.267.0 (277): it is this rule that keeps them")
++        ns.STARTER_OPEN = open; P.refresh()
++        check(#ns.FEATURE_BY.starter.line <= 84 and ns.FEATURE_BY.starter.line:find("Handbook and Guild Map", 1, true) and ns.wordFind("Simple mode"), "0.267.0 (277): Simple mode's line names them")
++        -- 278
++        G.openTab("home")
++        local row = table.concat(tabsOf(G), " ")
++        check(row == "home mypath guild order settings", "0.267.0 (278): a Recruit in Simple mode has five tabs, none with 0 screens: " .. row)
++        check(even(bone, G), "0.267.0 (278): the five share the row evenly")
++        for _, key in ipairs(tabsOf(G)) do
++            local n = 0
++            for _, c in ipairs(tabCards(G, key) or {}) do if P.cards[c].shown and not ui.hidden[c] then n = n + 1 end end
++            check(n > 0 or key == "home" or key == "settings", "0.267.0 (278): a shown tab has a screen: " .. key)
++        end
++        G.nav = {tab = "pvp"}; P.activeView = nil; G.apply()
++        check(G.nav.tab == "home" and G.tabFrames.home.shown and not G.tabFrames.pvp.shown, "0.267.0 (278): a tab that is not shown is not open. Home is")
++        local said = heard(bone, function() bone.env.SlashCmdList.UDLBLACKLEDGER("warroom") end)
++        print("NOTE 278: /bl warroom in Simple mode says: " .. said .. " | view " .. tostring(G.nav.view))
++        check(said:find("Settings", 1, true) and G.nav.view ~= "warroom" and not G.tabButtons.pvp.shown, "0.267.0 (278): a command to a hidden tab's screen says its line: " .. said)
++        said = heard(bone, function() bone.env.SlashCmdList.UDLBLACKLEDGER("seals") end)
++        print("NOTE 278: /bl seals as a Recruit says: " .. said .. " | status " .. tostring(P.status.text))
++        check(G.nav.view ~= "seals" and not G.tabButtons.council.shown, "0.267.0 (278): a command to a rank's screen opens nothing")
++        -- A screen becomes available: the tab is back.
++        ui.setupGroups = {PvE = true}; P.refresh(); G.openTab("home")
++        row = table.concat(tabsOf(G), " ")
++        check(row == "home mypath guild pve order settings" and P.cards.runs.shown and even(bone, G), "0.267.0 (278): with a PvE screen the PvE tab is back, and six share the row: " .. row)
++        click(G.tabButtons.pve)
++        check(G.nav.tab == "pve" and G.tabFrames.pve.shown and not G.overview.pve.caption.text:find("0 screens", 1, true), "0.267.0 (278): it opens on its screens: " .. tostring(G.overview.pve.caption.text))
++        ui.setupGroups = nil
++        ns.setFeature(ui, "starter", false); P.refresh(); G.openTab("home")
++        row = table.concat(tabsOf(G), " ")
++        check(row == "home mypath guild pvp pve order settings" and even(bone, G), "0.267.0 (278): with Simple mode off a Recruit has PvP and PvE too: " .. row)
++        ui.features, ui.setupGroups, ui.hidden = keepFeatures, keepGroups, keepHidden
++        P.refresh(); G.openTab("home")
++        local RG = rumor.ns.panelEnv.G
++        RG.openTab("home")
++        check(#tabsOf(RG) == 8 and even(rumor, RG), "0.267.0 (278): Inner Council has all eight tabs, evenly: " .. table.concat(tabsOf(RG), " "))
++    end
++end
++
+ print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

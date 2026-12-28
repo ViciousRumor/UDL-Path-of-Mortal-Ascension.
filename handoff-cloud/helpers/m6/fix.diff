@@ -1,0 +1,316 @@
+diff -ru m0/addon/UDLBlackLedger/Ease.lua m6/addon/UDLBlackLedger/Ease.lua
+--- m0/addon/UDLBlackLedger/Ease.lua	2026-12-28 04:51:51.929290830 +0000
++++ m6/addon/UDLBlackLedger/Ease.lua	2026-12-28 05:05:07.928021802 +0000
+@@ -83,7 +83,15 @@
+ -- Screens with something waiting, most pressing first.
+ ns.NOW_ORDER = {"seals", "council", "deeds", "trials", "cdeeds", "examine", "witness", "mentor", "myactivities", "judgments",
+     "guildnotices", "mentornotes", "chronicles", "activities", "bounties"}
+--- ctx: counts {view = n}, titles {view = title}, shown(view), rank, steps {{text, done}}, oath (name), hasPath, tasks {{text, done}}.
++-- ctx: counts {view = n}, titles {view = title}, shown(view), rank, steps {{text, done}}, oath (name), hasPath, pathSent, tasks {{text, done}}.
++ns.PATH_SENT_LINE = "Your Path is with Inner Council"
++-- A Path is sent and not yet answered: no approved Path, and no decision that sent this one back.
++function ns.pathSent(db)
++    local id = type(db.myPlan) == "table" and db.myPlan.draftId
++    if not id or db.path then return false end
++    local d = type(db.decisions) == "table" and db.decisions[id]
++    return not (type(d) == "table" and (d.status == "Rejected" or d.status == "Revision required"))
++end
+ -- Returns {text, view}. The view is nil when there is nowhere to go.
+ function ns.whatNow(ctx)
+     local shown = ctx.shown or function() return true end
+@@ -100,6 +108,8 @@
+     end
+     if ctx.oath then return {text = "Your next Oath: " .. ctx.oath, view = "quests"} end
+     if not ctx.hasPath and (ctx.rank == "Initiate" or ctx.rank == "Squire") and shown("plan") then
++        -- 0.267.0: a Path that is sent waits for its seals. Before, this still said to send it.
++        if ctx.pathSent then return {text = ns.PATH_SENT_LINE .. ". It waits for 3 seals", view = "plan"} end
+         return {text = "Plan your Path and send it to Inner Council", view = "plan"}
+     end
+     for _, t in ipairs(ctx.tasks or {}) do
+diff -ru m0/addon/UDLBlackLedger/Panel.lua m6/addon/UDLBlackLedger/Panel.lua
+--- m0/addon/UDLBlackLedger/Panel.lua	2026-12-28 04:51:51.929866778 +0000
++++ m6/addon/UDLBlackLedger/Panel.lua	2026-12-28 05:06:04.790367986 +0000
+@@ -1108,7 +1108,7 @@
+     if #recap.bosses > 0 then pcall(G.whisperEvent, "left") end
+     local record = ns.beatsGuildRecord(db, recap)
+     local extra = record and (" New guild record (was " .. record .. " min)!") or recap.personalBest and (" Your best yet (was " .. recap.beat .. " min)!") or ""
+-    G.notice("records", "Black Ledger: run complete. " .. ns.runText(recap) .. "." .. extra)
++    G.notice("records", "Black Ledger: Run complete. " .. ns.runText(recap) .. "." .. extra)
+     if db.ui.runAlerts ~= false then pcall(G.bigAlert, ("%s: %d min, %d boss%s.%s"):format(recap.place, recap.minutes, #recap.bosses, #recap.bosses == 1 and "" or "es", extra), ns.lookColor(db.ui, "runs")) end
+     if courier and G.guildOK() then
+         local json = ns.buildRun(me, recap, time())
+@@ -1358,13 +1358,22 @@
+     placebounty = function() return ns.canPlaceBounty(db, myRank()) and true or false end,
+ }
+ 
++-- 0.267.0: a screen that is closed to you names who it is for.
++G.RIGHT_WHO = {recruitment = "Knights and those Inner Council names", placebounty = "Knights and Inner Council"}
++function G.shutWho(key)
++    local title, may = G.titles[key] or "That screen", G.RANK_SCREENS[key]
++    if G.RIGHT_WHO[key] then return title .. " is closed. It is for " .. G.RIGHT_WHO[key] end
++    if not may then return title .. " is not for your guild rank" end
++    return title .. " is for " .. (may.Knight and (may["Inner Council"] and "Knights and Inner Council" or "Knights") or "Inner Council")
++end
++
+ function refresh()
+     if not db then return end
+     if G.nav and G.rankShut(G.nav.view) then
+-        local title, right = G.titles[G.nav.view] or "That screen", G.RIGHT_SCREENS[G.nav.view]
++        local line = G.shutWho(G.nav.view)
+         G.nav, activeView = {tab = "home"}, nil
+         G.apply()
+-        status:SetText(title .. (right and " is closed. You no longer hold that right" or " is not for your guild rank"))
++        status:SetText(line)
+         return
+     end
+     G.featureCardsBack()
+diff -ru m0/addon/UDLBlackLedger/PanelGuild.lua m6/addon/UDLBlackLedger/PanelGuild.lua
+--- m0/addon/UDLBlackLedger/PanelGuild.lua	2026-12-28 04:51:51.929182659 +0000
++++ m6/addon/UDLBlackLedger/PanelGuild.lua	2026-12-28 05:06:04.800355305 +0000
+@@ -2858,8 +2858,15 @@
+     if word == "rare" then return G.rareCmd() end
+     if word == "bloodmoon" then
+         if tostring(rest or ""):match("^%s*start") then return G.bloodMoonStart() end
+-        for _, l in ipairs(ns.bloodMoonLines(db, G.serverNow())) do print("|cffbb9a6eBlack Ledger:|r " .. l) end
+-        return "Officers start one on the War Room"
++        -- 0.267.0: end and stop get an answer, and a Blood Moon that is up is not told how to start.
++        local live, word = ns.bloodMoonNow(db, G.serverNow()), tostring(rest or ""):lower():match("^%s*(%a*)")
++        if word == "end" or word == "stop" then
++            if not live then return "No Blood Moon is up" end
++            return ("A Blood Moon ends by itself, in %d min. Nobody ends it early"):format(math.ceil((live.at + ns.BLOODMOON_SECONDS - G.serverNow()) / 60))
++        end
++        local lines = ns.bloodMoonLines(db, G.serverNow())
++        for i = 1, #lines - (live and 1 or 0) do print("|cffbb9a6eBlack Ledger:|r " .. lines[i]) end
++        return live and lines[#lines] or "Officers start one on the War Room"
+     end
+     if word == "catchup" then
+         local n = G.catchAsk(true)
+@@ -5992,8 +5999,9 @@
+     views.path.pastePath:SetText(open and "Close box" or "Paste a Path")
+     views.path.startPlan:SetShown(not path and not open and cards.plan and cards.plan:IsShown() or false)
+     if not path and cards.plan and cards.plan:IsShown() then
+-        pathHeading:SetText("No approved Path yet")
+-        pathDetails:SetText("Plan yours and send it. Once Inner Council seals it, it shows here by itself.")
++        local sent = ns.pathSent(db)   -- 0.267.0
++        pathHeading:SetText(sent and ns.PATH_SENT_LINE or "No approved Path yet")
++        pathDetails:SetText(sent and "Once Inner Council seals it, it shows here by itself." or "Plan yours and send it. Once Inner Council seals it, it shows here by itself.")
+     end
+ end
+ -- The Epic Quest is one list, on the planner and on the Mentor's screen.
+diff -ru m0/addon/UDLBlackLedger/PanelMissions.lua m6/addon/UDLBlackLedger/PanelMissions.lua
+--- m0/addon/UDLBlackLedger/PanelMissions.lua	2026-12-28 04:51:51.950318338 +0000
++++ m6/addon/UDLBlackLedger/PanelMissions.lua	2026-12-28 05:25:59.792025878 +0000
+@@ -120,7 +120,16 @@
+     local key = tostring(rest or ""):match("%a+")
+     if key then return G.miPick(key) end
+     G.openView("warroom")
+-    return table.concat(G.miLines(G.miRows()), ". ")
++    -- 0.267.0: one line for each mission. Before, all stood in one line as "Pick: Hold: ... Pick: Scout: ...".
++    local lines, pick = {}, false
++    for _, r in ipairs(G.miRows()) do
++        if type(r) ~= "table" then r = {r} end
++        lines[#lines+1] = r[1] .. (r.right and ", " .. r.right or "")
++        pick = pick or r.chip == "Pick"
++    end
++    if pick then lines[#lines+1] = "Pick one on the War Room, or type /bl mission hold, strike or scout" end
++    for i = 1, #lines - 1 do print("|cffbb9a6eBlack Ledger:|r " .. lines[i]) end
++    return lines[#lines] or ""
+ end
+ 
+ -- Trespass. ---------------------------------------------------------------------------------------------------------------
+diff -ru m0/addon/UDLBlackLedger/PanelPvE.lua m6/addon/UDLBlackLedger/PanelPvE.lua
+--- m0/addon/UDLBlackLedger/PanelPvE.lua	2026-12-28 04:51:51.929464269 +0000
++++ m6/addon/UDLBlackLedger/PanelPvE.lua	2026-12-28 05:06:04.788249417 +0000
+@@ -828,7 +828,8 @@
+     return found
+ end
+ 
+-function G.readyCheck(force, why)
++-- quiet (0.267.0): /bl ready prints its own line, so the alert adds none in chat.
++function G.readyCheck(force, why, quiet)
+     if not (db and db.ui) then return nil end
+     if not (force or G.featureOn("readycheck")) then G.rrAlone() return nil end
+     local free, potions = G.kyBags()
+@@ -837,7 +838,7 @@
+     if not force or G.practice then local ok, more = pcall(G.rrLines); for _, l in ipairs(ok and more or {}) do problems[#problems+1] = l[2] end end
+     if #problems == 0 and not force then return problems end
+     G.alert("readycheck", #problems == 0 and "Ready check: no problems" or ((why or "Ready check") .. ": " .. table.concat(problems, ". ")),
+-        {force = force, subject = "ready" .. math.floor(time() / 20)})
++        {force = force, noChat = quiet or nil, subject = "ready" .. math.floor(time() / 20)})
+     return problems
+ end
+ 
+@@ -1001,8 +1002,8 @@
+ function G.kyCmd(rest)
+     local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+     if word == "ready" then
+-        local problems = G.readyCheck(true)
+-        return #problems == 0 and "Ready check: no problems" or ("Ready check: %d problem%s"):format(#problems, #problems == 1 and "" or "s")
++        local problems = G.readyCheck(true, nil, true)
++        return #problems == 0 and "Ready check: no problems" or ("Ready check: " .. table.concat(problems, ". "))
+     end
+     if word == "repair" then
+         local d = G.repairWarn("asked", true)
+diff -ru m0/addon/UDLBlackLedger/PanelPvP.lua m6/addon/UDLBlackLedger/PanelPvP.lua
+--- m0/addon/UDLBlackLedger/PanelPvP.lua	2026-12-28 04:51:51.930232463 +0000
++++ m6/addon/UDLBlackLedger/PanelPvP.lua	2026-12-28 05:06:16.009578148 +0000
+@@ -1465,6 +1465,10 @@
+ function G.setWantedCount(n)
+     db.ui.wantedCount = n
+     refresh()
++    -- 0.267.0: the press answers, also when the list is empty and nothing moves.
++    local have = #ns.mostWanted(db, time(), db.ui.wantedAllTime, n)
++    if have == 0 then status:SetText("Most Wanted is empty. Enemies who kill guildmates come onto it")
++    elseif have < n then status:SetText(("Most Wanted has %s. All are shown"):format(ns.plural(have, "name"))) end
+ end
+ 
+ -- A Black List poster: a dark card with light words. G.warsModern draws the card behind it.
+diff -ru m0/addon/UDLBlackLedger/PanelRaid.lua m6/addon/UDLBlackLedger/PanelRaid.lua
+--- m0/addon/UDLBlackLedger/PanelRaid.lua	2026-12-28 04:51:51.950922596 +0000
++++ m6/addon/UDLBlackLedger/PanelRaid.lua	2026-12-28 05:05:07.946245660 +0000
+@@ -554,7 +554,7 @@
+         rows = function()
+             local out = {}
+             for _, def in ipairs(ns.RAID_RULES) do
+-                out[#out+1] = {text = def.name .. ": " .. def.line, buttons = {{r and r.rule == def.key and select(2, G.rlNewRule(e, def.key)) and "Picked" or late and "Change" or "Pick", function() return G.rlPick(e, def.key) end, true, r and r.rule == def.key, def.line}}}
++                out[#out+1] = {text = def.name .. ": " .. def.line, buttons = {{r and r.rule == def.key and select(2, G.rlNewRule(e, def.key)) and "Picked" or r and late and "Change" or "Pick", function() return G.rlPick(e, def.key) end, true, r and r.rule == def.key, def.line}}}
+             end
+             local extra = ns.lootExtraLine(ns.pveNum(db, "loot-edge"), ns.pveNum(db, "loot-mats"))
+             if extra then out[#out+1] = {text = extra, color = {.847, .773, .655}} end
+diff -ru m0/addon/UDLBlackLedger/PanelShared.lua m6/addon/UDLBlackLedger/PanelShared.lua
+--- m0/addon/UDLBlackLedger/PanelShared.lua	2026-12-28 04:51:51.930055810 +0000
++++ m6/addon/UDLBlackLedger/PanelShared.lua	2026-12-28 05:06:04.795280062 +0000
+@@ -1162,7 +1162,7 @@
+ end
+ -- Why not, in one line, the way the window says it.
+ function G.nameShut(key)
+-    if G.RANK_SCREENS[key] and G.rankShut(key) then return (G.titles[key] or "That screen") .. " is not for your guild rank" end
++    if G.RANK_SCREENS[key] and G.rankShut(key) then return G.shutWho(key) end
+     return G.shutLine(key)
+ end
+ function G.nameOpen(key)
+@@ -5307,7 +5307,7 @@
+ function G.whatNow()
+     if not (db and me and G.featureOn("whatnow")) then return nil end
+     local rank = G.pathRank() or "Recruit"
+-    local ctx = {counts = G.ezSample and G.ezSample.counts or G.badgeCounts(), titles = G.titles, rank = rank, hasPath = db.path ~= nil,
++    local ctx = {counts = G.ezSample and G.ezSample.counts or G.badgeCounts(), titles = G.titles, rank = rank, hasPath = db.path ~= nil, pathSent = ns.pathSent(db),
+         shown = function(key) return cards[key] ~= nil and cards[key]:IsShown() and not (db.ui.hidden and db.ui.hidden[key]) end}
+     if rank == "Recruit" then ctx.steps = ns.firstSteps(db, me) end
+     ctx.oath = G.nextOath()
+@@ -5762,6 +5762,7 @@
+     if P.away and P.away[c.name] then G.practiceSay(G.practiceReturn(c.name)) end   -- 0.260.0: one who is away comes back first
+     if c.name ~= me then G.vow = nil end   -- 0.169.0: a vow stays with the character it was opened for
+     if c.name ~= me and G.tour and not G.tour.offer then G.tour = nil; pcall(G.tourDraw) end   -- a tour walks the screens of whoever started it
++    if c.name ~= me then status:SetText("") end   -- 0.267.0: the line at the foot was for the character before
+     evidenceKey = nil   -- 0.252.0: the evidence on screen is of whoever wrote it
+     db, me, roster, courier = P.dbs[c.name], c.name, P.roster, P.couriers[c.name]
+     P.as, ns.me = c, c.name
+@@ -5796,6 +5797,7 @@
+     G.ownPretend = nil
+     if G.nearby then for k, e in pairs(G.nearby) do if type(e) == "table" and e.source == "nameplate" and ns.practiceEnemy(e.name) then G.nearby[k] = nil end end end
+     pcall(G.practiceGiveBack, P)
++    status:SetText("")   -- 0.267.0: the line at the foot was for the practice character
+     G.nav = {tab = "home"}
+     activeView = nil
+     pcall(G.showPractice)
+diff -ru m0/addon/UDLBlackLedger/Trackers.lua m6/addon/UDLBlackLedger/Trackers.lua
+--- m0/addon/UDLBlackLedger/Trackers.lua	2026-12-28 04:51:51.929556102 +0000
++++ m6/addon/UDLBlackLedger/Trackers.lua	2026-12-28 05:06:47.736015914 +0000
+@@ -1855,6 +1855,7 @@
+         end
+         G.drawTrackers()
+         G.showTrackerOptions(m.key)
++        print("|cffbb9a6eBlack Ledger:|r This look is now on every tracker. Undo takes it back.")   -- 0.267.0
+     end)
+     m.all:SetPoint("TOPLEFT", 10, y)
+     m.reset = menuButton(m, "Reset", 50, function() G.resetTracker(m.key); G.showTrackerOptions(m.key) end)
+@@ -1950,7 +1951,7 @@
+     C_Timer.NewTicker(2, function() G.timed("trackers", G.drawTrackers) end)
+ end
+ 
+--- Slash commands: /blackledger <word>. Plain /blackledger opens or closes the window.
++-- Slash commands: /bl <word> (or /blackledger). Plain /bl opens or closes the window.
+ G.HELP_FIRST = {
+     "/bl - open or close the Black Ledger",
+     "/bl now - what to do next",
+@@ -1961,6 +1962,10 @@
+     "/bl reset - put the window and trackers back where they started",
+     "/bl help and a word - the commands about it, like /bl help raid. /bl help all shows every command",
+ }
++-- 0.267.0: /bl help pvp and /bl help guild list the commands that belong there. Any other word is looked for in the lines.
++G.HELP_TOPICS = {pvp = {}, guild = {}}
++for word in ("pvp wanted warroom wars grounds season hunted wraith rally pact warden watch lure banner lastword sacrifice battle spare capped call bringme job jobs rise strike pvpcards queue blind runswith likely helped quickbounty track mission trespass goal reap premade bloodmoon coming note"):gmatch("%a+") do G.HELP_TOPICS.pvp[word] = true end
++for word in ("totals deep interested avoid sermon seat bingo court zones campfire bound quiet oracle gather tonight rally"):gmatch("%a+") do G.HELP_TOPICS.guild[word] = true end
+ G.slash = {
+     -- 0.253.0: /bl help is the few a member needs. A word shows the lines about it, and all shows every line.
+     help = function(rest)
+@@ -1971,17 +1976,18 @@
+             for _, line in ipairs(G.HELP_FIRST) do say(line) end
+             return "help"
+         end
++        local topic = G.HELP_TOPICS[want]
+         for _, line in ipairs({
+-            "/blackledger - open or close the Black Ledger",
+-            "/blackledger pvp, pve, daily, lfg, wanted, board or settings - open that screen",
+-            "/blackledger trackers - hide or show all trackers",
+-            "/blackledger tracker daily, goal, pvp, wanted, lfg, run or waiting - show or hide one tracker",
+-            "/blackledger lock - lock or unlock the trackers",
+-            "/blackledger mini - close the window and show the status pill",
+-            "/blackledger scale <0.6-2> - the window's scale",
+-            "/blackledger reset - put the window and trackers back where they started",
+-            "/blackledger note <Name> <your note> - a private note on an enemy (no note removes it)",
+-            "/blackledger check - what your game lets the addon see",
++            "/bl - open or close the Black Ledger",
++            "/bl pvp, pve, daily, lfg, wanted, board or settings - open that screen",
++            "/bl trackers - hide or show all trackers",
++            "/bl tracker daily, goal, pvp, wanted, lfg, run or waiting - show or hide one tracker",
++            "/bl lock - lock or unlock the trackers",
++            "/bl mini - close the window and show the status pill",
++            "/bl scale <0.6-2> - the window's scale",
++            "/bl reset - put the window and trackers back where they started",
++            "/bl note <Name> <your note> - a private note on an enemy (no note removes it)",
++            "/bl check - what your game lets the addon see",
+             "/bl warroom - open the War Room",
+             "/bl wars - open Wars and the Black List",
+             "/bl grounds, /bl season - Claimed Grounds and War Season",
+@@ -2001,7 +2007,9 @@
+             "/bl ghost and a dungeon - the guild's best boss times. Inner Council: /bl ghost clear Stratholme, Baron. /bl replay 1, pause, next, stop - Battle replay",
+             "/bl voice on, off, loud, normal, soft or a line's name - Myrkul speaks. /bl streamer - Streamer mode on or off",
+             "/bl splash - the login splash. /bl splash lines, /bl splash and a line - its lines. /bl card and a piece - the enemy card. /bl mark kos icon skull, size, place, tint, glow, off, reset",
+-            "/bl lastword 20, end - the last word. /bl oath, hide - the Oath for you. /bl match - log lines guildmates' records bear out",
++            "/bl lastword 20, end - the last word",
++            "/bl sacrifice - offer the final boss or a battleground kill to Myrkul",
++            "/bl oath, hide - the Oath for you. /bl match - log lines guildmates' records bear out",
+             "/bl undo - take back what you just sent or removed, while its Undo button counts down",
+             "/bl more - lines the Flood limit held back. /bl eight - the eight tests on your own screens",
+             "/bl palette and a name, next or off - colors for color blind eyes: red and green, blue and yellow, or light and dark",
+@@ -2045,12 +2053,14 @@
+             "/bl look and a name - that tracker's size, color, lines and more",
+             "/bl alert and a name - that alert's sound, banner, color and more. /bl alert reset puts every alert back",
+             "/bl now - what to do next. /bl tour - the guided tour. /bl link oath, bounty, run - a chat link. /bl shop, add, remove, reset - the shopping list",
+-            "/bl rare - a waypoint to the last rare called. /bl premade Battleground 20, join, leave, invite, cancel - a Warband sign-up. /bl bloodmoon, start. /bl catchup",
++            "/bl rare - a waypoint to the last rare called. /bl catchup",
++            "/bl premade Battleground 20, join, leave, invite, cancel - a Warband sign-up",
++            "/bl bloodmoon - the Blood Moon and how long it is up. /bl bloodmoon start, for the Arch Lich and Officers",
+             "/bl guide - the PvP guide. /bl guide pve - the dungeon and raid guide",
+             "/bl quickbounty - a bounty on your target, as the key does. /bl undo takes it back",
+             "/bl track Name - a map pin where the guild last saw an enemy. /bl track stop",
+             "/bl test - sample alerts and screens for each feature",
+-            "/blackledger practice <rank>, end or reset - Inner Council: play every rank alone",
++            "/bl practice <rank>, end or reset - Inner Council: play every rank alone",
+             "/bl practice enemy, kill, death - a practice enemy comes near, you kill it, or it kills you",
+             "/bl practice mate off, on - your practice guildmate stands down, or answers again",
+             "/bl practice call - your practice guildmate calls to arms, so you can press I'm coming",
+@@ -2173,7 +2183,10 @@
+             "/bl practice lure - seven steps through the Lure: Bait, Snares, the bite, catches, the report",
+             "/bl practice seals - seven steps through the three seals as a seat holder: propose, seal, withdraw",
+         }) do
+-            if (want == "all" or line:lower():find(want, 1, true)) and (not ns.aboutPractice(line) or G.practiceShown()) then say(line) end
++            local about
++            if topic then for word in line:gmatch("/bl (%a+)") do about = about or topic[word] end
++            else about = want == "all" or line:lower():find(want, 1, true) end
++            if about and (not ns.aboutPractice(line) or G.practiceShown()) then say(line) end
+         end
+         if shown == 0 then say("No command is about that. /bl search and a word looks through every screen and setting") end
+         return "help"

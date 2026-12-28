@@ -1,0 +1,2 @@
+01 handled: Decide 295-300 (rows 296-301), sheet rev 2199+. Cron 0ca26b7d checks every 5 min. w2670 soft pass TAG=a started 04:25 (soft_w2670a.out). TODO in w2670: tests for 270-273 answers; HANDOFF.md line (root HANDOFF.md after line 247).
+02 handled: Decide 301-304 (rows 302-305), sheet rev 2200. Next Decide number 305 row 306.

@@ -1,0 +1,863 @@
+diff -ru m0/addon/INSTALL.md m8/addon/INSTALL.md
+--- m0/addon/INSTALL.md	2026-12-28 04:51:51.924006025 +0000
++++ m8/addon/INSTALL.md	2026-12-28 05:33:03.449192630 +0000
+@@ -106,6 +106,7 @@
+ - **Ask Inner Council**
+   - Recovers your official records (approved Path, deed judgments and Favor) from the online Inner Council members, if you have no backup.
+   - A record comes back once two of them send it. One officer alone cannot restore it.
++  - An approval comes back only if the Arch Lich's own addon sends it too. Until then it waits.
+ 
+ You can also copy the file the game writes, `WTF\Account\<account>\<realm>\<character>\SavedVariables\UDLBlackLedger.lua`, while the game is closed.
+ 
+@@ -524,12 +525,12 @@
+ 
+ ## Guild Roster (Knights and Inner Council)
+ 
+-- **Member Record** (Guild tab, Knights and Inner Council) is handbook section XIII as a form: member, rank, entry date, Mentor, Sacred Order, mandatory quests completed, Favor (mandatory, elective, Epic, with the total worked out against the rank's target), time in rank, Knight review, and the Ledger of Inheritance (Legacy Challenges completed in each of the six areas, members assisted, Knight witness recommendation).
++- **Member Record** (Order tab, Knights and Inner Council) is handbook section XIII as a form: member, rank, entry date, Mentor, Sacred Order, mandatory quests completed, Favor (mandatory, elective, Epic, with the total worked out against the rank's target), time in rank, Knight review, and the Ledger of Inheritance (Legacy Challenges completed in each of the six areas, members assisted, Knight witness recommendation).
+ - **Fill from the Ledger** brings in what your Black Ledger already knows about the member.
+ - **Save entry** adds a dated entry, signed by you, to the member's history, listed beneath the form. Select one to read and copy it.
+ - Earlier entries are never changed.
+ 
+-- **Mentor Evaluation** (Guild tab, Knights and Inner Council) is the section XV worksheet: score the eight criteria from 0 to 10 and the weighted score is worked out (recommended threshold 80%).
++- **Mentor Evaluation** (Order tab, Knights and Inner Council) is the section XV worksheet: score the eight criteria from 0 to 10 and the weighted score is worked out (recommended threshold 80%).
+ - Choose the review (initial, periodic, pre-Epic or final), add any unresolved concerns and notes, then **Save entry**.
+ - Saved entries are kept on your character. Neither form awards Favor or decides a promotion.
+ 
+diff -ru m0/addon/UDLBlackLedger/Backup.lua m8/addon/UDLBlackLedger/Backup.lua
+--- m0/addon/UDLBlackLedger/Backup.lua	2026-12-28 04:51:51.931476756 +0000
++++ m8/addon/UDLBlackLedger/Backup.lua	2026-12-28 05:33:03.401476069 +0000
+@@ -316,6 +316,8 @@
+ -- The member's side. A record is restored once two different Inner Council members have sent it, so no single
+ -- officer can write a member's records alone. 0.228.0: the officer who signed a record no longer restores it alone when
+ -- the record is one that needs seals, and a bundle nobody asked for is refused.
++-- 0.267.0 (owner, Decide 287): an approval that needs the seals is restored only once the Arch Lich's own character is
++-- one of the two or more who sent it.
+ -- Returns "recover-bundle" and how many records were restored by this bundle.
+ function ns.receiveRecoverBundle(db, record, sender, me, roster)
+     local senderRank = roster[sender] and roster[sender].rank
+@@ -342,7 +344,13 @@
+             if ok and type(inner) == "table" and ORDER[inner.schema] then
+                 local count, bySigner = 0, ns.sameName(signer(inner), sender)
+                 for _ in pairs(seen) do count = count + 1 end
+-                if count >= 2 or (bySigner and not ns.needsSeals(inner)) then ready[#ready+1] = {json = json, record = inner} end
++                -- 0.267.0 (owner, Decide 287): a recovered approval counts only if the Arch Lich's own addon sent it too.
++                -- Until then it waits here with the Officers' copies.
++                local sealed, arch = ns.needsSeals(inner), false
++                for name in pairs(sealed and roster or {}) do
++                    if ns.archLich(roster, name) and (seen[name:lower()] or seen[ns.shortName(name):lower()]) then arch = true end
++                end
++                if (count >= 2 and (arch or not sealed)) or (bySigner and not sealed) then ready[#ready+1] = {json = json, record = inner} end
+             end
+         end
+     end
+diff -ru m0/addon/UDLBlackLedger/Ease.lua m8/addon/UDLBlackLedger/Ease.lua
+--- m0/addon/UDLBlackLedger/Ease.lua	2026-12-28 04:51:51.929290830 +0000
++++ m8/addon/UDLBlackLedger/Ease.lua	2026-12-28 05:33:03.417108378 +0000
+@@ -326,6 +326,7 @@
+     ["By hand"] = "Opens or folds the website route: copy your proof, paste the judgment.",
+     ["Paste judgment"] = "Opens the box to paste a judgment you got back by hand.",
+     ["Cite attendance"] = "Adds an event you attended to this evidence.",
++    ["More"] = "Opens the rest: game log, attendance, the code and the website route.",
+     ["Post notice"] = "Posts the notice in the box to the guild.",
+     ["Withdraw my latest"] = "Takes back the last notice you posted.",
+     ["Preview"] = "Shows the notice as members will see it. Nothing is sent. Select it again to edit.",
+diff -ru m0/addon/UDLBlackLedger/Features.lua m8/addon/UDLBlackLedger/Features.lua
+--- m0/addon/UDLBlackLedger/Features.lua	2026-12-28 04:51:51.934183306 +0000
++++ m8/addon/UDLBlackLedger/Features.lua	2026-12-28 05:33:03.449707598 +0000
+@@ -96,10 +96,12 @@
+ ns.STARTER_FREE = {reaping = true, whispers = true, leftout = true}
+ ns.STARTER_TABS = {guild = "Guild", pvp = "PvP", pve = "PvE"}   -- each tab's group in setup
+ ns.STARTER_KEEP = {calendar = true, postevent = true, guildnotices = true, roster = true, memberrecord = true, evaluation = true}
++-- 0.267.0 (Decide 277): Simple mode keeps the Handbook and the Guild Map open. A Recruit's first step reads the Handbook.
++ns.STARTER_OPEN = {handbook = true, guildmap = true}
+ -- A screen under Start small: kept, opened by a switch the member turned on, or on the tab of a group setup chose.
+ -- open: screen -> true. chosen: ui.setupGroups.
+ function ns.starterShows(tab, key, open, chosen)
+-    return not ns.STARTER_TABS[tab] or ns.STARTER_KEEP[key] == true or (open and open[key]) == true
++    return not ns.STARTER_TABS[tab] or ns.STARTER_KEEP[key] == true or ns.STARTER_OPEN[key] == true or (open and open[key]) == true
+         or (type(chosen) == "table" and chosen[ns.STARTER_TABS[tab]]) == true
+ end
+ -- A new install (a character with no saved settings): Start small, the Quiet profile, and Guild Map sharing asked once.
+@@ -171,7 +173,7 @@
+ ns.addFeature({key = "palettes", name = "Color blind palette", line = "Good, careful and danger in colors you can tell apart. Pick one in Settings, Text", group = "Getting around"})
+ ns.addFeature({key = "iconlook", name = "Icon choices", line = "Your own icon for each tracker, and for screens on a tab's own page", group = "Getting around"})
+ ns.addFeature({key = "setupbackups", name = "Settings backups", line = "Your settings are kept once a day, ten copies, to restore in a click", group = "Getting around"})
+-ns.addFeature({key = "starter", name = "Simple mode", line = "Shows only the Path, Calendar, Roster and Notices. Off shows everything", group = "Getting around", default = false})
++ns.addFeature({key = "starter", name = "Simple mode", line = "Shows the Path, Calendar, Roster, Notices, Handbook and Guild Map. Off shows all", group = "Getting around", default = false})
+ ns.addFeature({key = "autoreport", name = "Report from the game log", line = "Your weekly Progress Report fills itself in. You add one line and publish", group = "Getting around"})
+ ns.addFeature({key = "sacbutton", name = "Sacrifice button", line = "The Dungeon bosses tracker always shows its Sacrifice button", group = "PvE"})
+ ns.addFeature({key = "pathtiles", name = "Compact planner", line = "Plan my Path shows one branch at a time. Off shows three side by side", group = "Getting around"})
+@@ -820,7 +822,7 @@
+ ns.addFeature({key = "sealall", name = "Seal all waiting", line = "One button on Seals signs every record still waiting for your seal", group = "General"})
+ ns.addFeature({key = "deedstates", name = "Deed states", line = "Each deed says where it stands, from Open to Favor authorized", group = "General"})
+ ns.addFeature({key = "deedpage", name = "Deed page", line = "Deed evidence shows Inner Council's answer and one main button for the next step", group = "General"})
+-ns.addFeature({key = "byhand", name = "Website route folded", line = "The copy and paste boxes of the website route stay folded under By hand", group = "General"})
++ns.addFeature({key = "byhand", name = "Website route folded", line = "The copy and paste boxes of the website route stay folded under More, By hand", group = "General"})
+ ns.addFeature({key = "proofmatch", name = "Matched proof", line = "Marks a game log line when guildmates' addons recorded the same kill or boss", group = "Guild life"})
+ ns.addFeature({key = "oathfind", name = "Oath suggestion", line = "Suggests one Oath a day from what you did this week", group = "Guild life"})
+ ns.addFeature({key = "lastword", name = "The last word", line = "Stake Souls on your killer for a guildmate to avenge you", group = "PvP", trackers = {"lastword"}})
+diff -ru m0/addon/UDLBlackLedger/Guild.lua m8/addon/UDLBlackLedger/Guild.lua
+--- m0/addon/UDLBlackLedger/Guild.lua	2026-12-28 04:51:51.936169873 +0000
++++ m8/addon/UDLBlackLedger/Guild.lua	2026-12-28 05:33:03.417557940 +0000
+@@ -62,9 +62,10 @@
+ -- What the addon knows about a member beyond the roster columns, item by item.
+ function ns.rosterDetail(row)
+     local more = {}
+-    if row.entry then more[#more+1] = (row.recordRank or row.rank) .. " since " .. row.entry end
++    -- 0.267.0 (Decide 285): one member's rank reads Officer or Arch Lich, never the name of the body.
++    if row.entry then more[#more+1] = ns.rankShown(row.recordRank or row.rank, row.seat) .. " since " .. row.entry end
+     if row.recordRank and row.recordRank ~= row.rank then
+-        more[#more+1] = "guild rank in game still " .. row.rank .. ": change it to " .. row.recordRank
++        more[#more+1] = "guild rank in game still " .. ns.rankShown(row.rank, row.seat) .. ": change it to " .. ns.rankShown(row.recordRank, row.seat)
+     end
+     if row.service then more[#more+1] = row.service end
+     if row.mentor then more[#more+1] = "Mentor " .. row.mentor end
+diff -ru m0/addon/UDLBlackLedger/Missions.lua m8/addon/UDLBlackLedger/Missions.lua
+--- m0/addon/UDLBlackLedger/Missions.lua	2026-12-28 04:51:51.949375772 +0000
++++ m8/addon/UDLBlackLedger/Missions.lua	2026-12-28 05:33:03.417631735 +0000
+@@ -74,8 +74,8 @@
+ end
+ function ns.missionPick(db, key, zone, now)
+     if not ns.MISSION_BY[key] then return nil, "Pick hold, strike or scout" end
+-    if ns.missionDone(db, now) then return nil, "Today's mission is done. New missions tomorrow" end
+-    if not ns.missionFree(db, now) then return nil, "Your mission has begun. Finish it, or change it tomorrow" end
++    if ns.missionDone(db, now) then return nil, "Today's mission is done. New missions at " .. ns.dayTurn(now) end   -- 0.267.0 (Decide 275)
++    if not ns.missionFree(db, now) then return nil, "Your mission has begun. Finish it, or change it at " .. ns.dayTurn(now) end
+     if key == "strike" and not zone then return nil, "No zone has enemy reports this week yet" end
+     ns.missionClear(db)
+     local m = ns.mission(db)
+diff -ru m0/addon/UDLBlackLedger/Muster.lua m8/addon/UDLBlackLedger/Muster.lua
+--- m0/addon/UDLBlackLedger/Muster.lua	2026-12-28 04:51:51.930838335 +0000
++++ m8/addon/UDLBlackLedger/Muster.lua	2026-12-28 05:33:03.404017552 +0000
+@@ -205,7 +205,8 @@
+         for part in tostring(record.kos or ""):gmatch("[^;]+") do
+             local name, by, note, at = part:match("^(.-)~(.-)~(.-)~(%d+)$")
+             local m = roster[short(by or "")]
+-            if name and name ~= "" and note ~= "" and m and m.rank == "Inner Council" and not ns.kosFind(db, name) and added < ns.CATCHUP_KOS
++            -- 0.267.0 (owner, Decide 288): an Officer's name on the list is taken only from an Officer.
++            if name and name ~= "" and note ~= "" and m and m.rank == "Inner Council" and roster[sender].rank == "Inner Council" and not ns.kosFind(db, name) and added < ns.CATCHUP_KOS
+                 and not ns.kosMate(name, roster) then   -- 0.255.0: never a guildmate
+                 g.kos[name] = {by = by, note = note:sub(1, 100), at = tonumber(at)}
+                 added = added + 1
+diff -ru m0/addon/UDLBlackLedger/Panel.lua m8/addon/UDLBlackLedger/Panel.lua
+--- m0/addon/UDLBlackLedger/Panel.lua	2026-12-28 04:51:51.929866778 +0000
++++ m8/addon/UDLBlackLedger/Panel.lua	2026-12-28 05:33:03.450606954 +0000
+@@ -1488,10 +1488,11 @@
+     if key then
+         local code = G.proofCode(id) or "?"
+         views.evidence.codeLabel:SetText(G.featureOn("stampcode") and ("Evidence code " .. code .. " is on your proof stamp. Then describe the evidence:")
+-            or ("Evidence code " .. code .. ": show it in your screenshots (Say code). Then describe the evidence:"))
++            or ("Evidence code " .. code .. ": show it in screenshots (More, Say code). Then describe the evidence:"))
+         G.sendLine:SetText(G.evidenceSendLine(id))
+         -- With Whole log at send, the log goes on by itself: no button to attach part of it.
+-        if G.attachLogButton then G.attachLogButton:SetShown(not G.featureOn("fulllog")) end
++        -- 0.267.0 (Decide 282): it is on the More list, and not there with Whole log at send.
++        if G.attachLogButton then G.attachLogButton:Hide() end
+     else
+         views.evidence.codeLabel:SetText("Describe your proof: what you did, where and when")
+         G.sendLine:SetText("Proof to copy")
+@@ -1615,14 +1616,15 @@
+     {key = "mypath", title = "Path", icon = "INV_Scroll_03", caption = "Your Path of Mortal Ascension", cards = {"firststeps", "plan", "path", "quests",
+         "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "whispers", "mentornotes", "myactivities", "myrecord"}},
+     {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, the roster, the Guild Map and recruitment",
+-        cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "roster", "memberrecord", "evaluation", "guildmap", "polls", "standings", "handbook", "recruitment", "bonegames", "warchronicle", "saga", "words"}},
++        cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "roster", "guildmap", "polls", "standings", "handbook", "recruitment", "bonegames", "warchronicle", "saga", "words"}},
+     -- 0.82.0: the PvP tab opens on the War Room, and Bounties moved here from the Guild tab.
+     {key = "pvp", title = "PvP", icon = "Ability_DualWield", caption = "The War Room, World PvP, bounties and battleground recaps",
+         cards = {"warroom", "worldpvp", "hunted", "wars", "grounds", "season", "duels", "bounties", "placebounty", "intel", "souls", "warfront", "battlegrounds"}},
+     {key = "pve", title = "PvE", icon = "INV_Misc_Head_Dragon_01", caption = "Dungeon and raid runs, and the guild's records",
+         cards = {"runs", "bonedeck"}},
++    -- 0.267.0 (Decide 281): Member Record and Mentor Evaluation are listed here, not under Guild.
+     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
+-        cards = {"reviews", "blooding", "examine", "orderexams", "service", "mentor", "ordermentor", "chronicles", "witness", "activities", "decree"}},
++        cards = {"reviews", "blooding", "examine", "orderexams", "service", "mentor", "ordermentor", "memberrecord", "evaluation", "chronicles", "witness", "activities", "decree"}},
+     {key = "council", title = "Council", icon = "INV_Crown_01", caption = "Approvals, seals and judgments of Inner Council",
+         cards = {"seals", "watch", "membernotes", "rosterbook", "postnotice", "council", "deeds", "ranks", "trials", "operations", "cdeeds"}},
+     {key = "settings", title = "Settings", icon = "INV_Misc_Gear_01", caption = "Make the Black Ledger look and work your way"},
+@@ -1716,10 +1718,10 @@
+ card("worldpvp", "World PvP", "Most Wanted, kill on sight, your kills and deaths")
+ card("wars", "Wars", "War Declarations, war scoreboards and the Black List")
+ card("duels", "Duel Grounds", "Practice duels, tournaments and battle drills")
+-card("blooding", "The Blooding", "Knights lead Recruits through their first world PvP")
++card("blooding", "The Blooding", "Knights lead a Recruit's first world PvP")
+ card("warchronicle", "War Chronicle", "The week's fighting as a story to share")
+ card("words", "Words and names", "What each name means, in one line")
+-card("reviews", "Death Review", "Ask your Mentor or a Knight about a death. Knights answer here")
++card("reviews", "Death Review", "Ask a Mentor or Knight about a death. Knights answer here")
+ card("grounds", "Claimed Grounds", "This week's grounds, who holds them, the zone pressure map")
+ card("hunted", "The Hunted", "The guild's most dangerous enemies, and the Ossuary")
+ card("season", "War Season", "The season's goal, the guild's record, your marks")
+@@ -1868,7 +1870,7 @@
+ 
+ G.sendButton = action(views.evidence, 0, 150, "Send evidence", function() return G.sendEvidence() end)
+ 
+-action(views.evidence, 466, 80, "Say code", function()
++G.sayCodeButton = action(views.evidence, 466, 80, "Say code", function()
+     assert(current(), "No approved Path yet. Plan yours, and Inner Council seals it")
+     local code = db.evidenceCodes and db.evidenceCodes[db.path.id .. "/" .. current()]
+     assert(code, "Open the quest's evidence first")
+@@ -1886,7 +1888,7 @@
+ G.pasteJudgmentButton:ClearAllPoints()
+ G.pasteJudgmentButton:SetPoint("TOPRIGHT", views.evidence, "TOPRIGHT", -88, -148)
+ G.pasteJudgmentButton:SetHeight(22)
+-action(views.evidence, 312, 150, "Cite attendance", function()
++G.citeButton = action(views.evidence, 312, 150, "Cite attendance", function()
+     assert(current(), "No approved Path yet. Plan yours, and Inner Council seals it")
+     local attended = ns.attendedBy(db, ns.mainOf(db, me), G.today())
+     assert(#attended > 0, "No guild event attendance is recorded for you yet")
+@@ -1896,6 +1898,10 @@
+     evidenceInput:SetText(text .. (text ~= "" and "\n" or "") .. ns.attendanceCitation(a))
+     return "Cited " .. safeText(a.title) .. ". Select again to cite an earlier event."
+ end)
++-- 0.267.0 (owner, Decide 282): Send evidence stands first and is the one crimson button. Attach game log, Cite attendance,
++-- Say code and By hand are reached through More, a dark button that opens them as a list. Each does what it always did.
++G.moreButton = action(views.evidence, 156, 80, "More", function() G.evidenceMore() end)
++for _, b in ipairs({G.attachLogButton, G.citeButton, G.sayCodeButton, G.byHandButton}) do b:Hide() end
+ 
+ -- Guild notices: Inner Council tells the guild; each member's addon says when they have read it.
+ G.noticeHeading = label(views.guildnotices, 0, "UDLFontNormalLarge")
+@@ -2133,8 +2139,8 @@
+     ["path-07"] = G.HANDBOOK_NUMBERS,
+     ["path-08"] = G.HANDBOOK_NUMBERS,
+     ["path-21"] = G.HANDBOOK_NUMBERS,
+-    ["path-13"] = "About the record (a Black Ledger note, not the handbook's text) // Knights and Inner Council fill it in on Member Record (Guild tab, Guild Roster) // Fill from the Ledger brings in what the Black Ledger already knows // Each save is kept as a dated entry in the member's history // Select this note to open it",
+-    ["path-15"] = "About the worksheet (a Black Ledger note, not the handbook's text) // Mentors score it on Mentor Evaluation (Guild tab, Guild Roster) // The weighted score is worked out for you // Each evaluation is kept as a dated entry in the member's history // Select this note to open it",
++    ["path-13"] = "About the record (a Black Ledger note, not the handbook's text) // Knights and Inner Council fill it in on Member Record (Order tab) // Fill from the Ledger brings in what the Black Ledger already knows // Each save is kept as a dated entry in the member's history // Select this note to open it",
++    ["path-15"] = "About the worksheet (a Black Ledger note, not the handbook's text) // Mentors score it on Mentor Evaluation (Order tab) // The weighted score is worked out for you // Each evaluation is kept as a dated entry in the member's history // Select this note to open it",
+     -- A note whose text starts with ">" is shown at the end of the section, beneath what it explains.
+     ["path-01"] = ">About the Seven Sacred Objectives (a Black Ledger note, not the handbook's text) // The seven purposes the guild serves, and the reasons behind its quests, campaigns and Decrees // They are not ranks, scores or point totals. Nothing here is tracked on its own // Favor comes only from verified quests // The Legacy: the guild's own traditions, history and roleplay // The Inheritance: the game's Legacy Challenges. One earns Favor only when it finishes a quest or Oath on your Path // In-game Legacy Points never count toward Favor",
+     ["path-20"] = "About the Final Judgment (a Black Ledger note, not the handbook's text) // The eleven things a Squire must have done before being Knighted // A checklist for the Mentor and Inner Council. Nothing is ticked here // A Squire tracks their own progress on Readiness (Path tab) // The Favor numbers in the list are the older fixed Path's. A planned Path needs 500 Favor, or 600 with the Epic Quest // Select this note to open it",
+@@ -3746,6 +3752,7 @@
+         out[#out+1] = G.crownBanner()
+         local c = ns.crown(G.crownDb())
+         for _, l in ipairs(ns.crownWeek(G.crownDb(), now)) do out[#out+1] = "  " .. safeText(l) end
++        out[#out+1] = "  The week's Crown record. " .. ns.weekReset("crown", now) .. "."   -- 0.267.0 (Decide 274)
+         if (c.mine.reign or 0) + (c.mine.glory or 0) > 0 then out[#out+1] = ("  Your reign: %s, %s of Crown glory. Crownbearer at 24 hours."):format(ns.crownSpan((c.mine.reign or 0) * 60), ns.plural(math.floor(c.mine.glory or 0), "minute")) end
+         local r = db.rally
+         out[#out+1] = r and ("  Guild rally point: %s, set by %s"):format(safeText(r.zone ~= "" and r.zone or "map " .. r.map), safeText(r.by))
+@@ -5048,7 +5055,7 @@
+     return table.concat(parts, " ") .. " Your deeds show theirs on Deed evidence, the Favor ledger and My Path."
+ end})
+ ns.addTest({key = "comfort", about = "Comfort: a sample Back from a break page, as after 9 days away. Select it to close. Nothing is sent", run = function()
+-    G.breakShow({days = 9, rank = myRank(), promoted = 2, joined = 3, rulings = 1, events = 2, nextEvent = "Sample raid night",
++    G.breakShow({days = 9, rank = ns.rankShown(myRank(), roster[me] and roster[me].seat), promoted = 2, joined = 3, rulings = 1, events = 2, nextEvent = "Sample raid night",
+         versions = ns.breakVersions("0.235.0", G.myVersion or "0.238.0")})
+     return "The sample page is on your screen. Select any line to close it. It is private to you."
+ end})
+@@ -7619,9 +7626,9 @@
+         end
+     end})
+ ns.shape("wars", {line = "War Declarations, war scoreboards and the Black List", section = "Wars"})
+-ns.shape("grounds", {line = "The places the guild holds this week, and where it presses the enemy", section = "Claimed Grounds and seasons",
++ns.shape("grounds", {line = "This week's grounds, and the zone pressure", week = "grounds", section = "Claimed Grounds and seasons",
+     main = {label = "War fronts", show = function() return cards.warfront:IsShown() end, run = function() showView("warfront") end}})
+-ns.shape("season", {line = "The season's goal, the guild's record, your marks", section = "Claimed Grounds and seasons"})
++ns.shape("season", {line = "The season's goal, guild record, your marks", week = "season", section = "Claimed Grounds and seasons"})
+ ns.shape("duels", {line = "Practice duels, tournaments and battle drills"})
+ ns.shape("bounties", {line = "Enemies marked for death, and the members who hunt them",
+     main = {label = "Place bounty", show = function() return cards.placebounty:IsShown() end, run = function() showView("placebounty") end},
+@@ -7675,7 +7682,7 @@
+     empty = function(d)
+         if #ns.polls(d) == 0 and myRank() ~= "Inner Council" then return "No poll is open. Inner Council asks the guild here, and every member may vote" end
+     end})
+-ns.shape("standings", {line = "This week's best, the guild goal, bounties and attendance"})
++ns.shape("standings", {line = "This week's best, guild goal, bounties, attendance", week = "standings"})   -- 0.267.0 (Decide 274)
+ ns.shape("handbook", {line = "The Sovereign Archive: the guild's rules and guides, and what every name means",
+     main = {label = "Words and names", show = function() return cards.words:IsShown() end, run = function() showView("words") end}})
+ ns.shape("recruitment", {line = "Lines that call the living to the guild, and who may post them"})
+@@ -7727,7 +7734,7 @@
+     if next(d.credits or {}) == nil then return G.noPathEmpty(d) end
+ end})
+ ns.shape("epic", {line = "The Squire's Epic Quest, written with a Mentor and judged by Inner Council"})
+-ns.shape("chronicle", {line = "Your week, filled in from the game log. Add one line and publish"})
++ns.shape("chronicle", {line = "Your week from the game log. Add one line and publish", week = "chronicle"})
+ ns.shape("campaign", {line = "The Grand Campaign quests Inner Council gave you"})
+ ns.shape("whispers", {line = "Three contracts a day, for Souls"})
+ ns.shape("mentornotes", {line = "Notes your Mentor and Inner Council shared with you", main = G.mergeBack("mentornotes")})
+@@ -7863,7 +7870,7 @@
+ ns.addTest({key = "start", about = "A new member's start: the Guild Map question opens, and a line says what a new member sees", run = function()
+     db.ui.shareAsk = true
+     G.shareAsk()
+-    return "A new member starts with the Path, Calendar, Roster and Notices, on the Quiet profile. The Guild Map question is open: your answer is kept. Simple mode is "
++    return "A new member starts with the Path, Calendar, Roster, Notices, Handbook and Guild Map, on the Quiet profile. The Guild Map question is open: your answer is kept. Simple mode is "
+         .. G.onOff(db.ui.features and db.ui.features.starter == true) .. " for you"
+ end})
+ -- The window fades in when it opens, where motion is on.
+diff -ru m0/addon/UDLBlackLedger/PanelBoss.lua m8/addon/UDLBlackLedger/PanelBoss.lua
+--- m0/addon/UDLBlackLedger/PanelBoss.lua	2026-12-28 04:51:51.949778157 +0000
++++ m8/addon/UDLBlackLedger/PanelBoss.lua	2026-12-28 05:33:03.420952798 +0000
+@@ -232,8 +232,8 @@
+ function G.bbQuizPay(place, boss, right, of)
+     if right < of then return "All three right pays Souls. Try again any time" end
+     if ns.quizDone(db, place, boss) then return "You were already paid for this boss" end
+-    if ns.pvePaid(db, ns.QUIZ_PAY, G.serverNow()) >= ns.pveNum(db, "quizday") then return "Today's quizzes are paid. Come back tomorrow" end
+-    if G.soulsFull("runs") then return "Today's Souls are earned. Answer again tomorrow for the Souls" end
++    if ns.pvePaid(db, ns.QUIZ_PAY, G.serverNow()) >= ns.pveNum(db, "quizday") then return "Today's quizzes are paid. " .. ns.backAt(G.serverNow()) end   -- 0.267.0 (Decide 275)
++    if G.soulsFull("runs") then return "Today's Souls are earned. Answer again at " .. ns.dayTurn(G.serverNow()) .. " for the Souls" end
+     local souls = ns.pvePay(db, ns.QUIZ_PAY, G.serverNow(), ns.bossKey(place, boss))
+     if souls <= 0 or not G.soulsOn() then return "All three right" end
+     ns.pvePart(db, "quiz")[ns.bossKey(place, boss)] = G.serverNow()
+diff -ru m0/addon/UDLBlackLedger/PanelComfort.lua m8/addon/UDLBlackLedger/PanelComfort.lua
+--- m0/addon/UDLBlackLedger/PanelComfort.lua	2026-12-28 04:51:51.949828298 +0000
++++ m8/addon/UDLBlackLedger/PanelComfort.lua	2026-12-28 05:33:03.421045064 +0000
+@@ -95,7 +95,7 @@
+     for _, r in ipairs(ns.rulingList and G.featureOn("rulings") and ns.rulingList(db) or {}) do if (tonumber(r.at) or 0) >= since then rulings = rulings + 1 end end
+     local ok, events = pcall(ns.upcomingEvents, db, G.realmNow())
+     events = ok and type(events) == "table" and events or {}
+-    return {days = days, rank = myRank(), promoted = promoted, joined = joined, rulings = rulings, events = #events,
++    return {days = days, rank = ns.rankShown(myRank(), roster[me] and roster[me].seat), promoted = promoted, joined = joined, rulings = rulings, events = #events,
+         nextEvent = events[1] and events[1].title and safeText(events[1].title) or nil, versions = ns.breakVersions(G.breakWas, G.myVersion)}
+ end
+ function G.breakShow(info)
+diff -ru m0/addon/UDLBlackLedger/PanelCrew.lua m8/addon/UDLBlackLedger/PanelCrew.lua
+--- m0/addon/UDLBlackLedger/PanelCrew.lua	2026-12-28 04:51:51.949894712 +0000
++++ m8/addon/UDLBlackLedger/PanelCrew.lua	2026-12-28 05:33:03.421149609 +0000
+@@ -606,7 +606,7 @@
+ function G.cwThank(name, i)
+     G.cwNeed("wordthanks")
+     local x = assert(G.cwThankRun(), "No run in the last half hour, or you thanked someone already")
+-    assert(not G.cwThankedToday(name), "You thanked " .. safeText(name) .. " today. It counts again tomorrow")
++    assert(not G.cwThankedToday(name), "You thanked " .. safeText(name) .. " today. It counts again at " .. ns.dayTurn(time()))
+     local target = name
+     for n in pairs(roster) do if ns.sameName(n, name) then target = n end end
+     if not G.practice then
+diff -ru m0/addon/UDLBlackLedger/PanelGuild.lua m8/addon/UDLBlackLedger/PanelGuild.lua
+--- m0/addon/UDLBlackLedger/PanelGuild.lua	2026-12-28 04:51:51.929182659 +0000
++++ m8/addon/UDLBlackLedger/PanelGuild.lua	2026-12-28 05:33:03.424211518 +0000
+@@ -1749,6 +1749,7 @@
+     local n = 0
+     for _, c in pairs(week) do n = n + c end
+     lines[#lines+1] = ("Thanks received, %d this week, %d in all:"):format(n, db.thanksTotal or 0)
++    lines[#lines+1] = "This week's count. " .. ns.weekReset("thanks", time())   -- 0.267.0 (Decide 274)
+     if #(db.thanksLog or {}) == 0 then lines[#lines+1] = "• None yet" end
+     for i, th in ipairs(db.thanksLog or {}) do
+         if i > 5 then break end
+@@ -2336,8 +2337,8 @@
+             rows[#rows+1] = ("  5 picks, never yourself, a member sits on at most %d teams."):format(ns.DRAFT_TEAMS_MAX)
+         else
+             rows[#rows+1] = "  Picks are closed. They open on Monday, server time."
+-            rows[#rows+1] = "  The week's scores lock on Sunday night."
+         end
++        rows[#rows+1] = "  The week's scores lock. " .. ns.weekReset("draft", now) .. "."   -- 0.267.0 (Decide 274)
+         local team = ns.draftOf(gdb, week).teams[mine]
+         if team then
+             local parts = {}
+@@ -2452,6 +2453,7 @@
+     local title, lines = G.sagaChapter()
+     G.sg.sel = math.max(1, math.min(G.sg.sel, math.max(1, #lines)))
+     rows[#rows+1] = title .. ":"
++    if G.sg.mode == 2 then rows[#rows+1] = "  Your week. " .. ns.weekReset("saga", G.serverNow()) .. "." end   -- 0.267.0 (Decide 274)
+     if #lines == 0 then
+         rows[#rows+1] = G.sg.mode == 3 and "  Type a member, a zone or an enemy in Find, then select Search." or "  Nothing is written yet. A line comes when something notable happens."
+     end
+@@ -2736,11 +2738,15 @@
+     local last = tonumber(db.catchSeen)
+     if not force and last and now - last < ns.CATCHUP_AWAY then return 0 end
+     local n = 0
+-    for name, m in pairs(roster) do
+-        if n < 2 and m.online and not ns.sameName(name, me) and ns.addonStatus(db, name, G.myVersion) then
+-            ns.catchAsked[ns.shortName(name)] = true
+-            courier.post(ns.buildCatchAsk(me, last or (now - 7 * 86400)), {[name] = true}, "Catch-up")
+-            n = n + 1
++    -- 0.267.0 (owner, Decide 288): Officers are asked first, since an Officer's facts are taken only from an Officer.
++    for pass = 1, 2 do
++        for name, m in pairs(roster) do
++            if n < 2 and m.online and not ns.sameName(name, me) and ((m.rank == "Inner Council") == (pass == 1))
++                and ns.addonStatus(db, name, G.myVersion) then
++                ns.catchAsked[ns.shortName(name)] = true
++                courier.post(ns.buildCatchAsk(me, last or (now - 7 * 86400)), {[name] = true}, "Catch-up")
++                n = n + 1
++            end
+         end
+     end
+     return n
+diff -ru m0/addon/UDLBlackLedger/PanelLands.lua m8/addon/UDLBlackLedger/PanelLands.lua
+--- m0/addon/UDLBlackLedger/PanelLands.lua	2026-12-28 04:51:51.950099788 +0000
++++ m8/addon/UDLBlackLedger/PanelLands.lua	2026-12-28 05:33:03.428038154 +0000
+@@ -194,7 +194,7 @@
+     return zone and ("Levels %s: %s this week"):format(ns.rangeText(range), zone.name) or "Levels " .. ns.rangeText(range) .. ": the addon picks again"
+ end
+ function G.ldPickBox(range)
+-    return G.pveBox({key = "zonepick", title = "Zone of the week", line = "For levels " .. ns.rangeText(range) .. ". Quests there pay a few Souls until the weekly reset.", rows = function()
++    return G.pveBox({key = "zonepick", title = "Zone of the week", line = "For levels " .. ns.rangeText(range) .. ". Quests pay a few Souls. " .. ns.weekReset("zone"), rows = function()
+         local out = {}
+         for _, z in ipairs(ns.zonesFor(G.ldZones(), range)) do
+             out[#out+1] = {text = ("%s, levels %d to %d"):format(z.name, z.lo, z.hi), buttons = {{"Pick", function() return G.ldPick(range, z) end}}}
+@@ -688,7 +688,7 @@
+     else
+         P.ldQuests = (P.ldQuests or 0) + 1
+         local souls = w and G.ldQuest("practice" .. P.ldQuests, w.map, w.name) or 0
+-        line = souls > 0 and ("you handed in a quest in %s. It paid %s"):format(w.name, ns.plural(souls, "Soul")) or "today's quests are all paid. Tomorrow it pays again"
++        line = souls > 0 and ("you handed in a quest in %s. It paid %s"):format(w.name, ns.plural(souls, "Soul")) or "today's quests are all paid. It pays again at " .. ns.dayTurn(G.serverNow())
+     end
+     G.ldZonesOpen = true
+     G.openView("guildmap")
+diff -ru m0/addon/UDLBlackLedger/PanelMedals.lua m8/addon/UDLBlackLedger/PanelMedals.lua
+--- m0/addon/UDLBlackLedger/PanelMedals.lua	2026-12-28 04:51:51.950245621 +0000
++++ m8/addon/UDLBlackLedger/PanelMedals.lua	2026-12-28 05:33:03.428206831 +0000
+@@ -321,7 +321,7 @@
+         line = "the boss is dead, and you get what it held"
+     else
+         pull(120, false)
+-        line = "another wipe on it today. It holds nothing more until tomorrow"
++        line = "another wipe on it today. It holds nothing more until " .. ns.dayTurn(G.serverNow())
+         P.riseRun = nil
+         G.mdPracticeEnd(P)
+     end
+diff -ru m0/addon/UDLBlackLedger/PanelMissions.lua m8/addon/UDLBlackLedger/PanelMissions.lua
+--- m0/addon/UDLBlackLedger/PanelMissions.lua	2026-12-28 04:51:51.950318338 +0000
++++ m8/addon/UDLBlackLedger/PanelMissions.lua	2026-12-28 05:33:03.428318035 +0000
+@@ -39,7 +39,7 @@
+ end
+ function G.miChange()
+     G.miNeed("warmissions")
+-    assert(ns.missionFree(db, G.serverNow()), "Your mission has begun. Finish it, or change it tomorrow")
++    assert(ns.missionFree(db, G.serverNow()), "Your mission has begun. Finish it, or change it at " .. ns.dayTurn(G.serverNow()))
+     ns.missionClear(db)
+     return "Pick a mission"
+ end
+@@ -78,7 +78,7 @@
+ function G.miRows()
+     if not G.soulsOn() then return {G.miOff("warmissions")} end
+     local now, m, out = G.serverNow(), ns.mission(db), {}
+-    if ns.missionDone(db, now) then return {{"Done for today. New missions tomorrow", right = ns.plural(ns.pveNum(db, "missionsouls"), "Soul"), gold = true}} end
++    if ns.missionDone(db, now) then return {{"Done. New missions at " .. ns.dayTurn(now), right = ns.plural(ns.pveNum(db, "missionsouls"), "Soul"), gold = true}} end
+     if m.key then
+         local n, zone = ns.missionAt(db)
+         out[1] = {ns.missionText(db, m.key, m.zone), right = ("%d of %d"):format(n, ns.missionNeed(db, m.key)), gold = true}
+@@ -366,7 +366,7 @@
+         line = ("Dawnbrand again. The same enemy counts once, so it stays at %d. A begun mission cannot be changed today"):format(ns.missionAt(db))
+     elseif step == "done" then
+         for _, name in ipairs({"Stillwater", "Emberlock", "Ashmane", "Goldmere", "Whitlock", "Fairwind", "Longmarch"}) do G.miAdd("strike", ns.mission(db).zone, name) end
+-        line = ("the last kill. The mission paid %s. New missions tomorrow"):format(ns.plural(ns.souls(db).held - before, "Soul"))
++        line = ("the last kill. The mission paid %s. New missions at %s"):format(ns.plural(ns.souls(db).held - before, "Soul"), ns.dayTurn(G.serverNow()))
+     elseif step == "hold" then
+         fresh(); G.miPick("hold")
+         for _ = 1, ns.missionNeed(db, "hold") do G.miAdd("hold", P.miZone) end
+@@ -444,7 +444,7 @@
+         line = "met, but the weekly cap bonus already paid this match"
+     else
+         for _ = 1, ns.pveNum(db, "goalday") do match("honor", {kb = 0, hk = 40, deaths = 2}) end
+-        line = ("more matches: %d of %d paid today. The rest pay nothing until tomorrow"):format(ns.pvePaid(db, ns.MATCH_PAY, now), ns.pveNum(db, "goalday"))
++        line = ("more matches: %d of %d paid today. The rest pay nothing until %s"):format(ns.pvePaid(db, ns.MATCH_PAY, now), ns.pveNum(db, "goalday"), ns.dayTurn(now))
+     end
+     G.openView("battlegrounds")
+     refresh()
+diff -ru m0/addon/UDLBlackLedger/PanelNights.lua m8/addon/UDLBlackLedger/PanelNights.lua
+--- m0/addon/UDLBlackLedger/PanelNights.lua	2026-12-28 04:51:51.950516146 +0000
++++ m8/addon/UDLBlackLedger/PanelNights.lua	2026-12-28 05:33:03.428476993 +0000
+@@ -391,7 +391,7 @@
+     local picked
+     return G.pveBox({key = "bingo", title = "Guild bingo", line = function()
+         local week = ns.bingoWeek(G.serverNow())
+-        if not picked then return G.ntBingoLine() .. ". Select a square to see it" end
++        if not picked then return G.ntBingoLine() .. ". Select a square. " .. ns.weekReset("bingo", G.serverNow()) end   -- 0.267.0 (Decide 274)
+         local who = ns.bingoWho(db, week, picked.key)
+         return ("%s. %d of %d%s"):format(picked.how, math.min(#who, picked.need), picked.need, #who > 0 and ": " .. safeText(table.concat(who, ", ")) or "")
+     end, rows = function()
+diff -ru m0/addon/UDLBlackLedger/PanelOwnTime.lua m8/addon/UDLBlackLedger/PanelOwnTime.lua
+--- m0/addon/UDLBlackLedger/PanelOwnTime.lua	2026-12-28 04:51:51.950646381 +0000
++++ m8/addon/UDLBlackLedger/PanelOwnTime.lua	2026-12-28 05:33:03.428609700 +0000
+@@ -131,7 +131,8 @@
+         local btns = {{"Start alone", function() return G.reapGo() end, false, false, "Your 30 minutes begin now."}}
+         if G.groupSize() > 1 then btns[2] = {"Start with group", function() return G.reapGo(true) end, false, false, "Your group is asked to start with you."} end
+         return {{text = G.reapBest(), color = gold}, {text = "A boss, a rare or a quest counts once. Target the enemies you kill", color = dim},
+-            {text = ("The same enemy counts %s"):format(same == 1 and "once" or same .. " times"), color = dim}, {buttons = btns}}
++            {text = ("The same enemy counts %s"):format(same == 1 and "once" or same .. " times"), color = dim},
++            {text = "Week's best on the Leaderboard. " .. ns.weekReset("reaping", G.serverNow()), color = dim}, {buttons = btns}}   -- 0.267.0 (Decide 274)
+     end})
+ end
+ function G.reapTrackRows()
+diff -ru m0/addon/UDLBlackLedger/PanelPath.lua m8/addon/UDLBlackLedger/PanelPath.lua
+--- m0/addon/UDLBlackLedger/PanelPath.lua	2026-12-28 04:51:51.929103849 +0000
++++ m8/addon/UDLBlackLedger/PanelPath.lua	2026-12-28 05:33:03.428841723 +0000
+@@ -2646,6 +2646,7 @@
+     local odb, now = G.myrkulDb(), G.serverNow()
+     local o = ns.omens(odb)
+     local rows = {G.myrkulSampleDb and "Myrkul's Omens (forecast), sample:" or "Myrkul's Omens (forecast):"}
++    rows[#rows+1] = "  The week of sightings. " .. ns.weekReset("omens", now) .. "."   -- 0.267.0 (Decide 274)
+     local zone = G.zoneName()
+     if zone ~= "" then rows[#rows+1] = "  Now: " .. safeText(ns.omenText(ns.omenAt(odb, zone, now), "this hour")) end
+     local from, to = G.omenWindow(now)
+@@ -3531,7 +3532,7 @@
+     db.recovery = type(db.recovery) == "table" and db.recovery or {}
+     db.recovery.askedAt = time()
+     courier.post(ns.buildRecoverRequest(me, time()), to, "Recovery request")
+-    return ("Asked %d Inner Council member%s online for your official records. A record is restored once two of them send it."):format(n, n == 1 and "" or "s")
++    return ("Asked %d Inner Council member%s online for your official records. Two must send a record, and an approval needs the Arch Lich too."):format(n, n == 1 and "" or "s")
+ end
+ 
+ function G.setMain(name)
+@@ -3665,12 +3666,17 @@
+     local area = _G.UDLBlackLedgerPetitionOutputScroll
+     if area then area:SetShown(not folded) end
+     G.answerArea:SetShown(on and folded and id ~= nil)
+-    G.byHandButton:SetShown(G.featureOn("byhand"))
++    G.byHandButton:Hide()   -- 0.267.0 (Decide 282): it is on the More list
+     G.byHandButton:SetText(G.byHandOpen and "By hand -" or "By hand +")
+     G.pasteJudgmentButton:SetShown(G.featureOn("byhand") and G.byHandOpen or false)
+     -- The page's own Send button steps aside when the main button sends.
+     local label = G.evidenceMain()
+     G.sendButton:SetShown(not (label == "Send evidence" or label == "Send again"))
++    -- 0.267.0 (Decide 282): More stands beside Send evidence, or first when the main button sends.
++    if G.moreButton then
++        G.moreButton:ClearAllPoints()
++        G.moreButton:SetPoint("BOTTOMLEFT", views.evidence, "BOTTOMLEFT", G.sendButton:IsShown() and 156 or 0, 5)
++    end
+     pcall(G.modernDeedLay)
+     if G.nav and G.nav.view == "evidence" then pcall(G.shapeDraw, "evidence") end
+ end
+@@ -3692,10 +3698,11 @@
+     -- Both small buttons are as wide as their words need, so the line beside them keeps its room.
+     local handW, pasteW = 70, 106
+     G.byHandButton:SetWidth(handW); G.pasteJudgmentButton:SetWidth(pasteW)
+-    local room = G.featureOn("byhand") and (G.byHandOpen and -(handW + pasteW + 12) or -(handW + 8)) or 0
++    -- 0.267.0 (Decide 282): By hand is on the More list, so Paste judgment ends on the box's edge and the line has the rest.
++    local room = G.featureOn("byhand") and G.byHandOpen and -(pasteW + 8) or 0
+     G.sendLine:SetPoint("TOPRIGHT", ev, "TOPRIGHT", room + edge, -153 + up)
+     G.byHandButton:SetPoint("TOPRIGHT", ev, "TOPRIGHT", edge, -148 + up)
+-    G.pasteJudgmentButton:SetPoint("TOPRIGHT", ev, "TOPRIGHT", -(handW + 4) + edge, -148 + up)
++    G.pasteJudgmentButton:SetPoint("TOPRIGHT", ev, "TOPRIGHT", edge, -148 + up)
+     -- The list has the room: the paste box is one line high, for the rare judgment that did not arrive.
+     span(_G.UDLBlackLedgerJudgmentFeedbackScroll, ju, -30, 100)
+     G.judgmentPasteNote:ClearAllPoints()
+@@ -3743,6 +3750,25 @@
+     end
+ end
+ 
++-- 0.267.0 (owner, Decide 282): the More list on Deed evidence. Each line presses the button it always was, so nothing
++-- about what they do has changed. A line is left out as its button was: Attach game log with Whole log at send, By hand
++-- with Website route folded off.
++function G.evidenceMore()
++    local function press(b) return function() b:GetScript("OnClick")(b) end end
++    local function tip(name) return ns.buttonHelp and ns.buttonHelp("evidence", name, name) or nil end
++    local list = {}
++    if not G.featureOn("fulllog") then list[#list+1] = {"Attach game log", press(G.attachLogButton), true, false, tip("Attach game log")} end
++    list[#list+1] = {"Cite attendance", press(G.citeButton), false, false, tip("Cite attendance")}
++    list[#list+1] = {"Say code", press(G.sayCodeButton), true, false, tip("Say code")}
++    if G.featureOn("byhand") then list[#list+1] = {"By hand", press(G.byHandButton), true, false, tip("By hand")} end
++    local rows, row = {}, nil
++    for _, b in ipairs(list) do
++        if not row or #row.buttons == 2 then row = {buttons = {}}; rows[#rows+1] = row end
++        row.buttons[#row.buttons+1] = b
++    end
++    return G.pveBox({key = "evidencemore", title = "More", line = "More for this evidence. Send evidence is all you need", rows = function() return rows end})
++end
++
+ function G.toggleByHand()
+     G.byHandOpen = not G.byHandOpen
+     G.drawDeedPage(current())
+diff -ru m0/addon/UDLBlackLedger/PanelPvE.lua m8/addon/UDLBlackLedger/PanelPvE.lua
+--- m0/addon/UDLBlackLedger/PanelPvE.lua	2026-12-28 04:51:51.929464269 +0000
++++ m8/addon/UDLBlackLedger/PanelPvE.lua	2026-12-28 05:33:03.432184607 +0000
+@@ -484,7 +484,7 @@
+     local w = ns.weeklyRite(week)
+     if G.featureOn("weeklyrite") and w then
+         rows[#rows+1] = ("Weekly Rite, %s:"):format(ns.riteWeekName(week))
+-        rows[#rows+1] = "  The same dungeon and cards for the whole guild."
++        rows[#rows+1] = "  The same dungeon and cards for the whole guild. " .. ns.weekReset("rite", now) .. "."   -- 0.267.0 (Decide 274)
+         rows[#rows+1] = "  " .. safeText(w.place) .. " with these cards:"
+         for _, k in ipairs(w.cards) do rows[#rows+1] = "  " .. safeText(ns.riteCardName(k)) end
+         if G.bd.back == 0 then
+diff -ru m0/addon/UDLBlackLedger/PanelPvP.lua m8/addon/UDLBlackLedger/PanelPvP.lua
+--- m0/addon/UDLBlackLedger/PanelPvP.lua	2026-12-28 04:51:51.930232463 +0000
++++ m8/addon/UDLBlackLedger/PanelPvP.lua	2026-12-28 05:33:03.432560681 +0000
+@@ -955,7 +955,7 @@
+ -- What a reward that comes once did not pay because the day was full waits. Returns the words for its line.
+ function G.soulsWait(key, want, got, label, kind, run)
+     local owed = G.soulsOn() and ns.soulsOwe(ns.souls(db), key, (tonumber(want) or 0) - (tonumber(got) or 0), label, kind, run) or 0
+-    return owed > 0 and (". " .. ns.plural(owed, "Soul") .. (owed == 1 and " waits" or " wait") .. " for tomorrow: today's are earned") or ""
++    return owed > 0 and (". " .. ns.plural(owed, "Soul") .. (owed == 1 and " waits" or " wait") .. " until " .. ns.dayTurn(G.serverNow()) .. ": today's are earned") or ""
+ end
+ 
+ function G.soulTick()
+@@ -2994,7 +2994,7 @@
+     local s, most = ns.souls(db), ns.soulMost("soulsday")
+     if most <= 0 or ns.soulRoomUsed(s, "all") < most or s.room.told then return end
+     s.room.told = true
+-    G.alert("soulsday", ("Today's Souls are earned: %d. More come tomorrow"):format(most), {subject = "day" .. s.room.day})
++    G.alert("soulsday", ("Today's Souls are earned: %d. More come at %s"):format(most, ns.dayTurn(G.serverNow())), {subject = "day" .. s.room.day})
+ end
+ -- The day is full, or this kind of earning is ("kills", "bonus", "runs"). A reward that comes once waits for tomorrow.
+ function G.soulsFull(key)
+@@ -4585,7 +4585,7 @@
+     local s = ns.souls(db)
+     assert(s.held >= stake, ("You have %s"):format(ns.plural(s.held, "Soul")))
+     -- 0.230.0: one last word a day. Counted only once it is left, so a refused try costs nothing (0.230.1).
+-    assert(ns.soulTimesUsed(s, "lastword", now) < 1, "One last word a day. Leave the next one tomorrow")
++    assert(ns.soulTimesUsed(s, "lastword", now) < 1, "One last word a day. Leave the next one at " .. ns.dayTurn(now))
+     local _, rec = G.lwSend("stake", {enemy = enemy, stake = stake})
+     ns.soulTimes(s, "lastword", 1, now)
+     ns.spendSouls(s, stake)
+@@ -4963,7 +4963,7 @@
+ function G.spInfo()
+     if G.spSample then return G.spSample end
+     local fav = ns.favorSummary(db)
+-    local info = {guild = "Undead Lords", name = me, rank = myRank(), youView = db.path and "favor" or nil,
++    local info = {guild = "Undead Lords", name = me, rank = ns.rankShown(myRank(), roster[me] and roster[me].seat), youView = db.path and "favor" or nil,
+         favor = fav and fav.total, target = fav and fav.target and fav.target.total, waiting = {}}
+     local counts = G.badgeCounts()
+     for _, key in ipairs(ns.NOW_ORDER) do
+@@ -10067,7 +10067,7 @@
+     local zone = G.cityOn() and G.cityNow()
+     if not zone then return {} end
+     local now, mates = time(), G.cityMates()
+-    if ns.cityPaid(db, now) then return {{"City raid: done this week"}} end
++    if ns.cityPaid(db, now) then return {{"City raid: done this week"}, {ns.weekReset("cityraid", now)}} end   -- 0.267.0 (Decide 274)
+     local n, ends = ns.cityCount(db, zone, now)
+     return {{("City raid: %d of %d enemies%s"):format(n, ns.CITY_KILLS, ends and ", " .. ns.huntLeft(ends, now) or ""), "gold"},
+         {("Guildmates in your raid: %d of %d"):format(math.min(mates, ns.CITY_MATES), ns.CITY_MATES), mates < ns.CITY_MATES and "red" or nil}}
+diff -ru m0/addon/UDLBlackLedger/PanelShared.lua m8/addon/UDLBlackLedger/PanelShared.lua
+--- m0/addon/UDLBlackLedger/PanelShared.lua	2026-12-28 04:51:51.930055810 +0000
++++ m8/addon/UDLBlackLedger/PanelShared.lua	2026-12-28 05:33:03.456411341 +0000
+@@ -1126,6 +1126,12 @@
+     return c
+ end
+ 
++-- 0.267.0 (Decide 281): the tab a screen lights. One merged into a host on another tab, as Member Record is into
++-- the Guild Roster with Merged screens on, lights its host's tab, where its row stands.
++function G.navTab(key)
++    local host = db and db.ui and ns.mergeHost(db.ui, key)
++    return G.tabOf[host or key]
++end
+ -- Opening a screen: remember where we were, so Back returns there.
+ function showView(key, fromBack)
+     if not fromBack and G.nav and (G.nav.view ~= key) then
+@@ -1133,7 +1139,7 @@
+         if #G.history > 30 then table.remove(G.history, 1) end
+     end
+     activeView = key
+-    G.nav = {tab = G.tabOf[key] or (G.nav and G.nav.tab) or "home", view = key}
++    G.nav = {tab = G.navTab(key) or (G.nav and G.nav.tab) or "home", view = key}
+     if db and db.ui and key ~= "settings" then ns.noteOpened(db.ui, key, time()) end
+     G.apply()
+ end
+@@ -1254,22 +1260,6 @@
+     if G.starterShut(key) then return title .. " is hidden by Simple mode. Turn Simple mode off in Settings, Window" end
+     return title .. " is not open to you yet"
+ end
+--- 0.256.0 (Decide 236): a tab that Simple mode alone left empty, such as PvP and PvE. It keeps its place in the
+--- row of tabs, and its page says in one line how to turn its screens on.
+-function G.tabShut(key)
+-    if not (ns.STARTER_TABS[key] and G.featureOn("starter")) then return false end
+-    local held = false
+-    for _, tab in ipairs(G.TABS) do
+-        if tab.key == key then
+-            for _, c in ipairs(tab.cards or {}) do
+-                if cards[c] and cards[c]:IsShown() and not (db.ui.hidden and db.ui.hidden[c]) then return false end
+-                if G.starterShut(c) then held = true end
+-            end
+-        end
+-    end
+-    return held
+-end
+-function G.tabShutLine(title) return title .. " is hidden by Simple mode. Turn Simple mode off in Settings, Window" end
+ -- A screen a step or a tile leads to: open, or held back by Start small alone. Such a screen opens all the same.
+ function G.canReach(key) return cards[key] ~= nil and (cards[key]:IsShown() or G.starterShut(key)) end
+ function G.reach(key)
+@@ -3941,7 +3931,7 @@
+     local d = {}
+     local path = db and G.walkedPath()
+     d.you = {value = safeText(m.seat or m.rankName or "Not in a guild"),
+-        label = path and (safeText(path.rank or "") .. " Path" .. (path.status and (" - " .. safeText(path.status)) or "")) or (m.rank and m.rank ~= (m.seat or m.rankName) and ("UDL rank: " .. m.rank) or "your guild rank"),
++        label = path and (safeText(path.rank or "") .. " Path" .. (path.status and (" - " .. safeText(path.status)) or "")) or (m.rank and ns.rankShown(m.rank, m.seat) ~= (m.seat or m.rankName) and ("UDL rank: " .. ns.rankShown(m.rank, m.seat)) or "your guild rank"),   -- 0.267.0 (Decide 285)
+         open = (path and cards.readiness and cards.readiness:IsShown() and "readiness") or (cards.plan and cards.plan:IsShown() and "plan")
+             or (G.canReach("myrecord") and "myrecord") or nil, want = "myrecord"}
+     local fav = path and ns.favorSummary(db)
+@@ -4211,9 +4201,11 @@
+         end
+         if tab.key == "home" then for _, n in pairs(counts) do waiting = waiting + n end end
+         local b = G.tabButtons[tab.key]
+-        b:SetShown(any or G.tabShut(tab.key))   -- 0.256.0: a tab Simple mode emptied stays, and says so
++        b:SetShown(any)   -- 0.267.0 (Decide 278): a tab with no screen for you is not shown, and the others share the row
+         b.badge:SetText(waiting > 0 and tostring(waiting) or "")
+     end
++    -- A tab that left the row while it was open, or was kept from before a reload, gives way to Home.
++    if not G.nav.view and G.tabButtons[G.nav.tab] and not G.tabButtons[G.nav.tab]:IsShown() then G.nav = {tab = "home"} end
+     G.find:SetShown(G.featureOn("find"))
+     if not G.featureOn("find") then G.findPanel:Hide() end
+     -- Help stands in the title bar, so the screens' own help buttons are away.
+@@ -4376,6 +4368,8 @@
+                 if not placeRow(row, index, f, journeyOffset) then index = index - 1 end
+                 -- 0.247.0: words too long for the card stop at their first comma.
+                 if G.modernWide(row.caption) > colWidth - 86 then row.caption:SetText((fact:gsub(",.*", ""))) end
++                -- 0.267.0 (Decide 281): Order has two columns for Inner Council now. Words still too long stop at their first sentence.
++                if G.modernWide(row.caption) > colWidth - 86 then row.caption:SetText((fact:gsub("%. .*", ""):gsub(",.*", ""))) end
+             else
+                 row:Hide()
+             end
+@@ -4384,23 +4378,6 @@
+             G.overview[tab.key].caption:SetText(tab.caption .. " - " .. total .. (total == 1 and " screen" or " screens") ..
+                 (waiting > 0 and (" - " .. waiting .. " waiting") or ""))
+         end
+-        -- 0.256.0 (Decide 236): where the screens would stand, one line names the setting that brings them.
+-        local o = G.overview[tab.key]
+-        local shut = on and tab.cards and total == 0 and G.tabShut(tab.key)
+-        if shut and not o.shut then
+-            o.shut = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+-            o.shut:SetJustifyH("LEFT")
+-            if o.shut.SetWordWrap then o.shut:SetWordWrap(false) end
+-            G.appliedText = nil
+-        end
+-        if o.shut then
+-            o.shut:SetShown(shut and true or false)
+-            if shut then
+-                o.shut:ClearAllPoints()
+-                o.shut:SetPoint("TOPLEFT", f, "TOPLEFT", 0, rowsTop - journeyOffset)
+-                o.shut:SetText(G.tabShutLine(tab.title))
+-            end
+-        end
+     end
+     pcall(G.modernOverview)
+     -- Home: four tiles (you, the guild, the next event, the Black Ledger), then pinned screens and
+@@ -5687,7 +5664,7 @@
+     if not frame:IsShown() then return end
+     if key == "settings" then G.openTab("settings"); return end
+     if not views[key] then G.openTab("home"); return end
+-    G.nav = {tab = G.tabOf[key] or "home", view = key}
++    G.nav = {tab = G.navTab(key) or "home", view = key}
+     activeView = key
+     G.apply()
+ end
+@@ -6854,7 +6831,7 @@
+ 
+ -- The eight tests (0.139.0) on the member's own screens. Clicks from Home to a screen, or nil when only search leads there.
+ function G.clicksTo(key)
+-    local tab = G.tabOf[key]
++    local tab = G.navTab(key)
+     local b = tab and G.tabButtons[tab]
+     if not (b and b:IsShown()) then return nil end
+     local host, group = ns.mergeHost(db.ui, key), 0
+diff -ru m0/addon/UDLBlackLedger/People.lua m8/addon/UDLBlackLedger/People.lua
+--- m0/addon/UDLBlackLedger/People.lua	2026-12-28 04:51:51.951393123 +0000
++++ m8/addon/UDLBlackLedger/People.lua	2026-12-28 05:33:03.440543624 +0000
+@@ -535,7 +535,7 @@
+     local kept = db.members and (db.members[low(who)] or db.members[tostring(character or ""):lower()])
+     if type(kept) == "table" and kept.rank == rank and ns.dayOk(kept.entry) and ns.dayOk(today) and kept.entry <= today then
+         local days = math.floor((ns.whenToMinutes(today .. " 00:00") - ns.whenToMinutes(kept.entry .. " 00:00")) / 1440 + .5)
+-        out[#out + 1] = {days, (days == 1 and "day as " or "days as ") .. rank}
++        out[#out + 1] = {days, (days == 1 and "day as " or "days as ") .. ns.rankShown(rank, roster[who].seat)}   -- 0.267.0 (Decide 285)
+     end
+     return out
+ end
+diff -ru m0/addon/UDLBlackLedger/Seal.lua m8/addon/UDLBlackLedger/Seal.lua
+--- m0/addon/UDLBlackLedger/Seal.lua	2026-12-28 04:51:51.930190694 +0000
++++ m8/addon/UDLBlackLedger/Seal.lua	2026-12-28 05:33:03.440664464 +0000
+@@ -15,6 +15,14 @@
+     if name == "officer" then return "Officer" end
+ end
+ 
++-- 0.267.0 (owner, Decide 285): one member's own rank reads Officer on every screen, and Arch Lich for that seat.
++-- "Inner Council" stays the name of the body, of the UDL rank in rules, and of the value in saved data.
++-- rank: the UDL rank. seat: the seat, when it is known (ns.councilSeat).
++function ns.rankShown(rank, seat)
++    if rank ~= "Inner Council" then return rank end
++    return seat == "Arch Lich" and "Arch Lich" or "Officer"
++end
++
+ -- The rule took effect on December 11, 2026 at 6:20 PM Central. Approvals recorded before then stand.
+ ns.SEAL_RULE_FROM = "2026-12-12T00:20:00.000Z"
+ 
+diff -ru m0/addon/UDLBlackLedger/Shape.lua m8/addon/UDLBlackLedger/Shape.lua
+--- m0/addon/UDLBlackLedger/Shape.lua	2026-12-28 04:51:51.953048215 +0000
++++ m8/addon/UDLBlackLedger/Shape.lua	2026-12-28 05:33:03.440796785 +0000
+@@ -9,6 +9,7 @@
+ --   Back, Search and Close in the same places everywhere
+ -- A screen states its own parts here with ns.shape(key, def). A part it leaves out is not drawn.
+ --   def.line      the one line. Left out, the screen's caption is used
++--   def.week      what the screen counts by the week (a key of ns.WEEK_TURN). The line then ends with when it resets
+ --   def.main      {label = text or function(db), run = function(), show = function(db)}
+ --   def.empty     function(db) returning nil, or the text and an optional button label and function
+ --   def.settings  extra rows for the gear: {{name = text, get = function(db), set = function(db)}}
+@@ -28,8 +29,11 @@
+ -- The screen's one line: its own, or its caption.
+ function ns.shapeLine(key, caption)
+     local s = ns.shapeOf(key)
+-    local line = s.line or caption or ""
+-    return (tostring(line):gsub("%.$", ""))
++    local line = (tostring(s.line or caption or ""):gsub("%.$", ""))
++    -- 0.267.0 (owner, Decide 274): a screen that counts by the week names when its week resets (def.week, Social.lua).
++    local reset = s.week and ns.weekReset and ns.weekReset(s.week) or ""
++    if reset ~= "" then line = line .. (line ~= "" and ". " or "") .. reset end
++    return line
+ end
+ 
+ -- The main button now: label and run, or nil when the screen has none or hides it.
+diff -ru m0/addon/UDLBlackLedger/Social.lua m8/addon/UDLBlackLedger/Social.lua
+--- m0/addon/UDLBlackLedger/Social.lua	2026-12-28 04:51:51.929756850 +0000
++++ m8/addon/UDLBlackLedger/Social.lua	2026-12-28 05:33:03.443998077 +0000
+@@ -523,3 +523,36 @@
+     table.sort(back, function(a, b) return a.name < b.name end)
+     return back
+ end
++
++-- 0.267.0 (owner, Decide 274 and 275): no day and no week turns at another moment than before. Each text names the moment
++-- on the member's own clock, and this is the one place that words it.
++local WEEKDAYS = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"}
++local WEEK = 7 * DAY
++-- A moment on the member's own clock: the day's name and the hour, as "Monday" and "01:00".
++function ns.ownClock(t)
++    t = tonumber(t) or 0
++    local own = t + (tonumber(ns.ownOffset and ns.ownOffset(t)) or 0)
++    return WEEKDAYS[(math.floor(own / DAY) + 4) % 7 + 1], ("%02d:%02d"):format(math.floor(own % DAY / 3600), math.floor(own % 3600 / 60))
++end
++-- Decide 275: daily limits turn at 00:00 UTC. The hour that is on the member's clock: "19:00 your time".
++function ns.dayTurn(now)
++    now = tonumber(now) or time()
++    local _, hour = ns.ownClock((math.floor(now / DAY) + 1) * DAY)
++    return hour .. " your time"
++end
++function ns.backAt(now) return "Back at " .. ns.dayTurn(now) end
++-- Decide 274: what turns each week, and when. A number is the days after Thursday 00:00 UTC (Monday 4, Tuesday 5),
++-- "game" follows the game's weekly reset, "own" is Monday by the member's own clock.
++ns.WEEK_TURN = {standings = 4, thanks = 4, draft = 4, saga = 4, reaping = 4, crown = 4, rite = 5, bingo = 5, omens = 0,
++    cityraid = "game", grounds = "game", zone = "game", season = "game", chronicle = "own"}
++-- The line a screen shows: "Resets Monday 01:00 your time" or "Resets with the game's weekly reset".
++function ns.weekReset(what, now)
++    local turn = ns.WEEK_TURN[what]
++    if turn == "game" then return "Resets with the game's weekly reset" end
++    if turn == "own" then return "Resets Monday 00:00 your time" end
++    if type(turn) ~= "number" then return "" end
++    now = tonumber(now) or time()
++    local first = turn * DAY
++    local day, hour = ns.ownClock(first + (math.floor((now - first) / WEEK) + 1) * WEEK)
++    return ("Resets %s %s your time"):format(day, hour)
++end
+diff -ru m0/addon/UDLBlackLedger/Strikes.lua m8/addon/UDLBlackLedger/Strikes.lua
+--- m0/addon/UDLBlackLedger/Strikes.lua	2026-12-28 04:51:51.954064050 +0000
++++ m8/addon/UDLBlackLedger/Strikes.lua	2026-12-28 05:33:03.408300549 +0000
+@@ -611,6 +611,12 @@
+     if f.k == "round" then return not mine end
+     local m = roster[ns.shortName(by or "")]
+     local rank = m and m.rank
++    -- 0.267.0 (owner, Decide 288): in a catch-up an Officer's fact counts only when an Officer sends the catch-up.
++    -- A death comes from the member who died or from an Officer.
++    local teller = roster[sender] or roster[ns.shortName(sender or "")]
++    local council = mine or (teller and teller.rank == "Inner Council") or false
++    if f.k == "death" then return council or ns.sameName(by, sender) end
++    if (f.k == "clear" or f.k == "rule" or f.k == "del" or f.k == "add") and rank == "Inner Council" and not council then return false end
+     if f.k == "clear" or f.k == "rule" or f.k == "del" then return rank == "Inner Council" end
+     -- A name by hand: what a Knight tells everyone at login needs the rule. In a catch-up it stands, for the rule may
+     -- have changed since. So does the word of a member who has left.
+diff -ru m0/addon/UDLBlackLedger/Words.lua m8/addon/UDLBlackLedger/Words.lua
+--- m0/addon/UDLBlackLedger/Words.lua	2026-12-28 04:51:51.931312310 +0000
++++ m8/addon/UDLBlackLedger/Words.lua	2026-12-28 05:33:03.460062036 +0000
+@@ -13,7 +13,7 @@
+     {"Practice enemy", "In practice, an enemy you can see, kill and be killed by. Practice records only", "/bl practice enemy"},
+     {"Practice guildmate", "In practice, a guildmate that answers your call, joins your warband, swears a pact and avenges", "/bl practice mate"},
+     {"Off, Quiet, Full", "Three levels for a tracker or alert. Quiet is a chat line, or a tracker out of combat only", "The gear"},
+-    {"Simple mode", "A new member sees only the Path, Calendar, Roster and Notices. Each other part is one switch away", "Settings"},
++    {"Simple mode", "A new member sees the Path, Calendar, Roster, Notices, Handbook and Guild Map. The rest is one switch away", "Settings"},
+     {"Report from the game log", "The weekly Progress Report is filled in from your game log. You add one line", "Progress Report"},
+     {"Sacrifice button", "On the Dungeon bosses tracker. Grey with a reason, lit when ready, then Add your screenshot", "Trackers"},
+     {"Prepare for Ascension", "The ready check on Plan my Path. It lists what your Path still needs before it is sent", "Plan my Path"},
+@@ -46,7 +46,7 @@
+     {"Seal all waiting", "Seals every record still waiting on you. A deed and its Favor are sealed one after the other", "Settings"},
+     {"Deed states", "Open, Proof taken, Sent, Revision asked, Rejected, Verified, Favor authorized, Closed", "Settings"},
+     {"Deed page", "Deed evidence with Inner Council's answer below and one main button for the next step", "Settings"},
+-    {"Website route folded", "The proof and judgment boxes of the website route, folded under By hand", "Settings"},
++    {"Website route folded", "The proof and judgment boxes of the website route, folded under More, By hand", "Settings"},
+     {"Rows that fit", "Buttons too wide for the window pack, narrow or take a second line, so every one shows", "Settings"},
+     {"Compact Path review", "A received Path shown one branch at a time, with Ask for changes, Reject and Seal this Path", "Council"},
+     {"Compact planner", "Plan my Path shows one branch at a time as tabs, with each quest on a named tile", "Plan my Path"},

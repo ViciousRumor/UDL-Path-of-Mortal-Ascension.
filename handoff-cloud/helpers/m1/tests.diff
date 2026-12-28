@@ -1,0 +1,158 @@
+--- m0/tests/addon/panel.lua	2026-12-28 04:51:51.957368866 +0000
++++ m1/tests/addon/panel.lua	2026-12-28 04:55:39.676427305 +0000
+@@ -6626,7 +6626,7 @@
+ 
+     -- Catch-up on login.
+     local mg = morth.ns.guildWar(mdb)
+-    mg.kos["Catchme"] = {by = "Rumor", note = "camped the flight master", at = now - 100}
++    mg.kos["Catchme"] = {by = "Morth", note = "camped the flight master", at = now - 100}   -- 0.267.0 (Decide 288): a Knight passes on a Knight's name, an Officer's name comes from an Officer
+     morth.ns.noteGank(mdb, {kind = "gank", enemy = "Catchme", map = 1417, x = 0.4, y = 0.5, zone = "Arathi Highlands", at = now - 200}, "Morth", now)
+     check(vns.guildWar(vdb).kos["Catchme"] == nil, "the name is not known yet")
+     vdb.catchSeen = now - 7200
+@@ -10886,7 +10886,9 @@
+         local json = '{"schema":"udl.favor-credit"}'
+         local bundle = '{"schema":"udl.recover-bundle","version":1,"character":"Vigil","records":[' .. ns.quote(json) .. "]}"
+         ns.receive(vd, bundle, "Hollow", "Vigil", crew, false); ns.receive(vd, bundle, "Rumor", "Vigil", crew, false)
+-        check(vd.recovery.applied[json] == "refused" and vd.recovery.seen[json].rumor and vd.recovery.seen[json].hollow, "a refused record is kept to try again")
++        check(vd.recovery.applied[json] == nil and vd.recovery.seen[json].rumor and vd.recovery.seen[json].hollow, "0.267.0 (Decide 287): two Officers' copies of an approval wait for the Arch Lich")
++        ns.receive(vd, bundle, "Grave", "Vigil", crew, false)
++        check(vd.recovery.applied[json] == "refused" and vd.recovery.seen[json].rumor and vd.recovery.seen[json].hollow and vd.recovery.seen[json].grave, "a refused record is kept to try again")
+     end
+     -- The approval of an older Path that comes late leaves the newer one.
+     do
+@@ -12693,7 +12695,9 @@
+     catchup(off, a, "Vigil", "Morth")
+     check(names(a) == "Skarlok", "a removed name does not come back from a member who was offline")
+     catchup(a, off, "Morth", "Vigil")
+-    check(names(off) == "Skarlok", "the member who was offline takes the removal")
++    check(names(off) == "Gravefoe,Skarlok", "0.267.0 (Decide 288): an Officer's removal is not taken from a Knight's catch-up")
++    catchup(a, off, "Hollow", "Vigil")
++    check(names(off) == "Skarlok", "the member who was offline takes the removal from an Officer")
+     hand(a, "Rumor", "Gravefoe", true, "back again", clock + 120)
+     check(names(a) == "Gravefoe,Skarlok", "a newer action puts the name back")
+     -- An older version sends the name alone: it stays off.
+@@ -12714,7 +12718,7 @@
+     claim(a, "Morth", auto(a, "Skarlok"), clock + 370); kill(a, "Morth", "Skarlok", "Iron Vow", clock + 380)
+     kill(off, "Vigil", "Farfoe", "Iron Vow", clock + 390)
+     clock = start + 400
+-    catchup(a, off, "Morth", "Vigil"); catchup(off, a, "Vigil", "Morth")
++    catchup(a, off, "Rumor", "Vigil"); catchup(off, a, "Vigil", "Morth")   -- 0.267.0 (Decide 288): an Officer answers, so the Officer facts are taken
+     local function whole(x)
+         ns.kosSettle(x)
+         local out = {names(x), ns.kosRule(x).hand}
+@@ -23784,7 +23788,11 @@
+         local k2, n2 = ns.receive(vd, bundle, "Rumor", "Vigil", crew, false)
+         check(k2 == "recover-bundle" and n2 == 0 and next(vd.recovery.applied) == nil, "the officer who signed a judgment does not restore it alone")
+         ns.receive(vd, bundle, "Hollow", "Vigil", crew, false)
+-        check(next(vd.recovery.applied) ~= nil, "a second Inner Council member's copy lets it through to the usual checks")
++        check(next(vd.recovery.applied) == nil, "0.267.0 (Decide 287): a second Officer's copy of an approval still waits")
++        local withArch = {Grave = {rank = "Inner Council", seat = "Arch Lich"}}
++        for name, m in pairs(crew) do withArch[name] = m end
++        ns.receive(vd, bundle, "Grave", "Vigil", withArch, false)
++        check(next(vd.recovery.applied) ~= nil, "the Arch Lich's copy lets it through to the usual checks")
+         -- The Blooding: the newest open one counts, for 30 days.
+         local bd = {}
+         local function blood(at) local r = ns.decode(ns.buildBlooding("Morth", {"Bone"}, "", at)); ns.receiveBlooding(bd, r, "Morth", crew, at); return r.id end
+@@ -31478,4 +31486,102 @@
+     check(bad == 0, "0.267.0: a night runs from 6 to 6 by the clock on every day: " .. bad)
+ end
+ 
++-- 0.267.0 (owner, Decide 287 and 288): a recovered approval needs the Arch Lich's own addon, and a catch-up brings an
++-- Officer's facts only from an Officer.
++do
++    local ns = rumor.ns
++    local now = (rumor.env.GetServerTime and rumor.env.GetServerTime()) or rumor.env.time()
++    local crew = {Vigil = {rank = "Squire"}, Ashen = {rank = "Initiate"}, Liar = {rank = "Initiate"}, Morth = {rank = "Knight"},
++        Rumor = {rank = "Inner Council", seat = "Officer"}, Hollow = {rank = "Inner Council", seat = "Officer"},
++        Wraith = {rank = "Inner Council", seat = "Officer"}, Grave = {rank = "Inner Council", seat = "Arch Lich"}}
++    -- Decide 287. A Squire's Path and an approval that names the Arch Lich, which the Arch Lich never made.
++    local function picksFor(rank)
++        local rule, out, set, per, legacy = ns.PICK_RULES[rank], {}, {}, {0, 0, 0}, 0
++        local function take(want)
++            for _, id in ipairs(ns.pickable(rank)) do
++                local q = ns.catalog[id]
++                if #out < rule.picks and not set[id] and want(q) then
++                    out[#out+1], set[id] = id, true
++                    local b = ns.branchOf(q.activity); per[b] = per[b] + 1
++                    if q.activity == "Legacy" then legacy = legacy + 1 end
++                end
++            end
++        end
++        take(function(q) return q.activity == "Legacy" and legacy < rule.legacy end)
++        take(function(q) return per[ns.branchOf(q.activity)] < rule.perBranch end)
++        take(function() return true end)
++        return out
++    end
++    local electives = ns.questsFor("Squire", "Elective")
++    table.sort(electives, function(a, b) local fa, fb = ns.catalog[a].favor, ns.catalog[b].favor; if fa ~= fb then return fa < fb end return a < b end)
++    local chosen, favor, set = {}, 0, {}
++    for _ = 1, 10 do for _, id in ipairs(electives) do local q = ns.catalog[id]
++        if favor < ns.PICK_TARGETS.Squire.oath and not set[id] and ns.treeRowOpen("Squire", ns.branchOf(q.activity), q.favor, set) then chosen[#chosen+1], set[id] = id, true; favor = favor + q.favor end end end
++    local plan = ns.buildPlan({rank = "Squire", picks = picksFor("Squire"), character = "Vigil", mentor = "Morth", epic = "UDL-E-0004", electives = chosen, now = now - 5000})
++    local approval = ns.buildDecision(plan, nil, {outcome = "Approved", reference = "R-1", notes = "ok", reviewer = "Grave", now = now - 100})
++    local function bundle(json) return '{"schema":"udl.recover-bundle","version":1,"character":"Vigil","records":[' .. ns.quote(json) .. ']}' end
++    local function send(d, json, from) local kind, n = ns.receive(d, bundle(json), from, "Vigil", crew); return kind == "recover-bundle" and n or kind end
++    local function status(d) local id = d.decisions and next(d.decisions); return id and d.decisions[id].status or nil end
++    check(ns.needsSeals(ns.decode(approval)), "0.267.0: an Approved decision needs the seals")
++    local v = {judgments = {}, recovery = {askedAt = now - 60}}
++    check(send(v, approval, "Rumor") == 0 and send(v, approval, "Hollow") == 0 and send(v, approval, "Wraith") == 0 and not v.path and status(v) == nil,
++        "0.267.0 (Decide 287): Officers alone do not restore an approval: " .. tostring(status(v)))
++    check(v.recovery.applied[approval] == nil and v.recovery.seen[approval] and v.recovery.seen[approval].rumor and v.recovery.seen[approval].hollow,
++        "0.267.0 (Decide 287): the Officers' copies are kept waiting")
++    check(send(v, approval, "Grave") == 1 and v.path ~= nil and status(v) == "Approved" and v.recovery.applied[approval] == true,
++        "0.267.0 (Decide 287): the Arch Lich's own copy restores it: " .. tostring(status(v)))
++    local v2 = {judgments = {}, recovery = {askedAt = now - 60}}
++    check(send(v2, approval, "Grave") == 0 and not v2.path, "0.267.0 (Decide 287): the Arch Lich alone does not restore it, two must send it")
++    check(send(v2, approval, "Rumor") == 1 and v2.path ~= nil, "0.267.0 (Decide 287): the Arch Lich and one Officer restore it")
++    -- A seat on the roster decides, not a name in the record: an Officer named Arch Lich in the bundle changes nothing.
++    local noArch = {}
++    for name, m in pairs(crew) do if name ~= "Grave" then noArch[name] = m end end
++    local v3 = {judgments = {}, recovery = {askedAt = now - 60}}
++    ns.receive(v3, bundle(approval), "Rumor", "Vigil", noArch); ns.receive(v3, bundle(approval), "Hollow", "Vigil", noArch)
++    check(not v3.path and v3.recovery.applied[approval] == nil, "0.267.0 (Decide 287): with no Arch Lich on the roster an approval waits")
++    -- Other recovered records behave as before: what needs no seals comes back from two Officers.
++    local back = ns.buildDecision(plan, nil, {outcome = "Revision required", reference = "R-2", notes = "more", reviewer = "Rumor", now = now - 90})
++    local v4 = {judgments = {}, recovery = {askedAt = now - 60}}
++    check(not ns.needsSeals(ns.decode(back)), "0.267.0: a Path sent back needs no seals")
++    send(v4, back, "Hollow"); send(v4, back, "Wraith")
++    check(v4.recovery.applied[back] ~= nil, "0.267.0 (Decide 287): a record that needs no seals still comes back from two Officers: " .. tostring(status(v4)))
++
++    -- Decide 288. A catch-up answer with an Officer's facts and other members' deaths.
++    local hand = (ns.KOS_HANDS and ns.KOS_HANDS[1] and ns.KOS_HANDS[1].key) or "council"
++    local function facts(own)
++        return table.concat({
++            "g~Enemies~Hollow~forged peace~" .. (now - 50),
++            "r~0~" .. hand .. "~Hollow~" .. (now - 40),
++            "a~Victimone~Hollow~forged~" .. (now - 30),
++            "k~Killerx~Morth~Enemies~Durotar~Rogue~s~" .. (now - 20),
++            "k~Killerx~Ashen~Enemies~Durotar~Rogue~s~" .. (now - 19),
++            "k~Killerx~" .. own .. "~Enemies~Durotar~Rogue~s~" .. (now - 18),
++            "a~Knightfoe~Morth~camps the road~" .. (now - 17),
++        }, ";")
++    end
++    local function catch(d, from, extra)
++        local json = '{"schema":"udl.catchup","version":1,"by":' .. ns.quote(from) .. ',"to":"Rumor","kos":' .. ns.quote(extra or "") .. (extra and "" or ',"facts":' .. ns.quote(facts(from)))
++            .. ',"marks":"","at":' .. now .. '}'
++        return ns.receiveCatchup(d, ns.decode(json), from, "Rumor", crew, now, {[from] = true})
++    end
++    local function victims(d) local out = {} for _, x in ipairs(ns.kosBook(d).deaths) do out[#out+1] = x.v end table.sort(out); return table.concat(out, ",") end
++    local a = {judgments = {}, ui = {}}
++    check(catch(a, "Liar") == "catchup", "0.267.0: the catch-up answer itself is taken")
++    local book = ns.kosBook(a)
++    check(book.clears.enemies == nil and book.rule == nil and ns.kosFind(a, "Victimone") == nil,
++        "0.267.0 (Decide 288): an Initiate's catch-up brings no strikes cleared, no rule and no Officer's name on the list")
++    check(victims(a) == "Liar", "0.267.0 (Decide 288): an Initiate's catch-up brings only their own death: " .. victims(a))
++    check(ns.kosFind(a, "Knightfoe") ~= nil, "0.267.0 (Decide 288): a Knight's name on the list still comes with any catch-up")
++    local b = {judgments = {}, ui = {}}
++    catch(b, "Hollow")
++    book = ns.kosBook(b)
++    check(book.clears.enemies and book.clears.enemies.by == "Hollow" and book.rule and book.rule.by == "Hollow" and ns.kosFind(b, "Victimone") ~= nil,
++        "0.267.0 (Decide 288): an Officer's catch-up brings the Officer facts as before")
++    check(victims(b) == "Ashen,Hollow,Morth", "0.267.0 (Decide 288): an Officer's catch-up brings other members' deaths: " .. victims(b))
++    -- An older version's list of names.
++    local c, e = {judgments = {}, ui = {}}, {judgments = {}, ui = {}}
++    catch(c, "Liar", "Oldfoe~Hollow~from an old list~" .. (now - 50)); catch(e, "Hollow", "Oldfoe~Hollow~from an old list~" .. (now - 50))
++    check(ns.kosFind(c, "Oldfoe") == nil and ns.kosFind(e, "Oldfoe") ~= nil, "0.267.0 (Decide 288): an older version's list is taken only from an Officer")
++end
++
+ print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

@@ -1,0 +1,222 @@
+diff -ru m0/addon/INSTALL.md m4/addon/INSTALL.md
+--- m0/addon/INSTALL.md	2026-12-28 04:51:51.924006025 +0000
++++ m4/addon/INSTALL.md	2026-12-28 04:55:44.382232142 +0000
+@@ -524,12 +524,12 @@
+ 
+ ## Guild Roster (Knights and Inner Council)
+ 
+-- **Member Record** (Guild tab, Knights and Inner Council) is handbook section XIII as a form: member, rank, entry date, Mentor, Sacred Order, mandatory quests completed, Favor (mandatory, elective, Epic, with the total worked out against the rank's target), time in rank, Knight review, and the Ledger of Inheritance (Legacy Challenges completed in each of the six areas, members assisted, Knight witness recommendation).
++- **Member Record** (Order tab, Knights and Inner Council) is handbook section XIII as a form: member, rank, entry date, Mentor, Sacred Order, mandatory quests completed, Favor (mandatory, elective, Epic, with the total worked out against the rank's target), time in rank, Knight review, and the Ledger of Inheritance (Legacy Challenges completed in each of the six areas, members assisted, Knight witness recommendation).
+ - **Fill from the Ledger** brings in what your Black Ledger already knows about the member.
+ - **Save entry** adds a dated entry, signed by you, to the member's history, listed beneath the form. Select one to read and copy it.
+ - Earlier entries are never changed.
+ 
+-- **Mentor Evaluation** (Guild tab, Knights and Inner Council) is the section XV worksheet: score the eight criteria from 0 to 10 and the weighted score is worked out (recommended threshold 80%).
++- **Mentor Evaluation** (Order tab, Knights and Inner Council) is the section XV worksheet: score the eight criteria from 0 to 10 and the weighted score is worked out (recommended threshold 80%).
+ - Choose the review (initial, periodic, pre-Epic or final), add any unresolved concerns and notes, then **Save entry**.
+ - Saved entries are kept on your character. Neither form awards Favor or decides a promotion.
+ 
+diff -ru m0/addon/UDLBlackLedger/Features.lua m4/addon/UDLBlackLedger/Features.lua
+--- m0/addon/UDLBlackLedger/Features.lua	2026-12-28 04:51:51.934183306 +0000
++++ m4/addon/UDLBlackLedger/Features.lua	2026-12-28 04:55:44.382922844 +0000
+@@ -96,10 +96,12 @@
+ ns.STARTER_FREE = {reaping = true, whispers = true, leftout = true}
+ ns.STARTER_TABS = {guild = "Guild", pvp = "PvP", pve = "PvE"}   -- each tab's group in setup
+ ns.STARTER_KEEP = {calendar = true, postevent = true, guildnotices = true, roster = true, memberrecord = true, evaluation = true}
++-- 0.267.0 (Decide 277): Simple mode keeps the Handbook and the Guild Map open. A Recruit's first step reads the Handbook.
++ns.STARTER_OPEN = {handbook = true, guildmap = true}
+ -- A screen under Start small: kept, opened by a switch the member turned on, or on the tab of a group setup chose.
+ -- open: screen -> true. chosen: ui.setupGroups.
+ function ns.starterShows(tab, key, open, chosen)
+-    return not ns.STARTER_TABS[tab] or ns.STARTER_KEEP[key] == true or (open and open[key]) == true
++    return not ns.STARTER_TABS[tab] or ns.STARTER_KEEP[key] == true or ns.STARTER_OPEN[key] == true or (open and open[key]) == true
+         or (type(chosen) == "table" and chosen[ns.STARTER_TABS[tab]]) == true
+ end
+ -- A new install (a character with no saved settings): Start small, the Quiet profile, and Guild Map sharing asked once.
+@@ -171,7 +173,7 @@
+ ns.addFeature({key = "palettes", name = "Color blind palette", line = "Good, careful and danger in colors you can tell apart. Pick one in Settings, Text", group = "Getting around"})
+ ns.addFeature({key = "iconlook", name = "Icon choices", line = "Your own icon for each tracker, and for screens on a tab's own page", group = "Getting around"})
+ ns.addFeature({key = "setupbackups", name = "Settings backups", line = "Your settings are kept once a day, ten copies, to restore in a click", group = "Getting around"})
+-ns.addFeature({key = "starter", name = "Simple mode", line = "Shows only the Path, Calendar, Roster and Notices. Off shows everything", group = "Getting around", default = false})
++ns.addFeature({key = "starter", name = "Simple mode", line = "Shows the Path, Calendar, Roster, Notices, Handbook and Guild Map. Off shows all", group = "Getting around", default = false})
+ ns.addFeature({key = "autoreport", name = "Report from the game log", line = "Your weekly Progress Report fills itself in. You add one line and publish", group = "Getting around"})
+ ns.addFeature({key = "sacbutton", name = "Sacrifice button", line = "The Dungeon bosses tracker always shows its Sacrifice button", group = "PvE"})
+ ns.addFeature({key = "pathtiles", name = "Compact planner", line = "Plan my Path shows one branch at a time. Off shows three side by side", group = "Getting around"})
+diff -ru m0/addon/UDLBlackLedger/Panel.lua m4/addon/UDLBlackLedger/Panel.lua
+--- m0/addon/UDLBlackLedger/Panel.lua	2026-12-28 04:51:51.929866778 +0000
++++ m4/addon/UDLBlackLedger/Panel.lua	2026-12-28 05:20:32.790342733 +0000
+@@ -1615,14 +1615,15 @@
+     {key = "mypath", title = "Path", icon = "INV_Scroll_03", caption = "Your Path of Mortal Ascension", cards = {"firststeps", "plan", "path", "quests",
+         "evidence", "judgments", "favor", "readiness", "epic", "chronicle", "campaign", "whispers", "mentornotes", "myactivities", "myrecord"}},
+     {key = "guild", title = "Guild", icon = "INV_Banner_02", caption = "Events, the roster, the Guild Map and recruitment",
+-        cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "roster", "memberrecord", "evaluation", "guildmap", "polls", "standings", "handbook", "recruitment", "bonegames", "warchronicle", "saga", "words"}},
++        cards = {"daily", "lfg", "ask", "news", "guildnotices", "calendar", "postevent", "roster", "guildmap", "polls", "standings", "handbook", "recruitment", "bonegames", "warchronicle", "saga", "words"}},
+     -- 0.82.0: the PvP tab opens on the War Room, and Bounties moved here from the Guild tab.
+     {key = "pvp", title = "PvP", icon = "Ability_DualWield", caption = "The War Room, World PvP, bounties and battleground recaps",
+         cards = {"warroom", "worldpvp", "hunted", "wars", "grounds", "season", "duels", "bounties", "placebounty", "intel", "souls", "warfront", "battlegrounds"}},
+     {key = "pve", title = "PvE", icon = "INV_Misc_Head_Dragon_01", caption = "Dungeon and raid runs, and the guild's records",
+         cards = {"runs", "bonedeck"}},
++    -- 0.267.0 (Decide 281): Member Record and Mentor Evaluation are listed here, not under Guild.
+     {key = "order", title = "Order", icon = "INV_Sword_27", caption = "The work of Knights and Mentors",
+-        cards = {"reviews", "blooding", "examine", "orderexams", "service", "mentor", "ordermentor", "chronicles", "witness", "activities", "decree"}},
++        cards = {"reviews", "blooding", "examine", "orderexams", "service", "mentor", "ordermentor", "memberrecord", "evaluation", "chronicles", "witness", "activities", "decree"}},
+     {key = "council", title = "Council", icon = "INV_Crown_01", caption = "Approvals, seals and judgments of Inner Council",
+         cards = {"seals", "watch", "membernotes", "rosterbook", "postnotice", "council", "deeds", "ranks", "trials", "operations", "cdeeds"}},
+     {key = "settings", title = "Settings", icon = "INV_Misc_Gear_01", caption = "Make the Black Ledger look and work your way"},
+@@ -1716,10 +1717,10 @@
+ card("worldpvp", "World PvP", "Most Wanted, kill on sight, your kills and deaths")
+ card("wars", "Wars", "War Declarations, war scoreboards and the Black List")
+ card("duels", "Duel Grounds", "Practice duels, tournaments and battle drills")
+-card("blooding", "The Blooding", "Knights lead Recruits through their first world PvP")
++card("blooding", "The Blooding", "Knights lead a Recruit's first world PvP")
+ card("warchronicle", "War Chronicle", "The week's fighting as a story to share")
+ card("words", "Words and names", "What each name means, in one line")
+-card("reviews", "Death Review", "Ask your Mentor or a Knight about a death. Knights answer here")
++card("reviews", "Death Review", "Ask a Mentor or Knight about a death. Knights answer here")
+ card("grounds", "Claimed Grounds", "This week's grounds, who holds them, the zone pressure map")
+ card("hunted", "The Hunted", "The guild's most dangerous enemies, and the Ossuary")
+ card("season", "War Season", "The season's goal, the guild's record, your marks")
+@@ -2133,8 +2134,8 @@
+     ["path-07"] = G.HANDBOOK_NUMBERS,
+     ["path-08"] = G.HANDBOOK_NUMBERS,
+     ["path-21"] = G.HANDBOOK_NUMBERS,
+-    ["path-13"] = "About the record (a Black Ledger note, not the handbook's text) // Knights and Inner Council fill it in on Member Record (Guild tab, Guild Roster) // Fill from the Ledger brings in what the Black Ledger already knows // Each save is kept as a dated entry in the member's history // Select this note to open it",
+-    ["path-15"] = "About the worksheet (a Black Ledger note, not the handbook's text) // Mentors score it on Mentor Evaluation (Guild tab, Guild Roster) // The weighted score is worked out for you // Each evaluation is kept as a dated entry in the member's history // Select this note to open it",
++    ["path-13"] = "About the record (a Black Ledger note, not the handbook's text) // Knights and Inner Council fill it in on Member Record (Order tab) // Fill from the Ledger brings in what the Black Ledger already knows // Each save is kept as a dated entry in the member's history // Select this note to open it",
++    ["path-15"] = "About the worksheet (a Black Ledger note, not the handbook's text) // Mentors score it on Mentor Evaluation (Order tab) // The weighted score is worked out for you // Each evaluation is kept as a dated entry in the member's history // Select this note to open it",
+     -- A note whose text starts with ">" is shown at the end of the section, beneath what it explains.
+     ["path-01"] = ">About the Seven Sacred Objectives (a Black Ledger note, not the handbook's text) // The seven purposes the guild serves, and the reasons behind its quests, campaigns and Decrees // They are not ranks, scores or point totals. Nothing here is tracked on its own // Favor comes only from verified quests // The Legacy: the guild's own traditions, history and roleplay // The Inheritance: the game's Legacy Challenges. One earns Favor only when it finishes a quest or Oath on your Path // In-game Legacy Points never count toward Favor",
+     ["path-20"] = "About the Final Judgment (a Black Ledger note, not the handbook's text) // The eleven things a Squire must have done before being Knighted // A checklist for the Mentor and Inner Council. Nothing is ticked here // A Squire tracks their own progress on Readiness (Path tab) // The Favor numbers in the list are the older fixed Path's. A planned Path needs 500 Favor, or 600 with the Epic Quest // Select this note to open it",
+@@ -7863,7 +7864,7 @@
+ ns.addTest({key = "start", about = "A new member's start: the Guild Map question opens, and a line says what a new member sees", run = function()
+     db.ui.shareAsk = true
+     G.shareAsk()
+-    return "A new member starts with the Path, Calendar, Roster and Notices, on the Quiet profile. The Guild Map question is open: your answer is kept. Simple mode is "
++    return "A new member starts with the Path, Calendar, Roster, Notices, Handbook and Guild Map, on the Quiet profile. The Guild Map question is open: your answer is kept. Simple mode is "
+         .. G.onOff(db.ui.features and db.ui.features.starter == true) .. " for you"
+ end})
+ -- The window fades in when it opens, where motion is on.
+diff -ru m0/addon/UDLBlackLedger/PanelShared.lua m4/addon/UDLBlackLedger/PanelShared.lua
+--- m0/addon/UDLBlackLedger/PanelShared.lua	2026-12-28 04:51:51.930055810 +0000
++++ m4/addon/UDLBlackLedger/PanelShared.lua	2026-12-28 05:17:53.272545207 +0000
+@@ -1126,6 +1126,12 @@
+     return c
+ end
+ 
++-- 0.267.0 (Decide 281): the tab a screen lights. One merged into a host on another tab, as Member Record is into
++-- the Guild Roster with Merged screens on, lights its host's tab, where its row stands.
++function G.navTab(key)
++    local host = db and db.ui and ns.mergeHost(db.ui, key)
++    return G.tabOf[host or key]
++end
+ -- Opening a screen: remember where we were, so Back returns there.
+ function showView(key, fromBack)
+     if not fromBack and G.nav and (G.nav.view ~= key) then
+@@ -1133,7 +1139,7 @@
+         if #G.history > 30 then table.remove(G.history, 1) end
+     end
+     activeView = key
+-    G.nav = {tab = G.tabOf[key] or (G.nav and G.nav.tab) or "home", view = key}
++    G.nav = {tab = G.navTab(key) or (G.nav and G.nav.tab) or "home", view = key}
+     if db and db.ui and key ~= "settings" then ns.noteOpened(db.ui, key, time()) end
+     G.apply()
+ end
+@@ -1254,22 +1260,6 @@
+     if G.starterShut(key) then return title .. " is hidden by Simple mode. Turn Simple mode off in Settings, Window" end
+     return title .. " is not open to you yet"
+ end
+--- 0.256.0 (Decide 236): a tab that Simple mode alone left empty, such as PvP and PvE. It keeps its place in the
+--- row of tabs, and its page says in one line how to turn its screens on.
+-function G.tabShut(key)
+-    if not (ns.STARTER_TABS[key] and G.featureOn("starter")) then return false end
+-    local held = false
+-    for _, tab in ipairs(G.TABS) do
+-        if tab.key == key then
+-            for _, c in ipairs(tab.cards or {}) do
+-                if cards[c] and cards[c]:IsShown() and not (db.ui.hidden and db.ui.hidden[c]) then return false end
+-                if G.starterShut(c) then held = true end
+-            end
+-        end
+-    end
+-    return held
+-end
+-function G.tabShutLine(title) return title .. " is hidden by Simple mode. Turn Simple mode off in Settings, Window" end
+ -- A screen a step or a tile leads to: open, or held back by Start small alone. Such a screen opens all the same.
+ function G.canReach(key) return cards[key] ~= nil and (cards[key]:IsShown() or G.starterShut(key)) end
+ function G.reach(key)
+@@ -4211,9 +4201,11 @@
+         end
+         if tab.key == "home" then for _, n in pairs(counts) do waiting = waiting + n end end
+         local b = G.tabButtons[tab.key]
+-        b:SetShown(any or G.tabShut(tab.key))   -- 0.256.0: a tab Simple mode emptied stays, and says so
++        b:SetShown(any)   -- 0.267.0 (Decide 278): a tab with no screen for you is not shown, and the others share the row
+         b.badge:SetText(waiting > 0 and tostring(waiting) or "")
+     end
++    -- A tab that left the row while it was open, or was kept from before a reload, gives way to Home.
++    if not G.nav.view and G.tabButtons[G.nav.tab] and not G.tabButtons[G.nav.tab]:IsShown() then G.nav = {tab = "home"} end
+     G.find:SetShown(G.featureOn("find"))
+     if not G.featureOn("find") then G.findPanel:Hide() end
+     -- Help stands in the title bar, so the screens' own help buttons are away.
+@@ -4376,6 +4368,8 @@
+                 if not placeRow(row, index, f, journeyOffset) then index = index - 1 end
+                 -- 0.247.0: words too long for the card stop at their first comma.
+                 if G.modernWide(row.caption) > colWidth - 86 then row.caption:SetText((fact:gsub(",.*", ""))) end
++                -- 0.267.0 (Decide 281): Order has two columns for Inner Council now. Words still too long stop at their first sentence.
++                if G.modernWide(row.caption) > colWidth - 86 then row.caption:SetText((fact:gsub("%. .*", ""):gsub(",.*", ""))) end
+             else
+                 row:Hide()
+             end
+@@ -4384,23 +4378,6 @@
+             G.overview[tab.key].caption:SetText(tab.caption .. " - " .. total .. (total == 1 and " screen" or " screens") ..
+                 (waiting > 0 and (" - " .. waiting .. " waiting") or ""))
+         end
+-        -- 0.256.0 (Decide 236): where the screens would stand, one line names the setting that brings them.
+-        local o = G.overview[tab.key]
+-        local shut = on and tab.cards and total == 0 and G.tabShut(tab.key)
+-        if shut and not o.shut then
+-            o.shut = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+-            o.shut:SetJustifyH("LEFT")
+-            if o.shut.SetWordWrap then o.shut:SetWordWrap(false) end
+-            G.appliedText = nil
+-        end
+-        if o.shut then
+-            o.shut:SetShown(shut and true or false)
+-            if shut then
+-                o.shut:ClearAllPoints()
+-                o.shut:SetPoint("TOPLEFT", f, "TOPLEFT", 0, rowsTop - journeyOffset)
+-                o.shut:SetText(G.tabShutLine(tab.title))
+-            end
+-        end
+     end
+     pcall(G.modernOverview)
+     -- Home: four tiles (you, the guild, the next event, the Black Ledger), then pinned screens and
+@@ -5687,7 +5664,7 @@
+     if not frame:IsShown() then return end
+     if key == "settings" then G.openTab("settings"); return end
+     if not views[key] then G.openTab("home"); return end
+-    G.nav = {tab = G.tabOf[key] or "home", view = key}
++    G.nav = {tab = G.navTab(key) or "home", view = key}
+     activeView = key
+     G.apply()
+ end
+@@ -6854,7 +6831,7 @@
+ 
+ -- The eight tests (0.139.0) on the member's own screens. Clicks from Home to a screen, or nil when only search leads there.
+ function G.clicksTo(key)
+-    local tab = G.tabOf[key]
++    local tab = G.navTab(key)
+     local b = tab and G.tabButtons[tab]
+     if not (b and b:IsShown()) then return nil end
+     local host, group = ns.mergeHost(db.ui, key), 0
+diff -ru m0/addon/UDLBlackLedger/Words.lua m4/addon/UDLBlackLedger/Words.lua
+--- m0/addon/UDLBlackLedger/Words.lua	2026-12-28 04:51:51.931312310 +0000
++++ m4/addon/UDLBlackLedger/Words.lua	2026-12-28 04:55:44.383122953 +0000
+@@ -13,7 +13,7 @@
+     {"Practice enemy", "In practice, an enemy you can see, kill and be killed by. Practice records only", "/bl practice enemy"},
+     {"Practice guildmate", "In practice, a guildmate that answers your call, joins your warband, swears a pact and avenges", "/bl practice mate"},
+     {"Off, Quiet, Full", "Three levels for a tracker or alert. Quiet is a chat line, or a tracker out of combat only", "The gear"},
+-    {"Simple mode", "A new member sees only the Path, Calendar, Roster and Notices. Each other part is one switch away", "Settings"},
++    {"Simple mode", "A new member sees the Path, Calendar, Roster, Notices, Handbook and Guild Map. The rest is one switch away", "Settings"},
+     {"Report from the game log", "The weekly Progress Report is filled in from your game log. You add one line", "Progress Report"},
+     {"Sacrifice button", "On the Dungeon bosses tracker. Grey with a reason, lit when ready, then Add your screenshot", "Trackers"},
+     {"Prepare for Ascension", "The ready check on Plan my Path. It lists what your Path still needs before it is sent", "Plan my Path"},

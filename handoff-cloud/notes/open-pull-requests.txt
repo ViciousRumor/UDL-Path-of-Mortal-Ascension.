@@ -1,0 +1,217 @@
+460|addon-0.266.0-commands|addon-0.265.0-fixes|Addon 0.266.0: A command word of a switched off feature says so
+459|addon-0.265.0-fixes|addon-0.264.0-testing|Addon 0.265.0: Faults found by a full round of testing
+458|addon-0.264.0-testing|addon-0.263.0-more-fixes|Addon 0.264.0: every practice command answers in words
+457|addon-0.263.0-more-fixes|addon-0.262.0-practice-fixes|Addon 0.263.0: lines that tell the truth about the guild
+456|addon-0.262.0-practice-fixes|addon-0.261.0-practice-gaps|Addon 0.262.0: Unfinished business in practice
+455|addon-0.261.0-practice-gaps|addon-0.260.0-practice-alone|Addon 0.261.0: the smaller practice gaps
+454|addon-0.260.0-practice-alone|addon-0.259.0-told-when|Addon 0.260.0: practice mode tests far more alone
+453|addon-0.259.0-told-when|addon-0.258.0-what-it-reads|Addon 0.259.0: a line says when the guild is told
+452|addon-0.258.0-what-it-reads|addon-0.257.0-controls-from-the-pictures|Addon 0.258.0: What it reads, corrected
+451|addon-0.257.0-controls-from-the-pictures|addon-0.256.0-screens-and-words|Addon 0.257.0: the controls from the pictures
+450|addon-0.256.0-screens-and-words|addon-0.255.0-pvp-and-events|Addon 0.256.0: the owner's answers on screens and words
+449|addon-0.255.0-pvp-and-events|addon-0.254.0-seals-and-souls|Addon 0.255.0: the owner's answers on PvP, dungeons and events
+448|addon-0.254.0-seals-and-souls|addon-0.253.0-every-rank|Addon 0.254.0: the owner's answers on seals, ranks, Paths and Souls
+447|addon-0.253.0-every-rank|addon-0.252.0-loot-charter|Addon 0.253.0: every rank tested
+446|addon-0.252.0-loot-charter|addon-0.251.0-nobody-misses-it|Addon 0.252.0: loot by Inner Council's choice
+445|addon-0.251.0-nobody-misses-it|addon-0.250.0-tonights-haul|Addon 0.251.0: nobody misses it
+444|addon-0.250.0-tonights-haul|addon-0.249.0-hidden-errors|Addon 0.250.0: Tonight's haul, and gaps in what was approved
+443|addon-0.249.0-hidden-errors|addon-0.248.0-no-cut-words|Addon 0.249.0: no hidden errors, and every setting that refuses says why
+442|addon-0.248.0-no-cut-words|addon-0.247.0-look-everywhere|Addon 0.248.0: words are shown whole on every screen and tracker
+441|addon-0.247.0-look-everywhere|addon-0.246.0-small-fixes|Addon 0.247.0: look settings on every screen
+440|addon-0.246.0-small-fixes|addon-0.245.0-dead-options|Addon 0.246.0: small fixes
+439|addon-0.245.0-dead-options|addon-0.244.0-one-skin|Addon 0.245.0: options that did nothing are gone
+438|addon-0.244.0-one-skin|addon-0.243.0-modern-settings-float|Addon 0.244.0: one skin, the old skins' code is out of the files
+437|addon-0.243.0-modern-settings-float|addon-0.242.0-outsider-gaps|Addon 0.243.0: the final look, step 7: the search, Settings and the floating pieces
+436|addon-0.242.0-outsider-gaps|addon-0.241.0-modern-order-council|Addon 0.242.0: outsiders kept out, approvals told only once sealed
+435|addon-0.241.0-modern-order-council|addon-0.240.0-modern-pvp-pve|Addon 0.241.0: the final look, step 6. Order and Council
+434|addon-0.240.0-modern-pvp-pve|addon-0.239.0-one-pause-a-week|Addon 0.240.0: the final look, step 5. The PvP and PvE screens
+433|addon-0.239.0-one-pause-a-week|addon-0.238.0-comfort-and-trust|Addon 0.239.0: one pause a week for the Devotion and Omen streaks
+432|addon-0.238.0-comfort-and-trust|addon-0.237.0-people-and-leadership|Addon 0.238.0: comfort and trust (ideas 243, 244, 245, 246, 248)
+431|addon-0.237.0-people-and-leadership|addon-0.236.0-proof-and-help|Addon 0.237.0: people and leadership (ideas 231, 232, 238, 239, 240, 247)
+430|addon-0.236.0-proof-and-help|addon-0.235.0-modern-guild|Addon 0.236.0: proof and help (ideas 235, 236, 237, 242)
+429|addon-0.235.0-modern-guild|addon-0.234.0-modern-path|Addon 0.235.0: the final look, step 4. The Guild screens
+428|addon-0.234.0-modern-path|addon-0.233.0-modern-cards|Addon 0.234.0: the final look, step 3. The Path screens
+427|addon-0.233.0-modern-cards|addon-0.232.0-modern-shell|Addon 0.233.0: the final look, step 2. Bigger cards and the right button colors
+426|addon-0.232.0-modern-shell|addon-0.231.0-souls-roll|Addon 0.232.0: the final look, step 1. The Modern skin's window shell
+425|addon-0.231.0-souls-roll|addon-0.230.1-balance-fixes|Addon 0.231.0: Souls roll, pay Souls to roll on raid loot
+423|addon-0.230.1-balance-fixes|addon-0.230.0-souls-balance|Addon 0.230.1: fixes from the check of the Souls balance
+422|addon-0.230.0-souls-balance|addon-0.229.0-leftovers|Addon 0.230.0: Souls balance, at most 50 a day
+421|addon-0.229.0-leftovers|addon-0.228.0-swarm-fixes|Addon 0.229.0: leftovers from the full check
+420|addon-0.228.0-swarm-fixes|addon-0.227.0-directions|Addon 0.228.0: fixes from a full check of the addon
+419|addon-0.227.0-directions|addon-0.226.0-search|Addon 0.227.0: directions that lead to the right place
+418|addon-0.226.0-search|addon-0.225.0-roster|Addon 0.226.0: search results on one line, Order screens without empty forms
+417|addon-0.225.0-roster|addon-0.224.0-columns|Addon 0.225.0: Guild Roster is in the Guild menu
+416|addon-0.224.0-columns|addon-0.223.0-alertwords|Addon 0.224.0: Settings rows that say what each button is
+415|addon-0.223.0-alertwords|addon-0.222.0-plainlines|Addon 0.223.0: alerts, questions and help in plain words
+414|addon-0.222.0-plainlines|addon-0.221.0-onoff|Addon 0.222.0: tracker lines in plain words
+413|addon-0.221.0-onoff|addon-0.220.0-pickers|Addon 0.221.0: trackers and panels are switches too
+412|addon-0.220.0-pickers|addon-0.219.0-switches|Addon 0.220.0: empty boxes that say what to pick
+411|addon-0.219.0-switches|addon-0.218.0-newcomer|Addon 0.219.0: every on or off setting is the same switch
+410|addon-0.218.0-newcomer|addon-0.217.0-once|Addon 0.218.0: a clearer first five minutes
+409|addon-0.217.0-once|addon-0.216.0-places|Addon 0.217.0: each screen says its name once
+408|addon-0.216.0-places|addon-0.215.0-lined|Addon 0.216.0: menus and buttons that show where you are
+407|addon-0.215.0-lined|addon-0.214.0-settings|Addon 0.215.0: Settings buttons in straight columns
+406|addon-0.214.0-settings|addon-0.213.0-messages|Addon 0.214.0: feature switches in order
+405|addon-0.213.0-messages|addon-0.212.0-firstlook|Addon 0.213.0: messages that say what to do
+404|addon-0.212.0-firstlook|addon-0.211.0-commands|Addon 0.212.0: buttons that say what they do
+403|addon-0.211.0-commands|addon-0.210.0-fonts|Addon 0.211.0: buttons instead of commands
+402|addon-0.210.0-fonts|addon-0.209.0-alerts|Addon 0.210.0: Metamorphous and Alegreya Sans
+401|addon-0.209.0-alerts|addon-0.208.0-words|Addon 0.209.0: alerts in plain words
+400|claude/tender-tesla-871p1l|main|Website: an Initiate earns 350 Favor
+399|addon-0.208.0-words|addon-0.207.0-plainpath|Addon 0.208.0: plainer words on Home and Settings
+398|addon-0.207.0-plainpath|addon-0.206.0-forms|Addon 0.207.0: planning first, and no blank screen
+397|addon-0.206.0-forms|addon-0.205.0-answers|Addon 0.206.0: one form at a time
+396|addon-0.205.0-answers|addon-0.204.0-plainer|Addon 0.205.0: buttons in place of typed answers
+395|addon-0.204.0-plainer|addon-0.203.0-plain|Addon 0.204.0: plainer screens and a darker red
+394|addon-0.203.0-plain|addon-0.202.0-audit|Addon 0.203.0: plain words, lists and smaller buttons
+393|addon-0.202.0-audit|addon-0.201.0-fixes|Addon 0.202.0: fixes from the full check
+392|addon-0.201.0-fixes|addon-0.200.0-clicks2|Addon 0.201.0: one enemy death counts once, and whole tracker lines
+391|addon-0.200.0-clicks2|addon-0.199.0-clicks|Addon 0.200.0: more that works by itself
+390|addon-0.199.0-clicks|addon-0.198.0-tiers|Addon 0.199.0: Fewer clicks
+389|addon-0.198.0-tiers|addon-0.197.0-balance|Addon 0.198.0: The last tier of War Oaths
+388|addon-0.197.0-balance|addon-0.196.0-handsfree|Addon 0.197.0: Balance
+387|addon-0.196.0-handsfree|addon-0.195.0-shield|Addon 0.196.0: Hands-free
+386|addon-0.195.0-shield|addon-0.194.0-own-time|Addon 0.195.0: Shield of the Fallen by what the enemy did
+385|addon-0.194.0-own-time|addon-0.193.0-pvp|Addon 0.194.0: The Reaping and Rested Souls
+384|addon-0.193.0-pvp|addon-0.192.0-medals|Addon 0.193.0: War missions, Trespass and the Match goal
+383|addon-0.192.0-medals|addon-0.191.0-souls|Addon 0.192.0: Medals, Rise again and Zone trophies
+382|addon-0.191.0-souls|addon-0.190.2-checked|Addon 0.191.0: Souls are the guild's currency, a new Phylactery and closed cheats
+381|addon-0.190.2-checked|addon-0.190.1-marks|Addon 0.190.2: The test list checked
+380|addon-0.190.1-marks|addon-0.190.0-events|Addon 0.190.1: Other addons marked
+379|addon-0.190.0-events|addon-0.189.0-world|Addon 0.190.0: Events and lore
+378|addon-0.189.0-world|addon-0.188.0-unlocks|Addon 0.189.0: World and leveling
+377|addon-0.188.0-unlocks|addon-0.187.0-better-groups|Addon 0.188.0: Quests and unlocks
+376|addon-0.187.0-better-groups|addon-0.186.0-reasons|Addon 0.187.0: Better groups
+375|addon-0.186.0-reasons|addon-0.185.0-between-pulls|Addon 0.186.0: Reasons to go back
+374|addon-0.185.0-between-pulls|addon-0.184.0-boss-knowledge|Addon 0.185.0: Between pulls
+373|addon-0.184.0-boss-knowledge|addon-0.183.0-raid-ready|Addon 0.184.0: Boss knowledge
+372|addon-0.183.0-raid-ready|addon-0.182.1-even-buttons|Addon 0.183.0: Ready for the raid
+371|addon-0.182.1-even-buttons|addon-0.182.0-raid-plan|Addon 0.182.1: Even buttons in every window
+370|addon-0.182.0-raid-plan|addon-0.181.0-raid-loot|Addon 0.182.0: Raid planning
+369|addon-0.181.0-raid-loot|addon-0.180.0-city-raid|Addon 0.181.0: Raid loot rules and the PvE switch headings
+368|addon-0.180.0-city-raid|addon-0.179.0-guild-hunt|Addon 0.180.0: City raid and Portrait frames
+367|addon-0.179.0-guild-hunt|addon-0.178.0-guild-bounty|Addon 0.179.0: Go to that layer and Guild hunt
+366|addon-0.178.0-guild-bounty|addon-0.177.0-row-answers|Addon 0.178.0: Guild bounty and Quick bounty
+365|addon-0.177.0-row-answers|addon-0.176.0-camping-card|Addon 0.177.0: Three changed answers, own time, last seen, late gold
+364|addon-0.176.0-camping-card|addon-0.175.0-guild-sightings|Addon 0.176.0: Camping card
+363|addon-0.175.0-guild-sightings|addon-0.174.0-zone-warnings|Addon 0.175.0: Guild sightings and Track
+362|addon-0.174.0-zone-warnings|addon-0.173.0-mailbox-help|Addon 0.174.0: Zone warnings
+361|addon-0.173.0-mailbox-help|addon-0.172.0-kos-keep|Addon 0.173.0: Mailbox help
+360|addon-0.172.0-kos-keep|addon-0.171.0-bond-counts|Addon 0.172.0: Kill on Sight names stay until Inner Council takes them off
+359|addon-0.170.3-first-open|addon-0.170.2-lighter|Addon 0.170.3: the first opening after login is light
+358|addon-0.170.2-lighter|addon-0.170.1-settings-fit|Addon 0.170.2: opening and redrawing take far less work
+357|addon-0.171.0-bond-counts|addon-0.170.3-first-open|Addon 0.171.0: a shared pact kill and a Warden's save count once
+356|addon-0.170.1-settings-fit|addon-0.170.0-fold-trackers|Addon 0.170.1: Settings fits a small window, practice follows the played rank
+354|addon-0.170.0-fold-trackers|claude/zealous-lovelace-ys857r|Addon 0.170.0: the monthly fold away question covers unused trackers
+353|claude/zealous-lovelace-ys857r|addon-0.168.0-practice-once|Addon 0.169.0: vows, pact streaks, saves and Lure catches reach the screen
+352|addon-0.168.0-practice-once|addon-0.167.0-groups-council|Addon 0.168.0: practice alerts come once, for the character being played
+351|addon-0.167.0-groups-council|addon-0.166.0-more-pvp|Addon 0.167.0: Loot agreement, One person deep and a switch for practice
+350|addon-0.166.0-more-pvp|addon-0.165.0-resize|Addon 0.166.0: PvP cards, Queue partner and Blind spots
+349|addon-0.165.0-resize|addon-0.164.0-field|Addon 0.165.0: every screen fits while the window is dragged
+348|addon-0.164.0-field|addon-0.163.0-names|Addon 0.164.0: Rise together, Strike together and Runs with
+347|addon-0.163.0-names|addon-0.162.0-pvp-parts|Addon 0.163.0: fewer names to learn
+346|addon-0.162.0-pvp-parts|addon-0.161.0-splash-rows|Addon 0.162.0: PvP trackers merged, profiles follow
+345|addon-0.161.0-splash-rows|addon-0.160.0-warroom-trackers|Addon 0.161.0: login splash and settings rows on cards
+344|addon-0.160.0-warroom-trackers|addon-0.159.0-recruiting-stay|Addon 0.160.0: red buttons, War Room and tracker cards
+343|addon-0.159.0-recruiting-stay|addon-0.158.0-recruiting-play|Addon 0.159.0: recruiting step 4, Stay
+342|addon-0.158.0-recruiting-play|addon-0.157.0-recruiting-talk|Addon 0.158.0: recruiting step 3, Play
+341|addon-0.157.0-recruiting-talk|addon-0.156.0-recruiting-meet|Addon 0.157.0: recruiting step 2, Talk
+340|addon-0.156.0-recruiting-meet|addon-0.155.0-settings-groups|Addon 0.156.0: recruiting step 1, Meet
+339|addon-0.155.0-settings-groups|addon-0.154.0-favor-souls|Black Ledger 0.155.0: Settings in groups
+338|addon-0.154.0-favor-souls|addon-0.153.0-debt-of-mercy|Black Ledger 0.154.0: Favor and Souls by member
+337|addon-0.153.0-debt-of-mercy|addon-0.152.0-cap-leftout|Black Ledger 0.153.0: Debt of Mercy
+336|addon-0.152.0-cap-leftout|addon-0.151.0-leader-calls|Black Ledger 0.152.0: Past the cap and Nobody left out
+335|addon-0.151.0-leader-calls|addon-0.150.0-bring-jobs|Black Ledger 0.151.0: Leader calls and two game tests
+334|addon-0.150.0-bring-jobs|addon-0.149.0-time-unfinished|Addon 0.150.0: Bring me there and Battleground jobs
+333|addon-0.149.0-time-unfinished|addon-0.148.0-raid-fillins|Addon 0.149.0: Time check and Unfinished business
+332|addon-0.148.0-raid-fillins|addon-0.147.0-guild-battles|Addon 0.148.0: Raid fill-ins
+331|addon-0.147.0-guild-battles|addon-0.146.0-premade-elite|Addon 0.147.0: Guild battles
+330|addon-0.146.0-premade-elite|addon-0.145.0-dungeon-group|Addon 0.146.0: Premade check and Elite quest groups
+329|addon-0.145.0-dungeon-group|addon-0.144.0-right-rescuer|Addon 0.145.0: Group pace, First run bonus, What went wrong
+328|addon-0.144.0-right-rescuer|addon-0.143.0-path-tiles|Addon 0.144.0: in-game tests and Right rescuer
+327|addon-0.143.0-path-tiles|addon-0.142.0-auto-kos|Addon 0.143.0: right-click picks a tile, yellow Mandatory outline, red buttons
+326|addon-0.142.0-auto-kos|addon-0.141.0-graphics-one|Addon 0.142.0: automatic Kill on Sight
+325|addon-0.141.0-graphics-one|addon-0.140.0-outside-bounties|Addon 0.141.0: graphics pass, part one
+324|addon-0.140.0-outside-bounties|addon-0.139.0-eight-tests|Addon 0.140.0: outside bounties
+323|addon-0.139.0-eight-tests|addon-0.138.0-undo|Addon 0.139.0: the eight tests, and a flood limit
+322|addon-0.138.0-undo|addon-0.137.0-color-blind|Add Undo for what is sent or removed (addon 0.138.0)
+321|addon-0.137.0-color-blind|addon-0.136.0-kill-event|Add color blind palettes (addon 0.137.0)
+320|addon-0.136.0-kill-event|addon-0.135.0-budget|Black Ledger 0.136.0: kill event test
+319|addon-0.135.0-budget|addon-0.134.0-icon-choices|Black Ledger 0.135.0: speed and memory budget
+318|addon-0.134.0-icon-choices|addon-0.133.0-tracker-choices|Black Ledger 0.134.0: icon choices
+317|addon-0.133.0-tracker-choices|addon-0.132.0-alert-choices|Black Ledger 0.133.0: tracker choices
+316|addon-0.132.0-alert-choices|addon-0.131.0-guild-setup|Black Ledger 0.132.0: alert choices
+315|addon-0.131.0-guild-setup|addon-0.130.0-fold-setups|Addon 0.131.0: guild setup, settings backups, rank ready alert
+314|addon-0.130.0-fold-setups|addon-0.129.0-first-setup|Addon 0.130.0: fold away unused screens, setups by name and as text
+313|addon-0.129.0-first-setup|addon-0.128.0-council-queue|Addon 0.129.0: first-time setup
+312|addon-0.128.0-council-queue|addon-0.127.0-deed-page|Addon 0.128.0: one Council deed queue, proof strength, Seal all waiting
+311|addon-0.127.0-deed-page|addon-0.126.1-courier-hello|Addon 0.127.0: eight deed states and the deed page
+310|addon-0.126.1-courier-hello|addon-0.126.0-evidence-proof|Addon 0.126.1: records wait for a hello
+309|addon-0.126.0-evidence-proof|addon-0.125.1-secret-guards|Addon 0.126.0: evidence proof, part one
+308|addon-0.125.1-secret-guards|addon-0.125.0-compact-fit|Addon 0.125.1: secret value guards
+307|addon-0.125.0-compact-fit|addon-0.124.0-window-size|Addon 0.125.0: compact fits
+306|addon-0.124.0-window-size|addon-0.123.0-council-tab|Addon 0.124.0: window sizes and the fit test
+305|addon-0.123.0-council-tab|addon-0.122.0-order-tab|Addon 0.123.0: the Council tab on the frame
+304|addon-0.122.0-order-tab|addon-0.121.0-who-recruits|Addon 0.122.0: the Order tab on the frame
+303|addon-0.121.0-who-recruits|addon-0.120.0-guild-tab|Addon 0.121.0: who may recruit
+302|addon-0.120.0-guild-tab|addon-0.119.0-pve-tab|Addon 0.120.0: the Guild tab on the frame
+301|addon-0.119.0-pve-tab|addon-0.118.0-title-bar|Addon 0.119.0: the PvE tab on the frame, and its merged parts
+300|addon-0.118.0-title-bar|addon-0.117.0-path-review|Addon 0.118.0: the slim title bar and the emblem's size
+299|addon-0.117.0-path-review|addon-0.116.0-path-settings|Addon 0.117.0: the compact Path review for Inner Council and Mentors
+298|addon-0.116.0-path-settings|addon-0.115.0-path-tracker|Addon 0.116.0: the Path settings and the planner's footer
+297|addon-0.115.0-path-tracker|addon-0.114.0-path-cards|Addon 0.115.0: the Sacrifice button on the Dungeon bosses tracker
+296|addon-0.114.0-path-cards|addon-0.113.0-path-tab|Addon 0.114.0: the Path tab on the frame, part 2
+295|addon-0.113.0-path-tab|addon-0.112.0-player-review|Addon 0.113.0: the Path tab on the frame, part 1
+294|addon-0.112.0-player-review|addon-0.111.0-pvp-tab|Addon 0.112.0: the player review (Decide rows 137 to 144)
+293|addon-0.111.0-pvp-tab|addon-0.110.0-look-parts|Addon 0.111.0: the PvP tab on the frame (overhaul stage 4, part 1)
+292|addon-0.110.0-look-parts|addon-0.109.0-skins|Addon 0.110.0: one icon set (overhaul stage 3, part 2)
+291|addon-0.109.0-skins|addon-0.108.0-practice|Addon 0.109.0: skins (overhaul stage 3, the look)
+290|addon-0.108.0-practice|addon-0.107.0-settings-model|Black Ledger 0.108.0: the practice world
+289|addon-0.107.0-settings-model|addon-0.106.0-layout|Black Ledger 0.107.0: the one settings model
+288|addon-0.106.0-layout|addon-0.105.0-search|Black Ledger 0.106.0: the one layout mode
+287|addon-0.105.0-search|addon-0.104.0-screen-shape|Addon 0.105.0: overhaul stage 2, the frame, part 3: the one search
+286|addon-0.104.0-screen-shape|addon-0.103.0-frame-split|Addon 0.104.0: overhaul stage 2, the frame, part 2: the one screen shape
+285|addon-0.103.0-frame-split|overhaul-evidence-design|Addon 0.103.0: overhaul stage 2, the frame, part 1: Panel.lua is split
+284|overhaul-evidence-design|addon-0.102.3-oath-favor|Overhaul: the evidence design
+283|addon-0.102.3-oath-favor|overhaul-1-take-stock|Addon 0.102.3: a pick-15 Path needs its full Oath Favor
+282|overhaul-1-take-stock|addon-0.102.2-run-links|Overhaul stage 1: Take stock
+281|addon-0.102.2-run-links|addon-0.102.1-rare-limits|Black Ledger 0.102.2: a run link acts only for its sender
+280|overhaul-look|addon-0.102.1-rare-limits|Overhaul: Rounded is the default look
+279|addon-0.102.1-rare-limits|addon-0.102.0-splash-lines|Black Ledger 0.102.1: limits on rare spawn calls
+278|addon-0.102.0-splash-lines|oaths-crown-warden|Black Ledger 0.102.0: twelve more splash lines, last word and ghost time fixes
+277|oaths-crown-warden|addon-0.101.0-splash|Approve the Crown and Warden War Oaths
+276|addon-0.101.0-splash|addon-0.100.0-voice|Black Ledger 0.101.0: login splash, full enemy card, nameplate icon picker
+275|addon-0.100.0-voice|addon-0.99.0-ghost|Black Ledger 0.100.0: Myrkul speaks and Streamer mode
+274|addon-0.99.0-ghost|addon-0.98.0-proof|Addon 0.99.0: Ghost run and Battle replay
+273|addon-0.98.0-proof|addon-0.97.0-banner|Addon 0.98.0: proof that confirms itself, Oaths that find you, the last word
+272|addon-0.97.0-banner|addon-0.96.0-ease|Addon 0.97.0: the Banner, Same layer? and the War Camp
+271|addon-0.96.0-ease|addon-0.95.0-muster|Addon 0.96.0: What should I do now, tour, hover help, chat links, other addons
+270|addon-0.95.0-muster|addon-0.94.0-keys|Addon 0.95.0: rare calls, premades, welcome, nameplate marks, catch-up, Blood Moon
+269|addon-0.94.0-keys|addon-0.93.0-quests|Black Ledger 0.94.0: keys, attunements, lockouts, boss briefings and the checks before a pull
+268|addon-0.93.0-quests|addon-0.92.0-oracle|Black Ledger 0.93.0: group quests, Share all, quest starters, Before you go, Turn-in reminder
+267|addon-0.92.0-oracle|addon-0.91.0-whispers|Black Ledger 0.92.0: Oracle of Bones, Myrkul's Draft, Bone Scribe and epithets
+266|addon-0.91.0-whispers|addon-0.90.0-rites|Addon 0.91.0: Myrkul's Omens and the Whispers of Myrkul
+265|myrkul-voice|main|Voice of Myrkul: 51 alert lines
+264|addon-0.90.0-rites|addon-0.89.0-pacts|Addon 0.90.0: the Bone Deck and the Weekly Rite
+263|addon-0.89.0-pacts|addon-0.88.0-crown|Addon 0.89.0: Blood Pacts, Wardens of the Veil, the Lure, answered calls and the guides
+262|pve-guide|forever-bosses|Draft: dungeon and raid guide for members
+261|forever-bosses|what-do-i-do|Boss briefings: cards for the WoW: Forever dungeons
+260|what-do-i-do|simplify-codex|Draft: What do I do, five lines for each rank
+259|simplify-codex|simplify-guides|Simplify: web tools point to their Black Ledger screen (rows 1 to 3, step A)
+258|simplify-guides|simplify-small|Simplify: guides fold, plain site names, Words on the website (4, 6, 10)
+257|simplify-small|pvp-guide|Simplify: small fixes 5, 7 and 8
+256|pvp-guide|attunements|Draft: one-page PvP guide for members
+255|addon-0.88.0-crown|oaths-conquest|Addon 0.88.0: Crown of Bones, Phylactery and Wraith Walk
+254|attunements|boss-briefings|Attunement and key walkthroughs
+253|boss-briefings|oaths-conquest|Boss briefings: dungeon tactics cards
+252|oaths-conquest|oaths-answered-call|Approve 23 Conquest Oaths in tiers
+251|addon-0.87.0-hunted|addon-0.86.1-words|Addon 0.87.0: Hierarchy of the Hunted, the Ossuary and traits
+250|oaths-answered-call|addon-0.86.1-words|War Oaths: cut Safe Passage, propose The Answered Call
+249|addon-0.86.1-words|addon-0.86.0-fights|Addon 0.86.1: Words and names
+248|addon-0.86.0-fights|addon-0.85.0-valor|Addon 0.86.0: warbands, duels, tournaments, the Blooding, escorts, War Chronicle
+247|addon-0.85.0-valor|addon-0.84.0-grounds|Addon 0.85.0: Valor, Death Review and matchups
+246|addon-0.84.0-grounds|addon-0.83.0-wars|Addon 0.84.0: Claimed Grounds, War Seasons, prestige marks
+245|addon-0.83.0-wars|addon-0.82.0-warroom|Addon 0.83.0: War Declarations and the Black List
+244|addon-0.82.0-warroom|addon-0.81.0-foundations|Addon 0.82.0: War Room, zone pressure, private K/D
+243|addon-0.81.0-foundations|main|Addon 0.81.0: foundations (PvP expansion 1 of 12)
+114|companion-routes-ledger|main|Companion 0.4.0: route polish, Black Ledger tie-in, Characters (Black Ledger 0.27.1 API)
