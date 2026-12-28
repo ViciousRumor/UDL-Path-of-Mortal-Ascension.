@@ -1,5 +1,5 @@
-Version: 0.272.0
-Step: Handed over T-289 to T-319
-Last test: failed only Companion baseline
-Pull requests: 467
+Version: 0.273.0
+Step: Building guidance
+Last test: not run yet
+Pull requests: none
 Blocked: nothing
