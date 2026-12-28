@@ -819,3 +819,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 20:23 UTC | eb23d6c 272/full2 5-companion exit 1. tests 4 pass 2 fail 2 skipped 0 todo 0 local evidence
 - 2026-12-28 20:23 UTC | eb23d6c 272/full2 5-exchange exit 0. tests 5 pass 5 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 20:25 UTC | eb23d6c 272/full2 5-guides exit 0. tests 2 pass 2 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 20:25 UTC | eb23d6c 272/full2 5-handbook exit 0. tests 3 pass 3 fail 0 skipped 0 todo 0 local evidence
