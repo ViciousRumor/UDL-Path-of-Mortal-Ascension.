@@ -315,3 +315,4 @@
 - 2026-12-28 15:18 UTC | 9390d71 269/full2 5-assignment exit 0. tests 6 pass 6 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 15:18 UTC | 9390d71 269/full2 5-attunements exit 0. tests 1 pass 1 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 15:18 UTC | 9390d71 269/full2 5-boss-briefings exit 0. tests 2 pass 2 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 15:18 UTC | 9390d71 269/full2 5-campaign-command exit 0. tests 6 pass 6 fail 0 skipped 0 todo 0 local evidence
