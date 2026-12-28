@@ -134,3 +134,45 @@ Choices:
 My pick: Keep the full hour
 Why it matters: An accidental start lasts the full hour.
 From: 0.268.0, Blood Moon, m6
+
+ROW D-14
+Topic: Welcome window height
+What I need from you: The welcome window is 600 wide and 512 high. The height limit is 500. Pick one answer.
+Choices:
+- Fit it within 500 and scroll long text
+- Keep 512 as an exception
+My pick: Fit it within 500 and scroll long text
+Why it matters: The last lines can fall outside the space set aside for the window.
+From: 0.270.0, round 2 group 4
+
+ROW D-15
+Topic: Nearby enemies height
+What I need from you: Nearby enemies can reach 665 high in a window 230 wide. Pick one answer.
+Choices:
+- Limit it to 500 and scroll the list
+- Split the list into pages
+- Keep 665 as an exception
+My pick: Limit it to 500 and scroll the list
+Why it matters: The last enemies can fall below the visible area.
+From: 0.270.0, round 2 group 4
+
+ROW D-16
+Topic: Practice settings
+What I need from you: Run setup and appearance changes in practice can stay on your real character. Pick one answer.
+Choices:
+- Restore your settings when practice ends
+- Keep changes and warn on the practice strip
+- Offer to keep changes on exit
+My pick: Restore your settings when practice ends
+Why it matters: Trying a profile can switch off features on your real character.
+From: 0.270.0, round 2 group 5 F1
+
+ROW D-17
+Topic: Current run after practice
+What I need from you: Practice can leave Current run visible after you return to your real character. Pick one answer.
+Choices:
+- Restore the earlier tracker setting
+- Leave it visible and explain why
+My pick: Restore the earlier tracker setting
+Why it matters: A tracker you hid can come back even without a dungeon run.
+From: 0.270.0, round 2 group 5 F3

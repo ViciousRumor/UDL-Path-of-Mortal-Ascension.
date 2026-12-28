@@ -1205,3 +1205,243 @@ You should see: The line reads like week of 29 Dec 2026.
 Who you need: Just you, in practice mode
 How to do it alone: Shown without the game
 From: 286
+
+ROW T-152
+Session: 2. Practice mode
+Do this: 0.270.0. Make a change that shows Undo and open Guild Map.
+You should see: Undo counts down below the page buttons. Mark campfire stays clear.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Undo
+
+ROW T-153
+Session: 2. Practice mode
+Do this: 0.270.0. Open Looking for group while Undo is counting down and Last heard is visible.
+You should see: Last heard sits between the message and Undo.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Last heard
+
+ROW T-154
+Session: 2. Practice mode
+Do this: 0.270.0. Let Undo expire.
+You should see: The message line gets its space back.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Undo
+
+ROW T-155
+Session: 2. Practice mode
+Do this: 0.270.0. Open Plan my Path with Compact planner on.
+You should see: Prepare for Ascension and What do these mean? line up with a visible gap.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Plan my Path
+
+ROW T-156
+Session: 2. Practice mode
+Do this: 0.270.0. Switch Compact planner off and back on.
+You should see: The two buttons still line up and neither covers the other.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Plan my Path
+
+ROW T-157
+Session: 2. Practice mode
+Do this: 0.270.0. Pick a quest and press Clear, then Undo clear.
+You should see: Both labels fit above the tiles.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Plan my Path
+
+ROW T-158
+Session: 2. Practice mode
+Do this: 0.270.0. At the largest text size, press Prepare for Ascension.
+You should see: Your Path and What happens next stay above Back.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Prepare for Ascension
+
+ROW T-159
+Session: 2. Practice mode
+Do this: 0.270.0. Open Readiness and look at Open Plan my Path.
+You should see: The button is the same height as the other page buttons.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Readiness
+
+ROW T-160
+Session: 2. Practice mode
+Do this: 0.270.0. Type /bl practice officer and open the Campaign choices in Operations.
+You should see: Each campaign has its own line. The Month of the Crimson Harvest fits.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Campaign
+
+ROW T-161
+Session: 2. Practice mode
+Do this: 0.270.0. Select the second campaign.
+You should see: The Campaign button shows that campaign.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Campaign
+
+ROW T-162
+Session: 2. Practice mode
+Do this: 0.270.0. Open Guild questions, select a question and compare Ask and Answer it.
+You should see: Ask and Answer it have the same height and a small gap.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Guild Questions
+
+ROW T-163
+Session: 2. Practice mode
+Do this: 0.270.0. Type /bl practice officer and open Seals.
+You should see: Propose seat list lines up with the other page buttons.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Seals
+
+ROW T-164
+Session: 1. Alone
+Do this: 0.270.0. Open Settings and find Reset this page on a page with a scroll bar.
+You should see: The right edge lines up with the settings cards.
+Who you need: Just you
+How to do it alone: Shown without the game
+From: Settings
+
+ROW T-165
+Session: 2. Practice mode
+Do this: 0.270.0. Type /bl practice officer and open Recruitment, Ads.
+You should see: Raid and Allow or stop this member end at the edge of their rows.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Recruitment
+
+ROW T-166
+Session: 2. Practice mode
+Do this: 0.270.0. Open Place a bounty.
+You should see: The name box ends above the right edge of the reason box.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Place a bounty
+
+ROW T-167
+Session: 2. Practice mode
+Do this: 0.270.0. Open My runs with a run from an earlier year and switch Proof on and off.
+You should see: A date like 15 Jan 2027 fits in When with Proof on or off.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: My runs
+
+ROW T-168
+Session: 1. Alone
+Do this: 0.270.0. Open the Choices for World PvP.
+You should see: The controls beside Shown have even gaps.
+Who you need: Just you
+How to do it alone: Shown without the game
+From: Tracker choices
+
+ROW T-169
+Session: 2. Practice mode
+Do this: 0.270.0. Start practice and then start the tour.
+You should see: The practice strip is crimson. The tour strip uses the dark panel color.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Practice and tour
+
+ROW T-170
+Session: 2. Practice mode
+Do this: 0.270.0. Look at current, completed and future tiers on My Path.
+You should see: The current tier has a muted crimson background and gold edge.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Planner colors
+
+ROW T-171
+Session: 2. Practice mode
+Do this: 0.270.0. Open the day picker and choose a day other than today.
+You should see: The chosen day is crimson. Today has a separate darker mark.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Calendar colors
+
+ROW T-172
+Session: 2. Practice mode
+Do this: 0.270.0. Open the Copy box and a page with note dots and small labels.
+You should see: The box has a dark rim, note dots are gold and labels have a bronze edge.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Modern colors
+
+ROW T-173
+Session: 2. Practice mode
+Do this: 0.270.0. With the default accent and no rounded corners, look at a main button.
+You should see: The flat button uses the same crimson as the main theme.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Modern colors
+
+ROW T-174
+Session: 2. Practice mode
+Do this: 0.270.0. Open Recruitment and look at the message boxes.
+You should see: The boxes use the same dark color as other controls.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Modern colors
+
+ROW T-175
+Session: 2. Practice mode
+Do this: 0.270.0. Open the Home progress bar and the tracker Layout bar.
+You should see: The progress track uses the dark control color and the Layout bar has a gold edge.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Modern colors
+
+ROW T-176
+Session: 2. Practice mode
+Do this: 0.270.0. Open the welcome window.
+You should see: The background is dark with a crimson line. Its height is unchanged.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game
+From: Welcome window
+
+ROW T-177
+Session: 1. Alone
+Do this: Forever check: 0.270.0. At text size 22, open Plan my Path, then Prepare for Ascension.
+You should see: The guide and Back stay readable and clear of the summary.
+Who you need: Just you
+How to do it alone: Needs the real game: The installed fonts determine the line breaks.
+From: Live fonts
+
+ROW T-178
+Session: 2. Practice mode
+Do this: Forever check: 0.270.0. At text size 22, compare a campaign name and a run date with a year.
+You should see: Both appear in full.
+Who you need: Just you, in practice mode
+How to do it alone: Needs the real game: The game draws the letters and sets their widths.
+From: Live fonts
+
+ROW T-179
+Session: 2. Practice mode
+Do this: Forever check: 0.270.0. Open the date, place and time pickers on New event one at a time.
+You should see: The picker covers the page underneath. Only the visible choice responds.
+Who you need: Just you, in practice mode
+How to do it alone: Needs the real game: The game determines which control receives a click.
+From: Calendar layers
+
+ROW T-180
+Session: 2. Practice mode
+Do this: Forever check: 0.270.0. Open Looking for group and press Asks.
+You should see: Sign-up controls stay clear of the list and only the visible buttons respond.
+Who you need: Just you, in practice mode
+How to do it alone: Needs the real game: The game determines which control receives a click.
+From: Looking for group
+
+ROW T-181
+Session: 1. Alone
+Do this: Forever check: 0.270.0. Open Guild Roster and compare Show: All with the list.
+You should see: The button starts at the page edge. No name or control is hidden.
+Who you need: Just you
+How to do it alone: Needs the real game: The real scroll bar and fonts determine the inset.
+From: Layout review
