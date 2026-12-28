@@ -46,6 +46,7 @@ local function set(key, name, line, choices, default, feature)
     ns.addPveSet({key = key, name = name, line = line, choices = choices, default = default, feature = feature})
 end
 set("soulsday", "Souls: most in a day", "From everything together. 0 is no limit", {0, 25, 50, 75, 100, 150}, 50, "souls")
+set("soulsweek", "Souls: most in a week", "From everything together, Monday to Sunday. 0 is no weekly limit", {0, 100, 175, 250, 350, 525, 700, 1050}, 0, "souls")
 set("killsday", "Souls: most from kills", "From the souls of enemies in a day. 0 is no limit", {0, 10, 15, 25, 40, 50}, 25, "souls")
 set("bonusday", "Souls: most from kill bonuses", "Black List, Hunted, Shield and bounty in a day. 0 is no limit", {0, 5, 10, 15, 25, 40}, 15, "souls")
 set("runsday", "Souls: most from dungeons", "Bone Deck, medals, quiz and helping in a day. 0 is no limit", {0, 10, 15, 25, 40, 50}, 25, "souls")

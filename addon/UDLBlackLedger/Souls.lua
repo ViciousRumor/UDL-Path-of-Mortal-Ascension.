@@ -249,6 +249,8 @@ function ns.earnSouls(s, n, now)
     n = ns.soulsShut and 0 or math.floor(tonumber(n) or 0)
     if n <= 0 then return 0 end
     now = now or time()
+    local week = ns.soulMost("soulsweek")
+    if week > 0 then n = math.min(n, math.max(0, week - ns.earnedSince(s, ns.mondayStart(ns.mondayWeek(now))))) end
     n = ns.soulRoom(s, "all", n, ns.soulMost("soulsday"), now)
     if n <= 0 then return 0 end
     s.held, s.earned, s.untold = s.held + n, s.earned + n, (tonumber(s.untold) or 0) + n
@@ -479,16 +481,25 @@ function ns.receiveSoul(db, record, sender, roster, now)
     if not ns.sameName(record.by, sender) then return nil, "a member reports only their own deeds" end
     return ns.noteSoul(db, record, sender, now)
 end
--- 0.268.0 (owner, Decide 290): a member's week on the board stops at what the daily limit allows: 7 times
--- "Souls: most in a day" as Inner Council has it now. nil while that limit is 0, which is no limit.
--- 300 reports made by hand once put 600000 on the board, which decides the Draft and an Oracle prophecy.
-function ns.soulWeekMost(db)
+-- Preserve the limits in effect at the end of a week before applying a later change.
+-- The board holds this week and the previous one. Zero records an unlimited week.
+function ns.soulWeekMost(db, at)
+    local saved = at and db.soulLimits and db.soulLimits[weekKey(at)]
+    if type(saved) == "number" then return saved > 0 and saved or nil end
     local day = ns.PVE_SET_BY and ns.PVE_SET_BY.soulsday and tonumber(ns.pveNum(db, "soulsday")) or 0
-    return day > 0 and 7 * day or nil
+    local week = ns.PVE_SET_BY and ns.PVE_SET_BY.soulsweek and tonumber(ns.pveNum(db, "soulsweek")) or 0
+    if day > 0 then return week > 0 and math.min(day * 7, week) or day * 7 end
+    return week > 0 and week or nil
+end
+function ns.keepSoulLimit(db, at)
+    local previous = weekKey(at) - 1
+    db.soulLimits = db.soulLimits or {}
+    if db.soulLimits[previous] == nil then db.soulLimits[previous] = ns.soulWeekMost(db) or 0 end
+    for k in pairs(db.soulLimits) do if k < previous - 3 then db.soulLimits[k] = nil end end
 end
 -- This week's earned Souls, most first.
 function ns.soulBoard(db, now)
-    local out, wk, most = {}, weekKey(now), ns.soulWeekMost(db)
+    local out, wk, most = {}, weekKey(now), ns.soulWeekMost(db, now)
     for name, b in pairs(ns.soulGuild(db).board) do
         local w = b.week == wk and b or b.was and b.was.week == wk and b.was
         if w and w.souls > 0 then out[#out+1] = {name = name, souls = most and math.min(w.souls, most) or w.souls} end

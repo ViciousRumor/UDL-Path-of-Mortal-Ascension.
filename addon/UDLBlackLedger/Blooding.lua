@@ -160,6 +160,14 @@ function ns.escortJourney(e) return trim(e.from):lower() ~= trim(e.to):lower() e
 -- How long the escort has been with the traveller. One taken before 0.267.0 counts from the ask.
 function ns.escortWith(e, name, now) return now - (type(e.taken) == "table" and tonumber(e.taken[short(name)]) or tonumber(e.at) or now) end
 function ns.escortCounts(e, name, now) return e.escorts[short(name)] == true and ns.escortJourney(e) and ns.escortWith(e, name, now) >= ns.ESCORT_MIN_SECONDS end
+local function escortZone()
+    local zone = GetRealZoneText and GetRealZoneText() or GetZoneText and GetZoneText()
+    if zone and zone ~= "" then return zone end
+end
+function ns.escortMoved(e, name)
+    local start, zone = e.zones and e.zones[short(name)], escortZone()
+    return start and zone and start ~= zone
+end
 function ns.receiveEscort(db, record, sender, roster, me, now, groupedWith)
     local member = roster[sender]
     if not member or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
@@ -181,7 +189,11 @@ function ns.receiveEscort(db, record, sender, roster, me, now, groupedWith)
         if e.state == "Arrived" or e.state == "Cancelled" then return nil, "that escort is over" end   -- 0.253.0: heard late, it opened it again
         if not ns.mayEscort(e, member.level) then return nil, "escorts are 10 levels higher, unless the route crosses a contested zone" end
         e.taken = type(e.taken) == "table" and e.taken or {}
-        if not e.escorts[short(sender)] then e.taken[short(sender)] = now end   -- a Take told again starts no new count
+        if not e.escorts[short(sender)] then
+            e.taken[short(sender)] = now
+            e.zones = e.zones or {}
+            e.zones[short(sender)] = escortZone()
+        end
         e.escorts[short(sender)] = true
         e.state = "Under way"
         return "escort-move", record.id
@@ -199,6 +211,8 @@ function ns.receiveEscort(db, record, sender, roster, me, now, groupedWith)
                 if ns.escortCounts(e, name, now) and not db.escortPairs[key] then
                     if ns.sameName(name, me) and groupedWith and not groupedWith(e.by) then
                         e.outOfGroup = true
+                    elseif ns.sameName(name, me) and not ns.escortMoved(e, name) then
+                        e.noTravel = true
                     else
                         db.escortPairs[key] = true
                         credited[#credited+1] = short(name)

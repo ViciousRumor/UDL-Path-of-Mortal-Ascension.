@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.272.0
+- Officers and the Arch Lich can set a weekly Souls limit alongside the daily one. Last week's board keeps its closing limit. Titles backed by guild records wait for those records.
+- Bone Deck checks your run and allows 30 seconds per boss. Hall of Thanes, The Stockade and Upper Blackrock Spire have boss lists. Escorts require a zone change.
+- Words and names has 15 more entries. Guild screens explain actions, recruitment and sign-ups more clearly.
+- Waiting Soft Reserve reports are capped per sender and expire after 45 days. The owner raised the code memory limit from 12000 to 14000 KB on December 28, 2026. Speed and garbage limits stay the same.
+
 ## 0.271.0
 - First Steps explains planning before admission and who can help. Home puts notices before the next First Step and bounties. Guild Notices counts who opened the list.
 - Plan my Path explains blocked picks and keeps Undo until a pick changes. Home links, Handbook guides and Guild questions give clearer directions.

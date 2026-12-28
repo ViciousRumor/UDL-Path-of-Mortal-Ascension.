@@ -129,6 +129,53 @@ function ns.buildTitle(me, title, frame)
         .. (frame and ',"frame":' .. ns.quote(frame) or "") .. "}"
 end
 -- A title must read as a mark, with an optional tier and season name. Nothing else can be shown.
+-- 0.272.0: check the eight marks with guild evidence when showing the title.
+-- A late record can confirm it without another message from the member.
+function ns.titleConfirmed(db, name, title, now)
+    local function mine(n) return n and ns.sameName(n, name) end
+    local plain = title:gsub("^Bronze ", ""):gsub("^Silver ", ""):gsub("^Gold ", ""):gsub(" of the .*$", "")
+    if title:find("Raiser of the Court", 1, true) then
+        for _, p in ipairs(ns.courtPlaces()) do if ns.courtMine(db, p, name) then return true end end
+    elseif plain == "Warbringer" then
+        for _, w in ipairs(db.warHistory or {}) do
+            if w.outcome == "Victory" and w.members and (w.members[ns.shortName(name)] or 0) >= 5 then return true end
+        end
+    elseif plain == "Champion" then
+        for _, t in pairs(db.tourneys or {}) do if t.state == "Done" and mine(t.champion) then return true end end
+    elseif plain == "Draft Champion" then
+        for _, d in pairs(db.games and db.games.draft or {}) do if d.final and mine(d.final.champion) then return true end end
+    elseif plain == "Rite Champion" then
+        local seen, week = {}, ns.riteWeek(now)
+        for _, rec in ipairs(db.rites and db.rites.guild or {}) do
+            if rec.week and rec.week < week and not seen[rec.week] then
+                seen[rec.week] = true
+                local best = ns.riteChampion(db, rec.week)
+                if best then
+                    if mine(best.leader) then return true end
+                    for _, n in ipairs(best.with or {}) do if mine(n) then return true end end
+                end
+            end
+        end
+    elseif plain == "Bloodsworn" or plain == "Shepherd" then
+        local seen, count = {}, 0
+        for _, b in pairs(db.bloodings or {}) do
+            for _, r in ipairs(b.recruits) do
+                if not seen[r] and ns.blooded(b, r) then
+                    if plain == "Bloodsworn" and mine(r) then return true end
+                    if mine(b.knight) or mine(b.shepherd) then seen[r], count = true, count + 1 end
+                end
+            end
+        end
+        return plain == "Shepherd" and count >= (title:match("^Gold ") and 15 or title:match("^Silver ") and 5 or 1)
+    elseif plain == "Nemesis Breaker" then
+        for _, skull in ipairs(db.hunted and db.hunted.skulls or {}) do
+            if (skull.tierAtEnd or 0) >= 4 and mine(skull.final) then return true end
+        end
+    else
+        return true
+    end
+    return false
+end
 function ns.validTitle(title)
     if title == "" then return true end
     for _, def in ipairs(ns.MARKS) do

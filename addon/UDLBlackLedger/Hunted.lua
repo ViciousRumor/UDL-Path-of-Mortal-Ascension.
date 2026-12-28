@@ -228,7 +228,7 @@ function ns.huntedNoteEvent(db, record, sender, now)
         end
         if (f.peak or 0) >= ns.HUNTED_SKULL then
             table.insert(h.skulls, 1, {name = name, class = f.class, guild = f.guild, peak = f.peak, kills = f.kills, falls = f.falls,
-                rise = f.rise, scars = f.scars, final = by, zone = zone, at = now, glow = f.peak >= 5 or nil})
+                rise = f.rise, scars = f.scars, final = by, tierAtEnd = wasTier, zone = zone, at = now, glow = f.peak >= 5 or nil})
             while #h.skulls > 100 do table.remove(h.skulls) end
             out[#out+1] = {kind = "skull", name = name, to = f.peak, by = by}
         end

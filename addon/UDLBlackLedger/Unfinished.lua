@@ -6,6 +6,7 @@ local _, ns = ...
 
 -- Level ranges as published for WoW: Forever (December 2026). Ruins of Lordaeron and later new ones come from guides.
 ns.DUNGEON_LEVELS = {
+    ["Hall of Thanes"] = {13, 18}, ["The Stockade"] = {24, 30}, ["Upper Blackrock Spire"] = {58, 60},
     ["Ragefire Chasm"] = {13, 18}, ["Ruins of Lordaeron"] = {15, 20}, ["Wailing Caverns"] = {17, 24}, ["Deadmines"] = {17, 26},
     ["Shadowfang Keep"] = {22, 30}, ["Blackfathom Deeps"] = {24, 32}, ["Excavation Site: Wetlands"] = {24, 32}, ["City of Dalaran"] = {28, 33},
     ["Scarlet Monastery"] = {28, 45}, ["Gnomeregan"] = {29, 38}, ["Razorfen Kraul"] = {29, 38}, ["The Drowned City"] = {35, 40},

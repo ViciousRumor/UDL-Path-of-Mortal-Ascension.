@@ -2896,11 +2896,32 @@ function G.muCmd(word, rest)
     if sub == "invite" then return G.premadeInvite() end
     if sub == "cancel" then local p = assert(G.premadeMine(), "You lead no sign-up"); G.premadeSend("cancel", {id = p.id}); return "Sign-up cancelled" end
     if sub == "join" or sub == "leave" then
-        local list = ns.premadeList(db, G.serverNow())
-        for _, p in ipairs(list) do
-            if not ns.sameName(p.by, me) and (p.signed[ns.shortName(me)] ~= nil) == (sub == "leave") then return G.premadeToggle(p) end
+        local function eligible(p)
+            if ns.sameName(p.by, me) then return false end
+            if sub == "leave" then return p.signed[ns.shortName(me)] end
+            return not p.signed[ns.shortName(me)] and #ns.premadeNames(p) < ns.PREMADE_SIZE
         end
-        error(sub == "join" and "Nothing to sign up for" or "You are signed up for nothing", 0)
+        local list = {}
+        for _, p in ipairs(ns.premadeList(db, G.serverNow())) do
+            if eligible(p) then list[#list + 1] = p end
+        end
+        if #list == 0 then error(sub == "join" and "Nothing to sign up for" or "You are signed up for nothing", 0) end
+        if #list == 1 then return G.premadeToggle(list[1]) end
+        local action, rows = sub == "join" and "Join" or "Leave", {}
+        for _, p in ipairs(list) do
+            local function choose()
+                for _, current in ipairs(ns.premadeList(db, G.serverNow())) do
+                    if current.id == p.id and eligible(current) then return G.premadeToggle(current) end
+                end
+                error("That sign-up changed. Choose again", 0)
+            end
+            local _, hour = ns.ownClock(p.start)
+            rows[#rows + 1] = {text = safeText(p.by .. ", " .. p.bg .. ", " .. hour),
+                buttons = {{action, choose, true, nil, safeText(ns.premadeLine(p, G.serverNow(), me))}}}
+        end
+        local title = "Choose a warband to " .. sub
+        G.pveBox({key = "warbandChoice", title = title, line = "Leader, battleground and start in your time", rows = function() return rows end})
+        return title
     end
     if sub ~= "" then return G.premadePost(rest) end
     local list = ns.premadeList(db, G.serverNow())
@@ -5374,11 +5395,28 @@ function G.talkSelect(name)
     if from and not ns.sameName(from.name, name) then
         local e = assert(G.talkGet(name), "That player is no longer listed")
         assert(e.status ~= "Do not contact", e.name .. " asked for no contact")
-        local group = from.friends ~= "" and from.friends or e.friends ~= "" and e.friends or from.name:lower() .. "-" .. G.serverNow()
-        G.talkPut(from, {friends = group}, true)
-        G.talkPut(e, {friends = group, recruiter = from.recruiter, claimed = from.claimed, event = from.event}, true)
-        G.talkPick = from.name
-        return from.name .. " and " .. e.name .. " come together"
+        local function link()
+            assert(G.talkGet(from.name) == from and G.talkGet(e.name) == e, "An assignment changed. Select the friends again")
+            G.talkHold(from)
+            local group = from.friends ~= "" and from.friends or e.friends ~= "" and e.friends or from.name:lower() .. "-" .. G.serverNow()
+            -- A prior claim may still stand. Leave both players alone if it does.
+            local ok, why = pcall(G.talkPut, e, {friends = group, recruiter = from.recruiter, claimed = from.claimed, event = from.event}, true)
+            if not ok then
+                if tostring(why):find("already newer", 1, true) then error("The earlier recruiter keeps this player. Friends were not linked", 0) end
+                error(why, 0)
+            end
+            G.talkPut(from, {friends = group}, true)
+            G.talkPick = from.name
+            return from.name .. " and " .. e.name .. " come together"
+        end
+        if e.recruiter ~= "" and e.recruiter ~= from.recruiter or e.event ~= "" and e.event ~= from.event then
+            G.pveBox({key = "friendLink", title = "Link " .. safeText(e.name) .. " to " .. safeText(from.name) .. "?",
+                line = "Replace the current choices with the recruiter and first event of " .. safeText(from.name) .. "?",
+                rows = function() return {{buttons = {{"Replace and link", link, true},
+                    {"Cancel", function() return "Assignments kept" end, true}}}} end})
+            return "Confirm before replacing the current assignment"
+        end
+        return link()
     end
     G.talkPick = G.talkPick and ns.sameName(G.talkPick, name) and "" or name
 end

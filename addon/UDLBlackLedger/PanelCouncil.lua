@@ -619,6 +619,8 @@ function G.startPractice(who)
     -- 0.191.0: no practice while real Souls are at stake.
     local phyl = G.phylNow()
     if phyl and phyl.state ~= "done" then return false, "Your Phylactery is out. Finish its run or take it back first." end
+    if G.layoutOn then pcall(G.layoutDone) end
+    if G.trackerMenu then G.trackerMenu:Hide() end
     G.undoSettle()
     G.practiceNoUndo()
     pcall(G.pveTick, true)   -- your own changed amounts go out first
@@ -629,13 +631,13 @@ function G.startPractice(who)
         dbs = {}, couriers = {}, wire = {}}
     G.practice = P
     pcall(G.practiceShadow)
-    pcall(G.practiceKeep, P)
+    G.practiceKeep(P)
     for _, c in ipairs(ns.PRACTICE_CAST) do
         local pdb = type(store.personas[c.name]) == "table" and store.personas[c.name] or {judgments = {}}
         store.personas[c.name] = pdb
         pdb.judgments = pdb.judgments or {}
         if type(pdb.pve) == "table" then pdb.pve.haul = nil end   -- an evening of its own each time
-        pdb.ui = P.real.db.ui      -- the same look and window as the real character
+        pdb.ui = P.real.db.ui      -- the session's copy of the look and window
         P.dbs[c.name] = pdb
         ns.applySeats(pdb, P.roster, {})
         P.couriers[c.name] = ns.newCourier(pdb, G.practiceEnv(c.name), G.practiceReceiver(c.name))
@@ -848,9 +850,9 @@ function G.lsDeeds(key)
             local function open(pick, box)
                 return function() return G.lsOpenPage(key, function() deedIndex = i; judgmentIndex = pick or judgmentIndex end, box) end
             end
-            out[#out + 1] = {name = safeText(e.character) .. ", " .. name, open = open(), done = e.status and true or false, mark = e.status and "check" or "ring",
+            out[#out + 1] = {name = safeText(e.character) .. ", " .. name, open = open(), done = e.status and true or false, mark = e.status == "Verified" and "check" or not e.status and "ring",
                 sub = (#said > 0 and table.concat(said, ". ") or "No Knight examined it yet") .. (q and (". " .. G.deedFavor(e) .. " Favor") or ""),
-                chip = e.status and (e.credit and "Favor given" or safeText(e.status)) or nil,
+                chip = e.status and (e.status == "Verified" and e.credit and "Favor given" or safeText(e.status)) or nil,
                 acts = e.status and {{"Open", open()}} or {{"Ask for a fix", open(2, deedNotes)}, {"Verify", open(1)}}}
         end
     end
@@ -867,7 +869,7 @@ function G.lsCampaignDeeds(key)
         end
         local judged = d.status == "Verified" or d.status == "Rejected" or d.status == "Revision required"
         out[i] = {name = safeText(d.character) .. ", " .. G.lsQuest(d.questId), sub = "Witness: " .. safeText(d.leader) .. (d.testimony and "" or ", no word yet"),
-            open = open(), chip = judged and safeText(d.status) or nil, done = judged, mark = judged and "check" or "ring",
+            open = open(), chip = judged and safeText(d.status) or nil, done = judged, mark = d.status == "Verified" and "check" or not judged and "ring",
             acts = judged and {{"Open", open()}} or {{"Ask for a fix", open(2, _G.UDLBlackLedgerCDeedNotes)}, {"Verify", open(1)}}}
     end
     return {rows = out, foot = "Campaign deeds follow the same rule: three seals.", empty = "Members' campaign deeds arrive here by themselves, with the word of the Knight who leads."}

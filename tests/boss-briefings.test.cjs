@@ -6,10 +6,14 @@ const lua=fs.readFileSync('addon/UDLBlackLedger/Sacrifice.lua','utf8');
 const block=lua.slice(lua.indexOf('ns.DUNGEON_BOSSES'),lua.indexOf('ns.DUNGEON_ALIASES'));
 const dungeons=[...block.matchAll(/\["([^"]+)"\] = \{bosses = \{([^}]*)\}/g)].map(m=>[m[1],[...m[2].matchAll(/"([^"]+)"/g)].map(b=>b[1])]);
 
-test('Every dungeon boss the Black Ledger tracks has a briefing entry, and only raids and extra places stand beside them',()=>{
- assert.ok(dungeons.length>20);
- assert.deepEqual(Object.keys(data.dungeons).filter(n=>!data.dungeons[n].raid&&!data.dungeons[n].extra).sort(),dungeons.map(d=>d[0]).sort());
- for(const [name,bosses] of dungeons)assert.deepEqual(Object.keys(data.dungeons[name].bosses).sort(),[...bosses].sort(),name);
+test('Every dungeon boss the Black Ledger tracks has a briefing entry, and only raids and optional encounters stand beside them',()=>{
+ assert.equal(dungeons.length,29);
+ assert.deepEqual(Object.keys(data.dungeons).filter(n=>!data.dungeons[n].raid).sort(),dungeons.map(d=>d[0]).sort());
+ for(const [name,bosses] of dungeons){
+  // Jed is rare and Lord Valthalak is summoned. Both have cards but neither is needed for a clear.
+  const optional=name==='Upper Blackrock Spire'?['Jed Runewatcher','Lord Valthalak']:[];
+  assert.deepEqual(Object.keys(data.dungeons[name].bosses).sort(),[...bosses,...optional].sort(),name);
+ }
 });
 
 test('Cards are at most three short one-line facts, and empty only for a boss listed as unknown',()=>{

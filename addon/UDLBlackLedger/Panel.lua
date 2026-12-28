@@ -3611,13 +3611,16 @@ G.esWidgets = {G.esList, G.esFrom, G.esFrom.label, G.esTo, G.esTo.label,
     action(views.lfg, 568, 80, "Arrived", function()
         local e = G.myEscort(); assert(e, "You asked for no escort")
         local list = {}
-        local soon = false
+        local soon, waiting = false, false
         for name in pairs(e.escorts) do
             -- 0.268.0 (owner, Decide 293): the journey took time. An escort who took it under 3 minutes ago is not counted.
             if G.groupedWith(name) then   -- 0.261.0: or /bl practice group
-                if ns.escortWith(e, name, time()) >= ns.ESCORT_MIN_SECONDS then list[#list+1] = name else soon = true end
+                if ns.escortWith(e, name, time()) < ns.ESCORT_MIN_SECONDS then soon = true
+                elseif not ns.escortMoved(e, name) then waiting = true
+                else list[#list+1] = name end
             end
         end
+        assert(#list > 0 or not waiting, "Change zones with your escort before pressing Arrived")
         assert(#list > 0 or not soon, "Arrived counts 3 minutes after your escort took it")
         assert(#list > 0, "Your escort must be in your group when you arrive")
         local deaths = 0
@@ -3738,7 +3741,9 @@ function G.warReceived(kind, reason)
         end
     elseif kind == "escort-done" then
         local e = ns.escorts(db)[reason]
-        if e and e.outOfGroup then
+        if e and e.noTravel then
+            G.alert("escort", "No zone change since you took the escort. Nothing counts", {subject = reason .. "done"})
+        elseif e and e.outOfGroup then
             G.alert("escort", ("%s arrived, but you were not in their group. Nothing counts"):format(e.by), {subject = reason .. "done"})
         end
         for _, n in ipairs(e and e.credited or {}) do

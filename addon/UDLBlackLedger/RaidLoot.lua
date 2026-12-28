@@ -198,11 +198,47 @@ local function refused(db, event, rule, who, at)
     end
     return true
 end
+-- Waiting evidence belongs to its sender. Agreed refusals belong to the reserving member.
+local REFUSAL_KEEP = 45 * 86400
+local function removeWitness(all, event, row, key)
+    local waiting = row._witnesses
+    if waiting then
+        waiting[key] = nil
+        if not next(waiting) then row._witnesses = nil end
+    end
+    if not next(row) then all[event] = nil end
+end
+function ns.trimReserveReports(db, now)
+    local all = ns.pvePart(db, "reserveRefusals")
+    local oldest, by = now - REFUSAL_KEEP, {}
+    for event, row in pairs(all) do
+        for k, rec in pairs(row) do
+            if k ~= "_witnesses" and (rec.reported or rec.at or 0) < oldest then row[k] = nil end
+        end
+        local waiting = row._witnesses
+        if waiting then
+            for key, w in pairs(waiting) do
+                if (w.at or 0) < oldest or not w.by then
+                    waiting[key] = nil
+                else
+                    local sender = low(w.by)
+                    local list = by[sender] or {}
+                    by[sender] = list
+                    list[#list+1] = {at = w.at, key = event .. "|" .. key,
+                        drop = function() removeWitness(all, event, row, key) end}
+                end
+            end
+            if not next(waiting) then row._witnesses = nil end
+        end
+        if not next(row) then all[event] = nil end
+    end
+    for _, list in pairs(by) do ns.newestStay(list, ns.PVE_MOST[REFUSAL].most) end
+end
 local function rememberRefusal(db, r, ctx)
     local clock = ns.realmWhen and ns.realmWhen()
     if type(r.event) ~= "string" or #r.event > 90 or not ctx.roster[r.subject] or ns.sameName(r.subject, ctx.who)
         or not ns.validWhen(clock) or not ns.validWhen(r.seen) or r.seen > clock or type(r.at) ~= "number"
-        or type(r.reservedAt) ~= "number" or r.reservedAt > r.at or r.at > ctx.now
+        or type(r.reservedAt) ~= "number" or r.reservedAt > r.at or r.at > ctx.now or r.at < ctx.now - REFUSAL_KEEP
         or not ns.validWhen(r.starts) or not ns.validWhen(r.when)
         or r.when >= r.starts or (ns.whenToMinutes(r.seen) - ns.whenToMinutes(r.starts)) * 60 <= ns.lateGrace() then
         return nil, "invalid late reserve report"
@@ -210,17 +246,24 @@ local function rememberRefusal(db, r, ctx)
     local rule = ns.raidRule(db, r.event)
     if rule and rule.starts ~= r.starts then return nil, "different raid start" end
     local all, key = ns.pvePart(db, "reserveRefusals"), low(r.subject)
+    local row = all[r.event]
+    local prior = row and row._witnesses and row._witnesses[key]
+    if prior and (prior.at or 0) < ctx.now - REFUSAL_KEEP then removeWitness(all, r.event, row, key) end
     all[r.event] = all[r.event] or {}
     local old = all[r.event][key]
     if old and old.starts == r.starts and old.at >= r.reservedAt then return r.event, "known" end
     if not ns.refusalAgreed(all[r.event], key, r.starts .. ":" .. r.reservedAt, ctx.who, ctx.roster, ctx.direct) then
+        all[r.event]._witnesses[key].at = r.at
+        ns.trimReserveReports(db, ctx.now)
         return r.event, "pending"
     end
-    all[r.event][key] = {at = r.reservedAt, starts = r.starts}
+    all[r.event][key] = {at = r.reservedAt, starts = r.starts, reported = r.at}
+    removeWitness(all, r.event, all[r.event], key)
+    ns.trimReserveReports(db, ctx.now)
     ns.pveTrim(db, REFUSAL, r.subject)
     return r.event, "new"
 end
-ns.addPveRecord(REFUSAL, {feature = "raidloot", keep = 45 * 86400, heard = "rlHeard",
+ns.addPveRecord(REFUSAL, {feature = "raidloot", keep = REFUSAL_KEEP, heard = "rlHeard",
     id = function(r) return r.event .. "|" .. low(r.subject) end, take = rememberRefusal})
 local function reportReserve(db, event, rule, who, at, when, seen, me, roster, now)
     if not (me and roster[me] and roster[who]) or ns.sameName(ns.shortName(me), who) then return end

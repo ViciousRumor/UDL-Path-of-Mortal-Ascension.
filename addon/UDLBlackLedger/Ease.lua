@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.272.0"] = "Check weekly Souls in Settings. Travel to another zone for escorts. Bone Deck looks for your own run",
     ["0.271.0"] = "Recruits can plan ahead. List run posts a group. The Banner shares your location only while raised",
     ["0.270.0"] = "Undo has its own space. Plan my Path, raid dates and campaign choices have more room",
     ["0.269.0"] = "Dates read 28 Dec. Find Kill on Sight, Call to Arms and Guild Map under the same names everywhere",
