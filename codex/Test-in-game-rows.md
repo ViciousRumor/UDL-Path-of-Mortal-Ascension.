@@ -1,0 +1,519 @@
+ROW T-1
+Session: 1. Alone
+Do this: 0.267.0. Read the simulated fight note from Bone.
+You should see: The line starts with Bone: Stand in the fire.
+Who you need: Just you
+How to do it alone: Shown without the game: Fight note with a named sender.
+From: 0.267.0, Decide 270
+
+ROW T-2
+Session: 1. Alone
+Do this: 0.267.0. Compare how Inner Council and a Knight handle a campaign petition from a Recruit awaiting admission.
+You should see: Inner Council refuses the petition because the Recruit is awaiting admission. The Knight leading the campaign does not give that refusal.
+Who you need: Just you
+How to do it alone: Shown without the game: Campaign petition with an unadmitted Recruit and a Knight leading.
+From: 0.267.0, Decide 271
+
+ROW T-3
+Session: 1. Alone
+Do this: 0.267.0. Compare a Path at the sender's matching rank and at the other rank.
+You should see: The matching rank passes. The wrong rank and a Recruit awaiting admission are refused.
+Who you need: Just you
+How to do it alone: Shown without the game: Path plan matched against the sender's roster rank.
+From: 0.267.0, Decide 272
+
+ROW T-4
+Session: 1. Alone
+Do this: 0.267.0. Compare Wraith night at 5:30 and 6 in the morning on a clock change day.
+You should see: Before 6 the previous night still counts. From 6 the current day counts.
+Who you need: Just you
+How to do it alone: Shown without the game: Half-hour readings across two years of Wraith nights.
+From: 0.267.0, Decide 273
+
+ROW T-5
+Session: 6. With a guildmate
+Do this: Forever check: 0.267.0. Have a guildmate send a fight note without their name in the text.
+You should see: Their name comes before the note.
+Who you need: A guildmate
+How to do it alone: Needs the real game: Real delivery between two players.
+From: 0.267.0, Decide 270
+
+ROW T-6
+Session: 11. Over time
+Do this: Forever check: 0.267.0. On a clock change day, check Wraith night just before and at 6 in the morning.
+You should see: The night changes at 6 by your clock.
+Who you need: Just you
+How to do it alone: Needs the real game: The live client's local clock on a clock change day.
+From: 0.267.0, Decide 273
+
+ROW T-7
+Session: 2. Practice mode
+Do this: 0.267.0. Type /bl practice nobody before starting practice.
+You should see: No practice character called nobody. Practice stays off.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Unknown practice character before practice starts.
+From: 0.267.0, Practice start
+
+ROW T-8
+Session: 2. Practice mode
+Do this: 0.267.0. While playing the Arch Lich, type /bl practice zzz.
+You should see: The Arch Lich stays selected.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Unknown practice character during practice.
+From: 0.267.0, Practice switch
+
+ROW T-9
+Session: 2. Practice mode
+Do this: 0.267.0. Type /bl practice archlich.
+You should see: You play Lichvane, the Arch Lich.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Practice character selection with /bl practice archlich.
+From: 0.267.0, Practice names
+
+ROW T-10
+Session: 2. Practice mode
+Do this: 0.267.0. Type /bl practice lich.
+You should see: You play Lichvane, the Arch Lich.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Practice character selection with /bl practice lich.
+From: 0.267.0, Practice names
+
+ROW T-11
+Session: 2. Practice mode
+Do this: 0.267.0. Type /bl practice officer2.
+You should see: You play Sorrowin, the second Officer.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Practice character selection with /bl practice officer2.
+From: 0.267.0, Practice names
+
+ROW T-12
+Session: 2. Practice mode
+Do this: 0.267.0. Type /bl practice secondofficer.
+You should see: You play Sorrowin, the second Officer.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Practice character selection with /bl practice secondofficer.
+From: 0.267.0, Practice names
+
+ROW T-13
+Session: 2. Practice mode
+Do this: 0.267.0. Type /bl practice squire and select Vouches in Looking for group. Open My runs in Dungeons and raids.
+You should see: Sample dungeon has a length in minutes. The list opens without an error.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Sample run after Vouches.
+From: 0.267.0, My runs
+
+ROW T-14
+Session: 2. Practice mode
+Do this: 0.267.0. Start a tour as an Officer and type /bl practice recruit.
+You should see: The Officer's tour closes. The Recruit can start a shorter tour.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Tour after a change of character.
+From: 0.267.0, Tour
+
+ROW T-15
+Session: 2. Practice mode
+Do this: 0.267.0. Type /bl practice end during a tour.
+You should see: The tour strip disappears.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Ending practice with a tour open.
+From: 0.267.0, Tour
+
+ROW T-16
+Session: 2. Practice mode
+Do this: 0.267.0. Open Plan your Path as a Squire. Type /bl practice recruit and reopen the page.
+You should see: The title reads Plan your Path - Initiate.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Squire followed by Recruit.
+From: 0.267.0, Path heading
+
+ROW T-17
+Session: 2. Practice mode
+Do this: 0.267.0. As a new Recruit, open Whispers before refusing any whisper.
+You should see: There is no claim that you refused a whisper today.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Fresh Recruit's whisper screen.
+From: 0.267.0, Whispers
+
+ROW T-18
+Session: 2. Practice mode
+Do this: 0.267.0. As an Officer, type /bl practice inside and then /bl practice lure.
+You should see: The Lure walk is for the open world only.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First step of the Lure walk inside.
+From: 0.267.0, Lure
+
+ROW T-19
+Session: 2. Practice mode
+Do this: 0.267.0. As an Officer, type /bl practice inside and then /bl practice kos.
+You should see: The Kill on Sight walk is for the open world only.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First step of the Kill on Sight walk inside.
+From: 0.267.0, Kill on Sight
+
+ROW T-20
+Session: 2. Practice mode
+Do this: 0.267.0. Type /bl practice inside off and start /bl practice lure.
+You should see: Step 1 of 7 says 1 Snare.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Lure walk outside.
+From: 0.267.0, Snare count
+
+ROW T-21
+Session: 2. Practice mode
+Do this: 0.267.0. Type /bl practice inside and post a practice notice.
+You should see: It waits here and goes to the guild when you leave this instance.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Practice notice inside an instance.
+From: 0.267.0, Notice
+
+ROW T-22
+Session: 2. Practice mode
+Do this: 0.267.0. As an Officer, call a Strike, call it off and select Strike again in the same second.
+You should see: You called a strike off this second. Select Strike again. A second later it works.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Three Strike presses in a second and a later retry.
+From: 0.267.0, Strike
+
+ROW T-23
+Session: 2. Practice mode
+Do this: 0.267.0. While playing another character, change zones and read your own log.
+You should see: The entry for the new zone names you, never the practice character.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Zone change while playing a practice character.
+From: 0.267.0, Personal log
+
+ROW T-24
+Session: 1. Alone
+Do this: 0.267.0. Type /bl help all.
+You should see: Help lists /bl practice enemy, kill, death and /bl practice mate off, on.
+Who you need: Just you
+How to do it alone: Shown without the game: Practice commands in full help.
+From: 0.267.0, Help
+
+ROW T-25
+Session: 1. Alone
+Do this: 0.267.0. Type /bl note with no name.
+You should see: Type /bl note, a name and your note, like /bl note Morth camps the mailbox.
+Who you need: Just you
+How to do it alone: Shown without the game: Empty note command.
+From: 0.267.0, Note help
+
+ROW T-26
+Session: 1. Alone
+Do this: 0.267.0. Read the help for Alerts on.
+You should see: It names Settings, Enemy intelligence.
+Who you need: Just you
+How to do it alone: Shown without the game: Alerts on help text.
+From: 0.267.0, Enemy intelligence
+
+ROW T-27
+Session: 1. Alone
+Do this: 0.267.0. Look up Nameplate mark.
+You should see: The explanation points to Settings, Nameplate marks.
+Who you need: Just you
+How to do it alone: Shown without the game: Nameplate mark definition and tip.
+From: 0.267.0, Nameplate marks
+
+ROW T-28
+Session: 1. Alone
+Do this: 0.267.0. Type 2026-13-45 in a date box and open the small calendar.
+You should see: The calendar opens on a valid month. The label says Choose a day.
+Who you need: Just you
+How to do it alone: Shown without the game: Invalid typed month in the small calendar.
+From: 0.267.0, Calendar
+
+ROW T-29
+Session: 1. Alone
+Do this: 0.267.0. Paste 12345 into Import approved Path.
+You should see: Approved Council Path required. No error window opens.
+Who you need: Just you
+How to do it alone: Shown without the game: Import of a number in place of an approved Path.
+From: 0.267.0, Path import
+
+ROW T-30
+Session: 1. Alone
+Do this: 0.267.0. Paste a number instead of a deed judgment.
+You should see: A number is refused without a technical error.
+Who you need: Just you
+How to do it alone: Shown without the game: Pasted judgment without a record.
+From: 0.267.0, Judgment
+
+ROW T-31
+Session: 1. Alone
+Do this: 0.267.0. Check the Roster count when it lists one member.
+You should see: It says 1 member.
+Who you need: Just you
+How to do it alone: Shown without the game: Singular and plural member counts.
+From: 0.267.0, Roster
+
+ROW T-32
+Session: 1. Alone
+Do this: 0.267.0. Compare the Progress Report week on December 31 and January 1 before a Monday reset.
+You should see: The report keeps the same week until Monday at local midnight.
+Who you need: Just you
+How to do it alone: Shown without the game: Local New Year and the seconds around the next Monday.
+From: 0.267.0, Progress Report
+
+ROW T-33
+Session: 1. Alone
+Do this: 0.267.0. Try an amount of 2.5 for an escort bonus.
+You should see: The old amount stays in place. A whole number is accepted from an Officer.
+Who you need: Just you
+How to do it alone: Shown without the game: Fractional and whole escort amounts.
+From: 0.267.0, Bonus amounts
+
+ROW T-34
+Session: 1. Alone
+Do this: 0.267.0. Compare a Rite Record for a hand you accepted with one you did not accept.
+You should see: Only the accepted hand counts as yours.
+Who you need: Just you
+How to do it alone: Shown without the game: Rite Records with and without acceptance.
+From: 0.267.0, Rite Record
+
+ROW T-35
+Session: 1. Alone
+Do this: 0.267.0. Compare weekly totals before and after an impossibly high number of wins.
+You should see: The weekly win count and streak both stop at 100000.
+Who you need: Just you
+How to do it alone: Shown without the game: Weekly totals outside their allowed range.
+From: 0.267.0, Week wins
+
+ROW T-36
+Session: 2. Practice mode
+Do this: 0.267.0. Open the War Room and compare the two tabs.
+You should see: There is a gap between them. The selected tab uses soft crimson.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: War Room tab spacing and selected tab color.
+From: 0.267.0, Tabs
+
+ROW T-37
+Session: 1. Alone
+Do this: 0.267.0. Open the quiz with long choices at text size 22.
+You should see: Every choice stays clear of Pick.
+Who you need: Just you
+How to do it alone: Shown without the game: Large text screen fit and the long quiz choice.
+From: 0.267.0, Boss quiz
+
+ROW T-38
+Session: 1. Alone
+Do this: Forever check: 0.267.0. Read the longest quiz choice at text size 22 on this client.
+You should see: The last word and Pick are both visible.
+Who you need: Just you
+How to do it alone: Needs the real game: The game's own fonts and widths.
+From: 0.267.0, Boss quiz
+
+ROW T-39
+Session: 1. Alone
+Do this: Forever check: 0.267.0. Open the window and then its small bar.
+You should see: The guild emblem appears in both places.
+Who you need: Just you
+How to do it alone: Needs the real game: The game must load the actual emblem picture.
+From: 0.267.0, Emblem
+
+ROW T-40
+Session: 1. Alone
+Do this: Forever check: 0.267.0. Open the Guild Map with a visible location mark.
+You should see: The dot draws at the mark.
+Who you need: Just you
+How to do it alone: Needs the real game: The game must draw the actual dot picture.
+From: 0.267.0, Guild Map
+
+ROW T-41
+Session: 7. Dungeon
+Do this: Forever check: 0.267.0. In Calendar, choose Ask the guild in a dungeon, then leave.
+You should see: It says The guild is told when you leave. The guild receives the request after you leave.
+Who you need: A group
+How to do it alone: Needs the real game: Actual delivery from inside a dungeon.
+From: 0.267.0, Calendar
+
+ROW T-42
+Session: 7. Dungeon
+Do this: Forever check: 0.267.0. Announce a duel from a dungeon.
+You should see: It says The guild is told when you leave.
+Who you need: A group
+How to do it alone: Needs the real game: Actual delivery after leaving a dungeon.
+From: 0.267.0, Duel
+
+ROW T-43
+Session: 7. Dungeon
+Do this: Forever check: 0.267.0. Send the weekly Chronicle with a headline inside a dungeon.
+You should see: It says The guild is told when you leave.
+Who you need: A group
+How to do it alone: Needs the real game: Actual delivery after leaving a dungeon.
+From: 0.267.0, Chronicle
+
+ROW T-44
+Session: 7. Dungeon
+Do this: Forever check: 0.267.0. Send a question to the guild from a dungeon.
+You should see: Your question waits. The guild is told when you leave.
+Who you need: A group
+How to do it alone: Needs the real game: Actual delivery after leaving a dungeon.
+From: 0.267.0, Guild question
+
+ROW T-45
+Session: 1. Alone
+Do this: 0.267.0. In Settings, Window, select Reset window.
+You should see: The window is back in the middle at its first size.
+Who you need: Just you
+How to do it alone: Shown without the game: Settings button check for Reset window.
+From: 0.267.0, Window
+
+ROW T-46
+Session: 1. Alone
+Do this: 0.267.0. In Settings, Behavior, select Show hidden screens with nothing hidden.
+You should see: No screen is hidden. Every screen is in its first order.
+Who you need: Just you
+How to do it alone: Shown without the game: Settings button check for Show hidden screens with nothing hidden.
+From: 0.267.0, Behavior
+
+ROW T-47
+Session: 1. Alone
+Do this: 0.267.0. In Settings, Trackers, select Reset trackers.
+You should see: Every tracker is back in its first place and size.
+Who you need: Just you
+How to do it alone: Shown without the game: Settings button check for Reset trackers.
+From: 0.267.0, Trackers
+
+ROW T-48
+Session: 1. Alone
+Do this: 0.267.0. In Settings, Trackers, select Show all.
+You should see: Every tracker is switched on.
+Who you need: Just you
+How to do it alone: Shown without the game: Settings button check for Show all.
+From: 0.267.0, Trackers
+
+ROW T-49
+Session: 1. Alone
+Do this: 0.267.0. In Settings, The Path, select Reset to defaults for the branch icons.
+You should see: The three branch icons are back.
+Who you need: Just you
+How to do it alone: Shown without the game: Settings button check for Reset to defaults for the branch icons.
+From: 0.267.0, The Path
+
+ROW T-50
+Session: 1. Alone
+Do this: 0.267.0. In Settings, Profiles, select Back up now.
+You should see: Your settings are backed up. Restore settings brings them back.
+Who you need: Just you
+How to do it alone: Shown without the game: Settings button check for Back up now.
+From: 0.267.0, Profiles
+
+ROW T-51
+Session: 1. Alone
+Do this: 0.267.0. In Settings, Characters, select Set main with an empty box.
+You should see: Type your main's name in the box, then select Set main.
+Who you need: Just you
+How to do it alone: Shown without the game: Settings button check for Set main with an empty box.
+From: 0.267.0, Characters
+
+ROW T-52
+Session: 1. Alone
+Do this: 0.267.0. In Settings, After a run, select Beside the roll without moving the loot rule first.
+You should see: The loot rule already stands beside the roll. Drag it to move it.
+Who you need: Just you
+How to do it alone: Shown without the game: Settings button check for Beside the roll without moving the loot rule first.
+From: 0.267.0, After a run
+
+ROW T-53
+Session: 1. Alone
+Do this: 0.267.0. In Settings, Trackers, select Reset all.
+You should see: Every tracker is back in its first place and size.
+Who you need: Just you
+How to do it alone: Shown without the game: Settings button check for Reset all.
+From: 0.267.0, Trackers
+
+ROW T-54
+Session: 1. Alone
+Do this: 0.267.0. In Settings, Trackers, select Reset for a changed standalone tracker.
+You should see: This tracker is back in its first place and size.
+Who you need: Just you
+How to do it alone: Shown without the game: Settings button check for Reset for one tracker.
+From: 0.267.0, Trackers
+
+ROW T-55
+Session: 1. Alone
+Do this: 0.267.0. In Settings, Nameplate marks, select Reset beside Reset the marks.
+You should see: The skull and coin are back.
+Who you need: Just you
+How to do it alone: Shown without the game: Settings button check for Reset for the marks.
+From: 0.267.0, Nameplate marks
+
+ROW T-56
+Session: 1. Alone
+Do this: 0.267.0. In Settings, Alert center, select Reset for a changed alert.
+You should see: This alert is back to its first choices.
+Who you need: Just you
+How to do it alone: Shown without the game: Settings button check for Reset for one alert.
+From: 0.267.0, Alert center
+
+ROW T-57
+Session: 1. Alone
+Do this: 0.267.0. In Settings, Notices, change a sound or color and select Reset for that notice.
+You should see: Its sound and color are back to the first ones.
+Who you need: Just you
+How to do it alone: Shown without the game: Changed notice reset.
+From: 0.267.0, Notices
+
+ROW T-58
+Session: 1. Alone
+Do this: 0.267.0. With Play with new players on and an empty Names to avoid list, select Open the list in Settings, After a run.
+You should see: The line at the foot says 0 names to avoid.
+Who you need: Just you
+How to do it alone: Shown without the game: Empty list opened from Settings.
+From: 0.267.0, Names to avoid
+
+ROW T-59
+Session: 1. Alone
+Do this: 0.267.0. Decline the Guild Map location sharing question.
+You should see: The question closes and sharing stays off.
+Who you need: Just you
+How to do it alone: Shown without the game: Location sharing question for each rank.
+From: 0.267.0, Guild Map
+
+ROW T-60
+Session: 1. Alone
+Do this: 0.267.0. Open a text box in Settings.
+You should see: The text box uses the same dark fill as the other text boxes.
+Who you need: Just you
+How to do it alone: Shown without the game: Text box color comparison across the screens.
+From: 0.267.0, Text boxes
+
+ROW T-61
+Session: 1. Alone
+Do this: 0.267.0. Check the buttons at the foot of the copy box with text at size 22.
+You should see: The buttons line up and the words fit.
+Who you need: Just you
+How to do it alone: Shown without the game: Button layout at large text size.
+From: 0.267.0, Copy box
+
+ROW T-62
+Session: 1. Alone
+Do this: Forever check: 0.267.0. Open a tracker and compare its card with the count badge in the window.
+You should see: The card uses the panel shade and the badge uses crimson.
+Who you need: Just you
+How to do it alone: Needs the real game: The game's rendering of colors and contrast.
+From: 0.267.0, Cards and counts
+
+ROW T-63
+Session: 6. With a guildmate
+Do this: Forever check: 0.267.0. Have a guildmate with a matching roster rank send their Path.
+You should see: The matching Path reaches the reviewer.
+Who you need: A guildmate
+How to do it alone: Needs the real game: Actual roster and delivery between two players.
+From: 0.267.0, Decide 272
+
+ROW T-64
+Session: 6. With a guildmate
+Do this: Forever check: 0.267.0. As an Officer, check a campaign petition from a Recruit awaiting admission.
+You should see: Inner Council does not keep the petition before admission.
+Who you need: A guildmate
+How to do it alone: Needs the real game: Real admission records and delivery from another member.
+From: 0.267.0, Decide 271
+
+ROW T-65
+Session: 1. Alone
+Do this: Forever check: 0.267.0. Inspect the slide switches at both text sizes in Settings.
+You should see: On has a light dot over soft crimson. Off has a muted dot on a dark control.
+Who you need: Just you
+How to do it alone: Needs the real game: The game's rendering of switch colors at both text sizes.
+From: 0.267.0, Settings switches
