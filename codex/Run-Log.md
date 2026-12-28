@@ -840,3 +840,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 20:32 UTC | eb23d6c 272/full2 9-diff exit 0. Forbidden lines: 0 local evidence
 - 2026-12-28 20:32 UTC | eb23d6c 272/full2 10-forever exit 0. Checked 1 TOC(s), 175 reference(s), 28 TGA texture(s). Static checks only; does not replace in-game client validation. local evidence
 - 2026-12-28 20:32 UTC | eb23d6c 272/full2 suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
+- 2026-12-28 20:33 UTC | eb23d6c full2 failed on the former list of 26 dungeons and the two known Companion cases. Updated the exact list to 29 and checked both optional cards separately. Both briefing tests passed. Code 12017 of 14000. Repeating all checks.
