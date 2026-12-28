@@ -795,3 +795,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 19:41 UTC | N-42 read after 466 push. Started 0.272.0 from 1461052. Decisions 292 with 319 and 312 to 344. Two helpers have separate copies.
 - 2026-12-28 19:41 UTC | Started separate practice copies for settings and form checks. Retrying the initial status write.
 - 2026-12-28 19:48 UTC | Added weekly Souls options, 15 words, three dungeon lists, checks for a local run and travel and the 30 second rule. Testing next.
+- 2026-12-28 19:52 UTC | Integrated both sets of screens and regression tests. Confirmed the new memory number is code only. Focused checks passed. Running the larger screen simulation.
