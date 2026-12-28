@@ -412,3 +412,4 @@
 - 2026-12-28 16:06 UTC | 9f87304 270/full1 5-knight-records exit 0. tests 34 pass 34 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 16:06 UTC | 9f87304 270/full1 5-mandatory-picks exit 0. tests 4 pass 4 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 16:06 UTC | 9f87304 270/full1 5-oath-pool exit 0. tests 9 pass 9 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 16:06 UTC | 9f87304 270/full1 5-path-legacy-wording exit 0. tests 1 pass 1 fail 0 skipped 0 todo 0 local evidence
