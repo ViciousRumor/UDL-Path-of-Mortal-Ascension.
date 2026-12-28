@@ -127,3 +127,6 @@
 - 2026-12-28 07:08 UTC | Example only, no entry due | 0.267.0 | 2. Practice mode | Open Vouches and then My runs. The runs list should display without an error.
 - 2026-12-28 07:08 UTC | Receipt | After copying and checking the saved workbook, add one line per ID to Sheet-Done.md with the ID, tab, actual permanent number and UTC time. Mark copied only after verification. If an ID is unclear or fails, note it in Notes.md and leave it pending. No answers or test results supplied by the reviewer.
 - 2026-12-28 07:11 UTC | Read the complete 160-line sheet guide at bfd94ad. This replaces the earlier provisional session labels and fields. No prior rows. Handled up to N-0. Part 3.3 step 3 passed all 12 checks.
+- 2026-12-28 07:16 UTC | 283921b 267-third 4-courier exit 1. tests 12 pass 11 fail 1 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-admission exit 0. tests 5 pass 5 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 07:16 UTC | 283921b 267-third 5-ascension-review exit 0. tests 8 pass 8 fail 0 skipped 0 todo 0 local evidence
