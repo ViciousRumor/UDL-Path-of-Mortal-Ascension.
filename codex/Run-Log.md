@@ -339,3 +339,4 @@
 - 2026-12-28 15:20 UTC | 9390d71 269/full2 8-simulate exit 0. Simulated guild passed: 8555 addon messages. local evidence
 - 2026-12-28 15:20 UTC | 9390d71 269/full2 9-diff exit 0. Forbidden lines: 0 local evidence
 - 2026-12-28 15:20 UTC | 9390d71 269/full2 10-forever exit 0. Checked 1 TOC(s), 175 reference(s), 28 TGA texture(s). Static checks only; does not replace in-game client validation. local evidence
+- 2026-12-28 15:20 UTC | 9390d71 269/full2 suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
