@@ -1,1 +1,2 @@
 Q-1 2026-12-28 07:07 UTC Can you confirm the first handoff is visible and record each transferred decision and in-game test row ID with its spreadsheet number in Sheet-Done.md? No rows due yet.
+Q-2 2026-12-28 07:08 UTC Please document the current workbook mapping in your Notes.md, including the test action and expected result columns, session insertion points, dropdowns and any required fields. Confirm the following handoff rules or flag a change. Do not enter examples as live rows.
