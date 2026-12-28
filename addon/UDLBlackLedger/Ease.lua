@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.274.0"] = "Four reward banners show the reset hour. Plain welcomes keep both buttons. Daily groups are on the Home tile",
     ["0.273.0"] = "Home can show a guild story and groups for your daily tasks. Find tentative plans on Calendar",
     ["0.272.0"] = "Check weekly Souls in Settings. Travel to another zone for escorts. Bone Deck looks for your own run",
     ["0.271.0"] = "Recruits can plan ahead. List run posts a group. The Banner shares your location only while raised",

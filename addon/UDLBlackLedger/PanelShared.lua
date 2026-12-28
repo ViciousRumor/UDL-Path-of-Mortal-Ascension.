@@ -4025,6 +4025,10 @@ function G.homeTileData()
     for _, t in ipairs(st.tasks) do if t.done then done = done + 1 end end
     d.daily = {value = ("%d of 3 done"):format(done), label = ("daily tasks, streak %d"):format(st.streak),
         open = G.canReach("daily") and "daily" or nil, want = "daily"}
+    if d.daily.open and G.canReach("lfg") then
+        local matches = ns.dailyGroups(st.tasks, ns.lfgList(db, now, me))
+        if matches[1] then d.daily.groupTask = matches[1].task.text end
+    end
     local kills = ns.warTotals(db, now - 7 * 86400).kills
     local runs = 0
     for _, rc in ipairs(ns.runs(db).list) do if rc.start >= now - 7 * 86400 then runs = runs + 1 end end

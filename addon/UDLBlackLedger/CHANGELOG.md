@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.274.0
+- Paid campfire, vengeance, Reaping and Learning run banners show the next reset hour on your clock, including in practice.
+- Open the Ledger and Close stay visible when the welcome switches between cards and plain text.
+- Home puts Groups beside daily progress when an open listing matches an unfinished task.
+
 ## 0.273.0
 - New members get an opening hint. Home links unfinished daily tasks to matching listings and can feature one recent Guild News story.
 - Bingo points out a missing square. The Court names a last boss. First kills links to anniversaries. Asks and campfires have optional ordering.
