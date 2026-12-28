@@ -305,3 +305,4 @@
 - 2026-12-28 15:09 UTC | 9390d71 269/full1 2-foundation exit 0. ---------------------------------------------------------------------- Ran 3 tests in 0.101s OK local evidence
 - 2026-12-28 15:09 UTC | 9390d71 full1 stopped after the three passing foundation tests. Local file write error publishing status. Rerun from the start on the identical commit.
 - 2026-12-28 15:09 UTC | 9390d71 269/full2 started full checks against e688640 on clean commit.
+- 2026-12-28 15:09 UTC | 9390d71 269/full2 1-syntax exit 0. local evidence
