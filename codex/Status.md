@@ -1,5 +1,5 @@
 Version: 0.268.0
-Step: Full checks e688640 10 complete
-Last test: failed 10 complete
+Step: Part 4.8 verified
+Last test: failed only the two accepted Companion baseline checks, addon 12/12 and Courier 12/12 passed
 Pull requests: 461
-Blocked: Checking results against the baseline
+Blocked: nothing
