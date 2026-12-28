@@ -470,3 +470,4 @@
 - 2026-12-28 16:24 UTC | 0.270.0 T-152 to T-181 and D-14 to D-17 ready. Left welcome height, Nearby enemies height and practice persistence to the owner. V270 complete.
 - 2026-12-28 16:25 UTC | Reading jobs 03 and 07 to 12 claimed after PR 464. Using the specified 458b231 source, checking relevance against bcee467 before reporting. Two helpers cover separate screen files. No changes to the addon.
 - 2026-12-28 16:29 UTC | Job-03 17 5 D-18 through D-22. Counts are findings then decisions. Check reset scope, personal locks, names shared by profiles and silent tracker changes. The mixed command prefixes and Simple mode description were already corrected.
+- 2026-12-28 16:31 UTC | Job-07 24 3 D-23 through D-25. Counts are findings then decisions. Check Decree deadlines, Favor wording and Fill from the Ledger first. Date display changed in 0.269.0 but saved entries still show only the day. Confirm the possible verdict carryover in game.

@@ -227,3 +227,33 @@ Choices:
 My pick: Preview the affected settings
 Why it matters: Players could keep a useful layout and still recover a misplaced window.
 From: Job 03, F-03-017
+
+ROW D-23
+Topic: Changing member on a form
+What I need from you: Change the member on a partly filled form and press "Fill from the Ledger". Existing words stay in boxes where the new member has no information. Pick one answer.
+Choices:
+- Offer to clear the old fields when changing member
+- Keep a separate draft per member
+My pick: Offer to clear the old fields when changing member
+Why it matters: A Knight could save another member's details under the new name.
+From: Job 07, F-07-003
+
+ROW D-24
+Topic: Check marks also appear on rejected work
+What I need from you: A gold check appears beside "Rejected" and "Revision required" as well as finished work. The list gives no key to explain that the check means reviewed. Pick one answer.
+Choices:
+- Reserve the check for verified rows and use the written outcome elsewhere
+- Keep the check and explain that it means reviewed
+My pick: Reserve the check for verified rows and use the written outcome elsewhere
+Why it matters: A quick scan can make a deed needing changes look successful.
+From: Job 07, F-07-013
+
+ROW D-25
+Topic: Reports waiting for a Knight
+What I need from you: The newest assignments appear first. An older activity marked "Reported" with the button "Check it" can sit below rows marked "Done" and "Not done yet". Pick one answer.
+Choices:
+- Add a "Reported" filter while keeping the current order
+- Put reported activities first, newest first within each group
+My pick: Add a "Reported" filter while keeping the current order
+Why it matters: A Knight may miss a Recruit waiting for a check.
+From: Job 07, F-07-022
