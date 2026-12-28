@@ -339,3 +339,113 @@ Choices:
 My pick: Use a first-login opening hint and keep version news for returning members
 Why it matters: A first-time player may need help opening the addon before reading about changes.
 From: Job 11, F-11-012
+
+ROW D-34
+Topic: One square from guild bingo
+What I need from you: The card shows finished squares. When four squares in a line are done, which hint would help the guild finish it? Pick one answer.
+Choices:
+- Mark the missing square and show its task when selected
+- Name one nearly complete line above the card
+- Keep the current card
+My pick: Mark the missing square and show its task when selected
+Why it matters: A player with a short session can spot the one thing the group still needs.
+From: Job 12, F-12-001
+
+ROW D-35
+Topic: A last boss for tonight
+What I need from you: Players expand each place to read which bosses are missing. How should a group find a dungeon with just one boss left? Pick one answer.
+Choices:
+- Name the last missing boss on the collapsed dungeon row
+- Offer a filter for places missing one boss
+- Keep the current list
+My pick: Name the last missing boss on the collapsed dungeon row
+Why it matters: Friends deciding where to go can finish a chapter of the guild story together.
+From: Job 12, F-12-002
+
+ROW D-36
+Topic: Remember a first kill
+What I need from you: A first kill has a date, raiders and their own words. Would you like one past kill to feature on its anniversary? Pick one answer.
+Choices:
+- On the anniversary link to that kill at the top of First kills
+- Mark anniversaries only in the list
+- Keep the list as it is
+My pick: On the anniversary link to that kill at the top of First kills
+Why it matters: Someone who joined later could discover a guild story and read it in the words of the people there.
+From: Job 12, F-12-003
+
+ROW D-37
+Topic: Choose one favor for today
+What I need from you: Open requests are grouped by kind. How should a player who wants to help choose an older request before it expires? Pick one answer.
+Choices:
+- Offer Oldest first within each kind
+- Mark just the oldest open request from someone else
+- Keep the current order
+My pick: Offer Oldest first within each kind
+Why it matters: An overlooked request might find a volunteer. The player still chooses whether to reply.
+From: Job 12, F-12-004
+
+ROW D-38
+Topic: Find company for a daily task
+What I need from you: Home shows daily progress and group listings separately. Would you like a link between an unfinished group task and a matching listing? Pick one answer.
+Choices:
+- Link to matching open listings only when the activity matches
+- Add a count beside the task
+- Keep them separate
+My pick: Link to matching open listings only when the activity matches
+Why it matters: A player could meet a guildmate while finishing something already on the list.
+From: Job 12, F-12-005
+
+ROW D-39
+Topic: Pick a campfire to visit
+What I need from you: The camp list shows who is sitting at each fire. How should it help someone looking for company? Pick one answer.
+Choices:
+- Offer to put occupied fires first
+- Mark one occupied fire in the current list
+- Keep the current list
+My pick: Offer to put occupied fires first
+Why it matters: A player logging in alone could find a guildmate already taking a break.
+From: Job 12, F-12-006
+
+ROW D-40
+Topic: Hunt in the weekly zone
+What I need from you: The weekly zone and rare checklist are separate. When that zone has an unfinished trophy, what belongs beside its name? Pick one answer.
+Choices:
+- Link to the existing checklist with the number left
+- Show one missing name without suggesting it is alive
+- Keep them separate
+My pick: Link to the existing checklist with the number left
+Why it matters: A player planning a quest trip could look for a missing rare on the way.
+From: Job 12, F-12-007
+
+ROW D-41
+Topic: Try a different Reaping run
+What I need from you: Players can see their best score and what counts. Would a different optional challenge each day make another attempt interesting? Pick one answer.
+Choices:
+- Rotate a suggestion such as Start with a quest
+- Let the player choose a theme before starting
+- Keep the existing rules text alone
+My pick: Rotate a suggestion such as Start with a quest
+Why it matters: A player who usually hunts enemies could try a quest run without changing any scoring rules.
+From: Job 12, F-12-008
+
+ROW D-42
+Topic: Revisit a tentative plan
+What I need from you: A player can mark an event Tentative. How should they find those decisions again when they know their plans for tonight? Pick one answer.
+Choices:
+- Offer a filter for my tentative events today
+- Add a next tentative event option
+- Keep existing event navigation
+My pick: Offer a filter for my tentative events today
+Why it matters: The player can confirm a seat or release it without reading every event.
+From: Job 12, F-12-009
+
+ROW D-43
+Topic: Follow a guild news story
+What I need from you: Guild News brings together promotions, deeds, bounties, events and new members. Would a player like to choose a kind of news to see first on Home? Pick one answer.
+Choices:
+- Let the player feature one recent item of a chosen kind if available
+- Rotate the featured kind daily when there is fresh news
+- Keep the current feed
+My pick: Let the player feature one recent item of a chosen kind if available
+Why it matters: Someone following new members could come back to welcome them without losing access to the full news list.
+From: Job 12, F-12-010
