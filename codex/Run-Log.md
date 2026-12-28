@@ -977,3 +977,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 23:27 UTC | 356 and 357 failed on 2987aca7 as expected. All three focused tests now pass together. Eight paid banners checked at 05:30 and 19:00, both welcome buttons in both views and Home at four settings.
 - 2026-12-28 23:27 UTC | 9b0fcdc 274/full1 started full checks against 2987aca7 on clean commit.
 - 2026-12-28 23:28 UTC | 9b0fcdc 274/full1 1-syntax exit 0. local evidence
+- 2026-12-28 23:28 UTC | 9b0fcdc 274/full1 2-foundation exit 0. ---------------------------------------------------------------------- Ran 3 tests in 0.130s OK local evidence
