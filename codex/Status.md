@@ -1,5 +1,5 @@
 Version: 0.268.0
-Step: Full checks e688640 5-companion
-Last test: failed 5-companion
+Step: Full checks e688640 5-exchange
+Last test: passed 5-exchange
 Pull requests: 461
-Blocked: Companion baseline, checking details
+Blocked: nothing
