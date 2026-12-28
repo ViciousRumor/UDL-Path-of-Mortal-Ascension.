@@ -970,3 +970,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 21:38 UTC | No new Decide rows. 52 game rows handed over. N-46 confirms 39 copied, 13 waiting from T-320 to T-332. No live game tests because this is a no-install order. No merge or install.
 - 2026-12-28 21:38 UTC | Handed off 86e7346 for review after the full local run. PR 466 and 467 passed remote checks. PR 468 remote checks started.
 - 2026-12-28 21:43 UTC | GitHub checks passed on all three final commits, including 86e7346 PR 468. Local Companion baseline remains recorded. Builder work complete. No merge or install.
+- 2026-12-28 22:28 UTC | Job 14 at 86e73466, three isolated simulated clients or worktrees per group as needed. Nine results posted. Default Home hides the daily link in a five-member comparison. Checking the remaining notices and layout cases.
