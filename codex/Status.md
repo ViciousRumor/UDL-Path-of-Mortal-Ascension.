@@ -1,5 +1,5 @@
 Version: 0.271.0
-Step: Testing the correction to 466
-Last test: passed focused N-40 tests
+Step: Full checks fb904e6 starting
+Last test: not run starting
 Pull requests: 466
 Blocked: nothing
