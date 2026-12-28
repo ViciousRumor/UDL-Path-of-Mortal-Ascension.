@@ -93,7 +93,7 @@ function ns.receiveGather(db, record, sender, roster, now)
         if m.yes[low(by)] then return nil, "said already" end
         m.yes[low(by)] = by
     else return nil, "unknown kind" end
-    return "gather", {kind = record.kind, by = by, title = tostring(record.title or "")}
+    return "gather", {kind = record.kind, by = by, title = tostring(record.title or ""):sub(1, 60)}
 end
 
 -- Players in public chat -----------------------------------------------------------------------------------------

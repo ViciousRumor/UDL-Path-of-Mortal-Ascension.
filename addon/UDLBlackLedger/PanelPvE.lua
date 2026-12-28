@@ -1681,7 +1681,7 @@ end
 function G.practiceRun()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not (P.party and P.runWho == P.as.name) then P.runWho, P.runStep, P.party = P.as.name, 0, nil; G.groupReset() end
     P.runStep = (P.runStep or 0) % #ns.PRACTICE_RUN + 1
     local step, mate = ns.PRACTICE_RUN[P.runStep], ns.practiceMate(P.as.name)
@@ -1865,7 +1865,7 @@ function G.practiceDungeon()
         ns.runDeath(db); G.riteDied(); pcall(G.soulDeath)
         G.practiceDungeonEach(P, function() ns.runDeath(db); G.riteDied() end)
         G.practiceDungeonPump(3)
-        if not G.featureOn("whatwrong") then line = "the group wiped again. What went wrong is off in Settings, so nothing is asked"
+        if not G.featureOn("whatwrong") then line = "the group wiped again. What went wrong is off in Settings, Feature switches, so nothing is asked"
         else
             -- The box of the first wipe closes as it would after a while, so a new one can be told from it.
             if G.groupFrame and G.groupFrame.kind == "wipe" then G.groupFrame:Hide() end
@@ -1908,7 +1908,7 @@ function G.practiceDungeon()
             ns.fillBook(db).mine = nil
             local can = G.fillLeft({{name = who}}, place)
             line = line .. (can > 0 and (". %s online can fill in. Current run has Ask all"):format(ns.plural(can, "guildmate")) or ". Current run looks for a fill-in")
-        else line = line .. ". Raid fill-ins is off in Settings, so nobody is looked for" end
+        else line = line .. ". Raid fill-ins is off in Settings, Feature switches, so nobody is looked for" end
     else
         G.practiceDungeonEach(P, function() ns.runEnd(db, time()) end)
         G.finishRun()
@@ -2172,7 +2172,7 @@ end
 function G.practiceGather()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.featureOn("elitequests") then return false, "Elite quest groups is off in Settings, Feature switches." end
     if P.gatherWho ~= P.as.name then P.gatherWho, P.gatherStep = P.as.name, 0 end
     P.gatherStep = (P.gatherStep or 0) % #ns.PRACTICE_GATHER + 1
@@ -2540,7 +2540,7 @@ end
 function G.practiceFill()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.featureOn("fillins") then return false, "Raid fill-ins is off in Settings, Feature switches." end
     if P.fillWho ~= P.as.name then P.fillWho, P.fillStep = P.as.name, 0 end
     P.fillStep = (P.fillStep or 0) % #ns.PRACTICE_FILL + 1
@@ -2870,7 +2870,7 @@ end
 function G.practiceUnfin()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.featureOn("unfinished") then return false, "Unfinished business is off in Settings, Feature switches." end
     if P.unWho ~= P.as.name then P.unWho, P.unStep = P.as.name, 0 end
     P.unStep = (P.unStep or 0) % #ns.PRACTICE_UNFIN + 1
@@ -3114,7 +3114,7 @@ end
 function G.practiceCap()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.capOn() then return false, "Past the cap is off in Settings, Feature switches." end
     if P.capWho ~= P.as.name then P.capWho, P.capStep = P.as.name, 0 end
     P.capStep = (P.capStep or 0) % #ns.PRACTICE_CAP + 1
@@ -3291,7 +3291,7 @@ end
 function G.practiceLeft()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.leftOn() then return false, "Nobody left out is off in Settings, Feature switches." end
     local rank = myRank()
     if rank ~= "Knight" and rank ~= "Inner Council" then return false, "Play as a Knight or an Officer: /bl practice knight." end
@@ -3594,7 +3594,7 @@ function G.avoidGroup()
     for i = 1, math.min(40, G.groupSize()) do
         local unit = (IsInRaid and IsInRaid() and "raid" or "party") .. i
         local name = UnitExists and UnitExists(unit) and UnitName(unit)
-        if name and G.readable(name) and not ns.sameName(name, me) then G.avoidWarn(name, "is in your group") end
+        if G.readable(name) and name and not ns.sameName(name, me) then G.avoidWarn(name, "is in your group") end
     end
 end
 function G.avoidTell()
@@ -3676,7 +3676,7 @@ end
 function G.practicePlay()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.playOn() then return false, "Play with new players is off in Settings, Feature switches." end
     if not ns.isRecruiter(db, me, roster[me] or {rank = myRank()}) then return false, "Play as a Knight or an Officer: /bl practice knight." end
     if P.playWho ~= P.as.name then P.playWho, P.playStep = P.as.name, 0 end
@@ -3842,7 +3842,7 @@ end
 function G.practiceStay()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.leftOn() then return false, "Nobody left out is off in Settings, Feature switches." end
     local rank = myRank()
     local new = rank == "Recruit" or rank == "Initiate"
@@ -3881,7 +3881,7 @@ end
 function G.practiceJourney()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not (G.meetOn() and G.talkOn() and G.playOn() and G.leftOn()) then return false, "Play as a Knight or an Officer with the four recruiting switches on." end
     if P.wayWho ~= P.as.name then P.wayWho, P.wayStep = P.as.name, 0 end
     P.wayStep = (P.wayStep or 0) % #ns.PRACTICE_JOURNEY + 1
@@ -4273,7 +4273,7 @@ function G.startRunPlaces()
     return out
 end
 function G.startRunGo(place)
-    assert(G.startRunOn(), "Start a run is off in Settings, Feature switches")
+    assert(G.startRunOn(), "Start a run is off in Settings, Dungeons and groups")
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(ns.DUNGEON_LEVELS[place], "The Black Ledger does not know that dungeon")
     assert(not ns.runs(db).active, "You are in a run now. It started by itself when you entered")
@@ -4297,7 +4297,7 @@ function G.startRunBox()
 end
 -- The button. Inside a run there is nothing to add, and it says so.
 function G.startRunClick()
-    assert(G.startRunOn(), "Start a run is off in Settings, Feature switches")
+    assert(G.startRunOn(), "Start a run is off in Settings, Dungeons and groups")
     local a = ns.runs(db).active
     if a then return ("Your run of %s started by itself %d min ago. It ends when you leave"):format(safeText(a.place), math.max(0, math.floor((time() - a.start) / 60))) end
     assert(not G.instanceKind(), "You are inside an instance, where guild messages wait. Start a run once you are out")

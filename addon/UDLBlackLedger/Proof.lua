@@ -113,7 +113,7 @@ end
 function ns.runProofNote(way)
     if way == "auto" then return "When a run ends the addon saves its proof by itself. Auto proof is on." end
     if way == "ask" then return "When a run ends the addon asks once: save the proof? One click." end
-    return "One click proof is hidden in Settings, so no run asks for its proof."
+    return "One click proof is hidden in Settings, Floating pieces. No run asks for its proof."
 end
 
 -- One deed, one state (0.127.0, owner, Decide row 152). The same eight words everywhere a deed's state shows.

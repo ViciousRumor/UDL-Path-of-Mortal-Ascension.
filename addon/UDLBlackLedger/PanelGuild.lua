@@ -4691,7 +4691,7 @@ end
 function G.practiceTally()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.tallyOn() then return false, "Favor and Souls is off in Settings, Feature switches." end
     if P.tallyWho ~= P.as.name then P.tallyWho, P.tallyStep = P.as.name, 0 end
     P.tallyStep = (P.tallyStep or 0) % #ns.PRACTICE_TALLY + 1

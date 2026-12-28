@@ -76,7 +76,7 @@ end
 -- Made, paid, broken -------------------------------------------------------------------------------------------------------
 function G.phylMake(stake)
     assert(G.featureOn("phylactery"), "The Phylactery is off in Settings, Feature switches")
-    assert(G.soulsOn(), "Souls are off in Settings")
+    assert(G.soulsOn(), "Souls are off in Settings, Souls of the Slain")
     local now, spot = G.serverNow(), not G.practice and G.phylSpot() or nil
     if spot then local ok, why = ns.phylFits(spot, now); assert(ok, why) end
     local n = ns.phylMake(db, stake, G.groupMates(), now, ns.shortName(me) .. "-" .. now, G.phylNext())
@@ -251,7 +251,7 @@ end
 -- The box ----------------------------------------------------------------------------------------------------------------------
 function G.phylBox(stake)
     assert(G.featureOn("phylactery"), "The Phylactery is off in Settings, Feature switches")
-    assert(G.soulsOn(), "Souls are off in Settings")
+    assert(G.soulsOn(), "Souls are off in Settings, Souls of the Slain")
     stake = tonumber(stake)
     if stake then G.phylPick = math.max(ns.PHYL_STAKES[1], math.min(ns.PHYL_MAX, math.floor(stake))) end
     G.pveBox({key = "phylactery", title = "The Phylactery", line = function() return G.phylBoxLine() end, rows = function() return G.phylBoxRows() end})

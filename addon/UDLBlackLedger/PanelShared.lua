@@ -4193,6 +4193,7 @@ function G.layout()
     end
     for _, b in ipairs(G.inputs or {}) do if b.udlLook ~= lookNow or b.udlTheme ~= themeNow then G.paintInput(b) end end
     G.applyFonts()
+    pcall(G.practiceFit)
     local counts = G.badgeCounts()
     G.counts = counts
     local t = G.theme()
@@ -5376,7 +5377,7 @@ function G.tourDraw()
     -- One thing at a time: the offer waits until the setup window is closed.
     if not t or t.offer and G.setupFrame and G.setupFrame:IsShown() then if G.ezBar then G.ezBar:Hide() end return end
     local bar = G.tourBar()
-    local lift = (G.practiceBar and G.practiceBar:IsShown()) and 28 or 2
+    local lift = (G.practiceBar and G.practiceBar:IsShown()) and ((tonumber((G.practiceBar:GetHeight())) or 24) + 4) or 2
     local inset = ns.MODERN.strip   -- clear of the window's round corners
     bar:ClearAllPoints()
     bar:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", inset, lift)
@@ -5896,6 +5897,26 @@ function G.resetPractice()
     return true, "Practice records cleared. The practice characters start fresh."
 end
 
+-- The practice strip's line ends before its buttons, and the strip is as tall as its words, so large text is not
+-- under a button. The tour's strip stands above this one while both show, and comes back down when practice ends.
+function G.practiceFit()
+    local bar = G.practiceBar
+    if not bar then return end
+    if bar:IsShown() then
+        local line = bar.text
+        local room = (tonumber((frame:GetWidth())) or 736) - 2 * ns.MODERN.strip - 48 - 8 - bar.next:GetWidth() - 4 - 120 - 4
+        line:ClearAllPoints()
+        line:SetPoint("LEFT", bar, "LEFT", 48, 0)
+        line:SetPoint("RIGHT", bar.next, "LEFT", -8, 0)
+        line:SetJustifyH("LEFT")
+        local wide = tonumber((line:GetStringWidth())) or 0
+        local tall = tonumber((line:GetStringHeight())) or 0
+        if wide <= room then tall = 0 elseif tall <= 14 then tall = math.ceil(wide / room) * 13 end
+        bar:SetHeight(math.max(24, math.min(64, tall + 10)))
+    end
+    if G.tourDraw then pcall(G.tourDraw) end
+end
+
 -- The strip above the window while practicing: who you are, the next character, and End.
 function G.showPractice()
     if not G.practiceBar then
@@ -5933,6 +5954,7 @@ function G.showPractice()
         local w = fs and tonumber((fs:GetStringWidth())) or 0
         G.practiceBar.next:SetWidth(math.max(120, math.ceil(w) + 24))
     end
+    G.practiceFit()
     pcall(G.refreshSettings)
 end
 
@@ -6022,7 +6044,7 @@ end
 function G.practiceEnemy(word)
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     local e = ns.practiceEnemy(word, P.enemy and P.enemy.name)
     if not e then return false, "Practice enemies are Dawnbrand, Stillwater and Emberlock." end
     e.near, e.at = true, time()
@@ -6040,7 +6062,7 @@ end
 function G.practiceKill()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     local e = P.enemy
     if not (e and e.near) then return false, "No practice enemy is near. Type /bl practice enemy first." end
     e.targeted = true
@@ -6074,7 +6096,7 @@ end
 function G.practiceDeath()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     local e = P.enemy
     if not (e and e.near) then return false, "No practice enemy is near. Type /bl practice enemy first." end
     e.targeted, e.targetingMe = true, true
@@ -6186,7 +6208,7 @@ end
 function G.practiceOther(more)
     local P = G.practice
     if not P then return nil, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return nil, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return nil, "Practice world is off in Settings, Practice." end
     more = (tostring(more or ""):gsub("^%s+", ""):gsub("%s+$", ""))
     local c = ns.practicePerson(more ~= "" and more or ns.practiceMate(P.as.name))
     if not c then return nil, "No practice character called " .. more .. "." end

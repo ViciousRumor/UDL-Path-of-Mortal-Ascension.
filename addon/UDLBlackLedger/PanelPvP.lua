@@ -1046,7 +1046,7 @@ function G.readScoreboard()
 end
 
 function G.onScore()
-    local winner = GetBattlefieldWinner and GetBattlefieldWinner()
+    local winner = GetBattlefieldWinner and G.readableOr(GetBattlefieldWinner())
     if winner == nil or G.recapDone then return end
     local rows = G.readScoreboard()
     -- 0.228.0: a scoreboard the game has not filled yet is read again at its next update.
@@ -1221,7 +1221,7 @@ function G.claimBounty(bounty, entry)
     local paid = G.addBonusSouls(souls)
     local list, gold = ns.bountyPledges(bounty, true)
     G.notice("bounties", ("Black Ledger: bounty claimed! %s offered to Myrkul. %s.%s"):format(entry.name,
-        paid > 0 and ns.plural(paid, "Soul") or souls > 0 and "No more bonus Souls today" or worth > 0 and "This kill already paid its largest bonus" or (bounty.paysSouls and "Souls are off in Settings" or "This enemy already paid Souls today"),
+        paid > 0 and ns.plural(paid, "Soul") or souls > 0 and "No more bonus Souls today" or worth > 0 and "This kill already paid its largest bonus" or (bounty.paysSouls and "Souls are off in Settings, Souls of the Slain" or "This enemy already paid Souls today"),
         #list > 0 and (" %d gold pledged by %d member%s, mailed by each."):format(gold, #list, #list == 1 and "" or "s") or ""))
 end
 
@@ -1652,7 +1652,7 @@ end
 
 function G.sendKos(add, name, reason)
     assert(courier, "Not ready yet. Try again in a moment.")
-    assert(db.ui.kosSync ~= false, "Kill on Sight sync is off in Settings. Turn it on to change the guild's list.")
+    assert(db.ui.kosSync ~= false, "Kill on Sight sync is off in Settings, Enemy intelligence. Turn it on to change the guild's list.")
     if not add then
         -- 0.255.0: a guildmate's name is hidden from the list, and Inner Council can still take it off.
         assert(myRank() ~= "Inner Council" or ns.kosFind(db, name) or ns.kosMate(name, roster), name .. " is not on the Kill on Sight list.")   -- a rank without the right is told that instead
@@ -3210,7 +3210,7 @@ function G.practicePact()
         G.practicePactNear(P, mate, true)
         if not G.memberNear(mate, ns.PACT_RANGE) then
             G.practicePactNear(P, mate, false)
-            return stop(("The game gives no position here, so %s is not seen within %d yards. Set Bond range to Same zone in Settings."):format(mate, ns.PACT_RANGE))
+            return stop(("The game gives no position here, so %s is not seen within %d yards. Set Bond range to Same zone in Settings, Pacts, Wardens and the Lure."):format(mate, ns.PACT_RANGE))
         end
         local marks
         local heard = hear(function()
@@ -3646,7 +3646,7 @@ end
 function G.practiceCall()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.featureOn("rescuer") then return false, "Right rescuer is off in Settings, Feature switches." end
     local mate = ns.practiceMate(P.as.name)
     if not (P.enemy and P.enemy.near) then G.practiceEnemy("") end
@@ -3781,7 +3781,7 @@ function G.practiceWarden()
         return done(("you stand watch for %s. The War Room and the Wardens tracker say: %s"):format(ns.plural(ns.WARDEN_STAND / 3600, "hour"), G.wardenLines(true)[1]))
     elseif step == "call" then
         if not ns.onWatch(db, who, now) then return stop("Your watch is over. " .. again .. " starts it again", 2) end
-        if db.ui.wardenFirst == false then return stop("Wardens first is off in Settings, so no call would reach you first. Turn it on, then type /bl practice warden") end
+        if db.ui.wardenFirst == false then return stop("Wardens first is off in Settings, Pacts, Wardens and the Lure, so no call would reach you first. Turn it on, then type /bl practice warden") end
         local old = db.calls and db.calls[mkey]
         local since = old and old.heardAt and now - old.heardAt
         if since and since >= 0 and since < ns.ARMS_GAP then
@@ -4568,7 +4568,7 @@ end
 
 function G.lwLeave(text)
     assert(G.featureOn("lastword"), "The last word is off in Settings, Feature switches.")
-    assert(G.soulsOn(), "Souls are off in Settings.")
+    assert(G.soulsOn(), "Souls are off in Settings, Souls of the Slain.")
     assert(not G.instanceKind(), "The last word is for the open world")
     local now = G.serverNow()
     local stake, enemy = ns.lastWordArgs(text, db.ui.lastWordStake)
@@ -5628,7 +5628,7 @@ end
 function G.practiceKos()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     -- Each practice character walks from the start.
     if P.kosWho ~= P.as.name then P.kosWho, P.kosStep = P.as.name, 0 end
     local step = (P.kosStep or 0) % #ns.PRACTICE_KOS + 1
@@ -5745,7 +5745,7 @@ end
 function G.practicePremade()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.featureOn("likely") then return false, "Premade check is off in Settings, Feature switches." end
     local now = time()
     db.likely, G.likelyNow = nil, nil
@@ -5755,7 +5755,7 @@ function G.practicePremade()
         if i == 1 then ns.likelyClose(db, now) end
     end
     local n = G.likelyLook()
-    if not n then return true, G.practiceSay(("6 enemies came back, and your setting asks for %d. Lower it in Settings."):format(ns.likelyMin(db.ui))) end
+    if not n then return true, G.practiceSay(("6 enemies came back, and your setting asks for %d. Lower it in Settings, Enemy intelligence."):format(ns.likelyMin(db.ui))) end
     return true, G.practiceSay(("%d enemies from an earlier match stand together again. The Warband tracker shows it, with Tell."):format(n))
 end
 function G.likelySettings()
@@ -6015,7 +6015,7 @@ end
 function G.practiceBattle()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.battleOn() then return false, "Guild battles is off in Settings, Feature switches." end
     if P.battleWho ~= P.as.name then P.battleWho, P.battleStep = P.as.name, 0 end
     P.battleStep = (P.battleStep or 0) % #ns.PRACTICE_BATTLE + 1
@@ -6237,7 +6237,7 @@ end
 function G.practiceJobs()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.jobsOn() then return false, "Battleground jobs or Warbands is off in Settings, Feature switches." end
     if P.jobWho ~= P.as.name then P.jobWho, P.jobStep = P.as.name, 0 end
     P.jobStep = (P.jobStep or 0) % #ns.PRACTICE_JOBS + 1
@@ -6442,7 +6442,7 @@ end
 function G.practiceBring()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.bmOn() then return false, "Bring me there is off in Settings, Feature switches." end
     if P.bringWho ~= P.as.name then P.bringWho, P.bringStep = P.as.name, 0 end
     P.bringStep = (P.bringStep or 0) % #ns.PRACTICE_BRING + 1
@@ -6727,7 +6727,7 @@ end
 function G.practiceCalls()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.leadOn() then return false, "Leader calls are off in Settings, Feature switches." end
     -- 0.264.0: said in words. Before, this walk stopped with a Lua error inside a dungeon.
     if G.leadClosed() then return false, "Leader calls work in the open world only. Leave the dungeon first." end
@@ -6922,7 +6922,7 @@ end
 function G.practiceMercy()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.mercyOnNow() then return false, "Debt of Mercy is off in Settings, Feature switches." end
     if P.mercyWho ~= P.as.name then P.mercyWho, P.mercyStep = P.as.name, 0 end
     P.mercyStep = (P.mercyStep or 0) % #ns.PRACTICE_MERCY + 1
@@ -7122,7 +7122,7 @@ end
 function G.practiceMeet()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.meetOn() then return false, "Meet new players is off in Settings, Feature switches." end
     if not G.mayAd() then return false, "Play as a Knight or an Officer: /bl practice knight." end
     if P.meetWho ~= P.as.name then P.meetWho, P.meetStep = P.as.name, 0 end
@@ -7171,7 +7171,7 @@ end
 function G.practiceTalk()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.talkOn() then return false, "Play as a Knight or an Officer, with Talk with new players on: /bl practice knight." end
     if P.talkWho ~= P.as.name then P.talkWho, P.talkStep = P.as.name, 0 end
     P.talkStep = (P.talkStep or 0) % #ns.PRACTICE_TALK + 1
@@ -7641,7 +7641,7 @@ end
 function G.practiceRise()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.riseOn() then return false, "Rise together is off in Settings, Feature switches." end
     if P.riseWho ~= P.as.name then P.riseWho, P.riseStep = P.as.name, 0 end
     P.riseStep = (P.riseStep or 0) % #ns.PRACTICE_RISE + 1
@@ -7852,7 +7852,7 @@ end
 function G.practiceStrike()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.skOn() then return false, "Strike together is off in Settings, Feature switches." end
     if P.skWho ~= P.as.name then P.skWho, P.skStep = P.as.name, 0 end
     P.skStep = (P.skStep or 0) % #ns.PRACTICE_STRIKE + 1
@@ -7920,7 +7920,7 @@ end
 function G.practiceCompany()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.coOn() then return false, "Runs with is off in Settings, Feature switches." end
     local a, b, now = ns.PRACTICE_ENEMIES[1].name, ns.PRACTICE_ENEMIES[2].name, time()
     db.company = nil
@@ -8087,7 +8087,7 @@ end
 function G.practiceVows()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.vwOn() then return false, "PvP cards is off in Settings, Feature switches." end
     if P.huWho ~= P.as.name then P.huWho, P.huStep = P.as.name, 0 end
     P.huStep = (P.huStep or 0) % #ns.PRACTICE_VOWS + 1
@@ -8261,7 +8261,7 @@ function G.qpCmd(rest)
     if word == "" then
         for _, r in ipairs(G.qpRows(20)) do print("|cffbb9a6eBlack Ledger:|r " .. r[1]) end
         local own = G.qpOwnRow()
-        return own and own[1]:gsub("%. Select to change it", ""):gsub("Select to say which", "/bl queue and its name") or "Queue partner is off, or battlegrounds are not open to you yet"
+        return own and own[1]:gsub("%. Select to change it", ""):gsub("Select to say which", "/bl queue and its name") or (not G.qpOn() and "Queue partner is off in Settings, Feature switches" or "No wait to show: battlegrounds are not open to you yet, or you are in a group")
     end
     if word == "off" then return G.qpSet(nil) end
     if word == "hide" then
@@ -8273,7 +8273,7 @@ end
 function G.practiceQueue()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.qpOn() then return false, "Queue partner is off in Settings, Feature switches." end
     if P.qpWho ~= P.as.name then P.qpWho, P.qpStep = P.as.name, 0 end
     P.qpStep = (P.qpStep or 0) % #ns.PRACTICE_QUEUE + 1
@@ -8394,7 +8394,7 @@ function G.rdSettings()
 end
 function G.practiceRoads()
     if not G.practice then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.rdOn() then return false, "Blind spots is off in Settings, Feature switches." end
     local zone = ns.groundsFor(db, time())[1]
     local road = ns.roadsOf(db, zone)[1]
@@ -8672,7 +8672,7 @@ end
 function G.practiceMail()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.payOn() then return false, "Mailbox help is off in Settings, Feature switches." end
     if P.mailWho ~= P.as.name then P.mailWho, P.mailStep = P.as.name, 0 end
     P.mailStep = (P.mailStep or 0) % #ns.PRACTICE_MAIL + 1
@@ -8883,7 +8883,7 @@ end
 function G.practiceDanger()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.dangerOn() then return false, "Zone warnings is off in Settings, Feature switches." end
     if P.dangerWho ~= P.as.name then P.dangerWho, P.dangerStep = P.as.name, 0 end
     P.dangerStep = (P.dangerStep or 0) % #ns.PRACTICE_DANGER + 1
@@ -9085,7 +9085,7 @@ end
 function G.practiceSights()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.sightsOn() then return false, "Guild sightings is off in Settings, Feature switches." end
     if P.sightWho ~= P.as.name then P.sightWho, P.sightStep = P.as.name, 0 end
     P.sightStep = (P.sightStep or 0) % #ns.PRACTICE_SIGHTS + 1
@@ -9221,7 +9221,7 @@ end
 function G.practiceCamp()
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     if not G.campOn() then return false, "Camping card is off in Settings, Feature switches." end
     if G.instanceKind() then return false, "The card is for the open world only." end
     if P.campWho ~= P.as.name then P.campWho, P.campStep = P.as.name, 0 end
@@ -9242,7 +9242,7 @@ end
 function G.practiceStep(key, steps, on, name)
     local P = G.practice
     if not P then return nil, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return nil, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return nil, "Practice world is off in Settings, Practice." end
     if not on then
         for _, f in ipairs(ns.FEATURES) do if f.name == name and f.head then return nil, ns.guildOff(f.key) and name .. " was turned off by Inner Council." or name .. " is off in Settings, " .. f.head .. "." end end
         return nil, name .. " is off in Settings, Feature switches."
@@ -10120,8 +10120,9 @@ function G.frameUnit(name)
     local units = {"target"}
     for i = 1, GetNumGroupMembers and GetNumGroupMembers() or 0 do units[#units+1] = (raid and "raid" or "party") .. i end
     for _, u in ipairs(units) do
-        local n = UnitExists and UnitExists(u) and UnitIsPlayer and UnitIsPlayer(u) and UnitName(u) or nil
-        if n and G.readable(n) and ns.sameName(n, name) then return u end
+        -- A name the game hides is never tested or compared: it is read only when the game lets it be read.
+        local n = UnitExists and UnitExists(u) and UnitIsPlayer and UnitIsPlayer(u) and G.readableOr(UnitName(u)) or nil
+        if n and ns.sameName(n, name) then return u end
     end
 end
 function G.framePic(parent, size)

@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.265.0"] = "Faults found by a full round of testing: bad records, dates, strips and columns",
     ["0.264.0"] = "A practice command never shows a Lua error, and heard names records as members know them",
     ["0.263.0"] = "Inside a dungeon, more lines say that the guild is told when you leave",
     ["0.262.0"] = "For Inner Council: in practice, Unfinished business is told to the practice guild",

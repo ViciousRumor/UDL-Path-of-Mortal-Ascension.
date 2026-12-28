@@ -395,7 +395,7 @@ end
 function ns.readRoster(me)
     local roster, duplicates = {}, {}
     local function hidden(v) return issecretvalue ~= nil and issecretvalue(v) end
-    for index = 1, (GetNumGuildMembers() or 0) do
+    for index = 1, (GetNumGuildMembers and GetNumGuildMembers() or 0) do
         local ok, name, rankName, rankIndex, level, class, zone, note, onote, online, _, classFile = pcall(GetGuildRosterInfo, index)
         -- A row the game hides (Midnight's secret values) or that fails to read is skipped, not fatal.
         if ok and type(name) == "string" and not hidden(name) and not hidden(rankName) and not hidden(rankIndex) then

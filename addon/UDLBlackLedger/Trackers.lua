@@ -3002,6 +3002,7 @@ ns.addTest({key = "addons", about = "Settings, Features: every other addon, whet
 end})
 -- Medals, Rise again and Zone trophies (0.192.0, Medals.lua and PanelMedals.lua).
 do local function mdLoad()
+setfenv(1, ns.panelEnv)   -- as the blocks beside it: /bl medals reads db
 G.oldMdPullEnd = G.bpPullEnd
 function G.bpPullEnd(won, now)
     local x = G.oldMdPullEnd(won, now)
@@ -3307,7 +3308,7 @@ G.spTick = function()
 end
 G.comfortGameOld = G.onGameTest
 G.onGameTest = function(event, ...)
-    if event == "PVP_MATCH_COMPLETE" and db and G.instanceKind() == "pvp" then pcall(G.afterNote, GetRealZoneText and GetRealZoneText() or "") end
+    if event == "PVP_MATCH_COMPLETE" and ns.panelEnv.db and G.instanceKind() == "pvp" then pcall(G.afterNote, GetRealZoneText and GetRealZoneText() or "") end
     return G.comfortGameOld(event, ...)
 end
 G.comfortMatchOld = G.matchupText

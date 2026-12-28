@@ -283,7 +283,7 @@ function G.vouchPane()
         local mate = ns.practiceMate and ns.practiceMate(me)
         if mate and roster[mate] then
             local r = ns.runs(db)
-            r.list[#r.list + 1] = {place = "Sample dungeon", kind = "party", start = 1, with = {mate}, bosses = {{name = "Sample boss", at = 2}}, sample = true}
+            r.list[#r.list + 1] = {place = "Sample dungeon", kind = "party", start = 1, with = {mate}, bosses = {{name = "Sample boss", at = 2}}, loot = {}, sample = true}
         end
     end
     P.head:SetText("Two vouches count. A claim, never proof")

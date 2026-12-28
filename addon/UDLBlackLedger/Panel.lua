@@ -419,8 +419,8 @@ G.rosterRows, G.rosterOpen = {}, {}
 G.rosterArea:HookScript("OnVerticalScroll", function(_, at) pcall(G.rosterScrolled, at) end)
 -- Columns: key, default share of the width, heading. Members drag a heading's right edge to resize it,
 -- select a heading to sort by it (again to reverse), and right-click a heading to reset the widths.
-G.ROSTER_COLUMNS = {{"name", .26, "Name"}, {"level", .07, "Level"}, {"class", .11, "Class"},
-    {"rank", .14, "Rank"}, {"status", .28, "Where"}, {"ledger", .14, "Black Ledger"}}
+G.ROSTER_COLUMNS = {{"name", .26, "Name"}, {"level", .07, "Level"}, {"class", .12, "Class"},
+    {"rank", .14, "Rank"}, {"status", .27, "Where"}, {"ledger", .14, "Black Ledger"}}
 G.ROSTER_MIN = .04
 G.rosterHeads = {}
 for i, col in ipairs(G.ROSTER_COLUMNS) do
@@ -3951,7 +3951,7 @@ function G.refreshRuns()
     for i, rc in ipairs(r.list) do
         if i > 10 then break end
         rows[#rows+1] = "  " .. date("%d %b", rc.start) .. "  " .. safeText(ns.runText(rc))
-        if #rc.loot > 0 then
+        if #(rc.loot or {}) > 0 then   -- 0.265.0: a run without a loot list stopped this screen
             local items = {}
             for _, l in ipairs(rc.loot) do items[#items+1] = "[" .. safeText(l.item) .. "]" end
             rows[#rows+1] = "      Loot: " .. table.concat(items, ", ")

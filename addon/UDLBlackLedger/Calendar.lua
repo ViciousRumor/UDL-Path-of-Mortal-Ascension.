@@ -19,7 +19,10 @@ local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "
 function ns.validWhen(when)
     local y, mo, d, h, mi = tostring(when or ""):match("^(%d%d%d%d)%-(%d%d)%-(%d%d) (%d%d):(%d%d)$")
     y, mo, d, h, mi = tonumber(y), tonumber(mo), tonumber(d), tonumber(h), tonumber(mi)
-    return y and mo >= 1 and mo <= 12 and d >= 1 and d <= 31 and h <= 23 and mi <= 59 or false
+    if not (y and mo >= 1 and mo <= 12 and d >= 1 and d <= 31 and h <= 23 and mi <= 59) then return false end
+    -- A day that exists: February 30 or April 31 would be read as a day of the next month.
+    local y2, m2, d2 = ns.addDays(y, mo, d, 0)
+    return y2 == y and m2 == mo and d2 == d
 end
 
 function ns.buildEvent(input)

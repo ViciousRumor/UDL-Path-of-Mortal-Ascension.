@@ -441,6 +441,7 @@ end
 -- 0.228.0: words in a record are words. One wrong kind of value in a kept record could stop a screen from opening for
 -- everyone who heard it, so it is refused at the door.
 ns.TEXT_KEYS = {"enemy", "zone", "role", "by", "place", "boss", "name", "kind", "title", "text", "why", "class", "character", "schema"}
+ns.NAME_KEYS = {"member", "leader", "mentor", "killer", "author", "reviewer", "hunter", "placer", "knight", "approver"}
 ns.WORD_KEYS = {"member", "reference", "leader", "mentor", "proof", "report", "killer", "question", "nearby", "tags", "fighting", "placedOn", "log"}
 function ns.recordTyped(record)
     for _, key in ipairs(ns.TEXT_KEYS) do
@@ -453,6 +454,11 @@ function ns.recordTyped(record)
     for _, key in ipairs(ns.WORD_KEYS) do
         local v = record[key]
         if type(v) == "table" and next(v) == nil then record[key] = nil elseif v ~= nil and type(v) ~= "string" then return false end
+    end
+    -- A member's name is short wherever a record holds one.
+    for _, key in ipairs(ns.NAME_KEYS) do
+        local v = record[key]
+        if type(v) == "string" and #v > ns.WORD_MOST then return false end
     end
     -- 0.252.0: an id is text or a number, never a list. Nothing sent decodes to an empty list and stays allowed.
     for key, v in pairs(record) do

@@ -305,5 +305,5 @@ function ns.buildFightNote(me, text)
 end
 function ns.receiveFightNote(record, sender, roster)
     if not roster[sender] or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
-    return "fight-note", tostring(record.text or "")
+    return "fight-note", tostring(record.text or ""):sub(1, 240)
 end

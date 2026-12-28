@@ -24,7 +24,12 @@ function ns.weekStart(seconds)
     seconds = seconds or time()
     local t = date("*t", seconds)
     local sinceMonday = (t.wday + 5) % 7
-    return seconds - sinceMonday * 86400 - t.hour * 3600 - t.min * 60 - t.sec
+    local start = seconds - sinceMonday * 86400 - t.hour * 3600 - t.min * 60 - t.sec
+    -- In a week when the clocks change, that lands an hour before or after midnight. Back to midnight.
+    local s = date("*t", start)
+    local past = s.hour * 3600 + s.min * 60 + s.sec
+    if past > 43200 then start = start + 86400 - past elseif past > 0 then start = start - past end
+    return start
 end
 
 -- A summary of this week's game log, for a member to add to their Chronicle.

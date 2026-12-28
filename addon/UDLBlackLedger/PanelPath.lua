@@ -3318,7 +3318,7 @@ function G.practiceInside(word)
     if word ~= "" and word ~= "on" and word ~= "off" then return false, "Type /bl practice inside to go in, and /bl practice inside off to leave." end
     local who = P.inside
     -- Leaving is always possible. Going in needs the Practice world switch.
-    if not G.featureOn("practiceworld") and not (who and word ~= "on") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") and not (who and word ~= "on") then return false, "Practice world is off in Settings, Practice." end
     if who and word ~= "on" then
         local n = G.practiceWaiting(who)
         P.inside = nil
@@ -3443,7 +3443,7 @@ function G.practiceGroupWord(word)
         P.grouped = nil
         return true, G.practiceSay("you left the practice group.")
     end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     P.grouped = true
     local with = G.practiceGroup()
     if #with == 0 then P.grouped = nil; return false, "Every practice guildmate is offline. Bring one back with /bl practice back." end
@@ -3452,7 +3452,7 @@ end
 function G.practiceHeardBy(word)
     local P = G.practice
     if not P then return false, "Practice is off. Type /bl practice first." end
-    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Feature switches." end
+    if not G.featureOn("practiceworld") then return false, "Practice world is off in Settings, Practice." end
     word = tostring(word or ""):gsub("^%s+", ""):gsub("%s+$", "")
     local c = ns.practicePerson(word == "" and ns.practiceMate(P.as.name) or word)
     if not c then return false, "No practice character called " .. safeText(word) .. "." end
@@ -3516,7 +3516,7 @@ function G.restorePart()
     ns.restoreRecords(db, a, ns.timestamp())
     G.exportPop:Hide()
     refresh()
-    return "Your records are restored from the backup of " .. part.stamp:sub(1, 10) .. ". Type /reload to settle every screen. Undo restore is in Settings."
+    return "Your records are restored from the backup of " .. part.stamp:sub(1, 10) .. ". Type /reload to settle every screen. Undo restore is in Settings, Records."
 end
 
 function G.askRecovery()
