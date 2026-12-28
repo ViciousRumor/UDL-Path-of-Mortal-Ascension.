@@ -1,5 +1,5 @@
 Version: 0.274.0
-Step: Full checks 9b0fcdc 5
-Last test: failed 5
+Step: Full checks 9b0fcdc 6-budget
+Last test: passed 6-budget
 Pull requests: none
-Blocked: Checking results against the baseline
+Blocked: nothing
