@@ -975,3 +975,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 23:24 UTC | N-50 through N-53 read. Main confirmed at 2987aca7. Started addon-0.274.0-fixes for 356 through 358 only. Two independent test copies.
 - 2026-12-28 23:26 UTC | 358 failed on 2987aca7 with the daily link hidden. It now passes at 736 by 500, normal and compact, text 12 and 22. Kept the original Daily tasks action and the listing checks.
 - 2026-12-28 23:27 UTC | 356 and 357 failed on 2987aca7 as expected. All three focused tests now pass together. Eight paid banners checked at 05:30 and 19:00, both welcome buttons in both views and Home at four settings.
+- 2026-12-28 23:27 UTC | 9b0fcdc 274/full1 started full checks against 2987aca7 on clean commit.

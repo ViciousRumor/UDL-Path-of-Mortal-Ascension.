@@ -1,5 +1,5 @@
 Version: 0.274.0
-Step: Starting full tests
-Last test: passed integrated regression tests
+Step: Full checks 9b0fcdc starting
+Last test: not run starting
 Pull requests: none
 Blocked: nothing
