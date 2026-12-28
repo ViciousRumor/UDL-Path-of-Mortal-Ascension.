@@ -239,3 +239,4 @@
 - 2026-12-28 13:57 UTC | Part 4 m6a, tree 4bb06a382, foundation: passed foundation 3, discovery 6
 - 2026-12-28 14:08 UTC | Part 4 m6a, tree 4bb06a382, panel: passed full soft panel, 670 s, 0 unexpected failures, 0 total notices, exit 0
 - 2026-12-28 14:08 UTC | m6 local work commit 69a43a8. All 584 screens passed. Tested offline, refused, Mentor-only and Council delivery plus the ready warning and all five initial Pick buttons.
+- 2026-12-28 14:09 UTC | Applied 289 to 291. Focused checks passed for choice limits, weekly totals, flags and visibility. A first Favor report still counts after a Souls-only report. Old out-of-choice amounts stay stored but do not relay. 292 remains unbuilt.
