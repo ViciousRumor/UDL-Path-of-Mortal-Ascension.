@@ -1,5 +1,5 @@
 Version: 0.271.0
-Step: Reviewing the screen run
-Last test: passed evidence and focused checks
+Step: Finishing the diagnostic screen checks
+Last test: passed local clock checks
 Pull requests: none
 Blocked: nothing
