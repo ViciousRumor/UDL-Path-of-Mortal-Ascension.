@@ -257,3 +257,35 @@ Choices:
 My pick: Add a "Reported" filter while keeping the current order
 Why it matters: A Knight may miss a Recruit waiting for a check.
 From: Job 07, F-07-022
+
+ROW D-26
+Topic: Identical vouch choices in streamer mode
+What I need from you: After running the same dungeon with two guildmates, both tank choices say "A guildmate" followed by the same role and place in streamer mode. Each tick still changes a different person's vouch. Pick one answer.
+Choices:
+- Disable changes while names are hidden and explain why
+- Give each person a distinct private label used throughout the screen
+My pick: Disable changes while names are hidden and explain why
+Why it matters: A member can vouch for the wrong player or withdraw the wrong vouch.
+From: Job 08, F-08-002
+
+ROW D-27
+Topic: Choosing a warband
+What I need from you: With several sign-ups, "join" takes the first eligible one and "leave" takes the first one you joined under another leader. A battleground name typed after either word does not select that battleground. Pick one answer.
+Choices:
+- Show a choice when several fit
+- Accept a battleground or leader after the command
+- Keep first match and name that behavior in help
+My pick: Show a choice when several fit
+Why it matters: A player can join or leave a different group than intended.
+From: Job 08, F-08-004
+
+ROW D-28
+Topic: Linking friends in Recruitment
+What I need from you: "Link friend" asks "Now select the friend of " followed by the player's name. Selecting the friend also copies the first player's recruiter and event over the friend's choices. Pick one answer.
+Choices:
+- Ask before replacing an existing assignment
+- Keep each assignment separate
+- Explain that the first player's assignments apply to both before selection
+My pick: Ask before replacing an existing assignment
+Why it matters: Recruiters can lose an existing arrangement while recording that two players came together.
+From: Job 08, F-08-018
