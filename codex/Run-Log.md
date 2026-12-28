@@ -670,3 +670,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 18:04 UTC | bb57927 271/full3 started full checks against bcee467 on clean commit.
 - 2026-12-28 18:04 UTC | bb57927 271/full3 1-syntax exit 0. local evidence
 - 2026-12-28 18:04 UTC | bb57927 271/full3 2-foundation exit 0. ---------------------------------------------------------------------- Ran 3 tests in 0.242s OK local evidence
+- 2026-12-28 18:04 UTC | bb57927 271/full3 2-discover exit 0. ---------------------------------------------------------------------- Ran 6 tests in 0.296s OK local evidence
