@@ -1,5 +1,5 @@
 Version: 0.272.0
-Step: Full checks 016a720 5-exchange
-Last test: passed 5-exchange
+Step: Full checks 016a720 5-guides
+Last test: passed 5-guides
 Pull requests: none
 Blocked: nothing
