@@ -323,3 +323,4 @@
 - 2026-12-28 15:18 UTC | 9390d71 269/full2 5-handbook exit 0. tests 3 pass 3 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 15:18 UTC | 9390d71 269/full2 5-knight-records exit 0. tests 34 pass 34 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 15:18 UTC | 9390d71 269/full2 5-mandatory-picks exit 0. tests 4 pass 4 fail 0 skipped 0 todo 0 local evidence
+- 2026-12-28 15:19 UTC | 9390d71 269/full2 5-oath-pool exit 0. tests 9 pass 9 fail 0 skipped 0 todo 0 local evidence
