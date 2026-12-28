@@ -1,5 +1,5 @@
 Version: 0.270.0
-Step: Full checks bcee467 5-campaign-command
-Last test: passed 5-campaign-command
+Step: Full checks bcee467 5-catalog
+Last test: passed 5-catalog
 Pull requests: 461, 462, 463
 Blocked: nothing
