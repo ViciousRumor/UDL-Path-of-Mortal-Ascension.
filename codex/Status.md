@@ -1,5 +1,5 @@
 Version: 0.271.0
-Step: Starting second full run
-Last test: passed all three late record checks
+Step: Repeating all tests on 429b67c
+Last test: not run on this commit yet
 Pull requests: none
 Blocked: nothing
