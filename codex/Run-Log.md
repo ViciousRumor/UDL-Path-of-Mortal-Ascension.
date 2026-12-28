@@ -794,3 +794,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 19:40 UTC | N-40 pushed 1461052 to pull request 466. All ten steps complete. Addon and Courier 12 of 12 each. Only Companion failed at the two baseline lines. Kept the 12000 KB limit. New checks T-281 to T-288. Completed N-40 before the next branch.
 - 2026-12-28 19:41 UTC | N-42 read after 466 push. Started 0.272.0 from 1461052. Decisions 292 with 319 and 312 to 344. Two helpers have separate copies.
 - 2026-12-28 19:41 UTC | Started separate practice copies for settings and form checks. Retrying the initial status write.
+- 2026-12-28 19:48 UTC | Added weekly Souls options, 15 words, three dungeon lists, checks for a local run and travel and the 30 second rule. Testing next.
