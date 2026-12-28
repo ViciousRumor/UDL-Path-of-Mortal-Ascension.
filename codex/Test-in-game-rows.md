@@ -1445,3 +1445,795 @@ You should see: The button starts at the page edge. No name or control is hidden
 Who you need: Just you
 How to do it alone: Needs the real game: The real scroll bar and fonts determine the inset.
 From: Layout review
+
+ROW T-182
+Session: 6. With a guildmate
+Do this: 0.271.0. Compare a late Oracle stake on a member who was away and one who was online when stakes closed.
+You should see: Once the refusal arrives, both leave out the same stake. The member who staked gets the Souls back once.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Late stake check with four copies, in both arrival orders.
+From: Decide 294
+
+ROW T-183
+Session: 6. With a guildmate
+Do this: Forever check: 0.271.0. Have a guildmate sign back in after another member refused a late Oracle stake.
+You should see: The returning member gets the refusal. The stake stays off the open prophecy.
+Who you need: A guildmate
+How to do it alone: Needs the real game: The guild must actually deliver a missed report after login.
+From: Decide 294
+
+ROW T-184
+Session: 6. With a guildmate
+Do this: 0.271.0. Compare a late Draft pick with another pick on the same team after a refusal arrives.
+You should see: Only the refused pick comes off. The other pick keeps its time and the team count updates.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Draft arrival order and team checks.
+From: Decide 294
+
+ROW T-185
+Session: 6. With a guildmate
+Do this: Forever check: 0.271.0. Compare Draft teams after a guildmate signs in during the week following a late pick.
+You should see: The missed refusal reaches a member who has yet to close the week. A finished week stays closed.
+Who you need: A guildmate
+How to do it alone: Needs the real game: Two members must exchange the missed report.
+From: Decide 294
+
+ROW T-186
+Session: 6. With a guildmate
+Do this: 0.271.0. Compare the Soft Reserve list before and after a refusal, including when the raid rule arrives last.
+You should see: The exact late reserve stops counting. A different revision is left alone.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Soft Reserve and late rule checks.
+From: Decide 294
+
+ROW T-187
+Session: 6. With a guildmate
+Do this: Forever check: 0.271.0. Have a guildmate return after a late Soft Reserve was refused.
+You should see: The missed refusal reaches the returning member. The item stays out of the reserve list.
+Who you need: A guildmate
+How to do it alone: Needs the real game: The guild channel must deliver the missed report.
+From: Decide 294
+
+ROW T-188
+Session: 2. Practice mode
+Do this: 0.271.0. In Plan my Path, clear a plan and try a locked Oath. Use Undo clear.
+You should see: The old plan comes back. A change to the choices ends Undo.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First Steps and planning checks.
+From: Decide 300, F-01-001
+
+ROW T-189
+Session: 2. Practice mode
+Do this: 0.271.0. Type /bl practice recruit and open First Steps with steps left.
+You should see: You can plan now to have an idea of how you want to proceed as an Initiate. Your Path counts from Initiate.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First Steps and planning checks.
+From: Decide 295, F-01-002
+
+ROW T-190
+Session: 2. Practice mode
+Do this: 0.271.0. Finish picking a valid plan.
+You should see: Prepare for Ascension leads to the page with Send to Inner Council.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First Steps and planning checks.
+From: Decide 300, F-01-003
+
+ROW T-191
+Session: 2. Practice mode
+Do this: 0.271.0. Open a named group on Home.
+You should see: Group list opens the list. Whispering a member is a separate action.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Home group checks.
+From: Decide 300, F-01-004
+
+ROW T-192
+Session: 2. Practice mode
+Do this: 0.271.0. Open Guild Notices with a waiting notice.
+You should see: Opening the page clears the badge. The page explains the automatic count.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Guild Notices checks.
+From: Decide 296, F-01-005
+
+ROW T-193
+Session: 2. Practice mode
+Do this: 0.271.0. Type /bl practice officer and look at a notice someone opened.
+You should see: Opened by names who opened it. It does not claim they read it.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Guild Notices checks.
+From: Decide 296, F-01-005
+
+ROW T-194
+Session: 2. Practice mode
+Do this: 0.271.0. Open First Steps as a Recruit without a Mentor.
+You should see: Ask any Knight for help appears. An assigned Mentor takes its place.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First Steps and planning checks.
+From: Decide 297, F-01-006
+
+ROW T-195
+Session: 2. Practice mode
+Do this: 0.271.0. Finish the last First Step as a Recruit.
+You should see: All steps done. Inner Council admits you next. Plan your Path meanwhile.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First Steps and planning checks.
+From: Decide 298, F-01-007
+
+ROW T-196
+Session: 2. Practice mode
+Do this: 0.271.0. Check a locked branch before and after picking a lower Oath.
+You should see: The advice names the lower Oaths and remaining Favor needed.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First Steps and planning checks.
+From: Decide 300, F-01-008
+
+ROW T-197
+Session: 2. Practice mode
+Do this: 0.271.0. Compare the plus on an Oath card with direct picking.
+You should see: The card says Available. Direct picking says Click to add.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First Steps and planning checks.
+From: Decide 300, F-01-009
+
+ROW T-198
+Session: 2. Practice mode
+Do this: 0.271.0. Select an unanswered question in Guild questions.
+You should see: The box says Question or answer. The hint points to Answer it.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Guild questions checks.
+From: Decide 300, F-01-010
+
+ROW T-199
+Session: 2. Practice mode
+Do this: 0.271.0. Switch off Guild Map and open its unfinished First Step.
+You should see: Settings takes you to Feature switches. A step with no switch explains why it is unavailable.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First Steps and planning checks.
+From: Decide 300, F-01-011
+
+ROW T-200
+Session: 2. Practice mode
+Do this: 0.271.0. As a Recruit with a notice, unfinished steps and a bounty, clear each in turn on Home.
+You should see: The notice comes first, then the next First Step, then the bounty.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Home priority checks.
+From: Decide 299, F-01-012
+
+ROW T-201
+Session: 2. Practice mode
+Do this: 0.271.0. Open the Recruit welcome on First Steps.
+You should see: Initiate quests are a preview.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First Steps and planning checks.
+From: Decide 300, F-01-013
+
+ROW T-202
+Session: 2. Practice mode
+Do this: 0.271.0. Open the word help on First Steps.
+You should see: Path, Sworn Oath, Legacy, Initiate, Mentor and Inner Council have explanations.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First week word checks.
+From: Decide 300, F-01-014
+
+ROW T-203
+Session: 2. Practice mode
+Do this: 0.271.0. Compare the word help on First Steps and Plan my Path.
+You should see: Each page lists the terms it explains.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First week word checks.
+From: Decide 300, F-01-015
+
+ROW T-204
+Session: 2. Practice mode
+Do this: 0.271.0. Fill all Mandatory places and open a spare quest.
+You should see: No plus or Add appears. The card says to remove a choice first.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First Steps and planning checks.
+From: Decide 300, F-01-016
+
+ROW T-205
+Session: 2. Practice mode
+Do this: 0.271.0. Choose an Oath that needs the one below it. Try to remove the lower one.
+You should see: The card explains what depends on it. Both choices stay.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First Steps and planning checks.
+From: Decide 300, F-01-017
+
+ROW T-206
+Session: 2. Practice mode
+Do this: 0.271.0. Choose a Mandatory quest. Compare the branch tab with its Oaths line.
+You should see: The tab counts both types. The Oaths line counts only Sworn Oaths.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First Steps and planning checks.
+From: Decide 300, F-01-018
+
+ROW T-207
+Session: 2. Practice mode
+Do this: 0.271.0. Make the first of four picks.
+You should see: The count goes from 0 of 4 picked to 1 of 4 picked. The footer says how many are left.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First Steps and planning checks.
+From: Decide 300, F-01-019
+
+ROW T-208
+Session: 2. Practice mode
+Do this: 0.271.0. Open a saved plan that has no delivery details.
+You should see: Last sent says Delivery status unavailable.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First Steps and planning checks.
+From: Decide 300, F-01-020
+
+ROW T-209
+Session: 2. Practice mode
+Do this: 0.271.0. Look up Save my plan and Prepare for Ascension.
+You should see: Both point to Plan my Path.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First week word checks.
+From: Decide 300, F-01-021
+
+ROW T-210
+Session: 2. Practice mode
+Do this: 0.271.0. Open a daily task whose screen is off.
+You should see: The unfinished task explains the next step or points to Settings. A finished task says Done.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Daily task checks.
+From: Decide 300, F-01-022
+
+ROW T-211
+Session: 2. Practice mode
+Do this: 0.271.0. Search for a made-up word in Find in sections in the Handbook.
+You should see: Not found in Handbook sections. Guides are separate.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Handbook search checks.
+From: Decide 300, F-01-023
+
+ROW T-212
+Session: 2. Practice mode
+Do this: 0.271.0. Compare a Handbook guide with an opened section.
+You should see: A guide has a bullet and Read. The check marks an opened section.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Handbook checks.
+From: Decide 300, F-01-024
+
+ROW T-213
+Session: 2. Practice mode
+Do this: 0.271.0. Select a joining story from Home after viewing a different story in Guild News.
+You should see: The story and welcome action belong to the person selected on Home.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Guild News checks.
+From: Decide 300, F-01-025
+
+ROW T-214
+Session: 2. Practice mode
+Do this: 0.271.0. Open the Recruit greeting.
+You should see: It names Where things are and makes no promise of a separate tour.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First Steps and planning checks.
+From: Decide 300, F-01-026
+
+ROW T-215
+Session: 2. Practice mode
+Do this: 0.271.0. Point to Guild.
+You should see: The tip lists Guild questions and Handbook.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First week word checks.
+From: Decide 300, F-01-027
+
+ROW T-216
+Session: 2. Practice mode
+Do this: 0.271.0. Look up Favor and Souls and Nobody left out.
+You should see: Both point to Guild Roster.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: First week word checks.
+From: Decide 300, F-01-028
+
+ROW T-217
+Session: 2. Practice mode
+Do this: 0.271.0. Read the new version headline.
+You should see: It names planning ahead, List run and temporary Banner sharing.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Version notice checks.
+From: Decide 300, F-01-029
+
+ROW T-218
+Session: 7. Dungeon
+Do this: Forever check: 0.271.0. With location sharing off, try to raise the Banner in a dungeon.
+You should see: The raise fails and sharing stays off.
+Who you need: A group
+How to do it alone: Needs the real game: The game supplies the type of instance.
+From: Decide 301, F-02-001
+
+ROW T-219
+Session: 6. With a guildmate
+Do this: Forever check: 0.271.0. With sharing off, raise your Banner outside and let it expire.
+You should see: A guildmate sees your dot while it is up. Your saved choice stays off and the dot disappears.
+Who you need: A guildmate
+How to do it alone: Needs the real game: Map updates must reach another player.
+From: Decide 301, F-02-001
+
+ROW T-220
+Session: 2. Practice mode
+Do this: 0.271.0. Lower your Banner with map sharing already on.
+You should see: The original choice stays on.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Banner and map checks.
+From: Decide 301, F-02-001
+
+ROW T-221
+Session: 7. Dungeon
+Do this: Forever check: 0.271.0. With the last boss down and the wrong target selected, choose Ask a warlock on the combined tracker.
+You should see: The summon request goes out. No boss instruction replaces it.
+Who you need: A group
+How to do it alone: Needs the real game: The party needs a real summon request.
+From: Decide 304, F-02-002
+
+ROW T-222
+Session: 2. Practice mode
+Do this: 0.271.0. Compare two requests for the same dungeon and role.
+You should see: Each Not now action identifies its requester and the kind of request.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Group and match checks.
+From: Decide 304, F-02-003
+
+ROW T-223
+Session: 2. Practice mode
+Do this: 0.271.0. Lead a warband and choose a member to give a job.
+You should see: The Job box and its label are visible.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Warband checks.
+From: Decide 304, F-02-004
+
+ROW T-224
+Session: 2. Practice mode
+Do this: 0.271.0. Save Zed, then Ash, then Zed again. Choose Call the last one.
+You should see: Zed is recalled. The list does not pick the first name alphabetically.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Group and match checks.
+From: Decide 304, F-02-005
+
+ROW T-225
+Session: 2. Practice mode
+Do this: 0.271.0. Try Call the last one with several older saves that have no order.
+You should see: You must save a group again. A single older group can still be recalled.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Group and match checks.
+From: Decide 304, F-02-005
+
+ROW T-226
+Session: 7. Dungeon
+Do this: Forever check: 0.271.0. Open Bone Deck at the dungeon door before entering.
+You should see: The leader is told to lock the hand before entry.
+Who you need: A group
+How to do it alone: Needs the real game: The game tells the addon when you enter.
+From: Decide 304, F-02-006
+
+ROW T-227
+Session: 9. Battleground
+Do this: Forever check: 0.271.0. Finish a battleground and wait for your own score to appear.
+You should see: If your row arrives late, the recap can still show it.
+Who you need: Just you
+How to do it alone: Needs the real game: The game controls when the scoreboard arrives.
+From: Decide 304, F-02-007
+
+ROW T-228
+Session: 9. Battleground
+Do this: Forever check: 0.271.0. Compare a hidden score with a visible zero.
+You should see: A hidden score stays unavailable. Zero stays zero. No uncertain placing appears.
+Who you need: Just you
+How to do it alone: Needs the real game: The game decides which scores are hidden.
+From: Decide 304, F-02-008
+
+ROW T-229
+Session: 9. Battleground
+Do this: 0.271.0. Check the totals for a match missing a kill count.
+You should see: The missing total stays unavailable. Other known totals still count.
+Who you need: Just you
+How to do it alone: Shown without the game: Incomplete match checks.
+From: Decide 304, F-02-008
+
+ROW T-230
+Session: 6. With a guildmate
+Do this: Forever check: 0.271.0. Use the personal ready check during a raid.
+You should see: You get boss advice without asking the raid for resistance reports.
+Who you need: A guildmate
+How to do it alone: Needs the real game: Checking which requests arrive needs a live group.
+From: Decide 304, F-02-009
+
+ROW T-231
+Session: 6. With a guildmate
+Do this: Forever check: 0.271.0. Send Wraith word while guild notices are held.
+You should see: The local message says the notice is held.
+Who you need: A guildmate
+How to do it alone: Needs the real game: The game controls when guild messages can leave.
+From: Decide 304, F-02-010
+
+ROW T-232
+Session: 6. With a guildmate
+Do this: Forever check: 0.271.0. Choose I'm coming on a held call.
+You should see: The answer names the caller and explains when it can go out.
+Who you need: A guildmate
+How to do it alone: Needs the real game: Real delivery and the map pin need another member.
+From: Decide 304, F-02-011
+
+ROW T-233
+Session: 6. With a guildmate
+Do this: Forever check: 0.271.0. Post a warband while guild notices are held.
+You should see: The ready message explains the hold.
+Who you need: A guildmate
+How to do it alone: Needs the real game: The game controls when guild messages can leave.
+From: Decide 304, F-02-012
+
+ROW T-234
+Session: 7. Dungeon
+Do this: Forever check: 0.271.0. Try to start a queue partner wait inside a dungeon.
+You should see: A new wait cannot start. An existing wait can still be cleared.
+Who you need: A group
+How to do it alone: Needs the real game: The game supplies the type of instance.
+From: Decide 304, F-02-013
+
+ROW T-235
+Session: 2. Practice mode
+Do this: 0.271.0. Compare a fill-in who can be asked, one who needs a whisper and one who said yes.
+You should see: The count says 1 to ask, 1 to whisper. The yes is left out.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Group and match checks.
+From: Decide 304, F-02-014
+
+ROW T-236
+Session: 2. Practice mode
+Do this: 0.271.0. Accept an offer to fill in.
+You should see: The answer names the requester and says Wait for the invite.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Fill-in checks.
+From: Decide 304, F-02-015
+
+ROW T-237
+Session: 6. With a guildmate
+Do this: Forever check: 0.271.0. Compare two identical deed descriptions recorded at different times in the guild feed.
+You should see: Each entry keeps its own time.
+Who you need: A guildmate
+How to do it alone: Needs the real game: Two different real sends must reach the feed.
+From: Decide 304, F-02-016
+
+ROW T-238
+Session: 2. Practice mode
+Do this: 0.271.0. Open an old kill while a recent kill has a preview.
+You should see: The old row cannot send the live preview. The tracker still can.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Kill history checks.
+From: Decide 304, F-02-017
+
+ROW T-239
+Session: 7. Dungeon
+Do this: Forever check: 0.271.0. Combine Current run and Dungeon bosses and show four boss lines.
+You should see: The last instruction fits alongside the other lines.
+Who you need: A group
+How to do it alone: Needs the real game: Real fonts determine the last line that fits.
+From: Decide 304, F-02-018
+
+ROW T-240
+Session: 7. Dungeon
+Do this: 0.271.0. Mark every boss except the last one.
+You should see: The tracker gives the last boss instruction without offering Mark a boss.
+Who you need: A group
+How to do it alone: Shown without the game: Combined tracker checks.
+From: Decide 304, F-02-019
+
+ROW T-241
+Session: 2. Practice mode
+Do this: 0.271.0. Compare Ask and Auto proof on the run screen.
+You should see: The tips say when a boss kill leads to a question or a picture.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Run proof checks.
+From: Decide 304, F-02-020
+
+ROW T-242
+Session: 2. Practice mode
+Do this: 0.271.0. Check repairs with the lowest piece at 60 percent.
+You should see: No repair warning. Lowest piece 60%.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Repair checks.
+From: Decide 304, F-02-021
+
+ROW T-243
+Session: 2. Practice mode
+Do this: 0.271.0. Try Start a run as a member instead of the leader.
+You should see: The bar explains why you cannot start. You cannot list the run.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Start a run checks.
+From: Decide 304, F-02-022
+
+ROW T-244
+Session: 2. Practice mode
+Do this: 0.271.0. Return to Start a run during a run.
+You should see: The bar shows the elapsed minutes.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Start a run checks.
+From: Decide 304, F-02-022
+
+ROW T-245
+Session: 2. Practice mode
+Do this: 0.271.0. Open Start a run and choose List run beside a dungeon.
+You should see: One click lists the run. Online at this level explains the count and the tip gives the duration.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Start a run checks.
+From: Decide 302, F-02-023
+
+ROW T-246
+Session: 2. Practice mode
+Do this: 0.271.0. Check readiness with flask, resistance, repair and bag reminders together.
+You should see: Flask and resistance advice come first in order.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Personal readiness checks.
+From: Decide 304, F-02-024
+
+ROW T-247
+Session: 2. Practice mode
+Do this: 0.271.0. Open keys, attunements and raid saves with several names.
+You should see: Status and reset details come first. Names have separate lines.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Keys and raid saves checks.
+From: Decide 304, F-02-025
+
+ROW T-248
+Session: 2. Practice mode
+Do this: 0.271.0. Use Next in Most Wanted until you reach the first enemy again.
+You should see: All ten enemies appear once. Track and Bounty follow the displayed name.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Most Wanted checks.
+From: Decide 304, F-02-026
+
+ROW T-249
+Session: 2. Practice mode
+Do this: 0.271.0. Give one member several warband actions.
+You should see: The tracker counts the member once.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Group and match checks.
+From: Decide 304, F-02-027
+
+ROW T-250
+Session: 2. Practice mode
+Do this: 0.271.0. In practice, give a member a job and play the next step.
+You should see: The reply points to Battlegrounds or the Warband tracker.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Warband practice checks.
+From: Decide 304, F-02-028
+
+ROW T-251
+Session: 2. Practice mode
+Do this: Forever check: 0.271.0. Compare Track and Bounty in Most Wanted at large text size.
+You should see: Both buttons have the same width and height. Both labels fit.
+Who you need: Just you, in practice mode
+How to do it alone: Needs the real game: Real fonts affect both labels.
+From: Decide 304, F-02-029
+
+ROW T-252
+Session: 2. Practice mode
+Do this: Forever check: 0.271.0. Compare the leader and member button rows in Battlegrounds.
+You should see: The buttons share the space evenly and line up at both ends.
+Who you need: Just you, in practice mode
+How to do it alone: Needs the real game: Real font widths affect both rows.
+From: Decide 304, F-02-030
+
+ROW T-253
+Session: 2. Practice mode
+Do this: Forever check: 0.271.0. Increase text size on a tracker with a count and no badge.
+You should see: The number has room beside the title.
+Who you need: Just you, in practice mode
+How to do it alone: Needs the real game: Real fonts determine the title width.
+From: Decide 304, F-02-031
+
+ROW T-254
+Session: 2. Practice mode
+Do this: Forever check: 0.271.0. Compare the camping buttons with two, three and four actions visible.
+You should see: Call to Arms stands out. Gaps between actions are even.
+Who you need: Just you, in practice mode
+How to do it alone: Needs the real game: Real fonts determine the usable space.
+From: Decide 304, F-02-032
+
+ROW T-255
+Session: 2. Practice mode
+Do this: 0.271.0. Point to one List run button, then move away.
+You should see: Only the pointed button lights up and it returns to normal on leaving.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Start a run checks.
+From: Decide 304, F-02-033
+
+ROW T-256
+Session: 7. Dungeon
+Do this: Forever check: 0.271.0. Complete your first dungeon in a role.
+You should see: The notice names the role and explains any reward or delay.
+Who you need: A group
+How to do it alone: Needs the real game: The game supplies the run result and role.
+From: Decide 304, F-02-034
+
+ROW T-257
+Session: 2. Practice mode
+Do this: 0.271.0. Earn the same medal twice, once without a reward.
+You should see: Both notices show the current count for that medal.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Medal checks.
+From: Decide 304, F-02-035
+
+ROW T-258
+Session: 5. Open world, alone
+Do this: Forever check: 0.271.0. Defeat a bounty target and read the sacrifice alert.
+You should see: It names the target and says Sacrifice to Myrkul within 2 minutes.
+Who you need: Just you, with enemy players near
+How to do it alone: Needs the real game: The game supplies the kill and target.
+From: Decide 304, F-02-036
+
+ROW T-259
+Session: 9. Battleground
+Do this: 0.271.0. Compare a win with three guildmates, a loss with one and a solo win.
+You should see: Victory with 3 guildmates or Defeat with 1 guildmate comes first. Solo results omit the count.
+Who you need: Just you
+How to do it alone: Shown without the game: Match headline checks.
+From: Decide 303, F-02-037
+
+ROW T-260
+Session: 6. With a guildmate
+Do this: 0.271.0. Compare a Knight's Kill on Sight addition received from the Knight, an Officer and a third member.
+You should see: The first two count. The third member cannot add the name for the Knight.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Kill on Sight catch-up checks.
+From: Decide 305
+
+ROW T-261
+Session: 2. Practice mode
+Do this: 0.271.0. Try a 40-letter name and a 41-letter name in Member Record and Mentor Evaluation.
+You should see: Forty letters fit. A longer name cannot be saved.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Name length checks.
+From: Decide 306
+
+ROW T-262
+Session: 2. Practice mode
+Do this: 0.271.0. Save a Member Record for someone absent from the roster.
+You should see: The entry is saved and the message names who is not on the roster.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Member Record checks.
+From: Decide 306
+
+ROW T-263
+Session: 1. Alone
+Do this: Forever check: 0.271.0. Try a name with accented letters in both forms.
+You should see: The box counts each letter once and stops at 40.
+Who you need: Just you
+How to do it alone: Needs the real game: The real game controls typing and pasting letters.
+From: Decide 306
+
+ROW T-264
+Session: 1. Alone
+Do this: 0.271.0. Try loading an old dated Path without a matching Inner Council decision.
+You should see: The date alone cannot load it. A different decision for the same plan cannot confirm it.
+Who you need: Just you
+How to do it alone: Shown without the game: Old Path checks.
+From: Decide 307
+
+ROW T-265
+Session: 1. Alone
+Do this: 0.271.0. Try the same old Path in the Inbox before and after receiving the matching approval.
+You should see: It loads only with the matching approval. A newer Path stays in place.
+Who you need: Just you
+How to do it alone: Shown without the game: Simulated guild and recovery checks.
+From: Decide 307
+
+ROW T-266
+Session: 9. Battleground
+Do this: 0.271.0. Meet a match goal and read the reward notice.
+You should see: It says when the next daily reward is available in your time.
+Who you need: Just you
+How to do it alone: Shown without the game: Match goal and clock checks.
+From: Decide 308
+
+ROW T-267
+Session: 6. With a guildmate
+Do this: Forever check: 0.271.0. Check a daily reward for sitting with a guildmate.
+You should see: The notice gives the next reset hour in your time.
+Who you need: A guildmate
+How to do it alone: Needs the real game: Your clock sets the hour shown.
+From: Decide 308
+
+ROW T-268
+Session: 5. Open world, alone
+Do this: Forever check: 0.271.0. Check a daily vow reward after defeating an enemy.
+You should see: The notice gives the reset hour on your clock.
+Who you need: Just you, with enemy players near
+How to do it alone: Needs the real game: Your clock sets the hour shown.
+From: Decide 308
+
+ROW T-269
+Session: 1. Alone
+Do this: Forever check: 0.271.0. Read the daily limit for a Blood Moon.
+You should see: The line gives the reset hour in your time.
+Who you need: Just you
+How to do it alone: Needs the real game: Your clock sets the hour shown.
+From: Decide 308
+
+ROW T-270
+Session: 1. Alone
+Do this: Forever check: 0.271.0. Check the daily limit after earning the day's Souls on a mission.
+You should see: The hour follows your clock.
+Who you need: Just you
+How to do it alone: Needs the real game: Your clock sets the hour shown.
+From: Decide 308
+
+ROW T-271
+Session: 1. Alone
+Do this: Forever check: 0.271.0. Read the daily Guild camp limit in Settings and its word help.
+You should see: Daily reward text includes the local reset hour.
+Who you need: Just you
+How to do it alone: Needs the real game: Your clock sets the hour shown.
+From: Decide 308
+
+ROW T-272
+Session: 1. Alone
+Do this: Forever check: 0.271.0. Check the reward notice after a daily best score.
+You should see: The notice gives the next reset hour in your time.
+Who you need: Just you
+How to do it alone: Needs the real game: Your clock sets the hour shown.
+From: Decide 308
+
+ROW T-273
+Session: 1. Alone
+Do this: Forever check: 0.271.0. Read the reward explanation for Nobody fell.
+You should see: It gives the reset hour in your time.
+Who you need: Just you
+How to do it alone: Needs the real game: Your clock sets the hour shown.
+From: Decide 308
+
+ROW T-274
+Session: 7. Dungeon
+Do this: Forever check: 0.271.0. Finish a Learning run and read the reward for the last boss.
+You should see: It gives the reset hour in your time.
+Who you need: A group
+How to do it alone: Needs the real game: Your clock sets the hour shown.
+From: Decide 308
+
+ROW T-275
+Session: 1. Alone
+Do this: 0.271.0. Point to Last word.
+You should see: The tip gives the local hour when you can leave the next one.
+Who you need: Just you
+How to do it alone: Shown without the game: Last word and clock checks.
+From: Decide 308
+
+ROW T-276
+Session: 1. Alone
+Do this: Forever check: 0.271.0. Hide today's Oath suggestion.
+You should see: The next suggestion names the local day and time of the next realm midnight.
+Who you need: Just you
+How to do it alone: Needs the real game: The game supplies the realm clock.
+From: Decide 309
+
+ROW T-277
+Session: 11. Over time
+Do this: 0.271.0. Open the Draft during and after picking.
+You should see: The closing or opening day and hour use your clock, even when the date differs from the realm.
+Who you need: Just you
+How to do it alone: Shown without the game: Local Draft boundary checks.
+From: Decide 309
+
+ROW T-278
+Session: 2. Practice mode
+Do this: 0.271.0. Open Deed evidence for an open deed before capture.
+You should see: Capture Proof is crimson. Send evidence is dark and remains available.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Deed state checks.
+From: Decide 310
+
+ROW T-279
+Session: 2. Practice mode
+Do this: 0.271.0. Take proof and return to Deed evidence.
+You should see: Send evidence is crimson in the header. There is no second Send button.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Deed state checks.
+From: Decide 310
+
+ROW T-280
+Session: 2. Practice mode
+Do this: 0.271.0. Compare Seals on Home with and without a seat that can seal.
+You should see: Only a seat holder sees the waiting count and the prompt to seal.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: Seals count checks.
+From: Decide 311
