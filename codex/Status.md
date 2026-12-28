@@ -1,5 +1,5 @@
 Version: 0.274.0
-Step: Reproducing six faults
-Last test: not run yet
+Step: Integrating three fixes
+Last test: passed daily task link checks
 Pull requests: none
 Blocked: nothing
