@@ -756,3 +756,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 19:20 UTC | fb904e6 271/mend1 suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
 - 2026-12-28 19:20 UTC | First run on fb904e6 caught two compatibility aliases in the screen spelling check. Restored them as explicit aliases, verified all 342 tips, the spelling check and the new record checks. N-42 leaves this version at 12000 KB.
 - 2026-12-28 19:20 UTC | 1461052 271/mend2 started full checks against bb57927 on clean commit.
+- 2026-12-28 19:20 UTC | 1461052 271/mend2 1-syntax exit 0. local evidence
