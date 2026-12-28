@@ -1,5 +1,5 @@
 Version: 0.268.0
-Step: Part 4 m5a screens
-Last test: passed 171 syntax, foundation and discovery, isolated practice war check
+Step: Part 4 m5a panel
+Last test: failed full soft panel, 667 s, 1 unexpected failures, 1 total notices, exit 0
 Pull requests: 461
-Blocked: nothing
+Blocked: Review m5a panel

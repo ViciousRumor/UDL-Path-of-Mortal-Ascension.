@@ -214,3 +214,4 @@
 - 2026-12-28 12:58 UTC | Part 4 m5a, tree caf9b2cc4, syntax: passed 171 files
 - 2026-12-28 12:59 UTC | Part 4 m5a, tree caf9b2cc4, foundation: passed foundation 3, discovery 6
 - 2026-12-28 13:01 UTC | N-13 confirmed. The three seats alone saw a sealed practice war. A scratch correction let each seat relay its own confirmation inside practice. Reran the same probe, all seven saw one war. Full integration follows the six steps.
+- 2026-12-28 13:10 UTC | Part 4 m5a, tree caf9b2cc4, panel: failed full soft panel, 667 s, 1 unexpected failures, 1 total notices, exit 0
