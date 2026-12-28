@@ -1,5 +1,5 @@
 Version: 0.271.0
-Step: Full checks 32fa6f3 5-handbook
-Last test: passed 5-handbook
+Step: Full checks 32fa6f3 5-knight-records
+Last test: passed 5-knight-records
 Pull requests: none
 Blocked: nothing
