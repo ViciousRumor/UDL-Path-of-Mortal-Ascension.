@@ -8310,6 +8310,19 @@ _G.SLASH_UDLBLACKLEDGER2 = "/bl"
 
 -- 0.190.2: words that take an item, a name or a job. What follows them stays as it was typed.
 G.SLASH_KEEPS = {want = true, raidloot = true, job = true, interested = true, coming = true, seat = true, premade = true}
+-- 0.266.0: a command word of a feature that is switched off says so, as the menu and the screen's name do.
+G.SLASH_FEATURE = {warroom = "warroom", wars = "wars", grounds = "grounds", season = "season", duels = "duels", hunted = "hunted",
+    crown = "crown", pact = "pacts", guide = "guide", skin = "skins", whispers = "whispers", saga = "scribe", bonedeck = "bonedeck",
+    rite = "bonedeck", rites = "bonedeck", whisper = "whispers", pvpcards = "pvpcards", oracle = "oracle", draft = "draft", omens = "omens", attunements = "attunements",
+    keys = "attunements", groupquests = "groupquests", premade = "premades", catchup = "catchup", lastword = "lastword",
+    bloodmoon = "bloodmoon", banner = "banner"}
+function G.slashOff(word, rest)
+    local key = G.SLASH_FEATURE[word]
+    if word == "guide" and tostring(rest or ""):lower():find("pve", 1, true) then key = "pveguide" end
+    local f = key and ns.FEATURE_BY[key]
+    if not f or not db or not db.ui or G.featureOn(key) then return nil end
+    return f.name .. (ns.guildOff(key) and ": turned off by Inner Council" or " is off. Turn on " .. f.name .. " in Settings, " .. (f.head or "Feature switches"))
+end
 SlashCmdList.UDLBLACKLEDGER = function(arg)
     if type(arg) == "string" and arg:lower():match("^%s*check") then G.check(); return end
     local word, rest = tostring(arg or ""):match("^%s*(%S*)%s*(.-)%s*$")
@@ -8319,6 +8332,8 @@ SlashCmdList.UDLBLACKLEDGER = function(arg)
     -- 0.253.0: outside the guild no command runs. Check still does.
     if G.guildState() == "locked" then print("|cffbb9a6eBlack Ledger:|r " .. G.LOCKED_TEXT) return "locked" end
     -- 0.256.0 (Decide 242): a typed command always answers. While it runs, its notices are said whatever their switch.
+    local off = word ~= "" and G.slash and G.slash[word] and G.slashOff(word, rest)
+    if off then print("|cffbb9a6eBlack Ledger:|r " .. off) return nil end
     if word ~= "" and G.slash and G.slash[word] then
         return G.undoRun(word, function()
             local was = G.typed

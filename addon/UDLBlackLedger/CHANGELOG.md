@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.266.0
+- **Command words and switches.** 28 short command words, such as /bl warroom, /bl saga and /bl bonedeck, opened or answered for a feature that was switched off. Each now says the feature is off and where to turn it on, as the menu does.
+
 ## 0.265.0
 A full round of testing. Every fault below was found by a test and has a check now.
 - **Records from guildmates.** Over a million records with wrong values were sent in. Three could stop with a Lua error and six could put a list, a number or 5000 letters on a screen or in chat. All are refused or cut short now.
