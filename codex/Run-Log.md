@@ -204,3 +204,4 @@
 - 2026-12-28 12:45 UTC | Part 4. Owner authorized the Black Ledger folder. Claimed V268 from bb7566f. Jobs 01, 02 and V267 done. Two helper reviews, m1 and m5. Read through N-22. Prior review passed and T-1 to T-65 transferred. Also include quick votes, guild record wording and sample Hold in this version.
 - 2026-12-28 12:47 UTC | m1 applied with direct context matching because the patches lack base blob IDs. First syntax launcher exited before the compiler started. Retrying by its complete path. Strengthened the revision check and carried removals past a visit without a council reply.
 - 2026-12-28 12:47 UTC | Part 4 m1a, tree 36432babd, syntax: passed 171 files
+- 2026-12-28 12:47 UTC | Part 4 m1a, tree 36432babd, foundation: passed foundation 3, discovery 6
