@@ -1,5 +1,5 @@
 Version: 0.272.0
-Step: Repeating full suite
-Last test: passed both briefing checks
+Step: Full checks 016a720 starting
+Last test: not run starting
 Pull requests: none
 Blocked: nothing
