@@ -390,3 +390,4 @@
 - 2026-12-28 15:52 UTC | Part 5 51aca27d initiate at text 9 and 22, scale 0.6 and 2. 0 regular page reports, 0 outside alignment. DONE initiate long: 0 problems on 73 screens.
 - 2026-12-28 15:52 UTC | Part 5 51aca27d squire at text 9 and 22, scale 0.6 and 2. 0 regular page reports, 0 outside alignment. DONE squire long: 0 problems on 73 screens.
 - 2026-12-28 15:53 UTC | Part 5 51aca27d knight at text 9 and 22, scale 0.6 and 2. 8 regular page reports, 0 outside alignment. DONE knight long: 8 problems on 73 screens.
+- 2026-12-28 15:54 UTC | Part 5 51aca27d archlich at text 9 and 22, scale 0.6 and 2. 12 regular page reports, 0 outside alignment. DONE archlich long: 12 problems on 73 screens.
