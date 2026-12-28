@@ -1,5 +1,5 @@
 Version: 0.271.0
-Step: Freeing memory for N-40
-Last test: not run yet
+Step: Testing the correction to 466
+Last test: passed focused N-40 tests
 Pull requests: 466
 Blocked: nothing
