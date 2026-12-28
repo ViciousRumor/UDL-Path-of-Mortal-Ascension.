@@ -724,3 +724,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 18:59 UTC | fb904e6 271/mend1 2-discover exit 0. ---------------------------------------------------------------------- Ran 6 tests in 0.116s OK local evidence
 - 2026-12-28 19:01 UTC | fb904e6 271/mend1 3-addon exit 0. tests 12 pass 12 fail 0 skipped 0 todo 0 local evidence
 - 2026-12-28 19:17 UTC | fb904e6 271/mend1 4-courier exit 1. tests 12 pass 11 fail 1 skipped 0 todo 0 local evidence
+- 2026-12-28 19:17 UTC | fb904e6 271/mend1 5-admission exit 0. tests 5 pass 5 fail 0 skipped 0 todo 0 local evidence
