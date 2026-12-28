@@ -1,5 +1,5 @@
 Version: 0.271.0
-Step: Full checks 1461052 10 complete
-Last test: failed 10 complete
+Step: N-40 complete on 466
+Last test: failed only the two known Companion checks
 Pull requests: 466
-Blocked: Checking results against the baseline
+Blocked: nothing

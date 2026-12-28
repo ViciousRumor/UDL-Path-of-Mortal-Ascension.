@@ -2237,3 +2237,67 @@ You should see: Only a seat holder sees the waiting count and the prompt to seal
 Who you need: Just you, in practice mode
 How to do it alone: Shown without the game: Seals count checks.
 From: Decide 311
+
+ROW T-281
+Session: 6. With a guildmate
+Do this: 0.271.0. Compare an on-time Oracle stake with a late one after a refusal from one ordinary member.
+You should see: The on-time record stays in the pot. One report alone cannot remove the late copy either.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Oracle stake arrival and duplicate report checks.
+From: N-40, Decide 294
+
+ROW T-282
+Session: 6. With a guildmate
+Do this: 0.271.0. Compare a late Oracle stake after two different guildmates report it late.
+You should see: The late record no longer counts in the pot. A repeated report counts once.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Oracle stake independent witness checks.
+From: N-40, Decide 294
+
+ROW T-283
+Session: 6. With a guildmate
+Do this: 0.271.0. Compare an on-time Draft pick with a late one after a refusal from one ordinary member.
+You should see: The on-time record stays in the team. One report alone cannot remove the late copy either.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Draft pick arrival and duplicate report checks.
+From: N-40, Decide 294
+
+ROW T-284
+Session: 6. With a guildmate
+Do this: 0.271.0. Compare a late Draft pick after two different guildmates report it late.
+You should see: The late record no longer counts in the team. A repeated report counts once.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Draft pick independent witness checks.
+From: N-40, Decide 294
+
+ROW T-285
+Session: 6. With a guildmate
+Do this: 0.271.0. Compare an on-time Soft Reserve with a late one after a refusal from one ordinary member.
+You should see: The on-time record stays in the roll. One report alone cannot remove the late copy either.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Soft Reserve arrival and duplicate report checks.
+From: N-40, Decide 294
+
+ROW T-286
+Session: 6. With a guildmate
+Do this: 0.271.0. Compare a late Soft Reserve after two different guildmates report it late.
+You should see: The late record no longer counts in the roll. A repeated report counts once.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Soft Reserve independent witness checks.
+From: N-40, Decide 294
+
+ROW T-287
+Session: 4. With Inner Council
+Do this: 0.271.0. Compare a late Draft pick before and after confirmation from Inner Council.
+You should see: One Council report settles the late pick. A pick heard in time stays put.
+Who you need: 2 seat holders
+How to do it alone: Shown without the game: Draft confirmation checks.
+From: N-40, Decide 294
+
+ROW T-288
+Session: 6. With a guildmate
+Do this: 0.271.0. Compare the Soft Reserve list after a report dated in the future.
+You should see: The report is refused and the list stays the same.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Reserve clock checks.
+From: N-40, Decide 294

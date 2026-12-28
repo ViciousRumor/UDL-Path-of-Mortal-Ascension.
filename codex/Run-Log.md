@@ -791,3 +791,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-28 19:40 UTC | 1461052 271/mend2 9-diff exit 0. Forbidden lines: 0 local evidence
 - 2026-12-28 19:40 UTC | 1461052 271/mend2 10-forever exit 0. Checked 1 TOC(s), 175 reference(s), 28 TGA texture(s). Static checks only; does not replace in-game client validation. local evidence
 - 2026-12-28 19:40 UTC | 1461052 271/mend2 suite completed, exit 1. Verify diagnostics and changed screen fit before publication.
+- 2026-12-28 19:40 UTC | N-40 pushed 1461052 to pull request 466. All ten steps complete. Addon and Courier 12 of 12 each. Only Companion failed at the two baseline lines. Kept the 12000 KB limit. New checks T-281 to T-288. Completed N-40 before the next branch.
