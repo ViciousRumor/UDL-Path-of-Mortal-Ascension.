@@ -71,3 +71,4 @@ for _,size in ipairs({12,15,22}) do
  now()
 end
 print("Passed",drawn,"screens with no writes")
+assert(loadfile("tests/addon/helper-client.lua"))(rumor)

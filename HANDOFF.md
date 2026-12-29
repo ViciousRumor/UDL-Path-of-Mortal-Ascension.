@@ -1415,6 +1415,8 @@ Those limitations should remain in the handoff so the incoming developer does no
 
 0.270.0 on addon-0.270.0-look, based on addon-0.269.0-wording at 19d15fa. Added G.fitFooter for the space shared by Undo, Last heard and the message line. Layout and palette only. Practice persistence, splash height and Nearby enemies height stay as before pending owner decisions.
 
+0.276.0 on addon-0.276.0-test-helper from ee68ba57. The optional tester folder stays outside the guild package. See addon/TESTING.md and tools/read-test-results.py. No real reports belong in the repository. Calendar now labels the guest field.
+
 0.275.0 on addon-0.275.0-faults from main b0e71247. Job 16, Decide 359 to 364 and the owner-approved 18000 KB code memory limit. See the addon changelog and tests/addon/panel.lua. The previous release stays separate from draft PR 470. No install or merge.
 
 0.274.0 on addon-0.274.0-fixes from main at 2987aca7. Decisions 356 to 358 only. Paid banners use the existing local reset wording. Both welcome views share the footer. The daily tile holds the group link without taking another Home row.
