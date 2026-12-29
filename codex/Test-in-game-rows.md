@@ -3200,10 +3200,10 @@ From: Job 16 F3-11, Decide 364
 
 ROW T-401
 Session: 7. Dungeon
-Do this: Forever check: 0.275.0. Type /bl ghost Deadmines after a new boss time and compare it after a second guildmate confirms it.
-You should see: A lone time shows Waiting. A matching second report sets the time to beat.
+Do this: Forever check: 0.275.0. Enter Deadmines seven seconds apart, kill three bosses together and leave within 30 minutes of each other. Compare /bl ghost Deadmines on three copies.
+You should see: A lone time waits. Two times within 120 seconds reported up to 30 minutes apart credit the slower member and time. A faster time keeps waiting. All three copies agree.
 Who you need: A group
-How to do it alone: Needs the real game: Two members must report the same boss time.
+How to do it alone: Shown without the game: Three simulated copies, all six report orders and both limits tested. A 20 second time against 615 seconds and a 121 second difference both fail to confirm.
 From: Job 16 F3-12, Decide 361
 
 ROW T-402
