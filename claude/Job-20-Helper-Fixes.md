@@ -6,7 +6,7 @@ You build all of this. The owner's request is claude/Job-20-Brief.md. This file 
 Found with the owner in the real game on December 29. `/blackledger check` printed nothing. Run inside pcall it said:
 `PanelShared.lua:6725: unable to find mixin or metatable (Vector2DMixin)`
 
-Cause, very likely: the game looks for the mixin in the environment of the function that calls it, and does not follow the metatable. The panel files run in ns.panelEnv, which has no Vector2DMixin of its own. Map.lua runs in the normal environment, so shared positions should still work.
+Cause, proved in the owner's game with one function run three ways. Normal environment: a position. An environment that only reaches _G through __index: the same error. That environment with Vector2DMixin set in it: a position. So the game looks for the mixin in the environment of the function that calls it, and does not follow the metatable. The panel files run in ns.panelEnv, which has no Vector2DMixin of its own. Map.lua runs in the normal environment, so shared positions should still work.
 
 I made the stand-in game refuse in the same way. Results on main:
 - G.check throws, so D3 and every D20000 line are missing. Claimed Grounds is the only screen that breaks. Both match the owner's report.
