@@ -1,5 +1,5 @@
 Version: 0.276.0
-Step: Ready for Claude review at ce9dcc9
-Last test: Addon and helper passed, two Companion checks failed on both branches
-Pull requests: 472 ready into main
+Step: Job 17 review fixes committed locally, full tests running
+Last test: Helper and reader checks passed
+Pull requests: 472
 Blocked: nothing

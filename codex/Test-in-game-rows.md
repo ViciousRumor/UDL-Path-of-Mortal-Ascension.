@@ -3405,3 +3405,51 @@ You should see: The Ledger works as before. No test window opens.
 Who you need: Just you
 How to do it alone:
 From: Job 17 optional helper
+
+ROW T-427
+Session: 1. Alone
+Do this: Forever check: 0.276.0. Start recording, close the window and type /reload. Log out and back in.
+You should see: The recording mark returns each time. Stop recording clears it and it stays gone after another reload.
+Who you need: Just you
+How to do it alone:
+From: Job 17 review
+
+ROW T-428
+Session: 1. Alone
+Do this: Forever check: 0.276.0. Choose Change code, pick another code and cancel. Then confirm your assigned code.
+You should see: Cancel leaves your code alone. Only confirming changes the code on your results.
+Who you need: Just you
+How to do it alone:
+From: Job 17 review
+
+ROW T-429
+Session: 1. Alone
+Do this: Forever check: 0.276.0. Type /bltest 137 and press Read it now. Then open all the tabs.
+You should see: The check expects 24 panel files. The reading alone cannot confirm every tab opened.
+Who you need: Just you
+How to do it alone:
+From: Job 17 review
+
+ROW T-430
+Session: 1. Alone
+Do this: Forever check: 0.276.0. Type /bltest 30 and press Show it outside combat.
+You should see: The sample war appears. You still need to check the posters and listen for the horn.
+Who you need: Just you
+How to do it alone:
+From: Job 17 review
+
+ROW T-431
+Session: 1. Alone
+Do this: Forever check: 0.276.0. Start Copy the game outside combat.
+You should see: You see a warning that the game may stutter for a minute. You can stop the check.
+Who you need: Just you
+How to do it alone:
+From: Job 17 review
+
+ROW T-432
+Session: 6. With a guildmate
+Do this: Forever check: 0.276.0. Use different tester codes. Both start recording and confirm the same real shared check within 15 seconds. Give the owner both results.
+You should see: The owner can match both sides of the same action and see whether the answers agree.
+Who you need: A guildmate
+How to do it alone: Needs the real game: Two testers must record the same action.
+From: Job 17 review
