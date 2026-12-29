@@ -385,3 +385,4 @@ Row, tab, number on the sheet, time read back.
 - T-338 | Test in game | 1388 | 2026-12-29 00:57 UTC
 - T-339 | Test in game | 1389 | 2026-12-29 00:57 UTC
 - T-340 | Test in game | 1390 | 2026-12-29 00:57 UTC
+T-410 to T-432 = 1460 to 1482
