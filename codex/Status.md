@@ -1,5 +1,5 @@
 Version: 0.279.0
-Step: Implementing Stage A
-Last test: 474 passed GitHub
+Step: Checking all six parts
+Last test: Budget, menu order, map and crowd passed
 Pull requests: none
 Blocked: nothing
