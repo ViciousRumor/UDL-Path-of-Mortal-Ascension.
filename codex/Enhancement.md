@@ -1,10 +1,10 @@
-# PvP recruitment enhancement — owner-approved scope
+# PvP recruitment enhancement | owner-approved scope
 
-Approved by the project owner in the planning conversation, December 28, 2026 (Central time). This is the documentation-only handoff. No enhancement code, worktree or branch has been created here.
+Approved by the project owner in the planning conversation, December 28, 2026 (Central time). The owner confirmed the scope and requested development in the implementation chat.
 
 - Baseline: PR 469 was verified merged at 2026-12-29 00:59:10 UTC, merge commit b0e71247cf7ffaceda147d64e463faccb7fded6f, version 0.274.0. Verify current main and the local repository before starting.
 - Local project: F:\UndeadLords\Black-Ledger. Active repository: Repo2. Read AGENTS.md and applicable local instructions, HANDOFF.md, README.md, PIPELINE.md, claude/Notes.md and claude/Coordination.md before proceeding.
-- Workstream claim: ENHANCE requested; not yet acquired. Register it and claim files here before edits. Suggested branch enhance-pvp-recruitment, separate worktree F:\UndeadLords\Black-Ledger\Enhance.
+- Workstream claim: ENHANCE registered. Register it and claim files here before edits. Implementation branch enhance-pvp-recruitment, separate worktree F:\UndeadLords\Black-Ledger\Enhance.
 - Owner requested seven specialist helpers, subject to the configured local concurrency limit. Coordinate separate assignments. Existing main development work must not be disturbed.
 
 ## Approved scope
@@ -23,4 +23,12 @@ Read the current coordination instructions and validate baseline, worktree and c
 
 ## Status
 
-Approved planning handoff only. Start commit for implementation: pending verification. Branch/worktree: not yet created. Files claimed: none. Application changes: none. Tests: not run for the enhancement. Integration: not started.
+ENHANCE | Codex-main | 2026-12-29 01:28 UTC | active. Main b0e71247cf7ffaceda147d64e463faccb7fded6f verified, merge of 469, 0.274.0. Separate Enhance worktree on enhance-pvp-recruitment. No integration or version change.
+
+Claimed files under addon/UDLBlackLedger in Enhance
+- PvPRecruit.lua and PanelPvPRecruit.lua for criteria, review and controls.
+- PanelPvP.lua for completed scoreboards. PanelGuild.lua for the existing Interested section.
+- UDLBlackLedger.toc for new file entries only. Existing order stays intact.
+- tests/addon/panel.lua in Enhance for behavior tests.
+
+No other addon claims active. Tests pending. Further files will be claimed here before edits.
