@@ -46,6 +46,16 @@ These are the flat pieces (udlBorder, udlFill, the card's background and border,
 - Sort once when the list is made, not on each redraw. The keys, saved settings and Go to anything stay as they are.
 - One test reads every menu for every rank and checks the order.
 
+### 6. The emblem alone
+The owner, about the folded window with "Emblem alone" on: only the emblem, no circle inside a circle.
+
+Today G.pillDraw (PanelFloat.lua:1076) shows three things around it: the round panel with its line, the Ring picture, which has two lines of its own, and a shadow with square corners.
+- With Emblem alone on, show only the shield. No panel, no line, no ring, no plate and no shadow.
+- Make the shield about 42 high in the same 48 by 48 frame, centered, with its shape kept and nothing cut.
+- The small count of what waits stays on its corner. A click, dragging, the right click menu, size, see-through and lock work as before. See-through now applies to the shield.
+- Without Emblem alone the pill stays as it is until Stage B.
+- Send a picture of it over a dark and a light background, at size .6, 1 and 2.
+
 ## Stage B, floaters, version of its own
 The owner wants every floater to match the Companion's floaters. **Do not start until the owner has sent a picture and says go.** The Companion in this repository has one small arrow under the minimap and no other floater, so the picture decides the look.
 
