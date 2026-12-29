@@ -1,5 +1,5 @@
 Version: 0.275.0
-Step: Cheating faults
-Last test: F2-13 targeted test passed
+Step: Roster, gameplay and interface
+Last test: Joint bounty, reporting, title, scoring, run and time regressions passed
 Pull requests: 470 draft
 Blocked: nothing
