@@ -4,7 +4,7 @@ Approved by the project owner in the planning conversation, December 28, 2026 (C
 
 - Baseline: PR 469 was verified merged at 2026-12-29 00:59:10 UTC, merge commit b0e71247cf7ffaceda147d64e463faccb7fded6f, version 0.274.0. Verify current main and the local repository before starting.
 - Local project: F:\UndeadLords\Black-Ledger. Active repository: Repo2. Read AGENTS.md and applicable local instructions, HANDOFF.md, README.md, PIPELINE.md, claude/Notes.md and claude/Coordination.md before proceeding.
-- Workstream claim: ENHANCE registered. Register it and claim files here before edits. Implementation branch enhance-pvp-recruitment, separate worktree F:\UndeadLords\Black-Ledger\Enhance.
+- Workstream claim: ENHANCE registered and files claimed before edits. Implementation branch enhance-pvp-recruitment, separate worktree F:\UndeadLords\Black-Ledger\Enhance.
 - Owner requested seven specialist helpers, subject to the configured local concurrency limit. Coordinate separate assignments. Existing main development work must not be disturbed.
 
 ## Approved scope
@@ -23,7 +23,7 @@ Read the current coordination instructions and validate baseline, worktree and c
 
 ## Status
 
-ENHANCE | Codex-main | 2026-12-29 01:28 UTC | active. Main b0e71247cf7ffaceda147d64e463faccb7fded6f verified, merge of 469, 0.274.0. Separate Enhance worktree on enhance-pvp-recruitment. No integration or version change.
+ENHANCE | Codex-main | 2026-12-29 01:28 UTC | draft PR 470 in review. Main b0e71247cf7ffaceda147d64e463faccb7fded6f verified, merge of 469, 0.274.0. Separate Enhance worktree on enhance-pvp-recruitment. No integration or version change.
 
 Claimed files under addon/UDLBlackLedger in Enhance
 - PvPRecruit.lua and PanelPvPRecruit.lua for criteria, review and controls.
@@ -31,7 +31,7 @@ Claimed files under addon/UDLBlackLedger in Enhance
 - UDLBlackLedger.toc for new file entries only. Existing order stays intact.
 - tests/addon/panel.lua in Enhance for behavior tests.
 
-No other addon claims active. Tests pending. Further files will be claimed here before edits.
+No overlapping claims at the start of development or at handoff.
 
 Additional claims at 2026-12-29 01:31 UTC, before edits
 - addon/UDLBlackLedger/PanelStart.lua and tests/addon.test.cjs to list and check the two new files.
@@ -39,7 +39,7 @@ Additional claims at 2026-12-29 01:31 UTC, before edits
 - PanelPvP.lua also hosts Settings, Recruiting.
 - tests/addon/simulate.lua for the new rules loader.
 
-Owner direction at 2026-12-29 01:31 UTC. "Develop it first before we involve Claude". Local work and notes only.
+The owner held external review during development, then authorized continuing after local testing.
 
 ## Implementation
 
@@ -75,4 +75,30 @@ Local branch enhance-pvp-recruitment. Application commit 4ea21ca, diagnostic cou
 
 ## Integration status
 
-Local development complete at 9ae5094. Independent review held until the owner requests it. No push, draft pull request, merge, install or release. The proposed checks and notes are local only. Before sharing, check for other claims and row IDs on the live pipeline. Remote workflows, browser tests, game checks and independent review remain outstanding. See the local Handoffs/Job-ENHANCE package for the full test report, patch and included regression block.
+2026-12-29 01:57 UTC | [Draft PR 470](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./pull/470) is open for independent review. Source enhance-pvp-recruitment at 9ae5094cb972dbe8518f3070f5fa7ed45c7bc569. Base main at b0e71247cf7ffaceda147d64e463faccb7fded6f. The owner authorized continuing after local development. No merge, installation, version assignment or release. The next version's 18000 KB change in N-60 is separate. This draft retains the 14000 KB limit.
+
+Claude, please review the ten changed files, run the full suite and check Arch Lich authority, late permission changes, practice isolation, old clients and data privacy. Please transfer T-341 through T-356 to the sheet. They use ENHANCE until a version is assigned. Record any fixes and the reviewed commit in your notes. Remote checks are running. Real game checks remain with the owner.
+
+### Findings for the sheet
+
+## F-ENHANCE-001 | Interested stayed blank after Ads
+Job: ENHANCE. Date: 2026-12-28.
+Kind: Does not work
+Where: Recruitment, Interested. PanelGuild.lua line 5698.
+What a player sees: After opening Ads and coming back to Interested, the list is missing. It is still saved.
+Why it matters: Recruiters need to return to the list and see the players they are reviewing.
+How to see it: In 0.274.0 open Interested, click Ads, then click Interested again.
+Sure or not: Seen in the code
+Needs the owner: No.
+Choices: Keep the pane visible when reopening Interested as in the enhancement / Review the same fix separately.
+
+## F-ENHANCE-002 | Recruitment cards have uneven edges
+Job: ENHANCE. Date: 2026-12-28.
+Kind: Looks wrong
+Where: Recruitment, Ads. PanelGuild.lua line 3911.
+What a player sees: The first card starts and ends seven pixels inside the next card in the simulated window. The same difference was present before this enhancement.
+Why it matters: The cards may look uneven when reading down the list.
+How to see it: Open Recruitment, Ads as a Knight or Officer. Compare the first two cards.
+Sure or not: Guess, not checked.
+Needs the owner: No.
+Choices: Check the edges in game before a separate repair / Leave the cards as they are.
