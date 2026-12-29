@@ -1059,3 +1059,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-29 20:10 UTC | Job 21 Stage A started on addon-0.279.0-screens from 7ef9a84 after 474. N-83 through N-85 read. Six parts only. N-77 in force.
 - 2026-12-29 20:16 UTC | Stage A six parts integrated locally. Main reproduced the map and footer faults. Map checks and crowd passed. 422 menus and 274 Settings links passed. Opening, Home and Settings now use 9343, 964 and 1594 widget calls. Full layout sweep in progress.
 - 2026-12-29 20:18 UTC | Stage A d3afe2b built. All eight helper checks, reader and helper validation passed. Added T-437 to T-452 and documented diagnostic 10. Full suite and 120 layout cases running.
+- 2026-12-29 20:28 UTC | Read up to N-87. Stage A sweep passed 175500 redraws, all 72 views, 120 combinations. Documented Warden save impact. Job 20 not started. Full suite still running.
