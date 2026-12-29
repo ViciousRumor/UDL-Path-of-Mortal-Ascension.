@@ -3485,3 +3485,131 @@ You should see: Redraws gives a count. Slowest screens lists three screens with 
 Who you need: Just you
 How to do it alone:
 From: Job 19 O-4
+
+ROW T-437
+Session: 1. Alone
+Do this: Forever check: 0.279.0. Stand outdoors and type /blackledger check.
+You should see: The check prints its results and reports whether it can read your position. No map error interrupts it.
+Who you need: Just you
+How to do it alone:
+From: Job 21 Stage A part 1
+
+ROW T-438
+Session: 1. Alone
+Do this: Forever check: 0.279.0. Open Claimed Grounds outdoors, then open War Season.
+You should see: Both pages draw. No old drawing error remains on the bottom line.
+Who you need: Just you
+How to do it alone:
+From: Job 21 Stage A part 1
+
+ROW T-439
+Session: 1. Alone
+Do this: Forever check: 0.279.0. In Member Notes, type three short lines without sending them. Reopen the page and watch the bottom rows.
+You should see: The note box has room for three lines above Reference. No label moves over a box.
+Who you need: Just you
+How to do it alone:
+From: Job 21 Stage A part 2
+
+ROW T-440
+Session: 1. Alone
+Do this: Forever check: 0.279.0. In Member Notes, type enough lines to fill the note box and then clear the draft.
+You should see: The editor arrows appear only while the text overflows. They do not cover another set of arrows.
+Who you need: Just you
+How to do it alone:
+From: Job 21 Stage A part 4
+
+ROW T-441
+Session: 1. Alone
+Do this: Forever check: 0.279.0. Open War Season and change the window size several times.
+You should see: Name and Amount stay with their boxes and the list stops above them.
+Who you need: Just you
+How to do it alone:
+From: Job 21 Stage A part 2
+
+ROW T-442
+Session: 1. Alone
+Do this: Forever check: 0.279.0. Open World PvP and change the text size from 10 to 14.
+You should see: The list stays above the first row of buttons. The row stays in place.
+Who you need: Just you
+How to do it alone:
+From: Job 21 Stage A part 2
+
+ROW T-443
+Session: 1. Alone
+Do this: Forever check: 0.279.0. Open Guild Map with Sharing visible.
+You should see: Zone of the week starts below Sharing. The list stops above the bottom buttons.
+Who you need: Just you
+How to do it alone:
+From: Job 21 Stage A part 4
+
+ROW T-444
+Session: 1. Alone
+Do this: Forever check: 0.279.0. Open Member Notes, switch away and return. Look at Add note while it is disabled and again when it is enabled.
+You should see: Add note keeps its rounded face. No red game button or square outline shows behind it.
+Who you need: Just you
+How to do it alone:
+From: Job 21 Stage A part 3
+
+ROW T-445
+Session: 1. Alone
+Do this: Forever check: 0.279.0. With rounded corners on, switch between Top 5 and Top 10 and look at both switches on Guild Map.
+You should see: No square lines surround the buttons or switches.
+Who you need: Just you
+How to do it alone:
+From: Job 21 Stage A part 3
+
+ROW T-446
+Session: 1. Alone
+Do this: Forever check: 0.279.0. Open Bounties while the board is empty.
+You should see: No second heading sticks out behind the empty board. The line below the title ends before Place bounty.
+Who you need: Just you
+How to do it alone:
+From: Job 21 Stage A part 4
+
+ROW T-447
+Session: 1. Alone
+Do this: Forever check: 0.279.0. Open the Order and PvE tab pages at the smallest and largest text sizes.
+You should see: Each card centers its name and description together. Rounded cards have no square outline.
+Who you need: Just you
+How to do it alone:
+From: Job 21 Stage A part 4
+
+ROW T-448
+Session: 1. Alone
+Do this: 0.279.0. Open a tab you have never reordered. Compare its side list and cards.
+You should see: Both lists follow the displayed names alphabetically. The tabs across the top stay in their old order.
+Who you need: Just you
+How to do it alone:
+From: Job 21 Stage A part 5
+
+ROW T-449
+Session: 1. Alone
+Do this: 0.279.0. In Settings, choose PvP and click Nameplate marks.
+You should see: Groups and sections appear alphabetically. The page scrolls to Nameplate marks.
+Who you need: Just you
+How to do it alone:
+From: Job 21 Stage A part 5
+
+ROW T-450
+Session: 1. Alone
+Do this: 0.279.0. Use Move down on a screen, reopen that tab and use Move up to put it back.
+You should see: Your order takes priority over alphabetical order. Your Home pins do not move.
+Who you need: Just you
+How to do it alone:
+From: Job 21 Stage A part 5
+
+ROW T-451
+Session: 1. Alone
+Do this: Forever check: 0.279.0. Turn on Emblem alone and fold the window. Change the size and see-through settings.
+You should see: Only the shield and any waiting count show. The shield remains centered without a ring, plate or shadow.
+Who you need: Just you
+How to do it alone:
+From: Job 21 Stage A part 6
+
+ROW T-452
+Session: 1. Alone
+Do this: Forever check: 0.279.0. With Emblem alone on and the piece unlocked, drag the shield and click it.
+You should see: The shield moves with the drag. Clicking opens the window.
+Who you need: Just you
+How to do it alone:
+From: Job 21 Stage A part 6
