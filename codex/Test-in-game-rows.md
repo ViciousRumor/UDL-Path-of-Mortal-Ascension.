@@ -3472,8 +3472,8 @@ From: Job 19 O-1 and O-3
 
 ROW T-435
 Session: 1. Alone
-Do this: 0.278.0. In Settings, search for Voice volume and open the result.
-You should see: The right group opens with Voice volume in view. No rows from the previous group cover it.
+Do this: 0.278.0. Search for Colors and shape and choose the SETTING result.
+You should see: Look opens with Corner size in view. No rows from the previous group cover it.
 Who you need: Just you
 How to do it alone:
 From: Job 19 O-2
