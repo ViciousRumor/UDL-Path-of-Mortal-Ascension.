@@ -1,6 +1,6 @@
 # Job 16: faults found in the full test round on 0.274.0
 
-Written by Claude. All were repeated in simulation or seen in a drawn picture. main is b0e71247. Do not start until the owner has answered Decide 359 to 364 and says go. Rows F2 may still grow. Each fix gets a test that fails on 0.274.0. Search HANDOFF.md and CHANGELOG.md for an owner decision before changing behavior.
+Written by Claude. All were repeated in simulation or seen in a drawn picture. main is b0e71247. Do not start until the owner has answered Decide 359 to 364 and says go. Each fix gets a test that fails on 0.274.0. Search HANDOFF.md and CHANGELOG.md for an owner decision before changing behavior.
 
 ## Waits for the owner's answer
 - Decide 359: F2-7
@@ -12,7 +12,7 @@ Written by Claude. All were repeated in simulation or seen in a drawn picture. m
 
 ## Plain faults, no answer needed: all other rows below
 
-F3-3: use server time for withdrawing, and refuse a withdrawal dated before the bounty. F3-4: leave the sender's name out only when the note begins with it. F3-8: refuse a time outside that Hunger's 20 minutes. F3-14: one alert for each member for some minutes. F3-15: a top on names one member can add.
+F3-3: use server time for withdrawing, and refuse a withdrawal dated before the bounty. F3-4: leave the sender's name out only when the note begins with it. F3-8: refuse a time outside that Hunger's 20 minutes. F3-14: one alert for each member for some minutes. F3-15: a top on names one member can add. F2-7, F2-9, F2-12 and F2-17 share one cause: nothing closes what belongs to a name no longer on the roster. Only act on a full, readable roster, never on an empty or partly loaded one. F2-12: a pact whose partner is gone ends by itself, with no 7 day wait and no mark earned for idle weeks. F2-13 comes first: a Squire must get the approval even when a sealer leaves or crashes.
 
 ## Sweep 1
 
@@ -45,6 +45,14 @@ F3-3: use server time for withdrawing, and refuse a withdrawal dated before the 
 - F2-9 | LOOK | low | Vigil is on Looking for group, looks for a duel and leads a warband, then leaves the guild | Others still see them: group list and duel for about half an hour, the warband for more than an hour (gone a day later) | They leave the lists when the roster no longer has them | Social.lua:296
 - F2-10 | BUG | low | Damaged saved file: one odd entry in bloodings, campaigns, guildBattles, guildBounties, guildHunts, premades or tourneys, then log in | The window opens and other screens work, but the part that reads that list stops with a hidden error. All other saved lists stood it. | The odd entry is skipped | Blooding.lua:256, Battle.lua:82, GuildBounty.lua:71, GuildHunt.lua:46, Muster.lua:142, PanelCouncil.lua:260, PanelPvP.lua:2507
 - F2-11 | WORDS | low | Kill a bounty target, wait 130 seconds, type /bl sacrifice | Sacrifices are made in a dungeon on the list | Say that the two minutes ran out | Sacrifice.lua:174
+
+- F2-12 | BUG | medium | Vigil and Morth swear a Blood Pact. Morth leaves the guild, or is renamed. Wait 8 weeks | The pact stays with the name that is gone. After 8 weeks of nothing Vigil earns the Unbroken mark. The only way out is Break, which bars Vigil from a new pact for 7 days, so the renamed partner cannot be sworn again without it ("You have a Blood Pact. One pact at a time."). | A pact whose partner is no longer in the guild ends by itself, with no wait and no more weeks | Bonds.lua:92 and 100, PanelPvP.lua:4211
+- F2-13 | BUG | medium | Squire sends a Path, Rumor approves, Hollow seals, then Hollow leaves the guild, is demoted, or crashes and loses the session, then Grave seals. Second way: all seal, and the Squire crashes before the next save | Inner Council reads Approved. The Squire never gets the Path and still reads Your Path is with Inner Council, two hours later. Nobody is told. It heals only if Rumor sends the decision again and three seals are given again. | Any sealer holding the complete record can pass it on, or Inner Council sees that the member does not have it yet | Seal.lua:339-356 (each sealer sends only their own seal, once)
+- F2-14 | BUG | medium | A Rite is live with Vigil as leader, Morth and Rumor. Vigil crashes and loses the hand. The party finishes and starts another dungeon | Morth and Rumor keep a live hand for up to 6 hours after it was dealt. They cannot drop it (No hand waits for you), cannot lock one (A hand is already locked), and a new hand from Vigil never reaches them, so Vigil waits for answers that cannot come. | A new hand from the same leader replaces the old one, or a member may drop a hand once out of the dungeon | Rites.lua:358 (a live hand ignores a new one), PanelPvE.lua:170-179
+- F2-15 | BUG | medium | A Squire with an approved Path is renamed and the saved file is moved to the new name. Send evidence | It says Evidence sent and the page reads Next: Inner Council has it, but every Council member's addon refuses it as not the sender's own deed, and To judge stays 0. Without the rename the same steps give To judge 1. If the file is not moved the new name simply has no Path. | Say that the Path belongs to the old name and must be approved again | PanelPath.lua (sending), the refusal is Records.lua:775
+- F2-16 | LOOK | low | Morth offers a pact, Vigil accepts, Vigil breaks it while Morth is offline, Morth logs in | Vigil reads Morth offers you a Blood Pact for up to a day, though Morth made no new offer | The old oath is not read as an offer | Bonds.lua:117
+- F2-17 | BUG | low | Morth posts a warband and a gold bounty, then is renamed (file moved or not) | Both stay under the old name. The new name cannot close the warband or mark the bounty paid. The hunter still has a paid button. | Same answer as F2-7 and F2-9: close what belongs to a name that is gone | Bounty.lua, Social.lua
+- F2-18 | BUG | low | A Knight posts a tournament and crashes before the next save | Others still sign up for it, but the Knight does not have it and cannot start or cancel it. Inner Council can cancel it. | The Knight's addon learns it back from the others | Duels.lua:171
 
 ## Sweep 3
 
