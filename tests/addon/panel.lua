@@ -564,14 +564,15 @@ check(db.decisions[draftId].status == "Approved", "the Squire sees the decision"
 check(morth.env.UDLBlackLedgerCharDB.received[draftId].status == "Approved", "the Mentor sees the outcome")
 -- F2-13. Lose the last session after delivery. One sealer is gone.
 do
-    local old, missing = db.recovery, clients.Hollow
+    local old, missing, path, decision = db.recovery, clients.Hollow, db.path, db.decisions[draftId]
     clients.Hollow = nil
     db.path, db.decisions[draftId], db.recovery = nil, nil, nil
-    clock = clock + 611
+    vigil.ns.panel.pathAsked = nil
+    for _, c in ipairs({grave, rumor}) do c.ns.panelEnv.db.recoverAnswered = {} end
     vigil.ns.panel.retryPath()
     network()
     check(db.path and db.path.id == draftId, "F2-13: get the completed Path back without Hollow")
-    db.recovery, clients.Hollow, clock = old, missing, clock - 611
+    db.recovery, clients.Hollow, db.path, db.decisions[draftId] = old, missing, path, decision
 end
 
 function seesTextR(c, needle) -- a global: the test is at its local limit
@@ -814,6 +815,13 @@ end
 vigil.click("Prepare evidence")
 vigil.env.UDLBlackLedgerEvidenceInput:SetText("Ten dungeon runs with the guild; first run below.")
 check(not vigil.ns.panel.attachLogButton.shown, "with Whole log at send there is no button to attach part of the log")
+do
+    local was = db.path.character
+    db.path.character = "Former"
+    local ok, why = pcall(vigil.ns.panel.sendEvidence)
+    db.path.character = was
+    check(not ok and tostring(why):find("belongs to Former"), "F2-15 old name needs a new approval")
+end
 vigil.click("Send evidence")
 check(vigil.env.UDLBlackLedgerPetitionOutput:GetText():find("Boss defeated: Edwin VanCleef", 1, true), "the whole log goes with the evidence at send")
 network()
@@ -34155,4 +34163,45 @@ do
     check(shows("Keeper of the Veil") and shows("Seer of Bones") and shows("Unbroken") and shows("Bronze Landholder") and not shows("Silver Landholder"), "F3-11: the member and tier must match")
 end
 
+-- Job 16: roster, saved lists, polls, pacts and missed hands.
+do
+    local ns, now = vigil.ns, clock
+    local roster = {Vigil={full="Vigil",rank="Squire"}, Rumor={full="Rumor",rank="Inner Council"}}
+    local d = {lfg={Morth={}},duels={asks={Morth={}}},warbands={one={leader="Morth",open=true}},
+        bounties={open={status="Open",placer="Morth"}, owed={status="Open",placer="Morth",claim="held"}},
+        bonds={pairs={one={a="Vigil",b="Morth"}},claims={morth={by="Morth",to="Vigil"}}}}
+    check(not ns.closeDeparted(d, roster, 3, "Vigil", now) and d.lfg.Morth and d.bonds.pairs.one, "F2-9 partial roster")
+    check(ns.closeDeparted(d, roster, 2, "Vigil", now) and not d.lfg.Morth and not d.duels.asks.Morth and not d.warbands.one.open, "F2-9/17 gone or renamed")
+    check(d.bounties.open.status == "Withdrawn" and d.bounties.owed.claim == "held", "F2-7 old debt stays")
+    check(not ns.pactOf(d,"Vigil") and not ns.pactWait(d,"Vigil",now) and not next(d.bonds.claims), "F2-12 no pact or wait")
+    roster.Morth = {rank="Knight", full="Morth"}
+    local function bond(by,to,kind,at)
+        return ns.receiveBond(d,{kind=kind,by=by,to=to,at=at,since=at},by,roster,now,"Vigil")
+    end
+    bond("Morth","Vigil","pact",now-20)
+    bond("Vigil","Morth","pact",now-10)
+    check(ns.pactOf(d,"Vigil"), "pact began")
+    bond("Vigil","Morth","unpact",now)
+    bond("Morth","Vigil","pact",now-20)
+    check(#ns.pactOffers(d,"Vigil",now)==0,"F2-16 old oath stays broken")
+    local q, opt = ("é"):rep(120), "x" .. ("é"):rep(30)
+    local poll = ns.decode(ns.buildPoll({question=q,options=opt..",No",by="Rumor",clock=now}))
+    check(poll.question == q and poll.options[1]==opt, "F2-8 accented poll")
+    for _, k in ipairs({"bloodings","campaigns","guildBattles","guildBounties","guildHunts","premades","tourneys"}) do
+        local bad = {[k]={odd={bad=true}}}
+        ns.mendSaved(bad)
+        check(not bad[k].odd, "F2-10 ignore damaged " .. k)
+    end
+    ns.hunt(d).pending={{at=now-130,bounty="test"}}
+    check(not ns.huntPending(d,now) and ns.hunt(d).expiredAt == now-130,"F2-11 expired bounty")
+    ns.rites(d).hand={live=true,leader="Morth",id="Morth-1"}
+    local hand={kind="hand",by="Morth",id="Morth-2",party="Morth,Vigil",cards="chain"}
+    check(ns.receiveRite(d,hand,"Morth",roster,now,"Vigil")=="rite-hand" and ns.rites(d).hand.id==hand.id,"F2-14 fresh hand after crash")
+    local t={id="TR-morth-"..now,organizer="Morth",at=now,name="Cup",format="single",bestOf=1,place="Camp",rule="",fighters={"Vigil"},rounds={},state="Sign-ups"}
+    local copy=ns.tourneyCopy(t)
+    ns.receive(d,copy,"Vigil","Morth",roster)
+    check(not ns.tourneys(d)[t.id],"one report cannot create a bracket")
+    ns.receive(d,copy,"Rumor","Morth",roster)
+    check(ns.tourneys(d)[t.id] and ns.tourneys(d)[t.id].fighters[1]=="Vigil","F2-18 organizer recovers sign-ups")
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

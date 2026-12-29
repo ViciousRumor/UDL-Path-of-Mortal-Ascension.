@@ -293,6 +293,40 @@ function ns.dailyGroups(tasks, listings)
     end
     return matches
 end
+-- Decide 359. Never infer a departure from a partial roster or the synthetic self row.
+function ns.closeDeparted(db, roster, expected, me, now)
+    if not expected or expected < 2 or not roster[me] then return false end
+    local present, count = {}, 0
+    for name, member in pairs(roster) do
+        if name == "" or not member.full or member.full == "" then return false end
+        present[ns.shortName(name):lower()], count = true, count + 1
+    end
+    if count ~= expected then return false end
+    local function gone(name) return name and not present[ns.shortName(name):lower()] end
+    for name in pairs(db.lfg or {}) do if gone(name) then db.lfg[name] = nil end end
+    for name in pairs(db.duels and db.duels.asks or {}) do if gone(name) then db.duels.asks[name] = nil end end
+    for _, w in pairs(db.warbands or {}) do if gone(w.leader) then w.open = false end end
+    for _, b in pairs(db.bounties or {}) do
+        if not b.auto and not b.claim and b.status == "Open" and gone(b.placer) then
+            b.status, b.updatedAt, b.closedBy = "Withdrawn", ns.timestamp(now), b.placer
+        end
+    end
+    for _, b in pairs(db.guildBounties or {}) do
+        if b.status == "Open" and gone(b.placer) then
+            ns.gbTaken(b)
+            b.closed, b.status = {at = now, by = b.placer}, "Withdrawn"
+        end
+    end
+    local bonds = ns.bonds(db)
+    for k, pair in pairs(bonds.pairs) do
+        if gone(pair.a) or gone(pair.b) then bonds.pairs[k] = nil end
+    end
+    for k, claim in pairs(bonds.claims) do
+        if gone(claim.by) or gone(claim.to) then bonds.claims[k] = nil end
+    end
+    return true
+end
+
 function ns.lfgList(db, now, me)
     local list = {}
     for name, e in pairs(db.lfg or {}) do

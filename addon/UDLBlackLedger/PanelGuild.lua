@@ -4393,6 +4393,9 @@ function refreshRoster()
     roster, duplicates = ok and r or {}, ok and d or {}
     G.rosterRead = 0
     for _ in pairs(roster) do G.rosterRead = G.rosterRead + 1 end
+    if db and G.guildOK() and GetNumGuildMembers and not next(duplicates) then
+        pcall(ns.closeDeparted, db, roster, GetNumGuildMembers(), me, G.serverNow())
+    end
     G.addSelf(roster)
     if db then
         -- 0.228.0: a roster the game has not filled yet is not compared, so the first full one never reads as everyone joining.

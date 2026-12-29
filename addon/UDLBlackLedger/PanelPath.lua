@@ -3615,6 +3615,8 @@ end
 -- Send evidence: one function for the page's button and the main button. The draft goes once it is sent.
 function G.sendEvidence()
     assert(current(), "No approved Path yet. Plan yours, and Inner Council seals it")
+    assert(not db.path.character or ns.sameName(db.path.character, me),
+        "This Path belongs to " .. tostring(db.path.character) .. ". Ask Inner Council to approve a new Path for this name.")
     local rankNow = G.pathRank()
     assert(rankNow ~= "Recruit", "Recruits earn no Favor. Your Path is ready. Send deed evidence once Inner Council admits you as an Initiate.")
     local treeOpen, why = G.gateFor(current())

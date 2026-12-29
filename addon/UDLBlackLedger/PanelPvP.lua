@@ -1122,6 +1122,11 @@ function G.sacrifice()
     if not db then return end
     local pending = ns.huntPending(db, time())
     if pending and (pending.leader or pending.bounty or G.inBattleground()) then return G.huntSacrifice() end
+    local ended = ns.hunt(db).expiredAt
+    if not pending and ended and time() - ended <= 2 * ns.HUNT_WINDOW and not G.instanceKind() then
+        G.notice("records", "Black Ledger: The two minutes to sacrifice the bounty kill ran out.")
+        return
+    end
     local ok, why = ns.canSacrifice(db)
     if not ok then G.notice("records", "Black Ledger: " .. why); return end
     -- The target rule: the dead final boss is the target. The hotkey and the slash command follow it too.

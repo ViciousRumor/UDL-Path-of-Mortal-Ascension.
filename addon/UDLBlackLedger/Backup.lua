@@ -29,7 +29,7 @@ for name in ([[sceneDrafts typed ads after askSeen avengers avoid awayMemo backu
     thanked thanksLog tips titles ui unfinished unsent verifiedSeen votes vows war warChronicle warfrontLog watchMinutes whispers wingProgress
     wraith]]):gmatch("%a+") do ns.SAVED_BOOKS[#ns.SAVED_BOOKS+1] = name end
 for name in ([[activities attendance bloodings bossRules bounties calls campaignDeeds campaigns chronicles councilNotes councilVotes credits decisions epics
-    events examinations guildBattles guildBounties guildNotices guildRuns hellos history judgments log members memberState mentorNotes news noteShares
+    events examinations guildBattles guildBounties guildHunts guildNotices guildRuns hellos history judgments log members memberState mentorNotes news noteShares
     orderReviews outbox petitions polls premades received seals sightings sights signups tourneys warbands warHistory wars
     witness]]):gmatch("%a+") do ns.SAVED_ROWS[#ns.SAVED_ROWS+1] = name end
 -- The parts of ui that are tables, and those that are not.
@@ -53,7 +53,12 @@ ns.SAVED_PARTS = {ads = "helped nights posts", avoid = "mine removed shared told
 ns.SAVED_NUMBERS = {logState = "kills", war = "bestStreak streak", souls = "bestRush earned held run spent", myRecord = "firstSeen"}
 -- Books whose entries are all of one kind, and what an entry of a list must hold.
 ns.SAVED_OF = {awayMemo = "number", evidenceCodes = "string", folded = "table", heard = "number", judgmentRecords = "string", newsJson = "string", seen = "number"}
-ns.SAVED_HOLDS = {outbox = {json = "string", created = "number", to = "table"}, events = {startsAt = "string"}, bounties = {placedAt = "string", expiresOn = "string", target = "string"}}
+ns.SAVED_HOLDS = {
+    bloodings = {recruits = "table", rites = "table"}, campaigns = {campaign = "string", status = "string"},
+    guildBattles = {start = "number", minutes = "number"}, guildHunts = {to = "number"},
+    guildBounties = {claims = "table", zones = "table", adds = "table", shares = "number", ends = "number"},
+    premades = {start = "number"}, tourneys = {fighters = "table", rounds = "table", at = "number"},
+    outbox = {json = "string", created = "number", to = "table"}, events = {startsAt = "string"}, bounties = {placedAt = "string", expiresOn = "string", target = "string"}}
 -- A book that is no use without these is dropped whole.
 ns.SAVED_NEEDS = {path = "mandatory quests", decreeDraft = "class ranks tier"}
 local function mend(t, k, kind)

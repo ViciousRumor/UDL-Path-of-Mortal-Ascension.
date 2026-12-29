@@ -478,7 +478,10 @@ end
 -- The newest kill still waiting for its sacrifice.
 function ns.huntPending(db, now)
     local h = hunt(db)
-    for i = #h.pending, 1, -1 do if (now - (h.pending[i].at or 0)) > ns.HUNT_WINDOW then table.remove(h.pending, i) end end
+    for i = #h.pending, 1, -1 do if (now - (h.pending[i].at or 0)) > ns.HUNT_WINDOW then
+        local old = table.remove(h.pending, i)
+        if old.bounty then h.expiredAt = math.max(h.expiredAt or 0, old.at or 0) end
+    end end
     return h.pending[1]
 end
 

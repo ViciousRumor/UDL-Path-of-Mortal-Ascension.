@@ -106,13 +106,18 @@ end
 
 -- Polls ----------------------------------------------------------------------------------------------
 -- Advisory votes: an Officer or the Arch Lich asks; each person votes once (their alts count as them).
+local function letters(text)
+    local _, count = text:gsub("[^\128-\191]", "")
+    return count
+end
 function ns.buildPoll(input)
     local q = trim(input.question)
-    assert(q ~= "" and #q <= 200, "Write the question (up to 200 letters)")
+    assert(q ~= "" and letters(q) <= 200, "Write the question (up to 200 letters)")
     local options = {}
     for o in tostring(input.options or ""):gmatch("[^,;\n]+") do
         local t = trim(o)
-        if t ~= "" then options[#options+1] = ns.quote(t:sub(1, 40)) end
+        assert(letters(t) <= 40, "Write each choice in up to 40 letters")
+        if t ~= "" then options[#options+1] = ns.quote(t) end
     end
     assert(#options >= 2 and #options <= 6, "Give two to six choices, separated by commas")
     local at = ns.timestamp(input.clock)

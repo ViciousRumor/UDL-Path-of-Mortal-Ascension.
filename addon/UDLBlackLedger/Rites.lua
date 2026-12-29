@@ -355,7 +355,11 @@ function ns.receiveRite(db, record, sender, roster, now, me)
         local mine = false
         for _, n in ipairs(party) do if ns.sameName(n, me) then mine = true end end
         if not mine or ns.sameName(sender, me) then return "rite-none" end
-        if hand and ns.riteLive(hand) and hand.id ~= id then return "rite-none" end
+        if hand and ns.riteLive(hand) then
+            if not ns.sameName(hand.leader, sender) or hand.id == id then return "rite-none" end
+            local old, fresh = tonumber(hand.id:match("%-(%d+)$")), tonumber(id:match("%-(%d+)$"))
+            if old and (not fresh or fresh <= old) then return "rite-none" end
+        end
         -- 0.253.0: a hand stays with the one who dealt it.
         if hand and hand.id == id and not ns.sameName(hand.leader, sender) then return "rite-none" end
         r.hand = ns.riteNewHand(id, by, split(record.cards), tostring(record.place or ""):sub(1, 60), party, now, tonumber(record.week), tonumber(record.replay) == 1,

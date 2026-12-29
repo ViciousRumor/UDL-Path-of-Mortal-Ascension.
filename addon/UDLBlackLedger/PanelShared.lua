@@ -6578,6 +6578,17 @@ end
 
 function G.onHello(sender)
     if courier and courier.hello then courier.hello(sender); pcall(courier.pump) end
+    if courier and not G.practice and sender and not ns.sameName(sender, me) then
+        for _, t in pairs(db.tourneys or {}) do
+            if (t.state == "Sign-ups" or t.state == "Running") and not ns.tourneyOld(t, time()) and ns.sameName(t.organizer, sender) then
+                G.cupReturned = G.cupReturned or {}
+                if (G.cupReturned[t.id] or 0) <= time() then
+                    G.cupReturned[t.id] = time() + 600
+                    courier.post(ns.tourneyCopy(t), {[sender] = true}, "Tournament")
+                end
+            end
+        end
+    end
     local newer = ns.newestVersion(db, G.myVersion, roster)
     if newer and G.warnedVersion ~= newer then
         G.warnedVersion = newer

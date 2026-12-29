@@ -182,6 +182,37 @@ function ns.myTourneys(db, me, now)
     table.sort(out)
     return out
 end
+-- A lost bracket comes back to its organizer only. Two independent copies
+-- must agree and neither can replace a tournament already on this character.
+function ns.tourneyCopy(t)
+    return ns.buildTourneyState(t):gsub("udl%.tourney%-state", "udl.tourney-copy", 1)
+end
+function ns.takeTourneyCopy(db, record, sender, roster, now, me)
+    if not roster[sender] or not roster[me] or not organizer(roster[me].rank)
+        or ns.sameName(sender, me) or not ns.sameName(record.by, me)
+        or type(record.at) ~= "number" or record.at > now or ns.tourneyOld(record, now)
+        or record.id ~= ("TR-%s-%d"):format(short(me):lower(), record.at) then return nil, "not your tournament" end
+    if ns.tourneys(db)[record.id] then return "tourney-known", record.id end
+    local scratch = {}
+    local kind = ns.receiveTourneyState(scratch, record, me, roster, now, me)
+    if not kind then return nil, "invalid tournament" end
+    local t = scratch.tourneys[record.id]
+    if t.state ~= "Sign-ups" and t.state ~= "Running" then return "tourney-known", record.id end
+    local copy = ns.buildTourneyState(t)
+    ns.cupCopies = ns.cupCopies or setmetatable({}, {__mode = "k"})
+    local waiting = ns.cupCopies[db] or {}
+    ns.cupCopies[db] = waiting
+    for member, other in pairs(waiting) do
+        if other.at < now - 600 or not roster[member] then waiting[member] = nil
+        elseif not ns.sameName(member, sender) and other.copy == copy then
+            ns.tourneys(db)[t.id] = t
+            ns.cupCopies[db] = nil
+            return "tourney", t.id
+        end
+    end
+    waiting[sender] = {at = now, copy = copy}
+    return "tourney-known", record.id
+end
 function ns.receiveTourneyState(db, record, sender, roster, now, me)
     local member, all = roster[sender], ns.tourneys(db)
     if not member or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
