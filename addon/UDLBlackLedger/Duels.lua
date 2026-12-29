@@ -185,7 +185,7 @@ end
 -- A lost bracket comes back to its organizer only. Two independent copies
 -- must agree and neither can replace a tournament already on this character.
 function ns.tourneyCopy(t)
-    return ns.buildTourneyState(t):gsub("udl%.tourney%-state", "udl.tourney-copy", 1)
+    return (ns.buildTourneyState(t):gsub("udl%.tourney%-state", "udl.tourney-copy", 1))
 end
 function ns.takeTourneyCopy(db, record, sender, roster, now, me)
     if not roster[sender] or not roster[me] or not organizer(roster[me].rank)

@@ -1896,10 +1896,6 @@ function G.rpJobButtons(e, job)
 end
 
 -- Finish the raid: the night's bosses, and a second night for the same members.
-function G.rpBosses(place)
-    local dungeon = ns.briefingDungeon(place)
-    return dungeon and ns.briefingBosses(db, dungeon) or {}
-end
 function G.rpReset(place)
     for _, l in ipairs(G.kyLocks() or {}) do if ns.samePlace(l.place, place) and (l.reset or 0) > G.serverNow() then return l.reset end end
 end
@@ -1919,7 +1915,7 @@ function G.rpRunOver(recap)
             for _, b in ipairs(recap.bosses or {}) do add(down, type(b) == "table" and b.name or b) end
             for _, n in ipairs(old and old.who or {}) do add(who, n) end
             for _, n in ipairs(recap.with or {}) do add(who, n) end
-            for _, b in ipairs(G.rpBosses(e.place)) do
+            for _, b in ipairs(ns.eventBosses(db, e)) do
                 local fell
                 for _, n in ipairs(down) do fell = fell or ns.samePlace(n, b) end
                 if not fell then left[#left+1] = b end
@@ -1940,7 +1936,7 @@ function G.rpWho(e)
 end
 function G.rpNightBox(e)
     assert(G.rpOn() and G.rpLeads(e), "The raid's organizer or Inner Council writes the night")
-    local old, known = ns.raidNight(db, e.id), G.rpBosses(e.place)
+    local old, known = ns.raidNight(db, e.id), ns.eventBosses(db, e)
     local s = {down = {}, list = {}}
     for _, b in ipairs(known) do s.list[#s.list+1] = b end
     for _, set in ipairs({old and old.down or {}, old and old.left or {}}) do
@@ -2520,7 +2516,7 @@ function G.rrPlanSend(e)
     if G.rrOn("flaskcalls") then G.pvePost("udl.boss-flask", {event = e.id, starts = e.startsAt, org = e.organizer, bosses = s.bosses, yes = yes, at = at("flasks")}) end
     if G.rrOn("resist") then G.pvePost("udl.boss-resist", {event = e.id, starts = e.startsAt, org = e.organizer, needs = needs, at = at("resists")}) end
     G.rrPlan = nil
-    return "The boss plan is sent: " .. G.rrPlanLine(e)
+    return G.heldAfter((G.holdGuild() and "Boss plan: " or "The boss plan is sent: ") .. G.rrPlanLine(e))
 end
 function G.rrPlanLine(e)
     local out, f, r, n = {}, ns.pvePart(db, "flasks")[e.id], ns.pvePart(db, "resists")[e.id], 0
@@ -2599,7 +2595,7 @@ function G.rrJobsSend(e, boss, w)
     assert(#parts > 0 or old, "Give a job first")
     G.pvePost("udl.boss-jobs", {event = e.id, starts = e.startsAt, org = e.organizer, boss = boss, jobs = table.concat(parts, ";"), n = at, at = math.max(G.serverNow(), old and old.at + 1 or 0)})
     G.rrPlanBox(e, true)
-    return ("%s: %s sent"):format(safeText(boss), ns.plural(#parts, "job"))
+    return G.heldAfter(("%s: %s%s"):format(safeText(boss), ns.plural(#parts, "job"), G.holdGuild() and "" or " sent"))
 end
 
 -- What an open raid on the Calendar says about its bosses and its end.
@@ -2701,7 +2697,7 @@ function G.lpEndBox(e)
         local old = ns.pvePart(db, "ends")[e.id]
         G.pvePost("udl.raid-end", {event = e.id, starts = e.startsAt, org = e.organizer, ends = ends, at = math.max(G.serverNow(), old and old.at + 1 or 0)})
         G.boxHide("raidend")
-        return ends == "" and "No end time" or "The raid ends " .. ends
+        return G.heldAfter(ends == "" and "No end time" or "The raid ends " .. ends)
     end
     return G.pveBox({key = "raidend", title = "When does the raid end?", line = "Starts " .. ns.displayDate(e.startsAt, true) .. ", realm time", rows = function()
         local b = {}

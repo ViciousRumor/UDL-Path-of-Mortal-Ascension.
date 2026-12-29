@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.275.0
+- A pending Path checks with Inner Council for a missed approval. A renamed character sees why a new approval is needed.
+- The first hunter keeps a share. Closing a bounty leaves debts in place. Bounty kills and withdrawals use server time.
+- A second member confirms a guild run or boss time. Solo runs stay personal. Existing runs stay on file.
+- Inner Council sees Check on unsupported Favor or unusual weekly kills. Titles use guild records where available.
+- Share my place off sends only the zone for death, rising and Wraith sightings.
+- A complete roster closes departed members' listings and pacts. A leader can deal again after a crash. Two matching copies bring back a missing tournament.
+- Polls count letters. Old offers, repeated duel notices, fight notes, Hunger times, Oracle stakes and enemy lists follow the corrected rules.
+- Clearer raid messages, boss lists, expiry and reward explanations. Settings, trackers, Path and group screens have more room for text and controls.
+- Code memory limit raised by the owner to 18000 KB. Speed and garbage limits unchanged.
+
 ## 0.274.0
 - Paid campfire, vengeance, Reaping and Learning run banners show the next reset hour on your clock, including in practice.
 - Open the Ledger and Close stay visible when the welcome switches between cards and plain text.

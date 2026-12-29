@@ -70,6 +70,7 @@ end
 function ns.mendSaved(db)
     if type(db) ~= "table" then return nil, db == nil and 0 or 1 end
     local n = 0
+    n = n + mend(db, "pathRetry", "table") + mend(db, "waitingRuns", "table") + mend(db, "waitingGhosts", "table")
     for _, k in ipairs(ns.SAVED_BOOKS) do n = n + mend(db, k, "table") end
     for _, k in ipairs(ns.SAVED_ROWS) do
         n = n + mend(db, k, "table")
@@ -383,5 +384,6 @@ function ns.receiveRecoverBundle(db, record, sender, me, roster)
         recovery.applied[r.json] = recovery.applied[r.json] or "refused"
     end
     recovery.restored = (recovery.restored or 0) + restored
+    if path and restored > 0 then db.pathRetry = nil end
     return "recover-bundle", restored
 end

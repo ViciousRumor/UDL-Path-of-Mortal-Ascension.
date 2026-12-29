@@ -9159,7 +9159,7 @@ do
     daily.optButton.scripts.OnClick(daily.optButton)
     local menu = vigil.env.UDLBlackLedgerTrackerOptions
     check(menu and menu.shown and menu.title.text == "Daily tasks: its own look", "the o button opens this tracker's look")
-    check(menu.close.point[1] == "TOPLEFT" and menu.close.point[2] + menu.close:GetWidth() == 330, "its Close button sits on the right")
+    check(menu.close.point[1] == "TOPLEFT" and math.abs(menu.close.point[2] + menu.close:GetWidth() - menu:GetWidth() + 10) < .01, "its Close button sits on the right")
     daily.optButton.scripts.OnClick(daily.optButton)
     check(not menu.shown, "selecting o again closes it")
     daily.optButton.scripts.OnClick(daily.optButton)
@@ -11998,8 +11998,15 @@ do
     VP.showTrackerOptions("pvp")
     local m, f = VP.trackerMenu, VP.trackerFrames.pvp
     check(m.shown and f and f.shown and not m.reset.shown, "a hidden tracker shows while its choices are open")
-    check(m.undo:GetWidth() == m.close:GetWidth() and select(4, m.undo:GetPoint(1)) == 172 and select(4, m.close:GetPoint(1)) == 172 + m.undo:GetWidth() + 4
-        and select(4, m.close:GetPoint(1)) + m.close:GetWidth() == 330, "without Reset, Undo and Close leave no hole and end at the edge")
+    local function footer(buttons)
+        local at, width = 10, buttons[1]:GetWidth()
+        for _, b in ipairs(buttons) do
+            if b:GetWidth() ~= width or math.abs(select(4, b:GetPoint(1)) - at) > .01 then return false end
+            at = at + width + 4
+        end
+        return math.abs(at - m:GetWidth() + 6) < .01
+    end
+    check(footer({m.all, m.undo, m.close}), "F1-3: without Reset, three equal buttons fill the row")
     local function part(name) for _, b in ipairs(m.parts) do if b.shown and b.part and b.part.name == name then return b end end end
     local function says(text) for _, l in ipairs(f.lines) do if l.shown and tostring(l.text):find(text, 1, true) then return true end end return false end
     check(part("Last 24 h") and part("The first line") and says("Last 24 h") and m.width == 616, "its lines are listed beside its look")
@@ -12008,7 +12015,7 @@ do
     check(not says("Last 24 h") and says("7 days") and part("Last 24 h").text == "Hidden: Last 24 h", "selecting a line hides it at once")
     m.color.scripts.OnClick(m.color); m.color.scripts.OnClick(m.color)
     check(m.color.text == "Color: Gold" and m.reset.shown, "the color steps through the list")
-    check(m.undo:GetWidth() == 50 and select(4, m.undo:GetPoint(1)) == 226 and select(4, m.close:GetPoint(1)) + m.close:GetWidth() == 330, "with Reset, three small buttons end at the edge")
+    check(footer({m.all, m.reset, m.undo, m.close}), "F1-3: with Reset, four equal buttons fill the row")
     VP.setTrackerOpt("pvp", "lines", 1)
     check(says("Streak") and not says("7 days"), "Lines at most keeps the first ones")
     m.undo.scripts.OnClick(m.undo)
@@ -28070,7 +28077,7 @@ do
         check(n >= 10 and G.instanceStays() == n, "the trackers that stay are counted from the list: " .. n)
         local at = G.stAt
         G.stGoto("Trackers")
-        local line = "Hide in dungeons, raids and battlegrounds. %d made for them stay"
+        local line = "Hide in dungeons, raids and battlegrounds. %d trackers made for dungeons stay"
         check(anyText(rumor, line:format(n)), "Trackers in instances names the " .. n .. " that stay")
         check(not anyText(rumor, "(Current run stays)"), "the old line that named one tracker is gone")
         G.INSTANCE_OK.daily = true
@@ -34203,5 +34210,226 @@ do
     check(not ns.tourneys(d)[t.id],"one report cannot create a bracket")
     ns.receive(d,copy,"Rumor","Morth",roster)
     check(ns.tourneys(d)[t.id] and ns.tourneys(d)[t.id].fighters[1]=="Vigil","F2-18 organizer recovers sign-ups")
+end
+-- F3-13: only the local age of a kill comes from the PC clock.
+do
+    local G, ns = vigil.ns.panel, vigil.ns
+    local server, take, notice = G.serverNow, ns.receiveBounty, G.notice
+    local seen
+    G.serverNow = function() return clock + 300 end
+    ns.receiveBounty = function(_, _, record) seen = record end
+    G.notice = function() end
+    G.claimBounty({id="test"}, {name="Foe",at=clock-20})
+    G.serverNow, ns.receiveBounty, G.notice = server, take, notice
+    check(seen and seen.killedAt == ns.timestamp(clock+280) and seen.claimedAt == ns.timestamp(clock+300),"F3-13 server time")
+end
+-- 0.275.0: Sweep 1.
+do
+    local original = clients.Rumor
+    local rumor = newClient("Rumor")
+    clients.Rumor = original
+    rumor.env.SlashCmdList.UDLBLACKLEDGER()
+    rumor.ns.panel.openTab("home")
+    local ns, G, env, pe = rumor.ns, rumor.ns.panel, rumor.env, rumor.ns.panelEnv
+    local b = env.UDLBlackLedgerOpStart
+    check(select(2,b:GetPoint(1)) == env.UDLBlackLedgerOpReference and select(2,env.UDLBlackLedgerOpEnd:GetPoint(1)) == env.UDLBlackLedgerOpLeader, "F1-2: both date boxes follow the row above")
+    local skills, before, out = G.skillLines, G.can.campSkills, {}
+    G.skillLines = function() return {Fishing = true} end
+    G.can.campSkills = nil
+    G.bfCheckLines(out)
+    check(out[#out]:find("professions are readable", 1, true), "F1-5: War Camp checks the live professions")
+    G.skillLines, G.can.campSkills = skills, before
+    local foe = ns.huntedFoe({}, "Gankor", clock)
+    foe.class, foe.kills = "WARRIOR", 6
+    check(ns.huntedLine(foe):find("(Warrior)", 1, true) and ns.skullLines({name = "Gankor", class = foe.class, peak = 2, kills = 6, falls = 1, final = "Bone", at = clock})[1]:find("(Warrior)", 1, true), "F1-9: enemy classes read as words")
+    local old = env.GameTooltip
+    local line, red, green, blue
+    env.GameTooltip = {SetOwner = noop, Show = noop, SetText = function(_, t, r, g, b) line, red, green, blue = t, r, g, b end}
+    G.goalTarget:GetScript("OnEnter")(G.goalTarget)
+    check(line == "Number for the week" and G.goalTarget.udlHint:GetText() == "Weekly goal", "F1-13: the target has a hint and a tooltip")
+    local found
+    for _, t in ipairs(G.homeTiles or {}) do
+        if t.groups then
+            local before = t.groups.task
+            t.groups.task = "Enter a dungeon, raid or battleground"
+            t.groups:GetScript("OnEnter")(t.groups)
+            local r, g, b = ns.goldText()
+            found = line == t.groups.task and red == r and green == g and blue == b
+            t.groups.task = before
+        end
+    end
+    env.GameTooltip = old
+    check(found, "F1-17: Home names the matched task in guild gold")
+end
+
+-- Job 16: layout, raids, private locations and the daily run limit.
+do
+    local keep = clients.Vigil
+    local c = newClient("Vigil")
+    clients.Vigil = keep
+    local ns, G, pe, db = c.ns, c.ns.panel, c.ns.panelEnv, c.ns.panelEnv.db
+    local function has(line, text) return tostring(line):find(text, 1, true) end
+    c.env.SlashCmdList.UDLBLACKLEDGER()
+    G.needTab = "asks"
+    G.openView("lfg")
+    G.needDraw()
+    check(G.needPane and select(5, G.needPane:GetPoint(1)) <= -22, "F2-1: sort starts below the tabs")
+    local host = c.env.CreateFrame("Frame")
+    host:SetSize(80, 40)
+    local skin = ns.skinBox(host, host, "BACKGROUND", 0, "Fill")
+    skin:Fit(14)
+    host:SetHeight(16)
+    skin:Fit(14)
+    check(skin.size * 2 < 16, "F2-2: small badges keep room between corners after resizing")
+    G.openView("plan")
+    G.planPageMode = "ready"
+    pe.refresh()
+    check(not pe.mentorInput:IsShown(), "F2-3: ready check hides the Mentor box and its child picker")
+    G.planPageClose()
+    check(pe.mentorInput:IsShown(), "F2-3: back to the Squire planner")
+    local op = {campaign = "Test", leader = "Morth", status = "Prepared", start = "2026-12-01", ["end"] = "2026-12-31"}
+    db.campaigns = {sample = op}
+    check(has(G.lsCampaigns("operations").rows[1].sub, "1 Dec") and not has(G.lsCampaigns("operations").rows[1].sub, "2026-12"), "F2-5: campaign dates")
+    db.campaigns = nil
+    ns.runs(db).list = {{place = "Lower Blackrock Spire", start = clock, minutes = 20, bosses = {}, with = {"Vigil"}}}
+    G.runsPart = "mine"
+    G.openView("runs")
+    pe.refresh()
+    local row = pe.views.runs.mRuns.rows[1]
+    row.cols[1].GetStringHeight = function() return 38 end
+    G.runsLook()
+    check(row:GetHeight() >= 38, "F2-6: room for the full dungeon name")
+    local sent = {}
+    pe.courier.broadcast = function(json) sent[#sent+1] = ns.decode(json) end
+    G.guildOK = function() return true end
+    G.zoneName = function() return "Hillsbrad" end
+    G.myMapSpot = function() return 1424, .4, .5 end
+    db.shareLocation, db.ui.gankShare = false, true
+    G.markGank("killed", "Dawnbrand")
+    G.markGank("wraith", "Dawnbrand")
+    G.rise = {mapID = 1424, x = .4, y = .5, zone = "Hillsbrad"}
+    G.riseSay("dead")
+    G.riseSay("back")
+    G.riseSay("up")
+    check(#sent == 5, "F3-9: all five reports")
+    for _, r in ipairs(sent) do
+        check(r.zone == "Hillsbrad" and not r.map and not r.x and not r.y, "F3-9: zone alone on " .. r.kind)
+    end
+    local other = {}
+    check(ns.receiveGank(other, sent[1], "Vigil", pe.roster, clock) and not ns.gankMarks(other, clock)[1].mapID, "F3-9: no guild map pin")
+    check(ns.decode(ns.buildCatchup(db, "Vigil", "Morth", clock - 60, clock)).marks == "", "F3-9: no private point on catch-up")
+    db.shareLocation = true
+    G.riseSay("dead")
+    check(sent[#sent].map == 1424 and sent[#sent].x == 4000, "F3-9: share the spot when on")
+    G.rise = nil
+    local raid = {id = "sample", kind = "Raid", title = "Tonight", organizer = "Vigil", place = "Sample Hall", startsAt = G.realmNow()}
+    local bosses = {"Lucifron", "Magmadar", "Gehennas"}
+    G.holdGuild = function() return true end
+    G.instanceKind = function() return "raid" end
+    G.pvePost = function() end
+    G.rrPlan = {bosses = bosses, yes = {}, needs = {}}
+    check(has(G.rrPlanSend(raid), "when you leave"), "F3-10: boss plan waits")
+    ns.pvePart(db, "flasks")[raid.id] = {bosses = bosses}
+    G.rpOn = function() return true end
+    ns.upcomingEvents = function() return {raid} end
+    local left
+    G.rpNightPost = function(_, _, names) left = names end
+    G.rpRunOver({kind = "raid", place = raid.place, bosses = {"Lucifron", "Magmadar"}})
+    check(left and #left == 1 and left[1] == "Gehennas", "F3-16: one boss left on the typed raid plan")
+    G.lyCanTell = function() return true end
+    G.can.layerSeen = 30
+    local out = {}
+    G.bfCheckLines(out)
+    check(has(out[1], "30 guildmate sightings"), "F3-17: repeat sightings are not counted as different people")
+    ns.medalWorth = function() return true end
+    ns.soulMost = function() return 20 end
+    ns.soulRoom(ns.souls(db), "runs", 20, 20, G.serverNow())
+    check(G.riteUnpaid({place = "The Deadmines", with = {"Vigil", "Morth"}}) == "Today's run Souls are used up", "F3-18: run limit explains zero")
+end
+
+-- More of Sweep 1, on fresh copies with no saved locations.
+do
+    local was = clients
+    clients = {}
+    local c = newClient("Vigil")
+    local ns, G, env, pe = c.ns, c.ns.panel, c.env, c.ns.panelEnv
+    env.SlashCmdList.UDLBLACKLEDGER()
+    env.geometry = true
+    pe.db.ui.textSize = 15
+    G.openView("evidence")
+    check(G.emptyState:IsShown() and not pe.views.evidence:IsShown(), "F1-8: no card behind the empty state")
+    ns.setFeature(pe.db.ui, "pathtiles", true)
+    G.treePlanning, G.planBranch = true, 1
+    G.openView("plan")
+    local large
+    for _, n in ipairs(G.treeNodes) do
+        if n.shown and n.questId and n.name then large = n:GetHeight() >= 46; break end
+    end
+    check(large, "F1-6: room for three lines at large text")
+    G.openView("calendar")
+    local heard = G.heardText
+    rawset(heard, "GetUnboundedStringWidth", function() return 175 end)
+    heard:Show()
+    G.fitFooter()
+    check(heard:GetWidth() >= 175, "F1-7: all of Last heard fits on one line")
+    G.openTab("settings")
+    G.settingsGoto("Alert center")
+    G.refreshSettings()
+    local count, layer, recruiting = 0, false, false
+    for _, s in ipairs(G.settingSections) do
+        for k = 1, s.rows - 1 do
+            local f = G.settingLabels[s.row + k]
+            if f and f.alertRow then
+                local seen
+                rawset(f, "SetMaxLines", function(_, n) seen = n end)
+                G.stDress(s, 760)
+                check(seen == 3, "F1-1: all three lines of the alert are shown")
+                count = count + 1
+                break
+            end
+            if f and (f:GetText() or ""):find("The game hides layers", 1, true) then layer = s.text == "Maps and war fronts" end
+            if s.text == "Recruiting" then
+                G.stDress(s, 760)
+                recruiting = select(4, env.UDLBlackLedgerHelpLine:GetPoint(1)) == 11
+            end
+        end
+    end
+    check(count > 0, "F1-1: Alert center has three-line rows")
+    check(layer and recruiting, "F1-15 and F1-18: aligned recruiting field and layers under maps")
+    G.settingsGoto("The Path"); G.refreshSettings()
+    local tileChecked
+    for _, s in ipairs(G.settingSections) do
+        for k = 1, s.rows - 1 do
+            if G.settingName[s.row+k] == "Tile size" then
+                local even, width = G.stEven(s, G.stPicks())
+                G.stDress(s, 760)
+                tileChecked = true
+                check(G.choiceButtons["Tile size"]:GetWidth() == width, "F1-4: lists match buttons")
+            end
+        end
+    end
+    check(tileChecked, "F1-4: checked the Tile size list")
+    G.runTest("splash")
+    local sample = {}
+    for _,r in ipairs(G.spFrame.rows) do if r.shown then sample[#sample+1] = r.text:GetText() end end
+    local words = table.concat(sample, " ")
+    check(not words:find("1 Reviews") and not words:find("Petitions") and words:find("1 Review"), "F1-10: singular review and deed")
+    G.layoutStart()
+    G.drawTrackers()
+    local shown = {}
+    for _, f in pairs(G.trackerFrames) do
+        if f:IsShown() and f.freeAt then
+            for _, other in ipairs(shown) do
+                local a, b = f.freeAt, other.freeAt
+                if a[1] == b[1] then
+                    check(a[2] - f:GetHeight() >= b[2] + 7.99 or b[2] - other:GetHeight() >= a[2] + 7.99, "F1-16: space between automatic placements")
+                end
+            end
+            shown[#shown+1] = f
+        end
+    end
+    check(#shown > 1, "F1-16: automatic positions checked")
+    G.layoutDone()
+    clients = was
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

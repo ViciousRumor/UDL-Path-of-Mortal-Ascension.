@@ -183,7 +183,7 @@ function ns.buildCatchup(db, me, to, since, now)
     end
     for _, g in ipairs(ns.intel(db).ganks) do
         if #marks >= ns.CATCHUP_MARKS then break end
-        if g.at >= since and g.kind ~= "wraith" then
+        if g.at >= since and g.kind ~= "wraith" and g.mapID and not g.private and not (db.shareLocation == false and ns.sameName(g.by, ns.shortName(me))) then
             marks[#marks+1] = ("%s~%s~%s~%d~%d~%d~%s~%d"):format(clean(g.by), g.kind, clean(g.enemy or ""), g.mapID, math.floor(g.x * 10000 + 0.5), math.floor(g.y * 10000 + 0.5), clean(g.zone or ""), g.at)
         end
     end

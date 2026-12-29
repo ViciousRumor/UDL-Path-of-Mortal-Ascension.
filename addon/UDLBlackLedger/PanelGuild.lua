@@ -1650,7 +1650,7 @@ function G.refreshStandings()
     local council = myRank() == "Inner Council"
     G.goalKind:SetShown(council); G.goalTarget:SetShown(council); G.goalSet:SetShown(council)
     -- The goal's box says what it is for when it is empty.
-    G.boxHint(G.goalTarget, "Goal number")
+    G.goalTarget.udlHint:SetShown(G.goalTarget:GetText() == "")
     local kind = ns.GOAL_KINDS[1]
     for _, k in ipairs(ns.GOAL_KINDS) do if k.key == db.ui.goalKind then kind = k end end
     G.goalKind:SetText("Goal: " .. kind.name)
@@ -4007,7 +4007,7 @@ function G.drawHomeTiles(parent, rowsTop)
                 b:SetScript("OnEnter", function(self)
                     if GameTooltip and self.task then
                         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                        GameTooltip:SetText(self.task)
+                        GameTooltip:SetText(self.task, ns.goldText())
                         GameTooltip:Show()
                     end
                 end)

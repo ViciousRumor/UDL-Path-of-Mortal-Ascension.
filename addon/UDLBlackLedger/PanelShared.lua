@@ -2663,7 +2663,9 @@ function G.fitFooter()
     if heard and heard:IsShown() then
         heard:ClearAllPoints()
         heard:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, 6)
-        inset = inset + (tonumber((heard:GetStringWidth())) or 130) + 12
+        local w = math.ceil(tonumber(heard.GetUnboundedStringWidth and heard:GetUnboundedStringWidth() or heard:GetStringWidth()) or 130) + 4
+        heard:SetWidth(w)
+        inset = inset + w + 12
     end
     status:SetPoint("RIGHT", frame, "RIGHT", -inset, 0)
 end
@@ -3245,8 +3247,10 @@ end
 
 function G.bfCheckLines(out)
     out[#out+1] = (db.ui.layerManual and "  Same layer: set to ask by hand. /bl layer and a name asks for an invite.")
-        or (G.lyCanTell() and ("  Same layer: friendly nameplates are on. %s seen this session. A guildmate beside you but never seen is flagged."):format(ns.plural(G.can.layerSeen or 0, "guildmate")))
+        or (G.lyCanTell() and ("  Same layer: friendly nameplates are on. %s this session. A guildmate beside you but never seen is flagged."):format(ns.plural(G.can.layerSeen or 0, "guildmate sighting")))
         or "  Same layer: friendly nameplates are off, so the addon cannot tell. /bl layer and a name asks for an invite."
+    G.can.campSkills = nil
+    G.campSkills()
     out[#out+1] = G.can.campSkills and "  War Camp: your professions are readable, so pieces you could bring are marked. The piece list itself is typed by hand."
         or "  War Camp: the game lists no camp pieces to addons. The piece list is typed by hand."
 end
@@ -5267,7 +5271,8 @@ function G.buildAlertCenter(ui)
     G.settingRow("Each alert: Off, Quiet or Full. Choices has its sound, banner, color and the rest.")
     G.settingCardsFrom()
     for _, a in ipairs(ns.ALERTS) do
-        local _, row = G.settingRow(a.name)
+        local label, row = G.settingRow(a.name)
+        label.alertRow = true
         local bOn = G.settingButton(row, 362, 60, "Full", function() ns.setAlertLevel(ui(), a.key, ns.nextLevel(ns.alertLevel(ui(), a.key), not ns.levelsOn(ui()))) end)
         local bLook
         bLook = G.settingButton(row, 424, 80, "Choices", function() G.showAlertOptions(a.key, bLook) end)

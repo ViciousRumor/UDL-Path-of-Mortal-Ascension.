@@ -118,10 +118,13 @@ function ns.huntedTraits(f)
 end
 
 -- One line for a foe: tier, name, epithet and record. thief: who holds the stolen Crown of Bones (0.88.0).
+local function classWord(c)
+    return (tostring(c):lower():gsub("^%l", string.upper))
+end
 function ns.huntedLine(f, thief)
     local ep = ns.huntedEpithet(f)
     return ("%s %s%s%s, %s, %s%s%s"):format(ns.tierName(f.tier), f.name, ep and (" " .. ep) or "",
-        f.class and (" (" .. f.class .. ")") or "", ns.plural(f.kills, "kill"), ns.plural(f.falls, "death"), f.broken and ", cast down from Bane" or "",
+        f.class and (" (" .. classWord(f.class) .. ")") or "", ns.plural(f.kills, "kill"), ns.plural(f.falls, "death"), f.broken and ", cast down from Bane" or "",
         thief and short(thief):lower() == f.name:lower() and ", Crown-thief" or "")
 end
 
@@ -262,7 +265,7 @@ end
 
 -- A skull's lines for the Ossuary: the rise, the scars, the final blow.
 function ns.skullLines(s)
-    local out = {("%s%s, once %s%s"):format(s.glow and "Glowing skull: " or "", s.name, ns.tierName(s.peak), s.class and (" (" .. s.class .. ")") or "")}
+    local out = {("%s%s, once %s%s"):format(s.glow and "Glowing skull: " or "", s.name, ns.tierName(s.peak), s.class and (" (" .. classWord(s.class) .. ")") or "")}
     out[#out+1] = ("Killed %d of us, died to us %s. Final blow: %s"):format(s.kills or 0, ns.plural(s.falls or 0, "time"), s.final or "?")
     local rise = {}
     for i = #(s.rise or {}), 1, -1 do rise[#rise+1] = ns.tierName(s.rise[i].tier) end

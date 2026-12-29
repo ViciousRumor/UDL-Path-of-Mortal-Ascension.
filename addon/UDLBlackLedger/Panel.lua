@@ -318,9 +318,18 @@ field(views.operations, 70, -138, 292, 200, "UDLBlackLedgerOpReference")
 G.opNew = {small(views.operations, 372, -142, "Leader")}
 field(views.operations, 426, -138, 140, 100, "UDLBlackLedgerOpLeader")
 G.opNew[2] = small(views.operations, 0, -168, "Start")
-field(views.operations, 70, -164, 100, 10, "UDLBlackLedgerOpStart")
-G.opNew[3] = small(views.operations, 206, -168, "End")
-field(views.operations, 236, -164, 100, 10, "UDLBlackLedgerOpEnd")
+field(views.operations, 70, -164, 264, 10, "UDLBlackLedgerOpStart")
+G.opNew[3] = small(views.operations, 372, -168, "End")
+field(views.operations, 426, -164, 140, 10, "UDLBlackLedgerOpEnd")
+-- The date pickers take 28 pixels. Follow the reference and leader fields as the window narrows.
+UDLBlackLedgerOpStart:ClearAllPoints()
+UDLBlackLedgerOpStart:SetPoint("TOPLEFT", UDLBlackLedgerOpReference, "TOPLEFT", 0, -26)
+UDLBlackLedgerOpStart:SetPoint("TOPRIGHT", UDLBlackLedgerOpReference, "TOPRIGHT", -28, -26)
+G.opNew[3]:ClearAllPoints()
+G.opNew[3]:SetPoint("TOPLEFT", G.opNew[1], "TOPLEFT", 0, -26)
+UDLBlackLedgerOpEnd:ClearAllPoints()
+UDLBlackLedgerOpEnd:SetPoint("TOPLEFT", UDLBlackLedgerOpLeader, "TOPLEFT", 0, -26)
+UDLBlackLedgerOpEnd:SetPoint("TOPRIGHT", UDLBlackLedgerOpLeader, "TOPRIGHT", 0, -26)
 G.opOld = small(views.operations, 372, -142, "Member")
 field(views.operations, 426, -138, 140, 100, "UDLBlackLedgerOpMember")
 G.opNew[4] = label(views.operations, -192)
@@ -727,7 +736,7 @@ function G.refreshCalendar()
     -- Every guild event still to come, so none is missed in another month.
     if not G.calTentative and #events > 0 then
         segs[#segs+1] = {text = "Upcoming guild events (select one to open it)", color = {.847, .773, .655}, band = {.42, .30, .14, .30}}
-        for _, e in ipairs(events) do eventRow(e, e.startsAt, "up") end
+        for _, e in ipairs(events) do eventRow(e, ns.displayDate(e.startsAt, true), "up") end
     end
     if not G.calTentative and (G.hiddenCancelled or 0) > 0 and not db.ui.showCancelled then
         segs[#segs+1] = {text = (" \n%d cancelled event%s hidden. Select Show cancelled to see %s."):format(G.hiddenCancelled,
@@ -2313,6 +2322,14 @@ G.goalTarget:SetAutoFocus(false)
 G.goalTarget:SetNumeric(true)
 G.goalTarget:SetText("500")
 G.goalTarget:SetScript("OnEscapePressed", G.goalTarget.ClearFocus)
+G.boxHint(G.goalTarget, "Weekly goal")
+G.goalTarget:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText("Number for the week", ns.goldText())
+    GameTooltip:Show()
+end)
+G.goalTarget:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 G.goalSet = action(views.standings, 506, 120, "Set the goal", function()
     local kind = db.ui.goalKind or "kills"
     local target = tonumber(G.goalTarget:GetText())
@@ -5604,9 +5621,9 @@ function G.SP_READ.tip()
 end
 ns.addTest({key = "splash", about = "The login splash with sample lines", run = function()
     G.spSample = {guild = "Undead Lords", name = me, rank = "Squire", favor = 240, target = 380, youView = "favor",
-        waiting = {{"Seals", 2, "seals"}, {"Reviews", 1, "reviews"}}, step = {text = "Your next Oath: Bane of Casters", view = "quests"},
+        waiting = {{"Seals", 2, "seals"}, {"Review", 1, "reviews"}}, step = {text = "Your next Oath: Bane of Casters", view = "quests"},
         news = {text = "War with <Sample Guild>: us 12, them 9", view = "wars"},
-        away = {kos = 2, marks = 5, bounties = 1, events = 0}, council = {n = 3, parts = {"2 Seals", "1 Petitions"}},
+        away = {kos = 2, marks = 5, bounties = 1, events = 0}, council = {n = 3, parts = {"2 Seals", "1 Deed"}},
         event = {title = "Molten Core", time = "20:00", more = 1}, oath = {text = "Oath closest to done: The Answered Call, 4 of 5"},
         whispers = {kept = 1, all = 3}, omens = {text = "Stranglethorn Vale, 9 PM: Bloodtide. Expect 6 to 9 enemies"},
         rite = {place = "Deadmines", cards = {"Silence", "Haste", "Mercy"}}, locks = {saved = 2, first = "Molten Core", key = "Onyxia's Lair 3 of 7"},

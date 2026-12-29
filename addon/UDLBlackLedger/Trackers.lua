@@ -1314,7 +1314,7 @@ local function trackerFree(ui, f, key, scale)
     local function clear(x, y, room)
         if x - w < -W or y - h < -H then return false end
         for _, o in ipairs(others) do
-            if x > o[1] - o[3] and x - w < o[1] and y > o[2] - math.max(o[4], room) and y - math.max(h, room) < o[2] then return false end
+            if x > o[1] - o[3] - 8 and x - w < o[1] + 8 and y > o[2] - math.max(o[4], room) - 8 and y - math.max(h, room) < o[2] + 8 then return false end
         end
         return true
     end
@@ -1985,11 +1985,6 @@ function G.showTrackerOptions(key, anchor)
     -- With nothing to reset, Undo and Close share its place.
     local changed = ns.trackerChanged(s) and true or false
     m.reset:SetShown(changed)
-    local _, _, _, _, foot = m.close:GetPoint(1)
-    m.undo:SetWidth(changed and 50 or 77)
-    m.close:SetWidth(changed and 50 or 77)
-    m.undo:SetPoint("TOPLEFT", changed and 226 or 172, foot)
-    m.close:SetPoint("TOPLEFT", changed and 280 or 253, foot)
     local parts = G.trackerPartsNow(key)
     for i, b in ipairs(m.parts) do
         local p = parts[i]
@@ -1998,7 +1993,17 @@ function G.showTrackerOptions(key, anchor)
         if p then b:SetText((p.hidden and "Hidden: " or "Shown: ") .. p.name) end
     end
     m.partsTitle:SetShown(#parts > 0)
-    m:SetSize(#parts > 0 and 616 or 340, m.height)
+    local width = #parts > 0 and 616 or 340
+    local buttons = changed and {m.all, m.reset, m.undo, m.close} or {m.all, m.undo, m.close}
+    local foot = math.max(m.height - 30, #parts > 0 and 34 + 24 * math.min(LINES, #parts) or 0)
+    local step = (width - 16) / #buttons
+    m.all:SetText(width == 340 and "Use on all" or "Use on all trackers")
+    for i, b in ipairs(buttons) do
+        b:SetWidth(step - 4)
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", 10 + (i - 1) * step, -foot)
+    end
+    m:SetSize(width, foot + 30)
     if G.lookPanel then pcall(G.lookPanel, m, m.bg) end
     m:Show()
 end

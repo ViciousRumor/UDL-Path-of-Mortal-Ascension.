@@ -111,8 +111,8 @@ function ns.skinBoxMethods:Lay(size, out, drop, square)
     local p, r, c = self.parts, self.region, self.cut
     out, drop, square = out or 0, drop or 0, square or ""
     local w, h = r.GetWidth and r:GetWidth() or 0, r.GetHeight and r:GetHeight() or 0
-    if type(w) == "number" and w > 0 then size = math.min(size, math.floor((w + out * 2) / 2)) end
-    if type(h) == "number" and h > 0 then size = math.min(size, math.floor((h + out * 2) / 2)) end
+    if type(w) == "number" and w > 0 then size = math.min(size, math.floor((w + out * 2 - 1) / 2)) end
+    if type(h) == "number" and h > 0 then size = math.min(size, math.floor((h + out * 2 - 1) / 2)) end
     if size < 1 then size = 1 end
     for i = 1, 9 do p[i]:ClearAllPoints() end
     p[1]:SetPoint("TOPLEFT", r, "TOPLEFT", -out, out - drop)
@@ -139,8 +139,10 @@ end
 -- Lays the box out only when something about it changed.
 function ns.skinBoxMethods:Fit(size, out, drop, square)
     local key = size .. ":" .. (out or 0) .. ":" .. (drop or 0) .. ":" .. (square or "")
-    if self.fit == key then return end
-    self.fit = key
+    local r = self.region
+    local w, h = r.GetWidth and r:GetWidth() or 0, r.GetHeight and r:GetHeight() or 0
+    if self.fit == key and self.width == w and self.height == h then return end
+    self.fit, self.width, self.height = key, w, h
     self:Lay(size, out, drop, square)
 end
 

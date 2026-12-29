@@ -106,25 +106,26 @@ end
 -- The gank map ---------------------------------------------------------------------------------------------
 
 -- kind: "killed" (a member died to an enemy player), "attacked" (a member was set upon) or "wraith" (seen by a member's ghost, 0.88.0).
-function ns.buildGank(me, kind, enemyName, mapID, x, y, zone, now)
+function ns.buildGank(me, kind, enemyName, mapID, x, y, zone, now, zoneOnly)
     return '{"schema":"udl.gank","version":1,"by":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind)
-        .. ',"enemy":' .. ns.quote(enemyName or "") .. ',"map":' .. math.floor(tonumber(mapID) or 0)
-        .. ',"x":' .. math.floor((tonumber(x) or 0) * 10000 + 0.5) .. ',"y":' .. math.floor((tonumber(y) or 0) * 10000 + 0.5)
+        .. ',"enemy":' .. ns.quote(enemyName or "") .. (zoneOnly and "" or ',"map":' .. math.floor(tonumber(mapID) or 0)
+        .. ',"x":' .. math.floor((tonumber(x) or 0) * 10000 + 0.5) .. ',"y":' .. math.floor((tonumber(y) or 0) * 10000 + 0.5))
         .. ',"zone":' .. ns.quote(zone or "") .. ',"at":' .. math.floor(tonumber(now) or 0) .. "}"
 end
 
-function ns.noteGank(db, record, sender, now)
+function ns.noteGank(db, record, sender, now, private)
     local i = ns.intel(db)
     if record.kind ~= "killed" and record.kind ~= "attacked" and record.kind ~= "wraith" then return nil, "invalid kind" end
     local map, x, y, at = tonumber(record.map), tonumber(record.x), tonumber(record.y), tonumber(record.at)
-    if not (map and map > 0 and x and y and at and x >= 0 and x <= 10000 and y >= 0 and y <= 10000) then return nil, "invalid place" end
+    local zoneOnly = record.map == nil and record.x == nil and record.y == nil and type(record.zone) == "string" and record.zone ~= ""
+    if not at or not (zoneOnly or map and map > 0 and x and y and x >= 0 and x <= 10000 and y >= 0 and y <= 10000) then return nil, "invalid place" end
     if record.kind ~= "wraith" and type(record.enemy) ~= "string" then return nil, "no enemy named" end
     local key = tostring(sender):lower() .. "|" .. record.kind .. "|" .. at
     if i.seenGank[key] then return "gank", key end
     i.seenGank[key] = at
     if ns.noteHarm and record.enemy ~= "" and record.kind ~= "wraith" then ns.noteHarm(record.enemy, sender, record.kind, now or at) end
     table.insert(i.ganks, 1, {by = ns.shortName(sender), kind = record.kind, enemy = record.enemy ~= "" and record.enemy or nil,
-        mapID = map, x = x / 10000, y = y / 10000, zone = record.zone, at = at})
+        mapID = map, x = x and x / 10000, y = y and y / 10000, zone = record.zone, at = at, private = private})
     while #i.ganks > ns.GANK_KEEP do table.remove(i.ganks) end
     for k, t in pairs(i.seenGank) do if t < (now or at) - 30 * 86400 then i.seenGank[k] = nil end end
     return "gank", key

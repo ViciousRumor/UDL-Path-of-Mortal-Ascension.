@@ -877,7 +877,7 @@ function G.tileParts(n, on)
         n.name:SetPoint("LEFT", 18, 0)
         n.name:SetPoint("RIGHT", -18, 0)
         n.name:SetJustifyH("CENTER")
-        if n.name.SetMaxLines then n.name:SetMaxLines(2) end
+        if n.name.SetMaxLines then n.name:SetMaxLines(3) end
         n.state = n:CreateTexture(nil, "OVERLAY")
         n.state:SetSize(11, 11)
         n.state:SetPoint("LEFT", 4, 0)
@@ -1359,6 +1359,10 @@ function G.drawPlanTiles()
     local y, used = 2, 0
     local cols, gap, tileH = 4, 4, G.TILE_SIZES[db.ui.tileSize or "Medium"] or 34
     tileH = tileH - 4   -- the design's tile is 30 high at Medium
+    if G.textStep() > 0 then
+        tileH = tileH + 20
+        if inner < 660 then cols = 3 end
+    end
     local tileW = math.floor((inner - gap * (cols - 1)) / cols)
     if tileW < 112 then cols = 3; tileW = math.floor((inner - gap * 2) / 3) end   -- 0.165.0: names keep their room
     local short = ns.TREE_BRANCHES[pi].name:gsub("^The Branch of ", "")
@@ -2089,7 +2093,7 @@ function refreshPlan()
     planSummary:SetPoint("TOPRIGHT", views.plan, "TOPRIGHT", 0, -(cellsTop + cellH + 2))
     planSummary:SetText(table.concat(extra, "\n"))
     planSummary:SetShown(#extra > 0)
-    mentorInput:SetShown(planRank == "Squire")
+    mentorInput:SetShown(planRank == "Squire" and G.planPageMode ~= "ready")
     views.plan.epicNext:SetShown(planRank == "Squire")
     pcall(G.drawKindLegend)
     -- Each row starts below the one above it, however many lines the summary has (owner report, December 16, 2026:
@@ -2463,7 +2467,7 @@ function refreshMyCampaign()
     G.pageBack(views.campaign, _G.UDLBlackLedgerMyCampaignScroll)
     local lines = {}
     for _, op in pairs(db.campaigns or {}) do
-        if op.status ~= "Concluded" then lines[#lines+1] = "• " .. safeText(op.campaign) .. ", " .. op.status .. ", " .. (op.start or "") .. " to " .. (op["end"] or "") .. ", led by " .. safeText(op.leader) end
+        if op.status ~= "Concluded" then lines[#lines+1] = "• " .. safeText(op.campaign) .. ", " .. op.status .. ", " .. ns.displayDate(op.start or "") .. " to " .. ns.displayDate(op["end"] or "") .. ", led by " .. safeText(op.leader) end
     end
     table.sort(lines)
     table.insert(lines, 1, ("Campaign Favor: %d. It is separate from Oath Favor."):format(ns.campaignFavor(db, me)))
@@ -3530,7 +3534,7 @@ end
 
 -- A pending Path may have missed a seal or the last save. Ask only about that draft.
 function G.retryPath()
-    if not courier or G.practice or not db or db.path or not db.myPlan or not db.myPlan.draftId then return end
+    if not courier or G.practice or not db or db.path or type(db.myPlan) ~= "table" or not db.myPlan.draftId then return end
     local id, now = db.myPlan.draftId, time()
     if db.decisions and db.decisions[id] then return end
     if db.recovery and now - (db.recovery.askedAt or 0) <= ns.RECOVER_WAIT then return end

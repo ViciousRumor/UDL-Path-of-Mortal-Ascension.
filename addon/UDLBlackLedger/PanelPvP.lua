@@ -785,9 +785,13 @@ end
 function G.markGank(kind, enemyName)
     local map, x, y = G.myMapSpot()
     if not map then return end
-    local json = ns.buildGank(me, kind, enemyName, map, x, y, G.zoneName(), time())
-    ns.noteGank(db, ns.decode(json), me, time())
-    if courier and db.ui.gankShare ~= false and G.guildOK() then courier.broadcast(json) end
+    local zone, now = G.zoneName(), time()
+    local private = db.shareLocation == false and (kind == "killed" or kind == "wraith")
+    local json = ns.buildGank(me, kind, enemyName, map, x, y, zone, now)
+    ns.noteGank(db, ns.decode(json), me, now, private or db.ui.gankShare == false)
+    if courier and db.ui.gankShare ~= false and G.guildOK() then
+        courier.broadcast(private and ns.buildGank(me, kind, enemyName, nil, nil, nil, zone, now, true) or json)
+    end
 end
 
 function G.soulsOn() return db ~= nil and db.ui ~= nil and db.ui.soulsOff ~= true end
@@ -1226,7 +1230,7 @@ end
 function G.claimBounty(bounty, entry)
     if bounty.guildwide then return G.gbClaim(bounty, entry) end
     local at = G.serverNow() - (time() - entry.at)
-    local json = ns.buildBountyClaim(bounty, me, {target = entry.name, zone = entry.zone, at = at, witnesses = entry.with, source = entry.source})
+    local json = ns.buildBountyClaim(bounty, me, {target = entry.name, zone = entry.zone, at = at, witnesses = entry.with, source = entry.source}, G.serverNow())
     local kind, id = ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
     if not kind then
         -- 0.253.0: withdrawn, run out or refused: nothing was claimed, and it says so.
@@ -5351,7 +5355,8 @@ function G.closeSelected(status)
     local b = G.boardRows()[G.bounty]
     assert(b and not b.guildwide and b.status == "Open" and not b.claim, "No open bounty selected")
     local json = ns.closeBounty(b.json, status, me, G.serverNow())
-    ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+    local kind, why = ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+    assert(kind, why)
     courier.broadcast(json)
     refresh()
     return "The bounty on " .. safeText(b.target) .. " is " .. status:lower() .. "."
@@ -7593,7 +7598,9 @@ function G.riseSay(kind, more)
     for k, v in pairs(more or {}) do r[k] = v end
     local json = ns.buildRise(me, kind, r, G.serverNow())
     ns.receiveRise(db, ns.decode(json), me, roster, G.serverNow())
-    if courier and G.guildOK() then courier.broadcast(json) end
+    if courier and G.guildOK() then
+        courier.broadcast(db.shareLocation == false and ns.buildRise(me, kind, r, G.serverNow(), true) or json)
+    end
 end
 function G.riseList() return G.rise and ns.riseNear(db, G.rise, G.serverNow(), G.spotYards) or {} end
 function G.riseEnd()
@@ -8991,6 +8998,7 @@ function G.sightsOn() return db and db.ui and me and G.featureOn("sightings") or
 -- Each second, with the enemies the scan just read. Open world only. In practice the real world is not reported.
 function G.sightTick()
     if not G.sightsOn() or G.practice or G.sightSample or G.instanceKind() then return end
+    if db.shareLocation == false and (G.wraithWalk or G.rise or UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then return end
     local now, t, spot = G.serverNow(), time(), nil
     for _, enemy in pairs(G.nearby) do
         if t - (enemy.lastSeen or 0) <= 1 and not enemy.sample and enemy.source ~= "practice" and not ns.practiceEnemy(enemy.name) then

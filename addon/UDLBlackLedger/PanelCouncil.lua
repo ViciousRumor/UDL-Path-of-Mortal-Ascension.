@@ -257,8 +257,8 @@ function refreshOperations()
     local assigned = 0
     for _, deed in pairs(db.campaignDeeds or {}) do if deed.operationCreatedAt == row.key then assigned = assigned + 1 end end
     opsHeading:SetText(safeText(op.campaign) .. G.ofCount(opIndex, total))
-    opsDetails(("Status: %s - %s to %s - led by %s\n%s assigned.\n\n%s"):format(op.status, op.start or "?",
-        op["end"] or "?", safeText(op.leader), ns.plural(assigned, "quest"), safeText(op.objectives or ""))
+    opsDetails(("Status: %s - %s to %s - led by %s\n%s assigned.\n\n%s"):format(op.status, ns.displayDate(op.start or "?"),
+        ns.displayDate(op["end"] or "?"), safeText(op.leader), ns.plural(assigned, "quest"), safeText(op.objectives or ""))
         .. (quest and ("\n\nTo assign: " .. safeText(quest.name) .. " - " .. quest.favor .. " Campaign Favor") or ""))
 end
 
@@ -927,7 +927,7 @@ function G.lsCampaigns(key)
     for i, row in ipairs(rows) do
         local op = row.op
         local function open() return G.lsOpenPage(key, function() opIndex = i end) end
-        out[i] = {name = safeText(op.campaign), sub = ("%s to %s. Led by %s"):format(safeText(op.start or "?"), safeText(op["end"] or "?"), safeText(op.leader or "nobody")),
+        out[i] = {name = safeText(op.campaign), sub = ("%s to %s. Led by %s"):format(safeText(ns.displayDate(op.start or "?")), safeText(ns.displayDate(op["end"] or "?")), safeText(op.leader or "nobody")),
             chip = safeText(op.status), done = op.status == "Concluded", open = open, acts = {{"Open", open}}}
     end
     -- No campaign yet: the form for the first one.

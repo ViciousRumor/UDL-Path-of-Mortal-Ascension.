@@ -182,6 +182,8 @@ function G.riteUnpaid(rec)
     if #(rec.with or {}) < 2 then return "No Souls alone" end
     if not ns.medalWorth(rec.place, G.mdLevel()) then return "No Souls this far below your level" end
     if not ns.soulTimes(ns.souls(db), "bonedeck", ns.pveNum(db, "deckday"), G.serverNow()) then return "Today's hands are paid" end
+    local most = ns.soulMost("runsday")
+    if most > 0 and ns.soulRoomUsed(ns.souls(db), "runs", G.serverNow()) >= most then return "Today's run Souls are used up" end
 end
 function G.riteReward(rec)
     local why = rec.souls > 0 and G.riteUnpaid(rec) or nil
@@ -4510,7 +4512,7 @@ function G.runsLook()
     R.rule:SetPoint("TOPLEFT", R.pane, "TOPLEFT", 8, -28)
     R.rule:SetPoint("TOPRIGHT", R.pane, "TOPRIGHT", -8, -28)
     R.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
-    local list = G.runsPartRows(part)
+    local list, rowY = G.runsPartRows(part), 0
     for i, cells in ipairs(list) do
         local row = R.rows[i]
         if not row then
@@ -4520,7 +4522,7 @@ function G.runsLook()
             for c = 1, 6 do
                 local t = row:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
                 t:SetJustifyH("LEFT")
-                if t.SetWordWrap then t:SetWordWrap(false) end
+                if t.SetWordWrap then t:SetWordWrap(c == 1) end
                 row.cols[c] = t
             end
             row.rule = row:CreateTexture(nil, "BACKGROUND")
@@ -4534,7 +4536,7 @@ function G.runsLook()
             R.rows[i] = row
         end
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", R.content, "TOPLEFT", 0, -(i - 1) * 24)
+        row:SetPoint("TOPLEFT", R.content, "TOPLEFT", 0, -rowY)
         row:SetWidth(W - 2)
         for c, t in ipairs(row.cols) do
             t:SetText(cells[c])
@@ -4544,13 +4546,16 @@ function G.runsLook()
             t:SetPoint("LEFT", row, "LEFT", 11 + math.floor(inner * cols[c]), 0)
             t:SetWidth(math.floor(inner * (cols[c + 1] - cols[c])) - 6)
         end
+        local height = math.max(24, math.ceil(tonumber((row.cols[1]:GetStringHeight())) or 0) + 6)
+        row:SetHeight(height)
+        rowY = rowY + height
         G.runsProofChip(row, cells.proof, cells.file, 11 + math.floor(inner * (cols[7] or 1)))
         row.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
         row.rule:SetShown(i < #list)
         row:Show()
     end
     for i = #list + 1, #R.rows do R.rows[i]:Hide() end
-    R.content:SetSize(W - 2, math.max(1, #list * 24))
+    R.content:SetSize(W - 2, math.max(1, rowY))
     if R.part ~= part then
         R.part = part
         R.area:UpdateScrollChildRect()
