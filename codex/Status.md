@@ -1,5 +1,5 @@
 Version: 0.275.0
-Step: Finishing visible faults and checking full simulations
-Last test: F2 targeted tests passed at ba175cf including complete versus partial roster, debts, pacts, damaged rows, poll letters, Rite and tournament recovery
+Step: Full tests and sheet rows
+Last test: PR 470 at 9727a07 passed addon and Courier 12 each, 8555 simulated messages, compile, budget and handbook with repository line endings
 Pull requests: 470 draft
 Blocked: nothing
