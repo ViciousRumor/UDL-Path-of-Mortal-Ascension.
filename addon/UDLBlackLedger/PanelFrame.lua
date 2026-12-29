@@ -131,6 +131,7 @@ function G.gearToggle()
         G.gearPanel:ClearAllPoints()
         G.gearPanel:SetPoint("TOPRIGHT", at, "BOTTOMRIGHT", 0, -4)
     end
+    G.lookPanel(G.gearPanel, G.gearPanel.bg, G.gearPanel.edges)
     G.gearPanel:Show()
     G.gearDraw()
 end
@@ -371,6 +372,7 @@ function G.shapeDraw(open)
         b.key = key
         if key then
             local picked = key == open
+            G.lookBox(b, b.fill, b.edge, G.lookNow().button)
             b.label:SetText(G.titles[key] or key)
             b:SetWidth(math.max(70, (b.label.GetStringWidth and b.label:GetStringWidth() or #b.label:GetText() * 6) + 20))
             b:ClearAllPoints()

@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.278.0
+
+- The window concentrates on the open page and Settings group. Hidden controls can finish drawing over the next frames.
+- Reuse measurements and book answers between changes. The speed report counts redraws, lists the three slowest screens and separates redraw time from scans.
+
 ## 0.277.0
 - Checking a crowd of enemy players takes less work with a full guild book. Target, mouseover and nameplate alerts still run immediately.
 

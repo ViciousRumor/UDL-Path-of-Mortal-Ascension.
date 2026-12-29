@@ -1415,6 +1415,8 @@ Those limitations should remain in the handoff so the incoming developer does no
 
 0.270.0 on addon-0.270.0-look, based on addon-0.269.0-wording at 19d15fa. Added G.fitFooter for the space shared by Undo, Last heard and the message line. Layout and palette only. Practice persistence, splash height and Nearby enemies height stay as before pending owner decisions.
 
+0.278.0 on addon-0.278.0-opening from f37c69d. Job 19 limits redraw work and adds widget budgets and book lookup comparisons. See tests/addon/visual.lua for the panel comparison. In the small mock with shared methods, loading took about 23.8 MB before login with 6,187 widgets, login added about 44 KB and opening through Settings added about 4 MB. Code alone took about 12 MB. The mock's widget representation affects these totals. The live breakdown is unknown. No memory limits changed. N-77 remains in force.
+
 0.277.0 on addon-0.277.0-lag from 23859736. Job 18 keeps weekly alert ranks and bounty targets in memory only. Sightings update Hunted traits without repeatedly sorting the ladder. Run tests/addon/crowd.lua for answer comparisons and tests/addon/budget.lua for the first 40 enemies with a full book. No changes to dragging, saved data or messages.
 
 0.276.0 on addon-0.276.0-test-helper from ee68ba57. The optional tester folder stays outside the guild package. See addon/TESTING.md and tools/read-test-results.py. No real reports belong in the repository. Calendar now labels the guest field.

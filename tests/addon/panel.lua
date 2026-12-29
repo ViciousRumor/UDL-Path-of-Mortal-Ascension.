@@ -12211,6 +12211,28 @@ do
     check(said:find("Memory: 50.0 MB, over its goal of 40 MB", 1, true), "and memory over its goal is said")
     VP.timed("scans", VP.scanTick)
     check(VP.speedLines()[3]:find("(scans)", 1, true), "the slowest timer is named")
+    do
+        local clockBefore, drawBefore, scansBefore = VP.speedClock, VP.redraw, VP.SCANS
+        VP.speedCmd("reset")
+        VP.speedClock = function() return t end
+        VP.redraw = function() t = t + 91 end
+        VP.SCANS, VP.refreshDue = {}, true
+        VP.timed("scans", VP.scanTick)
+        check(VP.speed.screen and VP.speed.screen.n == 1 and VP.speed.screen.total == 91
+            and VP.speed.scans.total == 0 and VP.speed.scans.worst == 0, "a queued redraw counts only as screen time")
+        VP.redraw, VP.SCANS = drawBefore, scansBefore
+        VP.speedCmd("reset")
+        local function draw(name, ms) VP.timed("screen", function() t = t + ms end, name) end
+        draw("A", 10)
+        VP.timed("scans", function() t = t + 3; draw("B", 30); draw("A", 40) end)
+        draw("C", 20); draw("D", 15); draw("A", 35)
+        check(VP.speed.scans.total == 3, "only the checks count as scan time")
+        check(VP.speedCmd(""):find("Redraws: 6. Slowest screens: A 40.0 ms, B 30.0 ms, C 20.0 ms$", 1),
+            "the three slowest distinct screens use their worst readings")
+        VP.speedCmd("reset")
+        check(not VP.speedCmd(""):find("Slowest screens", 1, true), "reset clears the slowest screens")
+        VP.speedClock = clockBefore
+    end
     ns.setFeature(env.UDLBlackLedgerCharDB.ui, "speedcheck", false)
     VP.speedCmd("reset"); VP.timed("scans", VP.scanTick)
     check(not VP.speed.scans and VP.speedCmd(""):find("is off", 1, true), "off, nothing is timed")
@@ -28652,21 +28674,36 @@ do
             for _, w in ipairs(rumor.env.frames) do if w.shown then n = n + 1; len = len + #tostring(w.text or "") end end
             return n .. "/" .. len .. "/" .. tostring(G.nav.view) .. "/" .. tostring(G.nav.tab)
         end
+        -- The stand-in ignores SetFocus. A slash command hands keyboard
+        -- focus back from chat, even when the search field was already empty.
+        local focus, index = G.find.SetFocus, G.findIndex
+        local focused, reads
+        G.find.SetFocus = function(self)
+            focused = self:IsVisible() and self:GetText() == ""
+            return focus(self)
+        end
+        G.findIndex = function(...) reads = reads + 1; return index(...) end
         local words, silent = {}, {}
         for w in pairs(G.slash) do if not SKIP[w] then words[#words + 1] = w end end
         table.sort(words)
         local account = rumor.env.UDLBlackLedgerAccountDB or {}
         for _, w in ipairs(words) do
             home(rumor)
+            focused, reads = false, 0
             P.status:SetText("")
             local before, note = seen(), ns.journalStart({P.db, account})
             local said = heard(rumor, function() pcall(rumor.env.SlashCmdList.UDLBLACKLEDGER, w) end)
-            if #said == 0 and seen() == before then silent[#silent + 1] = w end
+            local search = w == "find" or w == "search"
+            if search and #said == 0 then
+                check(focused and reads == 0, w .. " focuses the empty box without building the index")
+            end
+            if #said == 0 and seen() == before and not (search and focused) then silent[#silent + 1] = w end
             pcall(G.undoSettle)
             rumor.env.sent = {}
             ns.journalUndo(ns.journalEnd(note))
             if G.box and G.box:IsShown() then G.box:Hide() end
         end
+        G.find.SetFocus, G.findIndex = focus, index
         check(#silent == 0, "every command word answers with all notices off: " .. table.concat(silent, " "))
         check(#words > 140, "the walk took " .. #words .. " command words")
         ui.notices = keepNotices
