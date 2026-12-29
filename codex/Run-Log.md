@@ -1024,3 +1024,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-29 02:25 UTC | ENHANCE draft 470, 9ae5094 unchanged. Passed delayed removal of Add permission, visibility and guild activation with confirmation open. Restoring permission did not restore confirmation. Fresh Add passed with no live sends. See Enhancement.md for commands and expected results. Independent review pending.
 - 2026-12-29 03:11 UTC | N-65 ENHANCE first. Claim Pve.lua and tests/addon/panel.lua for N-62.
 - 2026-12-29 03:14 UTC | N-62 ready for Claude retest. Draft PR 470 at 9727a07cef1c4c7fc46eb0a11cf486ac3543ed48. Direct pvpsee test failed on Rumor before, passed on all five after. Relay unchanged. Compile, foundation and budget passed. Full suite running.
+- 2026-12-29 03:17 UTC | F2-13 targeted test passed. Pending draft only, two matching Council copies including Arch Lich, no substitute seals. Job 16 from b0e71247. Next cheating rows.
