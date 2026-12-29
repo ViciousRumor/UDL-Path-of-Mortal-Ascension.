@@ -4625,7 +4625,8 @@ function G.scanFailure(name, err)
     G.scanFaults = G.scanFaults or {}
     local f = G.scanFaults[name] or {count = 0}
     G.scanFaults[name] = f
-    f.count, f.file, f.line = f.count + 1, 0, 0
+    f.count = f.count + 1
+    f.file, f.line = 0, 0
     if type(err) ~= "string" or (issecretvalue and issecretvalue(err)) then return end
     local path, line = err:match("^([^:\r\n]-%.lua)\"?%]?:(%d+):")
     if not path then return end

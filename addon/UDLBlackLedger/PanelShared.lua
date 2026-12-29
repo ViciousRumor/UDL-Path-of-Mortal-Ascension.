@@ -10,7 +10,7 @@ end
 
 -- The two Member Notes scroll frames share a narrow edge. Each owns
 -- its own arrows, including when a text change brings it back to one page.
-local function noteArrows(area, overflow)
+function G.noteArrows(area, overflow)
     local bar = area.ScrollBar or _G[area:GetName() .. "ScrollBar"]
     if type(bar) == "table" then bar:SetShown(overflow > .05) end
 end
@@ -22,9 +22,9 @@ function scrollArea(parent, name, top, bottom, bottomPoint, left)
     area:SetPoint("BOTTOMRIGHT", parent, bottomPoint or "BOTTOMRIGHT", -26, bottom)
     if name == "UDLBlackLedgerMemberNotesScroll" or name == "UDLBlackLedgerCouncilNoteScroll" then
         area.udlNoteScroll = true
-        noteArrows(area, 0)
+        G.noteArrows(area, 0)
         area:HookScript("OnScrollRangeChanged", function(self, _, vertical)
-            if type(vertical) == "number" then noteArrows(self, vertical) end
+            if type(vertical) == "number" then G.noteArrows(self, vertical) end
         end)
     end
     return area
@@ -63,7 +63,7 @@ function editor(parent, name, top, bottom, bottomPoint, onChange)
         local room, tall = area:GetHeight(), measure:GetStringHeight() + 12
         box:SetHeight(math.max(room, tall, 1))
         area:UpdateScrollChildRect()
-        if area.udlNoteScroll then noteArrows(area, tall - room) end
+        if area.udlNoteScroll then G.noteArrows(area, tall - room) end
     end
     -- Sized on every chance, not only on OnSizeChanged: a box left 1 pixel wide takes no clicks and stacks
     -- each letter on its own line (owner report, December 16, 2026, the Mentor note).
@@ -615,7 +615,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         local room = area:GetHeight()
         content:SetHeight(math.max(1, room, y + 8))
         area:UpdateScrollChildRect()
-        if area.udlNoteScroll then noteArrows(area, y + 8 - room) end
+        if area.udlNoteScroll then G.noteArrows(area, y + 8 - room) end
         local title = segs[1] and segs[1].text
         if not keep and title ~= lastTitle then area:SetVerticalScroll(0) end
         lastTitle = title

@@ -432,8 +432,9 @@ function G.stPage()
 end
 -- Keep the original page and pill numbers for links and the opening page.
 -- Only the displayed order changes. Visibility is still checked on each visit.
-local settingsOrder = {}
-local function stOrder(list, field)
+function G.stOrder(list, field)
+    G.settingsOrder = G.settingsOrder or {}
+    local settingsOrder = G.settingsOrder
     if settingsOrder[list] then return settingsOrder[list] end
     local order, labels = {}, {}
     for i, entry in ipairs(list) do
@@ -447,7 +448,7 @@ local function stOrder(list, field)
 end
 function G.stSections()
     local group, pill = G.stPage()
-    return G.settingGroupList({sections = stOrder(pill and pill[2] or group.sections)})
+    return G.settingGroupList({sections = G.stOrder(pill and pill[2] or group.sections)})
 end
 function G.stGo(group, pill)
     G.stAt = {group = group, pill = pill or 1}
@@ -475,7 +476,7 @@ end
 -- The list on the left: Settings and the parts of your guild life, with the sections of a long page under it.
 function G.stSideItems()
     local out, at = {}, G.stPage()
-    for _, i in ipairs(stOrder(ns.MODERN_SETTINGS, "name")) do
+    for _, i in ipairs(G.stOrder(ns.MODERN_SETTINGS, "name")) do
         local g = ns.MODERN_SETTINGS[i]
         out[#out+1] = {text = g.name, group = g, open = g == at, run = function() G.stGo(i, g == at and G.stAt.pill or 1) end}
         local list = g == at and G.stSections() or {}
@@ -655,7 +656,7 @@ function G.stBar()
     end
     local spec = {part = pill and pill[1], pills = {}}
     if group.pills then
-        for pos, i in ipairs(stOrder(group.pills, 1)) do
+        for pos, i in ipairs(G.stOrder(group.pills, 1)) do
             local label = group.pills[i][1]
             spec.pills[pos] = {label, label, function() G.stGo(G.stAt.group, i) end}
         end
