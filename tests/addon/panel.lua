@@ -1637,7 +1637,7 @@ end
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
 check(checkLines[1]:find("16001", 1, true) and #checkLines == 71 and checkLines[62]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[64]:find("Panel files: 23 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[64]:find("Panel files: 24 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
 check(checkLines[65]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
