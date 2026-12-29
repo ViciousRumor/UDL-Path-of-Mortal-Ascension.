@@ -1,5 +1,5 @@
-Version: 0.275.0
-Step: Installed and verified, next Job 17
-Last test: Installed files and version match ee68ba57
-Pull requests: 471 merged by owner
+Version: 0.276.0
+Step: Build tester results, recorder and Copy the game
+Last test: Isolated screen reads passed, 12113 of 18000 KB
+Pull requests: none open for this version
 Blocked: nothing
