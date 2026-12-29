@@ -7660,3 +7660,102 @@ function ns.headChanged(view)
     local same = G.headSame(open)
     if same ~= G.headWas then G.headWas = same; G.bodyPlace() end
 end
+
+-- 0.276.0: read-only diagnostics for the separately loaded test helper. No strings from records leave this function.
+function G.helperRead(op, index, size)
+    local function px(n) return math.floor((tonumber(n) or 0) + .5) end
+    if op == "count" then return #order + 2 end
+    local key = type(index) == "number" and (order[index] or index == #order + 1 and "settings" or index == #order + 2 and "home") or nil
+    if op == "key" then return key end
+    if op == "trackers" then
+        local rows = {}
+        for i, def in ipairs(G.TRACKERS or {}) do
+            local f = G.trackerFrames[def.key]
+            if f then rows[#rows+1] = table.concat({i, px(f:GetLeft()), px(f:GetBottom()), px(f:GetWidth()), px(f:GetHeight()), f:IsShown() and 1 or 0}, ".") end
+        end
+        return table.concat(rows, ",")
+    end
+    if op ~= "diagnostics" and not (op == "screen" and key and (size == 12 or size == 15 or size == 22)) then return end
+    if not db or not db.ui or G.measuring or (InCombatLockdown and InCombatLockdown()) then return end
+    if key and key ~= "home" and key ~= "settings" and (not cards[key] or not cards[key]:IsShown()) then return key, -1, 0, "" end
+    -- Do not start or settle practice. Run one draw on a detached book with no courier or deferred work.
+    local seen = {}
+    local function copy(t)
+        if type(t) ~= "table" then return t end
+        if seen[t] then return seen[t] end
+        local c = {}
+        seen[t] = c
+        for k, v in pairs(t) do c[k] = copy(v) end
+        return c
+    end
+    local real, people, wire = db, roster, courier
+    local nav, view, hist, shown = G.nav, activeView, G.history, frame:IsShown()
+    local wasPrint, wasTimer = rawget(ns.panelEnv, "print"), rawget(ns.panelEnv, "C_Timer")
+    local function quiet() end
+    local function diagnostics()
+        local lines, flags = G.check(), {}
+        for i, line in ipairs(lines) do
+            local l = line:lower()
+            flags[i] = (l:find("not checked") or l:find("not tried") or l:find("none .*yet") or l:find("not seen")) and 0
+                or (l:find("not readable") or l:find("blocked by") or l:find("not available") or l:find("not in use") or l:find("not found")) and 2
+                or (l:find("readable") or l:find("loaded") or l:find("shown") or l:find("read on") or l:find("allowed") or l:find("works")) and 1 or 3
+        end
+        for _, t in ipairs(ns.GAME_TESTS) do
+            local a = ns.gameTestAnswer(db, t.key)
+            flags[#flags+1] = a == nil and 0 or a and 1 or 2
+        end
+        return table.concat(flags, ","), #lines, #ns.GAME_TESTS
+    end
+    local function draw()
+        local v = G.nav.view
+        for _, item in ipairs(order) do views[item]:SetShown(item == v) end
+        views.settings:SetShown(v == "settings")
+        body:SetShown(v ~= nil)
+        refresh()
+    end
+    local function measure()
+        db.ui.textSize = size
+        if key == "home" then G.nav = {tab = "home"} else G.nav = {tab = G.navTab(key) or "home", view = key} end
+        activeView = G.nav.view
+        if not shown then frame:Show() end
+        draw()
+        if G.netBad[key] or G.netBad.window or G.nav.view ~= (key ~= "home" and key or nil) then return key, -2, 0, "" end
+        local root = key == "home" and G.tabFrames.home or views[key]
+        local found = key ~= "home" and G.fitProblems(key)
+        local rows, clipped = {}, 0
+        local function walk(f)
+            for _, x in ipairs({f:GetRegions()}) do
+                if x:IsShown() and x:GetObjectType() == "FontString" and (x:GetText() or "") ~= "" then
+                    local wide, tall, room = px(x:GetStringWidth()), px(x:GetStringHeight()), px(x:GetWidth())
+                    rows[#rows+1] = wide .. "." .. tall .. "." .. room
+                    if (x.IsTruncated and x:IsTruncated()) or (room > 0 and wide > room + 2)
+                        or ((x:GetHeight() or 0) > 0 and tall > x:GetHeight() + 2) then clipped = clipped + 1 end
+                end
+            end
+            for _, child in ipairs({f:GetChildren()}) do if child:IsShown() then walk(child) end end
+        end
+        walk(root)
+        return key, found and #found or (key == "home" and 0 or -2), clipped, table.concat(rows, ",")
+    end
+    local account = G.account
+    local book = copy(G.practice and G.practice.account or UDLBlackLedgerAccountDB or {})
+    db, roster, courier = copy(real), copy(people), nil
+    G.account = function() return book end
+    G.measuring, G.history = true, {}
+    rawset(ns.panelEnv, "print", quiet)
+    rawset(ns.panelEnv, "C_Timer", {After = quiet, NewTicker = quiet, NewTimer = quiet})
+    local ok, a, b, c, d = pcall(op == "diagnostics" and diagnostics or measure)
+    if op == "screen" then
+        G.nav, activeView = nav or {tab = "home"}, view
+        db.ui.textSize = real.ui.textSize
+        pcall(draw)
+        if frame:IsShown() ~= shown then pcall(frame.SetShown, frame, shown) end
+    end
+    rawset(ns.panelEnv, "print", wasPrint)
+    rawset(ns.panelEnv, "C_Timer", wasTimer)
+    G.measuring, G.nav, activeView, G.history = nil, nav, view, hist
+    G.account = account
+    db, roster, courier = real, people, wire
+    if ok then return a, b, c, d end
+    if op == "screen" then return key, -2, 0, "" end
+end

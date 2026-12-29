@@ -6794,6 +6794,7 @@ G.guestName = CreateFrame("EditBox", "UDLBlackLedgerGuestName", views.calendar, 
 G.guestName:SetSize(84, 20)
 G.guestName:SetAutoFocus(false)
 G.guestName:SetMaxLetters(24)
+G.boxHint(G.guestName, "Guest name")
 G.guestName:SetScript("OnEscapePressed", G.guestName.ClearFocus)
 G.guestName:SetScript("OnEnterPressed", G.guestName.ClearFocus)
 views.calendar.guest = action(views.calendar, 270, 84, "Add guest", function() return G.guestClick(G.guestName:GetText()) end, 64)
@@ -8368,6 +8369,32 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
     if event == "PLAYER_LOGIN" then
         me = UnitName("player")
         ns.me = me
+        -- Only the optional tester can request snapshots. Never return a book or a frame.
+        if _G.UDLBlackLedgerTestReceiver and (C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded or function() end)("UDLBlackLedgerTest") then
+            local ranks = {Recruit=1,Initiate=2,Squire=3,Knight=4,["Inner Council"]=5}
+            local keys = {[215]="whisper",[354]="level",[483]="links",[478]="names",[1478]="after"}
+            _G.UDLBlackLedgerTestReceiver(function(op, i, size)
+                if not db or G.practice then return end
+                if op == "profile" then return ranks[roster[me] and roster[me].rank] or 0, UnitLevel("player") end
+                if op == "settings" then
+                    local u = db.ui or {}
+                    return tonumber(u.textSize) or 12, tonumber(u.scale) or 1, u.simple and 1 or 0, db.shareLocation and 1 or 0
+                end
+                if op == "counter" then
+                    local can = G.can or {}
+                    if i == 433 then return can.bossEvents or 0, 0 end
+                    if i == 503 then return can.mailbox and _G.SendMailNameEditBox and _G.SendMailMoneyGold and 1 or 0, 0 end
+                    if i == 338 then return can.rareClass and 1 or 0, 0 end
+                    if i == 302 then return can.enemyLevels or 0, 0, can.enemiesSeen or 0 end
+                    if not keys[i] or not G.featureOn("gametests") then return end
+                    local r = (db.gameTest or {})[keys[i]] or {}
+                    return tonumber(r.yes) or 0, tonumber(r.no) or 0, tonumber(r.last) or 0
+                end
+                if type(op) == "string" and (not i or type(i)=="number") and (not size or type(size)=="number") then
+                    return G.helperRead(op,i,size)
+                end
+            end)
+        end
         pcall(G.phylLogin)
         startCourier()
         pcall(G.typedBack)
