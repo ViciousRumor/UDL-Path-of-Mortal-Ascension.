@@ -107,6 +107,7 @@ Keys.lua
 Muster.lua
 Ease.lua
 Pve.lua
+PvPRecruit.lua
 RaidLoot.lua
 RaidPlan.lua
 RaidReady.lua
@@ -144,6 +145,7 @@ PanelShared.lua
 PanelPath.lua
 PanelGuild.lua
 PanelPvP.lua
+PanelPvPRecruit.lua
 PanelPvE.lua
 PanelRaid.lua
 PanelItem.lua
