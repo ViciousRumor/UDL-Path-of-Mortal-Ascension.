@@ -128,6 +128,11 @@ test('No screen, button, tracker or sample hides an error, with any switch off',
  for(const jobs of rounds)for(const log of await Promise.all(jobs.map(run)))assert.match(log,/: 0 hidden errors/,log);
 });
 
+test('Enemy sightings keep weekly ranks, bounty results and alerts',()=>{
+ const log=require('node:child_process').execFileSync('lua5.1',['tests/addon/crowd.lua'],{cwd:root,encoding:'utf8'});
+ assert.match(log,/Crowd answers passed/);
+});
+
 test('The addon stays within its speed and memory budget',()=>{
  const log=require('node:child_process').execFileSync('lua5.1',['tests/addon/budget.lua'],{cwd:root,encoding:'utf8'});
  assert.match(log,/Within budget\./);

@@ -447,6 +447,7 @@ function ns.kosSettle(db, now)
             if made then madeIds[#madeIds+1] = b.id end
         end
     end
+    ns.wantedChanged(db)
     for name in pairs(g.kos) do if not want[name] then g.kos[name] = nil end end
     for name, k in pairs(want) do g.kos[name] = k end
     -- Deaths nobody needs: older than the keep time and holding up no strike, name or bounty.

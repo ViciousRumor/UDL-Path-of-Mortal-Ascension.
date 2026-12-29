@@ -139,6 +139,13 @@ local function guildWar(db)
 end
 ns.guildWar = guildWar
 
+-- Only the five weekly alert answers are cached. The board still reads live
+-- sightings and victim counts. A practice book must not keep another book alive.
+local wanted = setmetatable({}, {__mode = "k"})
+function ns.wantedChanged(db)
+    if db.guildWar then wanted[db.guildWar] = nil end
+end
+
 -- Record a guild member's kill, death or sighting. Used for one's own events too.
 function ns.noteWarEvent(db, record, sender, now)
     local g = guildWar(db)
@@ -158,6 +165,7 @@ function ns.noteWarEvent(db, record, sender, now)
     local week = ns.weekKey(now)
     for back = 1, 4 do if record.week == ns.weekKey(now - back * 7 * 86400) then week = record.week; break end end
     e.week[week] = e.week[week] or {killedUs = 0, weKilled = 0}
+    if record.kind ~= "seen" then ns.wantedChanged(db) end
     if record.kind == "death" then
         e.killedUs = e.killedUs + 1
         e.week[week].killedUs = e.week[week].killedUs + 1
@@ -230,7 +238,7 @@ ns.ENEMIES_MEMBER = 500
 function ns.warMemberTrim(db, who)
     local g, rows = guildWar(db), {}
     for name, e in pairs(g.enemies) do
-        if e.from == who and not g.kos[name] then rows[#rows+1] = {at = tonumber(e.lastSeen) or 0, key = name, drop = function() g.enemies[name] = nil end} end
+        if e.from == who and not g.kos[name] then rows[#rows+1] = {at = tonumber(e.lastSeen) or 0, key = name, drop = function() g.enemies[name] = nil; ns.wantedChanged(db) end} end
     end
     if #rows > ns.ENEMIES_MEMBER then ns.newestStay(rows, ns.ENEMIES_MEMBER) end
 end
@@ -239,6 +247,7 @@ end
 -- and not seen for a month go first. Names on Kill on Sight and names with your own note stay. Weeks gone by are not read.
 ns.ENEMIES_KEPT = 1000
 function ns.warTrim(db, now)
+    ns.wantedChanged(db)
     local g, w = guildWar(db), ns.warRecord(db)
     local weeks = {[ns.weekKey(now - 7 * 86400)] = true, [ns.weekKey(now)] = true, [ns.weekKey(now + 7 * 86400)] = true}
     for _, e in pairs(g.enemies) do
@@ -330,7 +339,12 @@ function ns.wantedReason(db, name, now)
     local n = short(name)
     local k = ns.kosFind(db, name)
     if k then return "Kill on Sight" .. (k.note ~= "" and (": " .. k.note) or "") end
-    for i, w in ipairs(ns.mostWanted(db, now, false, 5)) do
+    local week, top = ns.weekKey(now), wanted[g]
+    if not top or top.week ~= week or top.enemies ~= g.enemies or top.kos ~= g.kos then
+        top = {week = week, enemies = g.enemies, kos = g.kos, rows = ns.mostWanted(db, now, false, 5)}
+        wanted[g] = top
+    end
+    for i, w in ipairs(top.rows) do
         if w.name == n then return ("Most Wanted #%d: killed %d guild member%s this week"):format(i, w.killedUs, w.killedUs == 1 and "" or "s") end
     end
 end

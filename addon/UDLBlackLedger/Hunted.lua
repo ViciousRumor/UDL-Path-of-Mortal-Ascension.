@@ -60,6 +60,7 @@ function ns.huntedLadder(db)
     end)
     return list
 end
+local ranked = setmetatable({}, {__mode = "k"})
 local function relevel(db)
     local held, changes = {}, {}
     for _, f in ipairs(ns.huntedLadder(db)) do
@@ -74,6 +75,7 @@ local function relevel(db)
         if t > (f.peak or 0) then f.peak = t end
         if t > 1 then f.broken = nil end
     end
+    ranked[ns.hunted(db).foes] = true
     return changes
 end
 ns.huntedRelevel = relevel
@@ -215,6 +217,9 @@ function ns.huntedNoteEvent(db, record, sender, now)
             end
         end
     end
+    -- A sighting updates traits above, but neither might nor tie order.
+    -- Reconcile a newly loaded ladder once, including old saved tiers.
+    if kind == "seen" and ranked[h.foes] then return out end
     local peak = f.peak or 0
     local changes = relevel(db)
     for _, c in ipairs(changes) do

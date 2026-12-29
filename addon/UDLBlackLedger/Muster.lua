@@ -208,6 +208,7 @@ function ns.receiveCatchup(db, record, sender, me, roster, now, asked)
             -- 0.268.0 (owner, Decide 288): an Officer's name on the list is taken only from an Officer.
             if name and name ~= "" and note ~= "" and m and m.rank == "Inner Council" and roster[sender].rank == "Inner Council" and not ns.kosFind(db, name) and added < ns.CATCHUP_KOS
                 and not ns.kosMate(name, roster) then   -- 0.255.0: never a guildmate
+                ns.wantedChanged(db)
                 g.kos[name] = {by = by, note = note:sub(1, 100), at = tonumber(at)}
                 added = added + 1
             end

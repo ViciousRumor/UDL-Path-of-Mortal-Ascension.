@@ -116,10 +116,40 @@ function ns.buildSighting(target, by, zone, clock)
 end
 
 -- Open bounties on a name, for the combat log and sightings.
+-- Some callers populate the same book directly. Compare raw targets before
+-- reusing the index, without cleaning every name again. Keep ids only so
+-- claims, withdrawals, expiry and replacement records are always read live.
+local targets = setmetatable({}, {__mode = "k"})
+local function current(index, book)
+    if not index then return false end
+    local count, names = 0, index.names
+    for id, b in pairs(book) do
+        if names[id] ~= b.target then return false end
+        count = count + 1
+    end
+    return count == index.count
+end
 function ns.openBountiesOn(db, name, today)
-    local found = {}
-    for _, b in pairs(db.bounties or {}) do
-        if b.status == "Open" and base(b.target) == base(name) and (not today or b.expiresOn >= today) and not b.claim then
+    local found, book = {}, db.bounties
+    if not book then return found end
+    local index = targets[book]
+    if not current(index, book) then
+        index = {names = {}, byName = {}, count = 0}
+        for id, b in pairs(book) do
+            local key = base(b.target)
+            local ids = index.byName[key] or {}
+            ids[#ids+1] = id
+            index.byName[key] = ids
+            index.names[id] = b.target
+            index.count = index.count + 1
+        end
+        targets[book] = index
+    end
+    local ids = index.byName[base(name)]
+    if not ids then return found end
+    for _, id in ipairs(ids) do
+        local b = book[id]
+        if b and b.status == "Open" and (not today or b.expiresOn >= today) and not b.claim then
             found[#found+1] = b
         end
     end

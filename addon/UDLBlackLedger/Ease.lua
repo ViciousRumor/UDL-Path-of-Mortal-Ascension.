@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.277.0"] = "Crowds of enemy players take less work to check. Wanted and bounty alerts still appear at once",
     ["0.276.0"] = "Calendar labels the guest name. Testers can use the separate Test Helper",
     ["0.275.0"] = "Bounty shares stay with their hunters. Guild runs and boss times wait for a second member. Sharing off hides exact spots",
     ["0.274.0"] = "Four reward banners show the reset hour. Plain welcomes keep both buttons. Daily groups are on the Home tile",
