@@ -128,6 +128,11 @@ test('No screen, button, tracker or sample hides an error, with any switch off',
  for(const jobs of rounds)for(const log of await Promise.all(jobs.map(run)))assert.match(log,/: 0 hidden errors/,log);
 });
 
+test('Menus follow displayed labels and preserve custom orders at every rank',()=>{
+ const log=require('node:child_process').execFileSync('lua5.1',['tests/addon/menuorder.lua'],{cwd:root,encoding:'utf8'});
+ assert.match(log,/Menu order passed/);
+});
+
 test('Cached book lookups follow changes',()=>{
  const log=require('node:child_process').execFileSync('lua5.1',['tests/addon/booklookups.lua'],{cwd:root,encoding:'utf8'});
  assert.match(log,/Book lookups passed/);

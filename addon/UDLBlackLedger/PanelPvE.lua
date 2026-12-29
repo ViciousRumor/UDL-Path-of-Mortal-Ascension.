@@ -4419,7 +4419,8 @@ function G.runsLook()
         local a, b, c, d, e = area:GetPoint(i)
         if a == "TOPLEFT" then p, rel, rp, x, y = a, b, c, d, e end
     end
-    if type(y) == "number" and y ~= R.set then R.base = y end
+    local held = R.set and type(y) == "number" and math.abs(y - R.set) < .05
+    if type(y) == "number" and not held then R.base = y end
     local base = R.base or -26
     -- 0.257.0: the row stands for the pills, or for Start a run alone while no run is recorded.
     local start = G.startRunOn()
@@ -4428,7 +4429,7 @@ function G.runsLook()
         R.set = base - 28
         area:SetPoint(p, rel, rp, x, R.set)
     else
-        if R.set and p and y == R.set then area:SetPoint(p, rel, rp, x, base) end
+        if held and p then area:SetPoint(p, rel, rp, x, base) end
         R.set = nil
     end
     R.bar:SetShown(bar)

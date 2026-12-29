@@ -24,6 +24,9 @@ def labels(key):
 APIS, FIELDS = names("apiNames"), names("fieldNames")
 EVENTS, SOURCES = labels("events"), labels("sources")
 SCREENS = re.findall(r'"(\w+)"', re.search(r"^order = \{(.*)\}", (ROOT.parent / "UDLBlackLedger" / "Panel.lua").read_text(encoding="utf8"), re.M)[1]) + ["settings", "home"]
+LEDGER = ROOT.parent / "UDLBlackLedger"
+SCANS = re.findall(r'"(\w+)"', (LEDGER / "Panel.lua").read_text(encoding="utf8").split("G.SCANS = {", 1)[1].split("}", 1)[0])
+PANEL_FILES = re.findall(r'"(\w+\.lua)"', (LEDGER / "PanelStart.lua").read_text(encoding="utf8").split("ns.PANEL_FILES = {", 1)[1].split("}", 1)[0])
 KINDS = {"M": "missing", "P": "present only", "E": "error", "0": "no returns"}
 TOKEN = re.compile(r"N(?:-?\d{1,10}(?:\.\d{1,4})?)?|S\d{1,10}|[TFZUCRX]|A(?:/\d{1,4})*")
 CONTEXT = ["outside", "dungeon", "raid", "battleground"]
@@ -112,7 +115,7 @@ def parse(text):
         key, _, body = item.partition(":")
         if key.startswith("D"):
             index, = numbers(key[1:], 1)
-            require(index in range(1,10) or 1100 < index <= 1399 or 49001<=index<=49004
+            require(index in range(1,11) or 1100 < index <= 1399 or 49001<=index<=49004
                     or index//10000 in (2,3,4,5) and index%10000 in IDS)
             require(index not in details)
             details[index] = numbers(body)
@@ -161,7 +164,18 @@ def main():
                 raise ValueError("Refused a main addon file or backup. Use UDLBlackLedgerTest.lua.")
             require(path.stat().st_size<=1600000)
             code, results, details, copies = parse(path.read_text(encoding="utf-8-sig"))
-            game.append({"tester":code,"diagnostics":details,"copies":copies})
+            report = {"tester":code,"diagnostics":details,"copies":copies}
+            if 10 in details:
+                data = details[10]
+                require(len(data) % 4 == 0 and len(data) <= len(SCANS)*4)
+                faults = {}
+                for i in range(0, len(data), 4):
+                    job, count, source, line = data[i:i+4]
+                    name = lookup(SCANS, job)
+                    require(name not in faults and count > 0 and 0 <= line <= 99999)
+                    faults[name] = {"count":count,"file":lookup(PANEL_FILES, source) if source else None,"line":line}
+                report["scanFaults"] = faults
+            game.append(report)
             version=details[1][0]
             latest=max(latest,version)
             for key,values in details.items():

@@ -94,6 +94,29 @@ e.InCombatLockdown=function() return false end
 H.mark(215,2,1,1,0,1,0)
 H.mark(215,2,2,1,1,1,1)
 H.add(1,"E1,3:"..H.eventShape("PrivateWhisper","PrivateGuild","PrivatePerson"))
+-- Deliberate failures on both sides of a working job. Neither the check
+-- nor the exported evidence may include the exception text.
+do
+    local G=rumor.ns.panel
+    local scans,undo,flood,outside,old=G.SCANS,G.undoTick,G.floodTick,G.outsideTick,G.scanFaults
+    local calls=0
+    G.SCANS,G.scanFaults={"undoTick","floodTick","outsideTick"},nil
+    G.undoTick=function() error("Interface\\AddOns\\UDLBlackLedger\\PanelPvP.lua:2286: Private",0) end
+    G.floodTick=function() calls=calls+1 end
+    G.outsideTick=function() error({name="Private"},0) end
+    G.scanTick()
+    G.undoTick=function() error('[string "@Interface/AddOns/UDLBlackLedger/PanelPvP.lua"]:776: Private',0) end
+    G.scanTick()
+    assert(calls==2 and not G.scanFaults.floodTick)
+    local lines=table.concat(G.check(),"\n")
+    assert(lines:find("Scan undoTick: 2 failures since login. Last at PanelPvP.lua:776.",1,true))
+    assert(lines:find("Scan outsideTick: 2 failures since login. Last at line unknown.",1,true))
+    assert(not lines:find("Private",1,true))
+    G.SCANS,G.undoTick,G.floodTick,G.outsideTick=scans,undo,flood,outside
+    local data=assert(H.export())
+    assert(data:find("~D10:1,2,5,776,3,2,0,0~",1,true) and not data:find("Private",1,true))
+    G.scanFaults=old
+end
 local s
 for i=1,500 do
     H.note(8,i)

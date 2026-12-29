@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.279.0
+
+- Map positions work again on Forever. A failed position could stop the game check and leave Claimed Grounds blank. It could also interrupt time on a ground, weekly and season closing, fight updates, Trespass town visits, battle attendance and replay samples.
+- A death could go missing from Death Review and the guild record, along with its tags, gank mark, killer notice and Wraith Walk. A kill could still reach the guild without its battle credit. Sightings, rare finds, Zone of the week quest rewards, camp locations and road coverage could also be missed.
+- Distance and direction to guildmates, the Crown and the Banner could go unanswered. Rally points, Lure calls and bites, strike markers, camp plans, corpse directions and tracking pins could fail. Practice positions and examples could fail too. No past minutes, weeks, seasons or rewards were added.
+- If the game cannot supply a position, other checks keep running. Game check and the test report count scan failures since login and give a safe source location when known.
+- Screen controls keep their places as the window redraws. Lists leave room for the controls below. Member Notes keeps three lines for typing and only shows arrows when needed.
+- Round buttons and cards hide their square backgrounds. Card text is centered. Bounties and Guild Map headings have room, and a drawing error clears when the next screen works.
+- Side menus, tab cards and Settings are alphabetical. Your own screen order, pins and opening pages stay as they were.
+- Emblem alone shows the shield and its waiting count. The normal folded window is unchanged.
+
 ## 0.278.0
 
 - The window concentrates on the open page and Settings group. Hidden controls can finish drawing over the next frames.

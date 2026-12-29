@@ -8,11 +8,25 @@ function safeText(text)
     return (tostring(text):gsub("|", "||"))
 end
 
+-- The two Member Notes scroll frames share a narrow edge. Each owns
+-- its own arrows, including when a text change brings it back to one page.
+local function noteArrows(area, overflow)
+    local bar = area.ScrollBar or _G[area:GetName() .. "ScrollBar"]
+    if type(bar) == "table" then bar:SetShown(overflow > .05) end
+end
+
 -- 0.253.0: it begins on the line where the title, the tiles and the foot's buttons begin. left: inside a card of its own.
 function scrollArea(parent, name, top, bottom, bottomPoint, left)
     local area = CreateFrame("ScrollFrame", name, parent, "UIPanelScrollFrameTemplate")
     area:SetPoint("TOPLEFT", parent, "TOPLEFT", left or 0, top)
     area:SetPoint("BOTTOMRIGHT", parent, bottomPoint or "BOTTOMRIGHT", -26, bottom)
+    if name == "UDLBlackLedgerMemberNotesScroll" or name == "UDLBlackLedgerCouncilNoteScroll" then
+        area.udlNoteScroll = true
+        noteArrows(area, 0)
+        area:HookScript("OnScrollRangeChanged", function(self, _, vertical)
+            if type(vertical) == "number" then noteArrows(self, vertical) end
+        end)
+    end
     return area
 end
 
@@ -46,8 +60,10 @@ function editor(parent, name, top, bottom, bottomPoint, onChange)
         box:SetWidth(width)
         measure:SetWidth(width)
         measure:SetText(safeText(box:GetText()))
-        box:SetHeight(math.max(area:GetHeight(), measure:GetStringHeight() + 12, 1))
+        local room, tall = area:GetHeight(), measure:GetStringHeight() + 12
+        box:SetHeight(math.max(room, tall, 1))
         area:UpdateScrollChildRect()
+        if area.udlNoteScroll then noteArrows(area, tall - room) end
     end
     -- Sized on every chance, not only on OnSizeChanged: a box left 1 pixel wide takes no clicks and stacks
     -- each letter on its own line (owner report, December 16, 2026, the Mentor note).
@@ -596,8 +612,10 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         if open then y = y + 4; y = math.max(y, (tonumber(area:GetHeight()) or 0) - 10); close(y) end
         if content.lookCards then G.lookCardsHide(content, n + 1) end
         for i = used + 1, #rows do rows[i]:Hide(); rows[i].text:SetText(""); rows[i].raw = "" end
-        content:SetHeight(math.max(1, area:GetHeight(), y + 8))
+        local room = area:GetHeight()
+        content:SetHeight(math.max(1, room, y + 8))
         area:UpdateScrollChildRect()
+        if area.udlNoteScroll then noteArrows(area, y + 8 - room) end
         local title = segs[1] and segs[1].text
         if not keep and title ~= lastTitle then area:SetVerticalScroll(0) end
         lastTitle = title
@@ -895,8 +913,7 @@ function G.waypointTo(pin)
         if ok then print("|cffbb9a6eBlack Ledger:|r TomTom arrow to " .. title .. "."); return "tomtom" end
     end
     if C_Map and C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates then
-        local ok = pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(pin.mapID, pin.x, pin.y))
-        if ok then
+        if ns.setMapPin(pin) then
             if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true) end
             print("|cffbb9a6eBlack Ledger:|r map pin set on " .. title .. ".")
             return "map"
@@ -1949,12 +1966,29 @@ function G.near(n) return db and db.ui and db.ui.compact and n or 0 end
 -- 0.247.0: a corner the design gives in points, at the member's Corner size.
 function G.lookRound(size) return math.max(2, math.floor(size * G.lookNow().scale + .5)) end
 
+-- The game may restore template artwork when a button becomes active.
+-- Run after its own scripts without changing the button's behavior.
+function G.skinEvents(b, paint)
+    b:HookScript("OnShow", paint)
+    if b.HasScript and b:HasScript("OnEnable") then b:HookScript("OnEnable", paint) end
+    if b.HasScript and b:HasScript("OnDisable") then b:HookScript("OnDisable", paint) end
+end
+
+function G.repaintItem(item)
+    if item.lookWas ~= G.lookNow() then G.lookItem(item)
+    elseif item.lookFill then
+        ns.skinSwap(item.lookFill, item.lookRadius > 0, true)
+        ns.skinSwap(item.lookEdge, item.lookRadius > 0, true)
+    end
+end
+
 -- A card or a row: its fill and border are drawn from the skin art, or flat where the corner size is none.
 function G.lookItem(item)
     local look = G.lookNow()
     local h = item.GetHeight and item:GetHeight() or 0
     local radius = (type(h) == "number" and h > 34) and look.card or look.button
     if item.lookWas == look and item.lookRadius == radius then return end   -- 0.170.2
+    if not item.lookRadius then G.skinEvents(item, G.repaintItem) end
     item.lookWas, item.lookRadius = look, radius
     local art = radius > 0
     if art and not item.lookFill then
@@ -1966,8 +2000,8 @@ function G.lookItem(item)
         return
     end
     if art then item.lookFill:Fit(math.max(1, radius - 1)); item.lookEdge:Fit(radius) end
-    ns.skinSwap(item.lookFill, art)
-    ns.skinSwap(item.lookEdge, art)
+    ns.skinSwap(item.lookFill, art, true)
+    ns.skinSwap(item.lookEdge, art, true)
 end
 
 -- 0.141.0: any flat fill and edge, drawn round. radius 0: the flat pair as it was.
@@ -2521,26 +2555,31 @@ end
 
 -- Size a row: icon at the left, the title beside it, the caption under the title.
 function G.fitRow(item, height)
-    if item.fitWas == height then return end   -- 0.170.3
+    local showCaption = item.withCaption and height >= 30 and (item.caption:GetText() or "") ~= ""
+    if item.fitWas == height and item.fitCaption == showCaption and
+        (not showCaption or item.fitFont == G.fontRevision) then return end
     item.fitWas, item.mLaid = height, nil
+    item.fitCaption, item.fitFont = showCaption, G.fontRevision
     local iconSize = math.min(height - 6, item.withCaption and 30 or 18)
     item.icon:ClearAllPoints()
     item.icon:SetPoint("LEFT", 8, 0)
     item.icon:SetSize(iconSize, iconSize)
     item.label:ClearAllPoints()
     item.caption:ClearAllPoints()
-    local showCaption = item.withCaption and height >= 30
     item.caption:SetShown(showCaption and true or false)
     if showCaption then
-        -- 0.229.0: in a low row the two lines sit closer, so the caption stays off the row's border.
-        local low = height < 36
-        item.label:SetPoint("TOPLEFT", item.icon, "TOPRIGHT", 10, low and 1 or 0)
-        item.caption:SetPoint("TOPLEFT", item.label, "BOTTOMLEFT", 0, low and 0 or -3)
-        item.caption:SetPoint("RIGHT", -40, 0)
+        -- Center the two single lines as a unit, independent of icon height.
+        local title, fact = item.label:GetStringHeight(), item.caption:GetStringHeight()
+        local gap = math.max(0, math.min(3, height - title - fact - 4))
+        local up, down = (fact + gap) / 2, -(title + gap) / 2
+        item.label:SetPoint("LEFT", item.icon, "RIGHT", 10, up)
+        item.label:SetPoint("RIGHT", item, "RIGHT", -34, up)
+        item.caption:SetPoint("LEFT", item.icon, "RIGHT", 10, down)
+        item.caption:SetPoint("RIGHT", item, "RIGHT", -40, down)
     else
         item.label:SetPoint("LEFT", item.icon, "RIGHT", 8, 0)
+        item.label:SetPoint("RIGHT", -34, 0)
     end
-    item.label:SetPoint("RIGHT", -34, 0)
 end
 
 function sealMessage(what)
@@ -3816,16 +3855,17 @@ end
 -- The game's red buttons, redrawn in the ledger's dark and bronze. Their text and behavior stay the same.
 function G.skin(b, home)
     if rawget(b, "udlSkinned") or b.square then return end
-    local plain = false
+    local parts = {}
     for _, k in ipairs({"Left", "Middle", "Right"}) do
         local part = rawget(b, k)
-        if type(part) == "table" and part.SetAlpha then part:SetAlpha(0); plain = true end
+        if type(part) == "table" and part.Hide then parts[#parts+1] = part end
     end
-    if not plain then return end
+    if #parts == 0 then return end
+    b.udlTemplate = parts
     rawset(b, "udlSkinned", true)
     for _, get in ipairs({"GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture"}) do
         local t = b[get] and b[get](b)
-        if type(t) == "table" and t.SetAlpha then t:SetAlpha(0) end
+        if type(t) == "table" and t.Hide then parts[#parts+1] = t end
     end
     b.udlBorder = b:CreateTexture(nil, "BACKGROUND")
     b.udlBorder:SetTexture("Interface\\Buttons\\WHITE8X8")
@@ -3844,7 +3884,13 @@ function G.skin(b, home)
     home = home or "all"
     G.skinnedOn[home] = G.skinnedOn[home] or {}
     table.insert(G.skinnedOn[home], b)
-    b:HookScript("OnShow", G.paintSkin)
+    G.skinEvents(b, G.repaintButton)
+    G.repaintButton(b)
+end
+
+function G.repaintButton(b)
+    for _, part in ipairs(b.udlTemplate) do part:Hide(); part:SetAlpha(0) end
+    b.udlLook = nil
     G.paintSkin(b)
 end
 
@@ -3985,7 +4031,7 @@ function G.paintSkin(b)
     end
     if b.udlDark then
         if round then
-            b.udlDark:Lay(G.lookRound(12)); b.udlDarkEdge:Lay(G.lookRound(12))
+            b.udlDark:Fit(G.lookRound(12)); b.udlDarkEdge:Fit(G.lookRound(12))
             b.udlDark:Art(main and "TabOn" or "Tab")
             local face = b.udlOpen and M.soft or M.control
             if main then b.udlDark:SetColor(1, 1, 1, 1) else b.udlDark:SetColor(face[1], face[2], face[3], 1) end
@@ -3998,11 +4044,14 @@ function G.paintSkin(b)
     local glow = main and round
     if glow and not b.udlGlow then b.udlGlow = ns.skinBox(b, b, "BACKGROUND", -2, "Glow", .5, ns.MODERN_ART) end
     if b.udlGlow then
-        if glow then b.udlGlow:Lay(G.lookRound(12), 5); b.udlGlow:SetColor(M.crimson[1], M.crimson[2], M.crimson[3], ns.MODERN.glow) end
+        if glow then b.udlGlow:Fit(G.lookRound(12), 5); b.udlGlow:SetColor(M.crimson[1], M.crimson[2], M.crimson[3], ns.MODERN.glow) end
         b.udlGlow:SetShown(glow)
     end
-    b.udlBorder:SetAlpha((art or switch) and 0 or 1)
-    b.udlFill:SetAlpha((art or switch) and 0 or 1)
+    if art or switch then
+        b.udlBorder:Hide(); b.udlFill:Hide()
+    else
+        b.udlBorder:Show(); b.udlFill:Show()
+    end
     -- Light words on the dark face.
     local font = UDLFontHighlight or UDLFontNormal
     if b.udlOpen ~= nil and b.SetDisabledFontObject and font then b:SetDisabledFontObject(b.udlOpen and font or UDLFontDisable or font) end
@@ -4165,13 +4214,14 @@ function G.isPinned(key)
     return false
 end
 
--- A tab's cards in this member's own order.
+-- A saved order takes priority. Append any new screens alphabetically.
+-- Return a fresh list because Move up and Move down edit it in place.
 function G.tabCards(tab)
     local list, seen = {}, {}
     for _, key in ipairs(db.ui.order[tab.key] or {}) do
         if G.tabOf[key] == tab.key and not seen[key] then list[#list+1] = key; seen[key] = true end
     end
-    for _, key in ipairs(tab.cards or {}) do if not seen[key] then list[#list+1] = key end end
+    for _, key in ipairs(tab.menu or {}) do if not seen[key] then list[#list+1] = key end end
     return list
 end
 
@@ -4404,7 +4454,7 @@ function G.layout()
             b.mLaid = nil
             placeSide(b, homeIndex)   -- placed first, so a new row's name is not moved after it is painted
             G.paintRow(b, it.key == "home")
-            b:Show()
+            if not b:IsShown() then b:Show() end
         end
     end
     for i = homeIndex + 1, #G.homeSide do G.homeSide[i]:Hide() end
@@ -4422,7 +4472,7 @@ function G.layout()
             b.label:ClearAllPoints()
             b.label:SetPoint("LEFT", item.section and 20 or 8, 0)
             b.label:SetPoint("RIGHT", -2, 0)
-            b:Show()
+            if not b:IsShown() then b:Show() end
         end
         for i = #list + 1, #G.settingLinks do G.settingLinks[i]:Hide() end
         G.settingsSide():SetSize(sideWidth - 20, #list * (rowHeight + 2))
@@ -4601,7 +4651,10 @@ function G.layout()
     G.bodyPlace()
     body:SetShown(open ~= nil)
     if open == "settings" and G.refreshSettings then G.refreshSettings() end
-    if open then pcall(G.fitView, open); pcall(G.footFit, open) end   -- 0.228.0
+    if open then
+        local ok, parts = pcall(G.fitView, open)
+        if ok then pcall(G.footFit, open, parts) end
+    end
     -- 0.232.0: the round frame, the title bar and the row of tabs.
     local ok, why = pcall(G.modernShell, width, height)
     if not ok and not G.modernFailed then G.modernFailed = true; print("Black Ledger: the window did not draw. " .. tostring(why)) end
@@ -6842,8 +6895,7 @@ end
 function G.check()
     local lines = {"Black Ledger check (game interface " .. tostring(select(4, GetBuildInfo())) .. ", addon " .. tostring((C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata or function() return "" end)(addonName, "Version") or "") .. "):"}
     lines[#lines+1] = "  Bounty claims: from honorable kills with the enemy targeted. The combat log is never read."
-    local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-    local pos = mapID and C_Map.GetPlayerMapPosition(mapID, "player")
+    local pos = G.myMapSpot()
     lines[#lines+1] = pos and "  Guild Map: your position can be shared here."
         or "  Guild Map: no position here (normal inside dungeons and raids)."
     lines[#lines+1] = (C_Calendar and C_Calendar.GetNumDayEvents) and "  Calendar: Blizzard's events can be shown."
@@ -6886,6 +6938,7 @@ function G.check()
     lines[#lines+1] = "  " .. G.undoCheckLine()
     lines[#lines+1] = "  " .. G.outsideCheckLine()
     lines[#lines+1] = "  " .. G.gameCheckLine()
+    G.scanReport(lines)
     for _, line in ipairs(lines) do print(line) end
     return lines
 end
@@ -7200,13 +7253,20 @@ function G.fitView(key)
         end
         return x:GetWidth()
     end
+    -- Forever rounds coordinates on the way through SetPoint and GetPoint.
+    local function near(a, b)
+        return type(a) == "number" and type(b) == "number" and math.abs(a - b) < .05
+    end
     -- What a second line of buttons pushed up last time goes back first, unless the screen placed it again itself.
     for _, x in ipairs(parts) do
         local l = x.udlLift
         if l then
             x.udlLift = nil
             local same = x:GetNumPoints() == #l.set
-            for i, s in ipairs(l.set) do local _, _, _, px, py = x:GetPoint(i); if px ~= s[4] or py ~= s[5] then same = false end end
+            for i, s in ipairs(l.set) do
+                local p, rel, rp, px, py = x:GetPoint(i)
+                if p ~= s[1] or rel ~= s[2] or rp ~= s[3] or not near(px, s[4]) or not near(py, s[5]) then same = false end
+            end
             if same then x:ClearAllPoints(); for _, s in ipairs(l.was) do x:SetPoint(s[1], s[2], s[3], s[4], s[5]) end end
         end
     end
@@ -7220,7 +7280,7 @@ function G.fitView(key)
             -- The addon placed it again since we last moved it: that is its drawn place now.
             -- A screen that only moves it leaves the width we gave it, so the drawn width is kept, and the other way round.
             if set then
-                local f, moved, sized = x.udlFit, not (px == set[1] and py == set[2]), not (isLabel or math.abs(x:GetWidth() - set[3]) < .5)
+                local f, moved, sized = x.udlFit, not (near(px, set[1]) and near(py, set[2])), not (isLabel or math.abs(x:GetWidth() - set[3]) < .5)
                 if f and (moved or sized) then
                     x.udlFit, x.udlFitSet = nil, nil
                     if rel == view and p == rp and p == f[4] and type(px) == "number" and type(py) == "number" and x:GetNumPoints() == 1 then
@@ -7395,6 +7455,7 @@ function G.fitView(key)
             end
         end
     end
+    return parts
 end
 
 -- The rows of Settings' list with their names, made before the list gets its width.
@@ -7914,6 +7975,7 @@ function G.helperLineFacts(lines)
 end
 
 function G.helperRead(op, index, size)
+    if op == "scanFaults" then return G.scanReport() end
     local function px(n) return math.floor((tonumber(n) or 0) + .5) end
     if op == "count" then return #order + 2 end
     local key = type(index) == "number" and (order[index] or index == #order + 1 and "settings" or index == #order + 2 and "home") or nil
@@ -7965,7 +8027,7 @@ function G.helperRead(op, index, size)
         body:SetShown(v ~= nil)
         local wide=body:GetWidth() or 0
         refresh()
-        if v and math.abs((body:GetWidth() or 0)-wide)>1 then refresh() end
+        if v and math.abs((body:GetWidth() or 0) - wide) > .05 then refresh() end
     end
     local function measure()
         db.ui.textSize = size

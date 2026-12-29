@@ -772,12 +772,10 @@ end
 
 -- Where you stand, for the gank map: map, x and y from the game, or nil.
 function G.myMapSpot()
-    local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-    local pos = map and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(map, "player")
-    if not pos then return nil end
-    local x, y = pos.x, pos.y
-    if pos.GetXY then x, y = pos:GetXY() end
-    if not (G.readable(x) and x and y) then return nil end
+    local map = ns.gameObject(C_Map and C_Map.GetBestMapForUnit, "player")
+    local pos = map and ns.gameObject(C_Map.GetPlayerMapPosition, map, "player")
+    local x, y = ns.mapXY(pos)
+    if not x then return nil end
     return map, x, y
 end
 
@@ -2282,9 +2280,7 @@ function G.groundsTick()
     G.groundsAt = time()
     local now = time()
     -- Moving counts as active.
-    local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-    local pos = mapID and C_Map.GetPlayerMapPosition and C_Map.GetPlayerMapPosition(mapID, "player")
-    local px, py = pos and (pos.x or (pos.GetXY and select(1, pos:GetXY()))), pos and (pos.y or (pos.GetXY and select(2, pos:GetXY())))
+    local _, px, py = G.myMapSpot()
     if px and G.posLast and (math.abs(px - G.posLast[1]) + math.abs(py - G.posLast[2])) > 0.001 then G.lastActive = now end
     if px then G.posLast = {px, py} end
     if G.fight then G.lastActive = now end
@@ -3598,10 +3594,8 @@ function G.spotYards(a, b)
     end
     if not C_Map.GetWorldPosFromMapPos then return nil end
     local function world(s)
-        local ok, continent, pos = pcall(C_Map.GetWorldPosFromMapPos, s.mapID, CreateVector2D and CreateVector2D(s.x, s.y) or {x = s.x, y = s.y})
-        if not (ok and G.readable(continent) and type(pos) == "table") then return nil end
-        local x, y = pos.x, pos.y
-        if pos.GetXY then x, y = pos:GetXY() end
+        local continent, pos = ns.mapWorld(C_Map.GetWorldPosFromMapPos, CreateVector2D, s.mapID, s.x, s.y)
+        local x, y = ns.mapXY(pos)
         return continent, x, y
     end
     local ca, ax, ay = world(a)
@@ -7579,11 +7573,9 @@ function G.riseMe()
 end
 -- Your body's place, from the game, or the place where you fell.
 function G.riseBody(m)
-    local ok, pos = pcall(function() return C_DeathInfo.GetCorpseMapPosition(m.mapID) end)
-    if not (ok and type(pos) == "table") then return m end
-    local x, y = pos.x, pos.y
-    if pos.GetXY then x, y = pos:GetXY() end
-    if G.readable(x) and type(x) == "number" and type(y) == "number" and x > 0 and y > 0 then m.x, m.y = x, y; G.can.corpseSpot = true end
+    local pos = ns.gameObject(C_DeathInfo and C_DeathInfo.GetCorpseMapPosition, m.mapID)
+    local x, y = ns.mapXY(pos)
+    if x and x > 0 and y > 0 then m.x, m.y = x, y; G.can.corpseSpot = true end
     return m
 end
 function G.riseState()
@@ -7813,8 +7805,11 @@ function G.skMark(minutes)
     assert(ns.bannerRank(roster, me), "Only Knights and Inner Council call a strike")
     local map, x, y = G.myMapSpot()
     local pin
-    local ok, p = pcall(function() return C_Map.HasUserWaypoint() and C_Map.GetUserWaypoint() end)
-    if ok and type(p) == "table" and p.uiMapID and type(p.position) == "table" then map, x, y, pin = p.uiMapID, p.position.x, p.position.y, true end
+    if ns.gameObject(C_Map and C_Map.HasUserWaypoint) then
+        local p = ns.gameObject(C_Map.GetUserWaypoint)
+        local px, py = ns.mapXY(type(p) == "table" and p.position)
+        if px and G.readable(p.uiMapID) then map, x, y, pin = p.uiMapID, px, py, true end
+    end
     assert(map and x and y, "Set a pin on your map first")
     local now = G.serverNow()
     local mins = math.max(ns.STRIKE_MIN, math.min(ns.STRIKE_MAX, math.floor(tonumber(minutes) or ns.STRIKE_USUAL)))
@@ -8846,11 +8841,11 @@ function G.flightPoints()
     G.can.flightMap = "TaxiFrame"
     -- The older map has no names on its buttons. The list of flight points gives them by number.
     local names = {}
-    local id = C_Map and C_Map.GetBestMapForUnit and G.readableOr(C_Map.GetBestMapForUnit("player"))
+    local id = ns.gameObject(C_Map and C_Map.GetBestMapForUnit, "player")
     for _ = 1, 8 do
         if not id then break end
-        local ok, nodes = pcall(function() return C_TaxiMap.GetAllTaxiNodes(id) end)
-        if ok and type(nodes) == "table" and #nodes > 0 then
+        local nodes = ns.gameObject(C_TaxiMap and C_TaxiMap.GetAllTaxiNodes, id)
+        if type(nodes) == "table" and #nodes > 0 then
             for _, n in ipairs(nodes) do if G.readable(n.name) and G.readable(n.slotIndex) then names[n.slotIndex] = n.name end end
             break
         end
@@ -9040,10 +9035,9 @@ end
 function G.trackPinMine()
     local p = db.ui.trackPin
     if not (p and C_Map and C_Map.GetUserWaypoint) then return p ~= nil end
-    local ok, at = pcall(C_Map.GetUserWaypoint)
-    if not (ok and type(at) == "table" and at.position) then return false end
-    local x, y = at.position.x, at.position.y
-    return at.uiMapID == p.mapID and G.readable(x) and x and y and math.abs(x - p.x) < .002 and math.abs(y - p.y) < .002 or false
+    local at = ns.gameObject(C_Map.GetUserWaypoint)
+    local x, y = ns.mapXY(type(at) == "table" and at.position)
+    return x and G.readable(at.uiMapID) and at.uiMapID == p.mapID and math.abs(x - p.x) < .002 and math.abs(y - p.y) < .002 or false
 end
 function G.trackUnpin()
     if G.trackArrow and TomTom and TomTom.RemoveWaypoint then pcall(TomTom.RemoveWaypoint, TomTom, G.trackArrow) end
@@ -9063,9 +9057,11 @@ function G.trackPlace(e, first)
         local okAsk, can = pcall(function() return not C_Map.CanSetUserWaypointOnMap or C_Map.CanSetUserWaypointOnMap(e.mapID) end)
         if okAsk and can then
             -- A pin that is gone from the map is nobody's: only one you set yourself stays.
-            local okPin, there = pcall(function() return not C_Map.GetUserWaypoint or C_Map.GetUserWaypoint() ~= nil end)
-            if not first and db.ui.trackPin and not G.trackPinMine() and okPin and there then return "yours" end
-            if pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(e.mapID, e.x, e.y)) then
+            if not first and db.ui.trackPin and not G.trackPinMine() then
+                local there, _, read = ns.gameObject(C_Map.GetUserWaypoint)
+                if not read or there then return "yours" end
+            end
+            if ns.setMapPin(e) then
                 if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true) end
                 db.ui.trackPin = {mapID = e.mapID, x = e.x, y = e.y}
                 G.can.track = "map"
@@ -10402,7 +10398,8 @@ function G.figDraw()
                 local a, b, c, d, e = area:GetPoint(i)
                 if a == "TOPLEFT" then p, rel, rp, x, y = a, b, c, d, e end
             end
-            if type(y) == "number" and y ~= F.set then F.base = y end
+            local held = F.set and type(y) == "number" and math.abs(y - F.set) < .05
+            if type(y) == "number" and not held then F.base = y end
             local base = F.base or -26
             local cells = on and G.figCells(key)
             if cells then
@@ -10441,7 +10438,7 @@ function G.figDraw()
                     local box = view.lookCards and view.lookCards[20 + i]
                     if box then box.drop:SetShown(false); box.fill:SetShown(false); box.edge:SetShown(false) end
                 end
-                if F.set and p and y == F.set then area:SetPoint(p, rel, rp, x, base) end
+                if held and p then area:SetPoint(p, rel, rp, x, base) end
                 F.set = nil
             end
         end
@@ -10454,6 +10451,18 @@ end
 function G.soulsHex(c) return ("|cff%02x%02x%02x"):format(math.floor(c[1] * 255 + .5), math.floor(c[2] * 255 + .5), math.floor(c[3] * 255 + .5)) end
 function G.soulsModern()
     G.soulsBarOn = nil
+    -- Put the rule into the footer before it is measured. Taking the
+    -- fitted list bottom as a fresh offset would move it up on every draw.
+    local view = views.souls
+    if not view.soulsNote then
+        local note = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
+        note:SetJustifyH("LEFT")
+        note:SetText("Souls are the addon's own tally. They never award Favor.")
+        note:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 4, 40)
+        view.soulsNote = note
+    end
+    local muted = ns.MODERN_COLORS.muted
+    view.soulsNote:SetTextColor(muted[1], muted[2], muted[3])
     local s, g, now, server = ns.souls(db), ns.soulGuild(db), time(), G.serverNow()
     local C = ns.MODERN_COLORS
     local ink, dim = G.soulsHex(C.text), G.soulsHex(C.muted)
@@ -10574,38 +10583,11 @@ function G.soulsModern()
     G.soulsDetails(table.concat(rows, "\n"), function(text, seg) if seg and right[text] then seg.right = right[text] end end)
     return true
 end
--- The bar on the Hunger's line and the rule at the foot. After every redraw: cheap when another screen is open.
+-- The bar on the Hunger's line, after every redraw.
 function G.soulsBar()
-    local view, area = views.souls, _G[G.FIG_AREAS.souls]
-    local S = view and view.soulsLook
     local on = G.nav and G.nav.view == "souls"
-    if not (view and area) or not (on or S) then return end
-    if not S then
-        S = {note = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")}
-        S.note:SetJustifyH("LEFT")
-        S.note:SetText("Souls are the addon's own tally. They never award Favor.")
-        view.soulsLook = S
-    end
+    if not (on or views.souls.soulsNote) then return end
     local C = ns.MODERN_COLORS
-    -- Where the list ends today, before the rule takes its room. Another hand may have moved it since.
-    local p, rel, rp, x, y
-    for i = 1, tonumber((area:GetNumPoints())) or 2 do
-        local a, b, c, d, e = area:GetPoint(i)
-        if a == "BOTTOMRIGHT" then p, rel, rp, x, y = a, b, c, d, e end
-    end
-    if type(y) == "number" and y ~= S.set then S.base = y end
-    local base = S.base or 40
-    if on then
-        S.note:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
-        S.note:ClearAllPoints()
-        S.note:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", 4, base)
-        S.note:Show()
-        if p then S.set = base + 18; area:SetPoint(p, rel, rp, x, S.set) end
-    else
-        S.note:Hide()
-        if S.set and p and y == S.set then area:SetPoint(p, rel, rp, x, base) end
-        S.set = nil
-    end
     local r = G.soulsDetails(nil, "rows")[1]
     if not r then return end
     local part = on and G.soulsBarOn or nil
