@@ -3453,3 +3453,11 @@ You should see: The owner can match both sides of the same action and see whethe
 Who you need: A guildmate
 How to do it alone: Needs the real game: Two testers must record the same action.
 From: Job 17 review
+
+ROW T-433
+Session: 5. Open world, alone
+Do this: Forever check: 0.277.0. With a long guild enemy list, approach a crowd of enemy players with nameplates on. Target a wanted player and move the mouse over a different bounty target.
+You should see: The game stays responsive as the crowd appears. With alerts on, wanted and bounty warnings appear promptly. Seeing the same player again straight away does not repeat the warning.
+Who you need: Just you, with enemy players near
+How to do it alone: Needs the real game: A crowd of enemy players and active bounties.
+From: Job 18 L-1
