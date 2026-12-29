@@ -113,11 +113,21 @@ One window, one thing to do at a time. It looks like the Ledger: its colors, fon
 
 **No.** Up to six reasons that fit that question, never one general list. Back, and Try the step again.
 
-**While fighting.** No window and no popup. A small bar says Recording and how many questions wait. After combat one line in chat says so. The window never opens by itself.
+**While fighting.** No window and no popup. A small bar says Recording and how many questions wait. After combat one line in chat says so. The window never opens by itself, except once after Save and reload.
 
 **My results.** Problems first, in words: what should have happened, what the helper saw, what the person said, what to try next, the place and the time. Test it again and Next problem. Below it, one line for each other check: Helper: worked, Your turn, or Helper: waiting, with what for. An old failure stays, and the newest retest shows beside it.
 
 **Finish.** Stops recording, saves, and says so. Then Save and reload, Copy as text instead, or Keep testing. It names the one file to send and says never to send UDLBlackLedger.lua. If the game refuses a reload from the button, say to type /reload.
+
+**Handing off the results.** The owner asked for this to be spelled out. After Save and reload the helper opens once by itself, out of combat, on this page. It is the only time it may open by itself. It says, in numbered steps:
+1. Your results are saved. You can log out now.
+2. In Battle.net pick the game, open the gear menu, Show in Explorer.
+3. Open _forever_, WTF, Account, the folder with your account, SavedVariables.
+4. Send UDLBlackLedgerTest.lua to the guild's owner in a private message. Not in a public channel.
+5. Never send UDLBlackLedger.lua. The names look alike. Send only the one that ends in Test.lua.
+Buttons: I sent it, Show this again later, I cannot find the file. The last one gives Copy as text, one part at a time, with Part 1 of N and what to do with each part. My results keeps a How do I send it? button. After more testing it says the file sent before is out of date.
+
+**For the owner, in addon/TESTING.md under its own heading:** every tester's file has the same name, so save each one in its own folder or add the code to the name, such as T3. Put the files into the chat with Claude, all together or one at a time. The code inside tells them apart. Claude reads them, fills in the Result column and says what failed. Renaming a file must not stop the reader.
 
 Choosing a place gives Alone, Open world, With a guildmate, Dungeon, Raid, Battleground. Without a choice the helper goes by where the player is. Something the player cannot do there is never offered.
 
@@ -156,5 +166,6 @@ First push codex/Job-20-Coverage.md, no code: one row for each group B and C che
 - A report from 0.276.0 and a new one both read. A damaged one is refused and kept.
 - Every window state drawn at the smallest and largest interface scale, with nothing cut off or overlapping. Send me the pictures.
 - A play session made in the simulated game from first opening to the file, with the reader's answer at the end.
+- The sending page: opens once after Save and reload, never after an ordinary reload, and never in combat. The reader takes renamed files, and several at once.
 
 One pull request for each part. No merge, no install. Do not add sheet rows for things the helper decides.
