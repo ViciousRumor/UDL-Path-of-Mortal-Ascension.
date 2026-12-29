@@ -40,3 +40,25 @@ Additional claims at 2026-12-29 01:31 UTC, before edits
 - tests/addon/simulate.lua for the new rules loader.
 
 Owner direction at 2026-12-29 01:31 UTC. "Develop it first before we involve Claude". Local work and notes only.
+
+## Implementation
+
+Local branch enhance-pvp-recruitment. Application commit 4ea21ca, diagnostic count test 9ae5094. Seven read-only specialists checked scores, Interested, rights, Settings, layout, test cases and load order. No changes in Repo2 or the installed addon.
+
+### How to use it
+
+1. The Arch Lich opens Settings, Guild life, Recruiting. PvP recruiting starts Off. Who sees matches and Who may add each start at Arch Lich. Each cycles through Arch Lich, Inner Council and Recruiters. The second choice only applies within the first. Existing recruitment rights still apply, including exclusions and individual Squire grants.
+2. Killing blows and Honorable kills are minimums in a single match. Both apply. Defaults are 3 and 10. Choices are 0, 1, 3, 5, 10, 15 or 20 killing blows and 0, 5, 10, 15, 20, 30 or 50 honorable kills. A hidden number never qualifies, even at 0. Configure first, then turn on PvP recruiting.
+3. Recruiters turn on Talk with new players and Review PvP players under Settings, Feature switches. The new personal switch starts Off. A personal setting cannot grant access. Streamer mode suppresses review.
+4. After a match, open Recruitment, Interested. Next player cycles through qualifying teammates. Review player asks the recruiter to confirm the player has no guild and is on the same realm. Cancel leaves the list alone. Add to Interested creates a normal New record with Battleground as its source. It never sets an interest on the player's behalf. Everyone on Interested follows the existing recruiting rules.
+5. Turn PvP recruiting Off for the guild, or turn Review PvP players off locally. Unadded names are temporary. A return to the previous addon needs no conversion. Existing Interested additions remain.
+
+### Implementation and compatibility
+
+- PvPRecruit.lua registers the personal switch, guild choices and eligibility rules. PanelPvPRecruit.lua draws the settings and review using the existing controls and Undo path. The choices use the existing guild settings lookup without registering an Officer control in Guild switches and amounts.
+- PanelPvP.lua passes full names for review only on the existing completed scoreboard read and calls the settings rows from Recruiting. Both scoreboard paths keep the ordinary recap. No new game calls, timer, continuous scan, prefix or record format.
+- PanelGuild.lua adds the review before the existing list. It reopens the pane on returning from Ads, confirmed broken on the baseline. The existing one minute Interested cleanup discards expired review state. Access and expiry are also checked at display and click.
+- PanelRaid.lua restricts setting these five choices and clears the review when they change. Personal option ui.features.pvpreview and guild choices pvprecruit, pvpsee, pvpadd, pvpkb, pvphk use existing stores. Only current Arch Lich settings are used. A stale setting fails closed and the Arch Lich can reset it. No changes to the shared message reader, approvals, recovery or rank rules.
+- UDLBlackLedger.toc and PanelStart.lua list new files without changing existing relative order, interfaces or version. tests/addon.test.cjs, tests/addon/panel.lua and tests/addon/simulate.lua mirror these lists. The panel tests exercise the behavior and expect 24 listed panel files.
+- At most ten suggestions from the last completed match stay in memory for 30 minutes, in order of honorable kills, killing blows and name. Reload clears them. No candidate list is shared or saved. No new whisper, invitation, advertisement, recruitment wording, reward or guild policy. Only normal Interested data are shared on Add. Known guilds, opponents, uncertain teams, ambiguous or unverified realm suffixes, self, guildmates, existing Interested entries including Do not contact, and active private or shared Avoid marks are excluded. Click checks use locally available data. A new guild record may arrive later while delivery is held inside an instance.
+- The scoreboard cannot prove that a player has no guild. A recruiter must verify it before adding. Forever may hide enough information to yield no candidates. Game checks are pending. No in-game claim, no assigned release version and no approval for integration.
