@@ -1392,7 +1392,7 @@ function G.buildSettings()
     G.settingChoice("Trackers in combat", "Off", function() local u = G.trackerUi(); G.clearTrackerOpt("hideCombat"); u.trackerHideCombat = not u.trackerHideCombat; G.drawTrackers() end,
         function() return "Hide trackers while you fight", G.switchWord(G.trackerUi().trackerHideCombat) end)
     G.settingChoice("Trackers in instances", "Off", function() local u = G.trackerUi(); G.clearTrackerOpt("hideInstance"); u.trackerHideInstance = not u.trackerHideInstance; G.drawTrackers() end,
-        function() return ("Hide in dungeons, raids and battlegrounds. %d made for them stay"):format(G.instanceStays()), G.switchWord(G.trackerUi().trackerHideInstance) end)
+        function() return ("Hide in dungeons, raids and battlegrounds. %d trackers made for dungeons stay"):format(G.instanceStays()), G.switchWord(G.trackerUi().trackerHideInstance) end)
     G.settingChoice("All trackers", "Hide all", function() local u = G.trackerUi(); u.trackersOff = not u.trackersOff; G.drawTrackers() end,
         function() return "All trackers: " .. (G.trackerUi().trackersOff and "hidden for now" or "as chosen above"), G.trackerUi().trackersOff and "Show them" or "Hide all" end)
     G.settingChoice("Reset trackers", "Reset trackers", function() return G.previewLayoutReset(false) end, function() return "Preview changes to tracker looks, positions and lines", nil end)
@@ -1466,7 +1466,6 @@ function G.buildSettings()
         function() return "Send and receive the guild's Kill on Sight list", G.switchWord(ui().kosSync ~= false) end)
     G.kosSettings(ui)
     G.settingRow("Souls of the Slain", true)
-    G.settingRow("The game hides layers. Joining a guildmate's group can move you to theirs")
     G.settingChoice("Souls", "On", function() ui().soulsOff = not ui().soulsOff end,
         function() return "Soul rarity, kill combos, Bloodrush, Revenants and Myrkul's Hunger", G.switchWord(ui().soulsOff ~= true) end)
     G.settingChoice("Soul sounds", "On", function() ui().soulSounds = ui().soulSounds == false end,
@@ -1493,6 +1492,7 @@ function G.buildSettings()
     G.settingChoice("Inactive after", "30 days", function() ui().inactiveDays = G.cycle(ns.INACTIVE_STEPS, ui().inactiveDays or ns.INACTIVE_DEFAULT) end,
         function() return "Inner Council: the Roster Book lists members away this long", (ui().inactiveDays or ns.INACTIVE_DEFAULT) .. " days" end)
     G.settingRow("Maps and war fronts", true)
+    G.settingRow("The game hides layers. Joining a guildmate's group can move you to theirs")
     G.settingChoice("Map pins", "Class icons", function() ui().mapIcons = ui().mapIcons == "dots" and "icons" or "dots" end,
         function() return "How guild members look on the maps", ui().mapIcons == "dots" and "Dots" or "Class icons" end)
     G.settingChoice("Guild on the map", "On", function() ui().mapList = ui().mapList == false end,

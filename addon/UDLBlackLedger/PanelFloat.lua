@@ -695,6 +695,7 @@ function G.stEven(s, picks)
     for k = 1, s.rows - 1 do
         local row = s.row + k
         local meta, name = G.settingMeta and G.settingMeta[row], G.settingName and G.settingName[row]
+        if name and picks[name] and not picks[name].wide then wide = math.max(wide, 160) end
         local shown = not (meta and (meta.slide or meta.gone and meta.gone())) and not (name and picks[name]) and G.settingShown(row) or {}
         local b, box = shown[#shown], shown[1]
         if b and b.x:GetObjectType() == "Button" and not b.x.udlSwitch and b.w > 30 and (#shown == 1 or #shown == 2 and box.x:GetObjectType() == "EditBox") then
@@ -763,9 +764,10 @@ function G.stDress(s, room)
                     if p.x:GetObjectType() == "Button" then p.x.stEvened = p.w; p.x:SetWidth(wide); p.stAt = room - 11 - wide
                     else p.stAt = room - 11 - wide - 8 - p.w end
                 else p.stAt = (p.at or p.px) - 3 end
+                if p.x == _G.UDLBlackLedgerHelpLine then p.stAt = 11 end
                 if not slide then first = math.min(first, p.stAt) end
             end
-            if pick and not pick.wide then first = math.min(first, room - 171) end
+            if pick and not pick.wide then first = math.min(first, room - 11 - wide) end
             if n then
                 left = at
                 local said = tostring(f:GetText() or "")
@@ -785,7 +787,9 @@ function G.stDress(s, room)
             f:SetTextColor(ink[1], ink[2], ink[3])
             f.udlRoom = nil
             -- A row whose words take two lines is a little taller, so no line touches the next row.
+            if f.alertRow and f.SetMaxLines then f:SetMaxLines(3) end
             if not quiet then tall = tonumber((f:GetStringHeight())) or 0 end
+            if f.alertRow and G.lookNow().cards then tall = math.max(42, tall) end
             if n then tall = math.max(tall, tonumber((n:GetStringHeight())) or 0) end
             local high = tall > 36 and math.ceil(tall) + 8 or tall > 20 and step + 7 or step
             local y = -deep - high / 2
@@ -803,7 +807,7 @@ function G.stDress(s, room)
             f:ClearAllPoints()
             f:SetPoint("LEFT", s.host, "TOPLEFT", left, y)
             if slide then G.stSlideRow(s, k, slide, room, at, y)
-            elseif pick and shown[1] then G.stPickRow(s, shown[1], pick, name, room, at, y) end
+            elseif pick and shown[1] then G.stPickRow(s, shown[1], pick, name, room, at, y, wide) end
         end
     end
     -- 0.253.0: the names of a folded heading fold with it.
@@ -837,7 +841,7 @@ function G.stSlideRow(s, k, spec, room, at, y)
     b:Show(); b.words:Show()
 end
 -- A choice with a list: a dark field with what is chosen at the left and an arrow at the right.
-function G.stPickRow(s, p, spec, name, room, at, y)
+function G.stPickRow(s, p, spec, name, room, at, y, wide)
     local b, C = p.x, ns.MODERN_COLORS
     if not b.stDown then
         b.stDown = G.floatIcon(b, "down", 12, C.gold)
@@ -848,8 +852,8 @@ function G.stPickRow(s, p, spec, name, room, at, y)
     local now = spec.now()
     for _, o in ipairs(spec.list()) do if o[1] == now then b:SetText(o[2]) end end
     b:ClearAllPoints()
-    b:SetPoint("LEFT", s.host, "TOPLEFT", spec.wide and at or room - 171, y)
-    b:SetWidth(spec.wide and room - 11 - at or 160)
+    b:SetPoint("LEFT", s.host, "TOPLEFT", spec.wide and at or room - 11 - wide, y)
+    b:SetWidth(spec.wide and room - 11 - at or wide)
     local fs = b.GetFontString and b:GetFontString()
     if type(fs) == "table" and fs.SetPoint then fs:ClearAllPoints(); fs:SetPoint("LEFT", b, "LEFT", 10, 0) end
     if b.udlDark then b.udlDark:SetColor(C.ground[1], C.ground[2], C.ground[3], 1) end

@@ -61,6 +61,7 @@ function G.heardSync()
     if not f then
         f = frame:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         f:SetJustifyH("RIGHT")
+        if f.SetWordWrap then f:SetWordWrap(false) end
         G.heardText = f
     end
     local view = G.nav and G.nav.view

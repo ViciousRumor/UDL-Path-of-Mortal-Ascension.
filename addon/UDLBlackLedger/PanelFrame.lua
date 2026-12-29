@@ -416,6 +416,7 @@ function G.shapeDraw(open)
         e.button:SetText(bLabel or "")
         e.button:SetShown(bLabel ~= nil)
     end
+    if open == "evidence" then views.evidence:SetShown(text == nil) end
     e:SetShown(text ~= nil)
     pcall(G.modernEmpty, e, text ~= nil)
 end

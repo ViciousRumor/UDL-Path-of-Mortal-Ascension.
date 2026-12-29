@@ -877,7 +877,7 @@ function G.tileParts(n, on)
         n.name:SetPoint("LEFT", 18, 0)
         n.name:SetPoint("RIGHT", -18, 0)
         n.name:SetJustifyH("CENTER")
-        if n.name.SetMaxLines then n.name:SetMaxLines(2) end
+        if n.name.SetMaxLines then n.name:SetMaxLines(3) end
         n.state = n:CreateTexture(nil, "OVERLAY")
         n.state:SetSize(11, 11)
         n.state:SetPoint("LEFT", 4, 0)
@@ -1359,6 +1359,10 @@ function G.drawPlanTiles()
     local y, used = 2, 0
     local cols, gap, tileH = 4, 4, G.TILE_SIZES[db.ui.tileSize or "Medium"] or 34
     tileH = tileH - 4   -- the design's tile is 30 high at Medium
+    if G.textStep() > 0 then
+        tileH = tileH + 20
+        if inner < 660 then cols = 3 end
+    end
     local tileW = math.floor((inner - gap * (cols - 1)) / cols)
     if tileW < 112 then cols = 3; tileW = math.floor((inner - gap * 2) / 3) end   -- 0.165.0: names keep their room
     local short = ns.TREE_BRANCHES[pi].name:gsub("^The Branch of ", "")
@@ -2089,7 +2093,7 @@ function refreshPlan()
     planSummary:SetPoint("TOPRIGHT", views.plan, "TOPRIGHT", 0, -(cellsTop + cellH + 2))
     planSummary:SetText(table.concat(extra, "\n"))
     planSummary:SetShown(#extra > 0)
-    mentorInput:SetShown(planRank == "Squire")
+    mentorInput:SetShown(planRank == "Squire" and G.planPageMode ~= "ready")
     views.plan.epicNext:SetShown(planRank == "Squire")
     pcall(G.drawKindLegend)
     -- Each row starts below the one above it, however many lines the summary has (owner report, December 16, 2026:
@@ -2463,7 +2467,7 @@ function refreshMyCampaign()
     G.pageBack(views.campaign, _G.UDLBlackLedgerMyCampaignScroll)
     local lines = {}
     for _, op in pairs(db.campaigns or {}) do
-        if op.status ~= "Concluded" then lines[#lines+1] = "• " .. safeText(op.campaign) .. ", " .. op.status .. ", " .. (op.start or "") .. " to " .. (op["end"] or "") .. ", led by " .. safeText(op.leader) end
+        if op.status ~= "Concluded" then lines[#lines+1] = "• " .. safeText(op.campaign) .. ", " .. op.status .. ", " .. ns.displayDate(op.start or "") .. " to " .. ns.displayDate(op["end"] or "") .. ", led by " .. safeText(op.leader) end
     end
     table.sort(lines)
     table.insert(lines, 1, ("Campaign Favor: %d. It is separate from Oath Favor."):format(ns.campaignFavor(db, me)))
@@ -2913,8 +2917,8 @@ function G.lwPayDue()
 end
 
 function G.onGhostHeard(info)
-    if type(info) ~= "table" or not G.featureOn("ghostrun") or info.new == 0 or ns.sameName(info.by, me) then return end
-    G.alert("ghostrun", ("%s set %d guild best boss time%s in %s"):format(info.by, info.new, info.new == 1 and "" or "s", info.place), {subject = info.place .. info.by .. G.today()})
+    if type(info) ~= "table" or not G.featureOn("ghostrun") or info.new == 0 then return end
+    G.alert("ghostrun", ("%s set %d guild best boss time%s in %s"):format(ns.sameName(info.by, me) and "You" or info.by, info.new, info.new == 1 and "" or "s", info.place), {subject = info.place .. info.by .. G.today()})
     if G.drawTracker then pcall(G.drawTracker, "run") end
 end
 
@@ -3528,6 +3532,26 @@ function G.restorePart()
     return "Your records are restored from the backup of " .. ns.displayDate(part.stamp) .. ". Type /reload to settle every screen. Undo restore is in Settings, Records."
 end
 
+-- A pending Path may have missed a seal or the last save. Ask only about that draft.
+function G.retryPath()
+    if not courier or G.practice or not db or db.path or type(db.myPlan) ~= "table" or not db.myPlan.draftId then return end
+    local id, now = db.myPlan.draftId, time()
+    if db.decisions and db.decisions[id] then return end
+    if db.recovery and now - (db.recovery.askedAt or 0) <= ns.RECOVER_WAIT then return end
+    if G.pathAsked and now - G.pathAsked < 610 then return end
+    local to, arch, n = {}, false, 0
+    for name, m in pairs(roster) do
+        if m.rank == "Inner Council" and m.online and not ns.sameName(name, me) then
+            to[name], n = true, n + 1
+            arch = arch or ns.archLich(roster, name)
+        end
+    end
+    if not arch or n < 2 then return end
+    G.pathAsked = now
+    db.pathRetry = {askedAt = now, draftId = id}
+    courier.post(ns.buildRecoverRequest(me, now, id), to, "Waiting for Path")
+end
+
 function G.askRecovery()
     local to = {}
     local n = 0
@@ -3595,6 +3619,8 @@ end
 -- Send evidence: one function for the page's button and the main button. The draft goes once it is sent.
 function G.sendEvidence()
     assert(current(), "No approved Path yet. Plan yours, and Inner Council seals it")
+    assert(not db.path.character or ns.sameName(db.path.character, me),
+        "This Path belongs to " .. tostring(db.path.character) .. ". Ask Inner Council to approve a new Path for this name.")
     local rankNow = G.pathRank()
     assert(rankNow ~= "Recruit", "Recruits earn no Favor. Your Path is ready. Send deed evidence once Inner Council admits you as an Initiate.")
     local treeOpen, why = G.gateFor(current())

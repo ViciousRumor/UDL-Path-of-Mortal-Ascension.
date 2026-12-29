@@ -1089,7 +1089,7 @@ function G.needDraw()
         G.skinnedView = nil   -- made now, so the next layout dresses it
     end
     P:ClearAllPoints()
-    P:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 4)
+    P:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -24)
     P:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, 0)
     local g = ns.MODERN_COLORS.ground
     P.bg:SetVertexColor(g[1], g[2], g[3], 1)

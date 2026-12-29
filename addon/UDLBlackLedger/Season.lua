@@ -129,12 +129,79 @@ function ns.buildTitle(me, title, frame)
         .. (frame and ',"frame":' .. ns.quote(frame) or "") .. "}"
 end
 -- A title must read as a mark, with an optional tier and season name. Nothing else can be shown.
--- 0.272.0: check the eight marks with guild evidence when showing the title.
+-- Decide 364. Titles without shared evidence still belong to the member.
+local function titleMark(title)
+    local rest, tier = title, nil
+    for i, t in ipairs(ns.TIER_NAMES) do
+        if title:sub(1, #t + 1) == t .. " " then rest, tier = title:sub(#t + 2), i; break end
+    end
+    for _, def in ipairs(ns.MARKS) do
+        if not tier or def.kind == "tiers" then
+            if rest == def.name then return def, tier end
+            local prefix = def.name .. " of the "
+            if not tier and (def.season or def.kind == "season") and rest:sub(1, #prefix) == prefix and #rest > #prefix then
+                return def, nil, "Season of the " .. rest:sub(#prefix + 1)
+            end
+        end
+    end
+end
 -- A late record can confirm it without another message from the member.
 function ns.titleConfirmed(db, name, title, now)
     local function mine(n) return n and ns.sameName(n, name) end
-    local plain = title:gsub("^Bronze ", ""):gsub("^Silver ", ""):gsub("^Gold ", ""):gsub(" of the .*$", "")
-    if title:find("Raiser of the Court", 1, true) then
+    local def, tier, season = titleMark(title)
+    if not def then return false end
+    local plain, who = def.name, ns.shortName(name)
+    if plain == "Executioner" then
+        for _, s in pairs(db.seasons or {}) do
+            if type(s) == "table" and s.executioners and s.executioners[who] then return true end
+        end
+    elseif plain == "Keeper of the Veil" then
+        local w = db.bonds and db.bonds.wardens and db.bonds.wardens[who:lower()]
+        return w and ns.wardenRank(w.saves or 0) >= #ns.WARDEN_RANKS or false
+    elseif plain == "Seer of Bones" then
+        local r = db.games and db.games.seer and db.games.seer[who]
+        return r and (r.right or 0) >= ns.SEER_MARK or false
+    elseif plain == "Unbroken" then
+        local p = db.bonds and ns.pactOf(db, who)
+        return p and ns.pactLevel(p, now) >= #ns.PACT_LEVELS or false
+    elseif plain == "Unbroken Chain" then
+        for _, rec in ipairs(db.rites and db.rites.guild or {}) do
+            if rec.cards and rec.kept and ns.riteMarkWorthy(rec) then
+                if mine(rec.leader) then return true end
+                for _, member in ipairs(rec.with or {}) do if mine(member) then return true end end
+            end
+        end
+    elseif plain == "Landholder" then
+        local g, count = db.grounds or {}, 0
+        for key, held in pairs(g.held or {}) do
+            local week = g.weeks and g.weeks[key]
+            local info = season and db.seasons and tonumber(key) and db.seasons[ns.season(tonumber(key) + ns.WEEK).n]
+            if week and (not season or info and info.name == season) then
+                for _, zone in ipairs(held) do
+                    local z = week.zones[zone]
+                    if z and (z.fighters[who] or (z.presence[who] or 0) > 0) then count = count + 1 end
+                end
+            end
+        end
+        return count >= def.tiers[tier or 1]
+    elseif plain == "Spider of the Dead" then
+        local count = 0
+        for _, lure in pairs(db.bonds and db.bonds.lures or {}) do
+            for _, r in ipairs(lure.reports or {}) do
+                if r.grade == "Clean" then
+                    for _, n in ipairs(r.members or {}) do if mine(n) then count = count + 1; break end end
+                end
+            end
+        end
+        return count >= ns.LURE_MARK
+    elseif plain == "Crownbearer" then
+        local c, seconds = db.crown or {}, 0
+        for _, r in ipairs(c.reigns or {}) do
+            if mine(r.name) then seconds = seconds + math.max(0, r.to - r.from) end
+        end
+        if mine(c.holder) and c.since then seconds = seconds + math.max(0, now - c.since) end
+        return seconds >= ns.CROWN_MARK * 60
+    elseif plain == "Raiser of the Court" then
         for _, p in ipairs(ns.courtPlaces()) do if ns.courtMine(db, p, name) then return true end end
     elseif plain == "Warbringer" then
         for _, w in ipairs(db.warHistory or {}) do
@@ -166,7 +233,7 @@ function ns.titleConfirmed(db, name, title, now)
                 end
             end
         end
-        return plain == "Shepherd" and count >= (title:match("^Gold ") and 15 or title:match("^Silver ") and 5 or 1)
+        return plain == "Shepherd" and count >= def.tiers[tier or 1]
     elseif plain == "Nemesis Breaker" then
         for _, skull in ipairs(db.hunted and db.hunted.skulls or {}) do
             if (skull.tierAtEnd or 0) >= 4 and mine(skull.final) then return true end
@@ -177,12 +244,7 @@ function ns.titleConfirmed(db, name, title, now)
     return false
 end
 function ns.validTitle(title)
-    if title == "" then return true end
-    for _, def in ipairs(ns.MARKS) do
-        local plain = title:gsub("^Bronze ", ""):gsub("^Silver ", ""):gsub("^Gold ", "")
-        if plain == def.name or plain:find("^" .. def.name:gsub("%p", "%%%0") .. " of the ") then return true end
-    end
-    return false
+    return title == "" or titleMark(title) ~= nil
 end
 function ns.receiveTitle(db, record, sender, roster)
     if not roster[sender] then return nil, "not a guild member" end
@@ -259,12 +321,18 @@ function ns.seasonProgress(db, n)
     return have, s.count
 end
 -- Called for each guild kill report: the season's guild kills and Black List names slain.
-function ns.seasonNoteEvent(db, record, now)
+function ns.seasonNoteEvent(db, record, now, sender)
     if record.kind ~= "kill" then return end
     local s = ns.seasonInfo(db, ns.season(now).n)
     s.kills = s.kills + 1
     -- 0.255.0 (owner, Decide 218): a Black List name slain in a battleground counts only for a member who counts those.
-    if ns.onBlacklist and ns.onBlacklist(db, record.enemy, now) and not (ns.warBgOut and ns.warBgOut(db, record)) then s.blSlain[ns.shortName(tostring(record.enemy)):lower()] = true end
+    if ns.onBlacklist and ns.onBlacklist(db, record.enemy, now) and not (ns.warBgOut and ns.warBgOut(db, record)) then
+        s.blSlain[ns.shortName(tostring(record.enemy)):lower()] = true
+        if sender then
+            s.executioners = s.executioners or {}
+            s.executioners[ns.shortName(sender)] = true
+        end
+    end
 end
 
 -- The ceremony: drafted when a season ends, for one seat to edit and post as a Guild Notice.

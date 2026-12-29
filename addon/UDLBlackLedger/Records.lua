@@ -589,6 +589,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.tip" or record.schema == "udl.tip-mark" then return ns.receiveTip(db, record, sender, roster, time()) end
     if record.schema == "udl.warband" or record.schema == "udl.warband-move" then return ns.receiveWarband(db, record, sender, roster, time()) end
     if record.schema == "udl.duel-ask" then return ns.receiveDuelAsk(db, record, sender, roster, time()) end
+    if record.schema == "udl.tourney-copy" then return ns.takeTourneyCopy(db, record, sender, roster, time(), me) end
     if record.schema == "udl.tourney-state" then return ns.receiveTourneyState(db, record, sender, roster, time(), me) end
     if record.schema == "udl.tourney" or record.schema == "udl.tourney-move" then return ns.receiveTourney(db, record, sender, roster, time()) end
     if record.schema == "udl.hunted-ask" or record.schema == "udl.hunted-ladder" then return ns.receiveHunted(db, record, sender, me, roster, time()) end

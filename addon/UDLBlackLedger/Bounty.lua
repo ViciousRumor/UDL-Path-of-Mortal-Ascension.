@@ -204,6 +204,7 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
         if not old and byPlacer and not ns.canPlaceBounty(db, roster[sender] and roster[sender].rank, record.placedAt) then
             return nil, "only Knights and Inner Council place bounties"
         end
+        if record.status ~= "Open" and record.updatedAt < (old and old.placedAt or record.placedAt) then return nil, "before the bounty" end
         if old and old.status ~= "Open" and record.status == "Open" then return nil, "bounty is closed" end
         if old and old.updatedAt >= record.updatedAt and not (record.status ~= "Open" and old.status == "Open") then return "bounty", record.id end
         -- 0.253.0: what was promised stays. A bounty sent again closes it and changes nothing else.
@@ -247,7 +248,7 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
         end
         if ns.sameName(record.hunter, b.placer) then return nil, "the placer cannot claim their own bounty" end
         if type(record.id) ~= "string" or type(record.killedAt) ~= "string" then return nil, "invalid claim" end
-        if record.killedAt < b.placedAt and not b.auto then return nil, "the kill came before the bounty" end
+        if not b.placedAt or record.killedAt < b.placedAt then return nil, "the kill came before the bounty" end
         if b.status ~= "Open" and not b.auto and not ns.bountyStoodAt(b, record.killedAt) then return nil, "bounty is closed" end
         b.claims = b.claims or {}
         if b.claims[record.id] then return "bounty-claim", record.id end

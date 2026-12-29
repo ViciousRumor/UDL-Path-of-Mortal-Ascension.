@@ -716,7 +716,12 @@ function G.practiceMastery()
     if not P then return false, step end
     local place, line = "Deadmines", nil
     local mate, final = ns.practiceMate(P.as.name), ns.DUNGEON_BOSSES.Deadmines.final
-    local function run(i) ns.receiveRun(db, {by = mate, place = place, kind = "party", minutes = 45, deaths = 0, bosses = {final}, with = {me}, start = time() - i * 7200}, mate, roster, time()) end
+    local function run(i)
+        local r = {by = mate, place = place, kind = "party", minutes = 45, deaths = 0, bosses = {final}, with = {me}, start = time() - i * 7200}
+        ns.receiveRun(db, r, mate, roster, time())
+        r.by, r.with = me, {mate}
+        ns.receiveRun(db, r, me, roster, time())
+    end
     if step == "clears" or (ns.masteryBook(db)[place] or {n = 0}).n ~= 4 then
         db.guildRuns, ns.pve(db).mastery = {}, {seeded = true}
         for i = 5, 2, -1 do run(i) end

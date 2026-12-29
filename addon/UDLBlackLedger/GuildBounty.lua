@@ -67,6 +67,12 @@ end
 -- The kills that hold a share, first to last. One death pays one hunter and one enemy counts once an hour: the first kill
 -- stands. A share someone has already mailed gold for stays with its hunter.
 function ns.gbTaken(b)
+    -- Decide 360. Keep the order in which shares were awarded, including on old saves.
+    if b.awarded then
+        local held = {}
+        for _, id in ipairs(b.awarded) do if b.claims[id] then held[#held+1] = b.claims[id] end end
+        return held
+    end
     local list, out = {}, {}
     for _, c in pairs(b.claims) do list[#list+1] = c end
     table.sort(list, function(x, y) if x.at ~= y.at then return x.at < y.at end return x.id < y.id end)
@@ -76,6 +82,8 @@ function ns.gbTaken(b)
     for _, c in ipairs(list) do if next(c.paid) and #out < b.shares then out[#out+1] = c end end
     for _, c in ipairs(list) do if not next(c.paid) and #out < b.shares and stands(b, c) and not again(c) then out[#out+1] = c end end
     table.sort(out, function(x, y) if x.at ~= y.at then return x.at < y.at end return x.id < y.id end)
+    b.awarded = {}
+    for i, c in ipairs(out) do b.awarded[i] = c.id end
     return out
 end
 -- What each share is worth: parts[i] = {gold, by = {name = gold}}, and the kills that took them. Whole gold, the rest on the last.
@@ -221,6 +229,8 @@ function ns.receiveGuildBounty(db, json, r, sender, me, roster, now)
     elseif what == "close" then
         if not (council or ns.sameName(r.by, b.placer)) then return nil, "only the placer or Inner Council closes it" end
         if b.closed and b.closed.at <= r.at then return "guild-bounty-known", b.id end
+        if r.at < b.at then return nil, "before the bounty" end
+        ns.gbTaken(b)
         b.closed = {by = r.by, at = r.at, json = ns.minify(json)}
         b.status = ns.sameName(r.by, b.placer) and "Withdrawn" or "Removed"
     elseif what == "zone" then
@@ -238,7 +248,13 @@ function ns.receiveGuildBounty(db, json, r, sender, me, roster, now)
         for _ in pairs(b.claims) do n = n + 1 end
         if n >= ns.GB_CLAIMS_MAX then return nil, "too many claims" end
         local c = {id = id, by = r.by, enemy = short(tostring(r.enemy)), zone = tostring(r.zone or ""):sub(1, 60), at = math.floor(r.at), paid = {}, json = ns.minify(json)}
+        local taken = ns.gbTaken(b)
+        local free = #taken < b.shares and stands(b, c)
+        for _, held in ipairs(taken) do
+            if low(held.enemy) == low(c.enemy) and math.abs(held.at - c.at) < ns.GB_AGAIN then free = false end
+        end
         b.claims[id] = c
+        if free then b.awarded[#taken + 1] = id end
         -- Word that it was paid may have come first.
         for who, p in pairs(b.early and b.early[id] or {}) do c.paid[who] = p end
         if b.early then b.early[id] = nil end

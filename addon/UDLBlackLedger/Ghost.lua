@@ -40,6 +40,16 @@ function ns.buildGhost(me, place, splits, now)
     return '{"schema":"udl.ghost","version":1,"by":' .. ns.quote(me) .. ',"place":' .. ns.quote(place) .. ',"bosses":[' .. table.concat(names, ",")
         .. '],"secs":[' .. table.concat(secs, ",") .. '],"at":' .. math.floor(tonumber(now) or 0) .. "}"
 end
+-- Decide 361. One split per member and boss waits for another member's matching clock.
+function ns.waitingGhosts(db, place)
+    local out = {}
+    for _, list in pairs(db.waitingGhosts or {}) do
+        for _, row in pairs(list) do if not place or row.place == place then out[#out+1] = row end end
+    end
+    table.sort(out, function(a, b) if a.at ~= b.at then return a.at > b.at end return a.key < b.key end)
+    return out
+end
+
 -- Keeps the best time to each boss. Returns "ghost" and {place, by, new = bests set by this record}.
 function ns.receiveGhost(db, record, sender, roster, now)
     if not roster[sender] then return nil, "not a guild member" end
@@ -51,6 +61,42 @@ function ns.receiveGhost(db, record, sender, roster, now)
         if type(name) ~= "string" or name == "" or #name > 60 or not s or s ~= math.floor(s) or s < ns.GHOST_MIN or s > ns.GHOST_MAX then return nil, "invalid times" end
     end
     local g = ns.ghosts(db)
+    local who, at = short(sender), tonumber(record.at) or now
+    local waiting = type(db.waitingGhosts) == "table" and db.waitingGhosts or {}
+    db.waitingGhosts = waiting
+    local mine, agreed, count = waiting[who:lower()] or {}, {}, 0
+    waiting[who:lower()] = mine
+    for i, name in ipairs(record.bosses) do
+        local key = record.place .. "\n" .. name
+        local s = tonumber(record.secs[i])
+        local best = g[record.place] and g[record.place][name]
+        local cleared = ns.ghostCleared(db)[key .. "\n" .. who:lower()]
+        if (not best or s < best.s) and not (cleared and s <= cleared.s) then
+            -- Entry clocks differ. Keep the fastest supported pair, using its slower clock.
+            local incoming = {key = key, name = name, place = record.place, by = who, at = at, s = s}
+            local winner
+            for member, list in pairs(waiting) do
+                local r = list[key]
+                if member ~= who:lower() and r and math.abs(r.s - s) <= 120 and math.abs(r.at - at) <= 1800 then
+                    local slower = r.s >= s and r or incoming
+                    if (not best or slower.s < best.s) and (not winner or slower.s < winner.s
+                        or slower.s == winner.s and slower.by < winner.by) then winner = slower end
+                end
+            end
+            if not mine[key] or at >= mine[key].at then mine[key] = incoming end
+            if winner then
+                agreed[i], count = winner, count + 1
+                -- A faster split can still pair with a third report arriving later.
+                for _, list in pairs(waiting) do if list[key] and list[key].s >= winner.s then list[key] = nil end end
+            end
+        end
+    end
+    local pending = {}
+    for key, row in pairs(mine) do
+        pending[#pending+1] = {key = key, at = row.at, drop = function() mine[key] = nil end}
+    end
+    ns.newestStay(pending, ns.GHOST_BOSSES * 8)
+    if count == 0 then return "ghost", {place = record.place, by = who, new = 0} end
     local n = 0
     for p, t in pairs(g) do if type(t) ~= "table" or next(t) == nil then g[p] = nil else n = n + 1 end end
     -- 0.228.0: a full list makes room for a dungeon the addon knows by dropping a place it does not know.
@@ -63,19 +109,12 @@ function ns.receiveGhost(db, record, sender, roster, now)
     end
     local place = g[record.place] or {}
     g[record.place] = place
-    local new, who = 0, short(sender)
+    local new, credited = 0, nil
     for i, name in ipairs(record.bosses) do
-        local s = tonumber(record.secs[i])
-        if type(name) ~= "string" or name == "" or #name > 60 or not s or s ~= math.floor(s) or s < ns.GHOST_MIN or s > ns.GHOST_MAX then return nil, "invalid times" end
-    end
-    for i, name in ipairs(record.bosses) do
-        local s, old = tonumber(record.secs[i]), place[name]
-        -- A time Inner Council cleared does not come back from the member who reported it.
-        local c = ns.ghostCleared(db)[record.place .. "\n" .. name .. "\n" .. who:lower()]
-        if c and c.who == who and s <= c.s then
-        elseif not old or s < old.s or (s == old.s and who < old.by) then
-            if not old or s < old.s then new = new + 1 end
-            place[name] = {s = s, by = who, at = tonumber(record.at) or now}
+        local winner, old = agreed[i], place[name]
+        if winner and (not old or winner.s < old.s) then
+            new, credited = new + 1, winner.by
+            place[name] = {s = winner.s, by = winner.by, at = winner.at}
         end
     end
     -- 0.253.0: made-up boss names fill a place only so far.
@@ -83,10 +122,10 @@ function ns.receiveGhost(db, record, sender, roster, now)
     local def = ns.DUNGEON_BOSSES and ns.DUNGEON_BOSSES[ns.placeKey and ns.placeKey(record.place) or record.place]
     for _, b in ipairs(def and def.bosses or {}) do listed[b] = true end
     for name, t in pairs(place) do
-        if t.by == who and not listed[name] then rows[#rows+1] = {at = tonumber(t.at) or 0, key = name, drop = function() place[name] = nil end} end
+        if t.by == credited and not listed[name] then rows[#rows+1] = {at = tonumber(t.at) or 0, key = name, drop = function() place[name] = nil end} end
     end
     ns.newestStay(rows, ns.GHOST_ODD)
-    return "ghost", {place = record.place, by = who, new = new}
+    return "ghost", {place = record.place, by = credited or who, new = new}
 end
 -- Inner Council clears a bad time (0.102.0). The addon cannot check a reported time, so a wrong one stays the
 -- guild's best until an officer clears it. The cleared time is remembered so its reporter cannot send it again.
@@ -122,6 +161,9 @@ function ns.receiveGhostClear(db, record, sender, roster, now)
     for k, v in pairs(cleared) do n = n + 1; if not oldest or v.at < cleared[oldest].at then oldest = k end end
     if not c and n >= ns.GHOST_CLEARED and oldest then cleared[oldest] = nil end
     cleared[key] = {who = short(record.who), s = s, at = at, by = short(sender)}
+    local mine = (db.waitingGhosts or {})[short(record.who):lower()]
+    local id = record.place .. "\n" .. record.boss
+    if mine and mine[id] and mine[id].s <= s then mine[id] = nil end
     local place = ns.ghosts(db)[record.place]
     local best = place and place[record.boss]
     local gone = false

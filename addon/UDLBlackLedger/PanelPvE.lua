@@ -182,6 +182,8 @@ function G.riteUnpaid(rec)
     if #(rec.with or {}) < 2 then return "No Souls alone" end
     if not ns.medalWorth(rec.place, G.mdLevel()) then return "No Souls this far below your level" end
     if not ns.soulTimes(ns.souls(db), "bonedeck", ns.pveNum(db, "deckday"), G.serverNow()) then return "Today's hands are paid" end
+    local most = ns.soulMost("runsday")
+    if most > 0 and ns.soulRoomUsed(ns.souls(db), "runs", G.serverNow()) >= most then return "Today's run Souls are used up" end
 end
 function G.riteReward(rec)
     local why = rec.souls > 0 and G.riteUnpaid(rec) or nil
@@ -1087,6 +1089,9 @@ function G.ghostPlace(text)
     if want == "" then return a and a.place or (ns.runs(db).list[1] and ns.runs(db).list[1].place) end
     local found
     for place in pairs(ns.ghosts(db)) do if place:lower():find(want, 1, true) and (not found or place < found) then found = place end end
+    for _, r in ipairs(ns.waitingGhosts(db)) do
+        if r.place:lower():find(want, 1, true) and (not found or r.place < found) then found = r.place end
+    end
     return found
 end
 
@@ -1224,7 +1229,10 @@ function G.gtCmd(word, rest)
         if sub:lower() == "clear" then return G.ghostClear(rest:match("^%s*%S+%s*(.-)%s*$")) end
         local place = assert(G.ghostPlace(rest), "No guild times for that place yet. Finish a run with a boss down and the times are shared when you leave")
         local board = ns.ghostBoard(db, place)
-        assert(#board > 0, "No guild times in " .. place .. " yet. Yours will be the first")
+        local waiting = ns.waitingGhosts(db, place)
+        assert(#board + #waiting > 0, "No guild times in " .. place .. " yet. Yours will be the first")
+        for _, b in ipairs(waiting) do print(("|cffbb9a6eBlack Ledger:|r Waiting: %s %s, %s"):format(safeText(b.name), ns.clock(b.s), safeText(b.by))) end
+        if #board == 0 then return "Waiting for a second member in " .. safeText(place) end
         for _, b in ipairs(board) do print(("|cffbb9a6eBlack Ledger:|r %s %s, %s"):format(b.name, ns.clock(b.s), b.by)) end
         return ("The guild's best time to each boss in %s, from the start of the run"):format(place)
             .. (G.council() and ". /bl ghost clear, the place, a comma and the boss clears a bad time" or "")
@@ -4203,10 +4211,10 @@ function G.runsPartRows(part)
         end
         return out
     end
-    local list = part == "fastest" and ns.guildRecords(db) or db.guildRuns or {}
+    local list = part == "fastest" and ns.guildRecords(db) or ns.recentGuildRuns(db)
     for i, g in ipairs(list) do
         if part == "guild" and i > 10 then break end
-        out[#out + 1] = {safeText(g.place), ns.displayDate(g.start > 0 and g.start or g.seen), g.minutes .. " min", tostring(#g.bosses), safeText(g.by), G.runsWith(g.with)}
+        out[#out + 1] = {safeText(g.place), ns.displayDate(g.start > 0 and g.start or g.seen), g.minutes .. " min", tostring(#g.bosses), safeText(g.by), g.waiting and "Waiting" or G.runsWith(g.with)}
     end
     return out
 end
@@ -4348,7 +4356,7 @@ end
 function G.runsHave()
     local have = {all = true}
     have.mine = #ns.runs(db).list > 0
-    have.guild = #(db.guildRuns or {}) > 0
+    have.guild = #(db.guildRuns or {}) > 0 or #(db.waitingRuns or {}) > 0
     have.fastest = #ns.guildRecords(db) > 0
     return have, (have.mine and 1 or 0) + (have.guild and 1 or 0) + (have.fastest and 1 or 0)
 end
@@ -4504,7 +4512,7 @@ function G.runsLook()
     R.rule:SetPoint("TOPLEFT", R.pane, "TOPLEFT", 8, -28)
     R.rule:SetPoint("TOPRIGHT", R.pane, "TOPRIGHT", -8, -28)
     R.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
-    local list = G.runsPartRows(part)
+    local list, rowY = G.runsPartRows(part), 0
     for i, cells in ipairs(list) do
         local row = R.rows[i]
         if not row then
@@ -4514,7 +4522,7 @@ function G.runsLook()
             for c = 1, 6 do
                 local t = row:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
                 t:SetJustifyH("LEFT")
-                if t.SetWordWrap then t:SetWordWrap(false) end
+                if t.SetWordWrap then t:SetWordWrap(c == 1) end
                 row.cols[c] = t
             end
             row.rule = row:CreateTexture(nil, "BACKGROUND")
@@ -4528,7 +4536,7 @@ function G.runsLook()
             R.rows[i] = row
         end
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", R.content, "TOPLEFT", 0, -(i - 1) * 24)
+        row:SetPoint("TOPLEFT", R.content, "TOPLEFT", 0, -rowY)
         row:SetWidth(W - 2)
         for c, t in ipairs(row.cols) do
             t:SetText(cells[c])
@@ -4538,13 +4546,16 @@ function G.runsLook()
             t:SetPoint("LEFT", row, "LEFT", 11 + math.floor(inner * cols[c]), 0)
             t:SetWidth(math.floor(inner * (cols[c + 1] - cols[c])) - 6)
         end
+        local height = math.max(24, math.ceil(tonumber((row.cols[1]:GetStringHeight())) or 0) + 6)
+        row:SetHeight(height)
+        rowY = rowY + height
         G.runsProofChip(row, cells.proof, cells.file, 11 + math.floor(inner * (cols[7] or 1)))
         row.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
         row.rule:SetShown(i < #list)
         row:Show()
     end
     for i = #list + 1, #R.rows do R.rows[i]:Hide() end
-    R.content:SetSize(W - 2, math.max(1, #list * 24))
+    R.content:SetSize(W - 2, math.max(1, rowY))
     if R.part ~= part then
         R.part = part
         R.area:UpdateScrollChildRect()

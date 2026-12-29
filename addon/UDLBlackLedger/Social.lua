@@ -293,6 +293,40 @@ function ns.dailyGroups(tasks, listings)
     end
     return matches
 end
+-- Decide 359. Never infer a departure from a partial roster or the synthetic self row.
+function ns.closeDeparted(db, roster, expected, me, now)
+    if not expected or expected < 2 or not roster[me] then return false end
+    local present, count = {}, 0
+    for name, member in pairs(roster) do
+        if name == "" or not member.full or member.full == "" then return false end
+        present[ns.shortName(name):lower()], count = true, count + 1
+    end
+    if count ~= expected then return false end
+    local function gone(name) return name and not present[ns.shortName(name):lower()] end
+    for name in pairs(db.lfg or {}) do if gone(name) then db.lfg[name] = nil end end
+    for name in pairs(db.duels and db.duels.asks or {}) do if gone(name) then db.duels.asks[name] = nil end end
+    for _, w in pairs(db.warbands or {}) do if gone(w.leader) then w.open = false end end
+    for _, b in pairs(db.bounties or {}) do
+        if not b.auto and not b.claim and b.status == "Open" and gone(b.placer) then
+            b.status, b.updatedAt, b.closedBy = "Withdrawn", ns.timestamp(now), b.placer
+        end
+    end
+    for _, b in pairs(db.guildBounties or {}) do
+        if b.status == "Open" and gone(b.placer) then
+            ns.gbTaken(b)
+            b.closed, b.status = {at = now, by = b.placer}, "Withdrawn"
+        end
+    end
+    local bonds = ns.bonds(db)
+    for k, pair in pairs(bonds.pairs) do
+        if gone(pair.a) or gone(pair.b) then bonds.pairs[k] = nil end
+    end
+    for k, claim in pairs(bonds.claims) do
+        if gone(claim.by) or gone(claim.to) then bonds.claims[k] = nil end
+    end
+    return true
+end
+
 function ns.lfgList(db, now, me)
     local list = {}
     for name, e in pairs(db.lfg or {}) do
@@ -466,7 +500,11 @@ function ns.receiveSocial(db, json, record, sender, me, roster, now)
 end
 
 -- The week's board: for each category the top five and this character's place; and the guild goal.
-function ns.leaderboard(db, me, myStats, now, iAmRanked)
+-- Decide 362. Review only, never cap or remove a score. A kill every minute for a whole week.
+local function weekCheck(key, value, council)
+    return council and key == "kills" and value > 7 * 24 * 60 or nil
+end
+function ns.leaderboard(db, me, myStats, now, iAmRanked, council)
     local week = ns.weekKey(now)
     local rows = {}
     for name, stats in pairs((db.board or {})[week] or {}) do rows[name] = stats end
@@ -476,7 +514,7 @@ function ns.leaderboard(db, me, myStats, now, iAmRanked)
     for _, b in ipairs(ns.BOARD) do
         local list = {}
         for name, stats in pairs(rows) do
-            if stats.ranked and (stats[b.key] or 0) > 0 then list[#list+1] = {name = name, value = stats[b.key]} end
+            if stats.ranked and (stats[b.key] or 0) > 0 then list[#list+1] = {name = name, value = stats[b.key], check = weekCheck(b.key, stats[b.key], council)} end
         end
         table.sort(list, function(x, y) if x.value ~= y.value then return x.value > y.value end return x.name < y.name end)
         local mine
@@ -499,9 +537,13 @@ function ns.leaderboard(db, me, myStats, now, iAmRanked)
     local goal = (db.goals or {})[week]
     local kind = goalKind(goal and goal.kind or "kills")
     local target = goal and goal.target or kind.default
-    local total = 0
-    for _, stats in pairs(rows) do total = total + (stats[kind.key] or 0) end
-    out.goal = {kind = kind.key, name = kind.name, target = target, total = total, setBy = goal and goal.setBy}
+    local total, check = 0, nil
+    for _, stats in pairs(rows) do
+        local value = stats[kind.key] or 0
+        total = total + value
+        check = check or weekCheck(kind.key, value, council)
+    end
+    out.goal = {check = check, kind = kind.key, name = kind.name, target = target, total = total, setBy = goal and goal.setBy}
     return out
 end
 

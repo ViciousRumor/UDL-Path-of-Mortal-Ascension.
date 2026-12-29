@@ -185,7 +185,7 @@ function ns.noteWarEvent(db, record, sender, now)
     if record.kind == "death" or record.kind == "kill" then
         if ns.matchupNote then pcall(ns.matchupNote, db, record, ns.memberClass and ns.memberClass(sender)) end
         if record.kind == "death" and ns.noteHarm then ns.noteHarm(record.enemy, sender, "killed", now) end
-        if ns.seasonNoteEvent then pcall(ns.seasonNoteEvent, db, record, now) end
+        if ns.seasonNoteEvent then pcall(ns.seasonNoteEvent, db, record, now, sender) end
         if ns.groundNoteEvent then
             local ok, hit = pcall(ns.groundNoteEvent, db, record, sender, now)
             if ok and hit and ns.groundHitHook then pcall(ns.groundHitHook, hit) end
@@ -228,12 +228,11 @@ end
 -- Names on Kill on Sight stay. A name written before this version says nothing about who brought it, and stays too.
 ns.ENEMIES_MEMBER = 500
 function ns.warMemberTrim(db, who)
-    local g, rows, n = guildWar(db), {}, 0
+    local g, rows = guildWar(db), {}
     for name, e in pairs(g.enemies) do
-        n = n + 1
         if e.from == who and not g.kos[name] then rows[#rows+1] = {at = tonumber(e.lastSeen) or 0, key = name, drop = function() g.enemies[name] = nil end} end
     end
-    if n > ns.ENEMIES_KEPT then ns.newestStay(rows, math.max(ns.ENEMIES_MEMBER, #rows - (n - ns.ENEMIES_KEPT))) end
+    if #rows > ns.ENEMIES_MEMBER then ns.newestStay(rows, ns.ENEMIES_MEMBER) end
 end
 
 -- 0.253.0: both books of enemies grew with every name for as long as the guild plays. Over the limit, those met least

@@ -2663,7 +2663,9 @@ function G.fitFooter()
     if heard and heard:IsShown() then
         heard:ClearAllPoints()
         heard:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, 6)
-        inset = inset + (tonumber((heard:GetStringWidth())) or 130) + 12
+        local w = math.ceil(tonumber(heard.GetUnboundedStringWidth and heard:GetUnboundedStringWidth() or heard:GetStringWidth()) or 130) + 4
+        heard:SetWidth(w)
+        inset = inset + w + 12
     end
     status:SetPoint("RIGHT", frame, "RIGHT", -inset, 0)
 end
@@ -3245,8 +3247,10 @@ end
 
 function G.bfCheckLines(out)
     out[#out+1] = (db.ui.layerManual and "  Same layer: set to ask by hand. /bl layer and a name asks for an invite.")
-        or (G.lyCanTell() and ("  Same layer: friendly nameplates are on. %s seen this session. A guildmate beside you but never seen is flagged."):format(ns.plural(G.can.layerSeen or 0, "guildmate")))
+        or (G.lyCanTell() and ("  Same layer: friendly nameplates are on. %s this session. A guildmate beside you but never seen is flagged."):format(ns.plural(G.can.layerSeen or 0, "guildmate sighting")))
         or "  Same layer: friendly nameplates are off, so the addon cannot tell. /bl layer and a name asks for an invite."
+    G.can.campSkills = nil
+    G.campSkills()
     out[#out+1] = G.can.campSkills and "  War Camp: your professions are readable, so pieces you could bring are marked. The piece list itself is typed by hand."
         or "  War Camp: the game lists no camp pieces to addons. The piece list is typed by hand."
 end
@@ -4016,9 +4020,9 @@ function G.homeTileData()
     -- The guild goal, with a bar.
     local now = time()
     local wk = ns.weekStats(db, now, roster)
-    local board = ns.leaderboard(db, me, wk, now, db.ui.standings)
+    local board = ns.leaderboard(db, me, wk, now, db.ui.standings, myRank() == "Inner Council")
     local g = board.goal
-    d.goal = {value = ("%d / %d %s"):format(g.total, g.target, g.name), label = "guild goal this week", bar = math.min(1, g.total / math.max(1, g.target)),
+    d.goal = {value = ("%d / %d %s%s"):format(g.total, g.target, g.name, g.check and " Check" or ""), label = "guild goal this week", bar = math.min(1, g.total / math.max(1, g.target)),
         open = G.canReach("standings") and "standings" or nil, want = "standings"}
     local st = ns.dailyStatus(db, now)
     local done = 0
@@ -5267,7 +5271,8 @@ function G.buildAlertCenter(ui)
     G.settingRow("Each alert: Off, Quiet or Full. Choices has its sound, banner, color and the rest.")
     G.settingCardsFrom()
     for _, a in ipairs(ns.ALERTS) do
-        local _, row = G.settingRow(a.name)
+        local label, row = G.settingRow(a.name)
+        label.alertRow = true
         local bOn = G.settingButton(row, 362, 60, "Full", function() ns.setAlertLevel(ui(), a.key, ns.nextLevel(ns.alertLevel(ui(), a.key), not ns.levelsOn(ui()))) end)
         local bLook
         bLook = G.settingButton(row, 424, 80, "Choices", function() G.showAlertOptions(a.key, bLook) end)
@@ -6578,6 +6583,17 @@ end
 
 function G.onHello(sender)
     if courier and courier.hello then courier.hello(sender); pcall(courier.pump) end
+    if courier and not G.practice and sender and not ns.sameName(sender, me) then
+        for _, t in pairs(db.tourneys or {}) do
+            if (t.state == "Sign-ups" or t.state == "Running") and not ns.tourneyOld(t, time()) and ns.sameName(t.organizer, sender) then
+                G.cupReturned = G.cupReturned or {}
+                if (G.cupReturned[t.id] or 0) <= time() then
+                    G.cupReturned[t.id] = time() + 600
+                    courier.post(ns.tourneyCopy(t), {[sender] = true}, "Tournament")
+                end
+            end
+        end
+    end
     local newer = ns.newestVersion(db, G.myVersion, roster)
     if newer and G.warnedVersion ~= newer then
         G.warnedVersion = newer
@@ -7119,7 +7135,7 @@ function G.fitView(key)
             for _, y in ipairs(set) do
                 if y ~= x and y.GetPoint and y:IsShown() then
                     local _, rel = y:GetPoint(1)
-                    if rel == x then most = math.max(most, y:GetWidth() + 4) end
+                    if rel == x and not y.udlBelow then most = math.max(most, y:GetWidth() + 4) end
                 end
             end
         end

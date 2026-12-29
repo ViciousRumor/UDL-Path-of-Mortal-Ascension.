@@ -117,7 +117,7 @@ end
 function ns.pactOffers(db, me, now)
     local out = {}
     for name, c in pairs(ns.bonds(db).claims) do
-        if same(c.to, me) and now - (c.at or 0) <= ns.PACT_OFFER and not ns.pactOf(db, name) then out[#out+1] = c.by end
+        if same(c.to, me) and (c.since or c.at or 0) > (ns.bonds(db).broke[short(me):lower()] or 0) and now - (c.at or 0) <= ns.PACT_OFFER and not ns.pactOf(db, name) then out[#out+1] = c.by end
     end
     table.sort(out)
     return out
@@ -156,6 +156,7 @@ local function receivePact(b, db, record, by, now, me)
     if not mine and ns.pactWait(db, by, now) then return nil, "a broken pact waits 7 days" end
     local since = tonumber(record.since)
     since = since and since > 0 and since <= now and math.floor(since) or now
+    if (b.broke[to:lower()] or 0) >= since then return nil, "that pact ended" end
     b.claims[by:lower()] = {by = by, to = to, since = since, at = now}
     local other = b.claims[to:lower()]
     local key = pairKey(by, to)

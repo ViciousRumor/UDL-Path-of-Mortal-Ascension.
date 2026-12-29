@@ -20,9 +20,9 @@ function ns.riseBook(db)
 end
 
 -- kind: "dead", "run" or "back" for where you are, "up" when you live again, "count" and "stop" for the countdown.
-function ns.buildRise(me, kind, r, now)
-    return '{"schema":"udl.rise","version":1,"by":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind) .. ',"map":' .. math.floor(tonumber(r.mapID) or 0)
-        .. ',"x":' .. math.floor((tonumber(r.x) or 0) * 10000 + .5) .. ',"y":' .. math.floor((tonumber(r.y) or 0) * 10000 + .5)
+function ns.buildRise(me, kind, r, now, zoneOnly)
+    return '{"schema":"udl.rise","version":1,"by":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind) .. (zoneOnly and "" or ',"map":' .. math.floor(tonumber(r.mapID) or 0)
+        .. ',"x":' .. math.floor((tonumber(r.x) or 0) * 10000 + .5) .. ',"y":' .. math.floor((tonumber(r.y) or 0) * 10000 + .5))
         .. ',"zone":' .. ns.quote(r.zone or "") .. ',"wait":' .. math.max(0, math.floor(tonumber(r.wait) or 0))
         .. ',"ends":' .. math.floor(tonumber(r.ends) or 0) .. ',"at":' .. math.floor(tonumber(now) or 0) .. "}"
 end
@@ -34,6 +34,7 @@ function ns.receiveRise(db, record, sender, roster, now)
     local b, k, kind = ns.riseBook(db), low(sender), record.kind
     local spot = {name = short(sender), mapID = tonumber(record.map) or 0, x = (tonumber(record.x) or 0) / 10000, y = (tonumber(record.y) or 0) / 10000,
         zone = tostring(record.zone or ""), at = at}
+    if record.map == nil and record.x == nil and record.y == nil then spot.mapID, spot.x, spot.y = nil, nil, nil end
     if ns.RISE_STATES[kind] then
         if b.members[k] and b.members[k].at > at then return nil, "older" end
         spot.state, spot.ready = kind, at + math.max(0, math.min(180, tonumber(record.wait) or 0))
@@ -61,8 +62,9 @@ function ns.riseNear(db, mine, now, yards)
     for k, m in pairs(b.members) do
         if now - m.at > ns.RISE_KEEP then b.members[k] = nil
         else
-            local d = yards(mine, m)
-            if d and d <= ns.RISE_YARDS or not d and m.zone == mine.zone and m.mapID == mine.mapID then out[#out+1] = m end
+            local exact = mine.mapID and m.mapID
+            local d = exact and yards(mine, m)
+            if d and d <= ns.RISE_YARDS or not d and m.zone == mine.zone and (not exact or m.mapID == mine.mapID) then out[#out+1] = m end
         end
     end
     local order = {back = 1, run = 2, dead = 3}

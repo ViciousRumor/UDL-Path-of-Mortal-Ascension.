@@ -318,9 +318,19 @@ field(views.operations, 70, -138, 292, 200, "UDLBlackLedgerOpReference")
 G.opNew = {small(views.operations, 372, -142, "Leader")}
 field(views.operations, 426, -138, 140, 100, "UDLBlackLedgerOpLeader")
 G.opNew[2] = small(views.operations, 0, -168, "Start")
-field(views.operations, 70, -164, 100, 10, "UDLBlackLedgerOpStart")
-G.opNew[3] = small(views.operations, 206, -168, "End")
-field(views.operations, 236, -164, 100, 10, "UDLBlackLedgerOpEnd")
+field(views.operations, 70, -164, 264, 10, "UDLBlackLedgerOpStart")
+G.opNew[3] = small(views.operations, 372, -168, "End")
+field(views.operations, 426, -164, 140, 10, "UDLBlackLedgerOpEnd")
+-- The date pickers take 28 pixels. Follow the reference and leader fields as the window narrows.
+UDLBlackLedgerOpStart.udlBelow, UDLBlackLedgerOpEnd.udlBelow = true, true
+UDLBlackLedgerOpStart:ClearAllPoints()
+UDLBlackLedgerOpStart:SetPoint("TOPLEFT", UDLBlackLedgerOpReference, "TOPLEFT", 0, -26)
+UDLBlackLedgerOpStart:SetPoint("TOPRIGHT", UDLBlackLedgerOpReference, "TOPRIGHT", -28, -26)
+G.opNew[3]:ClearAllPoints()
+G.opNew[3]:SetPoint("TOPLEFT", G.opNew[1], "TOPLEFT", 0, -26)
+UDLBlackLedgerOpEnd:ClearAllPoints()
+UDLBlackLedgerOpEnd:SetPoint("TOPLEFT", UDLBlackLedgerOpLeader, "TOPLEFT", 0, -26)
+UDLBlackLedgerOpEnd:SetPoint("TOPRIGHT", UDLBlackLedgerOpLeader, "TOPRIGHT", 0, -26)
 G.opOld = small(views.operations, 372, -142, "Member")
 field(views.operations, 426, -138, 140, 100, "UDLBlackLedgerOpMember")
 G.opNew[4] = label(views.operations, -192)
@@ -727,7 +737,7 @@ function G.refreshCalendar()
     -- Every guild event still to come, so none is missed in another month.
     if not G.calTentative and #events > 0 then
         segs[#segs+1] = {text = "Upcoming guild events (select one to open it)", color = {.847, .773, .655}, band = {.42, .30, .14, .30}}
-        for _, e in ipairs(events) do eventRow(e, e.startsAt, "up") end
+        for _, e in ipairs(events) do eventRow(e, ns.displayDate(e.startsAt, true), "up") end
     end
     if not G.calTentative and (G.hiddenCancelled or 0) > 0 and not db.ui.showCancelled then
         segs[#segs+1] = {text = (" \n%d cancelled event%s hidden. Select Show cancelled to see %s."):format(G.hiddenCancelled,
@@ -1130,11 +1140,10 @@ function G.finishRun()
     if not recap then return end
     pcall(G.rpRunOver, recap)
     if #recap.bosses > 0 then pcall(G.whisperEvent, "left") end
-    local record = ns.beatsGuildRecord(db, recap)
-    local extra = record and (" New guild record (was " .. record .. " min)!") or recap.personalBest and (" Your best yet (was " .. recap.beat .. " min)!") or ""
+    local extra = recap.personalBest and (" Your best yet (was " .. recap.beat .. " min)!") or ""
     G.notice("records", "Black Ledger: Run complete. " .. ns.runText(recap) .. "." .. extra)
     if db.ui.runAlerts ~= false then pcall(G.bigAlert, ("%s: %d min, %d boss%s.%s"):format(recap.place, recap.minutes, #recap.bosses, #recap.bosses == 1 and "" or "es", extra), ns.lookColor(db.ui, "runs")) end
-    if courier and G.guildOK() then
+    if courier and G.guildOK() and #(recap.with or {}) > 0 then
         local json = ns.buildRun(me, recap, time())
         ns.receiveRun(db, ns.decode(json), me, roster, time())
         courier.broadcast(json)
@@ -2314,6 +2323,14 @@ G.goalTarget:SetAutoFocus(false)
 G.goalTarget:SetNumeric(true)
 G.goalTarget:SetText("500")
 G.goalTarget:SetScript("OnEscapePressed", G.goalTarget.ClearFocus)
+G.boxHint(G.goalTarget, "Weekly goal")
+G.goalTarget:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText("Number for the week", ns.goldText())
+    GameTooltip:Show()
+end)
+G.goalTarget:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 G.goalSet = action(views.standings, 506, 120, "Set the goal", function()
     local kind = db.ui.goalKind or "kills"
     local target = tonumber(G.goalTarget:GetText())
@@ -3536,7 +3553,7 @@ G.dgOrgWidgets = {G.dgName, G.dgName.label, G.dgRule, G.dgRule.label, G.dgPlace,
         assert(#who > 0, "Nobody attended your last drill")
         local to = {}
         for _, n in ipairs(who) do to[n] = true end
-        courier.post(ns.buildFightNote(me, "Drill note from " .. me .. ": " .. note), to, "Drill note")
+        courier.post(ns.buildFightNote(me, "Drill note: " .. note), to, "Drill note")
         G.formEnd("duels"); refresh()
         return "Drill note sent to " .. #who .. "."
     end, 64)}
@@ -3724,7 +3741,8 @@ function G.warReceived(kind, reason)
         if w and not ns.sameName(w.leader, me) and G.serverNow() - (tonumber(w.at) or 0) < 1800 then G.alert("warband", ("%s calls a warband: %s, %s, %d"):format(w.leader, w.name, w.bg, w.size), {subject = reason}) end
     elseif kind == "duel-ask" and not ns.sameName(reason, me) then
         local a = ns.duels(db).asks[reason]
-        if a then G.alert("duelask", ("%s wants to duel %s"):format(reason, a.class == "Anyone" and "anyone" or ("a " .. a.class)), {subject = reason}) end
+        if a and ns.duelNoticeDue(reason, time()) then
+            G.alert("duelask", ("%s wants to duel %s"):format(reason, a.class == "Anyone" and "anyone" or ("a " .. a.class)), {subject = reason}) end
     elseif kind == "tourney-move" then
         local t = ns.tourneys(db)[reason]
         local again = t and ns.cupMove(db, me, t)
@@ -4091,11 +4109,12 @@ function G.refreshRuns()
     end
     rows[#rows+1] = ""
     rows[#rows+1] = "Recent guild runs:"
-    if #(db.guildRuns or {}) == 0 then rows[#rows+1] = "  None yet." end
-    for i, g in ipairs(db.guildRuns or {}) do
+    local recent = ns.recentGuildRuns(db)
+    if #recent == 0 then rows[#rows+1] = "  None yet." end
+    for i, g in ipairs(recent) do
         if i > 10 then break end
         rows[#rows+1] = ("  %s  %s: %d min, %d boss%s, %s%s"):format(ns.displayDate(g.start > 0 and g.start or g.seen), safeText(g.place), g.minutes,
-            #g.bosses, #g.bosses == 1 and "" or "es", safeText(g.by), #g.with > 0 and (" with " .. safeText(table.concat(g.with, ", "))) or "")
+            #g.bosses, #g.bosses == 1 and "" or "es", safeText(g.by), g.waiting and " (waiting)" or #g.with > 0 and (" with " .. safeText(table.concat(g.with, ", "))) or "")
     end
     G.runsDetails(table.concat(rows, "\n"), function(text) return go[text] end)
 end
@@ -5260,16 +5279,14 @@ function G.finishRun()
     local place, start = a and a.place, a and a.start
     G.oldGtFinishRun()
     local kept = ns.runs(db).list[1]
-    if not (place and kept and kept.place == place and kept.start == start and #splits > 0 and G.featureOn("ghostrun")) then return end
+    if not (place and kept and #(kept.with or {}) > 0 and kept.place == place and kept.start == start and #splits > 0 and G.featureOn("ghostrun")) then return end
     -- 0.228.0: a run left and entered again starts its clock anew, so its times are no guild bests.
     if ns.runContinues(db, place, start, kept.bosses) then return end
     local now = G.serverNow()
     local json = ns.keepMyGhost(db, me, place, splits, now)
     local _, info = ns.receiveGhost(db, ns.decode(json), me, roster, now)
     if courier and G.guildOK() then courier.broadcast(json) end
-    if type(info) == "table" and info.new > 0 then
-        G.alert("ghostrun", ("You set %d guild best boss time%s in %s"):format(info.new, info.new == 1 and "" or "s", place), {subject = place .. start .. "set"})
-    end
+    G.onGhostHeard(info)
 end
 
 -- Battle replay: the recorder.
@@ -5605,9 +5622,9 @@ function G.SP_READ.tip()
 end
 ns.addTest({key = "splash", about = "The login splash with sample lines", run = function()
     G.spSample = {guild = "Undead Lords", name = me, rank = "Squire", favor = 240, target = 380, youView = "favor",
-        waiting = {{"Seals", 2, "seals"}, {"Reviews", 1, "reviews"}}, step = {text = "Your next Oath: Bane of Casters", view = "quests"},
+        waiting = {{"Seals", 2, "seals"}, {"Review", 1, "reviews"}}, step = {text = "Your next Oath: Bane of Casters", view = "quests"},
         news = {text = "War with <Sample Guild>: us 12, them 9", view = "wars"},
-        away = {kos = 2, marks = 5, bounties = 1, events = 0}, council = {n = 3, parts = {"2 Seals", "1 Petitions"}},
+        away = {kos = 2, marks = 5, bounties = 1, events = 0}, council = {n = 3, parts = {"2 Seals", "1 Deed"}},
         event = {title = "Molten Core", time = "20:00", more = 1}, oath = {text = "Oath closest to done: The Answered Call, 4 of 5"},
         whispers = {kept = 1, all = 3}, omens = {text = "Stranglethorn Vale, 9 PM: Bloodtide. Expect 6 to 9 enemies"},
         rite = {place = "Deadmines", cards = {"Silence", "Haste", "Mercy"}}, locks = {saved = 2, first = "Molten Core", key = "Onyxia's Lair 3 of 7"},
@@ -6883,7 +6900,7 @@ action(views.placebounty, 472, 140, "Place bounty", function()
     if revenge > 0 and victim == "" then victim = ns.topVictim(db, target) or "" end
     assert(revenge <= 0 or roster[ns.shortName(victim)], "Name the guildmate for the revenge bonus")
     local json = ns.buildBounty({placer = me, target = target, gold = UDLBlackLedgerBountyGold:GetText(),
-        reason = UDLBlackLedgerBountyReason:GetText(), days = ns.BOUNTY_DAYS[G.days], today = G.today(),
+        clock = G.serverNow(), reason = UDLBlackLedgerBountyReason:GetText(), days = ns.BOUNTY_DAYS[G.days], today = G.today(),
         revenge = revenge > 0 and revenge or nil, victim = revenge > 0 and victim or nil})
     local kind, why = ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
     assert(kind == "bounty", tostring(why))
@@ -8369,7 +8386,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         C_Timer.After(25, function() if G.trial() then G.notice("records", "Black Ledger: this is a trial account. The game may not let trial accounts send addon messages, so your records may not reach the guild until the account is upgraded.") end end)
         G.account().characters = type(G.account().characters) == "table" and G.account().characters or {}
         G.account().characters[me:lower()] = me
-        C_Timer.NewTicker(30, function() pcall(G.remind); pcall(G.autoAttendance) end)
+        C_Timer.NewTicker(30, function() pcall(G.remind); pcall(G.autoAttendance); pcall(G.retryPath) end)
         C_Timer.After(20, function() pcall(G.loginCheck) end)
         C_Timer.After(28, function() pcall(G.lateRemind) end)
         C_Timer.After(30, function() pcall(G.welcome) end)

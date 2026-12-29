@@ -29,7 +29,7 @@ for name in ([[sceneDrafts typed ads after askSeen avengers avoid awayMemo backu
     thanked thanksLog tips titles ui unfinished unsent verifiedSeen votes vows war warChronicle warfrontLog watchMinutes whispers wingProgress
     wraith]]):gmatch("%a+") do ns.SAVED_BOOKS[#ns.SAVED_BOOKS+1] = name end
 for name in ([[activities attendance bloodings bossRules bounties calls campaignDeeds campaigns chronicles councilNotes councilVotes credits decisions epics
-    events examinations guildBattles guildBounties guildNotices guildRuns hellos history judgments log members memberState mentorNotes news noteShares
+    events examinations guildBattles guildBounties guildHunts guildNotices guildRuns hellos history judgments log members memberState mentorNotes news noteShares
     orderReviews outbox petitions polls premades received seals sightings sights signups tourneys warbands warHistory wars
     witness]]):gmatch("%a+") do ns.SAVED_ROWS[#ns.SAVED_ROWS+1] = name end
 -- The parts of ui that are tables, and those that are not.
@@ -53,7 +53,12 @@ ns.SAVED_PARTS = {ads = "helped nights posts", avoid = "mine removed shared told
 ns.SAVED_NUMBERS = {logState = "kills", war = "bestStreak streak", souls = "bestRush earned held run spent", myRecord = "firstSeen"}
 -- Books whose entries are all of one kind, and what an entry of a list must hold.
 ns.SAVED_OF = {awayMemo = "number", evidenceCodes = "string", folded = "table", heard = "number", judgmentRecords = "string", newsJson = "string", seen = "number"}
-ns.SAVED_HOLDS = {outbox = {json = "string", created = "number", to = "table"}, events = {startsAt = "string"}, bounties = {placedAt = "string", expiresOn = "string", target = "string"}}
+ns.SAVED_HOLDS = {
+    bloodings = {recruits = "table", rites = "table"}, campaigns = {campaign = "string", status = "string"},
+    guildBattles = {start = "number", minutes = "number"}, guildHunts = {to = "number"},
+    guildBounties = {claims = "table", zones = "table", adds = "table", shares = "number", ends = "number"},
+    premades = {start = "number"}, tourneys = {fighters = "table", rounds = "table", at = "number"},
+    outbox = {json = "string", created = "number", to = "table"}, events = {startsAt = "string"}, bounties = {placedAt = "string", expiresOn = "string", target = "string"}}
 -- A book that is no use without these is dropped whole.
 ns.SAVED_NEEDS = {path = "mandatory quests", decreeDraft = "class ranks tier"}
 local function mend(t, k, kind)
@@ -65,6 +70,7 @@ end
 function ns.mendSaved(db)
     if type(db) ~= "table" then return nil, db == nil and 0 or 1 end
     local n = 0
+    n = n + mend(db, "pathRetry", "table") + mend(db, "waitingRuns", "table") + mend(db, "waitingGhosts", "table")
     for _, k in ipairs(ns.SAVED_BOOKS) do n = n + mend(db, k, "table") end
     for _, k in ipairs(ns.SAVED_ROWS) do
         n = n + mend(db, k, "table")
@@ -253,9 +259,9 @@ end
 
 -- Recover from the guild ---------------------------------------------------------------------------
 
-function ns.buildRecoverRequest(me, now)
+function ns.buildRecoverRequest(me, now, draftId)
     return '{"schema":"udl.recover-request","version":1,"character":' .. ns.quote(me)
-        .. ',"requestedAt":' .. ns.quote(ns.timestamp(now)) .. "}"
+        .. (draftId and ',"draftId":' .. ns.quote(draftId) or "") .. ',"requestedAt":' .. ns.quote(ns.timestamp(now)) .. "}"
 end
 
 -- Inner Council's side: the official records this addon holds about the member who asked, oldest kind
@@ -267,14 +273,15 @@ function ns.receiveRecoverRequest(db, record, sender, me, roster, now)
     if not ns.sameName(record.character, sender) then return nil, "a member asks only for their own records" end
     now = now or time()
     db.recoverAnswered = db.recoverAnswered or {}
-    local key = tostring(record.character):lower()
+    local path = type(record.draftId) == "string" and record.draftId
+    local key = tostring(record.character):lower() .. (path and ":path" or "")
     if (db.recoverAnswered[key] or 0) > now - 600 then return nil, "answered within the last ten minutes" end
     db.recoverAnswered[key] = now
     local decisions, judgments, credits = {}, {}, {}
-    for _, entry in pairs(db.received or {}) do
-        if ns.sameName(entry.character, sender) and entry.decision then decisions[#decisions+1] = entry.decision end
+    for id, entry in pairs(db.received or {}) do
+        if (not path or id == path and entry.status == "Approved") and ns.sameName(entry.character, sender) and entry.decision then decisions[#decisions+1] = entry.decision end
     end
-    for _, entry in pairs(db.petitions or {}) do
+    for _, entry in pairs(not path and db.petitions or {}) do
         if ns.sameName(entry.character, sender) then
             if entry.judgment then judgments[#judgments+1] = entry.judgment end
             if entry.credit then credits[#credits+1] = entry.credit end
@@ -289,7 +296,7 @@ function ns.receiveRecoverRequest(db, record, sender, me, roster, now)
     local bundles, part, size = {}, {}, 0
     local function close()
         bundles[#bundles+1] = '{"schema":"udl.recover-bundle","version":1,"character":' .. ns.quote(sender)
-            .. ',"records":[' .. table.concat(part, ",") .. "]}"
+            .. (path and ',"draftId":' .. ns.quote(path) or "") .. ',"records":[' .. table.concat(part, ",") .. "]}"
         part, size = {}, 0
     end
     for _, json in ipairs(list) do
@@ -324,24 +331,30 @@ function ns.receiveRecoverBundle(db, record, sender, me, roster)
     if senderRank ~= "Inner Council" then return nil, "sender is not Inner Council" end
     if not ns.sameName(record.character, me) then return nil, "not for this character" end
     if type(record.records) ~= "table" then return nil, "invalid bundle" end
+    local path = record.draftId
+    if path ~= nil and (type(path) ~= "string" or not db.pathRetry or path ~= db.pathRetry.draftId or db.path
+        or not db.myPlan or db.myPlan.draftId ~= path or db.decisions and db.decisions[path]) then return nil, "not waiting for this Path" end
     db.recovery = type(db.recovery) == "table" and db.recovery or {}
-    local asked = tonumber(db.recovery.askedAt)
+    local recovery = path and db.pathRetry or db.recovery
+    local asked = tonumber(recovery.askedAt)
     if not asked or (time and time() or asked) - asked > ns.RECOVER_WAIT then return nil, "this character did not ask for its records" end
-    db.recovery.seen = db.recovery.seen or {}
-    db.recovery.applied = db.recovery.applied or {}
+    recovery.seen = recovery.seen or {}
+    recovery.applied = recovery.applied or {}
     local ready = {}
     for _, json in ipairs(record.records) do
-        if type(json) == "string" and db.recovery.applied[json] ~= true then
-            local seen = db.recovery.seen[json] or {}
+        if type(json) == "string" and recovery.applied[json] ~= true then
+            local seen = recovery.seen[json] or {}
             seen[sender:lower()] = true
-            db.recovery.seen[json] = seen
+            recovery.seen[json] = seen
         end
     end
     -- 0.253.0: all that was sent so far, since a judgment may arrive before the Path it belongs to.
-    for json, seen in pairs(db.recovery.seen) do
-        if db.recovery.applied[json] ~= true then
+    for json, seen in pairs(recovery.seen) do
+        if recovery.applied[json] ~= true then
             local ok, inner = pcall(ns.decode, json)
-            if ok and type(inner) == "table" and ORDER[inner.schema] then
+            if ok and type(inner) == "table" and ORDER[inner.schema]
+                and (not path or inner.schema == "udl.ascension-council-review" and inner.status == "Approved"
+                    and type(inner.draft) == "table" and inner.draft.draftId == path and ns.sameName(inner.draft.character, me)) then
                 local count, bySigner = 0, ns.sameName(signer(inner), sender)
                 for _ in pairs(seen) do count = count + 1 end
                 -- 0.268.0 (owner, Decide 287): a recovered approval counts only if the Arch Lich's own addon sent it too.
@@ -366,10 +379,11 @@ function ns.receiveRecoverBundle(db, record, sender, me, roster)
         if from then
             local kind = ns.receive(db, r.json, from, me, roster, true)
             -- One that is refused is tried again with the next bundle.
-            if kind then restored, db.recovery.applied[r.json], db.recovery.seen[r.json] = restored + 1, true, nil end
+            if kind then restored, recovery.applied[r.json], recovery.seen[r.json] = restored + 1, true, nil end
         end
-        db.recovery.applied[r.json] = db.recovery.applied[r.json] or "refused"
+        recovery.applied[r.json] = recovery.applied[r.json] or "refused"
     end
-    db.recovery.restored = (db.recovery.restored or 0) + restored
+    recovery.restored = (recovery.restored or 0) + restored
+    if path and restored > 0 then db.pathRetry = nil end
     return "recover-bundle", restored
 end

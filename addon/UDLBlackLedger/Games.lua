@@ -362,6 +362,7 @@ function ns.receiveGame(db, record, sender, roster, now, me)
         local p = g.oracle[tostring(record.id or "")]
         local side, souls = tostring(record.side or ""), math.floor(tonumber(record.souls) or 0)
         if not p or p.result or p.stakes[by] then return "game-none" end
+        if ns.oracleAnswer(db, p, now) ~= nil then return nil, "The answer is already known" end
         if not (side == "yes" or side == "no") or souls < ns.ORACLE_MIN or souls > ns.ORACLE_MAX or at > ns.oracleStakeBy(p) then return nil, "invalid stake" end
         -- 0.254.0 (owner, Decide 216): the time a stake names is not enough. It must also arrive soon after stakes closed.
         local late = ns.LATE_STAKE

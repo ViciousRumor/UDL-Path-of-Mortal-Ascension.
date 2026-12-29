@@ -54,6 +54,12 @@ function ns.tallyAbove(favor, held, earned)
 end
 -- The word Inner Council reads beside such totals. Nobody else is shown it.
 function ns.tallyCheck(t, council) return council and t and t.check and "Check" or nil end
+-- Decide 362. The report stays as given. Only Council compares it with the credits on file.
+function ns.favorCheck(db, t, rank, council)
+    if not council or not t or not t.favor or t.favor <= 0 then return nil end
+    if rank ~= "Initiate" and rank ~= "Squire" then return "Check" end
+    if t.favor > ns.councilReadiness(db, t.name, rank).creditedFavor then return "Check" end
+end
 -- Private Favor is dropped by everyone else's Black Ledger as it arrives.
 function ns.receiveTotals(db, record, sender, me, roster, now, seesAll)
     if not roster[sender] then return nil, "not a guild member" end
