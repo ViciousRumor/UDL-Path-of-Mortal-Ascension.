@@ -32,3 +32,11 @@ Claimed files under addon/UDLBlackLedger in Enhance
 - tests/addon/panel.lua in Enhance for behavior tests.
 
 No other addon claims active. Tests pending. Further files will be claimed here before edits.
+
+Additional claims at 2026-12-29 01:31 UTC, before edits
+- addon/UDLBlackLedger/PanelStart.lua and tests/addon.test.cjs to list and check the two new files.
+- addon/UDLBlackLedger/PanelRaid.lua to enforce Arch Lich control when sending the existing guild settings.
+- PanelPvP.lua also hosts Settings, Recruiting.
+- tests/addon/simulate.lua for the new rules loader.
+
+Owner direction at 2026-12-29 01:31 UTC. "Develop it first before we involve Claude". Local work and notes only.
