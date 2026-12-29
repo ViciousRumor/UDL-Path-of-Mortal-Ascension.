@@ -28674,21 +28674,36 @@ do
             for _, w in ipairs(rumor.env.frames) do if w.shown then n = n + 1; len = len + #tostring(w.text or "") end end
             return n .. "/" .. len .. "/" .. tostring(G.nav.view) .. "/" .. tostring(G.nav.tab)
         end
+        -- The stand-in ignores SetFocus. A slash command hands keyboard
+        -- focus back from chat, even when the search field was already empty.
+        local focus, index = G.find.SetFocus, G.findIndex
+        local focused, reads
+        G.find.SetFocus = function(self)
+            focused = self:IsVisible() and self:GetText() == ""
+            return focus(self)
+        end
+        G.findIndex = function(...) reads = reads + 1; return index(...) end
         local words, silent = {}, {}
         for w in pairs(G.slash) do if not SKIP[w] then words[#words + 1] = w end end
         table.sort(words)
         local account = rumor.env.UDLBlackLedgerAccountDB or {}
         for _, w in ipairs(words) do
             home(rumor)
+            focused, reads = false, 0
             P.status:SetText("")
             local before, note = seen(), ns.journalStart({P.db, account})
             local said = heard(rumor, function() pcall(rumor.env.SlashCmdList.UDLBLACKLEDGER, w) end)
-            if #said == 0 and seen() == before then silent[#silent + 1] = w end
+            local search = w == "find" or w == "search"
+            if search and #said == 0 then
+                check(focused and reads == 0, w .. " focuses the empty box without building the index")
+            end
+            if #said == 0 and seen() == before and not (search and focused) then silent[#silent + 1] = w end
             pcall(G.undoSettle)
             rumor.env.sent = {}
             ns.journalUndo(ns.journalEnd(note))
             if G.box and G.box:IsShown() then G.box:Hide() end
         end
+        G.find.SetFocus, G.findIndex = focus, index
         check(#silent == 0, "every command word answers with all notices off: " .. table.concat(silent, " "))
         check(#words > 140, "the walk took " .. #words .. " command words")
         ui.notices = keepNotices

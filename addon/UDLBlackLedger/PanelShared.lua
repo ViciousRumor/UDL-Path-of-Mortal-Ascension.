@@ -2719,6 +2719,9 @@ function G.undoNow()
     G.undoShow()
     p.courier.drop(p)
     ns.journalUndo(p.changes)
+    -- Undo restores tables in place, bypassing the usual record writers.
+    ns.unfinChanged(p.db)
+    ns.wantedChanged(p.db)
     if p.setting then G.saveShared(); pcall(G.layout); pcall(G.refreshSettings); G.lookRedraw() end
     refresh()
     if G.nav and G.nav.view == p.view and evidenceKey == p.key then

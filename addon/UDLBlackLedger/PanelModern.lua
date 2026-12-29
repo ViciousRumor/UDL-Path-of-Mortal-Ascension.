@@ -558,6 +558,8 @@ function G.modernBadge(item)
     item.mBadge = true
     bg:SetTexture(ns.MODERN_ART .. "Round")
     bg:SetSize(18, 18)
+    -- A count may have been drawn before the badge received its skin.
+    if item.badge then item.badge.lastBadge = nil end
     bg:SetVertexColor(c[1], c[2], c[3], 1)
 end
 
