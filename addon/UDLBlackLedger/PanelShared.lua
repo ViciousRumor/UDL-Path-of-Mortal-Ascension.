@@ -1882,7 +1882,8 @@ function G.runTest(word)
     if not t then print("|cffbb9a6eBlack Ledger:|r no test called " .. word .. ". Type /bl test for the list."); return nil end
     local trial=G.helperTrial
     if trial then
-        trial.active,trial.serial,trial.sound,trial.alerts=true,trial.serial+1,0,0
+        trial.active,trial.serial=true,trial.serial+1
+        trial.sound,trial.alerts=0,0
         trial.number,trial.issues=0,0
     end
     local ok, msg = pcall(t.run, G)
