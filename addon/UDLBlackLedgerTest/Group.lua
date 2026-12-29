@@ -13,7 +13,7 @@ local function summary()
         if p.outOfOrder then late=late+1 end
     end
     H.note(6,peers,matched,inOrder,late,state.held,state.recovered,state.received)
-    H.groupText=("Practice only. %d other testers, %d matching copies, %d in order, %d reordered. Held %d, caught up %d."):format(peers,matched,inOrder,late,state.held,state.recovered)
+    H.groupText=("Practice only. %d other testers, %d matching copies, %d in order, %d reordered. Held %.0f, caught up %.0f."):format(peers,matched,inOrder,late,state.held,state.recovered)
 end
 local function send(kind,a,b)
     if instance() then state.deferred=true; state.held=state.held+1; summary(); return end

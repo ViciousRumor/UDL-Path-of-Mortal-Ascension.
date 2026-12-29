@@ -77,6 +77,7 @@ local function review(start,all,second)
     if not row then results(); return end
     local id=row[1]
     local function answer(k,reason)
+        if H.started and row[2]>=2 and k~=3 then H.pair(id,k) end
         H.mark(id,4,k,reason,row[2],k==3 and 0 or 1)
         review(i+1,all)
     end
@@ -90,6 +91,19 @@ local function review(start,all,second)
     end
     local links={{"Looked right",function() answer(1,0) end},{"Something is wrong",wrong},{"Skip",function() answer(3,0) end},{"My results",results},{"Back",home}}
     if sounds[id] then links[6]={"Play sample",function() PlaySoundFile("Interface\\AddOns\\UDLBlackLedger\\Media\\"..sounds[id]..".ogg","Master") end} end
+    local function feedback(msg)
+        page("Check "..id.."\n\n"..msg,{{"Return to check",function() review(i,all,second) end},{"My results",results},{"Back",home}})
+    end
+    if H.lines and H.lines[id] then
+        links[#links+1]={"Read it now",function()
+            local a=H.readLine(id)
+            local s=a and a[1] or 0
+            feedback((H.lines[id] or "Reading").."\n"..(({[0]="No reading yet. Try the steps first.","Worked","Problem","Partial evidence. Check the remaining steps."})[s] or "No reading yet."))
+        end}
+    end
+    if H.shows and H.shows[id] then
+        links[#links+1]={"Show it",function() H.showIt(id,feedback) end}
+    end
     local title=("Check %d   /   %s   /   %s"):format(id,categories[row[2]],({"Worked","Problem","Not seen yet"})[status(id)])
     if #row[3]+#row[4]>385 then
         if not second then
@@ -115,13 +129,12 @@ results=function()
     page(msg,{{"Filter: "..categories[filter],cycle},{"Next check",function() review(1) end},{"Review all",function() review(1,true) end},{"Back",home}})
 end
 local function finish()
-    H.running=nil; H.record(false); H.group(false)
+    H.running=nil; H.group(false)
     local s,why=H.save()
     if not s then page(why or "No file saved.",{{"Back",home}}); return end
     -- Keep one packed copy while the report is on screen.
     report,part=s,1
-    H.samples={}
-    H.packed=true
+    if not H.started then H.samples={}; H.packed=true end
     local function showPart()
         local total=math.ceil(#report/3500)
         page("Type /reload or log out. Send the owner only this file under _forever_:\n\nWTF\\Account\\<account>\\SavedVariables\\UDLBlackLedgerTest.lua\n\nOr copy the numbered report with Ctrl+C. Part "..part.." of "..total,
@@ -133,29 +146,48 @@ local function finish()
     showPart()
 end
 local function scan(copy)
-    page("Reading the Ledger",{{"Stop",function() H.running=nil; home() end}})
+    page("The game may stutter for a minute.",{{"Stop",function() H.running=nil; home() end}})
     H.inspect(copy,function(msg)
-        if H.running then text:SetText(msg) else page(msg,{{"My results",results},{"Back",home}}) end
+        if H.running then text:SetText(msg.."\n\nThe game may stutter for a minute.") else page(msg,{{"My results",results},{"Back",home}}) end
     end)
 end
 home=function()
     if H.invalid then page("The previous report could not be verified. Keep it for the owner. No results will be overwritten.",{}); return end
     if not H.read or not H.read("profile") then page("Load The Black Ledger 0.276.0 and leave practice before testing.",{}); return end
-    if not H.code then
+    if not H.code or H.picking then
         local options={}
-        for i=1,9 do options[i]={"T"..i,function() H.code="T"..i; H.snapshot(); home() end} end
+        for i=1,9 do
+            local code="T"..i
+            options[i]={code,function()
+                H.picking=nil
+                if not H.code or H.code==code then H.code=code; H.snapshot(); home(); return end
+                page("Change "..H.code.." to "..code.."? All your results will use the new code.",
+                    {{"Change code",function()
+                        H.group(false)
+                        H.code=code
+                        H.snapshot()
+                        home()
+                    end},{"Cancel",home}})
+            end}
+        end
+        if H.code then options[10]={"Cancel",function() H.picking=nil; home() end} end
         page("Choose the tester code the owner gave you. Use a different code on each account.",options)
         return
     end
     page(H.code.."    /    "..(H.started and "Recording" or "Recording off")..
-        "\n\nCheck everything and Copy the game run outside combat and briefly try sounds. Recording observes play until stopped. Leave it running while the window is closed.\n\nUse Finish before logging out. Never send the main addon's file.",
+        "\n\nCheck everything and Copy the game may cause stutter for a minute. Run outside combat. Recording observes play until stopped. Leave it running while the window is closed.\n\nUse Finish before logging out. Never send the main addon's file.",
         {{"Check everything",function() scan(false) end},{H.started and "Stop recording" or "Start recording",function() H.record(not H.started); home() end},
-        {"With a guildmate",group},{"Look and listen",function() review(1) end},{"Copy the game",function() scan(true) end},{"My results",results},{"Finish",finish}})
+        {"With a guildmate",group},{"Look and listen",function() review(1) end},{"Copy the game",function() scan(true) end},{"My results",results},{"Finish",finish},{"Change code",function() H.picking=true; home() end}})
 end
 SLASH_UDLBLTEST1="/bltest"
 SlashCmdList.UDLBLTEST=function(input)
     if not window then setup() end
     window:Show()
+    if UDLBlackLedgerTestSaveFailed then
+        UDLBlackLedgerTestSaveFailed=nil
+        page("Saving failed. The previous report was kept. Check your results before sending.",{{"Continue",home}})
+        return
+    end
     if H.running then return end
     if H.packed then
         report=nil
@@ -179,11 +211,11 @@ boot:SetScript("OnEvent",function(self,event,name)
 
     elseif event=="PLAYER_LOGIN" then
         self:UnregisterEvent(event)
+        if H.read and H.code and not H.invalid and H.notes[9]=="1" then H.record(true) end
         if H.read and H.prior and H.read("profile") and not H.invalid then
             H.note(8,H.prior==H.nums(H.read("settings")) and 1 or 0)
         end
     elseif event=="PLAYER_LOGOUT" and H.code and H.read and not H.invalid and not H.packed then
-        H.record(false)
         H.save()
     end
 end)

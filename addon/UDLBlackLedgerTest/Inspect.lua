@@ -36,6 +36,7 @@ local function scan(copy,ctx)
     end
     local diag,n,g=H.read("diagnostics")
     if diag then H.notes[3]=H.nums(n,g)..","..diag end
+    H.readLines()
     local bindings={}
     for i,key in ipairs(H.bindings) do
         bindings[i]=GetBindingKey and GetBindingKey(key) and 2 or _G["BINDING_NAME_"..key] and 1 or 0
@@ -95,13 +96,16 @@ function H.inspect(copy,update)
             update("Check interrupted. Start again out of combat in the same place.")
             return
         end
+        local start=debugprofilestop and debugprofilestop()
         local ok,what,i,total=coroutine.resume(work)
         if not ok or coroutine.status(work)=="dead" then
             H.running=nil
             update(ok and what or "A measurement failed. This check remains open.")
         else
             update(what.."  "..i.." / "..total)
-            C_Timer.After(.04,step)
+            local ms=start and math.max(0,debugprofilestop()-start) or 20
+            local delay=what:find("^Checking ") and math.min(1.5,math.max(.16,ms*.005)) or .055
+            C_Timer.After(delay,step)
         end
     end
     step()

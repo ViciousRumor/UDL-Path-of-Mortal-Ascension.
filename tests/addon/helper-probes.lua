@@ -9,7 +9,9 @@ function UnitName() return "FakeTester", "HiddenRealm" end
 function GetGuildInfo() return "PrivateGuild", nil, 2, false, true, nil end
 function GetBattlefieldScore() error("SecretError") end
 function UnitGUID() return "PrivateIdentity" end
-function GetMoney() return end
+function GetMoney() return 7654321 end
+function UnitPosition() return 31.456,78.12,14,1 end
+C_Map.GetPlayerMapPosition=function() return 0.3,0.4 end
 function GetNumPartyMembers() return nil end
 function issecretvalue(v) return v == "Secret" end
 C_QuestLog = {GetInfo=function() return {name="FakeTester",questID=1, ["FakeTester"]="message"} end}
@@ -29,7 +31,8 @@ assert(out["C_Map.GetBestMapForUnit"] == "N1429")
 assert(out["C_ChatInfo.SendAddonMessage"] == "P" and out.SendChatMessage=="P" and out.SetItemRef=="P")
 assert(out["Widget.Show"] == "P" and H.functionIndex("SomePrivateName:Show()") == H.functionIndex("Widget.Show"))
 assert(out.UnitName=="S10,S11" and out.GetGuildInfo=="S12,Z,N2,F,T,Z")
-assert(out.GetMoney == "0" and out.GetNumPartyMembers == "Z")
+assert(out.UnitPosition=="N,N,N,N" and out["C_Map.GetPlayerMapPosition"]=="N,N")
+assert(out.GetMoney == "N" and out.GetNumPartyMembers == "Z")
 assert(out.GetBattlefieldScore=="E" and out.GetPlayerFacing=="M")
 local id
 for i, name in ipairs(H.fieldNames) do if name=="questID" then id=i end end

@@ -190,6 +190,10 @@ local function widget(method)
     return "M"
 end
 
+function H.privateNumber(key)
+    return key=="GetMoney" or key:find("Position",1,true) or key:find("WorldPos",1,true)
+        or key=="GetPlayerFacing" or key=="C_Map.GetUserWaypoint"
+end
 local function inspect(key, group)
     local owner, field = key:match("^([%w_]+)%.([%w_]+)$")
     if owner == "Widget" then return widget(field) end
@@ -198,7 +202,7 @@ local function inspect(key, group)
     if type(f) ~= "function" then return "M" end
     local args = arguments[group]
     if not args then return "P" end
-    return shape(true, f(unpack(args)))
+    return shape(not H.privateNumber(key), f(unpack(args)))
 end
 
 -- One API per call so the caller can pause between frames and during combat.

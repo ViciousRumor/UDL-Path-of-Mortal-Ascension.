@@ -42,6 +42,25 @@ class TestHelper(unittest.TestCase):
             with self.assertRaises(ValueError):
                 reader.parse(bad)
 
+    def test_future_and_pairs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            def write(code,token,answer):
+                raw=sample(code).rsplit("|",1)[0].replace("|","~").replace("2760,2760","2770,2810").replace("R2760","R2770")
+                raw+=f"~D50215:{token},1700000000,{answer}"
+                packed=raw+"~"+format(zlib.adler32(raw.encode()),"08x")
+                p=folder/(code+".txt")
+                p.write_text("UDLBlackLedgerTestSaveFailed = 1\n"+saved(packed))
+                return p
+            a=write("T1",12345678,1)
+            def read(token,answer):
+                return subprocess.check_output([sys.executable,"-B",READER,a,write("T2",token,answer)],text=True)
+            self.assertIn("215 | worked", read(12345678,1))
+            self.assertIn("both sides agree",read(12345678,1))
+            self.assertNotIn("both sides agree",read(12345679,1))
+            self.assertIn("both sides disagree",read(12345678,2))
+            self.assertNotIn("both sides agree",read(12345678,0))
+
     def test_join(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)

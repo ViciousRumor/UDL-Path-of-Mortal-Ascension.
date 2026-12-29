@@ -1707,6 +1707,7 @@ function G.playSound(name)
     if G.practice and G.practice.acting then return end   -- 0.168.0: a practice guildmate, not you
     local ok, played = false, false
     if PlaySoundFile then ok, played = pcall(PlaySoundFile, G.SOUND_DIR .. name .. ".ogg", "SFX") end
+    if G.helperTrial and G.helperTrial.active then G.helperTrial.sound=ok and played and 1 or 2 end
     if not (ok and played) and PlaySound then pcall(PlaySound, 8959) end
 end
 
@@ -1879,7 +1880,15 @@ function G.runTest(word)
     end
     local t = ns.TEST_BY[word]
     if not t then print("|cffbb9a6eBlack Ledger:|r no test called " .. word .. ". Type /bl test for the list."); return nil end
+    local trial=G.helperTrial
+    if trial then
+        trial.active,trial.serial,trial.sound,trial.alerts=true,trial.serial+1,0,0
+        trial.number,trial.issues=0,0
+    end
     local ok, msg = pcall(t.run, G)
+    if trial then
+        trial.active,trial.ok,trial.answered=false,ok and 1 or 0,ok and type(msg)=="string" and msg~="" and 1 or 0
+    end
     print("|cffbb9a6eBlack Ledger:|r test " .. word .. ": " .. (ok and tostring(G.practiceHush(msg) or "shown") or ("failed: " .. tostring(msg))))
     return ok
 end
@@ -3295,6 +3304,7 @@ function G.vcSay(line, force)
     if not PlaySoundFile then G.can.voice = "missing"; return false end
     for _, f in ipairs(ns.voiceFiles(db.ui, line)) do
         local ok, played = pcall(PlaySoundFile, f.file, f.channel)
+        if G.helperTrial and G.helperTrial.active then G.helperTrial.sound=ok and played and 1 or 2 end
         if ok and played then
             G.can.voice, G.vc.line, G.vc.at = "played", line, time()
             return true
@@ -7662,6 +7672,119 @@ function ns.headChanged(view)
 end
 
 -- 0.276.0: read-only diagnostics for the separately loaded test helper. No strings from records leave this function.
+-- Fixed diagnostic fields only. Do not project raw lines or scan arbitrary numbers from
+-- chat, player names, item links, zone names, guild ranks or the end of Kill event.
+function G.helperLineFacts(lines)
+    local rows, facts = {}, {}
+    for _, l in ipairs(lines) do
+        local key, value = l:match("^%s*([^:]+):%s*(.*)$")
+        if key then rows[key] = value end
+    end
+    local function line(name) return rows[name] or "" end
+    local function has(name, phrase) return line(name):find(phrase,1,true) and 1 or 0 end
+    local function num(name, pattern) return tonumber(line(name):match(pattern or "^(%d+)")) or -1 end
+    local function state(name, yes, no)
+        if no and has(name,no)==1 then return 2 end
+        if has(name,yes)==1 then return 1 end
+        return 0
+    end
+    local function put(id,...)
+        local values={}
+        for i=1,select("#",...) do
+            local x=select(i,...)
+            values[i]=type(x)=="number" and x>=-1 and x<=2147483647 and math.floor(x) or -1
+        end
+        facts[#facts+1]=id..":"..table.concat(values,",")
+    end
+    local _,_,_,build=GetBuildInfo()
+    local v=(C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata or function() end)("UDLBlackLedger","Version")
+    local major,minor,patch=tostring(v):match("^(%d+)%.(%d+)%.(%d+)$")
+    put(1,tonumber(build),tonumber(major),tonumber(minor),tonumber(patch))
+    put(2,state("Bag counts","readable","not readable"),num("Bag counts","^readable, (%d+)"))
+    local questie=line("Questie")
+    put(92,state("Quest log","readable","not readable"),num("Quest log","^readable, (%d+)"),
+        state("Quest items in bags","readable","not readable"),questie=="" and 0 or has("Questie","shares its data")==1 and 1
+        or has("Questie","not installed")==1 and 2 or has("Questie","switch is off")==1 and 3 or 4,
+        num("Questie","shares its data%. (%d+)"))
+    put(111,num("Chat links"))
+    put(112,state("Auctionator","was made","did not take"),has("Auctionator","not installed"))
+    put(113,state("WeakAuras","installed","not installed"),num("WeakAuras","installed%. (%d+)"),
+        state("AtlasLoot","installed","not installed"),state("AtlasLoot","readable","not readable"),has("Working with","data bars"))
+    local skills=state("War Camp","professions are readable","no camp pieces")
+    put(117,skills)
+    put(1411,skills)
+    put(121,has("Battle replay","dots painted"),has("Battle replay","place is readable"))
+    put(123,state("Myrkul speaks","played his last line","refused"),has("Myrkul speaks","cannot play"))
+    put(137,num("Panel files"),has("Panel files","sharing one environment"))
+    put(144,num("Look","^corners (%d+)"))
+    put(153,has("Bounty claims","from honorable kills with the enemy targeted"),has("Bounty claims","combat log is never read"))
+    put(182,num("Undo and chat"),has("Undo and chat","at once"))
+    put(187,num("Outside bounties"),num("Outside bounties","(%d+) could not be read"),has("Outside bounties","not loaded"))
+    for _,id in ipairs({503,515}) do
+        local k="Mailbox help"
+        put(id,state(k,"there","not found"),has(k,"gold go in"),has(k,"does not take"),has(k,"a sent mail was confirmed"))
+    end
+    put(504,state("Zone warnings","FlightMapFrame","TaxiFrame"),state("Zone warnings","points can be tinted","points have no names"))
+    put(577,state("Quests and unlocks","professions read","professions not read"),
+        state("Quests and unlocks","reputation read","reputation not read"),has("Quests and unlocks","reputation not needed"))
+    put(580,num("World chart"),num("World chart","levels for (%d+)"),num("World chart","read in (%d+)"),has("World chart","no list"))
+    put(882,num("Guild"),num("Guild","(%d+) from outside the guild, %d+ from another realm%.$"),num("Guild","(%d+) from another realm%.$"))
+    put(300,num("Enemy guild names","read on (%d+)"),num("Enemy guild names","of (%d+) enemies"))
+    put(301,state("Zone","PvP flag: on","PvP flag: off"))
+    put(302,num("Enemy levels","read on (%d+)"),num("Enemy levels","of (%d+) enemies"))
+    put(303,state("Ghost nameplates","seen while a ghost","not seen yet"))
+    put(304,state("Combat start","seen with an enemy player","not seen yet"))
+    put(305,num("Omen sightings"),num("Omen sightings","kept in (%d+)"),num("Omen sightings","needs (%d+)"))
+    local function kill(id,place)
+        local l=line("Kill event, "..place)
+        local n,a,b,c,players,mine=l:match("^fired (%d+)%. Attacker (.-), victim (.-), victim's name (.-)%. Known players (%d+), your blows (%d+)%.")
+        local function count(s)
+            if s=="readable" then return tonumber(n) end
+            if s=="secret" or s=="not readable" then return 0 end
+            return tonumber((s or ""):match("^readable (%d+) of %d+$")) or -1
+        end
+        put(id,tonumber(n),count(a),count(b),count(c),tonumber(players),tonumber(mine))
+    end
+    kill(306,"open world")
+    kill(474,"battleground")
+    put(338,has("Rare calls","tells rares apart"))
+    put(339,state("Nameplate marks","sit on enemy nameplates","blocked here"))
+    put(341,num("Pet kills"),has("Pet kills","target is readable"))
+    put(343,has("The last word","named your last killer"))
+    put(346,state("Enemy range","readable","closed"),state("Enemy buffs","readable","closed"),has("Enemy buffs","secret"))
+    put(350,has("Armory links","gives enemy surnames"))
+    put(357,has("Rise and strike together","body's place is read"),has("Rise and strike together","says when you are in reach"))
+    put(513,num("Guild sightings"),state("Guild sightings","Track sets a pin","takes no map pin"),has("Guild sightings","TomTom"))
+    put(514,has("Camping card","it showed"),has("Camping card","while you were dead"))
+    put(359,num("Shared positions"),state("Group range","readable","not read"))
+    put(360,state("Group range","readable","not read"))
+    for _,id in ipairs({361,397}) do
+        put(id,state("Same layer","nameplates are on","nameplates are off"),num("Same layer","%. (%d+) guildmate"),has("Same layer","ask by hand"))
+    end
+    put(433,num("Boss kills"))
+    put(434,num("Whispers inside instances"),has("Whispers inside instances","held"))
+    put(449,state("Saved instances","readable","not readable"),state("Durability","readable","not readable"),
+        state("Group positions","readable","not seen yet"),num("Saved instances","^readable, (%d+)"),num("Durability","lowest piece (%d+)"))
+    put(450,has("Pull timers","Last seen from"),has("Pull timers","DBM"),has("Pull timers","BigWigs"))
+    put(674,has("Death recap","read, last"),has("Death recap","not here"))
+    put(705,has("Phylactery","the game says how a battleground stands"))
+    local function game(id,...)
+        local items={}
+        for i=1,select("#",...) do
+            local key=select(i,...)
+            local r=(db.gameTest or {})[key] or {}
+            items[#items+1]=r.yes or 0
+            items[#items+1]=r.no or 0
+            items[#items+1]=key~="raidid" and tonumber(r.last) or -1
+        end
+        put(id,unpack(items))
+    end
+    game(199,"elite"); game(208,"rankcap"); game(215,"whisper"); game(216,"noguild")
+    game(354,"level"); game(355,"stranger"); game(419,"openfight"); game(460,"group","fight")
+    game(463,"raidid"); game(677,"group","fight","bosstalk"); game(478,"names","after"); game(483,"links")
+    return table.concat(facts,";")
+end
+
 function G.helperRead(op, index, size)
     local function px(n) return math.floor((tonumber(n) or 0) + .5) end
     if op == "count" then return #order + 2 end
@@ -7675,7 +7798,7 @@ function G.helperRead(op, index, size)
         end
         return table.concat(rows, ",")
     end
-    if op ~= "diagnostics" and not (op == "screen" and key and (size == 12 or size == 15 or size == 22)) then return end
+    if op ~= "diagnostics" and op ~= "lines" and not (op == "screen" and key and (size == 12 or size == 15 or size == 22)) then return end
     if not db or not db.ui or G.measuring or (InCombatLockdown and InCombatLockdown()) then return end
     if key and key ~= "home" and key ~= "settings" and (not cards[key] or not cards[key]:IsShown()) then return key, -1, 0, "" end
     -- Do not start or settle practice. Run one draw on a detached book with no courier or deferred work.
@@ -7694,6 +7817,7 @@ function G.helperRead(op, index, size)
     local function quiet() end
     local function diagnostics()
         local lines, flags = G.check(), {}
+        if op == "lines" then return G.helperLineFacts(lines) end
         for i, line in ipairs(lines) do
             local l = line:lower()
             flags[i] = (l:find("not checked") or l:find("not tried") or l:find("none .*yet") or l:find("not seen")) and 0
@@ -7751,7 +7875,7 @@ function G.helperRead(op, index, size)
     G.measuring, G.history = true, {}
     rawset(ns.panelEnv, "print", quiet)
     rawset(ns.panelEnv, "C_Timer", {After = quiet, NewTicker = quiet, NewTimer = quiet})
-    local ok, a, b, c, d = pcall(op == "diagnostics" and diagnostics or measure)
+    local ok, a, b, c, d = pcall(op ~= "screen" and diagnostics or measure)
     if op == "screen" then
         G.nav, activeView = nav or {tab = "home"}, view
         db.ui.textSize = real.ui.textSize
@@ -7766,4 +7890,80 @@ function G.helperRead(op, index, size)
     for k,value in pairs(samples) do G[k]=value end
     if ok then return a, b, c, d end
     if op == "screen" then return key, -2, 0, "" end
+end
+
+-- Test Helper only. Return detached counters. Never call book accessors that create saved entries.
+function G.helperEvents()
+    if not db or G.practice or G.measuring then return end
+    local function book(x) return type(x)=="table" and x or {} end
+    local function n(t)
+        local k=0
+        for _ in pairs(book(t)) do k=k+1 end
+        return k
+    end
+    local function bit(b) return b and 1 or 0 end
+    local function num(x) return type(x)=="number" and x or 0 end
+    local function shown(f) return bit(f and f:IsShown()) end
+    local e={}
+    local pve,war,rites,souls=book(db.pve),book(db.war),book(db.rites),book(db.souls)
+    local can,run=book(G.can),book(db.runs)
+    e.runs,e.bosses,e.medals=#book(run.list),num(can.bossEvents),0
+    for _,v in pairs(book(book(pve.medals).n)) do e.medals=e.medals+num(v) end
+    e.active,e.runBosses,e.party=bit(run.active),#book(book(run.active).bosses),#book(book(run.active).with)
+    e.guildRuns,e.waitingRuns=#book(db.guildRuns),#book(db.waitingRuns)
+    e.ghost,e.waitingGhost=0,0
+    for _,t in pairs(book(db.ghost)) do e.ghost=e.ghost+n(t) end
+    for _,t in pairs(book(db.waitingGhosts)) do e.waitingGhost=e.waitingGhost+n(t) end
+    e.rites,e.hand,e.handLive=n(rites.records),bit(rites.hand),bit(book(rites.hand).live)
+    e.proofs,e.wanted=n(db.proofs),n(pve.wants)
+    e.kills,e.honor=#book(war.kills),num(G.lastHK)
+    e.earned,e.held=num(souls.earned),num(souls.held)
+    local paid=book(pve.paid)
+    for _,k in ipairs({"matchgoal","riseagain","mission","zoneweek"}) do e[k]=num(book(paid[k]).n) end
+    local times=book(book(souls.times).n)
+    for _,k in ipairs({"firstrun","bonedeck","pvpcards","fallen"}) do e[k]=num(times[k]) end
+    e.open,e.owed,e.paid,e.closed=0,0,0,0
+    for _,b in pairs(book(db.bounties)) do
+        if type(b)=="table" then
+            local state=b.paid and "paid" or b.claim and "owed" or b.status=="Open" and "open" or "closed"
+            e[state]=e[state]+1
+        end
+    end
+    e.seals,e.done=0,0
+    for _,r in pairs(book(db.seals)) do
+        if type(r)=="table" then
+            if r.done then e.done=e.done+1 elseif not r.held then e.seals=e.seals+1 end
+        end
+    end
+    e.path,e.retry,e.received,e.outbox=bit(db.path),bit(db.pathRetry),n(db.received),n(db.outbox)
+    e.notices,e.goals,e.tourneys,e.calls=n(db.guildNotices),n(db.goals),n(db.tourneys),n(db.calls)
+    e.frames=0
+    for _,f in pairs(book(G.trackerFrames)) do e.frames=e.frames+shown(f) end
+    for _,k in ipairs({"dungeon","run","samelayer"}) do e[k.."Shown"]=shown(book(G.trackerFrames)[k]) end
+    local alerts={samelayer=0,bountynear=0,layerask=0,riseready=0,riseliving=0,zonedanger=0,contest=0,
+        ritehand=0,ritebroken=0,riterecord=0,turnin=0,readycheck=0,lootrule=0,raiditem=0,raidvote=0,
+        raidrule=0,raidjob=0,bossjob=0,lastpull=0,briefing=0,wantgot=0,fillneeded=0,fillask=0,raidagain=0}
+    for key,at in pairs(book(G.alertLast)) do
+        local kind=type(key)=="string" and key:match("^([a-z]+)|")
+        if alerts[kind] then alerts[kind]=math.max(alerts[kind],num(at)) end
+    end
+    for k,v in pairs(alerts) do e[k]=v end
+    local kill=book(book(db.killTest).battleground)
+    for _,k in ipairs({"fired","attacker","victim","name","players","mine"}) do e["bg"..k]=num(kill[k]) end
+    local ph=book(db.phylactery)
+    local last,now=book(ph.last),book(ph.now)
+    e.won,e.stake,e.bonus,e.returned=num(ph.won),now.kind=="pvp" and num(now.stake) or 0,num(last.bonus),num(last.stake)
+    e.funded=bit(last.how=="paid")
+    local goal=book(pve.matchgoal)
+    e.goal,e.over,e.reason=bit(book(goal.run).goal),bit(book(goal.run).over),bit(type(goal.last)=="string" and #goal.last>0)
+    e.list,e.pick,e.confirm,e.people=#book(book(G.pvpMatch).list),0,bit(book(G.pvpPane).confirm),n(book(db.talk).people)
+    for i,r in ipairs(book(book(G.pvpMatch).list)) do if book(G.pvpPane).pick==r then e.pick=i end end
+    e.review,e.add,e.pane=shown(book(G.pvpPane).review),shown(book(G.pvpPane).add),shown(G.pvpPane)
+    e.whispers,e.locked,e.recap=num(can.instWhispers),bit(can.instLocked),bit(can.recapCause)
+    for _,k in ipairs({"group","fight","openfight","raidid"}) do
+        local r=book(book(db.gameTest)[k])
+        e[k],e[k.."No"]=num(r.yes),num(r.no)
+        if k~="raidid" then e[k.."Ms"]=num(r.last) end
+    end
+    return e
 end

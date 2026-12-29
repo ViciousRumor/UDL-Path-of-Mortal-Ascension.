@@ -1,6 +1,13 @@
 local rumor=...
 local e=rumor.env
 local H={}
+local function click(text)
+    for i=#e.frames,1,-1 do
+        local f=e.frames[i]
+        if f.kind=="Button" and f.text==text and f.shown then return f.scripts.OnClick(f) end
+    end
+    error("Missing helper button "..text)
+end
 e.UISpecialFrames={}
 e.GetLocale=function() return "enUS" end
 e.GetScreenWidth=function() return 1920 end
@@ -11,8 +18,11 @@ e.IsInInstance=function() return false,"none" end
 e.GetBindingKey=function() return "F1" end
 e.PlaySoundFile=function() return true,1 end
 e.StopSound=function() end
-local pending
-e.C_Timer={After=function(_,fn) pending=fn end}
+e.GetTime=e.time
+local pending,longest=nil,0
+local ms=0
+e.debugprofilestop=function() ms=ms+217; return ms end
+e.C_Timer={After=function(delay,fn) pending=fn; longest=math.max(longest,delay) end}
 local function memory() collectgarbage("collect"); return collectgarbage("count") end
 local start=memory()
 for line in io.lines("addon/UDLBlackLedgerTest/UDLBlackLedgerTest.toc") do
@@ -25,17 +35,36 @@ local boot=e.frames[#e.frames]
 boot.scripts.OnEvent(boot,"ADDON_LOADED","UDLBlackLedgerTest")
 boot.scripts.OnEvent(boot,"PLAYER_LOGIN")
 e.SlashCmdList.UDLBLTEST()
-rumor.click("T1")
+click("T1")
 assert(H.code=="T1")
+click("Change code")
+click("T3")
+assert(H.code=="T1")
+click("Cancel")
+click("Change code")
+click("T2")
+click("Change code")
+assert(H.code=="T2")
+click("Change code")
+click("T1")
+click("Change code")
+assert(H.code=="T1")
+e.SlashCmdList.UDLBLTEST("580")
+click("Read it now")
+assert(H.notes[20580])
+e.SlashCmdList.UDLBLTEST("122")
+click("Show it")
+assert(H.notes[30122])
+e.SlashCmdList.UDLBLTEST()
 local read=H.read
 H.read=function() end
 local practice=assert(H.export())
-assert(not practice:find("D2:|",1,true))
+assert(not practice:find("D2:~",1,true))
 H.restore(practice)
 H.read=read
-rumor.click("My results")
-rumor.click("Back")
-rumor.click("Copy the game")
+click("My results")
+click("Back")
+click("Copy the game")
 local frames=0
 while pending do
     local fn=pending; pending=nil
@@ -43,7 +72,7 @@ while pending do
     frames=frames+1; assert(frames<1000)
 end
 assert(not H.running and H.notes[7], "copy did not complete after "..frames)
-assert(H.results[238][1]==1)
+assert(H.results[238][1]==1 and longest>=1)
 local previous=H.samples[1]
 H.inspect(true,function() end)
 local stale=pending
@@ -59,7 +88,21 @@ e.InCombatLockdown=function() return false end
 H.mark(215,2,1,1,0,1,0)
 H.mark(215,2,2,1,1,1,1)
 H.add(1,"E1,3:"..H.eventShape("PrivateWhisper","PrivateGuild","PrivatePerson"))
-local s=assert(H.save())
+local s
+for i=1,500 do
+    H.note(8,i)
+    s=assert(H.save())
+    if tonumber(s:sub(-8),16)>2147483647 then break end
+end
+assert(not s:find("|",1,true) and tonumber(s:sub(-8),16)>2147483647)
+H.note(8,1)
+local original=H.export
+H.export=function() error("PrivateFailure") end
+assert(not H.save() and e.UDLBlackLedgerTestDB==s and e.UDLBlackLedgerTestSaveFailed==1)
+H.export=original
+e.SlashCmdList.UDLBLTEST()
+click("Continue")
+assert(not e.UDLBlackLedgerTestSaveFailed)
 assert(not s:find("Private") and not s:find("Rumor") and not s:find("Vigil") and not s:find("Morth"))
 assert(#s<1530000)
 local function write(code,data)
@@ -77,13 +120,31 @@ assert(not pcall(H.restore,s.."0"))
 H.code="T2"; H.results[215]=nil
 H.mark(215,2,1,1,0,1,0)
 if arg[1] then write("test2",assert(H.export())) end
+-- Reload with a fresh helper namespace, keeping the saved account string only.
+H.record(true)
+boot.scripts.OnEvent(boot,"PLAYER_LOGOUT")
+local restored={}
+for line in io.lines("addon/UDLBlackLedgerTest/UDLBlackLedgerTest.toc") do
+    if line:find(".lua",1,true) then setfenv(assert(loadfile("addon/UDLBlackLedgerTest/"..line)),e)("UDLBlackLedgerTest",restored) end
+end
+local loaded=e.frames[#e.frames]
+e.UDLBlackLedgerTestReceiver(rumor.snapshot)
+loaded.scripts.OnEvent(loaded,"ADDON_LOADED","UDLBlackLedgerTest")
+loaded.scripts.OnEvent(loaded,"PLAYER_LOGIN")
+assert(restored.started and restored.recording and restored.code=="T2")
+restored.record(false)
+assert(not restored.started)
+H.record(false)
+H=restored
+boot=loaded
+e.SlashCmdList.UDLBLTEST()
 local ram=memory()-start
 print("Helper KB including one copy",ram,"frames",frames,"report",#s,"truncated",H.samples[1].full,"screens",H.notes[7])
 assert(ram<2000)
 e.SlashCmdList.UDLBLTEST("944")
-rumor.click("What to expect")
-rumor.click("Something is wrong")
-rumor.click("Missing")
+click("What to expect")
+click("Something is wrong")
+click("Missing")
 assert(H.results[944][2]==1)
 for ctx=1,4 do
     local n=0
@@ -93,7 +154,7 @@ end
 local used=memory()-start
 assert(used<2000,"helper at capacity "..used)
 e.SlashCmdList.UDLBLTEST()
-rumor.click("Finish")
+click("Finish")
 local packed=assert(e.UDLBlackLedgerTestDB)
 assert(H.packed and not next(H.samples))
 boot.scripts.OnEvent(boot,"PLAYER_LOGOUT")

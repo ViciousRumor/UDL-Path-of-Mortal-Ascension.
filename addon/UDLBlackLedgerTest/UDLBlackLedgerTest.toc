@@ -3,10 +3,14 @@
 ## Notes: Optional checks for testers only
 ## Version: 0.276.0
 ## Dependencies: UDLBlackLedger
-## SavedVariables: UDLBlackLedgerTestDB
+## SavedVariables: UDLBlackLedgerTestDB, UDLBlackLedgerTestSaveFailed
 Checks.lua
 Probes.lua
 Results.lua
+Pair.lua
+Events.lua
+Lines.lua
+Shows.lua
 Record.lua
 Inspect.lua
 Group.lua

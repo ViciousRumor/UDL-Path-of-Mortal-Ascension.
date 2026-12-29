@@ -1,12 +1,19 @@
 local _, H = ...
 H.version = 2760
+local meta=C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
+local function version(name)
+    local v=meta and meta(name,"Version")
+    local a,b,c=tostring(v):match("^(%d+)%.(%d+)%.(%d+)$")
+    return a and a*10000+b*10+c or H.version
+end
+H.version=version("UDLBlackLedger")
 H.results, H.samples, H.notes = {}, {}, {}
 H.ids = {}
 for _, row in ipairs(H.rows) do H.ids[row[1]] = true end
 local function check(s)
     local a,b = 1,0
     for i=1,#s do a=(a+s:byte(i))%65521; b=(b+a)%65521 end
-    return ("%08x"):format(b*65536+a)
+    return ("%04x%04x"):format(b,a)
 end
 H.checksum = check
 function H.num(x)
@@ -25,6 +32,7 @@ function H.mark(id,method,answer,a,b,c,d)
     r[answer]=r[answer]+1
     -- Keep the last proof of each outcome, including an earlier failure.
     r[answer+3]=H.nums(method,time(),a,b,c,d)
+    if H.pairResult then H.pairResult(id,answer) end
 end
 function H.note(key,...)
     H.notes[key]=H.nums(...)
@@ -53,12 +61,6 @@ function H.contents(c)
 end
 function H.snapshot()
     local _,build,_,interface=GetBuildInfo()
-    local meta=C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
-    local function version(name)
-        local v=meta and meta(name,"Version")
-        local a,b,c=tostring(v):match("^(%d+)%.(%d+)%.(%d+)$")
-        return a and a*10000+b*10+c or H.version
-    end
     local rank,level=H.read("profile")
     local duration=(H.duration or 0)+(H.started and time()-H.started or 0)
     if not rank and H.notes[1] then return end
@@ -69,6 +71,7 @@ end
 function H.export()
     if H.invalid or not H.code then return end
     H.snapshot()
+    H.note(9,H.recording and 1 or 0)
     local t={"BLT1",H.code}
     for k,v in pairs(H.notes) do t[#t+1]="D"..k..":"..v end
     for _,s in ipairs(H.history or {}) do t[#t+1]=s end
@@ -79,22 +82,31 @@ function H.export()
             t[#t+1]="R"..H.nums(H.version,id,r[1],r[2],r[3])..":"..(r[4] or "")..":"..(r[5] or "")..":"..(r[6] or "")
         end
     end
-    if #table.concat(t,"|")>510000 then return nil,"Results full. Keep the previous file." end
+    if #table.concat(t,"~")>510000 then return nil,"Results full. Keep the previous file." end
     for i=1,4 do
         local c=H.samples[i]
         if c then t[#t+1]="C"..i..":"..(c.full and "1" or "0")..":"..H.contents(c) end
     end
-    local payload=table.concat(t,"|")
-    return payload.."|"..check(payload)
+    local payload=table.concat(t,"~")
+    return payload.."~"..check(payload)
 end
 function H.restore(s)
     if s==nil then return end
     assert(type(s)=="string" and #s<=1530020)
-    local payload,sum=s:match("^(BLT1|T[1-9]|.+)|(%x%x%x%x%x%x%x%x)$")
+    local payload,sum=s:match("^(BLT1[~|]T[1-9][~|].+)[~|](%x%x%x%x%x%x%x%x)$")
     assert(payload and #payload<=1530000 and check(payload)==sum)
+    if payload:sub(5,5)=="|" then
+        -- Strip numeric money and position values when migrating early tester reports.
+        payload=payload:gsub("|","~"):gsub("A(%d+):([^;~]+)",function(index,shape)
+            local key=H.apiNames[tonumber(index)]
+            if key and H.privateNumber(key) then shape=shape:gsub("N%-?%d+%.?%d*","N") end
+            return "A"..index..":"..shape
+        end)
+        s=payload
+    end
     H.code=payload:sub(6,7)
     H.history={}
-    for pos,item in payload:sub(9):gmatch("()([^|]+)") do
+    for pos,item in payload:sub(9):gmatch("()([^~]+)") do
         local k,v=item:match("^D(%d+):([%d,%-]+)$")
         local ctx,full,data=item:match("^C([1-4]):([01]):([%w:.,%-/;]*)$")
         if k then H.notes[tonumber(k)]=v
@@ -114,7 +126,12 @@ function H.restore(s)
     H.prior=H.notes[2]
 end
 function H.save()
-    local s,msg=H.export()
-    if s then UDLBlackLedgerTestDB=s end
-    return s,msg
+    -- Do not replace the last verified string until the entire export has succeeded.
+    local ok,s=pcall(H.export)
+    if ok and type(s)=="string" then
+        UDLBlackLedgerTestDB=s
+        return s
+    end
+    UDLBlackLedgerTestSaveFailed=1
+    return nil,"Could not save. The previous report was kept."
 end

@@ -64,7 +64,10 @@ def sample(line):
         return ["trackers", [numbers(r, 6, ".") for r in raw.split(",") if r]]
     args = numbers(raw)
     if tag == "A":
-        return ["function", lookup(APIS, args[0]), shape(more)]
+        name = lookup(APIS, args[0])
+        if name in ("GetMoney","GetPlayerFacing","C_Map.GetUserWaypoint") or "Position" in name or "WorldPos" in name:
+            more = re.sub(r"N-?\d+\.?\d*", "N", more)
+        return ["function", name, shape(more)]
     if tag == "L":
         require(len(args) == 4 and args[1] in (12, 15, 22))
         return ["screen", lookup(SCREENS, args[0]), *args[1:],
@@ -80,7 +83,7 @@ def sample(line):
 
 
 def extract(text):
-    text = text.strip()
+    text = re.sub(r"(?m)^[ \t]*UDLBlackLedgerTestSaveFailed\s*=\s*(?:nil|1)\s*;?[ \t]*$", "", text).strip()
     if text.startswith("BLT "):
         parts = []
         for line in text.splitlines():
@@ -96,11 +99,12 @@ def extract(text):
 
 def parse(text):
     data = extract(text)
-    payload, _, checksum = data.rpartition("|")
+    sep = "~" if data.startswith("BLT1~") else "|"
+    payload, _, checksum = data.rpartition(sep)
     require(payload.isascii() and len(payload) <= 1530000)
     if f"{zlib.adler32(payload.encode()):08x}" != checksum:
         raise ValueError("Checksum mismatch. Copy the entire report again.")
-    version, code, *items = payload.split("|")
+    version, code, *items = payload.split(sep)
     require(version == "BLT1" and re.fullmatch("T[1-9]", code))
     results, details, copies = {}, {}, {}
     require(sum(len(x)+1 for x in items if not x.startswith("C")) <= 510000)
@@ -108,9 +112,13 @@ def parse(text):
         key, _, body = item.partition(":")
         if key.startswith("D"):
             index, = numbers(key[1:], 1)
-            require(index in range(1,9) or 1100 < index <= 1399)
+            require(index in range(1,10) or 1100 < index <= 1399 or 49001<=index<=49004
+                    or index//10000 in (2,3,4,5) and index%10000 in IDS)
             require(index not in details)
             details[index] = numbers(body)
+            if index>=50000:
+                token, stamp, answer = numbers(body,3)
+                require(10000000<=token<=99999999 and stamp>0 and answer in range(4))
         elif key.startswith("C"):
             ctx, = numbers(key[1:], 1)
             location = lookup(CONTEXT, ctx)
@@ -120,7 +128,7 @@ def parse(text):
         else:
             require(key.startswith("R"))
             ver, num, *counts = numbers(key[1:], 5)
-            require(0 < ver <= 2760 and num in IDS and min(counts) >= 0 and sum(counts)>0)
+            require(0 < ver <= 999999999 and num in IDS and min(counts) >= 0 and sum(counts)>0)
             facts = body.split(":")
             require(len(facts) == 3 and (ver,num) not in results)
             evidence = []
@@ -128,10 +136,10 @@ def parse(text):
                 require(bool(count) == bool(proof))
                 if count:
                     method, stamp, *values = numbers(proof, 6)
-                    require(stamp>0 and (method==4 or method==1 and num==238 or method==2 and num in (215,354,483,433,503,338,302,478)))
+                    require(stamp>0 and method in range(1,5))
                     evidence.append([status,count,lookup(METHOD,method),stamp,values])
             results[ver,num]=evidence
-    require(len(details[1])==11 and details[1][:2]==[2760,2760])
+    require(len(details[1])==11 and all(0 < v <= 999999999 for v in details[1][:2]))
     return code, results, details, copies
 
 
@@ -142,6 +150,8 @@ def main():
     args = p.parse_args()
     joined = collections.defaultdict(list)
     game=[]
+    actions=collections.defaultdict(dict)
+    latest=0
     for source in args.inputs:
         files = sorted(source.rglob("UDLBlackLedgerTest.lua")) if source.is_dir() else [source]
         if not files:
@@ -152,19 +162,50 @@ def main():
             require(path.stat().st_size<=1600000)
             code, results, details, copies = parse(path.read_text(encoding="utf-8-sig"))
             game.append({"tester":code,"diagnostics":details,"copies":copies})
+            version=details[1][0]
+            latest=max(latest,version)
+            for key,values in details.items():
+                if key>=50000:
+                    token, stamp, answer=values
+                    actions[key-50000,version,token][code]=(stamp,answer)
             for (ver,num), records in results.items():
-                joined[num].append((code,ver,records))
+                extra=[]
+                if ver==version:
+                    for base,label in ((20000,"line"),(30000,"show"),(40000,"event")):
+                        if base+num in details:
+                            extra.append(f"{label} {details[base+num]}")
+                joined[num].append((code,ver,records,extra))
+            for num in IDS:
+                if (version,num) not in results:
+                    extra=[f"{label} {details[base+num]}" for base,label in ((20000,"line"),(30000,"show"),(40000,"event")) if base+num in details]
+                    if extra:
+                        joined[num].append((code,version,[],extra))
     if args.game:
         with args.game.open("x",encoding="utf8") as f:
             json.dump({"format":1,"media":labels("media"),"bindings":labels("bindings"),"reports":game},f,indent=1)
     for n in sorted(IDS):
         by_tester = {}
         facts = []
-        for code,ver,records in joined[n]:
+        for code,ver,records,extra in joined[n]:
+            if extra:
+                facts.append(f"{code} v{ver} "+" ".join(extra))
             for status,count,how,stamp,values in records:
-                if status!="skipped" and ver==2760:
+                if status!="skipped" and ver==latest:
                     by_tester[code]=max(by_tester.get(code,0),2 if status=="problem" else 1)
                 facts.append(f"{code} v{ver} {status} x{count} {how} {stamp} {values}")
+        for (num,ver,token), peers in actions.items():
+            if n!=num or len(peers)<2:
+                continue
+            stamps=[v[0] for v in peers.values()]
+            if max(stamps)-min(stamps)>15:
+                continue
+            answers={v[1] for v in peers.values()}
+            label="same action, partial"
+            if answers=={1} or answers=={2}:
+                label="both sides agree on "+("worked" if answers=={1} else "problem")
+            elif 1 in answers and 2 in answers:
+                label="both sides disagree"
+            facts.append(f"v{ver} action {token} {','.join(sorted(peers))} {label}")
         verdicts=set(by_tester.values())
         answer="disagree" if len(verdicts)>1 else "problem" if 2 in verdicts else "worked" if verdicts else "not seen"
         print(n,answer,*facts,sep=" | ")

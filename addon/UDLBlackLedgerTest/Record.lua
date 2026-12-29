@@ -56,6 +56,8 @@ local function observe(_,event,...)
     if not H.started then return end
     local ctx=H.context()
     local a,b=...
+    if event=="CHAT_MSG_ADDON" and H.pairHeard then H.pairHeard(...) end
+    if H.watch then H.watch(event,...) end
     if event=="ADDON_ACTION_BLOCKED" or event=="ADDON_ACTION_FORBIDDEN" then
         if a~="UDLBlackLedger" and a~="UDLBlackLedgerTest" then return end
         H.add(ctx,"B"..H.nums(ids[event],H.functionIndex(b),time()-H.started))
@@ -89,9 +91,19 @@ local function observe(_,event,...)
     elseif event=="UPDATE_BATTLEFIELD_SCORE" and ctx==4 then later(stage.done and 1478 or 478) end
 end
 watch:SetScript("OnEvent",function(...) pcall(observe,...) end)
+local marker
 function H.record(on)
+    H.recording=on and true or false
+    if UIParent and not marker then
+        marker=UIParent:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
+        marker:SetPoint("TOP",UIParent,"TOP",0,-38)
+        marker:SetText("|cffffbe63Black Ledger  /  Recording|r")
+    end
+    if marker then marker:SetShown(H.recording) end
+    if H.startPairing then H.startPairing(on) end
     if on and not H.started then
         H.started,H.tick=time(),GetTime()
+        if H.watchStart then H.watchStart() end
         for _,id in ipairs(counters) do last[id]=read(id) end
         for _,event in ipairs(H.events) do pcall(watch.RegisterEvent,watch,event) end
         if geterrorhandler and seterrorhandler then
@@ -112,6 +124,7 @@ function H.record(on)
             seterrorhandler(errors)
         end
     elseif not on and H.started then
+        if H.watchStop then H.watchStop() end
         watch:UnregisterAllEvents()
         if H.restoreErrors then H.restoreErrors(); H.restoreErrors=nil end
         H.duration=(H.duration or 0)+time()-H.started

@@ -7968,6 +7968,10 @@ ns.addTest({key = "pvetab", about = "PvE tab: opens Dungeons and raids and says 
 end})
 ns.addTest({key = "fit", about = "Fit test: opens every screen you have and names each one that does not fit", run = function()
     local fit, bad, blind = G.fitCheck()
+    if G.helperTrial and G.helperTrial.active then
+        G.helperTrial.number=#fit+#bad
+        G.helperTrial.issues=blind>0 and -1 or #bad
+    end
     if #fit == 0 and #bad == 0 then return "This test needs the game: it measures each screen as drawn" end
     for _, b in ipairs(bad) do print("|cffbb9a6eBlack Ledger:|r " .. b.title .. ": " .. b.why) end
     return ("Screens that fit: %d of %d."):format(#fit, #fit + #bad) .. (blind > 0 and (" " .. blind .. " could not be measured") or "")
@@ -8026,6 +8030,7 @@ end})
 G.oldEzAlert = G.alert
 function G.alert(key, text, opt)
     local a, b = G.oldEzAlert(key, text, opt)
+    if a and G.helperTrial and G.helperTrial.active then G.helperTrial.alerts=G.helperTrial.alerts+1 end
     if a and G.featureOn("weakauras") then pcall(G.ezFire, "UDL_BLACKLEDGER_ALERT", key, text) end
     return a, b
 end
@@ -8373,8 +8378,53 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         if _G.UDLBlackLedgerTestReceiver and (C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded or function() end)("UDLBlackLedgerTest") then
             local ranks = {Recruit=1,Initiate=2,Squire=3,Knight=4,["Inner Council"]=5}
             local keys = {[215]="whisper",[354]="level",[483]="links",[478]="names",[1478]="after"}
+            -- Only the helper receives these numeric observations, never frames or messages.
+            G.helperTrial={serial=0}
+            local function showFacts(id,step)
+                local t=G.helperTrial
+                local f
+                if id==30 then f=views.wars
+                elseif id==95 then f=views.runs
+                elseif id==120 or id==121 then f=G.trackerFrames.replay
+                elseif id==125 then f=G.trackerFrames.wraith
+                elseif id==141 or id==1420 then f=G.layoutBar
+                elseif id==165 or id==190 or id==211 then f=G.muTargetIcon
+                elseif id==224 then f=step==2 and views.hunted or G.trackerFrames.nearby
+                elseif id==243 then f=G.ltBar
+                elseif id==506 then f=G.flightCard
+                elseif id==508 then f=G.campCard
+                elseif id==527 then f=step==2 and G.frameStripBox or G.trackerFrames.leaders
+                elseif id==720 then f=views.warroom
+                elseif id==31 then f=G.bannerFrame or RaidWarningFrame
+                elseif id==1 or id==137 or id==176 then f=frame end
+                local seen,words,inside=0,0,0
+                local function hasText(w,depth)
+                    if w.GetText and (w:GetText() or "")~="" then return true end
+                    for _,r in ipairs({w:GetRegions()}) do
+                        if r:IsShown() and r:GetObjectType()=="FontString" and (r:GetText() or "")~="" then return true end
+                    end
+                    if depth>0 then
+                        for _,child in ipairs({w:GetChildren()}) do
+                            if child:IsShown() and hasText(child,depth-1) then return true end
+                        end
+                    end
+                end
+                if f and f.IsVisible and f:IsVisible() then
+                    seen=1
+                    local left,right,bottom,top=f:GetLeft(),f:GetRight(),f:GetBottom(),f:GetTop()
+                    local ratio=(f:GetEffectiveScale() or 1)/(UIParent:GetEffectiveScale() or 1)
+                    if left and right and bottom and top then
+                        inside=left>=0 and bottom>=0 and right*ratio<=UIParent:GetWidth() and top*ratio<=UIParent:GetHeight() and 1 or 2
+                    end
+                    local ok,text=pcall(hasText,f,4)
+                    if ok and text then words=1 end
+                end
+                return t.serial,t.ok or 0,seen,words,inside,t.sound or 0,t.alerts or 0,t.answered or 0,t.number or 0,t.issues or 0,G.layoutOn and 1 or 0
+            end
             _G.UDLBlackLedgerTestReceiver(function(op, i, size)
                 if not db or G.practice then return end
+                if op == "show" and type(i)=="number" and type(size)=="number" then return showFacts(i,size) end
+                if op=="events" then return G.helperEvents() end
                 if op == "profile" then return ranks[roster[me] and roster[me].rank] or 0, UnitLevel("player") end
                 if op == "settings" then
                     local u = db.ui or {}
