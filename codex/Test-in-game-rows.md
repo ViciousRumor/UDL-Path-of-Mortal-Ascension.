@@ -2845,3 +2845,427 @@ You should see: After the setting arrives, the review vanishes and the old choic
 Who you need: A guildmate
 How to do it alone: Needs the real game: Both players need the update outside the instance.
 From: ENHANCE PvP recruitment
+
+ROW T-357
+Session: 1. Alone
+Do this: 0.275.0. Open Settings, Sound and scroll to Alert center. Read the longest alert.
+You should see: The sound, banner and chat line settings fit under the name.
+Who you need: Just you
+How to do it alone: Shown without the game: The simulated screen shows this.
+From: Job 16 F1-1
+
+ROW T-358
+Session: 2. Practice mode
+Do this: 0.275.0. Open Council, Campaigns as an Officer and compare Start and End with the row above.
+You should see: Both rows start and end together.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: /bl practice officer
+From: Job 16 F1-2
+
+ROW T-359
+Session: 1. Alone
+Do this: 0.275.0. Type /bl look world pvp and check the bottom row before and after changing a choice.
+You should see: The buttons have equal widths and reach both edges.
+Who you need: Just you
+How to do it alone: Shown without the game: The simulated screen shows this.
+From: Job 16 F1-3
+
+ROW T-360
+Session: 1. Alone
+Do this: 0.275.0. Open Settings, Path and deeds. Compare Tile size and Sacrifice sound with nearby buttons.
+You should see: The lists and buttons start in the same column.
+Who you need: Just you
+How to do it alone: Shown without the game: The simulated screen shows this.
+From: Job 16 F1-4
+
+ROW T-361
+Session: 1. Alone
+Do this: Forever check: 0.275.0. With a profession learned, type /blackledger check just after login.
+You should see: War Camp reads your professions before you open a plan.
+Who you need: Just you
+How to do it alone: Needs the real game: The client supplies the profession list.
+From: Job 16 F1-5
+
+ROW T-362
+Session: 2. Practice mode
+Do this: 0.275.0. Set text to 15 and open Plan my Path as a Recruit.
+You should see: The Communion of Forgotten Knowledge fits in full.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: /bl practice recruit
+From: Job 16 F1-6
+
+ROW T-363
+Session: 1. Alone
+Do this: Forever check: 0.275.0. Set text to 15 or larger and open Calendar.
+You should see: Last heard stays on one line above the lower edge.
+Who you need: Just you
+How to do it alone: Needs the real game: The game draws the final text.
+From: Job 16 F1-7
+
+ROW T-364
+Session: 2. Practice mode
+Do this: 0.275.0. As a Squire without an approved Path, open Deed evidence.
+You should see: The empty panel has no card border behind it.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: /bl practice squire
+From: Job 16 F1-8
+
+ROW T-365
+Session: 2. Practice mode
+Do this: 0.275.0. Open The Hunted and look at a Warrior in the list.
+You should see: The class reads Warrior in the list and the history.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: /bl practice knight
+From: Job 16 F1-9
+
+ROW T-366
+Session: 1. Alone
+Do this: 0.275.0. Type /bl test splash.
+You should see: The sample reads 1 Review and 1 Deed.
+Who you need: Just you
+How to do it alone: Shown without the game: The simulated screen shows this.
+From: Job 16 F1-10
+
+ROW T-367
+Session: 1. Alone
+Do this: 0.275.0. Read Trackers in instances under Settings, Floating pieces.
+You should see: The hint explains how many trackers made for dungeons stay.
+Who you need: Just you
+How to do it alone: Shown without the game: The simulated screen shows this.
+From: Job 16 F1-11
+
+ROW T-368
+Session: 2. Practice mode
+Do this: 0.275.0. Open Leaderboard as an Officer. Clear the goal number and point at the empty box.
+You should see: Weekly goal is visible and the tip reads Number for the week.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: /bl practice officer
+From: Job 16 F1-13
+
+ROW T-369
+Session: 1. Alone
+Do this: 0.275.0. Open Settings, Guild life, Recruiting.
+You should see: The text box starts in line with the labels above it.
+Who you need: Just you
+How to do it alone: Shown without the game: The simulated screen shows this.
+From: Job 16 F1-15
+
+ROW T-370
+Session: 1. Alone
+Do this: Forever check: 0.275.0. Type /bl layout with trackers in their starting places.
+You should see: Adjacent trackers have the same small gap.
+Who you need: Just you
+How to do it alone: Needs the real game: The game positions the frames at your screen size.
+From: Job 16 F1-16
+
+ROW T-371
+Session: 1. Alone
+Do this: 0.275.0. Point at the matching Groups link on a daily Home task.
+You should see: The task in the tip uses guild gold.
+Who you need: Just you
+How to do it alone: Shown without the game: The simulated screen shows this.
+From: Job 16 F1-17
+
+ROW T-372
+Session: 1. Alone
+Do this: 0.275.0. Open Settings, PvP and find the line about joining a guildmate on the same layer.
+You should see: It is under Maps and war fronts and no longer under Souls of the Slain.
+Who you need: Just you
+How to do it alone: Shown without the game: The simulated screen shows this.
+From: Job 16 F1-18
+
+ROW T-373
+Session: 1. Alone
+Do this: 0.275.0. Turn Simple mode off. Open Looking for group, Asks and press Oldest first.
+You should see: The sort button works and is clear of Asks and Vouches.
+Who you need: Just you
+How to do it alone: Shown without the game: The simulated screen shows this.
+From: Job 16 F2-1
+
+ROW T-374
+Session: 1. Alone
+Do this: Forever check: 0.275.0. Set corners to 150 percent and check the small buttons on Kill on Sight.
+You should see: The corners meet cleanly on small buttons and badges.
+Who you need: Just you
+How to do it alone: Needs the real game: The game draws the corners at your display scale.
+From: Job 16 F2-2
+
+ROW T-375
+Session: 2. Practice mode
+Do this: 0.275.0. As a Squire open Plan my Path and choose Prepare for Ascension. Go back.
+You should see: The Mentor box is hidden while preparing and returns in the planner.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: /bl practice squire
+From: Job 16 F2-3
+
+ROW T-376
+Session: 2. Practice mode
+Do this: 0.275.0. Open Calendar and compare the date on an upcoming event with its details. Check Campaigns too.
+You should see: Dates show the day before the month name on both lists and details.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: /bl practice officer
+From: Job 16 F2-5
+
+ROW T-377
+Session: 1. Alone
+Do this: Forever check: 0.275.0. Open Dungeons and raids, My runs with a Lower Blackrock Spire run. Choose large text.
+You should see: The whole name fits without reaching into the date.
+Who you need: Just you
+How to do it alone: Needs the real game: The game draws the final text width.
+From: Job 16 F2-6
+
+ROW T-378
+Session: 6. With a guildmate
+Do this: 0.275.0. Check a Knight's open bounty and an existing debt after the Knight has left and the roster has loaded.
+You should see: The open bounty closes and the earlier debt remains.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Tested with a made-up roster. No real member has to leave.
+From: Job 16 F2-7, Decide 359
+
+ROW T-379
+Session: 2. Practice mode
+Do this: 0.275.0. As an Officer write a poll with 120 accented letters in the question and 31 letters in one choice.
+You should see: The question is accepted and the last letter of the choice is whole.
+Who you need: Just you, in practice mode
+How to do it alone: Shown without the game: /bl practice officer
+From: Job 16 F2-8
+
+ROW T-380
+Session: 6. With a guildmate
+Do this: 0.275.0. Check Looking for group, Duel Grounds and warbands after a member leaves.
+You should see: The former member drops from all three lists once the full roster arrives.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Tested with a full roster and a partly loaded one.
+From: Job 16 F2-9
+
+ROW T-381
+Session: 1. Alone
+Do this: 0.275.0. Check that an unreadable saved entry is skipped while other lists remain available.
+You should see: Bloodings, campaigns, battles, bounties, hunts, premades and tournaments still open.
+Who you need: Just you
+How to do it alone: Shown without the game: Tested with made-up damaged entries. Leave your saved records alone.
+From: Job 16 F2-10
+
+ROW T-382
+Session: 5. Open world, alone
+Do this: Forever check: 0.275.0. Wait just over two minutes after a bounty kill and type /bl sacrifice.
+You should see: The message says the two minutes ran out.
+Who you need: Just you, with enemy players near
+How to do it alone: Needs the real game: The client credits the kill and measures the wait.
+From: Job 16 F2-11
+
+ROW T-383
+Session: 6. With a guildmate
+Do this: 0.275.0. Check a Blood Pact whose partner has left the guild.
+You should see: The pact ends without a seven day wait or more credit toward Unbroken.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Tested with a simulated departure.
+From: Job 16 F2-12
+
+ROW T-384
+Session: 4. With Inner Council
+Do this: Forever check: 0.275.0. With the Arch Lich and an Officer online, check a Squire's pending Path after they missed the completed approval.
+You should see: The Squire receives the approved Path without another vote.
+Who you need: 2 seat holders
+How to do it alone: Needs the real game: The game delivers the two replies after login.
+From: Job 16 F2-13
+
+ROW T-385
+Session: 7. Dungeon
+Do this: Forever check: 0.275.0. Have the same leader deal a fresh hand after losing the last hand between dungeons.
+You should see: The group can answer the new hand. The earlier live hand no longer blocks it.
+Who you need: A group
+How to do it alone: Needs the real game: The clients exchange the new hand.
+From: Job 16 F2-14
+
+ROW T-386
+Session: 1. Alone
+Do this: 0.275.0. Check Send evidence on a Path kept under a former character name.
+You should see: The old name is shown with a request for new approval. Nothing is sent.
+Who you need: Just you
+How to do it alone: Shown without the game: Tested with a made-up former name. No real rename is needed.
+From: Job 16 F2-15
+
+ROW T-387
+Session: 6. With a guildmate
+Do this: 0.275.0. Break a Blood Pact while the partner is offline and check the list after they return.
+You should see: The old oath does not appear as a new offer.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Tested with an old oath arriving after the break.
+From: Job 16 F2-16
+
+ROW T-388
+Session: 6. With a guildmate
+Do this: 0.275.0. Check old warbands and bounties after a member changes name and the roster finishes loading.
+You should see: The old name has no open listing. Existing claims remain owed.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Tested with a replacement name.
+From: Job 16 F2-17
+
+ROW T-389
+Session: 8. As a Knight
+Do this: Forever check: 0.275.0. Open Duel Grounds after missing the last save of a tournament. Let two guildmates with the same sign-ups reply.
+You should see: The organizer gets the missing tournament and its sign-ups back.
+Who you need: A group
+How to do it alone: Needs the real game: The game delivers replies from two guildmates.
+From: Job 16 F2-18
+
+ROW T-390
+Session: 6. With a guildmate
+Do this: 0.275.0. Compare two claims for the same enemy on a guild bounty.
+You should see: The first hunter keeps the share even if a later report names an earlier kill.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Tested with two competing reports.
+From: Job 16 F3-1, Decide 360
+
+ROW T-391
+Session: 6. With a guildmate
+Do this: 0.275.0. Check a guild bounty after a closing notice arrives late.
+You should see: The share already promised and the gold owed remain.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Tested with a closing time earlier than the claim.
+From: Job 16 F3-2, Decide 360
+
+ROW T-392
+Session: 6. With a guildmate
+Do this: 0.275.0. Withdraw a bounty and compare the withdrawal with the time it was placed.
+You should see: The withdrawal uses server time and cannot be earlier than the bounty.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Tested with different clock readings.
+From: Job 16 F3-3
+
+ROW T-393
+Session: 6. With a guildmate
+Do this: 0.275.0. Read a fight note that mentions another member first.
+You should see: The sender's name comes first, even when it appears again later.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Tested with a made-up fight note.
+From: Job 16 F3-4
+
+ROW T-394
+Session: 4. With Inner Council
+Do this: 0.275.0. As an Officer compare reported Favor with credits on file.
+You should see: Check appears for unsupported Favor. Ordinary members do not see the mark.
+Who you need: 2 seat holders
+How to do it alone: Shown without the game: Tested with Officer and member views.
+From: Job 16 F3-5, Decide 362
+
+ROW T-395
+Session: 7. Dungeon
+Do this: Forever check: 0.275.0. Finish a dungeon with a guildmate. Compare Guild runs before and after both reports arrive.
+You should see: A single report shows Waiting. Two matching reports count once. A solo run stays personal.
+Who you need: A group
+How to do it alone: Needs the real game: The game supplies the run reports and their arrival times.
+From: Job 16 F3-6, Decide 361
+
+ROW T-396
+Session: 4. With Inner Council
+Do this: 0.275.0. As an Officer check the Leaderboard with an unusually high weekly kill report.
+You should see: Check appears beside the unusual number for Council only. The score stays unchanged.
+Who you need: 2 seat holders
+How to do it alone: Shown without the game: Tested with a simulated high count.
+From: Job 16 F3-7, Decide 362
+
+ROW T-397
+Session: 6. With a guildmate
+Do this: 0.275.0. Compare the first hunter to feed Myrkul's Hunger with a report outside those 20 minutes.
+You should see: The outside report cannot take the win.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Tested with times inside and outside the Hunger.
+From: Job 16 F3-8
+
+ROW T-398
+Session: 6. With a guildmate
+Do this: Forever check: 0.275.0. Turn Share my place off. Have a guildmate check what they receive when you die, see an enemy as a Wraith and rise.
+You should see: Only the zone is shared. No exact point arrives later either.
+Who you need: A guildmate
+How to do it alone: Needs the real game: Two clients must compare their maps after delivery.
+From: Job 16 F3-9, Decide 363
+
+ROW T-399
+Session: 7. Dungeon
+Do this: Forever check: 0.275.0. Inside a raid set End time, Boss plan and Boss jobs while guild messages are held.
+You should see: Each message says the update waits until you leave.
+Who you need: A group
+How to do it alone: Needs the real game: The client decides when guild messages are held.
+From: Job 16 F3-10
+
+ROW T-400
+Session: 6. With a guildmate
+Do this: 0.275.0. Check a member's title against the guild's records.
+You should see: Unsupported titles with guild counts stay hidden. Titles without guild counts remain the member's word.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Tested with earned and unsupported titles.
+From: Job 16 F3-11, Decide 364
+
+ROW T-401
+Session: 7. Dungeon
+Do this: Forever check: 0.275.0. Type /bl ghost Deadmines after a new boss time and compare it after a second guildmate confirms it.
+You should see: A lone time shows Waiting. A matching second report sets the time to beat.
+Who you need: A group
+How to do it alone: Needs the real game: Two members must report the same boss time.
+From: Job 16 F3-12, Decide 361
+
+ROW T-402
+Session: 6. With a guildmate
+Do this: 0.275.0. Check a bounty kill made shortly after placement with the hunter's clock behind.
+You should see: The kill counts by server time.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Tested with the hunter's clock five minutes behind.
+From: Job 16 F3-13
+
+ROW T-403
+Session: 6. With a guildmate
+Do this: 0.275.0. Check several duel requests from one member followed by one from another.
+You should see: The first member triggers one alert in three minutes. The other can still alert.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Tested with repeated requests and a second challenger.
+From: Job 16 F3-14
+
+ROW T-404
+Session: 6. With a guildmate
+Do this: 0.275.0. Check the enemy list after many new names from one member.
+You should see: One member's reports stay within their allowance without taking over the book.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Tested with a small test allowance.
+From: Job 16 F3-15
+
+ROW T-405
+Session: 7. Dungeon
+Do this: 0.275.0. Set a three boss plan on a raid entered by hand. Finish the first two and check Calendar.
+You should see: The last boss is still listed for a second night.
+Who you need: A group
+How to do it alone: Shown without the game: Tested with Lucifron and Magmadar down and Gehennas left.
+From: Job 16 F3-16
+
+ROW T-406
+Session: 1. Alone
+Do this: 0.275.0. Type /blackledger check after seeing the same guildmate several times.
+You should see: The number counts guildmate sightings.
+Who you need: Just you
+How to do it alone: Shown without the game: The simulated screen shows this.
+From: Job 16 F3-17
+
+ROW T-407
+Session: 7. Dungeon
+Do this: 0.275.0. Finish a Bone Deck hand after using the day's run Souls.
+You should see: The message explains that today's run Souls are used up.
+Who you need: A group
+How to do it alone: Shown without the game: Tested with the daily run allowance already spent.
+From: Job 16 F3-18
+
+ROW T-408
+Session: 6. With a guildmate
+Do this: 0.275.0. Check a Kill on Sight bounty against a claim earlier than the first death it counts.
+You should see: The early claim earns nothing and cannot reopen the same bounty.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Tested with an early claim on an automatic bounty.
+From: Job 16 F3-19, Decide 360
+
+ROW T-409
+Session: 6. With a guildmate
+Do this: 0.275.0. Check the Oracle after the predicted enemy has already fallen.
+You should see: Another stake cannot count once the answer is known.
+Who you need: A guildmate
+How to do it alone: Shown without the game: Tested with the result known before the stake.
+From: Job 16 F3-20
