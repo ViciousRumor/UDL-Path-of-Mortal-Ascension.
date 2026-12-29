@@ -431,7 +431,6 @@ function ns.kosSettle(db, now)
         local n, souls, why, oldest = tally(list, key, base)
         if n > 0 or (db.bounties and db.bounties[ns.autoBountyId(key, e.round)]) then
             local b, made = autoBounty(db, e, key, e.round or 0)
-            if made or b.target ~= e.name then ns.bountyTargetsChanged(db) end
             b.since, b.target = gone, e.name
             if not b.claim then
                 local _, gold = ns.bountyPledges(b)

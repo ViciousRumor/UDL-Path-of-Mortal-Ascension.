@@ -116,27 +116,36 @@ function ns.buildSighting(target, by, zone, clock)
 end
 
 -- Open bounties on a name, for the combat log and sightings.
--- Index ids, not copies. Claims, withdrawals, expiry and removals are
--- checked live. Only additions and target changes need a new index.
+-- Some callers populate the same book directly. Compare raw targets before
+-- reusing the index, without cleaning every name again. Keep ids only so
+-- claims, withdrawals, expiry and replacement records are always read live.
 local targets = setmetatable({}, {__mode = "k"})
-function ns.bountyTargetsChanged(db)
-    if db.bounties then targets[db.bounties] = nil end
+local function current(index, book)
+    if not index then return false end
+    local count, names = 0, index.names
+    for id, b in pairs(book) do
+        if names[id] ~= b.target then return false end
+        count = count + 1
+    end
+    return count == index.count
 end
 function ns.openBountiesOn(db, name, today)
     local found, book = {}, db.bounties
     if not book then return found end
     local index = targets[book]
-    if not index then
-        index = {}
+    if not current(index, book) then
+        index = {names = {}, byName = {}, count = 0}
         for id, b in pairs(book) do
             local key = base(b.target)
-            local ids = index[key] or {}
+            local ids = index.byName[key] or {}
             ids[#ids+1] = id
-            index[key] = ids
+            index.byName[key] = ids
+            index.names[id] = b.target
+            index.count = index.count + 1
         end
         targets[book] = index
     end
-    local ids = index[base(name)]
+    local ids = index.byName[base(name)]
     if not ids then return found end
     for _, id in ipairs(ids) do
         local b = book[id]
@@ -245,7 +254,6 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
         keep.revenge = rg and rg >= 1 and rg <= ns.BOUNTY_MAX_GOLD and math.floor(rg) or nil
         keep.victim = keep.revenge and type(record.victim) == "string" and record.victim or nil
         db.bounties[record.id] = keep
-        ns.bountyTargetsChanged(db)
         local rows = {}
         for id, b in pairs(db.bounties) do
             if not b.auto and ns.sameName(b.placer, record.placer) then rows[#rows+1] = {at = b.placedAt, key = id, drop = function() db.bounties[id] = nil end} end

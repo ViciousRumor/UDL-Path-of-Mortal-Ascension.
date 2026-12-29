@@ -72,6 +72,12 @@ local function open(today,expected)
 end
 db.bounties={}
 open(day,0)
+db.bounties.direct={target="Shade",status="Open",expiresOn=day,placedAt=ns.timestamp(now)}
+open(day,1)
+db.bounties.direct.target="Other"
+open(day,0)
+db.bounties.direct=nil
+open(day,0)
 local function place(id,at)
     local json=ns.buildBounty({id=id,placer="Rumor",target="Shade",gold=2,today=day,clock=at})
     receive(json)
