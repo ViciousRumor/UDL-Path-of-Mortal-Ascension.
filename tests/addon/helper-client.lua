@@ -23,7 +23,13 @@ local pending,longest=nil,0
 local ms=0
 e.debugprofilestop=function() ms=ms+217; return ms end
 e.C_Timer={After=function(delay,fn) pending=fn; longest=math.max(longest,delay) end}
-local function memory() collectgarbage("collect"); return collectgarbage("count") end
+-- Measure retained memory on both sides of the copy. Lua 5.1 may
+-- still hold temporary allocations after the first collection.
+local function memory()
+    collectgarbage("collect")
+    collectgarbage("collect")
+    return collectgarbage("count")
+end
 local start=memory()
 for line in io.lines("addon/UDLBlackLedgerTest/UDLBlackLedgerTest.toc") do
     if line:find(".lua",1,true) then

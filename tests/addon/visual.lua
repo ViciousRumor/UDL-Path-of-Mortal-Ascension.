@@ -150,6 +150,16 @@ function AFTER(c,G,ns,pe,env)
             end}
         end
     end
+    -- The panel mock's SetShown does not fire child OnShow hooks when
+    -- their parent becomes visible. Deliver those button events on both builds.
+    local visible = {}
+    local function buttonShows()
+        for _,b in ipairs(G.skinned or {}) do
+            local now = b:IsVisible()
+            if now and not visible[b] and b.scripts.OnShow then b.scripts.OnShow(b) end
+            visible[b] = now
+        end
+    end
     local tag=rank:gsub(" ","-").."-"..size.."-"..look
     local file=assert(io.open(out.."/"..tag..".txt","wb"))
     assert(#pages>80,"missing pages")
@@ -158,6 +168,7 @@ function AFTER(c,G,ns,pe,env)
             local p=pages[direction=="forward" and i or #pages+1-i]
             p[2](p[3])
             assert(not G.lookFailed)
+            buttonShows()
             local rows=snapshot(env)
             local label=table.concat({tag,direction,p[1],G.nav.tab or "-",G.nav.view or "-",#rows}," ")
             file:write("@ ",label,"\n",table.concat(rows,"\n"),"\n")
