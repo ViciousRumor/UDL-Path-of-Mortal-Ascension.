@@ -1,24 +1,24 @@
-> Snapshot of 2026-12-29 00:58 UTC, for reading only. The live copy is [claude/Coordination.md on the pipeline branch](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./blob/pipeline/claude/Coordination.md).
+> Snapshot of 2026-12-29 00:59 UTC, for reading only. The live copy is [claude/Coordination.md on the pipeline branch](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./blob/pipeline/claude/Coordination.md).
 > Also there: [PIPELINE.md](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./blob/pipeline/PIPELINE.md) (roles and shared notes) and [claude/Notes.md](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./blob/pipeline/claude/Notes.md) (dated notes).
 > This branch, docs-coordination, holds documentation only. Do not merge it or build on it.
 
 # Coordination record: Black Ledger main work and the enhancement
 
-Updated 2026-12-29 00:44 UTC by Claude. Claude keeps this file. Codex keeps codex/Enhancement.md (section 7).
+Updated 2026-12-29 00:59 UTC by Claude. Claude keeps this file. Codex keeps codex/Enhancement.md (section 7).
 This adds to PIPELINE.md and does not replace it. **The enhancement has not been started: its scope waits for the owner.**
 
 ## 1. State
 
 | What | Value |
 |---|---|
-| Released to main | 0.273.0, main at 2987aca7. This is also in the owner's game |
-| In review | 0.274.0, branch addon-0.274.0-fixes at 9b0fcdc4, pull request 469 into main. Approved by Claude, every test passed. Waiting for the owner to merge |
+| Released to main | 0.274.0, main at b0e71247. The owner's game has 0.273.0 until the next install |
+| In review | Nothing. 469 was merged by the owner |
 | Notes branch | pipeline. Never merged, no pull request |
 | Enhancement branch | None yet |
 
 ## 2. Pull requests
 
-- 469 is the only one waiting for a decision.
+- None is waiting for a decision. 469 is merged.
 - 417 to 467, other than 424 and 465, still show as open. They are older steps of the same work and main already holds them. Nobody merges them, builds on them or reuses their branches.
 
 ## 3. Who does what
@@ -29,7 +29,7 @@ This adds to PIPELINE.md and does not replace it. **The enhancement has not been
 
 ## 4. Files in use now
 
-0.274.0 holds these until 469 is merged: Ease.lua, PanelCrew.lua, PanelGuild.lua, PanelLands.lua, PanelOwnTime.lua, PanelPvP.lua, PanelShared.lua, UDLBlackLedger.toc, CHANGELOG.md, addon/INSTALL.md, HANDOFF.md, tests/addon/panel.lua.
+None. 0.274.0 released its files when 469 was merged.
 
 ## 5. What the enhancement must keep working
 
@@ -43,14 +43,14 @@ This adds to PIPELINE.md and does not replace it. **The enhancement has not been
 
 ## 6. Known issues and tests
 
-- Fixed in 0.274.0, waiting for review: Decide 356 to 358.
+- Fixed in 0.274.0: Decide 356 to 358.
 - Two Companion tests (165 and 358) fail on Codex's PC and also fail there on unchanged main. They pass on GitHub.
 - Before a handoff: the full local test set, a new test for each new behavior, and one run with the enhancement switched off that shows nothing else changed.
 
 ## 7. Rules that prevent conflicts
 
 1. One branch and one worktree for the enhancement. Suggested: enhance-<short name>, folder F:\UndeadLords\Black-Ledger\Enhance.
-2. It starts from main after 469 is merged.
+2. It starts from main at b0e71247 or newer.
 3. codex/Enhancement.md records: approved scope, start commit, files claimed, changes, test results, integration status. A file is claimed there before it is changed.
 4. A file claimed by one job is not changed by the other. If both need it, stop and ask the owner which goes first.
 5. No version number for the enhancement until the owner approves integration, so the two jobs cannot take the same one.
@@ -71,9 +71,9 @@ Scope as approved, branch and commit, every changed file with the reason, saved 
 
 The owner accepted sections 1 to 9. No implementation has been approved yet.
 
-### 10.1 When 469 is ready
+### 10.1 Pull request 469
 
-Ready now. GitHub checks, the addon tests (12 of 12), the size limit, the simulated guild and the full screen test all passed. Claude has read the changes and they match Decide 356 to 358. The merge is the owner's.
+Merged by the owner on 29 December. GitHub checks, the addon tests (12 of 12), the size limit, the simulated guild and the full screen test all passed. Claude has read the changes and they match Decide 356 to 358.
 
 ### 10.2 Room left, measured on 0.274.0
 
