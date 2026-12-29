@@ -7711,7 +7711,9 @@ function G.helperRead(op, index, size)
         for _, item in ipairs(order) do views[item]:SetShown(item == v) end
         views.settings:SetShown(v == "settings")
         body:SetShown(v ~= nil)
+        local wide=body:GetWidth() or 0
         refresh()
+        if v and math.abs((body:GetWidth() or 0)-wide)>1 then refresh() end
     end
     local function measure()
         db.ui.textSize = size
@@ -7739,6 +7741,11 @@ function G.helperRead(op, index, size)
     end
     local account = G.account
     local book = copy(G.practice and G.practice.account or UDLBlackLedgerAccountDB or {})
+    local samples={}
+    for k,value in pairs(G) do
+        if type(k)=="string" and k:find("Sample") and type(value)~="function" then samples[k]=value end
+    end
+    for k in pairs(samples) do G[k]=nil end
     db, roster, courier = copy(real), copy(people), nil
     G.account = function() return book end
     G.measuring, G.history = true, {}
@@ -7756,6 +7763,7 @@ function G.helperRead(op, index, size)
     G.measuring, G.nav, activeView, G.history = nil, nav, view, hist
     G.account = account
     db, roster, courier = real, people, wire
+    for k,value in pairs(samples) do G[k]=value end
     if ok then return a, b, c, d end
     if op == "screen" then return key, -2, 0, "" end
 end

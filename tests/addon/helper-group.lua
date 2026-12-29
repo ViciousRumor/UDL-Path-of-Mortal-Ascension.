@@ -46,9 +46,9 @@ for _,reverse in ipairs({false,true}) do
     clock=clock+60
     c.inside=false
     c.f.event(nil,"PLAYER_ENTERING_WORLD")
-    assert(#queue>0 and c.stats[6]>0)
+    assert(#queue>0 and c.stats[6]==0)
     pump(reverse)
-    assert(c.stats[2]==2)
+    assert(c.stats[2]==2 and c.stats[6]==1)
     c.group(false)
 end
 print("Helper practice channel passed")

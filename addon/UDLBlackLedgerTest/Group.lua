@@ -29,7 +29,8 @@ local function receive(msg)
     local code,run,kind,i,v=msg:match("^TEST:(T[1-9]):(%d+):([A-Z]+):(%d+):(%d+)$")
     if not code or code==H.code then return end
     run,i,v=tonumber(run),tonumber(i),tonumber(v)
-    if run<time()-86400 or run>time()+120 then return end
+    local now=GetServerTime and GetServerTime() or time()
+    if run<now-86400 or run>now+120 then return end
     local p=state.peers[code]
     if p and p.run>run then return end
     if not p or p.run~=run then
@@ -56,6 +57,10 @@ local function receive(msg)
     elseif kind=="ACK" and i==tonumber(H.code:sub(2)) then
         p.equal=v==state.values[1]+state.values[2]*10+state.values[3]*100
     end
+    if state.recovering and p.done and p.equal then
+        state.recovered=state.recovered+1
+        state.recovering=nil
+    end
     summary()
 end
 f:SetScript("OnEvent",function(_,ev,tag,msg,channel)
@@ -63,8 +68,8 @@ f:SetScript("OnEvent",function(_,ev,tag,msg,channel)
     if ev=="CHAT_MSG_ADDON" and tag==prefix and channel=="GUILD" then receive(msg)
     elseif ev=="PLAYER_ENTERING_WORLD" then
         if state.deferred and not instance() then
-            state.recovered=state.recovered+1
-            state.deferred=false
+            state.peers={}
+            state.recovering,state.deferred=true,false
             send("HELLO"); sync(); summary()
         else send("HELLO") end
     end
@@ -76,8 +81,9 @@ function H.group(on)
         return
     end
     local api=C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix or RegisterAddonMessagePrefix
-    if not api or api(prefix)==false then H.groupText="The game could not register the helper channel."; return end
-    local run=time()
+    if not api or (not H.registered and api(prefix)==false) then H.groupText="The game could not register the helper channel."; return end
+    H.registered=true
+    local run=GetServerTime and GetServerTime() or time()
     state={run=run,values={},peers={},received=0,held=0,recovered=0}
     for i=1,3 do state.values[i]=17*i+run%97 end
     f:RegisterEvent("PLAYER_ENTERING_WORLD")

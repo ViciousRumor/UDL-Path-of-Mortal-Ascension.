@@ -21,15 +21,9 @@ local function media(i)
 end
 local sizes={12,15,22}
 local function scan(copy,ctx)
-    local function add(s) return H.add(ctx,s) end
+    local candidate={bytes=0}
+    local function add(s) return H.add(ctx,s,candidate) end
     if copy then
-        local old=H.samples[ctx]
-        H.samples[ctx]=nil
-        if old then
-            for _,chunk in ipairs(old) do
-                for line in chunk:gmatch("[^;]+") do if line:match("^[EBX]") then add(line) end end
-            end
-        end
         add("V"..H.nums(H.version,time()))
         local nextAPI=H.probes()
         while true do
@@ -73,7 +67,16 @@ local function scan(copy,ctx)
             coroutine.yield("Checking "..key.." at "..size,(si-1)*count+i,3*count)
         end
     end
-    H.mark(238,1,issues>0 and 2 or missing>0 and 3 or 1,tested,issues,missing,3*count)
+    if copy then
+        -- Preserve events recorded during this scan. Replace the previous snapshot only on completion.
+        local old=H.samples[ctx]
+        if old then
+            for line in H.contents(old):gmatch("[^;]+") do if line:match("^[EBX]") then add(line) end end
+            if old.full then candidate.full=true end
+        end
+        H.samples[ctx]=candidate
+    end
+    H.mark(238,1,issues>0 and 2 or tested==0 and 3 or 1,tested,issues,missing,3*count)
     H.note(7,tested,issues,missing,bad)
     local full=copy and H.samples[ctx] and H.samples[ctx].full
     return ("%d screens and sizes checked, %d need review, %d unavailable. %d media calls failed."):format(tested,issues,missing,bad)
@@ -84,9 +87,9 @@ function H.inspect(copy,update)
     if InCombatLockdown() or not H.read("profile") then update("Leave combat and practice before checking."); return end
     local ctx=H.context()
     local work=coroutine.create(function() return scan(copy,ctx) end)
-    H.running=true
+    H.running=work
     local function step()
-        if not H.running then return end
+        if H.running~=work then return end
         if InCombatLockdown() or H.context()~=ctx or not H.read("profile") then
             H.running=nil
             update("Check interrupted. Start again out of combat in the same place.")

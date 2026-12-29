@@ -77,7 +77,7 @@ local cases = {
     end,
     [483] = function(ok)
         send("CHAT_MSG_CHANNEL","|Hquest:22|hPrivateQuest|h","PrivateSender","PrivateGuild")
-        counters[483] = {ok and 1 or 0,0,0}
+        counters[483] = {1,0,ok and 22 or 23}
     end,
     [503] = function(ok)
         send("MAIL_SHOW")
@@ -139,6 +139,33 @@ for id, run in pairs(cases) do
     end
 end
 assert(tested == 16)
+reset()
+outcomes={}
+H.record(true)
+context=4
+send("PVP_MATCH_ACTIVE")
+send("UPDATE_BATTLEFIELD_SCORE")
+counters[478]={1,0,3}
+advance()
+send("PVP_MATCH_COMPLETE")
+counters[1478]={1,0,3}
+advance()
+assert(#outcomes==1 and outcomes[1][2]==1)
+send("PVP_MATCH_ACTIVE")
+send("UPDATE_BATTLEFIELD_SCORE")
+counters[478]={2,0,3}
+advance()
+send("PVP_MATCH_COMPLETE")
+advance()
+assert(#outcomes==1)
+context=2
+send("ENCOUNTER_END",7,"PrivateBoss",1,5,true)
+counters[433]={1,0,0}
+advance()
+send("BOSS_KILL",7,"PrivateBoss")
+advance()
+assert(#outcomes==2 and outcomes[2][1]==433 and outcomes[2][2]==1)
+H.record(false)
 reset()
 outcomes = {}
 H.record(true)

@@ -33,8 +33,8 @@ function H.context()
     local _,k=IsInInstance()
     return ({party=2,raid=3,pvp=4,arena=4})[k] or 1
 end
-function H.add(ctx,line)
-    local c=H.samples[ctx]
+function H.add(ctx,line,target)
+    local c=target or H.samples[ctx]
     if not c then c={bytes=0}; H.samples[ctx]=c end
     if c.bytes+#line+1 > 254000 then c.full=true; return false end
     -- Pack small rows so long sessions do not accumulate a table per event.
@@ -44,6 +44,13 @@ function H.add(ctx,line)
     return true
 end
 local locales={enUS=1,enGB=2,deDE=3,frFR=4,esES=5,esMX=6,ptBR=7,itIT=8,ruRU=9,koKR=10,zhTW=11,zhCN=12}
+function H.contents(c)
+    local old=c.backing and c.backing:sub(c.first,c.last) or ""
+    local more=table.concat(c,";")
+    if old=="" then return more end
+    if more=="" then return old end
+    return old..";"..more
+end
 function H.snapshot()
     local _,build,_,interface=GetBuildInfo()
     local meta=C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
@@ -56,7 +63,8 @@ function H.snapshot()
     local duration=(H.duration or 0)+(H.started and time()-H.started or 0)
     if not rank and H.notes[1] then return end
     H.note(1,version("UDLBlackLedger"),version("UDLBlackLedgerTest"),tonumber(build),interface,locales[GetLocale()],GetScreenWidth(),GetScreenHeight(),UIParent:GetEffectiveScale()*1000,rank,level,duration)
-    H.note(2,H.read("settings"))
+    local size,scale,simple,sharing=H.read("settings")
+    if size then H.note(2,size,scale,simple,sharing) end
 end
 function H.export()
     if H.invalid or not H.code then return end
@@ -74,7 +82,7 @@ function H.export()
     if #table.concat(t,"|")>510000 then return nil,"Results full. Keep the previous file." end
     for i=1,4 do
         local c=H.samples[i]
-        if c then t[#t+1]="C"..i..":"..(c.full and "1" or "0")..":"..table.concat(c,";") end
+        if c then t[#t+1]="C"..i..":"..(c.full and "1" or "0")..":"..H.contents(c) end
     end
     local payload=table.concat(t,"|")
     return payload.."|"..check(payload)
@@ -86,13 +94,15 @@ function H.restore(s)
     assert(payload and #payload<=1530000 and check(payload)==sum)
     H.code=payload:sub(6,7)
     H.history={}
-    for item in payload:sub(9):gmatch("[^|]+") do
+    for pos,item in payload:sub(9):gmatch("()([^|]+)") do
         local k,v=item:match("^D(%d+):([%d,%-]+)$")
         local ctx,full,data=item:match("^C([1-4]):([01]):([%w:.,%-/;]*)$")
         if k then H.notes[tonumber(k)]=v
         elseif ctx then
-            for l in data:gmatch("[^;]+") do assert(H.add(tonumber(ctx),l)) end
-            if full=="1" and H.samples[tonumber(ctx)] then H.samples[tonumber(ctx)].full=true end
+            assert(#data<254000 and not H.samples[tonumber(ctx)])
+            -- Slice the original verified report on demand, without a second resident copy.
+            local first=8+pos+5
+            H.samples[tonumber(ctx)]={bytes=#data+1,full=full=="1",backing=s,first=first,last=first+#data-1}
         else
             local ver,id,x,y,z,a,b,c=item:match("^R(%d+),(%d+),(%d+),(%d+),(%d+):([%d,%-]*):([%d,%-]*):([%d,%-]*)$")
             assert(ver and H.ids[tonumber(id)])

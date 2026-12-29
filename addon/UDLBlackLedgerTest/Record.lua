@@ -12,7 +12,7 @@ local function verify(id,fact)
     last[id]=r
     local yes,no=r[1]-old[1],r[2]-old[2]
     local ok=yes>0 and no==0
-    if id==354 then ok=ok and r[3]==fact end
+    if id==354 or id==483 then ok=ok and r[3]==fact end
     if (id==338 or id==503) and old[1]>0 then return end
     if id==338 and ok then
         -- Classification alone says nothing about a guildmate receiving the alert.
@@ -36,11 +36,11 @@ local function verify(id,fact)
         H.mark(id,2,ok and 1 or 2,fact,old[1],r[1],no)
     end
 end
-local function later(id,fact)
+local function later(id,fact,delay)
     if pending[id] then return end
     local token={}
     pending[id]=token
-    C_Timer.After(.35,function()
+    C_Timer.After(delay or .35,function()
         if pending[id]~=token or not H.started then return end
         pending[id]=nil
         verify(id,fact or 1)
@@ -62,9 +62,15 @@ local function observe(_,event,...)
     end
     H.add(ctx,"E"..H.nums(ids[event],(GetTime()-H.tick)*1000)..":"..H.eventShape(...))
     if event=="CHAT_MSG_WHISPER" and ctx==1 and (not last[215] or last[215][1]<3) then later(215)
-    elseif event=="CHAT_MSG_CHANNEL" and inCity() and type(a)=="string" and a:find("|Hquest:",1,true) and (not last[483] or last[483][1]<3) then later(483)
+    elseif event=="CHAT_MSG_CHANNEL" and inCity() and type(a)=="string" and (not last[483] or last[483][1]<3) then
+        local quest=a:match("|Hquest:(%d+)[^|]*|h.-|h")
+        if quest then later(483,tonumber(quest)) end
     elseif event=="MAIL_SHOW" then later(503)
-    elseif (event=="BOSS_KILL" or (event=="ENCOUNTER_END" and select(5,...)==1)) and ctx==2 then later(433)
+    elseif ctx==2 and (event=="BOSS_KILL" or event=="ENCOUNTER_END" and (select(5,...)==1 or select(5,...)==true)) then
+        if not stage.bossAt or stage.boss~=a or time()-stage.bossAt>10 then
+            stage.boss,stage.bossAt=a,time()
+            later(433,tonumber(a))
+        end
     elseif event=="PLAYER_TARGET_CHANGED" and ctx==1 and UnitExists("target") then
         if not UnitIsPlayer("target") then later(338)
         elseif UnitIsEnemy("player","target") then
@@ -75,7 +81,11 @@ local function observe(_,event,...)
         end
     elseif event=="PVP_MATCH_ACTIVE" or event=="PLAYER_ENTERING_WORLD" then
         stage[478],stage[1478],stage.done=nil,nil,false
-    elseif event=="PVP_MATCH_COMPLETE" then stage.done=true
+        pending[478],pending[1478]=nil,nil
+        last[478],last[1478]=read(478),read(1478)
+    elseif event=="PVP_MATCH_COMPLETE" and ctx==4 then
+        stage.done=true
+        later(1478,1,2.35)
     elseif event=="UPDATE_BATTLEFIELD_SCORE" and ctx==4 then later(stage.done and 1478 or 478) end
 end
 watch:SetScript("OnEvent",function(...) pcall(observe,...) end)

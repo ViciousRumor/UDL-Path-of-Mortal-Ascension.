@@ -27,6 +27,12 @@ boot.scripts.OnEvent(boot,"PLAYER_LOGIN")
 e.SlashCmdList.UDLBLTEST()
 rumor.click("T1")
 assert(H.code=="T1")
+local read=H.read
+H.read=function() end
+local practice=assert(H.export())
+assert(not practice:find("D2:|",1,true))
+H.restore(practice)
+H.read=read
 rumor.click("My results")
 rumor.click("Back")
 rumor.click("Copy the game")
@@ -37,6 +43,19 @@ while pending do
     frames=frames+1; assert(frames<1000)
 end
 assert(not H.running and H.notes[7], "copy did not complete after "..frames)
+assert(H.results[238][1]==1)
+local previous=H.samples[1]
+H.inspect(true,function() end)
+local stale=pending
+H.running=nil
+H.inspect(true,function() end)
+local current=pending
+stale()
+assert(current==pending)
+e.InCombatLockdown=function() return true end
+current()
+assert(not H.running and H.samples[1]==previous)
+e.InCombatLockdown=function() return false end
 H.mark(215,2,1,1,0,1,0)
 H.mark(215,2,2,1,1,1,1)
 H.add(1,"E1,3:"..H.eventShape("PrivateWhisper","PrivateGuild","PrivatePerson"))
@@ -49,8 +68,10 @@ local function write(code,data)
     f:close()
 end
 if arg[1] then write("test1",s) end
+local contents=H.contents(H.samples[1])
 H.results,H.samples,H.notes={},{},{}
 H.restore(s)
+assert(H.contents(H.samples[1])==contents)
 assert(H.results[215][1]==1 and H.results[215][2]==1)
 assert(not pcall(H.restore,s.."0"))
 H.code="T2"; H.results[215]=nil

@@ -143,7 +143,7 @@ home=function()
     if not H.read or not H.read("profile") then page("Load The Black Ledger 0.276.0 and leave practice before testing.",{}); return end
     if not H.code then
         local options={}
-        for i=1,9 do options[i]={"T"..i,function() H.code="T"..i; home() end} end
+        for i=1,9 do options[i]={"T"..i,function() H.code="T"..i; H.snapshot(); home() end} end
         page("Choose the tester code the owner gave you. Use a different code on each account.",options)
         return
     end
@@ -160,7 +160,7 @@ SlashCmdList.UDLBLTEST=function(input)
     if H.packed then
         report=nil
         H.invalid=not pcall(H.restore,UDLBlackLedgerTestDB)
-        if not H.invalid then H.packed=nil; UDLBlackLedgerTestDB=nil end
+        if not H.invalid then H.packed=nil end
     end
     if H.code and not H.invalid and H.read and H.read("profile") then
         for i,row in ipairs(H.rows) do
@@ -181,7 +181,6 @@ boot:SetScript("OnEvent",function(self,event,name)
         self:UnregisterEvent(event)
         if H.read and H.prior and H.read("profile") and not H.invalid then
             H.note(8,H.prior==H.nums(H.read("settings")) and 1 or 0)
-            UDLBlackLedgerTestDB=nil
         end
     elseif event=="PLAYER_LOGOUT" and H.code and H.read and not H.invalid and not H.packed then
         H.record(false)
