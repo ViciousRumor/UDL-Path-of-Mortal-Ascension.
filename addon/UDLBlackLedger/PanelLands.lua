@@ -312,7 +312,8 @@ function G.ldCampPay(with)
     local n = ns.pvePay(db, ns.CAMP_PAY, G.serverNow(), "day")
     if n > 0 then
         n = G.addSouls(n) or 0
-        G.alert("guildcamp", ("You sat at a campfire with %s%s"):format(with, n > 0 and ": " .. ns.plural(n, "Soul") or ""), {subject = "paid"})
+        local pay = n > 0 and ": " .. ns.plural(n, "Soul") .. ". " .. ns.backAt(G.serverNow()) or ""
+        G.alert("guildcamp", "You sat at a campfire with " .. with .. pay, {subject = "paid"})
         G.ldCampDraw()
     end
     return n

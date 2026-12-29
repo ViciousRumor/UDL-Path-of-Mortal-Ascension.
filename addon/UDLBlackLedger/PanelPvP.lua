@@ -3369,7 +3369,8 @@ function G.bondHook(x, sender)
             -- 0.230.0: a vow pays once a day for each enemy.
             local souls = G.soulsOn() and ns.soulTimes(ns.souls(db), "vow|" .. tostring(x.enemy), 1, G.serverNow()) and ns.killBest(db, x.enemy, G.killAt(x.enemy), ns.PACT_VOW_SOULS) or 0
             souls = G.addBonusSouls(souls, true)
-            G.alert("vowkept", ("Vow kept: %s is dead%s"):format(x.enemy, souls > 0 and ". " .. ns.plural(souls, "Soul") or ""), {subject = x.enemy .. now})
+            local pay = souls > 0 and ". " .. ns.plural(souls, "Soul") .. ". " .. ns.backAt(G.serverNow()) or ""
+            G.alert("vowkept", ("Vow kept: %s is dead%s"):format(x.enemy, pay), {subject = x.enemy .. now})
         elseif ns.sameName(x.partner, me) then
             G.alert("vowkept", ns.bondText(x), {subject = x.enemy .. now})
         end
@@ -5130,7 +5131,7 @@ function G.spShow(given, again)
     end
     for i = n + 1, #f.rows do f.rows[i]:Hide() end
     if carded then G.spCards(f, lines, color)
-    else f:SetSize(480, top + G.fitListWindow(f, 480, top, -y, 10, true) + 10) end
+    else G.spFooter(f, 480, top, -y) end
     f:ClearAllPoints()
     f:SetPoint(place.point, UIParent, place.point, 0, place.y)
     if f.SetScale then f:SetScale(size.scale) end
@@ -7464,7 +7465,7 @@ function G.wrButtons()
     end
 end
 
--- 0.161.0: the splash's lines as cards, a heading and its fact beside it, with the two buttons the mockup has.
+-- The splash's lines as cards, a heading and its fact beside it.
 function G.spCards(f, lines, rgb)
     local wide, colon, top, y, n = 600, 158, 12, 0, 0
     local first, name = 1, nil
@@ -7519,22 +7520,26 @@ function G.spCards(f, lines, rgb)
         end
     end
     G.lookCardsHide(f, n + 1)
+    for i = n + 1, #f.rows do f.rows[i]:Hide() end
+    G.spFooter(f, wide, top, -y)
+end
+
+-- Keep the same buttons below the scrolling list in both views.
+function G.spFooter(f, wide, top, tall)
     if not f.go then
         f.go = G.menuButton(f, "Open the Ledger", 140, function() G.spHide(); if not frame:IsShown() then frame:Show() end; if refresh then pcall(refresh) end end)
         f.shut = G.menuButton(f, "Close", 140, function() G.spHide() end)
         f.shut:SetPoint("LEFT", f.go, "RIGHT", 6, 0)
     end
     f.go:ClearAllPoints()
-    local visible = G.fitListWindow(f, wide, top, -y, 34, true)
+    local visible = G.fitListWindow(f, wide, top, tall, 34, true)
     f.go:SetPoint("TOPLEFT", 12, -top - visible - 4)
     f.go:Show(); f.shut:Show()
-    for i = n + 1, #f.rows do f.rows[i]:Hide() end
     f:SetSize(wide, top + visible + 34)
 end
 -- Back to plain lines: what only the cards use is put away.
 function G.spPlain(f)
     if f.lookCards then G.lookCardsHide(f, 1) end
-    if f.go then f.go:Hide(); f.shut:Hide() end
     f.sub:Hide()
     if UDLFontNormalLarge then f.title:SetFontObject(UDLFontNormalLarge) end
     f.title:SetTextColor(.86, .79, .69)

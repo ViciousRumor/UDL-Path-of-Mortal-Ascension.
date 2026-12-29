@@ -16111,7 +16111,7 @@ do
     check(not f.shown and env.UDLBlackLedgerFrame.shown, "Open the Ledger opens the window")
     ns.splashConf(ui).cards = false
     VP.runTest("splash")
-    check(f.rows[1].text.shown and not f.rows[1].head.shown and not f.go.shown and not f.lookCards[1].fill.shown, "the member may have plain lines")
+    check(f.rows[1].text.shown and not f.rows[1].head.shown and f.go.shown and f.shut.shown and not f.lookCards[1].fill.shown, "the member may have plain lines")
     ns.splashConf(ui).cards = nil
     VP.spHide()
     -- Settings.
@@ -30078,7 +30078,7 @@ do
     local held = rns.souls(P.dbs.Mournel).held
     ok, why = slash("practice pact")
     check(ok and why:find("Step 4 of 6: Vow kept: Stillwater is dead. 10 Souls on your practice record. Pact streak 0, best 1. Vows kept 1.", 1, true), "step 4 says the vow kept and its Souls: " .. tostring(why))
-    check(not RP.vow and pact({streak = 0, vows = 1}) == nil and mine("Mournel").vows == 1 and mine("Duskhelm").vows == 0 and told.vowkept == "Vow kept: Stillwater is dead. 10 Souls"
+    check(not RP.vow and pact({streak = 0, vows = 1}) == nil and mine("Mournel").vows == 1 and mine("Duskhelm").vows == 0 and told.vowkept == "Vow kept: Stillwater is dead. 10 Souls. " .. rns.backAt(RP.serverNow())
         and rns.souls(P.dbs.Mournel).held >= held + 10 and rns.souls(rdb).held == realSouls,
         "the vow is counted once and closed, and its Souls are on the practice character alone: " .. tostring(pact({streak = 0, vows = 1})))
     -- Step 5: you fall, and the guildmate keeps the vow the real code opened for them.
@@ -33599,13 +33599,12 @@ do
         return st
     end
     G.openView("home")
-    local link, count = nil, 0
+    local link, count = G.homeTiles[2].groups, 0
     for _, r in ipairs(G.homeNewsRows) do
-        if r.openKey == "dailyGroups" then link = r end
         if r.story == news[2] then count = count + 1 end
     end
     check(count == 1 and G.homeNewsRows[1].story == news[2] and db.news[1].text == "Today", "355: feature once without reordering Guild News")
-    check(link, "350: Home links to the matches")
+    check(link and link:IsShown(), "350: Home links to the matches")
     click(link)
     check(G.boxIs("dailyGroups") and #G.box.spec.rows() == 1 and G.box.spec.rows()[1].text:find("Bone", 1, true), "350: the link opens only the matching listing")
     db.lfg.Bone.expires = now
@@ -33848,5 +33847,164 @@ do
         toggle()
         check(visible():find("EV-tomorrow", 1, true) and not G.calTentative and db.ui.showCancelled, "354: back to the whole Calendar")
     end
+end
+-- 0.274.0: 358. The link shares the daily tile even when there is no room below Home.
+do
+    local previous = clients.Bone
+    local c = newClient("Bone")
+    clients.Bone = previous
+    local ns, G, env = c.ns, c.ns.panel, c.env
+    local db, now = G.state(), env.time()
+    env.geometry = true
+    if not env.UDLBlackLedgerFrame.shown then env.SlashCmdList.UDLBLACKLEDGER() end
+    local daily = ns.dailyStatus
+    local done = false
+    ns.dailyStatus = function(...)
+        local st = daily(...)
+        st.tasks = {{id = "grouprun", text = "Do a dungeon or battleground with a guildmate", done = done},
+            {id = "grow", text = "Grow"}, {id = "thank", text = "Thank"}}
+        return st
+    end
+    db.lfg = {Morth = {kind = "Raid", note = "", at = now, expires = now + 90}}
+    local function layout()
+        G.openTab("home")
+        G.layout()
+        local rows = {}
+        for _, row in ipairs(G.homeNewsRows) do
+            if row:IsShown() then rows[#rows+1] = row.openKey .. ":" .. row:GetTop() end
+        end
+        return table.concat(rows, ","), G.homeRoom
+    end
+    for _, compact in ipairs({false, true}) do
+        for _, size in ipairs({12, 22}) do
+            db.ui.compact, db.ui.textSize = compact, size
+            G.applyFonts()
+            db.lfg.Morth.kind = "Raid"
+            local before, room = layout()
+            local tile = G.homeTiles[2]
+            check(not tile.groups or not tile.groups:IsShown(), "358: a raid is not a match")
+            db.lfg.Morth.kind = "Dungeon"
+            local after, left = layout()
+            local link = tile.groups
+            check(tile:IsShown() and link and link:IsShown(), "358: visible daily link at 736 by 500")
+            check(env.UDLBlackLedgerFrame:GetWidth() == 736 and env.UDLBlackLedgerFrame:GetHeight() == 500, "358: original Home size")
+            check(link:GetRight() <= tile:GetRight() and link:GetTop() <= tile:GetTop() and link:GetBottom() > tile:GetBottom() + 20
+                and link:GetLeft() >= tile:GetLeft() + 10 + tile.value:GetWidth(), "358: separate space for progress, link and streak")
+            check(before == after and room == left and tile.open == "daily", "358: other rows and the original tile action stay put")
+            for _, row in ipairs(G.homeNewsRows) do check(row.openKey ~= "dailyGroups", "358: no extra Home row") end
+            link:GetScript("OnClick")(link)
+            check(G.boxIs("dailyGroups") and #G.box.spec.rows() == 1 and G.box.spec.rows()[1].text:find("Morth", 1, true), "358: open the matching listing")
+            G.boxHide()
+            done = true
+            layout()
+            check(not link:IsShown(), "358: completing the task removes the link")
+            done = false
+        end
+    end
+    ns.dailyStatus = daily
+end
+-- Decide 357. Both welcome buttons stay below the facts in either view.
+do
+    local original = clients.Rumor
+    local c = newClient("Rumor")
+    clients.Rumor = original
+    local ns, env, G = c.ns, c.env, c.ns.panel
+    local conf, ledger = ns.splashConf(G.trackerUi()), env.UDLBlackLedgerFrame
+    local lines = {{kind = "title", text = "Undead Lords"}}
+    for i = 1, 12 do lines[i + 1] = {kind = "tip", text = "Tip of the day: Line " .. i} end
+    env.geometry = true
+    local f = G.spMake()
+    G.spShow(lines)
+    for i = 1, 12 do
+        f.rows[i].body.GetStringHeight = function() return 54 end
+        f.rows[i].text.GetStringHeight = function() return 55 end
+    end
+    local function welcome(cards)
+        conf.cards = cards
+        G.spShow(lines)
+        local kind = cards and "cards" or "plain text"
+        local last = cards and f.rows[12].body or f.rows[12].text
+        check(f:GetHeight() == 500 and f.listBody:GetHeight() > f.listArea:GetHeight()
+            and last:IsVisible() and last:GetText():find("Line 12", 1, true), kind .. " keeps all twelve facts")
+        check(f.go and f.go:IsVisible() and f.go:GetText() == "Open the Ledger"
+            and f.shut and f.shut:IsVisible() and f.shut:GetText() == "Close", kind .. " shows both welcome buttons")
+        for _, b in ipairs({f.go, f.shut}) do
+            check(b.parentFrame == f and b:GetTop() < f.listArea:GetBottom() and b:GetBottom() >= f:GetBottom()
+                and b:GetLeft() >= f:GetLeft() and b:GetRight() <= f:GetRight(), kind .. " keeps " .. b:GetText() .. " outside the scroll area")
+        end
+        check(f.go:GetRight() < f.shut:GetLeft(), kind .. " keeps the buttons apart")
+    end
+    welcome(true)
+    welcome(false)
+    welcome(true)
+    welcome(false)
+    ledger:Hide()
+    f.shut.scripts.OnClick(f.shut)
+    check(not f:IsShown() and not ledger:IsShown(), "Close dismisses the plain welcome alone")
+    welcome(false)
+    f.go.scripts.OnClick(f.go)
+    check(not f:IsShown() and ledger:IsShown(), "Open the Ledger works from the plain welcome")
+end
+-- 356. Check the paid banners themselves, in ordinary play and during the practice walks.
+do
+    local original, before, missing = clients.Rumor, clock, {}
+    clock = 1765400000
+    local function run(practice)
+        local c = newClient("Rumor")
+        clients.Rumor = original
+        local G, ns, e, db = c.ns.panel, c.ns, c.env, c.ns.panelEnv.db
+        local banners = {}
+        G.oldPracticeBig = function(text) banners[#banners+1] = text end
+        db.ui.features = {flood = false}
+        ns.ownOffset = function() return practice and -5 * 3600 or 19800 end
+        local reset = practice and "19:00" or "05:30"
+        local function expect(want)
+            want = want .. ". Back at " .. reset .. " your time"
+            for _, text in ipairs(banners) do if text == want then return end end
+            missing[#missing+1] = want
+        end
+        if practice then
+            e.game.zone, e.game.inInstance, e.game.kind = "Ashenvale", false, "none"
+            e.GetGuildInfo = function(unit) if unit == "player" then return "Undead Lords" end end
+            e.IsInGuild = function() return true end
+            db.ui.practiceMode = true
+            check(G.startPractice("squire"), "356: start as Squire")
+            local function steps(fn, count)
+                for i = 1, count do
+                    clock = clock + 5
+                    local ok, line = fn()
+                    check(ok, "356: " .. tostring(line))
+                end
+            end
+            steps(G.practiceCampfire, 2)
+            steps(G.practicePact, 4)
+            steps(G.practiceReaping, 4)
+            steps(G.practiceLearn, 4)
+            check(table.concat(banners, "\n"):find("11 points. This is your best to beat\n", 1, true), "356: no reset on an unpaid first score")
+        else
+            check(G.ldCampPay("Morth") == 3, "356: paid camp")
+            G.bondHook({kind = "vow", by = "Rumor", partner = "Morth", enemy = "Stillwater"}, "Rumor")
+            ns.reaping(db).best = 11
+            ns.reapStart(db, clock).score = 21
+            check(G.reapOver().souls == 10, "356: paid new best")
+            G.groupSize = function() return 2 end
+            G.groupMates = function() return {"Morth"} end
+            ns.pvePart(db, "learn").rumor = {who = "Rumor", role = "Healer", place = "Stratholme", at = clock,
+                ends = clock + 3600, helpers = {morth = {who = "Morth", how = "teach", runs = 4}}}
+            ns.runStart(db, clock - 600, "Stratholme", "party", {"Morth"})
+            local b = G.groupBook()
+            b.slow, b.slowMine = {1, 1}, true
+            check(G.cwLearnDone(G.cwFinal("Stratholme")) == 10, "356: paid Learning run")
+        end
+        local who, mate = practice and "Mournel" or "Rumor", practice and "Duskhelm" or "Morth"
+        expect("You sat at a campfire with " .. mate .. ": 3 Souls")
+        expect("Vow kept: Stillwater is dead. 10 Souls")
+        expect("The Reaping is over: 21 points, a new best. 10 Souls for you")
+        expect(who .. " learned healer with " .. mate .. ": 10 Souls")
+    end
+    run(false)
+    run(true)
+    clock = before
+    check(#missing == 0, "356: missing paid banners\n" .. table.concat(missing, "\n"))
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

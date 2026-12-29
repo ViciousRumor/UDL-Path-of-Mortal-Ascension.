@@ -270,7 +270,8 @@ function G.cwLearnDone(name)
         souls = ns.runBest(db, a.start, "learn", ns.pvePay(db, {key = "learnrun", souls = "learnSouls", per = "day"}, G.serverNow(), "day"))
     end
     if souls > 0 then souls = G.addRunSouls(souls) end
-    G.alert("learnrun", ("%s learned %s with %s%s"):format(safeText(x.who), ns.CREW_WORD[x.role], safeText(h.who), souls > 0 and (": %d Souls"):format(souls) or ""), {subject = "done" .. x.at})
+    local pay = souls > 0 and (": %d Souls. "):format(souls) .. ns.backAt(G.serverNow()) or ""
+    G.alert("learnrun", ("%s learned %s with %s%s"):format(safeText(x.who), ns.CREW_WORD[x.role], safeText(h.who), pay), {subject = "done" .. x.at})
     return souls
 end
 function G.cwHelperText(h, x)

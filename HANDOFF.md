@@ -1415,6 +1415,8 @@ Those limitations should remain in the handoff so the incoming developer does no
 
 0.270.0 on addon-0.270.0-look, based on addon-0.269.0-wording at 19d15fa. Added G.fitFooter for the space shared by Undo, Last heard and the message line. Layout and palette only. Practice persistence, splash height and Nearby enemies height stay as before pending owner decisions.
 
+0.274.0 on addon-0.274.0-fixes from main at 2987aca7. Decisions 356 to 358 only. Paid banners use the existing local reset wording. Both welcome views share the footer. The daily tile holds the group link without taking another Home row.
+
 0.273.0 on addon-0.273.0-guidance from addon-0.272.0-guild at 016a720. Decisions 345 through 355. Home story starts off and looks back seven days. Daily links use open activities and check again before opening a whisper. No changes to rewards or budget.
 
 0.272.0 on addon-0.272.0-guild from addon-0.271.0-decisions at 1461052. Answers 292 with 319 and 312 through 344. Waiting Soft Reserve reports are capped per sender and expire after 45 days. The owner raised the code memory limit from 12000 to 14000 KB on December 28, 2026. Speed and garbage limits stay the same. Older war and skull records without individual evidence cannot confirm those titles. No change to locally earned marks.

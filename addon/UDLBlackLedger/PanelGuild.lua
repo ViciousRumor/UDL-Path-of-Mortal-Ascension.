@@ -3993,6 +3993,26 @@ function G.drawHomeTiles(parent, rowsTop)
             t.barFill:SetTexture("Interface\\Buttons\\WHITE8X8")
             t.barFill:SetPoint("BOTTOMLEFT", t.barBg, "BOTTOMLEFT", 0, 0)
             t.barFill:SetHeight(4)
+            if spec.key == "daily" then
+                -- The top line shares its width with the link. The tile still opens Daily tasks.
+                local b = CreateFrame("Button", nil, t)
+                t.groups = b
+                b:SetPoint("TOPRIGHT", t, "TOPRIGHT", -6, -4)
+                b:SetSize(64, 20)
+                b.label = b:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
+                b.label:SetPoint("RIGHT", b, "RIGHT", 0, 0)
+                b.label:SetTextColor(ns.goldText())
+                b.label:SetText("Groups >")
+                b:SetScript("OnClick", function() G.openDailyGroups() end)
+                b:SetScript("OnEnter", function(self)
+                    if GameTooltip and self.task then
+                        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                        GameTooltip:SetText(self.task)
+                        GameTooltip:Show()
+                    end
+                end)
+                b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+            end
             t.key = spec.key
             t:SetScript("OnClick", function(self) if type(self.open) == "string" then showView(self.open) elseif self.want then status:SetText(G.shutLine(self.want)) end end)
             G.homeTiles[i] = t
@@ -4016,6 +4036,13 @@ function G.drawHomeTiles(parent, rowsTop)
         t:SetPoint("TOPLEFT", parent, "TOPLEFT", col * (tileW + 8), rowsTop - row * 52)
         t:SetSize(tileW, 46)
         local d = data[t.key]
+        if t.groups then
+            t.groups.task = d.groupTask
+            t.groups:SetShown(d.groupTask ~= nil)
+            t.value:ClearAllPoints()
+            t.value:SetPoint("TOPLEFT", t, "TOPLEFT", 10, -8)
+            t.value:SetWidth(tileW - 16 - (d.groupTask and 68 or 0))
+        end
         t.value:SetText(d.value)
         t.label:SetText(d.label)
         t.open, t.want = d.open or false, d.want
@@ -4118,7 +4145,6 @@ function G.drawHomeNews(parent, contentHeight)
         r.hl:SetVertexColor(.83, .72, .55, .12)
         r:SetScript("OnClick", function(self)
             local k = self.openKey or "news"
-            if k == "dailyGroups" then G.openDailyGroups(); return end
             if cards[k] and cards[k]:IsShown() then
                 if k == "news" and self.story then
                     for index, item in ipairs(db.news or {}) do
@@ -4188,20 +4214,6 @@ function G.drawHomeNews(parent, contentHeight)
             items = rest
         end
         local listings = ns.lfgList(db, time(), me)
-        if #listings > 0 and G.canReach("daily") and G.canReach("lfg") then
-            local matches = ns.dailyGroups(ns.dailyStatus(db, time()).tasks, listings)
-            if #matches > 0 then
-                used = used + 1
-                local r = row(used)
-                r.openKey = "dailyGroups"
-                r.icon:Hide()
-                r.text:SetText("Daily: " .. matches[1].task.text)
-                r.text:SetTextColor(.90, .80, .62)
-                r.date:SetText("Groups (" .. #matches .. ") >")
-                G.modernBand(r.band, .30, .22, .16, .55)
-                place(r, 22)
-            end
-        end
         -- Home follows the same Top 3, 5 or 10 the member chose on the World PvP screen.
         local wanted, topN = {}, G.wantedCount()
         local numerals = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"}
