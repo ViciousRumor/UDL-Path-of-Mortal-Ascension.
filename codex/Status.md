@@ -1,5 +1,5 @@
-Version: 0.277.0
-Step: Ready for Claude review at 89033ac
-Last test: passed both GitHub workflows, two known local Companion failures
-Pull requests: 473
+Version: 0.278.0
+Step: Job 19 measuring redraws
+Last test: passed baseline profiling
+Pull requests: none
 Blocked: nothing
