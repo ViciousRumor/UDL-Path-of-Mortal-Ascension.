@@ -145,3 +145,4 @@ In all three cases the old confirmation added nobody, including after the settin
 These simulations establish what happens after delivery. They cannot prove when the live game delivers the change. Keep the live check T-356 pending.
 
 2026-12-29 03:11 UTC | N-62 claim addon/UDLBlackLedger/Pve.lua and tests/addon/panel.lua on enhance-pvp-recruitment for PR 470.
+2026-12-29 03:14 UTC | 9727a07 N-62 sent for retest. Five copies keep the choice. Pve.lua and tests/addon/panel.lua released. No merge.
