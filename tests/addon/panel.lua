@@ -21880,7 +21880,12 @@ do
     e.QuestieLoader, e.BigWigsLoader, e.Overlord = {}, {}, {IsInitialized = true}
     PVE.has(row("Before you go"), "Needs Questie, running"); PVE.has(row("Pull timers"), "More with DBM or BigWigs, running"); PVE.has(row("Overlord sites on maps"), "Needs Overlord, running")
     PVE.has(row("Questie, "), "running"); PVE.has(row("Questie, "), "Needed by Before you go, Turn-in reminder, Questie quest givers"); PVE.has(row("AtlasLoot, "), "More for Wanted gear")
-    check(G.addonCheckLine() == "  Other addons: 3 of 9 running, Questie, Overlord, DBM or BigWigs.", "the check line: " .. G.addonCheckLine())
+    PVE.has(row("For all features"), "install and enable the addons listed below")
+    PVE.has(row("Needs means"), "More with means the feature also works without that addon")
+    local expected = "  Other addons: 3 of 9 running, Questie, Overlord, DBM or BigWigs."
+        .. " For all features to work, enable the addons listed in Settings, Features, Other addons."
+    check(G.addonCheckLine() == expected, "the check line: " .. G.addonCheckLine())
+    PVE.has(table.concat(G.check(), "\n"), expected)
     e.LibStub = function() error("a changed library") end; check(ns.otherHere("databar") == false and ns.otherHere("nothing") == false, "a changed addon is no error")
     -- Wanted gear stands under a PvE heading, with its mark.
     PVE.has(row("Wanted gear"), "More with AtlasLoot, not running")

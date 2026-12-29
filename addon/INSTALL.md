@@ -4,6 +4,24 @@
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
 - It never awards Favor or changes guild ranks. Inner Council decides those.
 
+## Addons required for full functionality
+
+**For all features to work, install and enable compatible versions of the addons below.** The Black Ledger can open on its own. In **Settings → Features → Other addons**, **Needs** means the feature requires that addon. **More with** means the feature still works in a simpler way without it. Type `/blackledger check` to see what is running.
+
+| Addon | What needs it |
+|---|---|
+| Questie | Before you go, Turn-in reminder and Questie quest givers |
+| AtlasLoot | Boss loot on Oaths and extra information for Wanted gear |
+| Overlord | Reading keeps, outposts and war fronts. Guildmates can still send you Defend alerts without it. |
+| Bounty Hunter | Showing outside bounties. The Ledger's own bounties work without it. |
+| WeakAuras | Sending Ledger alerts to WeakAuras |
+| A compatible data bar with LibDataBroker | Displaying Souls, Favor and waiting counts on a data bar |
+| DBM or BigWigs | Starting checks from that addon's pull timers. The game's own timer also works. |
+| Auctionator | Creating a shopping list in Auctionator. Without it, the list goes to chat. |
+| TomTom | Waypoint arrows. The Ledger can use a game map pin where available. |
+
+HereBeDragons comes with the Ledger. Other addons can supply LibDBIcon for minimap collectors and ChatThrottleLib for shared message pacing. The Ledger has its own minimap button and message pacing when those libraries are absent.
+
 ## Who can use it
 
 - The Black Ledger works only for members of **<Undead Lords>**.
@@ -572,7 +590,7 @@ With Merged screens on, both forms are in Guild Roster.
 
 ## Working with other addons
 
-The Black Ledger works alongside other addons through the shared libraries they bring. Nothing needs setting up; `/blackledger check` says which it found.
+See [Addons required for full functionality](#addons-required-for-full-functionality) for the full list. The following libraries support shared features.
 
 - **Minimap button collectors and full UI replacements** (through LibDBIcon and LibDataBroker): the Black Ledger's button joins the collector or data bar like any other, and the **Minimap button** setting still works.
 - **Maps**
