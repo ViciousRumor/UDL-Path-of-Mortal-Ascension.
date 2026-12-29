@@ -1411,6 +1411,15 @@ function G.netCaught(where, err)
 end
 -- One step of the drawing. keys: the screens it draws. An error in it stops that step and no other.
 function G.netStep(keys, fn)
+    -- Closed views still supply captions on tab lists and in search.
+    if G.pagesWait and G.nav and (G.nav.view or G.nav.tab == "home") then
+        -- Load the saved draft before its editor is first laid out.
+        local needed = keys[1] == "chronicle" and ns.chronDraftLoaded ~= ns.chronicleWeek()
+        for _, key in ipairs(keys) do
+            if G.nav.view == key or (G.nav.view and ns.mergeHost(db.ui, key) == G.nav.view) then needed = true break end
+        end
+        if not needed then return true end
+    end
     local ok, err = pcall(fn)
     if ok then return true end
     G.netCaught(keys[1], err)
@@ -1467,8 +1476,8 @@ function refresh()
     G.netStep({"service"}, refreshService)
     G.netStep({"seals"}, refreshSeals)
     G.netStep({"mentornotes"}, refreshMentorNotes)
-    G.netStep({"roster", "activities", "myactivities"}, G.refresh)
-    G.netStep({"calendar"}, G.refreshCalendar)
+    G.netStep({"roster", "activities", "myactivities", "recruitment"}, G.refresh)
+    G.netStep({"calendar", "postevent"}, G.refreshCalendar)
     G.netStep({"bounties", "placebounty"}, G.refreshBounties)
     G.netStep({"guildmap"}, G.refreshGuildMap)
     G.netStep({"operations"}, refreshOperations)

@@ -12211,6 +12211,28 @@ do
     check(said:find("Memory: 50.0 MB, over its goal of 40 MB", 1, true), "and memory over its goal is said")
     VP.timed("scans", VP.scanTick)
     check(VP.speedLines()[3]:find("(scans)", 1, true), "the slowest timer is named")
+    do
+        local clockBefore, drawBefore, scansBefore = VP.speedClock, VP.redraw, VP.SCANS
+        VP.speedCmd("reset")
+        VP.speedClock = function() return t end
+        VP.redraw = function() t = t + 91 end
+        VP.SCANS, VP.refreshDue = {}, true
+        VP.timed("scans", VP.scanTick)
+        check(VP.speed.screen and VP.speed.screen.n == 1 and VP.speed.screen.total == 91
+            and VP.speed.scans.total == 0 and VP.speed.scans.worst == 0, "a queued redraw counts only as screen time")
+        VP.redraw, VP.SCANS = drawBefore, scansBefore
+        VP.speedCmd("reset")
+        local function draw(name, ms) VP.timed("screen", function() t = t + ms end, name) end
+        draw("A", 10)
+        VP.timed("scans", function() t = t + 3; draw("B", 30); draw("A", 40) end)
+        draw("C", 20); draw("D", 15); draw("A", 35)
+        check(VP.speed.scans.total == 3, "only the checks count as scan time")
+        check(VP.speedCmd(""):find("Redraws: 6. Slowest screens: A 40.0 ms, B 30.0 ms, C 20.0 ms$", 1),
+            "the three slowest distinct screens use their worst readings")
+        VP.speedCmd("reset")
+        check(not VP.speedCmd(""):find("Slowest screens", 1, true), "reset clears the slowest screens")
+        VP.speedClock = clockBefore
+    end
     ns.setFeature(env.UDLBlackLedgerCharDB.ui, "speedcheck", false)
     VP.speedCmd("reset"); VP.timed("scans", VP.scanTick)
     check(not VP.speed.scans and VP.speedCmd(""):find("is off", 1, true), "off, nothing is timed")

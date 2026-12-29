@@ -167,10 +167,14 @@ function G.modernFirst(M)
 end
 
 -- One tab of the row: its icon and name in the middle, crimson with a gold line while it is open.
-function G.modernTab(b, key, active)
+function G.modernTab(b, key, active, width)
+    local look, fonts = G.lookNow(), db.ui.fonts
+    if b.tabLook == look and b.tabFont == fonts and b.tabActive == active and b.tabWidth == width
+        and b.tabBadge == b.badge.lastBadge and b.tabRevision == G.fontRevision then return end
+    b.tabLook, b.tabFont, b.tabActive, b.tabWidth = look, fonts, active, width
+    b.tabBadge, b.tabRevision = b.badge.lastBadge, G.fontRevision
     local C = ns.MODERN_COLORS
     if not b.mFill then
-        b.mGlow = ns.skinBox(b, b, "BORDER", 1, "Glow", .5, ns.MODERN_ART)
         b.mFill = ns.skinBox(b, b, "BORDER", 2, "Tab", .5, ns.MODERN_ART)
         b.mEdge = ns.skinBox(b, b, "BORDER", 3, "TabEdge", .5, ns.MODERN_ART)
         b.mIcon = G.modernTex(b, "ARTWORK", 0, "Icons")
@@ -178,14 +182,15 @@ function G.modernTab(b, key, active)
         b.mIcon:SetSize(13, 13)
     end
     b.mFill:Art(active and "TabOn" or "Tab")
-    b.mFill:Lay(G.lookRound(12)); b.mEdge:Lay(G.lookRound(12))
+    b.mFill:Fit(G.lookRound(12)); b.mEdge:Fit(G.lookRound(12))
     if active then b.mFill:SetColor(1, 1, 1, 1) else b.mFill:SetColor(C.ground[1], C.ground[2], C.ground[3], .55) end
     local line = active and C.gold or C.divider
     b.mEdge:SetColor(line[1], line[2], line[3], 1)
     b.mFill:SetShown(true); b.mEdge:SetShown(true); b.mIcon:Show()
     -- The open tab has the design's faint crimson glow.
-    if active then b.mGlow:Lay(G.lookRound(12), 5); b.mGlow:SetColor(C.crimson[1], C.crimson[2], C.crimson[3], ns.MODERN.glow) end
-    b.mGlow:SetShown(active and true or false)
+    if active and not b.mGlow then b.mGlow = ns.skinBox(b, b, "BORDER", 1, "Glow", .5, ns.MODERN_ART) end
+    if active then b.mGlow:Fit(G.lookRound(12), 5); b.mGlow:SetColor(C.crimson[1], C.crimson[2], C.crimson[3], ns.MODERN.glow) end
+    if b.mGlow then b.mGlow:SetShown(active and true or false) end
     b.background:SetAlpha(0); b.border:SetAlpha(0)
     if b.lookFill then b.lookFill:SetShown(false); b.lookEdge:SetShown(false) end
     b.icon:Hide()
@@ -248,7 +253,6 @@ function G.modernShell(width, height)
     local seen = db.ui.opacity or 1
     frame.ledgerBg:SetVertexColor(C.ground[1], C.ground[2], C.ground[3], seen)
     for _, t in ipairs(M.back) do t:SetAlpha(seen) end
-    for _, b in pairs(G.helpButtons or {}) do b:Hide() end
     M.help:SetShown(G.featureOn("help"))
     -- The emblem in its ring, the name and the guild under it.
     local mid = 8 + D.ring / 2
@@ -273,7 +277,7 @@ function G.modernShell(width, height)
     M.pill:SetPoint("TOPLEFT", frame, "TOPLEFT", 77 + math.ceil(tw) + 17, -(mid - 13))
     M.pill:SetPoint("RIGHT", M.help:IsShown() and M.help or M.gear, "LEFT", -11, 0)
     M.pill:SetHeight(26)
-    M.pillFill:Lay(G.lookRound(13)); M.pillEdge:Lay(G.lookRound(13))
+    M.pillFill:Fit(G.lookRound(13)); M.pillEdge:Fit(G.lookRound(13))
     M.pillIcon:ClearAllPoints()
     M.pillIcon:SetPoint("LEFT", M.pill, "LEFT", 11, 0)
     G.find:ClearAllPoints()
@@ -297,7 +301,7 @@ function G.modernShell(width, height)
         b:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -D.tabsTop)
         b:SetSize(w, D.tabHeight)
         x = x + w + D.tabGap
-        G.modernTab(b, it[2], G.nav.tab == it[2])
+        G.modernTab(b, it[2], G.nav.tab == it[2], w)
     end
     pcall(G.modernMainOf, G.nav.view)
     if G.practiceBar then G.modernStrip(G.practiceBar, D.strip) end
@@ -481,7 +485,7 @@ function G.modernMainOf(open)
     end
     local head = want == "@main" and not (G.emptyState and G.emptyState:IsShown() and G.emptyState.button:IsShown())
     G.mainButton.udlMain = head
-    G.modernMainPaint(G.mainButton, head)
+    if open and G.mainButton:IsShown() then G.modernMainPaint(G.mainButton, head) end
     if G.mMainNow and G.mMainNow ~= G.mainButton then
         local b = G.mMainNow
         G.mMainNow = nil
@@ -530,7 +534,7 @@ function G.modernMainPaint(m, on)
     end
     m.fill:SetAlpha(0); m.edge:SetAlpha(0)
     m.mFill:Art(on and "TabOn" or "Tab")
-    m.mFill:Lay(G.lookRound(12)); m.mEdge:Lay(G.lookRound(12)); m.mGlow:Lay(G.lookRound(12), 5)
+    m.mFill:Fit(G.lookRound(12)); m.mEdge:Fit(G.lookRound(12)); m.mGlow:Fit(G.lookRound(12), 5)
     if on then m.mFill:SetColor(1, 1, 1, 1) else m.mFill:SetColor(C.control[1], C.control[2], C.control[3], 1) end
     local line = on and C.gold or C.border
     m.mEdge:SetColor(line[1], line[2], line[3], 1)

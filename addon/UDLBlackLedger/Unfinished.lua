@@ -29,12 +29,20 @@ function ns.unfinBook(db)
     for _, k in ipairs(BOOK) do b[k] = type(b[k]) == "table" and b[k] or {} end
     return b                   -- b.private, b.mine = {place, asked, yes, invited, at}
 end
+-- One sorted level per book. Keep hidden entries in the cache so that
+-- changing visibility affects both sharing and display immediately.
+local levels = setmetatable({}, {__mode = "k"})
+function ns.unfinChanged(db)
+    levels[db] = nil
+end
+
 function ns.unfinDone(db, place, boss)
     place = ns.placeKey(place)
     if not ns.DUNGEON_BOSSES[place] or not boss then return false end
     local done = ns.unfinBook(db).done
     done[place] = type(done[place]) == "table" and done[place] or {}
     if done[place][boss] then return false end
+    ns.unfinChanged(db)
     done[place][boss] = true
     return true
 end
@@ -62,6 +70,7 @@ end
 function ns.unfinTick(db, place, boss)
     local def, done = assert(ns.DUNGEON_BOSSES[place], "No such dungeon"), ns.unfinBook(db).done
     done[place] = type(done[place]) == "table" and done[place] or {}
+    ns.unfinChanged(db)
     if boss then done[place][boss] = not done[place][boss] or nil; return done[place][boss] == true end
     for _, b in ipairs(def.bosses) do done[place][b] = true end
     return true
@@ -85,12 +94,12 @@ function ns.unfinState(db, place)
     return #s.left > 0 and s or nil
 end
 -- Your list at a level: never finished first, then those with a boss left. all: hidden ones too, marked.
-function ns.unfinList(db, level, all)
-    local out, b = {}, ns.unfinBook(db)
+local function levelList(db, level)
+    local out = {}
     for place, range in pairs(ns.DUNGEON_LEVELS) do
-        if level >= range[1] and level <= range[2] and (all or not b.hidden[place]) then
+        if level >= range[1] and level <= range[2] then
             local s = ns.unfinState(db, place)
-            if s then s.hidden, s.min = b.hidden[place] == true, range[1]; out[#out+1] = s end
+            if s then s.min = range[1]; out[#out+1] = s end
         end
     end
     table.sort(out, function(x, y)
@@ -98,6 +107,23 @@ function ns.unfinList(db, level, all)
         if x.min ~= y.min then return x.min < y.min end
         return x.place < y.place
     end)
+    return out
+end
+function ns.unfinList(db, level, all)
+    local b, cache = ns.unfinBook(db), levels[db]
+    if not cache or cache.level ~= level or cache.done ~= b.done or cache.rules ~= db.bossRules
+        or cache.ranges ~= ns.DUNGEON_LEVELS or cache.bosses ~= ns.DUNGEON_BOSSES then
+        cache = {level = level, done = b.done, rules = db.bossRules, ranges = ns.DUNGEON_LEVELS,
+            bosses = ns.DUNGEON_BOSSES, list = levelList(db, level)}
+        levels[db] = cache
+    end
+    local out = {}
+    for _, s in ipairs(cache.list) do
+        if all or not b.hidden[s.place] then
+            out[#out+1] = {place = s.place, left = {unpack(s.left)}, no = {unpack(s.no)}, total = s.total,
+                finished = s.finished, min = s.min, hidden = b.hidden[s.place] == true}
+        end
+    end
     return out
 end
 function ns.unfinLine(s)

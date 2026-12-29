@@ -7,6 +7,7 @@
 local LIMITS = {
     crowd = {work = 1000, garbage = 1800},
     code = 18000,      -- 14000 until 0.275.0: raised by the owner on December 28, 2026. 12000 until 0.272.0: raised by the owner on December 28, 2026. 9900 until 0.200.0: raised by the owner on December 24, 2026. 8000 until 0.181.0: raised once for the ten PvE versions the owner asked for on December 23, 2026. 6500 until 0.151.0, 6800 until 0.156.0, 7200 until 0.164.0, 7450 until 0.167.0, 7600 until 0.175.0, 7700 until 0.178.0, 9800 until 0.194.0: raised for the features the owner asked for from December 21 to 23, 2026
+    widgets = {first = 11500, home = 1100, settings = 5200},
     first = {work = 2000},                    -- the first opening after a login (0.170.3). 0.170.2 would not have passed
     redraw = {work = 450, garbage = 900},
     screen = {work = 1000},
@@ -27,6 +28,25 @@ end
 swap("env.CreateFrame = function(kind, name, parent)", "env.CreateFrame = function(kind, name, parent, template)")
 swap("local w = widget(kind, name); rawset(w, \"parentFrame\", parent)", [[local w = widget(kind, name); rawset(w, "parentFrame", parent)
         if template == "UIPanelButtonTemplate" or template == "InputBoxTemplate" then for _, k in ipairs({"Left", "Middle", "Right"}) do rawset(w, k, widget("Texture")) end end]])
+-- Count actual method calls on a separate client. Instrumentation
+-- must not inflate any of the original instruction or allocation budgets.
+local function countedClient()
+    local source = file:sub(1, cut - 1):gsub("\r\n", "\n")
+    source = source:gsub("(function methods:%w+%b())", "%1 calls = calls + 1;")
+    source = source:gsub("return noop\n", "return unusedWidgetCall\n")
+    local prefix = "local calls = 0; local function unusedWidgetCall() calls = calls + 1 end; "
+    local suffix = [[
+local c = newClient("Rumor")
+local function count(fn)
+    calls = 0
+    fn()
+    assert(not c.ns.panel.lookFailed and not next(c.ns.panel.netBad or {}))
+    return calls
+end
+return c, count
+]]
+    return assert(loadstring(prefix .. source .. suffix, "=widget budget"))()
+end
 local tail = [[
 local function tick() clock = clock + 1 end
 return newClient("Vigil"), newClient("Rumor"), tick
@@ -143,5 +163,37 @@ end
 -- Independent clients so both measurements include cold indexes and all notifications.
 measure("40 enemies, first wave", work(crowd(vigil)), LIMITS.crowd.work, "thousand")
 measure("40 enemies, first wave garbage", garbage(crowd(rumor)), LIMITS.crowd.garbage, "KB")
+do
+    local c, count = countedClient()
+    local G, refresh = c.ns.panel, c.ns.panelEnv.refresh
+    G.nav = {tab = "home"}
+    measure("First opening", count(G.openWindow), LIMITS.widgets.first, "widget calls")
+    refresh(); refresh()
+    measure("Home redraw", count(refresh), LIMITS.widgets.home, "widget calls")
+    G.openView("settings")
+    refresh(); refresh()
+    measure("Settings redraw", count(refresh), LIMITS.widgets.settings, "widget calls")
+end
 if #over > 0 then error("FAILED: over budget. " .. table.concat(over, ". "), 0) end
+-- The first click can arrive before any deferred paint runs.
+do
+    local c = countedClient()
+    local G = c.ns.panel
+    G.nav = {tab = "home"}
+    local queue = {}
+    c.env.C_Timer.After = function(delay, fn)
+        if delay == 0 then queue[#queue+1] = fn end
+    end
+    G.openWindow()
+    assert(G.shellQueued and #queue > 0)
+    G.openView("settings")
+    assert(G.nav.view == "settings")
+    local i = 1
+    while queue[i] do
+        assert(i < 100, "opening callbacks did not finish")
+        queue[i]()
+        i = i + 1
+    end
+    assert(G.nav.view == "settings" and not G.gearPanel:IsShown())
+end
 print("Within budget.")

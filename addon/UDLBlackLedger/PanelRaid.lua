@@ -105,7 +105,7 @@ function G.headOpen(head) return type(db.ui.headsOpen) == "table" and db.ui.head
 function G.headSet(head, on)
     db.ui.headsOpen = type(db.ui.headsOpen) == "table" and db.ui.headsOpen or {}
     db.ui.headsOpen[head] = on or nil
-    G.settingFitKey = nil
+    G.settingFitKey = (G.settingFitKey or 0) + 1
 end
 function G.headAll(ui, head, on)
     local n = 0
@@ -144,7 +144,10 @@ function G.buildHeads(ui)
                 section.all = section.all or section.rows
                 local open = db and db.ui and G.headOpen(head) or false
                 section.rows = open and section.all or 1
-                for _, p in ipairs(parts) do p:SetShown(open) end
+                if section.foldOpen ~= open then
+                    for _, p in ipairs(parts) do p:SetShown(open) end
+                    section.foldOpen = open
+                end
                 return true
             end
             G.settingRefresh[#G.settingRefresh+1] = function()

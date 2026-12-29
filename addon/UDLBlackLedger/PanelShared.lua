@@ -343,6 +343,21 @@ function scrollText(parent, name, top, bottom, bottomPoint)
     -- 0.170.2: a page nobody sees waits until it is shown. One that says the same, at the same size and look, stays as it
     -- is after its second drawing. One with lines to click is always drawn: what they open may have changed.
     local waits, drawn, times, foldRev = nil, {}, 0, 0
+    -- Only the scroll rows own these labels. A reused table cell, a fold,
+    -- a width change or a font change needs a new height.
+    local function textHeight(fs, value, width, font, size, flags)
+        local memo = fs.udlMeasure
+        if font and memo and memo.value == value and memo.width == width and memo.file == font
+            and memo.size == size and memo.flags == flags and memo.revision == G.fontRevision then return memo.height end
+        local height = tonumber((fs:GetStringHeight()))
+        if height and height > 0 then
+            memo = memo or {}
+            memo.value, memo.width, memo.file, memo.size, memo.flags = value, width, font, size, flags
+            memo.revision, memo.height = G.fontRevision, height
+            fs.udlMeasure = memo
+        else fs.udlMeasure = nil end
+        return height or 14
+    end
     local function row(i)
         local r = rows[i]
         if r then return r end
@@ -544,7 +559,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                             elseif c == 3 and v:match("^%d") then fs:SetTextColor(ns.goldText())
                             else fs:SetTextColor(.92, .88, .82) end
                             fs:Show()
-                            tableH = math.max(tableH, (tonumber((fs:GetStringHeight())) or 14) + 8 - near * 2)
+                            tableH = math.max(tableH, textHeight(fs, (cards and k == "thead") and string.upper(v) or v, w, font, (size or 12) - (k == "thead" and 1 or 0), flags) + 8 - near * 2)
                             x = x + w + 10
                         else
                             fs:SetText(""); fs:Hide()
@@ -571,7 +586,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                     r.band:SetVertexColor(0, 0, 0, 0)
                 end
                 if r.rule then r.rule:SetShown(line and true or false) end
-                local h = tableH or math.max((k == "quest" and 26) or (k == "header" and 22) or 18 - near * 2, (tonumber((r.text:GetStringHeight())) or 14) + 6 - near * 2)
+                local h = tableH or math.max((k == "quest" and 26) or (k == "header" and 22) or 18 - near * 2, textHeight(r.text, r.text:GetText(), math.max(20, width - indent - rightPad), cards and k == "header" and headFont or font, (size or 12) + ((k == "title" or k == "quest") and 2 or k == "header" and (cards and headFont and -1 or 1) or 0), flags) + 6 - near * 2)
                 r:SetHeight(h)
                 r:Show()
                 y = y + h + (k == "header" and 2 or 0)
@@ -1811,6 +1826,8 @@ end
 
 -- A merged screen's row: kept, so every check that the member has the screen still holds, but unseen and unclickable.
 function G.offMenu(item, off)
+    if item.menuState == off then return end
+    item.menuState = off
     if off then
         item:ClearAllPoints()
         item:SetPoint("TOPLEFT", item:GetParent(), "TOPLEFT", 0, 4000)
@@ -2114,14 +2131,12 @@ function G.lookApply()
     L.shadow:SetShown(look.shadow)
     -- The main button itself is painted by G.modernMainPaint.
     if G.mainButton then
-        for _, b in ipairs(G.groupTabs or {}) do G.lookBox(b, b.fill, b.edge, look.button) end
         for _, a in ipairs(G.editorAreas or {}) do if not G.pagesWait or a:IsVisible() ~= false then
             G.modernBand(a.udlFill, .10, .08, .09, 1)
             G.lookBox(a, a.udlFill, a.udlEdge, look.button, "BACKGROUND")
         end end
     end
-    if G.gearPanel then G.lookPanel(G.gearPanel, G.gearPanel.bg, G.gearPanel.edges) end
-    if G.findPanel then G.lookPanel(G.findPanel, G.findPanel.bg, G.findPanel.edges) end
+    if G.gearPanel and G.gearPanel:IsShown() then G.lookPanel(G.gearPanel, G.gearPanel.bg, G.gearPanel.edges) end
     G.lookIcons()
 end
 
@@ -2464,6 +2479,9 @@ function G.styledButton(parent)
     item.badge:SetTextColor(.95, .90, .82)
     local setBadge = item.badge.SetText
     item.badge.SetText = function(self, value)
+        local motion = G.lookNow().motion
+        if self.lastBadge == value and self.badgeMotion == motion then return end
+        self.lastBadge, self.badgeMotion = value, motion
         setBadge(self, value)
         item.badgeBg:SetShown(value ~= nil and value ~= "")
         if G.motionPulse then pcall(G.motionPulse, item.badgeBg, value ~= nil and value ~= "") end
@@ -4002,7 +4020,7 @@ function G.skinAll(parent, home, screens, later)
     end
     home = home or (screens[parent] and parent) or nil
     for _, child in ipairs({parent:GetChildren()}) do
-        if type(child) == "table" and not (later and screens[child]) then
+        if type(child) == "table" and not (later and screens[child]) and not (G.pagesWait and child.udlSettingsSection) then
             local kind = child.GetObjectType and child:GetObjectType()
             if kind == "Button" then G.skin(child, home) elseif kind == "EditBox" then G.skinInput(child) end
             G.skinAll(child, home, screens, later)
@@ -4231,6 +4249,7 @@ function G.applyFonts()
     local key = tostring(ui.fonts) .. ui.textSize
     if G.appliedText == key then return end
     G.appliedText = key
+    G.fontRevision = (G.fontRevision or 0) + 1
     G.fontObjects()
     local guild = ui.fonts ~= "Game"
     local headFile, textFile = G.fontFiles()
@@ -4251,12 +4270,14 @@ function G.applyFonts()
     end
     for fs, d in pairs(G.cardFaces or {}) do G.face(fs, d[1], d[2]) end
     for _, h in ipairs(detailTexts.headings) do
-        if guild then
-            h.fs:SetFont(h.body and textFile or headFile, h.size, "")
-        elseif _G[h.obj] then
-            h.fs:SetFontObject(_G[h.obj])
+        if not h.section or not G.pagesWait then
+            if guild then
+                h.fs:SetFont(h.body and textFile or headFile, h.size, "")
+            elseif _G[h.obj] then
+                h.fs:SetFontObject(_G[h.obj])
+            end
+            if h.color then h.fs:SetTextColor(h.color[1], h.color[2], h.color[3]) end
         end
-        if h.color then h.fs:SetTextColor(h.color[1], h.color[2], h.color[3]) end
     end
 end
 
@@ -4306,7 +4327,10 @@ function G.layout()
     G.find:SetShown(G.featureOn("find"))
     if not G.featureOn("find") then G.findPanel:Hide() end
     -- Help stands in the title bar, so the screens' own help buttons are away.
-    for _, b in pairs(G.helpButtons) do b:Hide() end
+    if not G.helpHidden then
+        for _, b in pairs(G.helpButtons) do b:Hide() end
+        G.helpHidden = true
+    end
     if G.miniBar:IsShown() then pcall(G.refreshMiniBar) end
     -- The list of screens grows a little for a long name.
     if G.nav.view == "settings" then G.settingsLinkRows() end
@@ -4335,23 +4359,26 @@ function G.layout()
     end
     for _, tab in ipairs(G.TABS) do
         local sf = G.sideFrames[tab.key]
-        sf:ClearAllPoints()
-        sf:SetAllPoints(G.side)
+        if not sf.sidePlaced then sf:ClearAllPoints(); sf:SetAllPoints(G.side); sf.sidePlaced = true end
         sf:SetShown(tab.key == currentTab.key)
         local index = 0
-        for _, key in ipairs(tab.cards and G.tabCards(tab) or {}) do
+        for _, key in ipairs(tab.cards and (seen(tab.key) and G.tabCards(tab) or tab.cards) or {}) do
             local host = ns.mergeHost(ui, key)
             -- A merged screen is still the member's to open, so its row stays shown, but off the menu.
             -- A hidden choice on it is dropped: its content now lives on a screen the member may want.
             if host and ui.hidden[key] then ui.hidden[key] = nil end
             G.offMenu(cards[key], host ~= nil)
-            if cards[key]:IsShown() and not host then
+            if not host and (ui.hidden[key] or seen(tab.key)) and cards[key]:IsShown() then
                 if ui.hidden[key] then cards[key]:Hide() elseif seen(tab.key) then index = index + 1; placeSide(cards[key], index) end
             end
             local n = ns.mergeCount(ui, key, counts)
             cards[key].badge:SetText(n > 0 and tostring(n) or "")
             -- 0.228.0: a name keeps the room of a count only while there is a count, so fewer names are cut short.
-            cards[key].label:SetPoint("RIGHT", n > 0 and -34 or -8, 0)
+            local right = n > 0 and -34 or -8
+            if cards[key].badgeRight ~= right then
+                cards[key].label:SetPoint("RIGHT", right, 0)
+                cards[key].badgeRight = right
+            end
             if seen(tab.key) then G.paintRow(cards[key], G.nav.view == key or ns.mergeHost(ui, G.nav.view) == key) end
         end
     end
@@ -4641,10 +4668,14 @@ function G.settingRow(text, heading)
     G.settingRows = G.settingRows + 1
     G.settingSections = G.settingSections or {}
     if heading then
+        local previous = G.settingSections[#G.settingSections]
+        if previous then previous.lastRefresh = #G.settingRefresh end
         local host = CreateFrame("Frame", nil, G.settingsContent)
+        host.udlSettingsSection = true
+        G.sectionsByName = nil
         host:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 0, -(G.settingRows - 1) * 30)
         host:SetSize(560, 30)
-        G.settingSections[#G.settingSections+1] = {text = text, row = G.settingRows, rows = 0, icon = G.SECTION_ICONS[text], host = host}
+        G.settingSections[#G.settingSections+1] = {text = text, firstRefresh = #G.settingRefresh + 1, row = G.settingRows, rows = 0, icon = G.SECTION_ICONS[text], host = host}
     end
     local host, first, section = G.settingHost(G.settingRows)
     section.rows = section.rows + 1
@@ -4661,6 +4692,10 @@ function G.settingRow(text, heading)
         detailTexts.headings[#detailTexts.headings+1] = {fs = f, size = 12, obj = "UDLFontHighlight", body = true, color = {.92, .88, .82}}
         f:SetTextColor(.92, .88, .82)
     end
+    local entry = detailTexts.headings[#detailTexts.headings]
+    entry.section = section
+    section.fonts = section.fonts or {}
+    section.fonts[#section.fonts+1] = entry
     G.settingLabels[G.settingRows] = f
     return f, G.settingRows
 end
@@ -4675,7 +4710,7 @@ function G.settingShown(row)
     return out
 end
 -- Rows of many pieces under each other are a table: every column is as wide as its widest piece, and the last ends at the edge.
-function G.settingTables(room)
+function G.settingTables(room, sections)
     local out, run = {}, {}
     local function close()
         local rows = run
@@ -4718,7 +4753,7 @@ function G.settingTables(room)
         for i = #ws, 1, -1 do xs[i] = (xs[i + 1] or room - 4) - 4 - ws[i] end
         for _, r in ipairs(rows) do out[r.row] = {xs = xs, ws = ws} end
     end
-    for _, s in ipairs(G.settingSections or {}) do
+    for _, s in ipairs(sections or G.settingSections or {}) do
         for k = 0, s.rows - 1 do
             local row = s.row + k
             local parts, f = G.settingShown(row), G.settingLabels[row]
@@ -4735,9 +4770,9 @@ function G.widthStep(w)
     return w <= 96 and 96 or w <= 120 and 120 or w <= 144 and 144 or w <= 172 and 172 or w <= 200 and 200 or w
 end
 -- One width for each block of rows: its single buttons fill it, pairs share it, and a third stands one column further left.
-function G.settingsEven()
+function G.settingsEven(sections)
     local even = {}
-    for _, s in ipairs(G.settingSections or {}) do
+    for _, s in ipairs(sections or G.settingSections or {}) do
         local cut = s.cardFrom or s.rows
         for _, block in ipairs({{0, cut - 1}, {cut, s.rows - 1}}) do
             local one, half = 120, 0
@@ -4764,12 +4799,14 @@ end
 function G.settingsFit()
     local room = G.settingsScroll:GetWidth()
     if type(room) ~= "number" or room < 200 then return end
-    local key = room .. "|" .. tostring(G.lookKey) .. "|" .. tostring(G.practiceSeen())
+    local key = room .. "|" .. tostring(G.lookKey) .. "|" .. tostring(G.practiceSeen()) .. "|" .. tostring(G.settingFitKey)
     room = room - 6
     G.settingsContent:SetWidth(room)
-    if not G.settingParts then
-        G.settingParts = {}
-        for _, s in ipairs(G.settingSections or {}) do
+    local sections = G.pagesWait and G.stSections and G.stSections() or G.settingSections
+    G.settingParts = G.settingParts or {}
+    for _, s in ipairs(sections) do
+        if not s.partsRead then
+            s.partsRead = true
             for _, x in ipairs({s.host:GetChildren()}) do
                 local p, _, _, px, py = x:GetPoint(1)
                 if p == "TOPLEFT" and type(py) == "number" then
@@ -4782,9 +4819,8 @@ function G.settingsFit()
             end
         end
     end
-    local even, tables = G.settingsEven(), G.settingTables(room)
-    for row = 1, G.settingRows do
-        local host, top = G.settingHost(row)
+    local even, tables = G.settingsEven(sections), G.settingTables(room, sections)
+    local function fitRow(row, host, top)
         local parts, first, last = G.settingShown(row), room, 0
         local col = even[row]
         local from = math.huge
@@ -4867,11 +4903,15 @@ function G.settingsFit()
             if f.SetMaxLines then f:SetMaxLines(2) end
         end
     end
-    local changed = G.settingFitKey ~= key
-    G.settingFitKey = key
+    for _, section in ipairs(sections) do
+        for row = section.row, section.row + section.rows - 1 do
+            fitRow(row, section.host, section.row)
+        end
+    end
     -- A card for each section, on its own frame, so it folds with it.
-    for _, s in ipairs(G.settingSections or {}) do
-        if changed then
+    for _, s in ipairs(sections or G.settingSections or {}) do
+        if s.fitKey ~= key then
+            s.fitKey = key
             if s.only then s.only() end   -- a section may take fewer rows while its switch is off
             s.host:SetSize(room, s.rows * 30)
             s.waits = true
@@ -5310,7 +5350,27 @@ function G.refreshSettings()
     if not (db and db.ui) then return end
     -- 0.170.3: folded groups are put away first, so nothing in them is painted.
     if G.pagesWait and G.nav and G.nav.view == "settings" then pcall(G.settingsPlace) end
-    for _, f in ipairs(G.settingRefresh) do f() end
+    if G.pagesWait and G.stSections then
+        if not G.nav or G.nav.view ~= "settings" then return end
+        for _, section in ipairs(G.stSections()) do
+            if not section.skinned then
+                G.skinAll(section.host, section.host)
+                section.skinned = true
+            end
+            if section.fontKey ~= G.appliedText or not section.fontKey then
+                local head, text = G.fontFiles()
+                for _, h in ipairs(section.fonts) do
+                    if head then h.fs:SetFont(h.body and text or head, h.size, "")
+                    elseif _G[h.obj] then h.fs:SetFontObject(_G[h.obj]) end
+                    h.fs:SetTextColor(h.color[1], h.color[2], h.color[3])
+                end
+                section.fontKey = G.appliedText
+            end
+            for i = section.firstRefresh, section.lastRefresh or #G.settingRefresh do G.settingRefresh[i]() end
+        end
+    else
+        for _, f in ipairs(G.settingRefresh) do f() end
+    end
     if G.nav and G.nav.view == "settings" then G.settingsFitSafe() end
 end
 
@@ -5364,6 +5424,28 @@ function G.openWindow()
     G.opening = nil
     if not ok then error(err, 0) end
     G.apply()
+    -- Prepaint only the hidden shell controls, one batch per frame. Opening
+    -- any of them first runs its usual synchronous drawing path.
+    if G.pagesWait and not G.shellQueued and C_Timer and C_Timer.After then
+        G.shellQueued = true
+        local i = 0
+        local function nextPart()
+            if not db or not db.ui then return end
+            i = i + 1
+            if i == 1 then
+                local f = G.gearPanel
+                if f and not f:IsShown() then pcall(G.lookPanel, f, f.bg, f.edges) end
+            elseif i == 2 then
+                if G.mainButton and not G.mainButton:IsShown() then pcall(G.modernMainPaint, G.mainButton, false) end
+            else
+                local b = G.groupTabs and G.groupTabs[i-2]
+                if not b then return end
+                if not b:IsShown() then pcall(G.lookBox, b, b.fill, b.edge, G.lookNow().button) end
+            end
+            C_Timer.After(0, nextPart)
+        end
+        C_Timer.After(0, nextPart)
+    end
 end
 
 function G.loginCheck()
@@ -6664,13 +6746,24 @@ end
 function G.timed(kind, fn, what)
     local clock = G.speedClock
     if not clock or not (db and G.featureOn("speedcheck")) then return pcall(fn) end
+    -- A scan can flush a queued redraw or trigger one during a check.
+    -- Those milliseconds already count toward screens.
+    local scans = kind == "scans"
+    local before = scans and G.speed.screen and G.speed.screen.total or 0
     local from = clock()
     local ok, err = pcall(fn)
     local took = clock() - from
+    if scans and G.speed.screen then
+        took = math.max(0, took - (G.speed.screen.total - before))
+    end
     local s = G.speed[kind]
     if not s then s = {n = 0, total = 0, worst = 0}; G.speed[kind] = s end
     s.n, s.total = s.n + 1, s.total + took
     if took > s.worst then s.worst, s.what = took, what end
+    if kind == "screen" and what then
+        s.byScreen = s.byScreen or {}
+        s.byScreen[what] = math.max(s.byScreen[what] or 0, took)
+    end
     return ok, err
 end
 
@@ -6705,6 +6798,20 @@ function G.speedLines()
         s.what and " (" .. (G.titles[s.what] or s.what) .. ")" or "", grade(s.worst, goal.screen)) or "Screens: none drawn yet. Open a few and look again"
     lines[3] = ("Timers: %.2f ms each second, %s ms%s"):format(n.timers, grade(n.timers, goal.timers),
         n.worstName and (". Slowest once: %.1f ms (%s)"):format(n.worst, n.worstName) or "")
+    if s then
+        local names, slow = {}, {}
+        for key in pairs(s.byScreen or {}) do names[#names+1] = key end
+        table.sort(names, function(a, b)
+            if s.byScreen[a] == s.byScreen[b] then return a < b end
+            return s.byScreen[a] > s.byScreen[b]
+        end)
+        for i = 1, math.min(3, #names) do
+            local key = names[i]
+            slow[i] = ("%s %.1f ms"):format(G.titles[key] or key, s.byScreen[key])
+        end
+        lines[4] = "Redraws: " .. s.n
+        if #slow > 0 then lines[4] = lines[4] .. ". Slowest screens: " .. table.concat(slow, ", ") end
+    end
     return lines
 end
 
@@ -7368,8 +7475,13 @@ end
 -- The sections of a group that this member sees, in order.
 function G.settingGroupList(group)
     local out = {}
+    if not G.sectionsByName then
+        G.sectionsByName = {}
+        for _, s in ipairs(G.settingSections) do G.sectionsByName[s.text] = s end
+    end
     for _, name in ipairs(group.sections) do
-        for _, s in ipairs(G.settingSections or {}) do if s.text == name and not (s.only and not s.only()) then out[#out+1] = s end end
+        local s = G.sectionsByName[name]
+        if s and (not s.only or s.only()) then out[#out+1] = s end
     end
     return out
 end

@@ -6003,7 +6003,7 @@ end
 function G.emptyForms()
     for key, keep in pairs(G.EMPTY_KEEP) do
         local view = views[key]
-        if view and view.udlCount == 0 then
+        if view and view.udlCount == 0 and (not G.pagesWait or view:IsShown()) then
             local gone = view.udlGone or {}
             view.udlGone = gone
             local heading = keep[1] and ns.panelEnv[keep[1]] or view.heading or key == "myactivities" and G.myHeading

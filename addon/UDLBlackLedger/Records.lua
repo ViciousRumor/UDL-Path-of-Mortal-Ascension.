@@ -22,8 +22,20 @@ local function nonempty(value, limit)
     return type(value) == "string" and #value <= limit and value:find("%S") ~= nil
 end
 
+-- The same roster names recur throughout a redraw. Bound this dictionary
+-- even when many different names arrive from other members.
+local folded, count = {}, 0
+function ns.recordNameKey(name)
+    local key = folded[name]
+    if key then return key end
+    if count >= 1024 then folded, count = {}, 0 end
+    key = trim(name):lower()
+    folded[name], count = key, count + 1
+    return key
+end
+
 function ns.sameName(a, b)
-    return type(a) == "string" and type(b) == "string" and (a == b or trim(a):lower() == trim(b):lower())
+    return type(a) == "string" and type(b) == "string" and (a == b or ns.recordNameKey(a) == ns.recordNameKey(b))
 end
 
 -- Remove whitespace outside strings. Keeps field order, so the record is unchanged.

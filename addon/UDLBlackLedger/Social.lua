@@ -144,11 +144,35 @@ function ns.dailyDay(db, now)
     return at, wins[at].from, wins[at].till
 end
 
+-- Observer and practice append immutable entries, dropping the oldest at
+-- capacity. Check both ends as well as length for that constant-size case.
+-- Cache only private inputs. Daily streaks and roster ranks stay live.
+local windows = setmetatable({}, {__mode = "k"})
+local function logWindows(log)
+    if not log then return {} end
+    local n, w = #log, windows[log]
+    if not w or w.n ~= n or w.first ~= log[1] or w.last ~= log[n] then
+        w = {n = n, first = log[1], last = log[n]}
+        windows[log] = w
+    end
+    return w
+end
+local function windowStats(log, from, to)
+    local w = logWindows(log)
+    for _, part in ipairs(w) do
+        if part.from == from and part.to == to then return part.stats end
+    end
+    local stats = ns.logStats(log, from, to)
+    if #w >= 10 then table.remove(w, 1) end
+    w[#w+1] = {from = from, to = to, stats = stats}
+    return stats
+end
+
 -- Today's tasks with whether each is done, and the streak of days with all three done.
 function ns.dailyStatus(db, now)
     local d, from, till = ns.dailyDay(db, now)
     local day = dayName(d)
-    local s = ns.logStats(db.log, from, till)
+    local s = windowStats(db.log, from, till)
     local tasks, all = {}, true
     for _, t in ipairs(ns.dailyTasks(day)) do
         local done = t.done(s) and true or false
@@ -186,7 +210,7 @@ ns.GOAL_KINDS = {
 -- This character's numbers for the week, as shared with the guild.
 function ns.weekStats(db, now, roster)
     local from = weekStart(now)
-    local s = ns.logStats(db.log, from, from + 7 * DAY)
+    local s = windowStats(db.log, from, from + 7 * DAY)
     local tasks = 0
     -- 0.256.0 (Decide 235): each day is counted over its own stretch, the one the member saw, so no deed counts twice.
     local wins = type(db.daily) == "table" and type(db.daily.wins) == "table" and db.daily.wins or {}
@@ -195,7 +219,7 @@ function ns.weekStats(db, now, roster)
         local a, b
         if wins[n] then a, b = wins[n].from, wins[n].till else a, b = looseWin(wins, n, ownOff(now)) end
         if a <= now and b > a then
-            local ds = ns.logStats(db.log, a, b)
+            local ds = windowStats(db.log, a, b)
             for _, task in ipairs(ns.dailyTasks(dayName(n))) do if task.done(ds) then tasks = tasks + 1 end end
         end
     end
@@ -210,24 +234,36 @@ end
 -- biggest group. roster: {Name = {rank=}} to tell who is newer.
 local NEWER = {Recruit = true, Initiate = true, Squire = true}
 function ns.bestRun(log, from, to, roster)
-    local best
-    for _, e in ipairs(log or {}) do
-        if type(e.t) == "number" and e.t >= from and e.t < to and (e.kind == "instance" or (e.kind == "battleground" and tostring(e.detail):find("^Entered")))
-            and type(e.with) == "table" and #e.with >= 2 then
-            local newer = 0
-            for _, name in ipairs(e.with) do
-                for rname, m in pairs(roster or {}) do
-                    if (ns.sameName(rname, name) or (tostring(rname):match("^(%S+)") or ""):lower() == tostring(name):lower()) and NEWER[m.rank] then
-                        newer = newer + 1
-                        break
-                    end
-                end
+    local w = logWindows(log)
+    if not w.runs or w.from ~= from or w.to ~= to then
+        local runs = {}
+        for _, e in ipairs(log or {}) do
+            if type(e.t) == "number" and e.t >= from and e.t < to and (e.kind == "instance" or (e.kind == "battleground" and tostring(e.detail):find("^Entered")))
+                and type(e.with) == "table" and #e.with >= 2 then runs[#runs+1] = e end
+        end
+        w.runs, w.from, w.to = runs, from, to
+    end
+    if #w.runs == 0 then return nil end
+    -- A first name may match more than one surname. Any newer member
+    -- matches, even if an older member shares that first name.
+    local full, first, best = {}, {}, nil
+    for name, member in pairs(roster or {}) do
+        if NEWER[member.rank] then
+            if type(name) == "string" then full[ns.recordNameKey(name)] = true end
+            first[(tostring(name):match("^(%S+)") or ""):lower()] = true
+        end
+    end
+    for _, e in ipairs(w.runs) do
+        local newer = 0
+        for _, name in ipairs(e.with) do
+            if (type(name) == "string" and full[ns.recordNameKey(name)]) or first[tostring(name):lower()] then
+                newer = newer + 1
             end
-            local place = type(e.data) == "table" and e.data.name or tostring(e.detail):gsub("^Entered %a+: ", "")
-            local score = newer * 100 + #e.with
-            if not best or score > best.score then
-                best = {score = score, place = tostring(place), with = {unpack(e.with, 1, math.min(5, #e.with))}, newer = newer}
-            end
+        end
+        local place = type(e.data) == "table" and e.data.name or tostring(e.detail):gsub("^Entered %a+: ", "")
+        local score = newer * 100 + #e.with
+        if not best or score > best.score then
+            best = {score = score, place = tostring(place), with = {unpack(e.with, 1, math.min(5, #e.with))}, newer = newer}
         end
     end
     return best

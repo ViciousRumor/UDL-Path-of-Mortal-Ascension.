@@ -194,8 +194,13 @@ function G.goScreenFact(key)
     return type(line) == "string" and line or ""
 end
 function G.goDraw()
-    local P, g, C = G.findPanel, G.goBuild(), ns.MODERN_COLORS
     local text = tostring(G.find:GetText() or "")
+    if not text:find("%S") then
+        G.findResults, G.goText, G.goAt = {}, "", 1
+        G.findPanel:Hide()
+        return
+    end
+    local P, g, C = G.findPanel, G.goBuild(), ns.MODERN_COLORS
     G.findResults = G.findSearch(text)
     if G.goText ~= text then G.goText, G.goAt = text, 1 end
     local n, typed = #G.findResults, #(text:gsub("%s", ""))
@@ -649,7 +654,7 @@ function G.stPlace()
     if not G.settingSections then return end
     G.stBar()
     local y, list = 0, G.stSections()
-    for _, s in ipairs(G.settingSections) do s.y = nil end
+    for _, s in ipairs(G.stVisible or G.settingSections) do s.y = nil end
     for _, s in ipairs(list) do
         s.host:ClearAllPoints()
         s.host:SetPoint("TOPLEFT", G.settingsContent, "TOPLEFT", 0, -y)
@@ -657,7 +662,9 @@ function G.stPlace()
         s.label:Show()
         y = y + (s.tall or s.rows * ns.MODERN_ROW + 6) + 8
     end
-    for _, s in ipairs(G.settingSections) do s.host:SetShown(s.y ~= nil) end
+    for _, s in ipairs(G.stVisible or G.settingSections) do if not s.y then s.host:Hide() end end
+    for _, s in ipairs(list) do if not s.host:IsShown() then s.host:Show() end end
+    G.stVisible = list
     local high = tonumber((G.settingsScroll:GetHeight())) or 0
     G.settingsContent:SetHeight(math.max(1, y - 8))
     -- With all of it in view there is no bar, and the panels take the whole width. The last one ends with the page.

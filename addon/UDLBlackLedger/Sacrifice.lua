@@ -329,6 +329,7 @@ function ns.receiveBossRule(db, json, record, sender, roster)
     local old = rules[key]
     if type(old) == "table" and (old.at or 0) >= record.at then return "boss-rule-old", key end
     rules[key] = {place = record.place, boss = record.boss, needed = record.needed, by = record.by, at = record.at, json = ns.minify(json)}
+    if ns.unfinChanged then ns.unfinChanged(db) end
     return "boss-rule", key
 end
 
