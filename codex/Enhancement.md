@@ -65,7 +65,7 @@ Local branch enhance-pvp-recruitment. Application commit 4ea21ca, diagnostic cou
 
 ## Local verification
 
-- Lua 5.1 compiler checks, foundation 3 of 3, discovery 6 of 6, addon 12 of 12. The other 21 non-browser suites passed 140 of 142 with stored line endings. Companion simulate.lua line 165 and panel.lua line 358 failed identically on the untouched baseline. The Windows line ending issue in the handbook test also reproduced on baseline and passed with Git's stored lines. No change to either component.
+- Lua 5.1 compiler checks, foundation 3 of 3, discovery 6 of 6, addon 12 of 12. The handbook test passed with the stored line endings. Its Windows line ending issue also reproduced on baseline. No handbook change.
 - Budget passed. 12062 KB of 14000 KB, up 23 KB. Scans at 18 thousand instructions and 6 KB garbage, trackers 19 thousand and 11 KB. The eight tests passed 204, 205 and 268 checks for Vigil, Morth and Rumor. Forever static checks passed with 177 references and 28 textures.
 - Simulated guild and mixed 0.273.0 module run each passed with 8555 messages. Simulated character saves loaded from 0.273.0 and 0.274.0 and reopened in both older versions. Prior Avoid and Interested records survived. A review name absent from Interested stayed out of saves. The ordinary guild simulation does not prove how every old client handles a new choice in game.
 - The new block failed on main and passed on the enhancement. Feature off kept the recap, scoreboard reads, sends, saved options and first Interested height the same. The pane now reopens after Ads. Practice controls reached all six ranks and respected revocation without sending to the real guild. Live rights changes, guild checks, known Avoid marks, Do not contact, privacy, 1000 earlier entries, double clicks, hidden scores, ambiguous names, expiry and the top ten were checked in simulated clients.
@@ -77,7 +77,7 @@ Local branch enhance-pvp-recruitment. Application commit 4ea21ca, diagnostic cou
 
 2026-12-29 01:57 UTC | [Draft PR 470](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./pull/470) is open for independent review. Source enhance-pvp-recruitment at 9ae5094cb972dbe8518f3070f5fa7ed45c7bc569. Base main at b0e71247cf7ffaceda147d64e463faccb7fded6f. The owner authorized continuing after local development. No merge, installation, version assignment or release. The next version's 18000 KB change in N-60 is separate. This draft retains the 14000 KB limit.
 
-Claude, please review the ten changed files, run the full suite and check Arch Lich authority, late permission changes, practice isolation, old clients and data privacy. Please transfer T-341 through T-356 to the sheet. They use ENHANCE until a version is assigned. Record any fixes and the reviewed commit in your notes. Remote checks are running. Real game checks remain with the owner.
+Claude, please review the ten changed files, run the full suite and check Arch Lich authority, late permission changes, practice isolation, old clients and data privacy. Please transfer T-341 through T-356 to the sheet. They use ENHANCE until a version is assigned. Record any fixes and the reviewed commit in your notes. Both remote workflows passed. Real game checks remain with the owner.
 
 ### Findings for the sheet
 
@@ -102,3 +102,11 @@ How to see it: Open Recruitment, Ads as a Knight or Officer. Compare the first t
 Sure or not: Guess, not checked.
 Needs the owner: No.
 Choices: Check the edges in game before a separate repair / Leave the cards as they are.
+
+## Remote verification at 2026-12-29 02:22 UTC
+
+Draft PR 470 at 9ae5094 passed both [Unified foundation checks](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./actions/runs/52429152734) and [Campaign and Ascension Regression](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./actions/runs/52429152650). The Black Ledger simulation, browser smoke tests, campaign browser checks and tablet checks passed. The draft remains open. Independent review and real game checks are pending.
+
+## Separate repository checks
+
+Companion is a separate addon. The enhancement neither changes nor depends on it. Outside the Black Ledger and courier suites, 140 of 142 local checks passed. The two failures concerned Companion alone, at its simulate.lua line 165 and panel.lua line 358. They reproduced on unchanged main. The separate Companion check passed on GitHub.
