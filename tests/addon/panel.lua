@@ -3825,6 +3825,7 @@ do
     local realDay = ns.hungerDay
     vigil.ns.hungerDay = function(d) local list = realDay(d); for _, h in ipairs(list) do h.race, h.class = "Night Elf", "Druid" end; return list end
     rumor.ns.hungerDay = vigil.ns.hungerDay
+    vigil.ns.hungerKept, rumor.ns.hungerKept = nil, nil
     local sv = ns.souls(vdb)
     sv.held, sv.run = 0, 0
     local dealt = ns.whispers(vdb).list
@@ -8231,7 +8232,7 @@ do
     vns.splashConf(vdb.ui).cards = false
     slash(vigil, "test splash")
     check(VP.spFrame.shown and VP.spFrame.title.text == "Undead Lords" and VP.spFrame.rows[1].text.text:find("140 Favor to your next rank", 1, true) and VP.spFrame.rows[16].shown and VP.spFrame.rows[16].text.text:find("War with <Sample Guild>", 1, true), "/bl test splash shows sample lines")
-    local want = {"Since you were away: 2 Kill on Sight names, 1 bounty, 5 gank marks", "Waiting for you: 2 Seals, 1 Reviews", "Inner Council work: 2 Seals, 1 Petitions",
+    local want = {"Since you were away: 2 Kill on Sight names, 1 bounty, 5 gank marks", "Waiting for you: 2 Seals, 1 Review", "Inner Council work: 2 Seals, 1 Deed",
         "Next: Your next Oath: Bane of Casters", "Today's event: Molten Core at 20:00, and 1 more", "Oath closest to done: The Answered Call, 4 of 5",
         "Today's Whispers: 1 of 3 kept", "Tonight's Omens: Stranglethorn Vale, 9 PM: Bloodtide. Expect 6 to 9 enemies", "Weekly Rite: Deadmines with Silence, Haste, Mercy",
         "Lockouts and keys: 2 saved, Molten Core resets first. Onyxia's Lair 3 of 7", "Guildmates on now: 12", "Open games: 2 prophecies await your stake",
@@ -34291,6 +34292,16 @@ do
     db.campaigns = {sample = op}
     check(has(G.lsCampaigns("operations").rows[1].sub, "1 Dec") and not has(G.lsCampaigns("operations").rows[1].sub, "2026-12"), "F2-5: campaign dates")
     db.campaigns = nil
+    do
+        G.openView("calendar")
+        local oldEvents, oldDetails = G.events, G.calDetails
+        local text
+        G.events = function() return {{id = "day", title = "Test event", startsAt = "2026-12-28 19:30", size = 10, organizer = "Rumor", kind = "Other", place = "Barrens", notes = ""}} end
+        G.calDetails = function(rows) for _, line in ipairs(rows) do if line.where == "up" then text = line.text end end end
+        G.refreshCalendar()
+        check(has(text, "28 Dec") and has(text, "19:30") and not has(text, "2026-12"), "F2-5: upcoming event dates")
+        G.events, G.calDetails = oldEvents, oldDetails
+    end
     ns.runs(db).list = {{place = "Lower Blackrock Spire", start = clock, minutes = 20, bosses = {}, with = {"Vigil"}}}
     G.runsPart = "mine"
     G.openView("runs")
@@ -34330,6 +34341,18 @@ do
     G.rrPlan = {bosses = bosses, yes = {}, needs = {}}
     check(has(G.rrPlanSend(raid), "when you leave"), "F3-10: boss plan waits")
     ns.pvePart(db, "flasks")[raid.id] = {bosses = bosses}
+    do
+        local oldPlan, oldRows = G.rrPlanBox, ns.jobRows
+        G.rrPlanBox = function() end
+        ns.jobRows = function() return {{name = "Vigil", job = "Tank"}} end
+        check(has(G.rrJobsSend(raid, bosses[1], {}), "when you leave"), "F3-10: boss jobs wait")
+        G.rrPlanBox, ns.jobRows = oldPlan, oldRows
+        local oldOn, oldBox, oldHide = G.rrOn, G.pveBox, G.boxHide
+        G.rrOn, G.pveBox, G.boxHide = function() return true end, function(spec) return spec.rows() end, function() end
+        local rows = G.lpEndBox(raid)
+        check(has(rows[1].buttons[1][2](), "when you leave"), "F3-10: raid end waits")
+        G.rrOn, G.pveBox, G.boxHide = oldOn, oldBox, oldHide
+    end
     G.rpOn = function() return true end
     ns.upcomingEvents = function() return {raid} end
     local left
