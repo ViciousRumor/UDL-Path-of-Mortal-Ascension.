@@ -204,6 +204,9 @@ do
     c.env.C_Timer.After = function(_, fn) if G.shellPart == 0 then pending = fn end end
     G.openWindow()
     assert(pending and not G.shellDone)
+    c.ns.panelEnv.frame:Hide()
+    G.openWindow()
+    assert(G.shellPart == 0, "reopening started a second callback chain")
     local key, fit = G.helperRead("screen", G.helperRead("count"), 15)
     assert(key == "home" and fit == 0 and not G.measuring)
     assert(G.shellDone and G.shellPart == 3 + #G.groupTabs)

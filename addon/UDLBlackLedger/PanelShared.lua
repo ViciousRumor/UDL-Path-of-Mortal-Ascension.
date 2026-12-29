@@ -5427,7 +5427,7 @@ function G.openWindow()
     G.opening = nil
     if not ok then error(err, 0) end
     G.apply()
-    G.paintShell()
+    if not G.shellQueued or G.measuring then G.paintShell() end
 end
 
 -- Normal opening paints one hidden control per frame. Measurement suppresses
