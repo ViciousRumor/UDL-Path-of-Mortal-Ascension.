@@ -3528,6 +3528,26 @@ function G.restorePart()
     return "Your records are restored from the backup of " .. ns.displayDate(part.stamp) .. ". Type /reload to settle every screen. Undo restore is in Settings, Records."
 end
 
+-- A pending Path may have missed a seal or the last save. Ask only about that draft.
+function G.retryPath()
+    if not courier or G.practice or not db or db.path or not db.myPlan or not db.myPlan.draftId then return end
+    local id, now = db.myPlan.draftId, time()
+    if db.decisions and db.decisions[id] then return end
+    if db.recovery and now - (db.recovery.askedAt or 0) <= ns.RECOVER_WAIT then return end
+    if G.pathAsked and now - G.pathAsked < 610 then return end
+    local to, arch, n = {}, false, 0
+    for name, m in pairs(roster) do
+        if m.rank == "Inner Council" and m.online and not ns.sameName(name, me) then
+            to[name], n = true, n + 1
+            arch = arch or ns.archLich(roster, name)
+        end
+    end
+    if not arch or n < 2 then return end
+    G.pathAsked = now
+    db.pathRetry = {askedAt = now, draftId = id}
+    courier.post(ns.buildRecoverRequest(me, now, id), to, "Waiting for Path")
+end
+
 function G.askRecovery()
     local to = {}
     local n = 0

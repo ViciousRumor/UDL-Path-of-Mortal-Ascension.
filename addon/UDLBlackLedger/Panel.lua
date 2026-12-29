@@ -8369,7 +8369,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         C_Timer.After(25, function() if G.trial() then G.notice("records", "Black Ledger: this is a trial account. The game may not let trial accounts send addon messages, so your records may not reach the guild until the account is upgraded.") end end)
         G.account().characters = type(G.account().characters) == "table" and G.account().characters or {}
         G.account().characters[me:lower()] = me
-        C_Timer.NewTicker(30, function() pcall(G.remind); pcall(G.autoAttendance) end)
+        C_Timer.NewTicker(30, function() pcall(G.remind); pcall(G.autoAttendance); pcall(G.retryPath) end)
         C_Timer.After(20, function() pcall(G.loginCheck) end)
         C_Timer.After(28, function() pcall(G.lateRemind) end)
         C_Timer.After(30, function() pcall(G.welcome) end)

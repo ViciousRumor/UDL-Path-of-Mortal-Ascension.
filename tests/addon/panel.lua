@@ -562,6 +562,17 @@ sealAll()
 check(db.path and db.path.id == draftId, "the Squire's addon loads the approved Path")
 check(db.decisions[draftId].status == "Approved", "the Squire sees the decision")
 check(morth.env.UDLBlackLedgerCharDB.received[draftId].status == "Approved", "the Mentor sees the outcome")
+-- F2-13. Lose the last session after delivery. One sealer is gone.
+do
+    local old, missing = db.recovery, clients.Hollow
+    clients.Hollow = nil
+    db.path, db.decisions[draftId], db.recovery = nil, nil, nil
+    clock = clock + 611
+    vigil.ns.panel.retryPath()
+    network()
+    check(db.path and db.path.id == draftId, "F2-13: get the completed Path back without Hollow")
+    db.recovery, clients.Hollow, clock = old, missing, clock - 611
+end
 
 function seesTextR(c, needle) -- a global: the test is at its local limit
     for _, w in ipairs(c.env.frames) do if w.kind == "FontString" and w.shown ~= false and (w.text or ""):find(needle, 1, true) then return true end end
