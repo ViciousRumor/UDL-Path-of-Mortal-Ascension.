@@ -1,6 +1,6 @@
 # Coordination record: Black Ledger main work and the enhancement
 
-Updated 2026-12-29 01:32 UTC by Claude. Claude keeps this file. Codex keeps codex/Enhancement.md (section 7).
+Updated 2026-12-29 03:08 UTC by Claude. Claude keeps this file. Codex keeps codex/Enhancement.md (section 7).
 This adds to PIPELINE.md and does not replace it. **The enhancement has not been started: its scope waits for the owner.**
 
 ## 1. State

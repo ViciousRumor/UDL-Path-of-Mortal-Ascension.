@@ -1,14 +1,16 @@
 # Job 16: faults found in the full test round on 0.274.0
 
-Written by Claude. All were repeated in simulation or seen in a drawn picture. main is b0e71247. Do not start until the owner has answered Decide 359 to 364 and says go. Each fix gets a test that fails on 0.274.0. Search HANDOFF.md and CHANGELOG.md for an owner decision before changing behavior.
+Written by Claude. All were repeated in simulation or seen in a drawn picture. main is b0e71247. The owner has answered Decide 359 to 364. Build 0.275.0. Each fix gets a test that fails on 0.274.0. Search HANDOFF.md and CHANGELOG.md for an owner decision before changing behavior.
 
-## Waits for the owner's answer
-- Decide 359: F2-7
-- Decide 360: F3-1, F3-2, F3-19
-- Decide 361: F3-6, F3-12
-- Decide 362: F3-5, F3-7
-- Decide 363: F3-9
-- Decide 364: F3-11
+## Answered by the owner on the Decide tab
+- 359 (F2-7): Close it when the Knight leaves. A claim made before the Knight left keeps standing as owed.
+- 360 (F3-1, F3-2, F3-19): First claim heard stays, late changes refused. A share someone was already told they hold does not move. A closing dated before a claim that copy already holds does not remove the debt. A claim that was honestly held inside an instance and arrives late still counts if nobody else holds the share.
+- 361 (F3-6, F3-12): Count it when a second member's addon agrees. Until then the run or time is listed as waiting and adds nothing. Runs already kept stay as they are. A run alone counts for the player's own list only.
+- 362 (F3-5, F3-7): Mark both with Check, for Officers only.
+- 363 (F3-9): Off hides the exact spot, only the zone shows. Death, rising and Wraith sighting.
+- 364 (F3-11): Check every title the guild has numbers for. A title without numbers stays the member's own word.
+
+If one of these details would change more than the answer says, stop and ask in codex/Questions.md.
 
 ## Plain faults, no answer needed: all other rows below
 
