@@ -1,5 +1,5 @@
 Version: 0.275.0
-Step: Open the review into main
-Last test: Addon and Courier passed. Two Companion failures also on main.
-Pull requests: 470 draft
+Step: Ready for Claude review at c298663
+Last test: 164 passed, two Companion failures also on main. Addon and Courier passed, 8555 messages passed.
+Pull requests: 471 ready into main, 470 draft
 Blocked: nothing
