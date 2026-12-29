@@ -48,3 +48,6 @@ Add to /bl speed, only counted while Speed check is on: for the last drag, which
 - Tests: drag each draggable kind while a guild event, a record, a zone change, a fight and an alert arrive. Lost drop. Hidden during a drag. Reload during a drag.
 - budget.lua: work during a drag at most 1 ms for each frame, no frame above 5 ms in ordinary play, reopening at most 5 ms, each failing on d96adc12. Say why if one cannot be met. Do not raise existing limits, and do not count a full garbage collection as the addon's work.
 - Panel, sweeps, helpers and all suites as always. Two or three test rows for the owner at most: open, drag, read /bl speed.
+
+## Also in this version, small
+addon/INSTALL.md got arrow characters in 9aa3802 in the line about Settings, Features, Other addons. The project uses none. Write "Settings, Features, Other addons".
