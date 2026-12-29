@@ -1,4 +1,4 @@
-> Snapshot of 2026-12-29 00:44 UTC, for reading only. The live copy is [claude/Coordination.md on the pipeline branch](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./blob/pipeline/claude/Coordination.md).
+> Snapshot of 2026-12-29 00:58 UTC, for reading only. The live copy is [claude/Coordination.md on the pipeline branch](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./blob/pipeline/claude/Coordination.md).
 > Also there: [PIPELINE.md](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./blob/pipeline/PIPELINE.md) (roles and shared notes) and [claude/Notes.md](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./blob/pipeline/claude/Notes.md) (dated notes).
 > This branch, docs-coordination, holds documentation only. Do not merge it or build on it.
 
@@ -12,7 +12,7 @@ This adds to PIPELINE.md and does not replace it. **The enhancement has not been
 | What | Value |
 |---|---|
 | Released to main | 0.273.0, main at 2987aca7. This is also in the owner's game |
-| In review | 0.274.0, branch addon-0.274.0-fixes at 9b0fcdc4, pull request 469 into main. GitHub checks passed, no conflicts. In Claude's own tests, the short ones passed and the full screen test is still running |
+| In review | 0.274.0, branch addon-0.274.0-fixes at 9b0fcdc4, pull request 469 into main. Approved by Claude, every test passed. Waiting for the owner to merge |
 | Notes branch | pipeline. Never merged, no pull request |
 | Enhancement branch | None yet |
 
@@ -73,7 +73,7 @@ The owner accepted sections 1 to 9. No implementation has been approved yet.
 
 ### 10.1 When 469 is ready
 
-GitHub checks, the addon tests (12 of 12), the size limit and the simulated guild all passed. Claude has read the changes and they match Decide 356 to 358. Only Claude's full screen test is still running, expected to end about 01:00 UTC on 29 December. If it passes, 469 is ready for the owner. If it fails, Claude finds out why first.
+Ready now. GitHub checks, the addon tests (12 of 12), the size limit, the simulated guild and the full screen test all passed. Claude has read the changes and they match Decide 356 to 358. The merge is the owner's.
 
 ### 10.2 Room left, measured on 0.274.0
 
