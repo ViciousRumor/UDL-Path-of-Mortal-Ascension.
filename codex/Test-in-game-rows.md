@@ -2717,3 +2717,131 @@ You should see: The link fits beside progress, the streak stays clear and no oth
 Who you need: A guildmate
 How to do it alone: Needs the real game: The simulation checks text sizes 12 and 22 in both layouts. Confirm the rendered text in game.
 From: Decide 358
+
+ROW T-341
+Session: 2. Practice mode
+Do this: ENHANCE. Open Settings, Guild life, Recruiting as the Arch Lich before changing anything.
+You should see: PvP recruiting is Off. Who sees matches and Who may add both show Arch Lich.
+Who you need: Just you, in practice mode
+How to do it alone: Type /bl practice Arch Lich.
+From: ENHANCE PvP recruitment
+
+ROW T-342
+Session: 2. Practice mode
+Do this: ENHANCE. Open the same Recruiting section as an Officer.
+You should see: The existing help line stays. Only the Arch Lich sees the five PvP choices.
+Who you need: Just you, in practice mode
+How to do it alone: Type /bl practice officer.
+From: ENHANCE PvP recruitment
+
+ROW T-343
+Session: 2. Practice mode
+Do this: ENHANCE. As the Arch Lich, click Who sees matches twice and Who may add once from their first values.
+You should see: Who sees matches shows Recruiters. Who may add shows Inner Council.
+Who you need: Just you, in practice mode
+How to do it alone: Type /bl practice Arch Lich.
+From: ENHANCE PvP recruitment
+
+ROW T-344
+Session: 2. Practice mode
+Do this: ENHANCE. Click Killing blows and Honorable kills once from their first values.
+You should see: Killing blows changes from 3 to 5. Honorable kills changes from 10 to 15.
+Who you need: Just you, in practice mode
+How to do it alone: Type /bl practice Arch Lich.
+From: ENHANCE PvP recruitment
+
+ROW T-345
+Session: 2. Practice mode
+Do this: ENHANCE. Turn on PvP recruiting as the Arch Lich. Set Who sees matches to Recruiters and Who may add to Inner Council.
+You should see: With both personal switches on, a Knight allowed to recruit sees PvP: no matches to review in Recruitment, Interested.
+Who you need: Just you, in practice mode
+How to do it alone: Type /bl practice Arch Lich. After setting the choices, type /bl practice knight. Turn on Talk with new players and Review PvP players.
+From: ENHANCE PvP recruitment
+
+ROW T-346
+Session: 2. Practice mode
+Do this: ENHANCE. Open Recruitment, Interested. Click Ads and return to Interested.
+You should see: Interested opens again with Add player and any existing players.
+Who you need: Just you, in practice mode
+How to do it alone: Type /bl practice officer. Turn on Talk with new players.
+From: ENHANCE PvP recruitment
+
+ROW T-347
+Session: 2. Practice mode
+Do this: ENHANCE. Turn Review PvP players off in Settings, Feature switches. Open Recruitment, Interested.
+You should see: The PvP line is gone. Add player and the ordinary list stay.
+Who you need: Just you, in practice mode
+How to do it alone: Type /bl practice officer. Keep Talk with new players on.
+From: ENHANCE PvP recruitment
+
+ROW T-348
+Session: 9. Battleground
+Do this: Forever check: ENHANCE. With permission and both personal switches on, finish a match. Open Recruitment, Interested.
+You should see: Eligible teammates show killing blows and honorable kills. No opponents, guildmates or players already on Interested appear.
+Who you need: Just you
+How to do it alone: Needs the real game: The real scoreboard may hide a name, a side or a score.
+From: ENHANCE PvP recruitment
+
+ROW T-349
+Session: 9. Battleground
+Do this: Forever check: ENHANCE. Finish a match with names on Do not contact or Avoid. Look through the matches.
+You should see: Those players do not appear. Nobody gets a whisper, invitation or ad.
+Who you need: Just you
+How to do it alone: Needs the real game: The scoreboard must include a player already marked.
+From: ENHANCE PvP recruitment
+
+ROW T-350
+Session: 9. Battleground
+Do this: Forever check: ENHANCE. With two or more matches, click Next player.
+You should see: The name, position and scores change together. The last player leads back to the first.
+Who you need: Just you
+How to do it alone: Needs the real game: The real scoreboard may hide a name, a side or a score.
+From: ENHANCE PvP recruitment
+
+ROW T-351
+Session: 9. Battleground
+Do this: Forever check: ENHANCE. Click Review player, then Cancel.
+You should see: The reminder to check the guild and realm closes. Nobody joins Interested.
+Who you need: Just you
+How to do it alone: Needs the real game: The real scoreboard may hide a name, a side or a score.
+From: ENHANCE PvP recruitment
+
+ROW T-352
+Session: 9. Battleground
+Do this: Forever check: ENHANCE. For an eligible teammate whose guild and realm you have checked, click Review player and Add to Interested.
+You should see: One New entry appears. No whisper, invitation or ad goes out.
+Who you need: Just you
+How to do it alone: Needs the real game: Confirm a real eligible player and check the name before adding.
+From: ENHANCE PvP recruitment
+
+ROW T-353
+Session: 9. Battleground
+Do this: Forever check: ENHANCE. With Who sees matches set to Recruiters and Who may add set to Inner Council, look as a Knight who may recruit.
+You should see: The Knight can review scores. Review player and Add to Interested are absent.
+Who you need: Just you
+How to do it alone: Needs the real game: A permitted Knight needs a readable match.
+From: ENHANCE PvP recruitment
+
+ROW T-354
+Session: 9. Battleground
+Do this: Forever check: ENHANCE. Leave one candidate unadded. Return to Interested after 30 minutes without another match.
+You should see: The old name is gone. PvP: no matches to review appears.
+Who you need: Just you
+How to do it alone: Needs the real game: The real clock and match end must both be known.
+From: ENHANCE PvP recruitment
+
+ROW T-355
+Session: 9. Battleground
+Do this: Forever check: ENHANCE. Open Interested at the largest text size. Check a long name and then click Review player.
+You should see: The name, scores, confirmation and both buttons fit. The ordinary list starts below them.
+Who you need: Just you
+How to do it alone: Needs the real game: The game draws the final fonts and button sizes.
+From: ENHANCE PvP recruitment
+
+ROW T-356
+Session: 6. With a guildmate
+Do this: Forever check: ENHANCE. Turn PvP recruiting off as the Arch Lich while another recruiter has a player under review.
+You should see: After the setting arrives, the review vanishes and the old choice cannot add the player.
+Who you need: A guildmate
+How to do it alone: Needs the real game: Both players need the update outside the instance.
+From: ENHANCE PvP recruitment
