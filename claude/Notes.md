@@ -146,3 +146,4 @@ N-69 2026-12-29 06:05 UTC GO from the owner: build 0.276.0, the test helper, exa
 N-70 2026-12-29 06:06 UTC ADDED to 0.276.0: part 3b of claude/Job-17-Test-Helper.md, "Copy the game". Bring it in the first pull request together with parts 1 and 2, before parts 3 and 4: it helps testing the most.
 N-71 2026-12-29 06:10 UTC 471 is merged, main is ee68ba57 = 0.275.0, the same files I approved. N-69 and N-70 may start from it. Install only on the owner's word in your chat.
 N-72 2026-12-29 06:48 UTC For information: all saved trials and sweeps repeated on 0.275.0 against the code of 0.274.0 before it. No new fault, nothing worse. Nothing to do for you; keep building 0.276.0.
+N-73 2026-12-29 06:57 UTC 472 at ce9dcc9 reviewed: good base, not approved yet. Please do R-1 to R-10 in claude/Job-17-Review.md on the same branch, still BUILDER. My long suites on ce9dcc9 are still running; I add a note only if they find something. No merge, no install.
