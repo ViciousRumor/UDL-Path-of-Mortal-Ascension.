@@ -3461,3 +3461,27 @@ You should see: The game stays responsive as the crowd appears. With alerts on, 
 Who you need: Just you, with enemy players near
 How to do it alone: Needs the real game: A crowd of enemy players and active bounties.
 From: Job 18 L-1
+
+ROW T-434
+Session: 1. Alone
+Do this: Forever check: 0.278.0. Open The Black Ledger after login and click Settings immediately.
+You should see: The window opens with its buttons in place. Settings responds on the first click without a flash or a jump.
+Who you need: Just you
+How to do it alone:
+From: Job 19 O-1 and O-3
+
+ROW T-435
+Session: 1. Alone
+Do this: 0.278.0. In Settings, search for Voice volume and open the result.
+You should see: The right group opens with Voice volume in view. No rows from the previous group cover it.
+Who you need: Just you
+How to do it alone:
+From: Job 19 O-2
+
+ROW T-436
+Session: 1. Alone
+Do this: Forever check: 0.278.0. With Speed check on, type /bl speed reset and open Home, Roster and Settings. Type /bl speed.
+You should see: Redraws gives a count. Slowest screens lists three screens with their times, slowest first.
+Who you need: Just you
+How to do it alone:
+From: Job 19 O-4
