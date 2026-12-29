@@ -5441,6 +5441,10 @@ function G.talkTick()
     pcall(G.talkTry)
     if (G.talkAt or 0) > time() - 60 then return end
     G.talkAt = time()
+    if G.pvpMatch and (G.serverNow() - G.pvpMatch.at >= 1800 or not G.pvpRecruitAccess()) then
+        G.pvpClear()
+        G.talkDraw()
+    end
     if not G.talkOn() then return end
     ns.talkTrim(db, G.serverNow())
     for _, e in ipairs(ns.talkJoin(db, roster, G.serverNow())) do
@@ -5561,7 +5565,7 @@ function G.recruitTabs()
         end
     end
     local on = G.talkOn()
-    if not on then G.recruitTab = "ads" end
+    if not on then G.recruitTab = "ads"; G.pvpClear() end
     G.recruitTab = G.recruitTab or "ads"
     local new = 0
     if on then for _, e in pairs(ns.talkBook(db).people) do if e.status == "New" then new = new + 1 end end end
@@ -5694,7 +5698,9 @@ function G.talkShow(rank, width)
     G.talkBuild()
     local p, now, council = G.talkPane, G.serverNow(), rank == "Inner Council"
     p:SetWidth(width)
+    p:Show()
     local y, list, open = 28, ns.talkList(db), nil
+    y = G.pvpReview(p, width, y, now)
     for i, e in ipairs(list) do
         local b = G.talkRow(p.rows, i, G.talkSelect)
         b.name = e.name

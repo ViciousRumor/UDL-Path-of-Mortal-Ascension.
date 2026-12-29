@@ -1038,7 +1038,7 @@ function G.intelCombat(starting)
 end
 
 -- The battleground's scoreboard, read once when the match ends.
-function G.readScoreboard()
+function G.readScoreboard(review)
     local rows = {}
     -- A hidden score is not a zero. A missing competitor also makes places uncertain.
     local function num(v) return G.readable(v) and tonumber(v) or nil end
@@ -1049,7 +1049,7 @@ function G.readScoreboard()
             if not ok then rows.incomplete = true; break end
             if type(info) ~= "table" then break end
             if G.readable(info.name) and type(info.name) == "string" and info.name ~= "" then
-                rows[#rows+1] = {name = ns.shortName(info.name), kb = num(info.killingBlows), hk = num(info.honorableKills),
+                rows[#rows+1] = {name = ns.shortName(info.name), full = review and info.name or nil, kb = num(info.killingBlows), hk = num(info.honorableKills),
                     deaths = num(info.deaths), honor = num(info.honorGained), faction = G.readableOr(info.faction)}
             else rows.incomplete = true end
         end
@@ -1059,7 +1059,7 @@ function G.readScoreboard()
     for i = 1, (GetNumBattlefieldScores() or 0) do
         local ok, name, kb, hk, deaths, honor, faction = pcall(GetBattlefieldScore, i)
         if ok and G.readable(name) and name then
-            rows[#rows+1] = {name = ns.shortName(name), kb = num(kb), hk = num(hk), deaths = num(deaths),
+            rows[#rows+1] = {name = ns.shortName(name), full = review and name or nil, kb = num(kb), hk = num(hk), deaths = num(deaths),
                 honor = num(honor), faction = G.readableOr(faction)}
         else rows.incomplete = true end
     end
@@ -1069,7 +1069,8 @@ end
 function G.onScore()
     local winner = GetBattlefieldWinner and G.readableOr(GetBattlefieldWinner())
     if winner == nil or G.recapDone then return end
-    local rows = G.readScoreboard()
+    local ok, review = pcall(G.pvpRecruitAccess)
+    local rows = G.readScoreboard(ok and review)
     -- 0.228.0: a scoreboard the game has not filled yet is read again at its next update.
     if not rows or #rows == 0 then return end
     local faction = UnitFactionGroup and UnitFactionGroup("player")
@@ -1079,6 +1080,11 @@ function G.onScore()
     G.recapDone = true
     recap.mates = #G.groupGuildmates()   -- 0.257.0: how many guildmates were in your group as it ended
     ns.addRecap(db, recap)
+    if G.pvpMatch or ok and review then
+        G.pvpClear()
+        if ok and review then pcall(G.pvpCollect, rows, review) end
+        G.talkDraw()
+    end
     pcall(G.capMatch)
     local band = ns.warbandOf(db, me)
     if band then
@@ -7180,6 +7186,7 @@ function G.meetSettings()
     box:SetScript("OnEnterPressed", function() keep(); box:ClearFocus() end)
     box:SetScript("OnEditFocusLost", keep)
     G.settingRefresh[#G.settingRefresh+1] = function() if not box:HasFocus() then box:SetText(G.helpLine()) end end
+    G.pvpRecruitSettings()
 end
 function G.practiceMeet()
     local P = G.practice
