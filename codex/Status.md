@@ -1,5 +1,5 @@
 Version: 0.276.0
-Step: Job 17 review fixes committed locally, full tests running
-Last test: Helper and reader checks passed
+Step: N-73 final recheck on d2dafff
+Last test: Eight helper suites and reader passed, 1759 KB with full buffers
 Pull requests: 472
 Blocked: nothing
