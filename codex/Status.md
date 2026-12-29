@@ -1,5 +1,5 @@
 Version: ENHANCE on 0.274.0
-Step: local tests and review package
-Last test: passed mixed guild and both save round trips
+Step: local development complete at 9ae5094
+Last test: passed addon and courier 12 each, failed two baseline Companion checks
 Pull requests: none
-Blocked: external handoff held by owner
+Blocked: independent review held at owner request
