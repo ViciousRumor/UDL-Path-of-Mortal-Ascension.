@@ -2913,8 +2913,8 @@ function G.lwPayDue()
 end
 
 function G.onGhostHeard(info)
-    if type(info) ~= "table" or not G.featureOn("ghostrun") or info.new == 0 or ns.sameName(info.by, me) then return end
-    G.alert("ghostrun", ("%s set %d guild best boss time%s in %s"):format(info.by, info.new, info.new == 1 and "" or "s", info.place), {subject = info.place .. info.by .. G.today()})
+    if type(info) ~= "table" or not G.featureOn("ghostrun") or info.new == 0 then return end
+    G.alert("ghostrun", ("%s set %d guild best boss time%s in %s"):format(ns.sameName(info.by, me) and "You" or info.by, info.new, info.new == 1 and "" or "s", info.place), {subject = info.place .. info.by .. G.today()})
     if G.drawTracker then pcall(G.drawTracker, "run") end
 end
 

@@ -3777,8 +3777,8 @@ do
     check(ns.hungerDay(day + 86400)[1].start ~= a[1].start, "and a new day brings new times")
     -- Guild reports: the first to feed the Hunger wins, earned Souls fill the week's board.
     local gdb = {}
-    ns.noteSoul(gdb, {kind = "hunger", id = day .. "-1", at = clock + 50}, "Grox", clock)
-    ns.noteSoul(gdb, {kind = "hunger", id = day .. "-1", at = clock + 10}, "Malor", clock)
+    ns.noteSoul(gdb, {kind = "hunger", id = day .. "-1", at = a[1].start + 50}, "Grox", a[1].start + 50)
+    ns.noteSoul(gdb, {kind = "hunger", id = day .. "-1", at = a[1].start + 10}, "Malor", a[1].start + 10)
     ns.noteSoul(gdb, {kind = "bank", amount = 30, at = clock}, "Grox", clock)
     ns.noteSoul(gdb, {kind = "bank", amount = 12, at = clock}, "Grox", clock)
     ns.noteSoul(gdb, {kind = "bank", amount = 12, at = clock}, "Grox", clock)
@@ -5394,6 +5394,10 @@ do
     check(rc and rc.place == "Stratholme" and rc.minutes == 45 and #rc.bosses == 1 and rc.bosses[1] == "Baron Rivendare" and rc.deaths == 1,
         "leaving recaps the run: time, bosses defeated and deaths")
     check(#rc.loot == 1 and rc.loot[1].item == "Runeblade of Baron Rivendare" and rc.loot[1].quality == 4, "rare and better loot is noted, the rest is not")
+    check(mdb.waitingRuns and mdb.waitingRuns[1].by == "Vigil", "the run reaches the waiting list")
+    for _, c in ipairs({vigil, morth}) do
+        c.ns.receiveRun(c.ns.panelEnv.db, {place = rc.place, minutes = rc.minutes, start = rc.start, bosses = rc.bosses, with = {"Vigil"}, by = "Morth"}, "Morth", c.ns.panelEnv.roster, clock)
+    end
     check(mdb.guildRuns and mdb.guildRuns[1] and mdb.guildRuns[1].place == "Stratholme" and mdb.guildRuns[1].by == "Vigil", "the run reaches the guild")
     local recs = morth.ns.guildRecords(mdb)
     do
@@ -5428,8 +5432,8 @@ do
     network()
     local fast = vigil.ns.runs(vdb).list[1]
     check(fast.minutes == 30 and fast.personalBest and fast.beat == 45, "a faster run of the same place is your best yet")
-    check(table.concat(vigil.env.printed, "\n"):find("New guild record (was 45 min)!", 1, true), "and beats the guild's record, which is announced")
-    check(morth.ns.guildRecords(morth.env.UDLBlackLedgerCharDB)[1].minutes == 30, "the guild's record moves to the new time")
+    check(not table.concat(vigil.env.printed, "\n"):find("New guild record (was 45 min)!", 1, true), "no guild record announced on a solo run")
+    check(morth.ns.guildRecords(morth.env.UDLBlackLedgerCharDB)[1].minutes == 45, "a solo run changes only the personal best")
 end
 do
     -- Bone Deck and Weekly Rite (0.90.0): rule cards for dungeons, a shared weekly seed, Rite Records.
@@ -7656,9 +7660,11 @@ do
     check(#splits == 2 and splits[1][1] == "First Warden" and splits[1][2] == 600 and splits[2][2] == 1400, "a run's times count from its start, and a boss down in seconds is no time")
     local g = {}
     local function ghost(who, place, sp, sender) local j = vns.buildGhost(who, place, sp, now); return vns.receiveGhost(g, vns.decode(j), sender or who, roster, now) end
-    local k, info = ghost("Morth", "Ghostkeep", {{"First Warden", 700}, {"Second Warden", 1300}})
+    ghost("Morth", "Ghostkeep", {{"First Warden", 700}, {"Second Warden", 1300}})
+    local k, info = ghost("Vigil", "Ghostkeep", {{"First Warden", 700}, {"Second Warden", 1300}})
     check(k == "ghost" and info.new == 2 and info.place == "Ghostkeep", "the first times at a place are the guild's best")
-    k, info = ghost("Bone", "Ghostkeep", {{"First Warden", 650}, {"Second Warden", 1500}})
+    ghost("Bone", "Ghostkeep", {{"First Warden", 650}, {"Second Warden", 1500}})
+    k, info = ghost("Vigil", "Ghostkeep", {{"First Warden", 650}, {"Second Warden", 1500}})
     check(info.new == 1 and g.ghost.Ghostkeep["First Warden"].by == "Bone" and g.ghost.Ghostkeep["Second Warden"].by == "Morth", "each boss keeps its own best time")
     check(ghost("Stranger", "Ghostkeep", {{"First Warden", 30}}) == nil and ghost("Morth", "Ghostkeep", {{"First Warden", 30}}, "Bone") == nil, "only a guild member's own times count")
     check(ghost("Morth", "Ghostkeep", {{"First Warden", 5}}) == nil and g.ghost.Ghostkeep["First Warden"].s == 650, "a time under 20 seconds is refused")
@@ -7666,7 +7672,10 @@ do
     local council, plain = "Rumor", "Morth"
     local roster2 = {Morth = {rank = "Knight"}, Bone = {rank = "Squire"}, Rumor = {rank = "Inner Council"}}
     local g2 = {}
-    local function ghost2(who, sp) return vns.receiveGhost(g2, vns.decode(vns.buildGhost(who, "Ghostkeep", sp, now)), who, roster2, now) end
+    local function ghost2(who, sp)
+        vns.receiveGhost(g2, vns.decode(vns.buildGhost(who, "Ghostkeep", sp, now)), who, roster2, now)
+        return vns.receiveGhost(g2, vns.decode(vns.buildGhost("Rumor", "Ghostkeep", sp, now)), "Rumor", roster2, now)
+    end
     ghost2("Morth", {{"First Warden", 700}})
     ghost2("Bone", {{"First Warden", 25}})
     local clear = vns.buildGhostClear(council, "Ghostkeep", "First Warden", {s = 25, by = "Bone"}, now + 1)
@@ -7710,7 +7719,7 @@ do
     local runs = vns.runs(vdb)
     local hadActive = runs.active
     vns.ghosts(vdb).Ghostkeep = {["First Warden"] = {s = 650, by = "Bone", at = now}}
-    vns.runStart(vdb, now - 1500, "Ghostkeep", "party", {})
+    vns.runStart(vdb, now - 1500, "Ghostkeep", "party", {"Morth"})
     vns.runBoss(vdb, "First Warden", now - 900)
     VP.onDungeonBoss("First Warden")
     check(heard("ghostrun: Ghost run: First Warden 10:00. 0:50 ahead of Bone.") == 1, "a boss down says ahead or behind in the alert center")
@@ -7728,6 +7737,12 @@ do
     vns.setFeature(vdb.ui, "ghostrun", true)
     VP.finishRun()
     network()
+    check(vns.ghosts(vdb).Ghostkeep["First Warden"].s == 650, "the new time waits for a second clock")
+    local witness = vns.buildGhost("Morth", "Ghostkeep", {{"First Warden", 600}}, VP.serverNow())
+    for _, c in ipairs({vigil, morth}) do
+        local _, result = c.ns.receiveGhost(c.ns.panelEnv.db, c.ns.decode(witness), "Morth", c.ns.panelEnv.roster, now)
+        c.ns.panel.onGhostHeard(result)
+    end
     check(vns.ghosts(vdb).Ghostkeep["First Warden"].s == 600 and vns.ghosts(vdb).Ghostkeep["First Warden"].by == "Vigil" and heard("ghostrun: You set 1 guild best boss time in Ghostkeep") == 1, "leaving the dungeon keeps your times and tells you of a new best")
     check(morth.ns.ghosts(mdb).Ghostkeep and morth.ns.ghosts(mdb).Ghostkeep["First Warden"].s == 600 and mHeard("ghostrun: Vigil set 1 guild best boss time in Ghostkeep") == 1, "the guild hears the times after the run")
     check(#vns.myGhostRecords(vdb) >= 1, "your own times are kept to send again to members who come online")
@@ -7740,6 +7755,7 @@ do
         if d then
             if d.ghost then d.ghost.Ghostkeep = nil end
             if d.ghostMine then d.ghostMine.Ghostkeep = nil end
+            for i = #(d.waitingRuns or {}), 1, -1 do if d.waitingRuns[i].place == "Ghostkeep" then table.remove(d.waitingRuns, i) end end
             for i = #(d.guildRuns or {}), 1, -1 do if d.guildRuns[i].place == "Ghostkeep" then table.remove(d.guildRuns, i) end end
         end
     end
@@ -18151,7 +18167,7 @@ do
     -- Claims.
     local function claim(who, enemy, at, more) local m = more or {} return ns.buildGbClaim("GB-1", who, enemy, m.guild or "Silver Hand", m.zone or "Durotar", T0 + at) end
     check(take(claim("Morth", "Foe", 60), "Morth") == nil and take(claim("Vigil", "Foe", 60, {guild = "Other"}), "Vigil") == nil and take(claim("Vigil", "Foe", 60), "Bone") == nil, "not the placer, not another guild, not for someone else")
-    take(claim("Vigil", "Foe", 65), "Vigil"); take(claim("Bone", "Foe", 60), "Bone")
+    take(claim("Bone", "Foe", 60), "Bone"); take(claim("Vigil", "Foe", 55), "Vigil")
     local taken = ns.gbTaken(b); check(#taken == 1 and taken[1].by == "Bone", "one death pays one hunter: the first, whoever arrives first")
     take(claim("Vigil", "foe", 60 + 3599), "Vigil"); check(#ns.gbTaken(b) == 1, "the same enemy within the hour")
     take(claim("Vigil", "Foe", 60 + 3600), "Vigil"); check(#ns.gbTaken(b) == 2 and ns.gbTaken(b)[2].by == "Vigil", "and again after it")
@@ -18180,19 +18196,24 @@ do
     check(#ns.gbTaken(b) == 10 and not ns.gbOpen(b, T0 + 8000) and #ns.gbOn(d, "Silver Hand", T0 + 8000) == 0 and ns.gbParts(b)[10].gold == 13, "ten kills take it all")
     local rows = ns.gbBoard(d, T0 + 8000); check(rows[1].rank == 2 and ns.gbShort(b) == "10 of 10 kills", "gold is still owed")
     check(#ns.gbBoard(d, b.ends + 30 * 86400 + 1) == 0, "it leaves the board 30 days after its end")
-    -- Any order gives the same.
+    -- First report holds the share. Closing never shifts it.
     local one, two = {}, {}
     local all = {{post({id = "GB-2"}), "Morth"}, {(claim("Vigil", "Foe", 65):gsub("GB%-1", "GB-2")), "Vigil"}, {(claim("Bone", "Foe", 60):gsub("GB%-1", "GB-2")), "Bone"},
         {ns.buildGbPaid("GB-2", "Morth", "foe|bone|" .. (T0 + 60), T0 + 90), "Morth"}, {ns.buildGbAdd("GB-2", "Rumor", 9, T0 + 70), "Rumor"}, {ns.buildGbClose("GB-2", "Rumor", T0 + 80), "Rumor"}}
     for i = 1, #all do ns.receiveGuildBounty(one, all[i][1], ns.decode(all[i][1]), all[i][2], "Vigil", crew, T0 + 100) end
     for i = #all, 1, -1 do ns.receiveGuildBounty(two, all[i][1], ns.decode(all[i][1]), all[i][2], "Vigil", crew, T0 + 100) end
     local x, y = one.guildBounties["GB-2"], two.guildBounties["GB-2"]
-    check(y and #ns.gbTaken(x) == 1 and #ns.gbTaken(y) == 1 and ns.gbTaken(y)[1].by == "Bone" and next(ns.gbTaken(y)[1].paid) == "morth" and x.status == "Removed" and y.status == "Removed" and ns.gbParts(x)[10].gold == ns.gbParts(y)[10].gold, "the same whatever comes first")
+    check(y and ns.gbTaken(x)[1].by == "Vigil" and #ns.gbTaken(x) == 1 and #ns.gbTaken(y) == 1 and ns.gbTaken(y)[1].by == "Bone" and next(ns.gbTaken(y)[1].paid) == "morth" and x.status == "Removed" and y.status == "Removed" and ns.gbParts(x)[10].gold == ns.gbParts(y)[10].gold, "first report holds, both closed")
+    local close = ns.buildGbClose("GB-2", "Rumor", T0 + 10)
+    ns.receiveGuildBounty(one, close, ns.decode(close), "Rumor", "Vigil", crew, T0 + 100)
+    check(ns.gbTaken(x)[1].by == "Vigil", "F3-2: closing does not erase a share")
     check(ns.receiveGuildBounty(one, all[5][1], ns.decode((all[5][1]:gsub(tostring(T0 + 70), tostring(T0 + 85)))), "Rumor", "Vigil", crew, T0 + 100) == nil, "no gold is added after it closed")
     check(#ns.myGuildBountyRecords(one, "Morth") == 2 and #ns.myGuildBountyRecords(one, "Rumor") == 2 and #ns.myGuildBountyRecords(one, "Bone") == 1, "each sends again only their own")
     check(#ns.myGuildBountyRecords(one, "Morth", T0 + 80 + 3 * 86400) == 2, "gold is owed: it is still told")
+    local paid = ns.buildGbPaid("GB-2", "Morth", ns.gbTaken(x)[1].id, T0 + 90)
+    ns.receiveGuildBounty(one, paid, ns.decode(paid), "Morth", "Vigil", crew, T0 + 100)
     one.guildBounties["GB-2"].adds = {}
-    check(#ns.myGuildBountyRecords(one, "Morth", T0 + 80 + 3 * 86400) == 2 and #ns.myGuildBountyRecords(one, "Morth", T0 + 91 + 3 * 86400) == 0, "over and paid: nothing is sent again after three days")
+    check(#ns.myGuildBountyRecords(one, "Morth", T0 + 80 + 3 * 86400) == 3 and #ns.myGuildBountyRecords(one, "Morth", T0 + 91 + 3 * 86400) == 0, "over and paid: nothing is sent again after three days")
     local long = post({reason = "They camp the road to the Crossroads", gold = 100})
     check(#long <= 480 and #claim("Vigil", "Stillwater", 1) <= 480 and #ns.buildGbPaid("GB-morth-1800000000", "Morth", "stillwater|vigil|1800000001", T0) <= 240, "a record is one or two messages: " .. #long .. ", " .. #claim("Vigil", "Stillwater", 1))
     check(ns.gbShares({}) == 10 and ns.gbShares({gbShares = 5}) == 5 and ns.gbShares({gbShares = 7}) == 10, "10 kills unless set")
@@ -20664,9 +20685,9 @@ do
     check(ns.masteryBook(d).Deadmines.n == 3 and ns.masteryRank(0) == nil and ns.masteryRank(4).name == "Bone" and ns.masteryRank(5).name == "Skull" and ns.masteryRank(60).name == "Soul" and select(2, ns.masteryRank(60)) == nil, "seeded from the runs known, and the ranks")
     local function run(by, start, bosses, with) return ns.receiveRun(d, {by = by, place = "The Deadmines", kind = "party", minutes = 50, bosses = bosses or {"Edwin VanCleef"}, with = with or {"Vigil"}, start = start}, by, crew, T0) end
     local rose; local keepRose = ns.masteryRose; ns.masteryRose = function(_, p, r) rose = p .. " " .. r.name end
-    run("Bone", T0 + 5000); run("Vigil", T0 + 5100); check(ns.masteryBook(d).Deadmines.n == 4 and not rose, "one run counts once: " .. ns.masteryBook(d).Deadmines.n)
+    run("Bone", T0 + 5000); run("Vigil", T0 + 5100, nil, {"Bone"}); check(ns.masteryBook(d).Deadmines.n == 4 and not rose, "one run counts once: " .. ns.masteryBook(d).Deadmines.n)
     run("Bone", T0 + 20000, {"Cookie"}); run("Bone", T0 + 30000, nil, {}); check(ns.masteryBook(d).Deadmines.n == 4, "no last boss or no guildmate is no clear")
-    run("Bone", T0 + 40000); check(rose == "Deadmines Skull", "the fifth is a new rank: " .. tostring(rose)); ns.masteryRose = keepRose
+    run("Bone", T0 + 40000); run("Vigil", T0 + 40000, nil, {"Bone"}); check(rose == "Deadmines Skull", "the fifth is a new rank: " .. tostring(rose)); ns.masteryRose = keepRose
     local list = ns.masteryText(d); check(#list == 1 and list[1]:find("^Deadmines~5~" .. (T0 + 40000)), "as text: " .. tostring(list[1]))
     local far = {ui = {}}; local kind, info = ns.receivePve(far, "", ns.decode(ns.toJson({schema = "udl.mastery", version = 1, by = "Bone", at = T0, list = list})), "Bone", "Vigil", crew, T0); check(kind == "pve" and info.what == "new" and ns.masteryBook(far).Deadmines.n == 5 and ns.pvePart(far, "mastery").told == T0, "the higher count wins")
     ns.receiveRun(far, {by = "Bone", place = "Deadmines", minutes = 50, bosses = {"Edwin VanCleef"}, with = {"Vigil"}, start = T0 + 40010}, "Bone", crew, T0); check(ns.masteryBook(far).Deadmines.n == 5, "a run in that count is not counted again")
@@ -23942,6 +23963,13 @@ end
                     nextRun = {by = "Bone", place = "Deadmines", minutes = 8, bosses = {final}, with = {"Vigil"}, start = T + 3610},
                     other = {by = "Ghoul", place = "Deadmines", minutes = 30, bosses = {final}, with = {"Rumor"}, start = T + 1800}}
                 for _, k in ipairs(order) do ns.receiveRun(d, r[k], r[k].by, crew, T + 3700) end
+                if order[2] == "nextRun" or order[2] == "other" then
+                    for _, k in ipairs(order) do
+                        local copy = ns.decode(ns.toJson(r[k]))
+                        copy.by, copy.with = k == "other" and "Morth" or "Vigil", {copy.by}
+                        ns.receiveRun(d, copy, copy.by, crew, T + 3700)
+                    end
+                end
                 return d
             end
             for _, order in ipairs({{"all", "late"}, {"late", "all"}, {"late", "all", "late", "all"}}) do
@@ -24022,8 +24050,10 @@ end
         -- A full Ghost list makes room for a known dungeon.
         local gd = {}
         for i = 1, ns.GHOST_PLACES do ns.ghosts(gd)[("Nowhere %02d"):format(i)] = {X = {s = 300, who = "Bone"}} end
-        local gk = ns.receiveGhost(gd, ns.decode(ns.buildGhost("Bone", "Deadmines", {{"Sneed", 300}}, now)), "Bone", crew, now)
-        local gk2 = ns.receiveGhost(gd, ns.decode(ns.buildGhost("Bone", "Nowhere 99", {{"X", 300}}, now)), "Bone", crew, now)
+        ns.receiveGhost(gd, ns.decode(ns.buildGhost("Bone", "Deadmines", {{"Sneed", 300}}, now)), "Bone", crew, now)
+        local gk = ns.receiveGhost(gd, ns.decode(ns.buildGhost("Vigil", "Deadmines", {{"Sneed", 300}}, now)), "Vigil", crew, now)
+        ns.receiveGhost(gd, ns.decode(ns.buildGhost("Bone", "Nowhere 99", {{"X", 300}}, now)), "Bone", crew, now)
+        local gk2 = ns.receiveGhost(gd, ns.decode(ns.buildGhost("Vigil", "Nowhere 99", {{"X", 300}}, now)), "Vigil", crew, now)
         check(gk == "ghost" and ns.ghosts(gd).Deadmines and not ns.ghosts(gd)["Nowhere 01"] and gk2 == nil, "a full list of best times drops an unknown place for a known dungeon")
     end
     -- 0.228.0: more of the fixes from the full check (records and screens).
@@ -26294,6 +26324,7 @@ do
     -- A dungeon run heard late counts in its own week, not in this one.
     local old = now - 20 * 86400; ns.masteryBook(late)
     hear("Vigil", ns.buildRun("Morth", {place = "Deadmines", kind = "Dungeon", minutes = 40, bosses = {"Edwin VanCleef"}, with = {"Morth", "Ghoul"}, start = old}, old + 2400), "Morth")
+    hear("Vigil", ns.buildRun("Ghoul", {place = "Deadmines", kind = "Dungeon", minutes = 40, bosses = {"Edwin VanCleef"}, with = {"Morth"}, start = old}, old + 2400), "Ghoul")
     check(#late.guildRuns == 1 and not next(ns.masteryBook(late)), "and the shared mastery count has it already")
     make("Morth", ns.buildOptOut("Morth", false)); comeOnline("Vigil"); check(not late.chronicleOptOut.morth, "and turning it back on arrives too")
     local n = 0; for _, j in ipairs(ns.keptRecords(D("Morth"), now)) do if j:find("optout", 1, true) then n = n + 1 end end
@@ -26719,6 +26750,8 @@ do
         local f = {place = "Deadmines", bosses = {"Rhahk'Zor"}, secs = {900 - n}, at = now + n}
         for i = 1, 20 do f.bosses[i + 1], f.secs[i + 1] = "Made up " .. n .. "." .. i, 100 end
         check(hear("Bone", "udl.ghost", f) == "ghost", "times are heard")
+        f.by = "Morth"
+        check(hear("Morth", "udl.ghost", f) == "ghost", "a second clock agrees")
     end
     check(count(ns.ghosts(d).Deadmines) == ns.GHOST_ODD + 1 and ns.ghosts(d).Deadmines["Rhahk'Zor"].s == 896 and ns.ghosts(d).Deadmines["Made up 4.1"], "made-up bosses end, a real one stays")
     for i = 1, ns.AVOID_NAMES + 5 do hear("Bone", "udl.avoid", {name = "Foe" .. string.char(97 + math.floor(i / 26), 97 + i % 26), reason = "x", at = now - i}) end
@@ -27203,7 +27236,13 @@ do
         local function size(t) local n = 0; for _ in pairs(t) do n = n + 1 end return n end
         -- Guild runs: 100 for the guild, and one member cannot push the others out.
         local d, seq = {}, 0
-        local function run(db, by) seq = seq + 1; return ns.receiveRun(db, {by = by, place = "Hp7 place " .. seq, kind = "party", minutes = 30, bosses = {}, with = {}, start = now - 900000 + seq * 1000}, by, crew, now) end
+        local function run(db, by)
+            seq = seq + 1
+            local r = {by = by, place = "Hp7 place " .. seq, kind = "party", minutes = 30, bosses = {}, with = {"Rumor"}, start = now - 900000 + seq * 1000}
+            ns.receiveRun(db, r, by, crew, now)
+            r.by, r.with = "Rumor", {by}
+            return ns.receiveRun(db, r, "Rumor", crew, now)
+        end
         for _ = 1, 120 do run(d, "Bone") end
         check(#d.guildRuns == ns.RUNS_KEPT and ns.RUNS_KEPT == 100, "225: the guild's list still holds 100 runs: " .. #d.guildRuns)
         for _ = 1, 10 do run(d, "Vigil") end
@@ -29137,7 +29176,8 @@ do
     env.game.inInstance, env.game.kind = false, nil
     -- With no run recorded the button stands alone on its row, and switched off the row is gone.
     G.boxHide()
-    db.runs.list, db.guildRuns, G.runsPart = {}, {}, nil
+    local pendingRuns = db.waitingRuns
+    db.runs.list, db.guildRuns, G.runsPart, db.waitingRuns = {}, {}, nil, nil
     R.refresh()
     local area = env.UDLBlackLedgerRunsScroll
     local top = pointOf(area, "TOPLEFT")
@@ -29180,6 +29220,7 @@ do
     -- Everything back as it was.
     realCourier.broadcast = was.broadcast
     G.captureProof, G.runsPart, G.unSampleLevel, G.lastAutoProof, G.proofAsked, G.proof = was.capture, was.part, was.level, was.lastAuto, was.asked, was.proof
+    db.waitingRuns = pendingRuns
     db.runs, db.guildRuns, db.proofs, db.path, db.ui.autoProof, db.lfgUntil, db.lfgStay, db.ui.trackersOff = was.runs, was.guildRuns, was.proofs, was.path, was.auto, was.lfgUntil, was.lfgStay, was.off
     env.game.inInstance, env.game.kind = was.inside, was.kind
     ns.setFeature(db.ui, "startrun", was.start); ns.setFeature(db.ui, "runproof", was.runproof)
@@ -34018,4 +34059,100 @@ do
     clock = before
     check(#missing == 0, "356: missing paid banners\n" .. table.concat(missing, "\n"))
 end
+-- Job 16: member reports and server dates.
+do
+    local ns, d, now = vigil.ns, {}, clock
+    local crew = {Bone={rank="Recruit"}, Morth={rank="Knight"}, Rumor={rank="Inner Council"}}
+    local _, note = ns.receiveFightNote({by="Bone",text="Rumor: raid is off (Bone)"}, "Bone", crew)
+    check(note == "Bone: Rumor: raid is off (Bone)", "F3-4 sender first")
+    local h = ns.hungerDay(now-now%86400)[1]
+    check(not ns.noteSoul(d,{kind="hunger",id=h.id,at=1},"Bone",now), "F3-8 outside Hunger")
+    check(ns.duelNoticeDue("Grox",now) and not ns.duelNoticeDue("Grox",now+60) and ns.duelNoticeDue("Foe",now+60) and ns.duelNoticeDue("Grox",now+181), "F3-14 per challenger")
+    local old = ns.ENEMIES_MEMBER
+    ns.ENEMIES_MEMBER = 2
+    for _, name in ipairs({"First","Next","Third"}) do ns.huntedNoteEvent(d,{enemy=name,kind="death"},"Bone",now) end
+    for _, name in ipairs({"First","Next","Third"}) do ns.noteWarEvent(d,{enemy=name,kind="sighting",at=now},"Bone",now) end
+    local count = 0
+    for _ in pairs(ns.guildWar(d).enemies) do count = count + 1 end
+    ns.ENEMIES_MEMBER = old
+    check(count == 2, "F3-15 sightings use the same limit")
+    check(not ns.hunted(d).foes.Third, "F3-15 per member")
+    local p = {type="bane",at=now,closes=now+86400,fell=now,stakes={}}
+    ns.games(d).oracle.test = p
+    ns.receiveGame(d,{kind="stake",by="Bone",side="yes",souls=ns.ORACLE_MIN,id="test",at=now},"Bone",crew,now,"Rumor")
+    check(not next(p.stakes), "F3-20 known answer")
+    local json = ns.buildBounty({placer="Morth",target="Foeone",gold=5,today=ns.timestamp(now):sub(1,10),days=7,clock=now})
+    local b = ns.decode(json)
+    local function take(j,who) return ns.receiveBounty(d,j,ns.decode(j),who,"Rumor",crew) end
+    check(take(json,"Morth"),"placed")
+    check(not take(ns.closeBounty(json,"Withdrawn","Morth",now-1),"Morth"), "F3-3 before placement")
+    d.bounties[b.id].auto = true
+    check(not take(ns.buildBountyClaim(b,"Bone",{target=b.target,at=now-60},now),"Bone"),"F3-19 before first death")
+end
+-- Decide 361. The second addon, not names supplied by the first, makes a guild record.
+do
+    local ns, now = vigil.ns, clock
+    local crew = {Vigil = {}, Morth = {}, Bone = {}}
+    local d = {ui = {}}
+    local function send(by, others, minutes, bosses)
+        return ns.receiveRun(d, {by = by, place = "Deadmines", kind = "party", minutes = minutes or 40, bosses = bosses or {"Edwin VanCleef"}, with = others, start = now - 2500}, by, crew, now)
+    end
+    check(not send("Vigil", {"Morth"}, 1, {"Sneed", "Edwin VanCleef"}), "F3-6: allow a minute per boss")
+    send("Vigil", {})
+    check(#ns.guildRecords(d) == 0 and not next(ns.masteryBook(d)), "F3-6: alone stays personal")
+    send("Vigil", {"Morth"})
+    send("Vigil", {"Morth"})
+    check(#ns.guildRecords(d) == 0 and not next(ns.masteryBook(d)) and ns.recentGuildRuns(d)[1].waiting, "F3-6: a repeated report still waits")
+    send("Morth", {"Vigil"})
+    send("Morth", {"Vigil"})
+    check(#d.guildRuns == 1 and #d.waitingRuns == 0 and ns.masteryBook(d).Deadmines.n == 1, "F3-6: two guildmates count once")
+    local function split(by, sec)
+        local r = ns.decode(ns.buildGhost(by, "Deadmines", {{"Sneed", sec}}, now))
+        ns.receiveGhost(d, r, by, crew, now)
+    end
+    split("Vigil", 20)
+    split("Vigil", 20)
+    split("Morth", 300)
+    check(#ns.ghostBoard(d, "Deadmines") == 0 and #ns.waitingGhosts(d, "Deadmines") == 2, "F3-12: a repeated or different time does not confirm a best")
+    split("Bone", 300)
+    check(ns.ghostBoard(d, "Deadmines")[1].s == 300, "F3-12: two matching clocks set a best")
+end
+
+
+-- F3-5, F3-7, F3-11. Decide 362 and 364.
+do
+    local ns, now = rumor.ns, clock
+    local d, totals = {}, {name = "Vigil", favor = 270, target = 275}
+    check(ns.favorCheck(d, totals, "Squire", true) == "Check" and not ns.favorCheck(d, totals, "Squire", false), "F3-5: only Council sees unconfirmed Favor")
+    local q
+    for id, item in pairs(ns.catalog) do if item.rank == "Squire" and item.category == "Mandatory" and item.favor > 0 then q = id; break end end
+    d.received = {one = {character = "Vigil", rank = "Squire", status = "Approved", plan = ns.toJson({mandatoryQuestIds = {q}, electiveQuestIds = {}})}}
+    d.petitions = {one = {character = "Vigil", draftId = "one", questId = q, credit = "credited", status = "Verified"}}
+    totals.favor = ns.questFavor(q, false)
+    check(not ns.favorCheck(d, totals, "Squire", true), "F3-5: late authorization clears the mark")
+    d.petitions.one.credit = nil
+    check(ns.favorCheck(d, totals, "Squire", true) == "Check", "F3-5: verification alone earns no Favor")
+    local stats = {kills = 99999, ranked = true}
+    d.board = {[ns.weekKey(now)] = {Vigil = stats}}
+    local function board(ic) return ns.leaderboard(d, "Rumor", {}, now, false, ic) end
+    local a, b = board(true), board(false)
+    check(a.goal.check and a.categories[1].top[1].check and a.goal.total == 99999 and not b.goal.check and not b.categories[1].top[1].check, "F3-7: Council alone sees Check beside the week and the name")
+    stats.ranked = false
+    check(board(true).goal.check and #board(true).categories[1].top == 0, "F3-7: never show an unranked name")
+    stats.kills = 140
+    check(not board(true).goal.check, "F3-7: ordinary totals")
+    local function shows(title) return ns.titleConfirmed(d, "Vigil", title, now) end
+    check(not shows("Gold Executioner") and not ns.validTitle("Gold Executioner") and shows("Silver Safe Passage"), "F3-11: only tiered marks have a Gold title, personal counts stay personal")
+    for _, title in ipairs({"Executioner", "Keeper of the Veil", "Seer of Bones", "Unbroken", "Unbroken Chain", "Bronze Landholder", "Crownbearer", "Spider of the Dead"}) do
+        check(not shows(title), "F3-11: no guild evidence for " .. title)
+    end
+    d.bonds = {wardens = {vigil = {saves = 75}}, pairs = {p = {a = "Vigil", b = "Morth", since = now - 8 * 7 * 86400}}}
+    d.games = {seer = {Vigil = {right = ns.SEER_MARK}}}
+    d.grounds = {held = {week = {"Hillsbrad"}}, weeks = {week = {zones = {Hillsbrad = {fighters = {Vigil = true}, presence = {}}}}}}
+    d.blacklist = {[tostring(ns.season(now).n)] = {{name = "Foeone"}}}
+    ns.seasonNoteEvent(d, {kind = "kill", enemy = "Foeone"}, now, "Vigil")
+    check(shows("Executioner") and not shows("Gold Executioner") and not ns.titleConfirmed(d, "Morth", "Executioner", now), "F3-11: only the Black List hunter")
+    check(shows("Keeper of the Veil") and shows("Seer of Bones") and shows("Unbroken") and shows("Bronze Landholder") and not shows("Silver Landholder"), "F3-11: the member and tier must match")
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

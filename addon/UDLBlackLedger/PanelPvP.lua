@@ -1220,7 +1220,7 @@ end
 -- An offered bounty kill claims its bounty. An automatic one pays Souls, once a day for each enemy.
 function G.claimBounty(bounty, entry)
     if bounty.guildwide then return G.gbClaim(bounty, entry) end
-    local at = bounty.auto and G.serverNow() - (time() - entry.at) or entry.at
+    local at = G.serverNow() - (time() - entry.at)
     local json = ns.buildBountyClaim(bounty, me, {target = entry.name, zone = entry.zone, at = at, witnesses = entry.with, source = entry.source})
     local kind, id = ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
     if not kind then
@@ -5345,7 +5345,7 @@ function G.closeSelected(status)
     assert(courier, "Not ready yet. Try again in a moment.")
     local b = G.boardRows()[G.bounty]
     assert(b and not b.guildwide and b.status == "Open" and not b.claim, "No open bounty selected")
-    local json = ns.closeBounty(b.json, status, me)
+    local json = ns.closeBounty(b.json, status, me, G.serverNow())
     ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
     courier.broadcast(json)
     refresh()
@@ -9706,7 +9706,7 @@ function G.quickBounty()
         G.pledge(gold, what)
         return ("You pledged %d gold on %s, %d gold in all"):format(gold, t.name, select(2, ns.bountyPledges(what)))
     end
-    local json = ns.buildBounty({placer = me, target = t.name, gold = gold, reason = "", days = ns.BOUNTY_DAYS[G.days], today = G.today(), clock = G.practice and G.serverNow() or nil})
+    local json = ns.buildBounty({placer = me, target = t.name, gold = gold, reason = "", days = ns.BOUNTY_DAYS[G.days], today = G.today(), clock = G.serverNow()})
     local kind, why = ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
     assert(kind == "bounty", tostring(why))
     courier.broadcast(json)

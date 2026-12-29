@@ -1570,7 +1570,7 @@ function G.standGoalBar(g)
     end
     local C = ns.MODERN_COLORS
     t.name:SetText(("Guild goal: %d %s"):format(g.target, g.name))
-    t.count:SetText(("%d OF %d"):format(g.total, g.target))
+    t.count:SetText(("%d OF %d%s"):format(g.total, g.target, g.check and " Check" or ""))
     t.note:SetText((g.total >= g.target and "Goal reached! " or "") .. (g.setBy and ("Set by " .. safeText(g.setBy) .. ". ") or "") .. "Every member's numbers count, ranked or not.")
     t.name:SetTextColor(C.text[1], C.text[2], C.text[3]); t.count:SetTextColor(C.gold[1], C.gold[2], C.gold[3]); t.note:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
     t.track:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1); t.fill:SetVertexColor(C.gold[1], C.gold[2], C.gold[3], 1)
@@ -1606,7 +1606,7 @@ end
 
 function G.refreshStandings()
     local s = ns.standings(db, G.today())
-    local board = ns.leaderboard(db, me, G.myWeek(), time(), db.ui.standings)
+    local board = ns.leaderboard(db, me, G.myWeek(), time(), db.ui.standings, myRank() == "Inner Council")
     -- The screen's title already says Leaderboard, and the goal has its own line.
     G.standHeading:SetText("")
     local area = _G.UDLBlackLedgerStandingsScroll
@@ -1630,7 +1630,7 @@ function G.refreshStandings()
     ranks[#ranks+1] = "This week:"
     for _, c in ipairs(board.categories) do
         ranks[#ranks+1] = "• " .. c.name .. (#c.top == 0 and "\tNobody yet" or "")
-        for i, r in ipairs(c.top) do ranks[#ranks+1] = ("  %d. %s\t%d"):format(i, safeText(r.name), r.value) end
+        for i, r in ipairs(c.top) do ranks[#ranks+1] = ("  %d. %s%s\t%d"):format(i, safeText(r.name), r.check and " Check" or "", r.value) end
         -- With nobody listed your own number is 0, and the row already says so.
         if db.ui.standings and #c.top > 0 then
             ranks[#ranks+1] = c.mine and ("  You: %d of %d\t%d"):format(c.mine, c.count, c.myValue) or ("  You: %d so far"):format(c.myValue)
@@ -4763,8 +4763,12 @@ function G.tallyShare()
     return b.private and "Only Inner Council and Mentors see your Favor. Every member sees your Souls" or "Every member can see your Favor and Souls"
 end
 -- 0.268.0 (owner, Decide 291): a first report above a sane top reads "Check" for Inner Council alone.
+function G.favorCheck(t)
+    if not t or not t.name or ns.sameName(t.name, me) then return nil end
+    return ns.favorCheck(db, t, roster[t.name] and roster[t.name].rank, myRank() == "Inner Council")
+end
 function G.tallyLine(t)
-    local word = ns.tallyCheck(t, myRank() == "Inner Council")
+    local word = ns.tallyCheck(t, myRank() == "Inner Council") or G.favorCheck(t)
     return ns.tallyLine(t) .. (word and ". " .. word or "")
 end
 function G.tallyFor(name)
@@ -4816,7 +4820,8 @@ end
 function G.tallyColumns() if G.rosterTally ~= nil then return G.rosterTally end return G.tallyOn() and db.ui.rosterTally == true and G.tallySeesAll() or false end
 function G.tallyCells(cells, name)
     local t = G.tallyFor(name)
-    cells.status:SetText(t and (t.private and not t.favor and "Private" or ns.tallyFavor(t)) or "Not shared")
+    local text = t and (t.private and not t.favor and "Private" or ns.tallyFavor(t)) or "Not shared"
+    cells.status:SetText(G.favorCheck(t) and ("Check: " .. text) or text)
     cells.ledger:SetText(t and tostring(t.held) or "")
     if t then cells.status:SetTextColor(.85, .77, .65); cells.ledger:SetTextColor(.85, .77, .65) else cells.status:SetTextColor(.55, .52, .48) end
 end

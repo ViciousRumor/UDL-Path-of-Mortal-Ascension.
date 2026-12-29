@@ -380,11 +380,12 @@ function ns.masteryList(db)
     table.sort(out, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.place < b.place end)
     return out
 end
--- Every run the guild reports counts, whoever reports it.
+-- Decide 361: only a newly confirmed run counts.
 local receiveRun = ns.receiveRun
 function ns.receiveRun(db, record, sender, roster, now)
     ns.masteryBook(db)   -- counts the runs known before this one, once
-    local kind, what, known = receiveRun(db, record, sender, roster, now)
+    local kind, what, known, confirmed = receiveRun(db, record, sender, roster, now)
+    record = confirmed or record
     -- 0.253.0: a clear already counted is not counted again for who came late.
     if kind == "run" and not known and type(record.with) == "table" and now - (tonumber(record.start) or now) < 86400 then
         -- An older run comes again for who was away. The shared count has it already.

@@ -38,12 +38,12 @@ G.TRACKERS = {
         return out
     end},
     {key = "goal", first = true, title = "Guild goal", view = "standings", lines = function(db, now)
-        local _, _, me = G.state()
-        local board = ns.leaderboard(db, me, ns.weekStats(db, now, select(2, G.state())), now, db.ui.standings)
+        local _, roster, me = G.state()
+        local board = ns.leaderboard(db, me, ns.weekStats(db, now, roster), now, db.ui.standings, roster[me] and roster[me].rank == "Inner Council")
         local g = board.goal
         local pct = math.min(100, math.floor(g.total * 100 / math.max(1, g.target)))
         local mine = ns.weekStats(db, now, select(2, G.state()))[g.kind] or 0
-        return {{("%d / %d %s"):format(g.total, g.target, g.name), "gold"}, {("[%s%s] %d%%"):format(string.rep("|", math.floor(pct / 5)),
+        return {{("%d / %d %s%s"):format(g.total, g.target, g.name, g.check and " Check" or ""), "gold"}, {("[%s%s] %d%%"):format(string.rep("|", math.floor(pct / 5)),
             string.rep(".", 20 - math.floor(pct / 5)), pct)}, {"Your part: " .. mine}}
     end},
     {key = "pvp", title = "World PvP", view = "worldpvp", lineAction = "Send", lineWide = 52, lineTip = "Offers one friendly line to the player in your target. Nothing is sent before your click",

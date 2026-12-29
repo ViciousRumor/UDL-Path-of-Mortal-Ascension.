@@ -1130,11 +1130,10 @@ function G.finishRun()
     if not recap then return end
     pcall(G.rpRunOver, recap)
     if #recap.bosses > 0 then pcall(G.whisperEvent, "left") end
-    local record = ns.beatsGuildRecord(db, recap)
-    local extra = record and (" New guild record (was " .. record .. " min)!") or recap.personalBest and (" Your best yet (was " .. recap.beat .. " min)!") or ""
+    local extra = recap.personalBest and (" Your best yet (was " .. recap.beat .. " min)!") or ""
     G.notice("records", "Black Ledger: Run complete. " .. ns.runText(recap) .. "." .. extra)
     if db.ui.runAlerts ~= false then pcall(G.bigAlert, ("%s: %d min, %d boss%s.%s"):format(recap.place, recap.minutes, #recap.bosses, #recap.bosses == 1 and "" or "es", extra), ns.lookColor(db.ui, "runs")) end
-    if courier and G.guildOK() then
+    if courier and G.guildOK() and #(recap.with or {}) > 0 then
         local json = ns.buildRun(me, recap, time())
         ns.receiveRun(db, ns.decode(json), me, roster, time())
         courier.broadcast(json)
@@ -3724,7 +3723,8 @@ function G.warReceived(kind, reason)
         if w and not ns.sameName(w.leader, me) and G.serverNow() - (tonumber(w.at) or 0) < 1800 then G.alert("warband", ("%s calls a warband: %s, %s, %d"):format(w.leader, w.name, w.bg, w.size), {subject = reason}) end
     elseif kind == "duel-ask" and not ns.sameName(reason, me) then
         local a = ns.duels(db).asks[reason]
-        if a then G.alert("duelask", ("%s wants to duel %s"):format(reason, a.class == "Anyone" and "anyone" or ("a " .. a.class)), {subject = reason}) end
+        if a and ns.duelNoticeDue(reason, time()) then
+            G.alert("duelask", ("%s wants to duel %s"):format(reason, a.class == "Anyone" and "anyone" or ("a " .. a.class)), {subject = reason}) end
     elseif kind == "tourney-move" then
         local t = ns.tourneys(db)[reason]
         local again = t and ns.cupMove(db, me, t)
@@ -4091,11 +4091,12 @@ function G.refreshRuns()
     end
     rows[#rows+1] = ""
     rows[#rows+1] = "Recent guild runs:"
-    if #(db.guildRuns or {}) == 0 then rows[#rows+1] = "  None yet." end
-    for i, g in ipairs(db.guildRuns or {}) do
+    local recent = ns.recentGuildRuns(db)
+    if #recent == 0 then rows[#rows+1] = "  None yet." end
+    for i, g in ipairs(recent) do
         if i > 10 then break end
         rows[#rows+1] = ("  %s  %s: %d min, %d boss%s, %s%s"):format(ns.displayDate(g.start > 0 and g.start or g.seen), safeText(g.place), g.minutes,
-            #g.bosses, #g.bosses == 1 and "" or "es", safeText(g.by), #g.with > 0 and (" with " .. safeText(table.concat(g.with, ", "))) or "")
+            #g.bosses, #g.bosses == 1 and "" or "es", safeText(g.by), g.waiting and " (waiting)" or #g.with > 0 and (" with " .. safeText(table.concat(g.with, ", "))) or "")
     end
     G.runsDetails(table.concat(rows, "\n"), function(text) return go[text] end)
 end
@@ -5260,16 +5261,14 @@ function G.finishRun()
     local place, start = a and a.place, a and a.start
     G.oldGtFinishRun()
     local kept = ns.runs(db).list[1]
-    if not (place and kept and kept.place == place and kept.start == start and #splits > 0 and G.featureOn("ghostrun")) then return end
+    if not (place and kept and #(kept.with or {}) > 0 and kept.place == place and kept.start == start and #splits > 0 and G.featureOn("ghostrun")) then return end
     -- 0.228.0: a run left and entered again starts its clock anew, so its times are no guild bests.
     if ns.runContinues(db, place, start, kept.bosses) then return end
     local now = G.serverNow()
     local json = ns.keepMyGhost(db, me, place, splits, now)
     local _, info = ns.receiveGhost(db, ns.decode(json), me, roster, now)
     if courier and G.guildOK() then courier.broadcast(json) end
-    if type(info) == "table" and info.new > 0 then
-        G.alert("ghostrun", ("You set %d guild best boss time%s in %s"):format(info.new, info.new == 1 and "" or "s", place), {subject = place .. start .. "set"})
-    end
+    G.onGhostHeard(info)
 end
 
 -- Battle replay: the recorder.
@@ -6883,7 +6882,7 @@ action(views.placebounty, 472, 140, "Place bounty", function()
     if revenge > 0 and victim == "" then victim = ns.topVictim(db, target) or "" end
     assert(revenge <= 0 or roster[ns.shortName(victim)], "Name the guildmate for the revenge bonus")
     local json = ns.buildBounty({placer = me, target = target, gold = UDLBlackLedgerBountyGold:GetText(),
-        reason = UDLBlackLedgerBountyReason:GetText(), days = ns.BOUNTY_DAYS[G.days], today = G.today(),
+        clock = G.serverNow(), reason = UDLBlackLedgerBountyReason:GetText(), days = ns.BOUNTY_DAYS[G.days], today = G.today(),
         revenge = revenge > 0 and revenge or nil, victim = revenge > 0 and victim or nil})
     local kind, why = ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
     assert(kind == "bounty", tostring(why))

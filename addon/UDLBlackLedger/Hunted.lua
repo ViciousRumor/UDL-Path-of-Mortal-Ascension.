@@ -144,7 +144,13 @@ function ns.huntedNoteEvent(db, record, sender, now)
     local kind, by = record.kind, short(sender)
     local out = {}
     if kind == "death" then
-        f = f or newFoe(name, now)
+        if not f then
+            local n = 0
+            for _, foe in pairs(h.foes) do if foe.from == by then n = n + 1 end end
+            if n >= ns.ENEMIES_MEMBER then return out end
+            f = newFoe(name, now)
+            f.from = by
+        end
         h.foes[name] = f
         f.kills, f.might, f.since = f.kills + 1, f.might + 1, now
         local vc = ns.memberClass and ns.memberClass(sender)

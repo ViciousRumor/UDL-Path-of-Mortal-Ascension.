@@ -75,6 +75,12 @@ function ns.buildDuelAsk(me, class, minutes, now)
     return '{"schema":"udl.duel-ask","version":1,"by":' .. ns.quote(me) .. ',"class":' .. ns.quote(trim(class) ~= "" and trim(class) or "Anyone")
         .. ',"until":' .. math.floor(now + (minutes or ns.DUEL_ASK_MINUTES) * 60) .. "}"
 end
+function ns.duelNoticeDue(name, now)
+    ns.duelNotices = ns.duelNotices or {}
+    if (ns.duelNotices[name] or 0) > now then return false end
+    ns.duelNotices[name] = now + 180
+    return true
+end
 function ns.receiveDuelAsk(db, record, sender, roster, now)
     if not roster[sender] or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
     local d = ns.duels(db)

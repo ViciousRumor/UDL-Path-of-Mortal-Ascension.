@@ -4016,9 +4016,9 @@ function G.homeTileData()
     -- The guild goal, with a bar.
     local now = time()
     local wk = ns.weekStats(db, now, roster)
-    local board = ns.leaderboard(db, me, wk, now, db.ui.standings)
+    local board = ns.leaderboard(db, me, wk, now, db.ui.standings, myRank() == "Inner Council")
     local g = board.goal
-    d.goal = {value = ("%d / %d %s"):format(g.total, g.target, g.name), label = "guild goal this week", bar = math.min(1, g.total / math.max(1, g.target)),
+    d.goal = {value = ("%d / %d %s%s"):format(g.total, g.target, g.name, g.check and " Check" or ""), label = "guild goal this week", bar = math.min(1, g.total / math.max(1, g.target)),
         open = G.canReach("standings") and "standings" or nil, want = "standings"}
     local st = ns.dailyStatus(db, now)
     local done = 0

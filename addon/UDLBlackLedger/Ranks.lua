@@ -143,7 +143,7 @@ function ns.readiness(input)
     end
     local ready = true
     for _, gate in ipairs(gates) do ready = ready and gate.ok end
-    return {rank = rank, next = NEXT[rank], gates = gates, ready = ready, confirm = CONFIRM[rank]}
+    return {rank = rank, next = NEXT[rank], gates = gates, ready = ready, confirm = CONFIRM[rank], creditedFavor = favor}
 end
 
 -- What this character's own addon knows, for its own readiness.

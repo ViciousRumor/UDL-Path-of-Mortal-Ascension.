@@ -199,6 +199,56 @@ local function sameEnd(g, r, sender)
 end
 -- 0.255.0 (Decide 225): the guild's list holds this many runs, and one member this many of them once it is full.
 ns.RUNS_KEPT, ns.RUNS_MEMBER = 100, 50
+local function trimRuns(list)
+    -- 0.255.0 (Decide 225): over the list's size, a member who holds more than half of it loses their own oldest run
+    -- first, so one member cannot push the others out. Under the size nothing goes, whoever holds how many.
+    while #list > ns.RUNS_KEPT do
+        local n, last, drop, most, name = {}, {}, #list, ns.RUNS_MEMBER, ""
+        for i, g in ipairs(list) do
+            local who = ns.shortName(tostring(g.by or "")):lower()
+            n[who], last[who] = (n[who] or 0) + 1, i
+        end
+        for who, c in pairs(n) do
+            if c > most or c == most and c > ns.RUNS_MEMBER and who < name then drop, most, name = last[who], c, who end
+        end
+        table.remove(list, drop)
+    end
+end
+
+-- Decide 361. Waiting rows never enter guild totals, fastest runs or mastery.
+function ns.recentGuildRuns(db)
+    local rows = {}
+    for _, list in ipairs({db.guildRuns or {}, db.waitingRuns or {}}) do
+        for i = 1, math.min(10, #list) do rows[#rows+1] = list[i] end
+    end
+    table.sort(rows, function(a, b) return (a.start or 0) > (b.start or 0) end)
+    return rows
+end
+
+local function ranWith(row, name)
+    for _, other in ipairs(row.with or {}) do if ns.sameName(other, name) then return true end end
+    return false
+end
+
+local function sameParty(g, r)
+    return ns.sameName(g.by, r.by) or ranWith(g, r.by) or ranWith(r, g.by)
+end
+
+local function runAgrees(g, r)
+    if not sameParty(g, r) or not ns.runOverlap(g, r) then return false end
+    if math.abs(g.start - r.start) >= 600 and not sameEnd(g, r, r.by) then return false end
+    local smaller, larger = g.bosses, r.bosses
+    if #smaller > #larger then smaller, larger = larger, smaller end
+    if #smaller == 0 then return #larger == 0 end
+    local have = {}
+    for _, name in ipairs(smaller) do have[name] = true end
+    for _, name in ipairs(larger) do
+        if ns.isFinalBoss and ns.isFinalBoss(r.place, name) and not have[name] then return false end
+        have[name] = nil
+    end
+    return not next(have)
+end
+
 -- The third value: this run was known, with its end boss down.
 function ns.receiveRun(db, record, sender, roster, now)
     if not roster[sender] then return nil, "not a guild member" end
@@ -213,58 +263,56 @@ function ns.receiveRun(db, record, sender, roster, now)
     local minutes = math.min(9999, math.max(1, math.floor(tonumber(record.minutes) or 1)))
     local deaths = math.min(9999, math.max(0, math.floor(tonumber(record.deaths) or 0)))
     for i, n in ipairs(record.with) do if i <= 40 and type(n) == "string" then with[#with+1] = n:sub(1, 40) end end
-    local this = {start = start, minutes = minutes, with = with}
-    for at, g in ipairs(db.guildRuns) do
-        local near = math.abs((g.start or 0) - start) < 600
-        if g.place == record.place and (near or sameEnd(g, this, sender)) then
-            local known = false
-            for _, b in ipairs(g.bosses) do known = known or #(g.with or {}) > 0 and ns.isFinalBoss and ns.isFinalBoss(g.place, b) or false end
+    if minutes < #bosses or start <= 0 then return nil, "invalid run time" end
+    local who = ns.shortName(sender)
+    local this = {place = record.place:sub(1, 60), kind = tostring(record.kind or ""), by = who,
+        minutes = minutes, deaths = deaths, bosses = bosses, with = with, start = start, seen = now,
+        reporters = {[who] = true}}
+    if not next(with) or (#with == 1 and ns.sameName(who, with[1])) then return "run-alone", this.place end
+    noteRole(this, who, record.role)
+    for _, g in ipairs(db.guildRuns) do
+        if g.place == this.place and sameParty(g, this) and (math.abs((g.start or 0) - start) < 600 or sameEnd(g, this, sender)) then
             g.reporters = g.reporters or {}
-            g.reporters[ns.shortName(sender)] = true
-            noteRole(g, sender, record.role)
-            -- 0.228.0: the report with more bosses brings its own time and deaths, so no record mixes two.
-            local fuller = #bosses > #g.bosses
-            if not near then
-                fuller = fuller or #bosses == #g.bosses and start < g.start
-                local have = {}
-                g.with = g.with or {}
-                for _, n in ipairs(g.with) do have[ns.shortName(n):lower()] = true end
-                for _, n in ipairs(with) do if #g.with < 40 and not have[ns.shortName(n):lower()] then g.with[#g.with+1] = n end end
-            end
-            if fuller then g.bosses, g.minutes, g.deaths = bosses, minutes, deaths end
-            if fuller and not near then
-                -- The start goes with its minutes, and the list stays newest first.
-                g.first, g.start = g.first or g.start, start   -- first: the start it was heard with
-                table.remove(db.guildRuns, at)
-                local spot = 1
-                while db.guildRuns[spot] and (db.guildRuns[spot].start or 0) > start do spot = spot + 1 end
-                table.insert(db.guildRuns, spot, g)
-            end
-            return "run", record.place, known
+            g.reporters[who] = true
+            noteRole(g, who, record.role)
+            return "run", this.place, true
         end
     end
-    -- Newest first, also when an older run is heard late.
+    local waiting = type(db.waitingRuns) == "table" and db.waitingRuns or {}
+    db.waitingRuns = waiting
+    local first
+    for i, g in ipairs(waiting) do
+        if g.place == this.place and runAgrees(g, this) then
+            if ns.sameName(g.by, who) then return "run-waiting", this.place end
+            first = table.remove(waiting, i)
+            break
+        end
+    end
+    if not first then
+        this.waiting = true
+        local at = 1
+        while waiting[at] and waiting[at].start > start do at = at + 1 end
+        table.insert(waiting, at, this)
+        trimRuns(waiting)
+        return "run-waiting", this.place
+    end
+    first.waiting, first.reporters[who] = nil, true
+    noteRole(first, who, record.role)
+    local fuller = #bosses > #first.bosses or #bosses == #first.bosses and start < first.start
+    if fuller then
+        first.first, first.start = first.start, start
+        first.bosses, first.minutes, first.deaths = bosses, minutes, deaths
+    end
+    if not ranWith(first, who) and #first.with < 40 then first.with[#first.with+1] = who end
+    for _, n in ipairs(with) do
+        if #first.with < 40 and not ns.sameName(first.by, n) and not ranWith(first, n) then first.with[#first.with+1] = n end
+    end
     local spot = 1
-    while db.guildRuns[spot] and (db.guildRuns[spot].start or 0) > start do spot = spot + 1 end
-    table.insert(db.guildRuns, spot, {place = record.place:sub(1, 60), kind = tostring(record.kind or ""), by = ns.shortName(sender),
-        minutes = minutes, deaths = deaths,
-        bosses = bosses, with = with, start = start, seen = now, reporters = {[ns.shortName(sender)] = true}})
-    noteRole(db.guildRuns[spot], sender, record.role)
-    -- 0.255.0 (Decide 225): over the list's size, a member who holds more than half of it loses their own oldest run
-    -- first, so one member cannot push the others out. Under the size nothing goes, whoever holds how many.
-    while #db.guildRuns > ns.RUNS_KEPT do
-        local n, last, drop, most, name = {}, {}, #db.guildRuns, ns.RUNS_MEMBER, ""
-        for i, g in ipairs(db.guildRuns) do
-            local who = ns.shortName(tostring(g.by or "")):lower()
-            n[who], last[who] = (n[who] or 0) + 1, i
-        end
-        for who, c in pairs(n) do
-            if c > most or c == most and c > ns.RUNS_MEMBER and who < name then drop, most, name = last[who], c, who end
-        end
-        table.remove(db.guildRuns, drop)
-    end
-    if ns.scribeLine and #bosses > 0 then pcall(ns.scribeLine, db, "run", {with = with}, sender, math.min(now, tonumber(record.start) or now)) end
-    return "run", record.place
+    while db.guildRuns[spot] and (db.guildRuns[spot].start or 0) > first.start do spot = spot + 1 end
+    table.insert(db.guildRuns, spot, first)
+    trimRuns(db.guildRuns)
+    if ns.scribeLine and #first.bosses > 0 then pcall(ns.scribeLine, db, "run", first, first.by, math.min(now, first.start)) end
+    return "run", first.place, false, first
 end
 
 -- The guild's fastest run at each place, counting only runs with the most bosses seen there.

@@ -467,7 +467,8 @@ function ns.noteSoul(db, record, sender, now)
         if w then w.souls = w.souls + amount end
     elseif kind == "hunger" then
         local id = tostring(record.id or "")
-        if not id:match("^%d+%-%d$") then return nil, "invalid Hunger" end
+        local window = ns.hungerNow(at)
+        if not window or window.id ~= id then return nil, "invalid Hunger" end
         local w = g.hunger[id]
         if not w or at < w.at or (at == w.at and name < w.by) then g.hunger[id] = {by = name, at = at} end
     end
