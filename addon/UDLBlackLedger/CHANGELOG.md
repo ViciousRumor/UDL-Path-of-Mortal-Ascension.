@@ -1,5 +1,9 @@
 # The Black Ledger: changes
 
+## 0.276.0
+- Calendar labels the guest name box.
+- The optional Test Helper reads measurements when loaded. It is separate from the guild addon.
+
 ## 0.275.0
 - A pending Path checks with Inner Council for a missed approval. A renamed character sees why a new approval is needed.
 - The first hunter keeps a share. Closing a bounty leaves debts in place. Bounty kills and withdrawals use server time.
