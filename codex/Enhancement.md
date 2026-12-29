@@ -110,3 +110,36 @@ Draft PR 470 at 9ae5094 passed both [Unified foundation checks](https://github.c
 ## Separate repository checks
 
 Companion is a separate addon. The enhancement neither changes nor depends on it. Outside the Black Ledger and courier suites, 140 of 142 local checks passed. The two failures concerned Companion alone, at its simulate.lua line 165 and panel.lua line 358. They reproduced on unchanged main. The separate Companion check passed on GitHub.
+
+## Reproducing the Black Ledger checks
+
+Use the draft at 9ae5094 from the repository root in a clean test copy with the stored line endings. The courier test regenerates the catalog in that copy. Run the long tests one at a time. The courier suite includes tests/addon/panel.lua and the new block near its end.
+
+```text
+python -B tests/test_foundation.py
+python -B -m unittest discover -s tests
+node --test tests/addon.test.cjs
+node --test tests/addon-courier.test.cjs
+lua5.1 tests/addon/budget.lua
+lua5.1 tests/addon/eight.lua Vigil
+lua5.1 tests/addon/eight.lua Morth
+lua5.1 tests/addon/eight.lua Rumor
+lua5.1 tests/addon/fit.lua Grave recruitment
+lua5.1 tests/addon/fit.lua Grave settings
+```
+
+For the long layout comparison, run `lua5.1 tests/addon/fitsweep.lua` with LONG=1 and ROWS=1. Set RANK in turn to recruit, initiate, squire, knight, officer and archlich. Compare FIT, ERR and DONE lines with the baseline. Exit status alone does not count warnings. Ordinary layout runs do not populate the PvP review. The new panel block exercises that state with made-up scores.
+
+### Delayed permission changes
+
+A separate local practice simulation passed at 9ae5094. To reproduce the scenario, start with both audiences set to Recruiters and both personal switches on. Have a Knight open Review player before each change arrives. Check the old Add action after delivery, then again after restoring the previous setting.
+
+| Arch Lich change | Expected after the Knight receives it |
+| --- | --- |
+| Limit Who may add to Inner Council | Confirmation closes. The Knight still has permission to view scores. |
+| Limit Who sees matches to Inner Council | The name and review disappear. |
+| Turn PvP recruiting off | The name and review disappear. |
+
+In all three cases the old confirmation added nobody, including after the setting was restored. A fresh review and explicit add produced one New record visible to the other practice recruiter. No chat or addon messages left practice. The first test assumption incorrectly required a name to disappear when only Add was restricted. The corrected assertion checks the two permissions independently. No addon change was needed.
+
+These simulations establish what happens after delivery. They cannot prove when the live game delivers the change. Keep the live check T-356 pending.
