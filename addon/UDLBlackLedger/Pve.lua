@@ -260,6 +260,7 @@ function ns.pveChoice(key, v)
     return false
 end
 ns.addPveRecord("udl.pve-set", {council = true, keep = 3650 * 86400, heard = "pveSetHeard", id = function(r) return r.key end, take = function(db, r, ctx)
+    if ns.PVP_RECRUIT_BY and ns.PVP_RECRUIT_BY[r.key] and not ns.archLich(ctx.roster, ctx.who) then return nil, "Only the Arch Lich sets PvP recruiting" end
     local v = tonumber(r.value)
     -- 0.267.0: a whole number. A record made by hand once set 2.5 times a day.
     if not (v and v >= 0 and v <= 10000 and v == math.floor(v) and (guildFeature(r.key) and v <= 1 or ns.PVE_SET_BY[r.key or ""])) then return nil, "unknown setting" end

@@ -305,7 +305,7 @@ local function newClient(player)
     -- since hundreds of lines arrive within a few test seconds. It has its own checks.
     env.UDLBlackLedgerCharDB = {judgments = {}, ui = {startSet = "old", features = {pathtiles = false, sacbutton = false, pathreview = false, partmerge = false, flood = false}}}
     local ns = {}
-    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Stamp.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "HandsFree.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Needs.lua", "People.lua", "Comfort.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Balance.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Kept.lua", "Skin.lua", "Modern.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelItem.lua", "PanelHands.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelPeople.lua", "PanelComfort.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "PanelModern.lua", "PanelFloat.lua", "Panel.lua", "Trackers.lua"}) do
+    for _, file in ipairs({"Json.lua", "Ledger.lua", "Catalog.lua", "Tree.lua", "Records.lua", "Courier.lua", "Observer.lua", "Ranks.lua", "Epic.lua", "Chronicle.lua", "Campaign.lua", "Knight.lua", "Seal.lua", "Practice.lua", "Guild.lua", "Calendar.lua", "Bounty.lua", "Map.lua", "Hall.lua", "Integrity.lua", "Community.lua", "Handbook.lua", "Amendments.lua", "Entries.lua", "Backup.lua", "Social.lua", "WarRecord.lua", "Strikes.lua", "Rescue.lua", "GameTest.lua", "Group.lua", "Premade.lua", "Gather.lua", "Battle.lua", "Fillin.lua", "Unfinished.lua", "Rise.lua", "Strike.lua", "Company.lua", "Vows.lua", "Queue.lua", "Roads.lua", "Pay.lua", "Loot.lua", "Lean.lua", "Bringme.lua", "Jobs.lua", "Calls.lua", "Cap.lua", "Left.lua", "Mercy.lua", "Tally.lua", "Ads.lua", "Talk.lua", "Play.lua", "Stay.lua", "Runs.lua", "Sacrifice.lua", "Proof.lua", "Stamp.lua", "Intel.lua", "Peril.lua", "Sight.lua", "GuildBounty.lua", "GuildHunt.lua", "Recap.lua", "Souls.lua", "Roster.lua", "Warfront.lua", "Features.lua", "WarRoom.lua", "Wars.lua", "Grounds.lua", "Season.lua", "CityRaid.lua", "Valor.lua", "Reviews.lua", "Warbands.lua", "Duels.lua", "Blooding.lua", "Words.lua", "Hunted.lua", "Crown.lua", "Bonds.lua", "Rites.lua", "Myrkul.lua", "Scribe.lua", "Games.lua", "Quests.lua", "DungeonData.lua", "Keys.lua", "Muster.lua", "Ease.lua", "Pve.lua", "PvPRecruit.lua", "RaidLoot.lua", "RaidPlan.lua", "RaidReady.lua", "HandsFree.lua", "OwnTime.lua", "Missions.lua", "Medals.lua", "Phylactery.lua", "Nights.lua", "Lands.lua", "Unlocks.lua", "Crew.lua", "Needs.lua", "People.lua", "Comfort.lua", "Reasons.lua", "Pulls.lua", "BossBook.lua", "Balance.lua", "Banner.lua", "Match.lua", "Ghost.lua", "Voice.lua", "Marks.lua", "Inbox.lua", "Shape.lua", "Search.lua", "Undo.lua", "Eight.lua", "Kept.lua", "Skin.lua", "Modern.lua", "PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvPRecruit.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelItem.lua", "PanelHands.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelPeople.lua", "PanelComfort.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua", "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "PanelModern.lua", "PanelFloat.lua", "Panel.lua", "Trackers.lua"}) do
         local chunk = assert(loadfile(root .. file))
         setfenv(chunk, env)
         chunk("UDLBlackLedger", ns)
@@ -1656,7 +1656,7 @@ end
 -- /blackledger check reports, in plain words, what this client allows.
 local checkLines = morth.ns.panel.check()
 check(checkLines[1]:find("16001", 1, true) and #checkLines == 71 and checkLines[62]:find("Armory links: no enemy surname read yet", 1, true), "the check names the game interface and fifty-four things")
-check(checkLines[64]:find("Panel files: 23 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
+check(checkLines[64]:find("Panel files: 24 loaded, sharing one environment", 1, true), "0.103.0: the check names the panel files")
 check(checkLines[65]:find("Speed: Memory: the game does not report it here", 1, true), "0.135.0: the check has the speed line, with its fallback")
 check(morth.ns.panelEnv.G == morth.ns.panel and rawget(morth.env, "refresh") == nil and type(morth.ns.panelEnv.refresh) == "function",
     "0.103.0: the panel's shared names live in its own environment, not in the game's globals")
@@ -34503,4 +34503,171 @@ do
     check(d.ghost.Deadmines.Sneed.s == 1130 and d.ghost.Deadmines.Sneed.by == "Vigil", "N-66: both boundaries inclusive")
 end
 
+-- N-62: direct settings on five copies.
+do
+    local saved, before = clients, clock
+    clients = {}
+    local lead, officer, knight, squire, recruit = newClient("Grave"), newClient("Rumor"), newClient("Morth"), newClient("Vigil"), newClient("Bone")
+    lead.ns.panel.pveSet("pvpsee", 2)
+    network()
+    clock = clock + 2
+    local sent = pcall(officer.ns.panel.pvePost, "udl.pve-set", {key = "pvpsee", value = 1})
+    network()
+    for name, copy in pairs(clients) do
+        local choice = copy.ns.pvePart(copy.ns.panelEnv.db, "set").pvpsee
+        check(choice and choice.by == "Grave" and choice.v == 2, "N-62: Arch Lich choice on " .. name)
+    end
+    check(not sent, "N-62: reject a direct Officer post")
+    clients, clock = saved, before
+end
+-- PvP recruitment. Isolated simulated recruiters, no real contacts.
+do
+    local function player(name)
+        local saved = clients[name]
+        local c = newClient(name)
+        clients[name] = saved
+        return c
+    end
+    local c = player("Grave")
+    local ns, pe, env = c.ns, c.ns.panelEnv, c.env
+    local G, db = pe.G, pe.db
+    local function click(b) b:GetScript("OnClick")(b) end
+    check(ns.FEATURE_BY.pvpreview and not G.featureOn("pvpreview"), "PvP recruiting starts off")
+    local board, reads = {}, 0
+    local function row(name, side, kb, hk)
+        return {name = name, faction = side, killingBlows = kb, honorableKills = hk}
+    end
+    local self = row("Grave", 0, 1, 2)
+    board = {self, row("Juniper", 0, 5, 16)}
+    env.C_PvP = {GetScoreInfo = function(i) reads = reads + 1; return board[i] end}
+    env.GetBattlefieldWinner = function() return 1 end
+    env.UnitFactionGroup = function() return "Horde" end
+    local function finish()
+        G.recapDone, reads = nil, 0
+        c.event("UPDATE_BATTLEFIELD_SCORE")
+        check(G.recapDone and reads == #board + 1, "one scoreboard pass, recap intact")
+    end
+    finish()
+    check(not G.pvpMatch and not G.talkGet("Juniper") and not db.ui.features.pvpreview, "off leaves Interested alone")
+    ns.setFeature(db.ui, "pvpreview", true)
+    finish()
+    check(not G.pvpMatch, "personal opt in cannot activate recruiting")
+    env.SlashCmdList.UDLBLACKLEDGER("")
+    G.stGoto("Recruiting")
+    G.refreshSettings()
+    local switch = G.choiceButtons["PvP recruiting"]
+    check(switch:IsShown(), "Arch Lich sees recruiting controls")
+    click(switch)
+    check(G.pvpRecruitAccess() and G.pvpRecruitAccess().canAdd, "Arch Lich enables recruiting")
+    G.undoSettle()
+    local officer = player("Rumor")
+    local O = officer.ns.panel
+    officer.env.SlashCmdList.UDLBLACKLEDGER("")
+    O.stGoto("Recruiting")
+    O.refreshSettings()
+    check(not O.choiceButtons["PvP recruiting"]:IsShown() and not pcall(O.pveSet, "pvprecruit", 1), "an Officer cannot configure recruiting")
+    local function access(who) return ns.pvpRecruitPolicy(db, pe.roster, who) end
+    check(not access("Rumor"), "only the Arch Lich sees matches at first")
+    G.pveSet("pvpsee", 1)
+    check(access("Rumor") and not access("Rumor").canAdd and not access("Morth"), "Council review only")
+    G.pveSet("pvpsee", 2)
+    G.pveSet("pvpadd", 2)
+    check(access("Morth").canAdd and not access("Vigil") and not access("Bone"), "normal recruitment rights still apply")
+    db.recruitRights = {knights = true, knightOff = {morth = true}, squireOn = {vigil = true}}
+    check(not access("Morth") and access("Vigil").canAdd, "Knight and Squire exceptions")
+    pe.roster.Bone.rank = "Initiate"
+    check(not access("Bone"), "Initiates cannot review")
+    pe.roster.Grave.seat = "Officer"
+    check(not access("Rumor") and not G.pvpRecruitAccess(), "a former seat cannot authorize review")
+    pe.roster.Grave.seat = "Arch Lich"
+    G.pveSet("pvpkb", 5)
+    G.pveSet("pvphk", 15)
+    local book, avoid = ns.talkBook(db), ns.avoidBook(db)
+    G.talkAdd("Ember", "by hand", "")
+    book.people.ember.status = "Do not contact"
+    avoid.mine.frost = {name = "Frost", reason = "", at = G.serverNow()}
+    avoid.shared.stone = {morth = {name = "Stone", reason = "Avoid", at = G.serverNow()}}
+    local hidden = {}
+    env.issecretvalue = function(v) return v == hidden end
+    local frameUnit, plateGuild = G.frameUnit, G.plateGuild
+    G.frameUnit = function(name) if name == "Ashen" then return "target" end end
+    G.plateGuild = function() return "Test guild" end
+    board = {self, row("Juniper", 0, 5, 15), row("Cloud", 0, 7, 17), row("Ashen", 0, 9, 18),
+        row("Rumor", 0, 9, 22), row("Ember", 0, 8, 24), row("Frost", 0, 8, 24), row("Stone", 0, 8, 24),
+        row("Enemy", 1, 30, 44), row("Unknown", hidden, 7, 30), row("Fog", 0, hidden, 25), row(hidden, 0, 20, 30),
+        row("Missing", 0, 30, nil), row("Twin", 0, 9, 20), row("Twin-Away", 1, 6, 25), row("Far-Away", 0, 7, 22),
+        row("Low", 0, 4, 25), row("Lower", 0, 7, 14)}
+    local chats = #env.chat
+    finish()
+    c.event("UPDATE_BATTLEFIELD_SCORE")
+    local list = G.pvpChoices(G.serverNow())
+    check(#list == 2 and list[1].name == "Cloud" and list[2].name == "Juniper" and reads == #board + 1, "only eligible teammates, no repeat scan")
+    check(not G.talkGet("Cloud") and not G.talkGet("Juniper"), "no automatic adds")
+    env.geometry, db.ui.textSize, db.ui.scale = true, 22, .6
+    G.layout()
+    G.recruitTab = "interested"
+    G.openView("recruitment")
+    pe.refresh()
+    local p = G.pvpPane
+    check(p and p:IsShown() and p.line.text:find("Cloud", 1, true), "score review inside Interested")
+    click(G.recruitTabButtons[1])
+    click(G.recruitTabButtons[2])
+    check(G.talkPane:IsShown() and p:IsShown(), "Interested reopens after Ads")
+    click(p.next)
+    check(p.pick.name == "Juniper", "next candidate")
+    click(p.review)
+    check(p.add:IsShown() and not G.talkGet("Juniper") and #G.fitProblems("recruitment") == 0, "confirmation fits at largest text")
+    click(p.cancel)
+    check(not p.add:IsShown() and not G.talkGet("Juniper"), "cancel adds nobody")
+    click(p.review)
+    avoid.mine.juniper = {name = "Juniper", reason = "", at = G.serverNow()}
+    click(p.add)
+    check(not G.talkGet("Juniper") and not p.confirm, "Avoid wins during review")
+    click(p.review)
+    local old = G.talkAdd("Cloud", "by hand", "")
+    click(p.add)
+    check(G.talkGet("Cloud") == old and old.from == "by hand", "another recruiter already added this player")
+    avoid.mine.juniper = nil
+    pe.refresh()
+    click(p.review)
+    click(p.add)
+    click(p.add)
+    local entry = G.talkGet("Juniper")
+    check(entry and entry.from == "Battleground" and entry.status == "New" and entry.enjoy == "" and #ns.talkList(db) == 3, "one ordinary Interested record, no invented preference")
+    check(#env.chat == chats and book.people.ember.status == "Do not contact", "no contact or changes to restrictions")
+    G.frameUnit, G.plateGuild = frameUnit, plateGuild
+    env.C_PvP = nil
+    env.GetNumBattlefieldScores = function() return 2 end
+    env.GetBattlefieldScore = function(i) return i == 1 and "Grave" or "Bracken", 0, 20, 1, 12, 0 end
+    G.pveSet("pvpkb", 0)
+    G.recapDone = nil
+    G.onScore()
+    check(#G.pvpChoices(G.serverNow()) == 1, "readable zero qualifies on the older scoreboard")
+    check(#G.pvpChoices(G.serverNow() + 1800) == 0 and not G.pvpMatch, "review expires")
+    local full = {self}
+    for i = 1, 15 do full[#full+1] = {name = "Test" .. string.char(96+i), full = "Test" .. string.char(96+i), faction = 0, kb = 8, hk = 16+i} end
+    self.full = self.name
+    G.pvpCollect(full, G.pvpRecruitAccess())
+    list = G.pvpChoices(G.serverNow())
+    check(#list == 10 and list[1].hk == 31 and list[10].hk == 22, "best ten only")
+    full[#full+1] = self
+    G.pvpCollect(full, G.pvpRecruitAccess())
+    check(#G.pvpChoices(G.serverNow()) == 0, "ambiguous self hides the board")
+    G.pveSet("pvprecruit", 0)
+    check(not G.pvpRecruitAccess() and not p:IsShown() and not p.pick, "off clears the review")
+    local original, messages = pe.db, #env.chat
+    check(G.startPractice("Arch Lich"), "start practice")
+    ns.setFeature(pe.db.ui, "pvpreview", true)
+    G.pveSet("pvprecruit", 1)
+    local practice = {{name = pe.me, full = pe.me, faction = 1}, {name = "Azure", full = "Azure", faction = 1, kb = 9, hk = 35}}
+    G.pvpCollect(practice, G.pvpRecruitAccess())
+    G.recruitTab = "interested"
+    G.openView("recruitment")
+    pe.refresh()
+    click(p.review)
+    click(p.add)
+    check(G.talkGet("Azure"), "practice add stays in practice")
+    G.endPractice()
+    check(pe.db == original and not G.talkGet("Azure") and #env.chat == messages and not G.pvpRecruitAccess(), "nothing crossed into the live book")
+end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

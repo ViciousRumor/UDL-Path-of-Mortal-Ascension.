@@ -67,6 +67,7 @@ end
 
 -- Inner Council's guild switches and amounts. An amount goes out once it has stood still for five seconds.
 function G.pveSet(key, value)
+    if ns.PVP_RECRUIT_BY[key] then assert(ns.archLich(roster, me), "Only the Arch Lich sets PvP recruiting") end
     assert(G.pveIC(), "Only Inner Council sets this")
     -- 0.268.0 (owner, Decide 289): only a choice the screen offers goes out.
     assert(key:find("^guild:") or ns.pveChoice(key, value), "Pick one of the choices on the screen")
@@ -89,6 +90,7 @@ function G.pveTick(all)
     end
 end
 function G.pveSetHeard(info)
+    if ns.PVP_RECRUIT_BY[info.key] and info.what == "new" then G.pvpClear() end
     if info.what ~= "new" then return end
     local name = tostring(info.key):match("^guild:(.+)$")
     if not name then return end
