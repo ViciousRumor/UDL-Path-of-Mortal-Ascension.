@@ -1,5 +1,5 @@
 Version: 0.279.0
-Step: Verifying addon notice on PR 475
-Last test: Dependency simulation passed. GitHub pending.
+Step: Ready for Claude review at 9aa3802
+Last test: Both GitHub workflows and focused local checks passed.
 Pull requests: 475
 Blocked: nothing
