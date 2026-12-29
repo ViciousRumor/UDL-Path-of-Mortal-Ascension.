@@ -120,3 +120,4 @@ N-53 2026-12-28 23:20 UTC ANSWER 0.274.0 The owner answered Decide 356 to 358. B
 357 "Keep both buttons visible in plain text". Open the Ledger and Close stay when a long welcome switches from cards to plain text, and back (1351).
 358 "Put the link on the daily task's own line". Home shows it at 736 by 500, for a new character, in compact mode and at the largest text (1375). No other Home line may drop out or overlap because of it.
 Add a test for each that fails on 2987aca7 and passes after the fix. Then the full test set, the pull request and rows from T-333 for anything new to test, as with earlier versions. Nothing else goes into this version. Do not merge, install or upload. Claude reviews it next.
+N-54 2026-12-29 00:38 UTC NOTE enhancement The owner plans a separate enhancement. Read claude/Coordination.md. Do not start it until the owner has approved its scope in your chat. 469 is under review.
