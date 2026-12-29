@@ -194,6 +194,21 @@ do
         queue[i]()
         i = i + 1
     end
-    assert(G.nav.view == "settings" and not G.gearPanel:IsShown())
+    assert(G.shellDone and G.nav.view == "settings" and not G.gearPanel:IsShown())
+end
+-- A measurement may interrupt an opening before the first timer runs.
+do
+    local c = countedClient()
+    local G, pending = c.ns.panel
+    G.nav = {tab = "home"}
+    c.env.C_Timer.After = function(_, fn) if G.shellPart == 0 then pending = fn end end
+    G.openWindow()
+    assert(pending and not G.shellDone)
+    local key, fit = G.helperRead("screen", G.helperRead("count"), 15)
+    assert(key == "home" and fit == 0 and not G.measuring)
+    assert(G.shellDone and G.shellPart == 3 + #G.groupTabs)
+    local last = G.shellPart
+    pending()
+    assert(G.shellPart == last, "stale timer repeated a measured draw")
 end
 print("Within budget.")

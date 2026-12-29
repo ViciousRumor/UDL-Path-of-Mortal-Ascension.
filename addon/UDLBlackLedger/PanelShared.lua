@@ -5427,27 +5427,38 @@ function G.openWindow()
     G.opening = nil
     if not ok then error(err, 0) end
     G.apply()
-    -- Prepaint only the hidden shell controls, one batch per frame. Opening
-    -- any of them first runs its usual synchronous drawing path.
-    if G.pagesWait and not G.shellQueued and C_Timer and C_Timer.After then
+    G.paintShell()
+end
+
+-- Normal opening paints one hidden control per frame. Measurement suppresses
+-- timers, so drain even a partially queued pass before reading geometry.
+function G.paintShell()
+    if not G.pagesWait or G.shellDone then return end
+    if not G.shellQueued then
         G.shellQueued = true
-        local i = 0
-        local function nextPart()
-            if not db or not db.ui then return end
-            i = i + 1
-            if i == 1 then
-                local f = G.gearPanel
-                if f and not f:IsShown() then pcall(G.lookPanel, f, f.bg, f.edges) end
-            elseif i == 2 then
-                if G.mainButton and not G.mainButton:IsShown() then pcall(G.modernMainPaint, G.mainButton, false) end
-            else
-                local b = G.groupTabs and G.groupTabs[i-2]
-                if not b then return end
-                if not b:IsShown() then pcall(G.lookBox, b, b.fill, b.edge, G.lookNow().button) end
-            end
-            C_Timer.After(0, nextPart)
+        G.shellPart = 0
+        if not G.measuring and C_Timer and C_Timer.After then
+            C_Timer.After(0, G.paintShell)
+            return
         end
-        C_Timer.After(0, nextPart)
+    end
+    while db and db.ui do
+        local i = G.shellPart + 1
+        G.shellPart = i
+        if i == 1 then
+            local f = G.gearPanel
+            if f and not f:IsShown() then pcall(G.lookPanel, f, f.bg, f.edges) end
+        elseif i == 2 then
+            if G.mainButton and not G.mainButton:IsShown() then pcall(G.modernMainPaint, G.mainButton, false) end
+        else
+            local b = G.groupTabs and G.groupTabs[i-2]
+            if not b then G.shellDone = true; return end
+            if not b:IsShown() then pcall(G.lookBox, b, b.fill, b.edge, G.lookNow().button) end
+        end
+        if not G.measuring and C_Timer and C_Timer.After then
+            C_Timer.After(0, G.paintShell)
+            return
+        end
     end
 end
 
@@ -7026,6 +7037,7 @@ function G.eachScreen(fn)
     local keepSeen, keepSteps, keepHistory = copy(ui.seen), copy(db.firstSteps), copy(G.history)
     local keepOpened = copy(ui.opened)
     G.measuring = true
+    G.paintShell()
     for _, key in ipairs(order) do
         if cards[key] and cards[key]:IsShown() and views[key] then
             pcall(showView, key)
@@ -7961,6 +7973,7 @@ function G.helperRead(op, index, size)
         activeView = G.nav.view
         if not shown then frame:Show() end
         draw()
+        G.paintShell()
         if G.netBad[key] or G.netBad.window or G.nav.view ~= (key ~= "home" and key or nil) then return key, -2, 0, "" end
         local root = key == "home" and G.tabFrames.home or views[key]
         local found = key ~= "home" and G.fitProblems(key)
