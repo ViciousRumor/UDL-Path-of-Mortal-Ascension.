@@ -5,6 +5,7 @@
 
 -- Limits. work: thousands of Lua instructions. garbage: KB thrown away. code: KB the addon's own code takes.
 local LIMITS = {
+    crowd = {work = 1000, garbage = 1800},
     code = 18000,      -- 14000 until 0.275.0: raised by the owner on December 28, 2026. 12000 until 0.272.0: raised by the owner on December 28, 2026. 9900 until 0.200.0: raised by the owner on December 24, 2026. 8000 until 0.181.0: raised once for the ten PvE versions the owner asked for on December 23, 2026. 6500 until 0.151.0, 6800 until 0.156.0, 7200 until 0.164.0, 7450 until 0.167.0, 7600 until 0.175.0, 7700 until 0.178.0, 9800 until 0.194.0: raised for the features the owner asked for from December 21 to 23, 2026
     first = {work = 2000},                    -- the first opening after a login (0.170.3). 0.170.2 would not have passed
     redraw = {work = 450, garbage = 900},
@@ -103,5 +104,44 @@ for _, c in ipairs({vigil, rumor}) do
     measure(c.name .. ", a second of scans", math.ceil(work(half) / 30), LIMITS.second.work, "thousand")
     measure(c.name .. ", a second's garbage", math.ceil(garbage(half) / 30), LIMITS.second.garbage, "KB")
 end
+-- A cold wave, including the first sighting and the real alert and sharing paths.
+local function crowd(c)
+    local env, ns, db = c.env, c.ns, c.ns.panelEnv.db
+    local now, names = env.time(), {}
+    local g, week = ns.guildWar(db), ns.weekKey(now)
+    local roster = c.ns.panelEnv.roster
+    local members = 0
+    for _ in pairs(roster) do members = members + 1 end
+    for i = members+1, 300 do roster["Member"..i] = {rank="Squire"} end
+    db.bounties = {}
+    ns.hunted(db).foes = {}
+    for i = 1, 500 do
+        local name = ("Enemy%03d"):format(i)
+        local hits = 501-i
+        g.enemies[name] = {week={[week]={killedUs=hits, weKilled=0}}, killedUs=hits, weKilled=0, victims={Vigil=hits}, lastSeen=now}
+        g.seen["death"..i], g.seen["kill"..i] = now, now
+        local f = ns.huntedFoe(db, name, now)
+        f.might, f.kills, f.tier, f.peak = 3, 3, 2, 2
+        if i <= 200 then
+            db.bounties[i] = {id=i, target=name.."-Forever", status="Open", placer="Rumor", gold=1, placedAt=ns.timestamp(now), expiresOn="2099-01-01"}
+        end
+        if i <= 40 then names["nameplate"..i] = name end
+    end
+    local player, enemy, unitName = env.UnitIsPlayer, env.UnitIsEnemy, env.UnitName
+    env.UnitIsPlayer = function(u) return names[u] ~= nil or player(u) end
+    env.UnitIsEnemy = function(a,u) return names[u] ~= nil or enemy(a,u) end
+    env.UnitName = function(u) return names[u] or unitName(u) end
+    return function()
+        for i = 1, 40 do c.event("NAME_PLATE_UNIT_ADDED", "nameplate"..i) end
+        for _, name in pairs(names) do
+            assert(ns.warRecord(db).enemies[name], "missing sighting "..name)
+            assert(ns.panel.seen[ns.bountyName(name)], "missing bounty "..name)
+            assert(ns.hunted(db).foes[name].seen == 1, "missing or repeated share "..name)
+        end
+    end
+end
+-- Independent clients so both measurements include cold indexes and all notifications.
+measure("40 enemies, first wave", work(crowd(vigil)), LIMITS.crowd.work, "thousand")
+measure("40 enemies, first wave garbage", garbage(crowd(rumor)), LIMITS.crowd.garbage, "KB")
 if #over > 0 then error("FAILED: over budget. " .. table.concat(over, ". "), 0) end
 print("Within budget.")

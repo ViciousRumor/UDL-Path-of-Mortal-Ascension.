@@ -116,10 +116,31 @@ function ns.buildSighting(target, by, zone, clock)
 end
 
 -- Open bounties on a name, for the combat log and sightings.
+-- Index ids, not copies. Claims, withdrawals, expiry and removals are
+-- checked live. Only additions and target changes need a new index.
+local targets = setmetatable({}, {__mode = "k"})
+function ns.bountyTargetsChanged(db)
+    if db.bounties then targets[db.bounties] = nil end
+end
 function ns.openBountiesOn(db, name, today)
-    local found = {}
-    for _, b in pairs(db.bounties or {}) do
-        if b.status == "Open" and base(b.target) == base(name) and (not today or b.expiresOn >= today) and not b.claim then
+    local found, book = {}, db.bounties
+    if not book then return found end
+    local index = targets[book]
+    if not index then
+        index = {}
+        for id, b in pairs(book) do
+            local key = base(b.target)
+            local ids = index[key] or {}
+            ids[#ids+1] = id
+            index[key] = ids
+        end
+        targets[book] = index
+    end
+    local ids = index[base(name)]
+    if not ids then return found end
+    for _, id in ipairs(ids) do
+        local b = book[id]
+        if b and b.status == "Open" and (not today or b.expiresOn >= today) and not b.claim then
             found[#found+1] = b
         end
     end
@@ -224,6 +245,7 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
         keep.revenge = rg and rg >= 1 and rg <= ns.BOUNTY_MAX_GOLD and math.floor(rg) or nil
         keep.victim = keep.revenge and type(record.victim) == "string" and record.victim or nil
         db.bounties[record.id] = keep
+        ns.bountyTargetsChanged(db)
         local rows = {}
         for id, b in pairs(db.bounties) do
             if not b.auto and ns.sameName(b.placer, record.placer) then rows[#rows+1] = {at = b.placedAt, key = id, drop = function() db.bounties[id] = nil end} end

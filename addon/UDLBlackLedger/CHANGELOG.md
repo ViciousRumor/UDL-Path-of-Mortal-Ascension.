@@ -1,5 +1,8 @@
 # The Black Ledger: changes
 
+## 0.277.0
+- Checking a crowd of enemy players takes less work with a full guild book. Target, mouseover and nameplate alerts still run immediately.
+
 ## 0.276.0
 - Calendar labels the guest name box.
 - The optional Test Helper reads measurements when loaded. It is separate from the guild addon.

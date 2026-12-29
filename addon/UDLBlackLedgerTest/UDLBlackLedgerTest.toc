@@ -1,7 +1,7 @@
 ## Interface: 16001, 16002, 16100
 ## Title: The Black Ledger Test Helper
 ## Notes: Optional checks for testers only
-## Version: 0.276.0
+## Version: 0.277.0
 ## Dependencies: UDLBlackLedger
 ## SavedVariables: UDLBlackLedgerTestDB, UDLBlackLedgerTestSaveFailed
 Checks.lua

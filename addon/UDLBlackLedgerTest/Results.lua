@@ -1,5 +1,5 @@
 local _, H = ...
-H.version = 2760
+H.version = 2770
 local meta=C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
 local function version(name)
     local v=meta and meta(name,"Version")

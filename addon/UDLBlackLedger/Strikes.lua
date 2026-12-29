@@ -431,6 +431,7 @@ function ns.kosSettle(db, now)
         local n, souls, why, oldest = tally(list, key, base)
         if n > 0 or (db.bounties and db.bounties[ns.autoBountyId(key, e.round)]) then
             local b, made = autoBounty(db, e, key, e.round or 0)
+            if made or b.target ~= e.name then ns.bountyTargetsChanged(db) end
             b.since, b.target = gone, e.name
             if not b.claim then
                 local _, gold = ns.bountyPledges(b)
@@ -447,6 +448,7 @@ function ns.kosSettle(db, now)
             if made then madeIds[#madeIds+1] = b.id end
         end
     end
+    ns.wantedChanged(db)
     for name in pairs(g.kos) do if not want[name] then g.kos[name] = nil end end
     for name, k in pairs(want) do g.kos[name] = k end
     -- Deaths nobody needs: older than the keep time and holding up no strike, name or bounty.
