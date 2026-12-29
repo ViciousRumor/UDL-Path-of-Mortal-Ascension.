@@ -1,5 +1,5 @@
-Version: 0.276.0
-Step: Ready for Claude to review N-73 fixes at d2dafff
-Last test: Both GitHub workflows passed. Two known Windows Companion failures also on unchanged main.
-Pull requests: 472 open
+Version: 0.277.0
+Step: Comparing old and new sighting answers
+Last test: passed cold crowd budget
+Pull requests: none
 Blocked: nothing
