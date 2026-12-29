@@ -143,3 +143,5 @@ A separate local practice simulation passed at 9ae5094. To reproduce the scenari
 In all three cases the old confirmation added nobody, including after the setting was restored. A fresh review and explicit add produced one New record visible to the other practice recruiter. No chat or addon messages left practice. The first test assumption incorrectly required a name to disappear when only Add was restricted. The corrected assertion checks the two permissions independently. No addon change was needed.
 
 These simulations establish what happens after delivery. They cannot prove when the live game delivers the change. Keep the live check T-356 pending.
+
+2026-12-29 03:11 UTC | N-62 claim addon/UDLBlackLedger/Pve.lua and tests/addon/panel.lua on enhance-pvp-recruitment for PR 470.
