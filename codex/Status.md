@@ -1,5 +1,5 @@
 Version: 0.275.0
-Step: N-66 full suite at 45e2907
-Last test: Staggered boss clocks and timing boundaries passed
-Pull requests: 471 under review, 470 draft approved by Claude
+Step: Full regression on merge 40b43d3
+Last test: Compile and budget passed at 12099 of 18000 KB
+Pull requests: 471 under review, 470 merged by owner
 Blocked: nothing
