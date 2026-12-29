@@ -30920,7 +30920,7 @@ do
     check(said() == "Drill note sent to 6.", "the drill note goes to the six who attended: " .. said())
     RP.undoSettle(); ticks()
     ok, line, all = typed("heard squire")
-    check(ok and all:find("Mournel is told: Drill note from Duskhelm: Good work tonight", 1, true), "and a practice guildmate is told the note: " .. all)
+    check(ok and all:find("Mournel is told: Duskhelm: Drill note: Good work tonight", 1, true), "and a practice guildmate is told the note: " .. all)
     typed("group off")
 
     -- Nothing reached the real guild or Rumor's own records.

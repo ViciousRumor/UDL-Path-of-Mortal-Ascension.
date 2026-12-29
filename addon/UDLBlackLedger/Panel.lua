@@ -3553,7 +3553,7 @@ G.dgOrgWidgets = {G.dgName, G.dgName.label, G.dgRule, G.dgRule.label, G.dgPlace,
         assert(#who > 0, "Nobody attended your last drill")
         local to = {}
         for _, n in ipairs(who) do to[n] = true end
-        courier.post(ns.buildFightNote(me, "Drill note from " .. me .. ": " .. note), to, "Drill note")
+        courier.post(ns.buildFightNote(me, "Drill note: " .. note), to, "Drill note")
         G.formEnd("duels"); refresh()
         return "Drill note sent to " .. #who .. "."
     end, 64)}
