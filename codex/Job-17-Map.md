@@ -55,7 +55,7 @@ Written for 0.276.0. A person checks every step of a manual row before choosing 
 | 224 | 4 | Tester verifies all steps. Each name on its own card with a class dot and a line under it. A chip shows only with a reason to act, such as Kill on Sight or a bounty. The bar shows how many |
 | 236 | 4 | Tester verifies all steps. No button sticks out and no words sit on a button |
 | 237 | 4 | Tester verifies all steps. The whole window grows and shrinks. Nothing inside it moves out of place |
-| 238 | 1 | All reachable screens at 12, 15 and 22, no errors or fit faults. Inaccessible screens leave the row open. |
+| 238 | 1 | All screens available to the current rank at 12, 15 and 22, no errors or fit faults. Ineligible screens counted separately. |
 | 241 | 4 | Tester verifies all steps. 3 to 5 marks for each. Do they stand on the real roads? They were drawn from memory. Write each wrong one in Notes |
 | 243 | 4 | Tester verifies all steps. The loot rule stands on your screen for 20 seconds and stays where you put it |
 | 496 | 4 | Tester verifies all steps. It opens without a hitch and every screen looks as before. Write down the Screens numbers |

@@ -3269,3 +3269,139 @@ You should see: Another stake cannot count once the answer is known.
 Who you need: A guildmate
 How to do it alone: Shown without the game: Tested with the result known before the stake.
 From: Job 16 F3-20
+
+ROW T-410
+Session: 1. Alone
+Do this: Forever check: 0.276.0. On Calendar open a guest list and look beside Add guest.
+You should see: The empty box says Guest name. The hint goes away when you type.
+Who you need: Just you
+How to do it alone:
+From: N-68
+
+ROW T-411
+Session: 1. Alone
+Do this: Forever check: 0.276.0. Type /bltest for the first time and choose the code the owner gave you.
+You should see: Your code appears above the six testing choices and Finish.
+Who you need: Just you
+How to do it alone:
+From: Job 17 window
+
+ROW T-412
+Session: 1. Alone
+Do this: Forever check: 0.276.0. Out of combat press Check everything. Let it finish.
+You should see: The helper shows the screen and text size as it works, then gives counts. Your Ledger returns to its previous view.
+Who you need: Just you
+How to do it alone:
+From: Job 17 screens
+
+ROW T-413
+Session: 1. Alone
+Do this: Forever check: 0.276.0. Start Check everything, then enter combat.
+You should see: The check stops. Start again when you are out of combat.
+Who you need: Just you
+How to do it alone:
+From: Job 17 combat
+
+ROW T-414
+Session: 6. With a guildmate
+Do this: Forever check: 0.276.0. Press Start recording outside a dungeon and have a guildmate whisper you. Open My results.
+You should see: With Game tests on and a fresh whisper reading, check 215 records the result. The report contains no whisper.
+Who you need: A guildmate
+How to do it alone: Needs the real game: Compare two testers on the same guild channel.
+From: Job 17 recorder
+
+ROW T-415
+Session: 6. With a guildmate
+Do this: Forever check: 0.276.0. Press With a guildmate. Use different codes, both press Start, then Refresh.
+You should see: Both see one matching copy. No real guild record changes.
+Who you need: A guildmate
+How to do it alone: Needs the real game: Compare two testers on the same guild channel.
+From: Job 17 delivery
+
+ROW T-416
+Session: 7. Dungeon
+Do this: Forever check: 0.276.0. Both press Start under With a guildmate inside a dungeon. Leave and press Refresh.
+You should see: Held goes up inside. After leaving, caught up goes up and both copies match.
+Who you need: A guildmate
+How to do it alone: Needs the real game: Compare two testers on the same guild channel.
+From: Job 17 held messages
+
+ROW T-417
+Session: 6. With a guildmate
+Do this: Forever check: 0.276.0. Join a tester who already pressed Start under With a guildmate. Press Start and Refresh.
+You should see: The two practice copies catch up and match.
+Who you need: A guildmate
+How to do it alone: Needs the real game: Compare two testers on the same guild channel.
+From: Job 17 catch up
+
+ROW T-418
+Session: 1. Alone
+Do this: Forever check: 0.276.0. Open Look and listen and choose Something is wrong on a failed check.
+You should see: Pick a reason from the list. There is no box for a name or a note.
+Who you need: Just you
+How to do it alone:
+From: Job 17 reasons
+
+ROW T-419
+Session: 1. Alone
+Do this: Forever check: 0.276.0. Open My results and press Filter until it reads Dungeon.
+You should see: The counts and next checks change to dungeon tasks.
+Who you need: Just you
+How to do it alone:
+From: Job 17 results
+
+ROW T-420
+Session: 1. Alone
+Do this: Forever check: 0.276.0. Press Copy the game outside, out of combat.
+You should see: The helper reads game functions and measures screens. When it finishes you see the counts.
+Who you need: Just you
+How to do it alone:
+From: Job 17 client
+
+ROW T-421
+Session: 7. Dungeon
+Do this: Forever check: 0.276.0. Press Copy the game inside a dungeon between fights.
+You should see: The dungeon measurements stay separate from the outside measurements.
+Who you need: A guildmate
+How to do it alone: Needs the real game: Compare two testers on the same guild channel.
+From: Job 17 dungeon
+
+ROW T-422
+Session: 9. Battleground
+Do this: Forever check: 0.276.0. Press Copy the game out of combat in a battleground.
+You should see: The battleground measurements stay separate from the outside measurements.
+Who you need: Just you
+How to do it alone: Needs the real game: Enter a battleground.
+From: Job 17 battleground
+
+ROW T-423
+Session: 1. Alone
+Do this: Forever check: 0.276.0. Press Finish after checking several screens.
+You should see: The helper tells you to type /reload or log out and shows where to find the report.
+Who you need: Just you
+How to do it alone:
+From: Job 17 finish
+
+ROW T-424
+Session: 1. Alone
+Do this: Forever check: 0.276.0. Press Finish and copy the numbered parts in order.
+You should see: Each part has its number and total. Together they give the owner the same results as the saved report.
+Who you need: Just you
+How to do it alone:
+From: Job 17 copy
+
+ROW T-425
+Session: 1. Alone
+Do this: Forever check: 0.276.0. Press Finish, type /reload and reopen /bltest.
+You should see: Your code and results stay. My results shows whether the saved settings match.
+Who you need: Just you
+How to do it alone:
+From: Job 17 reload
+
+ROW T-426
+Session: 1. Alone
+Do this: Forever check: 0.276.0. Disable only the helper and type /reload. Open /bl.
+You should see: The Ledger works as before. No test window opens.
+Who you need: Just you
+How to do it alone:
+From: Job 17 optional helper

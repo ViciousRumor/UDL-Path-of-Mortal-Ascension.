@@ -1,5 +1,5 @@
 Version: 0.276.0
-Step: Final regression and review preparation
-Last test: Helper tests passed with fabricated data
+Step: Full regression on ce9dcc9
+Last test: Helper tests passed, real game not run
 Pull requests: none for this version
 Blocked: nothing
