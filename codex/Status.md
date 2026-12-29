@@ -1,5 +1,5 @@
 Version: 0.279.0
-Step: Ready for Claude review at d96adc1
-Last test: GitHub passed. Two local Companion failures identical on main.
+Step: Verifying addon notice on PR 475
+Last test: Dependency simulation passed. GitHub pending.
 Pull requests: 475
 Blocked: nothing
