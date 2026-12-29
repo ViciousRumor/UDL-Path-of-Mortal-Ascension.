@@ -1,5 +1,5 @@
 Version: 0.276.0
-Step: Build tester results, recorder and Copy the game
-Last test: Isolated screen reads passed, 12113 of 18000 KB
-Pull requests: none open for this version
+Step: Final regression and review preparation
+Last test: Helper tests passed with fabricated data
+Pull requests: none for this version
 Blocked: nothing
