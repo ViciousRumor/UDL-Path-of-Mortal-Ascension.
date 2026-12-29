@@ -322,6 +322,7 @@ field(views.operations, 70, -164, 264, 10, "UDLBlackLedgerOpStart")
 G.opNew[3] = small(views.operations, 372, -168, "End")
 field(views.operations, 426, -164, 140, 10, "UDLBlackLedgerOpEnd")
 -- The date pickers take 28 pixels. Follow the reference and leader fields as the window narrows.
+UDLBlackLedgerOpStart.udlBelow, UDLBlackLedgerOpEnd.udlBelow = true, true
 UDLBlackLedgerOpStart:ClearAllPoints()
 UDLBlackLedgerOpStart:SetPoint("TOPLEFT", UDLBlackLedgerOpReference, "TOPLEFT", 0, -26)
 UDLBlackLedgerOpStart:SetPoint("TOPRIGHT", UDLBlackLedgerOpReference, "TOPRIGHT", -28, -26)

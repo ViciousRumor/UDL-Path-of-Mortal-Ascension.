@@ -18223,6 +18223,9 @@ do
     local close = ns.buildGbClose("GB-2", "Rumor", T0 + 10)
     ns.receiveGuildBounty(one, close, ns.decode(close), "Rumor", "Vigil", crew, T0 + 100)
     check(ns.gbTaken(x)[1].by == "Vigil", "F3-2: closing does not erase a share")
+    local delayed = claim("Ghoul", "Held", 5):gsub("GB%-1", "GB-2")
+    ns.receiveGuildBounty(two, delayed, ns.decode(delayed), "Ghoul", "Vigil", crew, T0 + 200)
+    check(#ns.gbTaken(y) == 2 and ns.gbTaken(y)[2].by == "Ghoul", "360: a delayed kill before closing takes a free share")
     check(ns.receiveGuildBounty(one, all[5][1], ns.decode((all[5][1]:gsub(tostring(T0 + 70), tostring(T0 + 85)))), "Rumor", "Vigil", crew, T0 + 100) == nil, "no gold is added after it closed")
     check(#ns.myGuildBountyRecords(one, "Morth") == 2 and #ns.myGuildBountyRecords(one, "Rumor") == 2 and #ns.myGuildBountyRecords(one, "Bone") == 1, "each sends again only their own")
     check(#ns.myGuildBountyRecords(one, "Morth", T0 + 80 + 3 * 86400) == 2, "gold is owed: it is still told")
@@ -34102,7 +34105,7 @@ do
     local function take(j,who) return ns.receiveBounty(d,j,ns.decode(j),who,"Rumor",crew) end
     check(take(json,"Morth"),"placed")
     check(not take(ns.closeBounty(json,"Withdrawn","Morth",now-1),"Morth"), "F3-3 before placement")
-    d.bounties[b.id].auto = true
+    d.bounties[b.id].auto, d.bounties[b.id].round = true, 0
     check(not take(ns.buildBountyClaim(b,"Bone",{target=b.target,at=now-60},now),"Bone"),"F3-19 before first death")
 end
 -- Decide 361. The second addon, not names supplied by the first, makes a guild record.
@@ -34182,6 +34185,7 @@ do
     check(ns.closeDeparted(d, roster, 2, "Vigil", now) and not d.lfg.Morth and not d.duels.asks.Morth and not d.warbands.one.open, "F2-9/17 gone or renamed")
     check(d.bounties.open.status == "Withdrawn" and d.bounties.owed.claim == "held", "F2-7 old debt stays")
     check(not ns.pactOf(d,"Vigil") and not ns.pactWait(d,"Vigil",now) and not next(d.bonds.claims), "F2-12 no pact or wait")
+    d = {}
     roster.Morth = {rank="Knight", full="Morth"}
     local function bond(by,to,kind,at)
         return ns.receiveBond(d,{kind=kind,by=by,to=to,at=at,since=at},by,roster,now,"Vigil")
@@ -34391,6 +34395,7 @@ do
     check(large, "F1-6: room for three lines at large text")
     G.openView("calendar")
     local heard = G.heardText
+    heard:SetWidth(90)
     rawset(heard, "GetUnboundedStringWidth", function() return 175 end)
     heard:Show()
     G.fitFooter()

@@ -7135,7 +7135,7 @@ function G.fitView(key)
             for _, y in ipairs(set) do
                 if y ~= x and y.GetPoint and y:IsShown() then
                     local _, rel = y:GetPoint(1)
-                    if rel == x then most = math.max(most, y:GetWidth() + 4) end
+                    if rel == x and not y.udlBelow then most = math.max(most, y:GetWidth() + 4) end
                 end
             end
         end
