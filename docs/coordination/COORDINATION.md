@@ -1,10 +1,10 @@
-> Snapshot of 2026-12-29 00:59 UTC, for reading only. The live copy is [claude/Coordination.md on the pipeline branch](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./blob/pipeline/claude/Coordination.md).
+> Snapshot of 2026-12-29 01:31 UTC, for reading only. The live copy is [claude/Coordination.md on the pipeline branch](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./blob/pipeline/claude/Coordination.md).
 > Also there: [PIPELINE.md](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./blob/pipeline/PIPELINE.md) (roles and shared notes) and [claude/Notes.md](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./blob/pipeline/claude/Notes.md) (dated notes).
 > This branch, docs-coordination, holds documentation only. Do not merge it or build on it.
 
 # Coordination record: Black Ledger main work and the enhancement
 
-Updated 2026-12-29 00:59 UTC by Claude. Claude keeps this file. Codex keeps codex/Enhancement.md (section 7).
+Updated 2026-12-29 01:31 UTC by Claude. Claude keeps this file. Codex keeps codex/Enhancement.md (section 7).
 This adds to PIPELINE.md and does not replace it. **The enhancement has not been started: its scope waits for the owner.**
 
 ## 1. State
@@ -37,7 +37,7 @@ None. 0.274.0 released its files when 469 was merged.
 - Saved data: UDLBlackLedgerAccountDB, UDLBlackLedgerCharDB, UDLBlackLedgerPracticeDB. Old saves must load. Nothing is renamed or removed.
 - Guild messages: prefixes UDLBL1, UDLBLPOS and UDLBLGRP, and the present record formats. Members on 0.273.0 must keep working beside members with the enhancement.
 - The .toc load order and the shared G and ns tables. New code goes in new files where possible, with its own switch in Settings.
-- Limits in tests/addon/budget.lua: 14000 KB of code memory, with speed and garbage limits unchanged. Raising one needs the owner.
+- Limits in tests/addon/budget.lua: 14000 KB of code memory, raised by the owner to 30000 KB from the next version on. Speed and garbage limits stay. Raising one needs the owner.
 - Guild policy, Favor, emblem, typography, edition names and handbook/original stay as they are. The Companion addon stays on hold.
 - No member records, evidence or secrets in the repository.
 
@@ -79,7 +79,7 @@ Merged by the owner on 29 December. GitHub checks, the addon tests (12 of 12), t
 
 | Measure | Used | Limit | Left |
 |---|---|---|---|
-| Code in memory | 12043 KB | 14000 KB | 1957 KB |
+| Code in memory | 12043 KB | 14000 KB now, 30000 KB from the next version | 1957 KB now, 17957 KB then |
 | Scans, each second, window closed | 18 thousand | 25 | 7 |
 | Garbage from those scans | 6 KB | 12 KB | 6 KB |
 | Trackers, every two seconds | 19 thousand | 40 | 21 |
