@@ -3,7 +3,7 @@
 ## 0.275.0
 - A pending Path checks with Inner Council for a missed approval. A renamed character sees why a new approval is needed.
 - The first hunter keeps a share. Closing a bounty leaves debts in place. Bounty kills and withdrawals use server time.
-- A second member confirms a guild run or boss time. Solo runs stay personal. Existing runs stay on file.
+- A second member confirms a guild run or boss time. Boss times up to 120 seconds apart reported within 30 minutes count the slower time and credit its sender. Solo runs stay personal. Existing runs stay on file.
 - Inner Council sees Check on unsupported Favor or unusual weekly kills. Titles use guild records where available.
 - Share my place off sends only the zone for death, rising and Wraith sightings.
 - A complete roster closes departed members' listings and pacts. A leader can deal again after a crash. Two matching copies bring back a missing tournament.

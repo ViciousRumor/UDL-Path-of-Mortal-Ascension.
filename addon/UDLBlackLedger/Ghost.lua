@@ -72,16 +72,22 @@ function ns.receiveGhost(db, record, sender, roster, now)
         local best = g[record.place] and g[record.place][name]
         local cleared = ns.ghostCleared(db)[key .. "\n" .. who:lower()]
         if (not best or s < best.s) and not (cleared and s <= cleared.s) then
-            local other
+            -- Entry clocks differ. Keep the fastest supported pair, using its slower clock.
+            local incoming = {key = key, name = name, place = record.place, by = who, at = at, s = s}
+            local winner
             for member, list in pairs(waiting) do
                 local r = list[key]
-                if member ~= who:lower() and r and r.s == s and math.abs(r.at - at) < 600 then other = r; break end
+                if member ~= who:lower() and r and math.abs(r.s - s) <= 120 and math.abs(r.at - at) <= 1800 then
+                    local slower = r.s >= s and r or incoming
+                    if (not best or slower.s < best.s) and (not winner or slower.s < winner.s
+                        or slower.s == winner.s and slower.by < winner.by) then winner = slower end
+                end
             end
-            if other then
-                agreed[i], count = other.by, count + 1
-                for _, list in pairs(waiting) do if list[key] and list[key].s >= s then list[key] = nil end end
-            elseif not mine[key] or at >= mine[key].at then
-                mine[key] = {key = key, name = name, place = record.place, by = who, at = at, s = s}
+            if not mine[key] or at >= mine[key].at then mine[key] = incoming end
+            if winner then
+                agreed[i], count = winner, count + 1
+                -- A faster split can still pair with a third report arriving later.
+                for _, list in pairs(waiting) do if list[key] and list[key].s >= winner.s then list[key] = nil end end
             end
         end
     end
@@ -105,10 +111,10 @@ function ns.receiveGhost(db, record, sender, roster, now)
     g[record.place] = place
     local new, credited = 0, nil
     for i, name in ipairs(record.bosses) do
-        local s, old = tonumber(record.secs[i]), place[name]
-        if agreed[i] and (not old or s < old.s) then
-            new, credited = new + 1, agreed[i]
-            place[name] = {s = s, by = credited, at = at}
+        local winner, old = agreed[i], place[name]
+        if winner and (not old or winner.s < old.s) then
+            new, credited = new + 1, winner.by
+            place[name] = {s = winner.s, by = winner.by, at = winner.at}
         end
     end
     -- 0.253.0: made-up boss names fill a place only so far.

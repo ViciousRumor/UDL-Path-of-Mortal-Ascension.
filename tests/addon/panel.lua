@@ -34461,4 +34461,46 @@ do
     G.layoutDone()
     clients = was
 end
+-- N-66: party members start their clocks when they enter, and leave at different times.
+do
+    local ns, now = vigil.ns, clock
+    local crew = {Morth = {}, Vigil = {}, Bone = {}}
+    local function report(d, who, sec, delta)
+        local parts = {{"Rhahk'Zor", sec}, {"Sneed", sec + 515}, {"Edwin VanCleef", sec + 930}}
+        local r = ns.decode(ns.buildGhost(who, "Deadmines", parts, now + delta))
+        return ns.receiveGhost(d, r, who, crew, now + 1801)
+    end
+    for i, client in ipairs({vigil, morth, rumor}) do
+        ns = client.ns
+        local d = {}
+        report(d, "Morth", 622, 0)
+        report(d, "Vigil", 615, 1800)
+        local g = d.ghost.Deadmines
+        check(g and g["Rhahk'Zor"].s == 622 and g.Sneed.s == 1137 and g["Edwin VanCleef"].s == 1552
+            and g.Sneed.by == "Morth" and #ns.waitingGhosts(d, "Deadmines") == 3, "N-66: three staggered splits on copy " .. i)
+    end
+    local names = {"Morth", "Vigil", "Bone"}
+    local secs = {622, 615, 608}
+    for _, order in ipairs({"123","132","213","231","312","321"}) do
+        local d = {}
+        for digit in order:gmatch("%d") do
+            local j = tonumber(digit)
+            report(d, names[j], secs[j], j)
+        end
+        local g = d.ghost.Deadmines
+        check(g and g.Sneed.s == 1130 and g.Sneed.by == "Vigil" and #ns.waitingGhosts(d, "Deadmines") == 3,
+            "N-66: best agreeing pair in order " .. order)
+    end
+    for _, pair in ipairs({{20,0},{494,0},{615,1801}}) do
+        local d = {}
+        report(d, "Vigil", 615, 0)
+        report(d, "Morth", pair[1], pair[2])
+        check(not d.ghost.Deadmines, "N-66: outside split or report window " .. pair[1])
+    end
+    local d = {}
+    report(d, "Morth", 495, 0)
+    report(d, "Vigil", 615, 1800)
+    check(d.ghost.Deadmines.Sneed.s == 1130 and d.ghost.Deadmines.Sneed.by == "Vigil", "N-66: both boundaries inclusive")
+end
+
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")
