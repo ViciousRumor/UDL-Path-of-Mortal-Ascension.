@@ -2,7 +2,7 @@
 
 This replaces claude/Job-20-Helper-Fixes.md. The owner approved this design on December 29. The owner's first request, claude/Job-20-Brief.md, still holds where this file does not say otherwise. Pictures: claude/helper-mockup/in-game.png and other-screens.png. The numbers in them are examples.
 
-You build all of it. Start after 0.279.0 is merged, and only when the owner says so in your chat. N-77 stays in force: no install, nothing in the game folder. The map position fault is not in this job, it is part of Job 21.
+You build all of it. Start after 0.280.0, the speed job in claude/Job-22-Speed.md, is merged, and only when the owner says so in your chat. N-77 stays in force: no install, nothing in the game folder. The map position fault is not in this job, it is part of Job 21.
 
 ## What the owner wants
 A helper that tests far more, writes down exactly what happened, and is never confusing. **It asks a person only about things that absolutely need eyes, ears or hands.** Guildmates will use it without anyone explaining it.
@@ -12,10 +12,10 @@ A helper that tests far more, writes down exactly what happened, and is never co
 2. Every step has its own answer. A check passes only when every step has its own proof or answer. Partly done is never a pass.
 3. Not tested says Not tested yet, with the reason. No activity is not a failure and not a pass.
 
-## The 280 open checks
-Each number is in exactly one group. These are my groups, from reading the checks. You prove each one. I sort any newer checks, such as T-437 onward, by the same rule before you start and add them here.
+## The 296 open checks
+Each number is in exactly one group. These are my groups, from reading the checks. You prove each one. T-437 to T-452 of 0.279.0 are in here as 1487 to 1502. A number that comes later I sort by the same rule and add here.
 
-### A. Needs a person: 60 checks in 9 tasks
+### A. Needs a person: 64 checks in 9 tasks
 One task is one sitting. Join checks that share a step, and ask once for each thing to judge. The helper reads whatever it can around the question.
 1. **Hear the sounds and the voice** (9)
    - 30: hear the war horn
@@ -27,7 +27,7 @@ One task is one sitting. Join checks that share a step, and ask once for each th
    - 310: listen once with Speech on
    - 345: listen once for You have fallen
    - 405: hear that Myrkul's voice line is clear
-2. **Pictures, icons and corners after a full restart** (22)
+2. **Pictures, icons and corners after a full restart** (26)
    - 50: see the glowing skull picture on Grimhal
    - 132: see the real icons in the preview
    - 144: see the corners in the real game
@@ -50,6 +50,10 @@ One task is one sitting. Join checks that share a step, and ask once for each th
    - 1115: On has a light dot over soft crimson. Off has a muted dot on a dark control.
    - 1424: The corners meet cleanly on small buttons and badges.
    - 1484: see that the window opens with its buttons in place, with no flash or jump
+   - 1494: see that Add note has no red game button or square outline behind it, gray and lit
+   - 1495: see that the round buttons and switches have no square lines
+   - 1497: see that the cards on Order and PvE have no square outline
+   - 1501: see that Emblem alone is only the shield, without a ring, plate or shadow
 3. **Marks sit in the right place on the maps** (10)
    - 36: see the red tint on the real world map
    - 120: see two dots with green and red flashes on the map
@@ -87,15 +91,15 @@ One task is one sitting. Join checks that share a step, and ask once for each th
    - 398: see that after joining you really see each other
    - 537: write down if you moved to their layer and after how long
 
-### B. The helper watches while people play: 106
-17, 27, 94, 95, 110, 111, 127, 136, 141, 153, 182, 189, 215, 216, 237, 243, 503, 504, 508, 523, 557, 562, 579, 581, 583, 815, 890, 920, 921, 925, 945, 1047, 1048, 1049, 882, 300, 301, 302, 303, 304, 305, 306, 338, 341, 343, 346, 351, 354, 355, 357, 358, 513, 514, 647, 649, 650, 721, 1432, 359, 360, 419, 429, 515, 538, 666, 943, 433, 434, 435, 441, 448, 449, 450, 456, 460, 463, 667, 668, 669, 670, 671, 672, 674, 675, 676, 677, 678, 683, 685, 686, 954, 955, 1003, 1151, 1174, 1445, 1451, 474, 478, 705, 706, 736, 1398, 482, 483, 1483
+### B. The helper watches while people play: 108
+17, 27, 94, 95, 110, 111, 127, 136, 141, 153, 182, 189, 215, 216, 237, 243, 503, 504, 508, 523, 557, 562, 579, 581, 583, 815, 890, 920, 921, 925, 945, 1047, 1048, 1049, 882, 300, 301, 302, 303, 304, 305, 306, 338, 341, 343, 346, 351, 354, 355, 357, 358, 513, 514, 647, 649, 650, 721, 1432, 359, 360, 419, 429, 515, 538, 666, 943, 433, 434, 435, 441, 448, 449, 450, 456, 460, 463, 667, 668, 669, 670, 671, 672, 674, 675, 676, 677, 678, 683, 685, 686, 954, 955, 1003, 1151, 1174, 1445, 1451, 474, 478, 705, 706, 736, 1398, 482, 483, 1483, 1490, 1502
 Somebody still has to do some of these on purpose, such as send a payment. The helper says what to do and then judges the result itself.
 
-### C. One scan reads these: 49
-1, 2, 92, 98, 99, 113, 117, 121, 123, 137, 168, 169, 179, 199, 208, 236, 238, 496, 561, 567, 577, 580, 720, 900, 980, 1088, 1136, 1196, 1197, 1227, 1228, 1229, 1230, 1231, 1301, 1303, 1313, 1352, 1387, 1390, 1405, 1411, 1413, 1420, 1427, 1460, 1485, 1486, 1132
+### C. One scan reads these: 56
+1, 2, 92, 98, 99, 113, 117, 121, 123, 137, 168, 169, 179, 199, 208, 236, 238, 496, 561, 567, 577, 580, 720, 900, 980, 1088, 1136, 1196, 1197, 1227, 1228, 1229, 1230, 1231, 1301, 1303, 1313, 1352, 1387, 1390, 1405, 1411, 1413, 1420, 1427, 1460, 1485, 1486, 1132, 1487, 1488, 1489, 1491, 1492, 1493, 1496
 
-### D. Simulated tests settle these: 43
-571, 777, 1056, 1123, 1143, 1139, 1140, 1141, 1144, 1434, 1055, 1113, 1114, 1147, 1149, 1150, 1152, 1162, 1164, 927, 928, 929, 930, 939, 942, 952, 953, 1006, 1091, 1092, 1093, 1094, 1399, 1400, 1401, 1402, 1403, 1404, 1406, 1435, 1439, 1448, 1449
+### D. Simulated tests settle these: 46
+571, 777, 1056, 1123, 1143, 1139, 1140, 1141, 1144, 1434, 1055, 1113, 1114, 1147, 1149, 1150, 1152, 1162, 1164, 927, 928, 929, 930, 939, 942, 952, 953, 1006, 1091, 1092, 1093, 1094, 1399, 1400, 1401, 1402, 1403, 1404, 1406, 1435, 1439, 1448, 1449, 1498, 1499, 1500
 Not shown to testers. 952 is the one that is also proved in the real game: a notice sent by one tester reaches another once. If it fails, the ones that depend on guild messages are open again. Name the simulated test for each. Where there is none, write one.
 
 ### E. About the old helper: 22
@@ -140,7 +144,7 @@ Words: short and plain. No check IDs in a question, only small beside the title.
 - With several files it shows each tester apart, and says where two disagree.
 - Nothing private, as now: no names, chat, character identifiers, exact places, guild records or free error text.
 
-## Part 1, version 0.280.0
+## Part 1, version 0.281.0
 1. **Make the scan trustworthy.** Each reading has its own guard, so one bad line costs one line. Stage and reason codes for a missing hook, blocked, error, empty and could not read. Stale readings never fill a gap.
 2. **Screens that cannot be measured.** Separate codes for a drawing error, a changed screen and no measurements. Report G.drawFaults as a safe code. Unavailable stays apart, with why: rank, progress, setting or switch.
 3. **Cut off text.** Use IsTruncated where the game has it. Count a label once, with one reason. Prove the detector on good and broken examples, with Words and names as the test case, before any layout is changed. Include the text size in use.
@@ -148,7 +152,7 @@ Words: short and plain. No check IDs in a question, only small beside the title.
 5. **The new window, the 9 tasks, steps, My results, Finish, the report and the reader.** All of group C. Group B checks that already work today keep working. The rest of B says Helper: not ready yet and is never asked.
 6. addon/TESTING.md rewritten for the new window, on one page.
 
-## Part 2, version 0.281.0
+## Part 2, version 0.282.0
 First push codex/Job-20-Coverage.md, no code: one row for each group B and C check, with the event or value read, what must be true first, pass rule, failure rule and the test for it. Mark any the helper cannot prove. **I review that before you build.** Then build it, most useful first: dungeon and raid, battleground, open world, with a guildmate, the rest.
 
 ## Limits
@@ -159,7 +163,7 @@ First push codex/Job-20-Coverage.md, no code: one row for each group B and C che
 - Made-up data only in tests. The real report never goes on a branch.
 
 ## Tests I will look for
-- Each of the 280 numbers in one group, checked by a test.
+- Each of the 296 numbers in one group, checked by a test.
 - For every kind of check: worked, really failed, not possible here, half done, the same event twice, late, reload in the middle, zoning in the middle.
 - A question never appears for a check the helper can read, never in combat, and never from another place.
 - Finish stops recording. Reload keeps code, steps, results and recording.
