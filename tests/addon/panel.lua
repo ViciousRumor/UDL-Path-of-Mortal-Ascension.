@@ -23868,7 +23868,8 @@ end
             -- Runs, asks and pairs saved badly before.
             check(ns.runText({place = "Deadmines", bosses = {}, minutes = 0 / 0, deaths = 1 / 0}) == "Deadmines: 0 min, 0 bosses, 0 deaths", "a bad saved run reads")
             d = {}
-            check(hear(d, "Bone", "udl.run", {place = "Deadmines", bosses = {"Sneed"}, with = {"Ghoul"}, start = now - 4000, minutes = 1e300, deaths = 1e300}) == "run" and d.guildRuns[1].minutes == 9999 and d.guildRuns[1].deaths == 9999, "a run's counts end at 9999")
+            check(hear(d, "Bone", "udl.run", {place = "Deadmines", bosses = {"Sneed"}, with = {"Ghoul"}, start = now - 4000, minutes = 1e300, deaths = 1e300}) == "run-waiting" and #d.guildRuns == 0 and d.waitingRuns[1].minutes == 9999 and d.waitingRuns[1].deaths == 9999, "one capped report waits")
+            check(hear(d, "Ghoul", "udl.run", {place = "Deadmines", bosses = {"Sneed"}, with = {"Bone"}, start = now - 4000, minutes = 1e300, deaths = 1e300}) == "run" and d.guildRuns[1].minutes == 9999 and d.guildRuns[1].deaths == 9999, "a run's counts end at 9999")
             ns.pvePart(d, "needs").bad = {owner = "Ghoul", kind = "An item", text = "x"}
             check(#ns.needList(d, now) == 0 and hear(d, "Bone", "udl.need", {id = "a1", kind = "An item", text = "A sword"}) == "pve" and ns.pvePart(d, "needs").bad == nil and #ns.needList(d, now) == 1, "an ask without a date goes")
             ns.pvePart(d, "pairs")["bone|ghoul"] = {who = "Bone", with = "Ghoul", role = "Tank", yes = true, at = now}
