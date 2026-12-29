@@ -34007,6 +34007,23 @@ do
     clock = before
     check(#missing == 0, "356: missing paid banners\n" .. table.concat(missing, "\n"))
 end
+-- N-62: direct settings on five copies.
+do
+    local saved, before = clients, clock
+    clients = {}
+    local lead, officer, knight, squire, recruit = newClient("Grave"), newClient("Rumor"), newClient("Morth"), newClient("Vigil"), newClient("Bone")
+    lead.ns.panel.pveSet("pvpsee", 2)
+    network()
+    clock = clock + 2
+    local sent = pcall(officer.ns.panel.pvePost, "udl.pve-set", {key = "pvpsee", value = 1})
+    network()
+    for name, copy in pairs(clients) do
+        local choice = copy.ns.pvePart(copy.ns.panelEnv.db, "set").pvpsee
+        check(choice and choice.by == "Grave" and choice.v == 2, "N-62: Arch Lich choice on " .. name)
+    end
+    check(not sent, "N-62: reject a direct Officer post")
+    clients, clock = saved, before
+end
 -- PvP recruitment. Isolated simulated recruiters, no real contacts.
 do
     local function player(name)
