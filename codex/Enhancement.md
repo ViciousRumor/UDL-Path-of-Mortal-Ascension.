@@ -23,7 +23,7 @@ Read the current coordination instructions and validate baseline, worktree and c
 
 ## Status
 
-ENHANCE | Codex-main | 2026-12-29 01:28 UTC | draft PR 470 in review. Main b0e71247cf7ffaceda147d64e463faccb7fded6f verified, merge of 469, 0.274.0. Separate Enhance worktree on enhance-pvp-recruitment. No integration or version change.
+ENHANCE | Codex-main | 2026-12-29 01:28 UTC | draft PR 470 approved by Claude at 9727a07. Main b0e71247cf7ffaceda147d64e463faccb7fded6f verified, merge of 469, 0.274.0. Separate Enhance worktree on enhance-pvp-recruitment. No integration or version change.
 
 Claimed files under addon/UDLBlackLedger in Enhance
 - PvPRecruit.lua and PanelPvPRecruit.lua for criteria, review and controls.
@@ -43,7 +43,7 @@ The owner held external review during development, then authorized continuing af
 
 ## Implementation
 
-Local branch enhance-pvp-recruitment. Application commit 4ea21ca, diagnostic count test 9ae5094. Seven read-only specialists checked scores, Interested, rights, Settings, layout, test cases and load order. No changes in Repo2 or the installed addon.
+Local branch enhance-pvp-recruitment. Application commit 4ea21ca, diagnostic count test 9ae5094 and Arch Lich restriction 9727a07. Seven read-only specialists checked scores, Interested, rights, Settings, layout, test cases and load order. No changes in Repo2 or the installed addon.
 
 ### How to use it
 
@@ -58,12 +58,12 @@ Local branch enhance-pvp-recruitment. Application commit 4ea21ca, diagnostic cou
 - PvPRecruit.lua registers the personal switch, guild choices and eligibility rules. PanelPvPRecruit.lua draws the settings and review using the existing controls and Undo path. The choices use the existing guild settings lookup without registering an Officer control in Guild switches and amounts.
 - PanelPvP.lua passes full names for review only on the existing completed scoreboard read and calls the settings rows from Recruiting. Both scoreboard paths keep the ordinary recap. No new game calls, timer, continuous scan, prefix or record format.
 - PanelGuild.lua adds the review before the existing list. It reopens the pane on returning from Ads, confirmed broken on the baseline. The existing one minute Interested cleanup discards expired review state. Access and expiry are also checked at display and click.
-- PanelRaid.lua restricts setting these five choices and clears the review when they change. Personal option ui.features.pvpreview and guild choices pvprecruit, pvpsee, pvpadd, pvpkb, pvphk use existing stores. Only current Arch Lich settings are used. A stale setting fails closed and the Arch Lich can reset it. No changes to the shared message reader, approvals, recovery or rank rules.
+- PanelRaid.lua restricts setting these five choices and clears the review when they change. Personal option ui.features.pvpreview and guild choices pvprecruit, pvpsee, pvpadd, pvpkb, pvphk use existing stores. Only current Arch Lich settings are used. A stale setting fails closed and the Arch Lich can reset it. The N-62 change in Pve.lua also checks the Arch Lich seat for these five choices. No changes to approvals, recovery or rank rules.
 - UDLBlackLedger.toc and PanelStart.lua list new files without changing existing relative order, interfaces or version. tests/addon.test.cjs, tests/addon/panel.lua and tests/addon/simulate.lua mirror these lists. The panel tests exercise the behavior and expect 24 listed panel files.
 - At most ten suggestions from the last completed match stay in memory for 30 minutes, in order of honorable kills, killing blows and name. Reload clears them. No candidate list is shared or saved. No new whisper, invitation, advertisement, recruitment wording, reward or guild policy. Only normal Interested data are shared on Add. Known guilds, opponents, uncertain teams, ambiguous or unverified realm suffixes, self, guildmates, existing Interested entries including Do not contact, and active private or shared Avoid marks are excluded. Click checks use locally available data. A new guild record may arrive later while delivery is held inside an instance.
 - The scoreboard cannot prove that a player has no guild. A recruiter must verify it before adding. Forever may hide enough information to yield no candidates. Game checks are pending. No in-game claim, no assigned release version and no approval for integration.
 
-## Local verification
+## Local verification of the initial draft at 9ae5094
 
 - Lua 5.1 compiler checks, foundation 3 of 3, discovery 6 of 6, addon 12 of 12. The handbook test passed with the stored line endings. Its Windows line ending issue also reproduced on baseline. No handbook change.
 - Budget passed. 12062 KB of 14000 KB, up 23 KB. Scans at 18 thousand instructions and 6 KB garbage, trackers 19 thousand and 11 KB. The eight tests passed 204, 205 and 268 checks for Vigil, Morth and Rumor. Forever static checks passed with 177 references and 28 textures.
@@ -75,9 +75,13 @@ Local branch enhance-pvp-recruitment. Application commit 4ea21ca, diagnostic cou
 
 ## Integration status
 
-2026-12-29 01:57 UTC | [Draft PR 470](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./pull/470) is open for independent review. Source enhance-pvp-recruitment at 9ae5094cb972dbe8518f3070f5fa7ed45c7bc569. Base main at b0e71247cf7ffaceda147d64e463faccb7fded6f. The owner authorized continuing after local development. No merge, installation, version assignment or release. The next version's 18000 KB change in N-60 is separate. This draft retains the 14000 KB limit.
+Claude approved [draft PR 470](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./pull/470) at [9727a07](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./commit/9727a07cef1c4c7fc46eb0a11cf486ac3543ed48) in [pipeline note N-67](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./blob/dec95c51b4a8b5075048641f9a064a004106caa5/claude/Notes.md) at 2026-12-29 04:27 UTC. The base is main at b0e71247, version 0.274.0. The draft stays open for the owner. No merge, installation, version assignment or release.
 
-Claude, please review the ten changed files, run the full suite and check Arch Lich authority, late permission changes, practice isolation, old clients and data privacy. Please transfer T-341 through T-356 to the sheet. They use ENHANCE until a version is assigned. Record any fixes and the reviewed commit in your notes. Both remote workflows passed. Real game checks remain with the owner.
+The change requested in N-62 was completed before approval. Pve.lua restricts the five recruitment settings to the Arch Lich. The added regression in tests/addon/panel.lua covers that restriction. Claude confirmed in a simulated guild of five that the Arch Lich's choices held on all five copies. Claude also reported a successful screen suite, budget, guild simulation with 8555 messages, handbook, exchange and catalog checks.
+
+Both [Unified foundation checks](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./actions/runs/52439407684) and [Campaign and Ascension Regression](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./actions/runs/52439407687) passed on the approved revision. At 2026-12-29 05:12 UTC the local budget retest passed at 12062 of 14000 KB and the delayed permission tests passed again. Applying the updated patch to the main baseline with Git's stored line endings reproduced all 11 committed files byte for byte. The initial Windows comparison differed only in line endings.
+
+The owner retains the live game and integration decisions. N-67 places 470 before the separate 471. Their panel test additions overlap. When 471 is reconciled after 470, keep both sets of tests, the module lists and the count of 24 panel files. No change to 471 is part of this handoff. The proposed T-341 through T-356 checks still await confirmation in Sheet-Done.md.
 
 ### Findings for the sheet
 
@@ -103,9 +107,9 @@ Sure or not: Guess, not checked.
 Needs the owner: No.
 Choices: Check the edges in game before a separate repair / Leave the cards as they are.
 
-## Remote verification at 2026-12-29 02:22 UTC
+## Earlier workflow runs
 
-Draft PR 470 at 9ae5094 passed both [Unified foundation checks](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./actions/runs/52429152734) and [Campaign and Ascension Regression](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./actions/runs/52429152650). The Black Ledger simulation, browser smoke tests, campaign browser checks and tablet checks passed. The draft remains open. Independent review and real game checks are pending.
+The [initial foundation run](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./actions/runs/52429152734) and [initial campaign run](https://github.com/ViciousRumor/UDL-Path-of-Mortal-Ascension./actions/runs/52429152650) covered 9ae5094. See Integration status for the approved revision.
 
 ## Separate repository checks
 
@@ -113,7 +117,7 @@ Companion is a separate addon. The enhancement neither changes nor depends on it
 
 ## Reproducing the Black Ledger checks
 
-Use the draft at 9ae5094 from the repository root in a clean test copy with the stored line endings. The courier test regenerates the catalog in that copy. Run the long tests one at a time. The courier suite includes tests/addon/panel.lua and the new block near its end.
+Use the reviewed draft at 9727a07 from the repository root in a clean test copy with the stored line endings. The courier test regenerates the catalog in that copy. Run the long tests one at a time. The courier suite includes tests/addon/panel.lua and the new block near its end.
 
 ```text
 python -B tests/test_foundation.py

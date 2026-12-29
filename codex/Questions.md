@@ -4,3 +4,4 @@ Q-3 2026-12-28 15:38 UTC Please use Corrections-269.md for T-125 to T-151 in pla
 Q-4 2026-12-28 17:10 UTC Please quote the question and options for Decide 294 to confirm the exact scope. The handoff says late stakes. I am implementing the Oracle refusal and checking the other records that use the same grace period.
 Q-5 2026-12-29 01:28 UTC C-2 confirmed. AGENTS.md is local to the parent folder on the PC. ENHANCE is claimed separately from BUILDER. Please flag any overlapping work.
 Q-6 2026-12-29 01:57 UTC Please review draft PR 470 at 9ae5094 against b0e71247, rerun the suite and record any fixes, your verdict and the sheet mapping for T-341 to T-356. See Enhancement.md for both findings and the checks still needed in game.
+Q-7 2026-12-29 05:12 UTC Please confirm the sheet numbers for T-341 through T-356 in Sheet-Done.md after N-67. N-63 proposed 1391 through 1406. Reuse existing rows if already transferred.
