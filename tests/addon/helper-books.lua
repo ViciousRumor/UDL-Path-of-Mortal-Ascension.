@@ -8,6 +8,15 @@ source = source:gsub('    c.event%("PLAYER_LOGIN"%)', [[
     env.UDLBlackLedgerTestReceiver = function(read) c.snapshot = read end
     c.event("PLAYER_LOGIN")
 ]], 1)
+-- In the game widget methods are shared. The screen fixture otherwise
+-- constructs a complete Lua API per texture, counting the fake client
+-- hundreds of times. Keep the real frames, scripts, state and report.
+source=source:gsub("local function widget%(kind, name%)", "local sharedMethods\n    local function widget(kind, name)",1)
+source=source:gsub("local methods = {}", "local methods = sharedMethods or {}\n        if not sharedMethods then",1)
+source=source:gsub("setmetatable%(w, {__index = function", "sharedMethods=methods\n        end\n        setmetatable(w, {__index = function",1)
+-- Read back a texture set by a successful simulated media call, just
+-- as the font stand-in reads back its path. No client files are read.
+source=source:gsub("function methods:SetTexture", "function methods:GetTexture() return self.texturePath end\n        function methods:SetTexture",1)
 local client = assert(loadstring(source .. "return newClient", "@panel-test-client"))()
 LOAD_HELPER = false
 assert(not client("Vigil").snapshot)
@@ -46,7 +55,10 @@ rumor.env.geometry = true
 local drawn = 0
 for i=1,count do
  local key = rumor.snapshot("key",i)
- local name, fit, clips, lines = rumor.snapshot("screen",i,15)
+ local name, fit, clips, lines, details = rumor.snapshot("screen",i,15)
+ if fit==-1 then assert(details.why>=1 and details.why<=4) end
+ if key=="plan" then assert(fit==-1 and details.why==1, "rank gate applies before the first opening") end
+ if key=="news" then assert(fit>=0 and details.measured>0, "an empty list has a visible message") end
  unchanged()
  if #lines>0 then drawn = drawn + 1 end
  assert(name == key and lines:match("^[%d.,]*$"))
@@ -60,7 +72,7 @@ pe.InCombatLockdown = was
 local orig = G.fitProblems
 G.fitProblems = function() error("dummy private information") end
 local k,f,z,s=rumor.snapshot("screen",count-1,22)
-assert(f==-2 and s=="" and pe.frame:IsShown()==shown)
+assert(f==-5 and s=="" and pe.frame:IsShown()==shown, "a blocked fit reading is not a drawing fault")
 G.fitProblems = orig
 unchanged()
 pe.frame:Show()
@@ -71,4 +83,4 @@ for _,size in ipairs({12,15,22}) do
  now()
 end
 print("Passed",drawn,"screens with no writes")
-assert(loadfile("tests/addon/helper-client.lua"))(rumor)
+assert(loadfile("tests/addon/helper-client.lua"))(rumor,client)

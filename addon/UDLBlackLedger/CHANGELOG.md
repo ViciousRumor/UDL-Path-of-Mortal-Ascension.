@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.282.0
+
+- The optional Test Helper checks screens and tracks each step separately. It asks only for things you need to see, hear or do yourself.
+- Type `/bltest` to get started. My results shows problems first. Finish stops recording and explains how to share the test file privately.
+
 ## 0.281.0
 
 - The Ledger spreads updates over several frames and saves heavy drawing until you let go of a window. Alerts still arrive while you drag.

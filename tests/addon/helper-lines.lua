@@ -38,9 +38,15 @@ local function simulate(ok)
     } end
     outcomes={}
     H.readLines()
-    local result=ok and 1 or 2
-    assert(outcomes[577]==result and outcomes[580]==result and not outcomes[2])
-    assert(H.readLine(2)[1]==result and outcomes[2]==result)
+    assert(not outcomes[2])
+    if ok then
+        assert(outcomes[577]==1 and outcomes[580]==1)
+    else
+        assert(not outcomes[577] and not outcomes[580],"Missing professions and zones are not problems")
+        assert(H.notes[20577][1]==3 and H.notes[20580][1]==3)
+    end
+    assert(H.readLine(2)[1]==(ok and 1 or 3))
+    assert(outcomes[2]==(ok and 1 or nil))
     assert(H.readLine(343)[1]==3 and not outcomes[343])
     assert(table.concat(H.readLine(882),",")=="3,10,8,7")
     assert(table.concat(H.readLine(306),",")=="1,8,6,0,0,5,1")

@@ -1,6 +1,6 @@
 local _,H=...
 -- Recording only. Coalesce bursts into one delayed comparison with the last
--- settled Ledger reading. One-sided evidence stays skipped for human review.
+-- settled Ledger reading. One-sided evidence never settles a check.
 H.eventRows={}
 local rows=H.eventRows
 local function rule(id,key,other,why)
@@ -8,12 +8,12 @@ local function rule(id,key,other,why)
 end
 rule(882,"done","seals","Seals completed and pending. Check each seat and realm line.")
 rule(1434,"retry","path","Pending Path recovery state. Confirm online seats and that no vote was repeated.")
-rule(405,"calls","frames","Call count and trackers. Check the banner and audio.")
+rule(405,"callHeard","frames","Call count and trackers. Check the banner and audio.")
 rule(398,"samelayer","samelayerShown","Layer alert and tracker. Confirm invite delivery and visibility.")
 rule(411,"bountynear","open","Near alert and open bounties. Confirm flash and coin.")
 rule(429,"riseready","riseliving","Resurrection alerts. Compare countdowns and actual resurrection.")
 rule(517,"zonedanger","frames","Zone warning and visible frames. Check timing, map points and tooltip.")
-rule(537,"layerask","samelayerShown","Layer request and tracker. Check actual group and layer.")
+rule(537,"layerRequested","samelayerShown","Layer request and tracker. Check actual group and layer.")
 rule(927,"goals","outbox","New goal entry. Check the offline interval and displayed goal.")
 rule(928,"tourneys","outbox","Tournament entry added. Verify sign-up and offline interval.")
 rule(939,"raidrule","frames","Loot rule alert. Check agreement and button access.")
@@ -88,7 +88,9 @@ local function settle()
     end
     -- An increase in a specific alert or a record type proves only that step.
     for id,r in pairs(rows) do
-        if id==419 then
+        if id==405 or id==537 then
+            if b[r[1]]>a[r[1]] then proof(id,3,0,1) end
+        elseif id==419 then
             if ev.combat then started=time() end
             if started and time()-started<=600 and (b.openfight>a.openfight or b.openfightNo>a.openfightNo) then
                 proof(id,b.openfight>a.openfight and b.openfightMs>=0 and 1 or 2,1,b.openfightMs,a.openfight,b.openfight)
@@ -173,6 +175,11 @@ for k in ("PLAYER_ENTERING_WORLD ZONE_CHANGED_NEW_AREA MAIL_SEND_SUCCESS GROUP_R
 function H.watch(event,a,b)
     if not seen or not relevant[event] or event=="CHAT_MSG_ADDON" and a~="UDLBL1" then return end
     local ctx=H.context()
+    if event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then
+        -- Cancel every pending comparison, including the previous zone's delayed callback.
+        current=sample()
+        base,seen,scheduled,started,group,fight=current,{},nil,nil,nil,nil
+    end
     if ctx==2 or ctx==3 then seen.dungeon=true end
     if ctx==4 then seen.match=true end
     if event=="MAIL_SEND_SUCCESS" then seen.mail=true
@@ -187,5 +194,12 @@ function H.watch(event,a,b)
     if scheduled and event~="PVP_MATCH_COMPLETE" then return end
     local token={}
     scheduled=token
-    C_Timer.After(7,function() if scheduled==token then settle() end end)
+    C_Timer.After(7,function()
+        if scheduled~=token then return end
+        if H.context()==ctx then settle()
+        else
+            current=sample()
+            base,seen,scheduled,started,group,fight=current,{},nil,nil,nil,nil
+        end
+    end)
 end
