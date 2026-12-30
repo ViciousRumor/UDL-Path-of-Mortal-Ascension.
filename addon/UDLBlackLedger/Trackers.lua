@@ -997,6 +997,20 @@ local function lineButton(f, def, i)
     f.lineButtons[i] = b
 end
 
+-- A wrapped line can be wider than its frame and still be fully readable.
+local function trackerLineCut(fs)
+    if fs.IsTruncated then
+        local cut = fs:IsTruncated()
+        if cut ~= nil then return cut end
+    end
+    local limit = fs.GetMaxLines and fs:GetMaxLines() or 0
+    local count = fs.GetNumLines and fs:GetNumLines() or 0
+    local single = limit == 1 or (fs.CanWordWrap and fs:CanWordWrap() == false)
+    if not single and (limit <= 0 or count < limit) then return false end
+    local wide = tonumber(fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or 0) or 0
+    return wide > (tonumber((fs:GetWidth())) or 0) + 1
+end
+
 local function makeTracker(def)
     local f = CreateFrame("Frame", "UDLBlackLedgerTracker_" .. def.key, UIParent)
     f:SetSize(230, 60)
@@ -1103,8 +1117,7 @@ local function makeTracker(def)
     f:SetScript("OnEnter", function(self)
         local cut = {}
         for _, fs in ipairs(self.lines or {}) do
-            local wide = fs:IsShown() and tonumber(fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or 0) or 0
-            if wide > (tonumber((fs:GetWidth())) or 0) + 1 then cut[#cut+1] = fs:GetText() end
+            if fs:IsShown() and trackerLineCut(fs) then cut[#cut+1] = fs:GetText() end
         end
         if #cut == 0 or not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -1415,7 +1428,12 @@ function G.drawTracker(key)
         if G.trackerPass and f:IsShown() and G.sameFields(old, stamp) and f.allRows and #rows == #f.allRows then
             local same = true
             for i, row in ipairs(rows) do if not G.sameFields(row, f.allRows[i]) then same = false break end end
-            if same then f.paintStamp = old; return end
+            if same then
+                -- A window fade can restore button alpha even when the rows are unchanged.
+                if f.mLook then f.mLook() end
+                f.paintStamp = old
+                return
+            end
             -- Simple countdowns can reuse their line if the height still fits.
             -- Filtered lists, cards and wrapped text take the full path.
             if not (mini or parts or stamp.cards or s.hide and (type(s.hide) ~= "table" or next(s.hide)) or ns.paletteNow or stamp.stream)
@@ -1437,6 +1455,7 @@ function G.drawTracker(key)
                     fs:SetText(rows[changed][1])
                     if height == fs:GetStringHeight() then
                         f.paintStamp, f.allRows = old, rows
+                        if f.mLook then f.mLook() end
                         return
                     end
                 end

@@ -356,6 +356,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
     text:Hide()
     local rows, folds, last, lastTitle, linker, book = {}, {}, "", nil, nil, false
     local owner = {content=content, rows=rows}
+    local lastSection
     local render
     -- 0.170.2: a page nobody sees waits until it is shown. One that says the same, at the same size and look, stays as it
     -- is after its second drawing. One with lines to click is always drawn: what they open may have changed.
@@ -423,8 +424,11 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         local side = 3
         local width = math.max(1, (tonumber(area:GetWidth()) or 400) - 4 - side)
         local font, size, flags = text:GetFont()
+        -- Handbook sections can have the same first line. Capture the pick
+        -- now, since a long body finishes drawing on a later frame.
+        local section = name == "UDLBlackLedgerHandbookScroll" and G.hbIndex or nil
         local now, same = {value, width, area:GetHeight(), font or false, size or 0, G.lookNow and G.lookNow() or false,
-            G.theme(), G.fontFiles and db and db.ui and db.ui.fonts ~= "Game" and G.fontFiles() or false, foldRev, book, db and db.ui and db.ui.compact or false}, not linker
+            G.theme(), G.fontFiles and db and db.ui and db.ui.fonts ~= "Game" and G.fontFiles() or false, foldRev, book, db and db.ui and db.ui.compact or false}, not linker and section == lastSection
         for i = 1, #now do if drawn[i] ~= now[i] then same = false break end end
         if same and not G.measuring and (times >= 2 or owner.frontRows) then return end
         times, drawn = same and times + 1 or 1, now
@@ -623,8 +627,8 @@ function scrollText(parent, name, top, bottom, bottomPoint)
             area:UpdateScrollChildRect()
             if area.udlNoteScroll then G.noteArrows(area, y + 8 - room) end
             local title = segs[1] and segs[1].text
-            if not keep and title ~= lastTitle and not (owner.frontRows and G.running == "fill") then area:SetVerticalScroll(0) end
-            lastTitle = title
+            if section ~= lastSection or (not keep and title ~= lastTitle) then area:SetVerticalScroll(0) end
+            lastTitle, lastSection = title, section
         end)
     end
     area:SetScript("OnSizeChanged", function() render(last, true) end)
@@ -1917,7 +1921,10 @@ end
 
 -- A merged screen's row: kept, so every check that the member has the screen still holds, but unseen and unclickable.
 function G.offMenu(item, off)
-    if item.menuState == off then return end
+    if item.menuState == off then
+        if off and item.SetAlpha then item:SetAlpha(0) end
+        return
+    end
     item.menuState = off
     if off then
         item:ClearAllPoints()
@@ -2151,7 +2158,7 @@ function G.lookIcon(b, name, old, size)
         b.lookIcon = t
     end
     if b.lookIcon then b.lookIcon:SetShown(on) end
-    if old and old.SetAlpha then old:SetAlpha(on and 0 or 1) end
+    if old and old.SetShown then old:SetShown(not on) end
 end
 
 -- The window's small buttons.
@@ -2169,7 +2176,7 @@ function G.lookClose(b, size)
     if size then b:SetSize(size, size) end
     for _, get in ipairs({"GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture"}) do
         local t = b[get] and b[get](b)
-        if type(t) == "table" and t.SetAlpha then t:SetAlpha(0) end
+        if type(t) == "table" and t.Hide then t:Hide() end
     end
 end
 -- A floating panel (the gear list, search results, the splash, a menu): fill, border and shadow.
@@ -2184,7 +2191,7 @@ function G.lookPanel(f, bg, edges, shadow)
         f.lookEdge = ns.skinBox(f, f, "BORDER", 1, "Edge")
         if edges and edges[1] then ns.skinMirror(edges[1], f.lookEdge) end
     end
-    for _, e in ipairs(edges or {}) do e:SetAlpha(0) end
+    for i = 2, #(edges or {}) do edges[i]:Hide() end
     f.lookFill:Fit(look.card); f.lookEdge:Fit(look.card); f.lookShadow:Fit(16, 10, 3)
     if not f.lookEdge.flat then
         local t = G.theme()
@@ -2194,7 +2201,7 @@ function G.lookPanel(f, bg, edges, shadow)
     f.lookEdge.alpha = look.edge
     f.lookFill:Paint(); f.lookEdge:Paint()
     ns.skinSwap(f.lookFill, true)
-    f.lookEdge:SetShown(true)
+    ns.skinSwap(f.lookEdge, true)
     f.lookShadow:SetShown(look.shadow and shadow ~= false)
 end
 
@@ -2211,14 +2218,14 @@ function G.lookTracker(f, alpha)
         f.lookBar = ns.skinMirror(f.bar, ns.skinBox(f, f.bar, "ARTWORK", 0, "Fill"))
         f.lookEdge = ns.skinMirror(f.edges[1], ns.skinBox(f, f, "ARTWORK", 1, "Edge"))
     end
-    for _, e in ipairs(f.edges) do e:SetAlpha(0) end
+    for i = 2, #f.edges do f.edges[i]:Hide() end
     f.lookFill:Fit(look.window); f.lookEdge:Fit(look.window)
     f.lookBar:Fit(math.max(1, look.window - 1), 0, 0, "blbr")
     f.lookShadow:Fit(16, 10, 3)
     f.lookShadow:SetColor(0, 0, 0, .6 * (tonumber(alpha) or 1))
     f.lookEdge.alpha = look.edge
     ns.skinSwap(f.lookFill, true); ns.skinSwap(f.lookBar, true)
-    f.lookEdge:SetShown(true)
+    ns.skinSwap(f.lookEdge, true)
     f.lookShadow:SetShown(look.shadow)
 end
 
@@ -4017,7 +4024,7 @@ function G.skin(b, home)
 end
 
 function G.repaintButton(b)
-    for _, part in ipairs(b.udlTemplate) do part:Hide(); part:SetAlpha(0) end
+    for _, part in ipairs(b.udlTemplate) do part:Hide() end
     b.udlLook = nil
     G.paintSkin(b)
 end
@@ -4063,7 +4070,7 @@ function G.paintInput(b)
         end
         b.udlField:SetShown(art); b.udlRim:SetShown(art)
     end
-    for _, part in ipairs(b.udlParts) do part:SetAlpha(art and 0 or 1) end
+    for _, part in ipairs(b.udlParts) do part:SetShown(not art and b ~= G.find) end
 end
 
 -- 0.141.0: an On or Off button is a slide switch, with the word beside it. Any other word: the button as it was.
@@ -5887,7 +5894,7 @@ function G.stripLook(bar, bg, r, g, b)
     box:Fit(look.button, 0, 0, "blbr")
     box:SetColor(r, g, b, .95)
     box:SetShown(true)
-    bg:SetAlpha(0)
+    bg:Hide()
 end
 
 function G.tourBar()

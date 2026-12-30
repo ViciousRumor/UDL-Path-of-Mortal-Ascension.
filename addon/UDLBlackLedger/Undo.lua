@@ -117,7 +117,7 @@ ns.UNDO_NOW_SLASH = {hold = "live", quickbounty = "undo", track = "live", loot =
 -- In Settings only these can be undone: the rest is a choice the same button changes back.
 function ns.undoSetting(name)
     name = tostring(name or "")
-    return name:find("^Reset") ~= nil or name:find("^Clear") ~= nil or name:find("^Undo restore") ~= nil
+    return name == "A to Z" or name:find("^Reset") ~= nil or name:find("^Clear") ~= nil or name:find("^Undo restore") ~= nil
 end
 ns.UNDO_TIMES = {5, 10, 20, 30}
 function ns.undoSeconds(ui)

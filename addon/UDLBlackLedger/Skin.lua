@@ -187,16 +187,16 @@ end
 -- so every screen keeps painting it as before, and it is what stands where the corner size is none.
 function ns.skinMirror(tex, box)
     local color, show, hide, set = tex.SetVertexColor, tex.Show, tex.Hide, tex.SetShown
-    -- Cards can hide the flat layer without also hiding its mirror.
+    -- Hide the flat layer without also hiding its mirror.
     box.flat, box.flatHide, box.flatShow = tex, hide, show
     tex.SetVertexColor = function(self, r, g, b, a) color(self, r, g, b, a); box:SetColor(r, g, b, a) end
     tex.Show = function(self)
-        if box.cardArt then hide(self) else show(self) end
+        if box.usingArt then hide(self) else show(self) end
         box.flatHidden = nil
         box:SetShown(box.shown)
     end
     tex.Hide = function(self) hide(self); box.flatHidden = true; box:SetShown(box.shown) end
-    tex.SetShown = function(self, v) set(self, v and not box.cardArt); box.flatHidden = not v or nil; box:SetShown(box.shown) end
+    tex.SetShown = function(self, v) set(self, v and not box.usingArt); box.flatHidden = not v or nil; box:SetShown(box.shown) end
     if tex.GetVertexColor then
         local r, g, b, a = tex:GetVertexColor()
         if type(r) == "number" then box:SetColor(r, g, b, a) end
@@ -205,14 +205,11 @@ function ns.skinMirror(tex, box)
     return box
 end
 
--- Art on: the box shows and the flat texture is see-through. Art off: the flat texture.
-function ns.skinSwap(box, art, card)
+-- Switch the flat texture with its original methods. A fade can restore
+-- alpha, but cannot reveal a hidden texture. Respect explicit caller hides.
+function ns.skinSwap(box, art)
     box:SetShown(art)
     if not box.flat then return end
-    if card then
-        box.cardArt = art
-        if art then box.flatHide(box.flat) elseif not box.flatHidden then box.flatShow(box.flat) end
-    else
-        box.flat:SetAlpha(art and 0 or 1)
-    end
+    box.usingArt = art
+    if art then box.flatHide(box.flat) elseif not box.flatHidden then box.flatShow(box.flat) end
 end

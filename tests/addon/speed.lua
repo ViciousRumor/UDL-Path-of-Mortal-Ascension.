@@ -191,7 +191,9 @@ local function liveLists()
         assert(publications==0,key.." redrew unchanged rows "..publications.." times")
         -- Change the actual list and verify that only complete, non-overlapping
         -- sets of rows are ever visible. An unchanged refresh cannot prove this.
-        if key=="words" then G.wordFocus="Path"
+        if key=="words" then
+            -- Update the body without picking a new term.
+            ns.WORDS[#ns.WORDS+1]={"Synthetic term","Updated description",ns.WORDS[1][3]}
         else
             local member=p.roster.Player300
             assert(member)
@@ -207,10 +209,15 @@ local function liveLists()
         end
         drain()
         assert(publications>0,key.." did not update changed rows")
-        for area,offset in pairs(scroll) do
-            area.SetVerticalScroll=offset.set
-            assert(offset.at==75,key.." scroll position changed")
+        for _,offset in pairs(scroll) do assert(offset.at==75,key.." scroll position changed") end
+        if key=="words" then
+            table.remove(ns.WORDS)
+            G.wordFocus="Path"
+            G.refreshSoon(true)
+            drain()
+            assert(scroll[e.UDLBlackLedgerWordsScroll].at==0,"new term did not start at the top")
         end
+        for area,offset in pairs(scroll) do area.SetVerticalScroll=offset.set end
         if key=="ranks" then
             -- Click the original second action after another name sorts ahead.
             local pane=p.views.ranks.lsPane
@@ -255,8 +262,33 @@ local function closedKill()
     assert(kills()==before+1,"Missing kill after reopen")
     assert(n==1,"Expected one queued redraw for a kill while closed, got "..n)
 end
+-- A new section starts at the top even when two bodies begin alike.
+-- A live refresh of the section being read must leave the reader in place.
+local function scrollChanges()
+    assert(G.driver and #ns.handbook==22)
+    G.openHandbook(0)
+    drain()
+    local area=e.UDLBlackLedgerHandbookScroll
+    local set,at=area.SetVerticalScroll,0
+    area.SetVerticalScroll=function(self,v) at=v;set(self,v) end
+    local missed,reset={},{}
+    for i=1,#ns.handbook do
+        area:SetVerticalScroll(300)
+        G.openHandbook(i)
+        drain()
+        assert(G.hbIndex==i and G.nav.view=="handbook")
+        if at~=0 then missed[#missed+1]=i end
+        area:SetVerticalScroll(300)
+        G.refreshSoon(true)
+        drain()
+        if at~=300 then reset[#reset+1]=i end
+    end
+    area.SetVerticalScroll=set
+    assert(#missed==0,"Sections kept the old offset: "..table.concat(missed,", "))
+    assert(#reset==0,"Updates reset the offset: "..table.concat(reset,", "))
+end
 local failures={}
-for _,test in ipairs({mapUpdates,liveLists,closedKill}) do
+for _,test in ipairs({mapUpdates,liveLists,closedKill,scrollChanges}) do
     local ok,err=pcall(test)
     if not ok then failures[#failures+1]=tostring(err) end
 end

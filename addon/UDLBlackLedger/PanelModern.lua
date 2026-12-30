@@ -175,6 +175,10 @@ function G.modernTab(b, key, active, width)
     b.tabBadge, b.tabRevision = b.badge.lastBadge, G.fontRevision
     local C = ns.MODERN_COLORS
     if not b.mFill then
+        -- The opening fade can restore alpha on child textures. These flat
+        -- layers never draw on a tab, even when the next paint is cached.
+        b.background:Hide()
+        b.border:Hide()
         b.mFill = ns.skinBox(b, b, "BORDER", 2, "Tab", .5, ns.MODERN_ART)
         b.mEdge = ns.skinBox(b, b, "BORDER", 3, "TabEdge", .5, ns.MODERN_ART)
         b.mIcon = G.modernTex(b, "ARTWORK", 0, "Icons")
@@ -191,7 +195,6 @@ function G.modernTab(b, key, active, width)
     if active and not b.mGlow then b.mGlow = ns.skinBox(b, b, "BORDER", 1, "Glow", .5, ns.MODERN_ART) end
     if active then b.mGlow:Fit(G.lookRound(12), 5); b.mGlow:SetColor(C.crimson[1], C.crimson[2], C.crimson[3], ns.MODERN.glow) end
     if b.mGlow then b.mGlow:SetShown(active and true or false) end
-    b.background:SetAlpha(0); b.border:SetAlpha(0)
     if b.lookFill then b.lookFill:SetShown(false); b.lookEdge:SetShown(false) end
     b.icon:Hide()
     local ink = active and C.text or C.muted
@@ -224,7 +227,7 @@ function G.modernRow(item, active)
     item.mOn:SetShown(active and true or false)
     item.background:SetVertexColor(0, 0, 0, 0)
     if item.bar then item.bar:Hide() end
-    if item.icon then item.icon:SetAlpha(0) end
+    if item.icon then item.icon:Hide() end
     local label = item.label
     if not label then return end
     local count = item.badge and item.badge.GetText and item.badge:GetText() or ""
@@ -267,7 +270,7 @@ function G.modernShell(width, height)
     if head then G.bannerTitle:SetFont(head, 16, ""); M.sub:SetFont(head, 9, ""); M.help.text:SetFont(head, 14, "")
     else M.sub:SetFontObject(UDLFontHighlightSmall); M.help.text:SetFontObject(UDLFontHighlight) end
     M.sub:ClearAllPoints()
-    M.sub:SetPoint("TOPLEFT", G.bannerTitle, "BOTTOMLEFT", 1, -3)
+    M.sub:SetPoint("TOP", G.bannerTitle, "BOTTOM", 0, -3)
     -- The search fills the room between the name and Help.
     local tw = G.bannerTitle.GetStringWidth and G.bannerTitle:GetStringWidth()
     if type(tw) ~= "number" or tw <= 0 then tw = #tostring(G.bannerTitle:GetText() or "") * 11 end
@@ -284,7 +287,7 @@ function G.modernShell(width, height)
     G.find:SetPoint("LEFT", M.pill, "LEFT", 33, 0)
     G.find:SetPoint("RIGHT", M.pill, "RIGHT", -12, 0)
     G.find:SetHeight(20)
-    for _, p in ipairs(G.find.udlParts or {}) do p:SetAlpha(0) end
+    for _, p in ipairs(G.find.udlParts or {}) do p:Hide() end
     if G.find.udlField then G.find.udlField:SetShown(false); G.find.udlRim:SetShown(false) end
     G.find.hint:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
     -- The tabs share one row evenly.
@@ -552,7 +555,7 @@ function G.modernMainPaint(m, on)
         m.mFill = ns.skinBox(m, m, "BACKGROUND", 0, "Tab", .5, ns.MODERN_ART)
         m.mEdge = ns.skinBox(m, m, "BACKGROUND", 1, "TabEdge", .5, ns.MODERN_ART)
     end
-    m.fill:SetAlpha(0); m.edge:SetAlpha(0)
+    m.fill:Hide(); m.edge:Hide()
     m.mFill:Art(on and "TabOn" or "Tab")
     m.mFill:Fit(G.lookRound(12)); m.mEdge:Fit(G.lookRound(12)); m.mGlow:Fit(G.lookRound(12), 5)
     if on then m.mFill:SetColor(1, 1, 1, 1) else m.mFill:SetColor(C.control[1], C.control[2], C.control[3], 1) end
@@ -616,7 +619,7 @@ function G.modernEmpty(e, shown)
     e.mCard.fill:SetShown(true); e.mCard.edge:SetShown(true)
     -- The lock stands only where there is a way to open the screen (the card's button). "No news yet" is not locked.
     e.mLock:SetShown(e.button:IsShown())
-    e.bg:SetAlpha(0)
+    e.bg:Hide()
     G.modernMark(e.mLock, "lock")
     e.text:SetTextColor(ns.MODERN_COLORS.text[1], ns.MODERN_COLORS.text[2], ns.MODERN_COLORS.text[3])
 end

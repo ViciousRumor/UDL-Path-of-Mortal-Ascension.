@@ -221,4 +221,7 @@ if arg and arg[1] == "--timing" then
     assert(drag <= 1 and ordinary <= 5 and reopen <= 5,
         ("Drag %d/1 ms, ordinary %d/5 ms, reopen %d/5 ms"):format(drag,ordinary,reopen))
 end
+dofile("tests/addon/motion.lua")
+dofile("tests/addon/settings-width.lua")
+dofile("tests/addon/tracker-hover.lua")
 print("Within budget.")

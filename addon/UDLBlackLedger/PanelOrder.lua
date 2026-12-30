@@ -1526,6 +1526,19 @@ function G.buildSettings()
         frame:SetPoint("CENTER")
         return "The window is back in the middle at its first size."
     end, function() return "Size and place", nil end)
+    local askedOrder, untilTime
+    local prompt = "Put every menu in alphabetical order? Press A to Z again within 10 seconds."
+    G.settingChoice("Menu order", "A to Z", function()
+        local order = ui().order
+        if not next(order) then return "Menus are already in alphabetical order." end
+        if askedOrder ~= order or time() > untilTime or status:GetText() ~= prompt then
+            askedOrder, untilTime = order, time() + 10
+            return prompt
+        end
+        askedOrder, untilTime = nil, nil
+        ui().order = {}
+        return "All menus are in alphabetical order."
+    end, function() return "Menu order" end)
     G.settingChoice("Simple mode", "Off", function() ns.setFeature(ui(), "starter", not G.featureOn("starter")) end,
         function() return "Shows about ten screens. Turn off to see all", G.switchWord(G.featureOn("starter")) end)
 
