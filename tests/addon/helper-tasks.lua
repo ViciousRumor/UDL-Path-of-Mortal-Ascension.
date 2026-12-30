@@ -76,6 +76,22 @@ assert(H.actualPlace() == 2 and not H.eligible(397) and not H.eligible(1089))
 function GetNumGroupMembers() return 2 end
 function UnitIsInMyGuild(unit) return unit == "party1" end
 assert(H.actualPlace() == 3 and H.eligible(397))
+-- Choosing Alone means tasks one person can do, even while grouped outdoors.
+local offered, solo = 0, 0
+for id,q in pairs(H.questions) do
+    if q.place == 1 then solo=solo+1 end
+    if H.eligible(id,1) then
+        assert(q.place == 1, id)
+        offered=offered+1
+    end
+end
+assert(solo > 0 and offered == solo, "Alone offered "..offered.." of "..solo)
+assert(not H.eligible(1089) and not H.eligible(1089,3))
+for instance=2,4 do
+    context=instance
+    assert(not H.eligible(1089,1))
+end
+context=1
 function H.context() error("hidden") end
 for id in pairs(H.questions) do assert(not H.eligible(id), id) end
 print("Helper tasks passed: 296 cards, 64 questions, 9 tasks, 6 places")

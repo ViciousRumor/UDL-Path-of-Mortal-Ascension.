@@ -16,8 +16,8 @@ reader = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(reader)
 
 
-def report(*rows, code="T1", old=False):
-    v = 2760 if old else 2820
+def report(*rows, code="T1", old=False, version=2820):
+    v = 2760 if old else version
     header = f"D1:{v},{v},71619,16001,1,1920,1080,1000,3,50,0"
     raw = "~".join(["BLT1" if old else "BLT2", code, header, *rows])
     return f'UDLBlackLedgerTestDB = "{raw}~{zlib.adler32(raw.encode()):08x}"'
@@ -109,6 +109,68 @@ class TestStepReader(unittest.TestCase):
                           "Control 3 | cut text", "128 by 14 in 80 by 14"):
                 self.assertIn(shown, text)
 
+    def test_screen_names_and_control_positions(self):
+        _, _, info, copies = reader.parse(report(
+            "D1113:13,9,0,1,0,0,0,0,0,0,0,1,1,60021,129,115,14,14",
+            "D1128:28,15,0,1,0,0,0,0,0,0,0,1,1,60016,26,17,14,14",
+            "D1142:42,22,0,1,0,0,0,0,0,0,0,0,1,60019,63,61,14,14", version=2830))
+        text = "\n".join(reader.scan_lines(info, copies))
+        for words in ("Ranks at 9", "button caption at top left", "Guild Roster at 15",
+                      "label at middle right", "Watch at 22", "label at bottom right"):
+            self.assertIn(words, text)
+        self.assertNotIn("600", text)
+        self.assertEqual(reader.screen_counts(info)["warnings"], 3)
+
+    def test_partial_read_is_not_a_clear_screen(self):
+        _, _, info, _ = reader.parse(report(
+            "D1101:1,12,0,0,0,0,0,0,0,0,1,0",  # unread only
+            "D1102:2,12,0,0,0,0,0,0,0,1,0,0",  # drawing fault only
+            "D1103:3,12,0,0,0,0,0,0,0,1,1,0",  # count the attempt once
+            "D1104:4,12,0,0,0,0,0,0,0,0,0,1",  # motion is not an error
+            "D1105:5,12,-1,0,1,0,0,0,0,0,0,0", version=2830))
+        counts = reader.screen_counts(info)
+        self.assertEqual((counts["clear"], counts["errors"], counts["unavailable"]), (1, 3, 1))
+
+    def test_empty_scroll_bar_is_a_warning(self):
+        _, _, info, _ = reader.parse(report(
+            "D1172:72,12,0,0,0,0,0,1,0,0,0,1,10,60064,0,0,0,0", version=2830))
+        text = "\n".join(reader.scan_lines(info, {}))
+        self.assertIn("Settings at 12", text)
+        self.assertIn("scroll bar at middle left | unnecessary scroll bar", text)
+        self.assertEqual(reader.screen_counts(info)["warnings"], 1)
+
+    def test_layout_warnings_use_the_same_safe_positions(self):
+        _, _, info, _ = reader.parse(report(
+            "D1113:13,22,3,0,0,0,0,0,0,0,0,1,11,60021,1,1,0,0,12,60018,0,0,1,0,13,60080,1,0,0,0",
+            version=2830))
+        text = "\n".join(reader.scan_lines(info, {}))
+        self.assertIn("button caption at top left | overlap", text)
+        self.assertIn("label at bottom center | below edge", text)
+        self.assertIn("control at unknown position | beyond right edge", text)
+
+    def test_shortened_on_purpose_is_separate(self):
+        _, _, info, _ = reader.parse(report(
+            "D1142:42,15,0,0,0,0,0,0,0,0,0,1,9,60015,124,125,12,12",
+            "D1128:28,13,0,1,0,0,0,0,0,0,0,1,9,60012,80,70,18,18,1,60013,63,62,14,14",
+            "C1:0:L42,15,0,0:;L28,13,0,1:", version=2830))
+        counts = reader.screen_counts(info)
+        self.assertEqual((counts["clear"], counts["warnings"], counts["shortened"]), (1, 1, 2))
+        text = "\n".join(reader.scan_lines(info, {}))
+        self.assertIn("Watch at 15", text)
+        self.assertIn("shortened on purpose", text)
+        self.assertIn("cut text", text)
+
+    def test_retains_all_control_details_up_to_limit(self):
+        header = "D1128:28,22,0,32,0,0,0,0,0,0,0,1"
+        item = ",1,60015,63,62,14,14"
+        _, _, info, _ = reader.parse(report(header + item * 32, version=2830))
+        self.assertEqual("\n".join(reader.scan_lines(info, {})).count("label at center"), 32)
+        for version, n in [(2820, 9), (2830, 33)]:
+            with self.assertRaises(ValueError):
+                reader.parse(report(header + item * n, version=version))
+        with self.assertRaises(ValueError):
+            reader.parse(report(header + ",1,60015,12", version=2830))
+
     def test_untrusted_names_and_codes_are_never_echoed(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/"PrivateTester.lua"
@@ -148,7 +210,7 @@ class TestStepReader(unittest.TestCase):
         self.assertEqual(reader.verdict(evidence, info[1][0], 467), "Works")
         self.assertEqual(reader.verdict(evidence, info[1][0], 215), "Problem")
         self.assertEqual(reader.verdict(evidence, info[1][0], 238), "Works")
-        self.assertEqual(evidence.steps[467][2820, 1][2].answer, 2)
+        self.assertEqual(evidence.steps[467][info[1][0], 1][2].answer, 2)
         self.assertEqual(copies["dungeon"]["rows"][0][0], "event")
 
     @unittest.skipUnless(shutil.which("lua5.1"), "Requires Lua 5.1")

@@ -39,7 +39,6 @@ swap("        local n = 0\n        for line in (text .. \"\\n\"):gmatch", "     
 swap("local chars = #line:gsub(\"|c%x%x%x%x%x%x%x%x\", \"\"):gsub(\"|r\", \"\")", "local chars = (TEXTWIDTH(w, line) - 1) / 6")
 swap("height = textLines(w, rawget(w, \"sizedW\") and w.width or nil) * 14", "height = textLines(w, width) * (FONTOF(w)[2] * 1.2)")
 swap("function methods:GetObjectType()", "function methods:GetParent() local p = rawget(self, \"parentFrame\"); if type(p) == \"table\" then return p end return self.parent end\n        function methods:GetObjectType()")
-swap("function methods:SetPoint(...)", "function methods:GetFontString() if self.kind ~= \"Button\" then return nil end local f = rawget(self, \"udlWords\") or widget(\"FontString\"); rawset(self, \"udlWords\", f); f.text = self.text; return f end\n        function methods:SetPoint(...)")
 swap("function methods:GetStringHeight() return 14 end", "function methods:GetStringHeight() local l, r = nil, nil; if rectOf then l, r = rectOf(self) end; return LINES(self, self.text, l and (r - l) or self.width) * FONTOF(self)[2] * 1.2 end")
 function LINES(w, text, width)
     local n = 0
@@ -153,7 +152,7 @@ local function visit(f, strata, level, alpha, clip)
     end
     for _, x in ipairs(rawget(f, "regs") or {}) do
         local xa = rawget(x, "kSetAlpha")
-        if x.shown and x.text ~= "" then
+        if x.shown and x.text ~= "" and x ~= rawget(f, "udlWords") then
             local xl, xt, xr, xb = rect(x)
             local font = FONTOF(x)
             local jh, jv = rawget(x, "kSetJustifyH"), rawget(x, "kSetJustifyV")

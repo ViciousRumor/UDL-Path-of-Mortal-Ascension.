@@ -42,7 +42,11 @@ function H.captureReload()
     H.notes[80]=nil
     if not H.code or H.invalid then return end
     local t=read("automaticReload")
-    if t then H.note(80,H.version,unpack(t,1,7)) end
+    if t then
+        -- A remembered destination alone does not prove the form was open.
+        t[7]=t[10] or t[7]
+        H.note(80,H.version,unpack(t,1,7))
+    end
 end
 local function reloaded(t)
     if t[1]~=H.version then return end
@@ -50,7 +54,18 @@ local function reloaded(t)
     put(980,{t[7],t[8]},406)
     put(1132,{t[9],t[10]},406)
 end
-function H.compareReload()
+-- A report spans the account, but drafts and the last form are per
+-- character. Only the first world entry can confirm a UI reload.
+local pendingReload
+function H.reloadWorld(isReload)
+    local v=pendingReload
+    pendingReload=nil
+    if not v or isReload~=true then return end
+    H.note(81,unpack(v))
+    reloaded(v)
+end
+function H.compareReload(waitForWorld)
+    pendingReload=nil
     if not H.code or H.invalid then return end
     local old=numbers(H.notes[80])
     H.notes[80],H.notes[81]=nil,nil
@@ -59,12 +74,21 @@ function H.compareReload()
     if not now then return end
     local v={H.version}
     for i=1,5 do v[i+1]=old[i+1]>0 and now[i] and now[i]>0 and same(old[i+1],now[i]) or 3 end
-    v[7],v[8]=old[7],old[7]==1 and now[8]==1 and 1 or 0
-    v[9],v[10]=old[8],old[8]==1 and now[7]==1 and same(now[9],1) or 0
-    H.note(81,unpack(v))
+    local function restored(before,present,matched)
+        if before~=1 then return 0 end
+        if present~=1 then return same(present,1) end
+        return same(matched,1)
+    end
+    v[7],v[8]=old[7],restored(old[7],now[6],now[8])
+    v[9],v[10]=old[8],restored(old[8],now[7],now[9])
     for _,id in ipairs({900,980,1132}) do
         if H.steps[id] and not H.retry(id) then return end
     end
+    if waitForWorld then
+        pendingReload=v
+        v={v[1],v[2],v[3],v[4],v[5],v[6],0,0,0,0}
+    end
+    H.note(81,unpack(v))
     reloaded(v)
 end
 
@@ -169,7 +193,7 @@ local function probe(id,s,t)
         -- Widget limits are observable. Do not type into either real form.
         return {t[1],t[2],3}
     elseif id==1411 then
-        return {readable(d[1]),t[1]}
+        return {readable(d[1]),readable(d[2])}
     elseif id==1487 then
         local outdoors=H.context()==1 and IsOutdoors and IsOutdoors()
         return {yes(outdoors and H.notes[3] and not H.notes[60000]),d[1] and d[1]>0 and 1 or 3}

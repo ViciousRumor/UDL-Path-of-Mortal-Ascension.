@@ -25,7 +25,10 @@ def labels(key):
 
 APIS, FIELDS = names("apiNames"), names("fieldNames")
 EVENTS, SOURCES = labels("events"), labels("sources")
-SCREENS = re.findall(r'"(\w+)"', re.search(r"^order = \{(.*)\}", (ROOT.parent / "UDLBlackLedger" / "Panel.lua").read_text(encoding="utf8"), re.M)[1]) + ["settings", "home"]
+PANEL = (ROOT.parent / "UDLBlackLedger" / "Panel.lua").read_text(encoding="utf8")
+SCREENS = re.findall(r'"(\w+)"', re.search(r"^order = \{(.*)\}", PANEL, re.M)[1]) + ["settings", "home"]
+SCREEN_NAMES = dict(re.findall(r'^card\("(\w+)",\s*"([^"]+)"', PANEL, re.M))
+SCREEN_NAMES.update(settings="Settings", home="Home")
 LEDGER = ROOT.parent / "UDLBlackLedger"
 SCANS = re.findall(r'"(\w+)"', (LEDGER / "Panel.lua").read_text(encoding="utf8").split("G.SCANS = {", 1)[1].split("}", 1)[0])
 PANEL_FILES = re.findall(r'"(\w+\.lua)"', (LEDGER / "PanelStart.lua").read_text(encoding="utf8").split("ns.PANEL_FILES = {", 1)[1].split("}", 1)[0])
@@ -49,7 +52,11 @@ STAGES = ["diagnostics", "lines", "single reading", "settings", "profile", "prob
 REASONS = ["missing hook", "blocked", "error", "empty", "could not parse", "could not read"]
 STOPPED = ["combat", "zone change", "logout", "cancelled", "blocked", "error", "in progress"]
 SCREEN_FLAGS = ["cut text", "too wide", "too tall", "white texture", "page or card overflow",
-                "scroll position", "duplicate tooltip", "could not read"]
+                "scroll position", "duplicate tooltip", "could not read", "shortened on purpose",
+                "unnecessary scroll bar", "overlap", "below edge", "beyond right edge"]
+CONTROL_KINDS = ["label", "button caption", "texture", "page", "card", "scroll bar", "tracker line", "control"]
+CONTROL_PLACES = ["unknown position", "top left", "top center", "top right", "middle left", "center",
+                  "middle right", "bottom left", "bottom center", "bottom right"]
 SCREEN_ERROR = {-2: "drawing error", -3: "screen changed", -4: "no measurements", -5: "could not read"}
 STEP_REASONS = {51: "fresh sample", 52: "diagnostic seen", 53: "new alert",
                 54: "loot line visible", 55: "roll started", 56: "could not read",
@@ -142,10 +149,24 @@ def verdict(evidence, version, number):
     return "Not tested"
 
 
+def scan_version(details):
+    # A saved scan can predate the helper that exported it.
+    scan = details.get(7, [])
+    return scan[14] if len(scan) >= 15 else details[1][1]
+
+
+def control_name(code, version):
+    if version < 2830:
+        return f"Control {code}"
+    kind, place = divmod(code - 60000, 10)
+    return f"{lookup(CONTROL_KINDS, kind)} at {CONTROL_PLACES[place]}"
+
+
 def screens(details):
+    limit = 32 if scan_version(details) >= 2830 else 8
     for key, values in sorted(details.items()):
         if 1100 < key < 1600:
-            require(len(values) == 4 or 12 <= len(values) <= 60 and (len(values)-12) % 6 == 0)
+            require(len(values) == 4 or 12 <= len(values) <= 12 + 6 * limit and (len(values)-12) % 6 == 0)
             require(values[0] == key % 100 and 9 <= values[1] <= 22)
             yield values
 
@@ -155,11 +176,12 @@ def screen_counts(details):
     for _, _, fit, clip, *more in screens(details):
         if fit == -1:
             totals["unavailable"] += 1
-        elif fit < 0 or more and more[5]:
+        elif fit < 0 or any(more[5:7]):  # Drawing fault or unread controls, counted once.
             totals["errors"] += 1
         else:
             totals["fit"] += fit
             totals["text"] += clip
+            totals["shortened"] += more[8::6].count(9)
             totals["warnings" if fit or clip or any(more[1:5]) else "clear"] += 1
     return totals
 
@@ -171,7 +193,7 @@ def scan_lines(info, copies):
     totals = screen_counts(info)
     if totals:
         yield "Screens | " + " | ".join(f"{key} {totals[key]}" for key in
-                                        ("clear", "warnings", "errors", "unavailable", "fit", "text"))
+                                        ("clear", "warnings", "errors", "unavailable", "fit", "text", "shortened"))
     previous = info.get(16)
     if previous:
         require(len(previous) in (14, 15))
@@ -212,17 +234,24 @@ def scan_lines(info, copies):
         if not rest:
             continue
         reason, white, wide, scroll, tip, fault, unread, motion, *controls = rest
-        if not any((fit, clip, white, wide, scroll, tip, fault, unread)):
+        if not controls and not any((fit, clip, white, wide, scroll, tip, fault, unread)):
             continue
         status = SCREEN_ERROR.get(fit, "Measured")
         if fit == -1:
             status = "Unavailable | " + {1: "rank", 2: "progress", 3: "setting", 4: "switch"}.get(reason, "unknown")
-        yield (f"{lookup(SCREENS, i)} at {size} | {status} | fit {max(0, fit)} | text {clip} | "
+        name = SCREEN_NAMES[lookup(SCREENS, i)]
+        yield (f"{name} at {size} | {status} | fit {max(0, fit)} | text {clip} | "
                f"white {white} | overflow {wide} | scroll {scroll} | tooltip {tip} | fault {fault} | "
                f"unread {unread} | motion {motion}")
         for pos in range(0, len(controls), 6):
             why, control, w, room, h, tall = controls[pos:pos+6]
-            yield f"  Control {control} | {lookup(SCREEN_FLAGS, why)} | {w} by {h} in {room} by {tall}"
+            label = control_name(control, scan_version(info))
+            flag = lookup(SCREEN_FLAGS, why)
+            if why == 9:
+                yield f"  Note | {label} | {flag} | full text on hover"
+            else:
+                dims = f" | {w} by {h} in {room} by {tall}" if any((w, room, h, tall)) else ""
+                yield f"  {label} | {flag}{dims}"
     for place, data in copies.items():
         yield f"{place} | captures {len(data['rows'])} | limit reached {bool(data['truncated'])}"
         for row in data["rows"]:

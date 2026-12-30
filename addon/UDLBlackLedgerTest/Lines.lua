@@ -183,7 +183,10 @@ local function read(wanted)
             if reason then
                 H.notes[20000+id]=nil
                 H.note(60000+id,data and 3 or 2,reason)
-                couldNotRead(id)
+                -- A watched check can be read directly as well as by a scan.
+                -- Keep the reason on its step, without voting on the outcome.
+                if H.step and H.groups and H.groups[id]=="B" then H.step(id,1,1,3,404)
+                else couldNotRead(id) end
                 errors=errors+1
             end
         end

@@ -366,6 +366,58 @@ local function run(scale,sw,sh)
         click("No")
         click(H.questions[id].reasons[1])
     end
+    -- A refused sound decides the helper's step before the player answers.
+    -- The retest must give the accepted sample a new attempt of its own.
+    boot()
+    open()
+    click("Pick your code")
+    click("T1")
+    local read,command=H.read,e.SlashCmdList.UDLBLACKLEDGER
+    local serial,sound=0,2
+    H.read=function(key,id,...)
+        if key=="show" and id==30 then return serial,1,1,1,1,sound end
+        return read(key,id,...)
+    end
+    e.SlashCmdList.UDLBLACKLEDGER=function(cmd)
+        assert(cmd=="test wars")
+        serial=serial+1
+    end
+    open("30")
+    click("Show it")
+    assert(H.verdict(30)==2 and not H.steps[30][2])
+    open()
+    click("My results")
+    click("Test it again")
+    sound=1
+    click("Show it")
+    click("Yes")
+    assert(H.attempts[30]==2 and H.verdict(30)==1 and H.failures[30].attempt==1,
+        "refused sound blocked a successful retest")
+    H.read,e.SlashCmdList.UDLBLACKLEDGER=read,command
+    -- After the first report was sent, a new answer makes it stale.
+    -- Only confirming a fresh text handoff may acknowledge it without a reload.
+    boot()
+    open()
+    click("Pick your code")
+    click("T1")
+    click("Finish")
+    click("Copy as text instead")
+    click("Back")
+    click("I sent it")
+    assert(H.notes[13]=="1" and not H.window:IsShown())
+    open("1089")
+    click("Yes")
+    assert(H.notes[13]=="2")
+    open()
+    click("My results")
+    click("How do I send it?")
+    click("I sent it")
+    assert(H.page=="finish" and H.notes[13]=="2")
+    click("Copy as text instead")
+    click("Back")
+    assert(H.notes[13]=="2","Back alone marked the text sent")
+    click("I sent it")
+    assert(H.notes[13]=="1" and not H.window:IsShown(),"resending the text returned to Finish")
     print("Helper window",scale,states,"states")
 end
 run(.6,1920,1080)

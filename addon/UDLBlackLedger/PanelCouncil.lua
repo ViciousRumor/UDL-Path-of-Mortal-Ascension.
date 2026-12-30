@@ -918,7 +918,7 @@ function G.lsRanks(key, ready)
         out[i] = {cells = {safeText(row.name), row.rank, ({Recruit = "Initiate", Initiate = "Squire", Squire = "Knight"})[row.rank], left}, tone = G.lsTone(row.name),
             open = open, acts = {{act, open}}}
     end
-    local spec = {rows = out, heads = {"Who", "Now", "Next", "What is left"}, cols = {0, .24, .38, .52}, foot = "A promotion needs three seals before the game rank changes.",
+    local spec = {rows = out, heads = {"Who", "Now", "Next", "What is left"}, cols = {0, .274, .397, .52}, foot = "A promotion needs three seals before the game rank changes.",
         empty = "No Recruits, Initiates or Squires. Members with those guild ranks appear here."}
     if ready then
         G.stageRows(views.ranks, #list, build, function() ready(spec) end)

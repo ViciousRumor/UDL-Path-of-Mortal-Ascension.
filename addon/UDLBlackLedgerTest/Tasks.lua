@@ -366,7 +366,7 @@ local function available(q, choice, forCount)
     -- Layer checks need a nearby guildmate *outside* the group, so an
     -- explicit With a guildmate choice works outdoors even when solo.
     if q.place == 3 then return here == 3 or choice == 3 end
-    return q.place == 2 or here == 1
+    return q.place == 2 or here == 1 or choice == 1
 end
 function H.eligible(id, choice, forCount)
     local q = H.questions[id]

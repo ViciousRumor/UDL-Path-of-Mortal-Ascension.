@@ -43,7 +43,29 @@ local function read(...)
     if not ok then return nil,3 end
     return a,b,c,d,e
 end
-local function media(i)
+-- The heading is a region on the Ledger frame. Body text uses the styles
+-- from Fonts.xml. Inspect both without changing the player's font choice.
+local styles={"UDLFontNormal","UDLFontNormalSmall","UDLFontNormalLarge","UDLFontHighlight",
+    "UDLFontHighlightSmall","UDLFontDisable","UDLFontDisableSmall","UDLFontChat","UDLFontNumber"}
+local function usesFont(object,path)
+    if not object or not object.GetFont then return false end
+    local ok,font=pcall(object.GetFont,object)
+    return ok and type(font)=="string" and not (issecretvalue and issecretvalue(font))
+        and font:lower():gsub("/","\\")==path:lower()
+end
+local function activeFont(path)
+    for _,name in ipairs(styles) do
+        if usesFont(_G[name],path) then return true end
+    end
+    local frame=UDLBlackLedgerFrame
+    if frame and frame.GetRegions then
+        for _,region in ipairs({frame:GetRegions()}) do
+            if region:GetObjectType()=="FontString" and usesFont(region,path) then return true end
+        end
+    end
+    return false
+end
+local function media(i,retry)
     local file=H.media[i]
     local path=base..file
     if file:sub(-4)==".ogg" then
@@ -51,13 +73,11 @@ local function media(i)
         if ok and handle and StopSound then StopSound(handle) end
         return ok
     elseif file:sub(-4)==".ttf" then
+        if activeFont(path) or retry and usesFont(H.font,path) then return true end
         H.font=H.font or UIParent:CreateFontString(nil,"ARTWORK")
         H.font:Hide()
         H.font:SetFont(path,12)
-        -- A successful call may still leave the last font or a fallback selected.
-        local selected=H.font:GetFont()
-        if not selected then return nil end
-        return selected:lower():gsub("/","\\")==path:lower()
+        return usesFont(H.font,path)
     else
         H.pic=H.pic or UIParent:CreateTexture(nil,"ARTWORK")
         H.pic:Hide()
@@ -72,12 +92,13 @@ local function mediaChecks(s)
         local ok,loaded=pcall(media,i)
         if (not ok or not loaded) and (file:find("Cinzel-SemiBold.ttf",1,true) or file:find("CrimsonPro-Regular.ttf",1,true)) then
             coroutine.yield("Reading the font again",i,#H.media,.25)
-            ok,loaded=pcall(media,i)
+            ok,loaded=pcall(media,i,true)
         end
-        if not ok or loaded==nil then
+        -- A fallback after SetFont cannot establish that a font is broken.
+        if not ok or loaded==nil or not loaded and file:sub(-4)==".ttf" then
             statuses[i]=2
             s.mediaUnknown=s.mediaUnknown+1
-            problem(s,9,ok and 6 or 3)
+            if not ok or loaded==nil then problem(s,9,ok and 6 or 3) end
         elseif loaded then statuses[i]=1
         else statuses[i]=0; s.mediaFailed=s.mediaFailed+1 end
         coroutine.yield("Testing pictures, fonts and sound",i,#H.media)
@@ -97,7 +118,7 @@ local function measure(i,size)
     if type(labels)~="string" or labels:find("[^%d.,%-]") then return nil,5 end
     local row={i,size,fit,clip,d.why or 0,d.white or 0,d.wide or 0,d.scroll or 0,d.tip or 0,
         d.fault or 0,d.unread or 0,d.motion or 0}
-    for j=1,math.min(8,#(d.details or {})) do
+    for j=1,math.min(32,#(d.details or {})) do
         for k=1,6 do row[#row+1]=d.details[j][k] or 0 end
     end
     for j=1,#row do
@@ -133,7 +154,9 @@ local function screen(s,i,size,si,add)
         if r[11]>0 then s.incomplete=true end
     end
     H.note(1000+si*100+i,unpack(r))
-    if add then add("L"..H.nums(i,size,r[3],r[4])..":"..labels) end
+    -- The screen note above holds the measurements for each flagged control.
+    -- Keep the capture index, without copying every ordinary label into it.
+    if add then add("L"..H.nums(i,size,r[3],r[4])..":") end
 end
 
 -- A screen may be closed to this tester, but its availability must not
@@ -154,6 +177,13 @@ local function completeScan(s)
         seen=seen+1
     end
     return seen==s.count
+end
+
+local function closeOpening(s)
+    if s.close then
+        pcall(s.close)
+        s.close=nil
+    end
 end
 
 local function scan(s,copy)
@@ -206,10 +236,20 @@ local function scan(s,copy)
         count=0
     end
     s.count=count
+    if count>0 then
+        local close,why=read("scanOpen",nil,s.sizes[1])
+        if type(close)=="function" then s.close=close
+        elseif why==3 then problem(s,11,3); s.incomplete=true end
+    end
     coroutine.yield("Waiting for the window",0,#s.sizes*count,.25)
     for si,sz in ipairs(s.sizes) do
-        for i=1,count do
+        -- Home is last in the index. Read it first while the real opening
+        -- is visible, then restore the window before the long screen walk.
+        local homeFirst=s.close~=nil
+        for j=1,count do
+            local i=homeFirst and (j==1 and count or j-1) or j
             screen(s,i,sz,si,copy and add)
+            closeOpening(s)
             coroutine.yield("Checking screens at text size "..sz,s.attempts,#s.sizes*count)
         end
     end
@@ -220,7 +260,7 @@ local function scan(s,copy)
     if not pcall(H.scanChecks,s) then problem(s,12,3) end
     s.interrupted=0
     save(s)
-    if s.warned+s.mediaFailed>0 then H.notes[16]=H.notes[7] end
+    if s.warned+s.mediaFailed+s.measurementErrors>0 then H.notes[16]=H.notes[7] end
     if s.measurementErrors+s.helperErrors>0 then return "Some readings were unavailable. Open My results and scan again." end
     if s.limit==1 then return "Copy limit reached. Some measurements were left out." end
     return ("Scan done. %d measured. %d need review. %d unavailable."):format(s.tested,s.warned,s.unavailable)
@@ -230,6 +270,7 @@ end
 -- canceled scan, even if a new scan started before the old timer ran.
 function H.interruptScan(reason)
     if not H.running or not active then return end
+    closeOpening(active)
     active.interrupted=reason or 4
     if H.cancelChecks then pcall(H.cancelChecks) end
     save(active)
@@ -288,9 +329,12 @@ function H.inspect(copy,update)
             H.running,active=nil,nil
             update(what)
         else
-            update(what.."  "..i.." / "..total)
-            local ms=start and math.max(0,debugprofilestop()-start) or 20
-            C_Timer.After(pause or (what:find("^Checking ") and math.min(1.5,math.max(.16,ms*.005)) or .055),step)
+            local function schedule()
+                update(what.."  "..i.." / "..total)
+                local ms=start and math.max(0,debugprofilestop()-start) or 20
+                C_Timer.After(pause or (what:find("^Checking ") and math.min(1.5,math.max(.16,ms*.005)) or .055),step)
+            end
+            if not pcall(schedule) and H.running==work then H.interruptScan(6) end
         end
     end
     step()

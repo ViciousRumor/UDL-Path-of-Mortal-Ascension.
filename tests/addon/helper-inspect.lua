@@ -83,9 +83,23 @@ local msg=""
 local function start()
     H.inspect(false,function(s) msg=s end)
 end
+-- The same two fonts are already drawing the title and page. No test
+-- string is needed, even when a test SetFont would pick the wrong face.
+UDLBlackLedgerFrame={GetRegions=function()
+    return {GetObjectType=function() return "Texture" end},
+        {GetObjectType=function() return "FontString" end,
+         GetFont=function() return "interface/addons/udlblackledger/fonts/CINZEL-Semibold.ttf",16 end}
+end}
+UDLFontNormal={GetFont=function() return "Interface\\AddOns\\UDLBlackLedger\\Fonts\\CrimsonPro-Regular.ttf",12 end}
 start()
 ticks()
-assert(H.notes[5]=="1,0,2,1","Font selection must be verified and an unreadable value kept distinct")
+assert(H.notes[5]=="1,1,2,1","Active heading and text fonts must count as working")
+assert(not attempts["Cinzel-SemiBold.ttf"] and not attempts["CrimsonPro-Regular.ttf"],
+    "Do not probe a font already in use")
+UDLBlackLedgerFrame,UDLFontNormal=nil,nil
+start()
+ticks()
+assert(H.notes[5]=="1,2,2,1","An unconfirmed face remains unread, not failed")
 assert(attempts["Cinzel-SemiBold.ttf"]==2 and attempts["CrimsonPro-Regular.ttf"]==2)
 assert(facts.screens.screen7[9] and facts.attempts==35 and facts.screens.screen7[13].motion==1)
 assert(H.scanSummary().tested==35 and marks[238]==1)
@@ -96,7 +110,7 @@ ticks()
 local s=H.scanSummary()
 assert(s.menu==1 and s.attempts==28 and s.measurementErrors==16 and s.unavailable==4)
 assert(s.tested==8 and s.warned==4 and s.totalWarnings==32 and marks[238]==2)
-assert(s.mediaFailed==1 and s.mediaUnknown==1 and not H.notes[1501])
+assert(s.mediaFailed==0 and s.mediaUnknown==2 and not H.notes[1501])
 assert(H.notes[1103]:find(",42,") and facts.screens.screen7[22].fit==0)
 for _,v in pairs(H.notes) do assert(not v:find("Secret")) end
 local prior=assert(H.notes[16])
@@ -106,12 +120,14 @@ H.media={"Dummy.ogg"}
 start()
 ticks()
 s=H.scanSummary()
-assert(s.measurementErrors==4 and s.warned==0 and marks[238]==3 and H.notes[16]==prior)
+assert(s.measurementErrors==4 and s.warned==0 and marks[238]==3)
+prior=H.notes[7]
+assert(H.notes[16]==prior,"lost the scan with only measurement errors")
 assert(H.notes[15]:find("11,2",1,true))
 unread=false
 start()
 ticks()
-assert(H.notes[16]==prior and not H.notes[15] and marks[238]==1)
+assert(H.notes[16]==prior and prior~=H.notes[7] and not H.notes[15] and marks[238]==1)
 -- A rank can legitimately hide screens at every size. A screen which
 -- disappears at only one size, or has no recognized reason, still needs proof.
 local function closed(rule,expected,missing)

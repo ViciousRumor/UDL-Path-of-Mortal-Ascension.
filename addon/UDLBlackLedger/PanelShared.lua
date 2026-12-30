@@ -8,25 +8,30 @@ function safeText(text)
     return (tostring(text):gsub("|", "||"))
 end
 
--- The two Member Notes scroll frames share a narrow edge. Each owns
--- its own arrows, including when a text change brings it back to one page.
-function G.noteArrows(area, overflow)
-    local bar = area.ScrollBar or _G[area:GetName() .. "ScrollBar"]
-    if type(bar) == "table" then bar:SetShown(overflow > .05) end
+-- The native template can show its arrows again on opening or when the
+-- contents shrink. Run after its handlers, including on the Settings sidebar.
+function G.scrollBar(area, overflow)
+    local bar = area.ScrollBar
+    if type(bar) ~= "table" then
+        local name = area:GetName()
+        bar = name and _G[name .. "ScrollBar"]
+    end
+    if type(bar) == "table" and type(overflow) == "number" then bar:SetShown(overflow > .05) end
+end
+
+function G.nativeScroll(name, parent)
+    local area = CreateFrame("ScrollFrame", name, parent, "UIPanelScrollFrameTemplate")
+    G.scrollBar(area, 0)
+    area:HookScript("OnScrollRangeChanged", function(self, _, vertical) G.scrollBar(self, vertical) end)
+    area:HookScript("OnShow", function(self) G.scrollBar(self, self:GetVerticalScrollRange()) end)
+    return area
 end
 
 -- 0.253.0: it begins on the line where the title, the tiles and the foot's buttons begin. left: inside a card of its own.
 function scrollArea(parent, name, top, bottom, bottomPoint, left)
-    local area = CreateFrame("ScrollFrame", name, parent, "UIPanelScrollFrameTemplate")
+    local area = G.nativeScroll(name, parent)
     area:SetPoint("TOPLEFT", parent, "TOPLEFT", left or 0, top)
     area:SetPoint("BOTTOMRIGHT", parent, bottomPoint or "BOTTOMRIGHT", -26, bottom)
-    if name == "UDLBlackLedgerMemberNotesScroll" or name == "UDLBlackLedgerCouncilNoteScroll" then
-        area.udlNoteScroll = true
-        G.noteArrows(area, 0)
-        area:HookScript("OnScrollRangeChanged", function(self, _, vertical)
-            if type(vertical) == "number" then G.noteArrows(self, vertical) end
-        end)
-    end
     return area
 end
 
@@ -63,12 +68,12 @@ function editor(parent, name, top, bottom, bottomPoint, onChange)
         local room, tall = area:GetHeight(), measure:GetStringHeight() + 12
         box:SetHeight(math.max(room, tall, 1))
         area:UpdateScrollChildRect()
-        if area.udlNoteScroll then G.noteArrows(area, tall - room) end
+        G.scrollBar(area, tall - room)
     end
     -- Sized on every chance, not only on OnSizeChanged: a box left 1 pixel wide takes no clicks and stacks
     -- each letter on its own line (owner report, December 16, 2026, the Mentor note).
     area:SetScript("OnSizeChanged", resize)
-    area:SetScript("OnShow", resize)
+    area:HookScript("OnShow", resize)
     area:EnableMouse(true)
     area:SetScript("OnMouseDown", function() resize(); box:SetFocus() end)
     box:EnableMouse(true)
@@ -625,7 +630,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
             owner.content:SetHeight(math.max(1, room, y + 8))
             G.publishRows(owner, sheet)
             area:UpdateScrollChildRect()
-            if area.udlNoteScroll then G.noteArrows(area, y + 8 - room) end
+            G.scrollBar(area, y + 8 - room)
             local title = segs[1] and segs[1].text
             if section ~= lastSection or (not keep and title ~= lastTitle) then area:SetVerticalScroll(0) end
             lastTitle, lastSection = title, section
@@ -787,6 +792,13 @@ function G.rosterWidths()
         local w = out[col[1]] / total
         layout[col[1]] = {x = x, w = w}
         x = x + w
+    end
+    -- Preserve the Level heading after a narrow drag, without changing saved sizes.
+    local width = math.max(300, (tonumber(G.rosterArea:GetWidth()) or 600) - 4)
+    local take = math.min(G.ROSTER_LEVEL_MIN_PX / width - layout.level.w, layout.name.w - G.ROSTER_MIN)
+    if take > 0 then
+        layout.name.w = layout.name.w - take
+        layout.level.x, layout.level.w = layout.name.w, layout.level.w + take
     end
     return layout
 end
@@ -2296,7 +2308,7 @@ end
 
 -- Keep the title and controls still while the list scrolls. Leave the right edge for its bar.
 function G.listWindow(f, name)
-    local area = CreateFrame("ScrollFrame", name, f, "UIPanelScrollFrameTemplate")
+    local area = G.nativeScroll(name, f)
     local child = CreateFrame("Frame", nil, area)
     child:SetSize(1, 1)
     area:SetScrollChild(child)
@@ -2312,7 +2324,7 @@ function G.fitListWindow(f, width, top, tall, bottom, reset)
     area:SetSize(wide, math.max(1, visible))
     child:SetSize(wide, math.max(1, tall))
     area:SetShown(tall > 0)
-    if area.ScrollBar and type(area.ScrollBar) ~= "function" then area.ScrollBar:SetShown(tall > visible) end
+    G.scrollBar(area, tall - visible)
     if reset or tall <= visible then area:SetVerticalScroll(0) end
     return visible
 end
@@ -3949,7 +3961,7 @@ function G.refreshMiniBar()
     G.miniBar.bg:SetVertexColor(bgc[1], bgc[2], bgc[3], .95)
     G.miniBar.edge:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], 1)
     local head = G.fontFiles and G.fontFiles()
-    if head then G.miniBar.text:SetFont(head, 14, "") elseif UDLFontNormal then G.miniBar.text:SetFontObject(UDLFontNormal) end
+    if head then G.miniBar.text:SetFont(head, 14, "") elseif UDLFontNormal then G.gameFace(G.miniBar.text, UDLFontNormal) end
     G.miniBar.text:SetTextColor(t.accent[1] * 1.15, t.accent[2] * 1.15, t.accent[3] * 1.15)
     local p = db.ui.miniPoint
     if type(p) == "table" then G.miniBar:ClearAllPoints(); G.miniBar:SetPoint(p[1] or "TOP", UIParent, p[2] or "TOP", p[3] or 0, p[4] or -120) end
@@ -3977,7 +3989,7 @@ end
 -- 0.141.0: Settings has more sections than the window is tall, so its list scrolls.
 function G.settingsSide()
     if G.settingsSideList then return G.settingsSideList end
-    local area = CreateFrame("ScrollFrame", "UDLBlackLedgerSettingsSide", G.sideFrames.settings, "UIPanelScrollFrameTemplate")
+    local area = G.nativeScroll("UDLBlackLedgerSettingsSide", G.sideFrames.settings)
     area:SetPoint("TOPLEFT", G.sideFrames.settings, "TOPLEFT", 0, -38)
     area:SetPoint("BOTTOMRIGHT", G.sideFrames.settings, "BOTTOMRIGHT", -20, 0)
     local list = CreateFrame("Frame", nil, area)
@@ -4432,6 +4444,15 @@ function G.fontObjects()
     end
 end
 
+-- An explicit FontString face can outlive a change of style. On the way
+-- back to Game, take the selected face from the style, not the old string.
+function G.gameFace(fs, style, px)
+    fs:SetFontObject(style)
+    local file, size, flags = style:GetFont()
+    local current = fs:GetFont()
+    if file and current and (px or current ~= file) then fs:SetFont(file, px or size, flags or "") end
+end
+
 function G.applyFonts()
     local ui = db.ui
     local key = tostring(ui.fonts) .. ui.textSize
@@ -4454,7 +4475,7 @@ function G.applyFonts()
     end
     -- Section headings on screens that are not open now: drawn again when they open, in the new font until then.
     for fs, px in pairs(G.paneHeads or {}) do
-        if guild then fs:SetFont(headFile, px, "") elseif UDLFontNormal then fs:SetFontObject(UDLFontNormal) end
+        if guild then fs:SetFont(headFile, px, "") elseif UDLFontNormal then G.gameFace(fs, UDLFontNormal) end
     end
     for fs, d in pairs(G.cardFaces or {}) do G.face(fs, d[1], d[2]) end
     for _, h in ipairs(detailTexts.headings) do
@@ -4462,7 +4483,7 @@ function G.applyFonts()
             if guild then
                 h.fs:SetFont(h.body and textFile or headFile, h.size, "")
             elseif _G[h.obj] then
-                h.fs:SetFontObject(_G[h.obj])
+                G.gameFace(h.fs, _G[h.obj])
             end
             if h.color then h.fs:SetTextColor(h.color[1], h.color[2], h.color[3]) end
         end
@@ -4616,6 +4637,7 @@ function G.layout()
         -- 0.233.0: the list ends on a whole row, so its last row is never cut in half.
         local high = tonumber(G.sideFrames.settings:GetHeight()) or 0
         G.settingsSideArea:SetPoint("BOTTOMRIGHT", G.sideFrames.settings, "BOTTOMRIGHT", -20, high > 0 and high % (rowHeight + 2) or 0)
+        G.scrollBar(G.settingsSideArea, #list * (rowHeight + 2) - G.settingsSideArea:GetHeight())
         G.settingsMarked = nil
         G.settingsMark()
     end
@@ -5553,7 +5575,7 @@ function G.refreshSettings()
                 local head, text = G.fontFiles()
                 for _, h in ipairs(section.fonts) do
                     if head then h.fs:SetFont(h.body and text or head, h.size, "")
-                    elseif _G[h.obj] then h.fs:SetFontObject(_G[h.obj]) end
+                    elseif _G[h.obj] then G.gameFace(h.fs, _G[h.obj]) end
                     h.fs:SetTextColor(h.color[1], h.color[2], h.color[3])
                 end
                 section.fontKey = G.appliedText
@@ -7145,7 +7167,7 @@ end
 -- Each kind keeps its count, its total and its worst, since login. Off, the work runs with nothing added.
 function G.timed(kind, fn, what)
     local clock = G.speedClock
-    if not clock or not (db and G.featureOn("speedcheck")) then return pcall(fn) end
+    if G.measuring or not clock or not (db and G.featureOn("speedcheck")) then return pcall(fn) end
     -- A scan can flush a queued redraw or trigger one during a check.
     -- Those milliseconds already count toward screens.
     local scans = kind == "scans"
@@ -7282,7 +7304,10 @@ function G.check(read)
     end)
     lines[#lines+1] = #found > 0 and ("  Working with: " .. table.concat(found, ", ") .. ".")
         or "  Working with: no shared libraries found. The Black Ledger uses its own button, map dots and pacing."
-    for _, line in ipairs(read(0, G.checkLines, read) or {}) do lines[#lines+1] = line end
+    -- A failure of the whole section invalidates its projections only.
+    local section = read({2,92,111,112,113,117,121,123,300,301,302,303,304,305,338,339,341,343,346,350,
+        357,359,360,361,397,433,434,449,450,503,504,513,514,515,577,580,674,705,1411}, G.checkLines, read)
+    for _, line in ipairs(section or {}) do lines[#lines+1] = line end
     read(144, function()
         lines[#lines+1] = "  " .. ns.skinLine(db.ui, G.featureOn("skins")) .. "."
     end)
@@ -7292,7 +7317,7 @@ function G.check(read)
     read(0, function()
         lines[#lines+1] = "  Speed: " .. table.concat(G.speedLines(), ". ") .. "."
     end)
-    for _, line in ipairs(read(306, G.killTestLines) or {}) do lines[#lines+1] = line end
+    for _, line in ipairs(read({306,474}, G.killTestLines) or {}) do lines[#lines+1] = line end
     read(182, function() lines[#lines+1] = "  " .. G.undoCheckLine() end)
     read(187, function() lines[#lines+1] = "  " .. G.outsideCheckLine() end)
     read(0, function() lines[#lines+1] = "  " .. G.gameCheckLine() end)
@@ -7374,19 +7399,19 @@ function G.checkLines(read)
         if read == G.checkSource then pcall(fn, out) else read(id, fn, out) end
     end
     append(92, G.questCheckLines)
-    append(0, G.kyCheckLines)
-    append(0, G.muCheckLines)
-    append(0, G.ezCheckLines)
-    append(0, G.bfCheckLines)
-    append(0, G.pfCheckLines)
-    append(0, G.gtCheckLines)
-    append(0, G.vcCheckLines)
-    append(0, G.mkCheckLines)
-    out[#out+1] = read(0, G.fieldCheckLine)
+    append({449,450}, G.kyCheckLines)
+    append({338,339,341}, G.muCheckLines)
+    append({111,112,113}, G.ezCheckLines)
+    append({117,1411,361,397}, G.bfCheckLines)
+    append(343, G.pfCheckLines)
+    append(121, G.gtCheckLines)
+    append(123, G.vcCheckLines)
+    append(346, G.mkCheckLines)
+    out[#out+1] = read(357, G.fieldCheckLine)
     out[#out+1] = read(705, G.phylCheckLine)
     out[#out+1] = read(0, G.moreCheckLine)
-    out[#out+1] = read(515, G.payCheckLine)
-    out[#out+1] = read(0, G.dangerCheckLine)
+    out[#out+1] = read({503,515}, G.payCheckLine)
+    out[#out+1] = read(504, G.dangerCheckLine)
     out[#out+1] = read(513, G.sightCheckLine)
     out[#out+1] = read(514, G.campCheckLine)
     out[#out+1] = read(0, G.ownCheckLine)
@@ -7394,23 +7419,32 @@ function G.checkLines(read)
     out[#out+1] = read(0, G.ltCheckLine)
     out[#out+1] = read(0, G.rlCheckLine)
     out[#out+1] = read(0, G.mdCheckLine)
-    out[#out+1] = read(113, G.addonCheckLine, true)
+    out[#out+1] = read(0, G.addonCheckLine, true)
     out[#out+1] = read(580, G.ldCheckLine)
     out[#out+1] = read(577, G.ulCheckLine)
-    out[#out+1] = read(450, G.bpCheckLine)
-    out[#out+1] = read(0, G.bbCheckLine)
-    out[#out+1] = read(339, G.kosCheckLine)
+    out[#out+1] = read(0, G.bpCheckLine)
+    out[#out+1] = read(674, G.bbCheckLine)
+    out[#out+1] = read(350, G.kosCheckLine)
     return out
 end
 
 -- What on an open screen does not fit: text or a box below the screen's bottom edge, or over one of its buttons.
 -- Uses the game's own measures, so it says nothing outside the game. Lists inside scroll frames may run long.
-function G.fitProblems(key)
+function G.fitProblems(key, details)
     local view = views[key]
     local floor = view and body.GetBottom and body:GetBottom()
     if not floor then return nil end
     local edge = body.GetRight and body:GetRight()
     local buttons, found, own = {}, {}, {}   -- own: the words a button wears
+    local function warn(x, reason, message)
+        -- The local fit command names the words. The scan only keeps the
+        -- number of warnings, their kind and the part of the page.
+        found[#found+1] = message
+        if details and #details < 32 then
+            local kind = own[x] and 2 or x:GetObjectType() == "FontString" and 1 or 8
+            details[#details+1] = {reason, ns.helperControl(kind, x, view), 0, 0, 0, 0}
+        end
+    end
     local function rect(w)
         local l, r, b, t = w.GetLeft and w:GetLeft(), w.GetRight and w:GetRight(), w.GetBottom and w:GetBottom(), w.GetTop and w:GetTop()
         -- 0.253.0: words at the left of a wide room are as wide as they read, not as wide as that room.
@@ -7435,13 +7469,22 @@ function G.fitProblems(key)
     end
     walk(view, 0, function(x)
         local name = x.helpName or x.square and x.label and x.label:GetText()   -- 0.253.0: the small dark buttons too
-        if x.square and x.label then own[x.label] = true end
-        if name then local l, r, b, t = rect(x); if l then buttons[#buttons+1] = {l, r, b, t, name} end end
+        if name then
+            local l, r, b, t = rect(x)
+            if l then
+                -- The game lists a button's own caption among its regions.
+                -- It can still overlap another button, just like a custom label.
+                local native = x.GetFontString and x:GetFontString()
+                if native then own[native] = x end
+                if x.square and x.label then own[x.label] = x end
+                buttons[#buttons+1] = {l, r, b, t, name, x}
+            end
+        end
     end)
     for i, a in ipairs(buttons) do
         for j = i + 1, #buttons do
             local c = buttons[j]
-            if a[1] < c[2] - 1 and a[2] > c[1] + 1 and a[3] < c[4] - 1 and a[4] > c[3] + 1 then found[#found+1] = a[5] .. " sits over " .. c[5] end
+            if a[1] < c[2] - 1 and a[2] > c[1] + 1 and a[3] < c[4] - 1 and a[4] > c[3] + 1 then warn(a[6], 11, a[5] .. " sits over " .. c[5]) end
         end
     end
     walk(view, 0, function(x)
@@ -7451,11 +7494,15 @@ function G.fitProblems(key)
         local l, r, b, t = rect(x)
         if not l or t - b < 1 then return end
         local name = tostring(text or (x.GetText and x:GetText()) or kind):sub(1, 30)
-        if b < floor - 2 then found[#found+1] = name .. " runs past the bottom"; return end
-        if edge and r > edge + 2 then found[#found+1] = name .. " runs past the right edge"; return end
-        if x.helpName or x.square or own[x] then return end
+        if b < floor - 2 then warn(x, 12, name .. " runs past the bottom"); return end
+        if edge and r > edge + 2 then warn(x, 13, name .. " runs past the right edge"); return end
+        if x.helpName or x.square then return end
+        local owner = own[x]
         for _, a in ipairs(buttons) do
-            if l < a[2] - 1 and r > a[1] + 1 and b < a[4] - 1 and t > a[3] + 1 then found[#found+1] = name .. " sits over a button"; return end
+            if owner ~= a[6] and l < a[2] - 1 and r > a[1] + 1 and b < a[4] - 1 and t > a[3] + 1 then
+                warn(x, 11, name .. " sits over a button")
+                return
+            end
         end
     end)
     return found
@@ -7956,9 +8003,7 @@ function G.face(fs, size, head)
     if h then fs:SetFont(head and h or t, size, "")
     else
         local plain = head and UDLFontNormal or UDLFontHighlight
-        if plain then fs:SetFontObject(plain) end
-        local file = fs:GetFont()
-        if file then fs:SetFont(file, size, "") end
+        if plain then G.gameFace(fs, plain, size) end
     end
 end
 
@@ -8285,7 +8330,11 @@ function G.helperLineFacts(lines)
         state("AtlasLoot","installed","not installed"),state("AtlasLoot","readable","not readable"),has("Working with","data bars"))
     local skills=state("War Camp","professions are readable","no camp pieces")
     put(117,skills)
-    put(1411,skills)
+    -- Record the login window and plan history with the profession read.
+    -- The helper visits Plan next and a full scan can take over two minutes.
+    local started=G.sessionStart or G.speedFrom
+    local screens=G.speed.screen and G.speed.screen.byScreen
+    put(1411,skills,started and time()-started<=120 and not (screens and screens.plan) and 1 or 0)
     put(121,has("Battle replay","dots painted"),has("Battle replay","place is readable"))
     put(123,state("Myrkul speaks","played his last line","refused"),has("Myrkul speaks","cannot play"))
     put(137,num("Panel files"),has("Panel files","sharing one environment"))
@@ -8381,7 +8430,12 @@ function G.helperRead(op, index, size)
         end
         return table.concat(rows, ",")
     end
-    if op ~= "diagnostics" and op ~= "lines" and op ~= "automatic" and not (op == "screen" and key and type(size) == "number"
+    local opening = op == "scanOpen"
+    if opening then
+        if frame:IsShown() then return false end
+        if type(size) ~= "number" or size < 9 or size > 22 or size % 1 ~= 0 then return end
+    end
+    if not opening and op ~= "diagnostics" and op ~= "lines" and op ~= "automatic" and not (op == "screen" and key and type(size) == "number"
         and size >= 9 and size <= 22 and size % 1 == 0) then return end
     if not db or not db.ui or G.measuring or (InCombatLockdown and InCombatLockdown()) then return nil, 2 end
     local own = db.ui.order and next(db.ui.order) and 1 or 0
@@ -8416,17 +8470,24 @@ function G.helperRead(op, index, size)
         for k, v in pairs(t) do c[k] = copy(v) end
         return c
     end
-    local real, people, wire = db, roster, courier
+    local real, people, wire, since = db, roster, courier, G.speedFrom
     local nav, view, hist, shown = G.nav, activeView, G.history, frame:IsShown()
     local wasPrint, wasTimer = rawget(ns.panelEnv, "print"), rawget(ns.panelEnv, "C_Timer")
     local function quiet() end
     local function diagnostics()
         local failed, flags = {}, {}
         local function read(id, fn, ...)
-            if type(fn) ~= "function" then failed[id] = 1; return end
-            local ok, value = pcall(fn, ...)
-            if not ok then failed[id] = 3; return end
-            return value
+            local reason = 1
+            if type(fn) == "function" then
+                local ok, value = pcall(fn, ...)
+                if ok then return value end
+                reason = 3
+            end
+            -- One producer can write several lines, even before it throws.
+            -- Reject every dependent reading, including partially written ones.
+            if type(id) == "table" then
+                for _, key in ipairs(id) do failed[key] = reason end
+            else failed[id] = reason end
         end
         -- The normal check remembers successful reads across the session.
         -- Never credit those old capabilities to the current measurement.
@@ -8489,8 +8550,11 @@ function G.helperRead(op, index, size)
         -- The real opening fade has settled. Do not trigger another animation
         -- every time we briefly expose the window for geometry.
         if not shown then G.oldLookShow(frame) end
-        draw()
-        G.paintShell()
+        -- Read the first Home paint before another refresh can cover a fade defect.
+        if not (shown and G.helperOpening and key == "home" and G.helperOpening == size) then
+            draw()
+            G.paintShell()
+        end
         if G.netBad[key] or G.netBad.window or G.drawFaults[1] then return key, -2, 0, "", {fault=drawCode(), order=own} end
         if blocked() then return key, -1, 0, "", {why=unavailable(), order=own} end
         if not G.nav or (G.nav.view or G.nav.tab) ~= key then return key, -3, 0, "", {order=own} end
@@ -8498,9 +8562,9 @@ function G.helperRead(op, index, size)
         if not root then return key, -4, 0, "", {order=own} end
         -- An empty list (for example Guild News) shows its message on a
         -- sibling above the list. Measure that message, not the covered rows.
-        local found = {}
+        local found, fitDetails = {}, {}
         if key ~= "home" then
-            local ok, problems = pcall(G.fitProblems, key)
+            local ok, problems = pcall(G.fitProblems, key, fitDetails)
             if not ok then return key, -5, 0, "", {order=own} end
             if not problems then return key, -4, 0, "", {order=own} end
             found = problems
@@ -8510,12 +8574,31 @@ function G.helperRead(op, index, size)
         local read, m = pcall(ns.helperMeasure, root, frame, G, db.ui, same)
         if not read or type(m) ~= "table" then return key, -5, 0, "", {order=own} end
         m.order = own
+        if #fitDetails > 0 then
+            for i = 1, math.min(32 - #fitDetails, #m.details) do fitDetails[#fitDetails+1] = m.details[i] end
+            m.details = fitDetails
+        end
         if m.measured == 0 then return key, (m.unread or 0) > 0 and -5 or -4, 0, "", m end
         if G.helperVisual then
             local ok, cardsSeen = pcall(G.helperVisual, key, size)
             if ok then m.cards = cardsSeen end
         end
         return key, #found, m.clip, m.labels, m
+    end
+    local function closeOpening()
+        if not G.helperOpening then return end
+        G.helperOpening = nil
+        if frame.lookMotion then pcall(frame.lookMotion.Stop, frame.lookMotion) end
+        frame:Hide()
+    end
+    local function openHome()
+        db.ui.textSize = size
+        G.nav, activeView = {tab="home"}, nil
+        G.helperOpening = size
+        frame:Show()
+        draw()
+        G.paintShell()
+        return closeOpening
     end
     local account = G.account
     local book = copy(G.practice and G.practice.account or UDLBlackLedgerAccountDB or {})
@@ -8530,11 +8613,15 @@ function G.helperRead(op, index, size)
     rawset(ns.panelEnv, "print", quiet)
     rawset(ns.panelEnv, "C_Timer", {After = quiet, NewTicker = quiet, NewTimer = quiet})
     local faults, bad, net, warm = G.drawFaults, G.netBad, G.netView, G.warm
-    if op == "screen" then G.drawFaults, G.netBad = {}, {} end
+    if opening or op == "screen" then G.drawFaults, G.netBad = {}, {} end
     local read = op == "screen" and measure or diagnostics
     if op == "automatic" then read = G.helperFacts end
+    if opening then read = openHome end
     local ok, a, b, c, d, e = pcall(read)
-    if op == "screen" then
+    if opening then
+        if not ok then pcall(closeOpening) end
+        G.drawFaults, G.netBad, G.netView, G.warm = faults, bad, net, warm
+    elseif op == "screen" then
         G.nav, activeView = nav or {tab = "home"}, view
         db.ui.textSize = real.ui.textSize
         pcall(draw)
@@ -8545,7 +8632,7 @@ function G.helperRead(op, index, size)
     rawset(ns.panelEnv, "C_Timer", wasTimer)
     G.measuring, G.nav, activeView, G.history = nil, nav, view, hist
     G.account = account
-    db, roster, courier = real, people, wire
+    db, roster, courier, G.speedFrom = real, people, wire, since
     for k,value in pairs(samples) do G[k]=value end
     if ok then return a, b, c, d, e end
     if op == "screen" then return key, -2, 0, "", {fault=index, order=own} end
