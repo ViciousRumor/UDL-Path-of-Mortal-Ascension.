@@ -27,6 +27,13 @@ local function run(id)
     if not list or not H.code or not H.read or not H.read("profile") or H.running
         or InCombatLockdown and InCombatLockdown() then return "Leave combat, practice and other checks first." end
     local index=steps[id] or 1
+    if H.questions and H.questions[id] and #list>1 then
+        -- A retry starts at the first command. Reload can resume the
+        -- second command only when this attempt has its first proof.
+        local latest=H.steps[id] or {}
+        if not latest[1] or latest[1].answer~=1 then index=1
+        elseif not latest[2] or latest[2].answer~=1 then index=2 end
+    end
     local command=list[index]
     local fn=SlashCmdList and SlashCmdList.UDLBLACKLEDGER
     if type(fn)~="function" then return "The Ledger command is unavailable." end
@@ -51,6 +58,7 @@ local function run(id)
     local status=accepted and 1 or 0
     H.note(30000+id,index,status,seen,words,inside,sound,alerts,answered,number,issues)
     if not accepted then return "The Ledger could not run the sample. Check your settings." end
+    if H.sampleEvidence then H.sampleEvidence(id,index,fresh,seen,sound) end
     if id==238 and fresh and number>0 and issues>=0 then
         H.mark(id,1,issues==0 and 1 or 2,number,issues,0,number)
     elseif id==199 and answered==1 and (number>0 or issues>0) then

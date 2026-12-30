@@ -1011,6 +1011,14 @@ local function trackerLineCut(fs)
     return wide > (tonumber((fs:GetWidth())) or 0) + 1
 end
 
+function G.trackerTipLines(f)
+    local cut = {}
+    for _, fs in ipairs(f.lines or {}) do
+        if fs:IsShown() and trackerLineCut(fs) then cut[#cut+1] = fs:GetText() end
+    end
+    return cut
+end
+
 local function makeTracker(def)
     local f = CreateFrame("Frame", "UDLBlackLedgerTracker_" .. def.key, UIParent)
     f:SetSize(230, 60)
@@ -1115,10 +1123,7 @@ local function makeTracker(def)
     end)
     -- 0.228.0: a line too long for the tracker can be read in full by pointing at the tracker.
     f:SetScript("OnEnter", function(self)
-        local cut = {}
-        for _, fs in ipairs(self.lines or {}) do
-            if fs:IsShown() and trackerLineCut(fs) then cut[#cut+1] = fs:GetText() end
-        end
+        local cut = G.trackerTipLines(self)
         if #cut == 0 or not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(tostring(self.title and self.title:GetText() or "Tracker"), ns.goldText())

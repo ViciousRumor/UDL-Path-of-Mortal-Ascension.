@@ -1,221 +1,717 @@
 local addon,H=...
 local boot=CreateFrame("Frame")
-local window,text,copyBox,buttons,home,show,results,filter,part,report
-local categories={"Alone","Guildmate","Dungeon","Battleground","All"}
-filter=5
+H.boot=boot
 _G.UDLBlackLedgerTestReceiver=function(read)
     H.read=read
     _G.UDLBlackLedgerTestReceiver=nil
 end
-local function label(parent,font,x,y,w)
-    local t=parent:CreateFontString(nil,"OVERLAY",font)
-    t:SetPoint("TOPLEFT",x,y)
-    t:SetWidth(w)
-    t:SetJustifyH("LEFT")
-    t:SetTextColor(.94,.86,.71)
+
+-- This optional window owns only its own controls and numbered report.
+local root="Interface\\AddOns\\UDLBlackLedger\\"
+local media=root.."Media\\"
+local ink,gold,muted,green,red={.91,.85,.76},{.85,.77,.66},{.77,.70,.60},{.49,.89,.47},{1,.51,.43}
+local edge,ground,panel,control,crimson={.51,.38,.24},{.051,.047,.043},{.11,.098,.086},{.145,.129,.11},{.42,.012,.004}
+local window,box,copyBox,progress,faults,highlight,dot
+local labels,buttons,nt,nb={},{},0,0
+local home,places,codes,question,results,finish,send,scan,group
+local place,copy,part,questionID
+local function combat() return H.fighting or InCombatLockdown() end
+local function live()
+    if not H.read then return false end
+    local ok,rank=pcall(H.read,"profile")
+    return ok and rank~=nil
+end
+local function interrupt(reason)
+    if H.running then H.interruptScan(reason) end
+end
+local function stale()
+    if H.notes[13]=="1" then H.note(13,2) end
+end
+local function at(t,x,y,w,h)
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT",x,-y)
+    t:SetSize(w,h)
+end
+local function image(parent,layer,path)
+    local t=parent:CreateTexture(nil,layer)
+    t:SetTexture(media..path)
     return t
 end
+local function solid(parent,layer,x,y,w,h,c)
+    local t=parent:CreateTexture(nil,layer)
+    t:SetColorTexture(c[1],c[2],c[3],1)
+    at(t,x,y,w,h)
+    return t
+end
+local function emblem(parent,x,y,w)
+    local t=image(parent,"ARTWORK","Modern\\Emblem128")
+    at(t,x,y,w,w)
+end
+
+-- Nine slices keep the Ledger corners round as the card grows.
+local function round(frame,r,c,host)
+    local side={0,.25,.75,1}
+    for _,art in ipairs({"Fill","Edge"}) do
+        for i=1,3 do
+            for j=1,3 do
+                local t=(host or frame):CreateTexture(nil,"BACKGROUND",nil,(host and 2 or 0)+(art=="Fill" and 0 or 1))
+                t:SetTexture(media.."Skin\\"..art)
+                t:SetTexCoord(side[i],side[i+1],side[j],side[j+1])
+                t:SetVertexColor(unpack(art=="Fill" and c or edge))
+                local a=i==3 and "RIGHT" or "LEFT"
+                local v=j==3 and "BOTTOM" or "TOP"
+                t:SetPoint(v..a,frame,v..a,i==2 and r or 0,j==2 and -r or 0)
+                if i==2 then t:SetPoint(v.."RIGHT",frame,v.."RIGHT",-r,j==2 and -r or 0)
+                else t:SetWidth(r) end
+                if j==2 then t:SetPoint("BOTTOM"..a,frame,"BOTTOM"..a,i==2 and r or 0,r)
+                else t:SetHeight(r) end
+            end
+        end
+    end
+end
+local function words(parent)
+    return parent:CreateFontString(nil,"OVERLAY","UDLFontHighlight")
+end
+local function write(t,s,w,h,size,c,align,head)
+    local file=head and "Metamorphous-Regular" or "AlegreyaSans-Medium"
+    t:SetJustifyH(align or "LEFT")
+    t:SetJustifyV("MIDDLE")
+    t:SetTextColor(unpack(c or ink))
+    t:SetWordWrap(true)
+    t:SetNonSpaceWrap(true)
+    t:SetFont(root.."Fonts\\"..file..".ttf",size,"")
+    t:SetText(s)
+    while size>10 and ((tonumber((t:GetStringHeight())) or 0)>h or
+        (h<2*size and (tonumber((t:GetUnboundedStringWidth())) or 0)>w)) do
+        size=size-1
+        t:SetFont(root.."Fonts\\"..file..".ttf",size,"")
+    end
+    t:Show()
+    return t
+end
+local function text(x,y,w,h,s,size,c,align,head)
+    nt=nt+1
+    local t=labels[nt] or words(window)
+    labels[nt]=t
+    at(t,x,y,w,h)
+    return write(t,s,w,h,size or 16,c,align,head)
+end
+-- Stretch only the middle of the Ledger tab art, never the corners.
+local function face(b,layer,art)
+    if b.closeMark then
+        local t=image(b,layer,art=="Tab" and "Modern\\Round" or "Modern\\RoundEdge")
+        t:SetAllPoints(b)
+        return {t}
+    end
+    local pieces={}
+    for i=1,3 do
+        local t=image(b,layer,"Modern\\"..art)
+        if i==2 then
+            t:SetPoint("TOPLEFT",b,"TOPLEFT",12,0)
+            t:SetPoint("BOTTOMRIGHT",b,"BOTTOMRIGHT",-12,0)
+            t:SetTexCoord(.48,.52,0,1)
+        else
+            local side=i==1 and "LEFT" or "RIGHT"
+            t:SetPoint("TOP"..side)
+            t:SetPoint("BOTTOM"..side)
+            t:SetWidth(12)
+            t:SetTexCoord(i==1 and 0 or .5,i==1 and .5 or 1,0,1)
+        end
+        pieces[i]=t
+    end
+    return pieces
+end
+local function tint(pieces,c)
+    for _,t in ipairs(pieces) do t:SetVertexColor(unpack(c)) end
+end
+local function button(x,y,w,h,s,fn,primary)
+    nb=nb+1
+    local b=buttons[nb]
+    if not b then
+        b=CreateFrame("Button",nil,window)
+        buttons[nb]=b
+        b.udlSkinned=true
+        b.closeMark=s=="X"
+        b.fill=face(b,"BACKGROUND","Tab")
+        b.rim=face(b,"BORDER","TabEdge")
+        b.label=words(b)
+        b.label:SetPoint("CENTER")
+        b:SetScript("OnEnter",function(self) tint(self.rim,gold) end)
+        b:SetScript("OnLeave",function(self) tint(self.rim,edge) end)
+    end
+    at(b,x,y,w,h)
+    b.caption=s
+    b.label:SetSize(w-10,h-4)
+    write(b.label,s,w-10,h-4,16,ink,"CENTER")
+    tint(b.fill,primary and crimson or control)
+    tint(b.rim,edge)
+    b:SetScript("OnClick",function()
+        if window:IsShown() and not combat() then fn() end
+    end)
+    b:Show()
+    return b
+end
+local function line(y,links,first,x,w)
+    x,w=x or 20,w or 600
+    local cell=(w+9)/#links
+    for i,v in ipairs(links) do button(x+(i-1)*cell,y,cell-9,38,v[1],v[2],first and i==1) end
+end
+local function position()
+    local x,y=(H.notes[11] or ""):match("^([%-0-9]+),([%-0-9]+)$")
+    window:ClearAllPoints()
+    window:SetPoint("CENTER",UIParent,"CENTER",tonumber(x) or 0,tonumber(y) or 0)
+end
+local function forget()
+    copy=nil
+    copyBox:SetText("")
+    copyBox:ClearFocus()
+    copyBox:Hide()
+end
 local function setup()
-    window=CreateFrame("Frame","UDLBlackLedgerTestWindow",UIParent,"BackdropTemplate")
-    window:SetSize(506,458)
-    window:SetPoint("CENTER")
+    if window then return end
+    window=CreateFrame("Frame","UDLBlackLedgerTestWindow",UIParent)
+    H.window=window
+    window:Hide()
+    window:SetSize(640,540)
+    position()
     window:SetFrameStrata("DIALOG")
     window:SetClampedToScreen(true)
     window:EnableMouse(true)
     window:SetMovable(true)
     window:RegisterForDrag("LeftButton")
     window:SetScript("OnDragStart",window.StartMoving)
-    window:SetScript("OnDragStop",window.StopMovingOrSizing)
-    window:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Buttons\\WHITE8X8",edgeSize=2})
-    window:SetBackdropColor(.055,.045,.055,.99)
-    window:SetBackdropBorderColor(.61,.45,.26)
-    local icon=window:CreateTexture(nil,"ARTWORK")
-    icon:SetSize(42,42); icon:SetPoint("TOPLEFT",15,-9)
-    icon:SetTexture("Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64")
-    label(window,"GameFontNormalLarge",66,-21,380):SetText("The Black Ledger   /   Test Helper")
-    local close=CreateFrame("Button",nil,window,"UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT",-4,-4)
-    text=label(window,"GameFontHighlight",23,-63,460)
-    copyBox=CreateFrame("EditBox",nil,window,"InputBoxTemplate")
-    copyBox:SetSize(430,26); copyBox:SetPoint("TOPLEFT",36,-192); copyBox:SetAutoFocus(false)
-    copyBox:SetScript("OnEscapePressed",copyBox.ClearFocus)
-    buttons={}
-    for i=1,10 do
-        local b=CreateFrame("Button",nil,window,"UIPanelButtonTemplate")
-        b:SetSize(224,30)
-        b:SetPoint("TOPLEFT",23+((i-1)%2)*235,-263-math.floor((i-1)/2)*36)
-        buttons[i]=b
-    end
-    window:SetScript("OnHide",function() report=nil; copyBox:SetText(""); copyBox:ClearFocus() end)
-    UISpecialFrames[#UISpecialFrames+1]="UDLBlackLedgerTestWindow"
-end
-local function page(message,links)
-    copyBox:Hide()
-    text:SetText(message)
-    for i,b in ipairs(buttons) do
-        local item=links[i]
-        b:SetShown(item~=nil)
-        if item then b:SetText(item[1]); b:SetScript("OnClick",item[2]) end
-    end
-end
-local function group()
-    page((H.groupText or "Give each player a different code. Press Start on both copies while in the same guild.")..
-        "\n\nOnly numbered practice records go over the helper channel. Try entering an instance, leaving and joining again. Refresh to compare counts.",
-        {{"Start",function() H.group(true); group() end},{"Refresh",group},{"Stop",function() H.group(false); H.groupText=nil; home() end},{"Back",home}})
-end
-local function eligible(row) return filter==5 or row[2]==filter end
-local function status(id)
-    local r=H.results[id]
-    return r and (r[2]>0 and 2 or r[1]>0 and 1) or 3
-end
-local function cycle() filter=filter%5+1; results() end
-local sounds={[30]="Sounds\\horn",[122]="Voice\\warhorn",[345]="Voice\\death"}
-local function review(start,all,second)
-    local i=start
-    while H.rows[i] and (not eligible(H.rows[i]) or not all and status(H.rows[i][1])~=3) do i=i+1 end
-    local row=H.rows[i]
-    if not row then results(); return end
-    local id=row[1]
-    local function answer(k,reason)
-        if H.started and row[2]>=2 and k~=3 then H.pair(id,k) end
-        H.mark(id,4,k,reason,row[2],k==3 and 0 or 1)
-        review(i+1,all)
-    end
-    local function wrong()
-        local options={}
-        for j,s in ipairs({"Missing","Wrong value","Cut off","Overlapping","Silent","Other"}) do
-            options[j]={s,function() answer(2,j) end}
+    window:SetScript("OnDragStop",function(self)
+        self:StopMovingOrSizing()
+        local x,y=self:GetCenter()
+        local px,py=UIParent:GetCenter()
+        if x and px then
+            local ratio=self:GetEffectiveScale()/UIParent:GetEffectiveScale()
+            H.note(11,x-px/ratio,y-py/ratio)
+            position()
         end
-        options[7]={"Back",function() review(i,all) end}
-        page("Check "..id.."   /   What went wrong?",options)
-    end
-    local links={{"Looked right",function() answer(1,0) end},{"Something is wrong",wrong},{"Skip",function() answer(3,0) end},{"My results",results},{"Back",home}}
-    if sounds[id] then links[6]={"Play sample",function() PlaySoundFile("Interface\\AddOns\\UDLBlackLedger\\Media\\"..sounds[id]..".ogg","Master") end} end
-    local function feedback(msg)
-        page("Check "..id.."\n\n"..msg,{{"Return to check",function() review(i,all,second) end},{"My results",results},{"Back",home}})
-    end
-    if H.lines and H.lines[id] then
-        links[#links+1]={"Read it now",function()
-            local a=H.readLine(id)
-            local s=a and a[1] or 0
-            feedback((H.lines[id] or "Reading").."\n"..(({[0]="No reading yet. Try the steps first.","Worked","Problem","Partial evidence. Check the remaining steps."})[s] or "No reading yet."))
-        end}
-    end
-    if H.shows and H.shows[id] then
-        links[#links+1]={"Show it",function() H.showIt(id,feedback) end}
-    end
-    local title=("Check %d   /   %s   /   %s"):format(id,categories[row[2]],({"Worked","Problem","Not seen yet"})[status(id)])
-    if #row[3]+#row[4]>385 then
-        if not second then
-            page(title.."\n\n"..row[3],{{"What to expect",function() review(i,all,true) end},{"Back",home}})
-            return
-        end
-        links[#links+1]={"Read steps",function() review(i,all) end}
-    end
-    page(title.."\n\n"..(second and "" or row[3].."\n\n")..row[4].."\n\nConfirm only after every step. Skip if unsure.",links)
-end
-results=function()
-    local counts,nexts={0,0,0},{}
-    for i,row in ipairs(H.rows) do
-        if eligible(row) then
-            local k=status(row[1])
-            counts[k]=counts[k]+1
-            if k==3 and #nexts<3 then nexts[#nexts+1]=row[1].."  "..row[3]:sub(1,54) end
-        end
-    end
-    local msg=("%s    Worked %d    Problem %d    Not seen yet %d\n\n%s"):format(categories[filter],counts[1],counts[2],counts[3],table.concat(nexts,"\n"))
-    if H.notes[7] then msg=msg.."\n\nScreen passes, issues, unavailable, media failures    "..H.notes[7] end
-    if H.notes[8] then msg=msg.."\nSettings after reload    "..(H.notes[8]=="1" and "Match" or "Changed") end
-    page(msg,{{"Filter: "..categories[filter],cycle},{"Next check",function() review(1) end},{"Review all",function() review(1,true) end},{"Back",home}})
-end
-local function finish()
-    H.running=nil; H.group(false)
-    local s,why=H.save()
-    if not s then page(why or "No file saved.",{{"Back",home}}); return end
-    -- Keep one packed copy while the report is on screen.
-    report,part=s,1
-    if not H.started then H.samples={}; H.packed=true end
-    local function showPart()
-        local total=math.ceil(#report/3500)
-        page("Type /reload or log out. Send the owner only this file under _forever_:\n\nWTF\\Account\\<account>\\SavedVariables\\UDLBlackLedgerTest.lua\n\nOr copy the numbered report with Ctrl+C. Part "..part.." of "..total,
-            {{"Previous",function() part=math.max(1,part-1); showPart() end},{"Next",function() part=math.min(total,part+1); showPart() end},{"Back",function() report=nil; SlashCmdList.UDLBLTEST() end}})
-        copyBox:Show()
-        copyBox:SetText(("BLT %d/%d "):format(part,total)..report:sub(3500*(part-1)+1,3500*part))
-        copyBox:SetFocus(); copyBox:HighlightText()
-    end
-    showPart()
-end
-local function scan(copy)
-    page("The game may stutter for a minute.",{{"Stop",function() H.running=nil; home() end}})
-    H.inspect(copy,function(msg)
-        if H.running then text:SetText(msg.."\n\nThe game may stutter for a minute.") else page(msg,{{"My results",results},{"Back",home}}) end
     end)
+    window:SetScript("OnHide",function()
+        forget()
+        for _,b in ipairs(buttons) do b:SetScript("OnClick",nil) end
+    end)
+    UISpecialFrames[#UISpecialFrames+1]="UDLBlackLedgerTestWindow"
+    round(window,16,ground)
+    local wash=image(window,"BORDER","Modern\\Top")
+    at(wash,12,2,616,98)
+    emblem(window,20,13,42)
+    local badge=CreateFrame("Frame",nil,window)
+    at(badge,431,18,142,32)
+    tint(face(badge,"BACKGROUND","Tab"),panel)
+    tint(face(badge,"BORDER","TabEdge"),edge)
+    dot=image(badge,"ARTWORK","Modern\\Round")
+    at(dot,10,11,10,10)
+    badge.words=words(badge)
+    at(badge.words,22,2,115,28)
+    window.badge=badge
+    local rule=image(window,"ARTWORK","Modern\\Rule")
+    at(rule,20,67,600,1)
+    rule:SetVertexColor(unpack(gold))
+    box=window:CreateTexture(nil,"BACKGROUND")
+    round(box,9,panel,window)
+    highlight=solid(window,"ARTWORK",29,117,582,49,{.225,.073,.057})
+    solid(window,"ARTWORK",20,460,600,6,{.21,.16,.125})
+    progress=solid(window,"OVERLAY",20,460,1,6,{.72,.54,.34})
+    faults=solid(window,"OVERLAY",20,460,1,6,red)
+    copyBox=CreateFrame("EditBox",nil,window,"InputBoxTemplate")
+    at(copyBox,49,272,535,30)
+    copyBox:SetAutoFocus(false)
+    copyBox:SetScript("OnEscapePressed",function() window:Hide() end)
+    copyBox:Hide()
 end
-home=function()
-    if H.invalid then page("The previous report could not be verified. Keep it for the owner. No results will be overwritten.",{}); return end
-    if not H.read or not H.read("profile") then page("Load The Black Ledger 0.281.0 and leave practice before testing.",{}); return end
-    if not H.code or H.picking then
-        local options={}
-        for i=1,9 do
-            local code="T"..i
-            options[i]={code,function()
-                H.picking=nil
-                if not H.code or H.code==code then H.code=code; H.snapshot(); home(); return end
-                page("Change "..H.code.." to "..code.."? All your results will use the new code.",
-                    {{"Change code",function()
-                        H.group(false)
-                        H.code=code
-                        H.snapshot()
-                        home()
-                    end},{"Cancel",home}})
-            end}
+
+local function resize()
+    local w,h=UIParent:GetWidth(),UIParent:GetHeight()
+    if w and h and w>0 and h>0 then window:SetScale(math.min(1,w/660,h/560)) end
+end
+local function close() window:Hide() end
+local function answered(id)
+    local steps=H.steps[id]
+    local row=steps and steps[H.required[id]]
+    return row and row.answer~=3
+end
+local function queue(forCount)
+    local open,ready=0,{}
+    for _,task in ipairs(H.tasks) do
+        local waiting=false
+        for _,id in ipairs(task.ids) do
+            if not answered(id) then
+                waiting=true
+                if H.eligible(id,place,forCount) then ready[#ready+1]=id end
+            end
         end
-        if H.code then options[10]={"Cancel",function() H.picking=nil; home() end} end
-        page("Choose the tester code the owner gave you. Use a different code on each account.",options)
+        if waiting then open=open+1 end
+    end
+    return open,ready
+end
+local function first()
+    if not H.code then return codes() end
+    local _,ready=queue()
+    if not ready[1] then return home("No questions here. Play on or choose another place.") end
+    question(ready[1])
+end
+local function page(name,hint,tall)
+    H.page=name
+    questionID=nil
+    if name~="copy" then forget() end
+    for _,t in ipairs(labels) do t:Hide() end
+    for _,b in ipairs(buttons) do b:Hide(); b:SetScript("OnClick",nil) end
+    nt,nb=0,0
+    at(box,20,105,600,tall or 248)
+    highlight:Hide()
+    text(74,10,300,30,"Test Helper",22,gold,nil,true)
+    text(74,39,300,19,H.code and "Tester "..H.code or "Choose a tester code",14,muted)
+    dot:SetVertexColor(unpack(H.recording and red or muted))
+    write(window.badge.words,H.recording and "Recording" or "Not recording",115,28,16,gold,"CENTER")
+    button(586,17,32,32,"X",close)
+    local subtitle=text(20,72,600,29,hint or "",15,gold)
+    local ok=H.code and not H.invalid
+    local open=not H.invalid and queue() or 0
+    local problems=ok and H.problemCount() or 0
+    local done,bad,total=0,0,0
+    if ok then
+        for id,g in pairs(H.groups) do
+            if g=="A" or g=="B" or g=="C" then
+                total=total+1
+                local v=H.verdict(id)
+                if v==1 then done=done+1 elseif v==2 then bad=bad+1 end
+            end
+        end
+    end
+    local width=600/math.max(1,total)
+    progress:SetWidth(math.max(1,width*done)); progress:SetShown(done>0)
+    at(faults,20+width*done,460,math.max(1,width*bad),6); faults:SetShown(bad>0)
+    if ok and not H.running then
+        button(20,480,125,36,"Needs you "..open,first)
+        button(421,480,107,36,"My results",results)
+        button(538,480,82,36,"Finish",finish)
+    else
+        text(20,480,125,36,"Needs you "..open,15,muted)
+        text(421,480,199,36,"My results       Finish",15,muted,"RIGHT")
+    end
+    text(157,480,148,36,"Problems "..problems,16,problems>0 and red or gold)
+    return subtitle
+end
+local function card(title,body)
+    text(39,121,562,36,title,21,gold)
+    return text(39,166,562,162,body,16,ink)
+end
+local function warning(msg)
+    page("message","Test Helper")
+    card("Not tested yet",msg)
+    line(405,{{"Back",home}})
+end
+
+codes=function()
+    page("codes","Choose the code the owner gave you.")
+    text(40,121,560,40,"Use a different code on each account.",19,gold)
+    for i=1,9 do
+        local code="T"..i
+        button(42+((i-1)%3)*189,173+math.floor((i-1)/3)*52,177,40,code,function()
+            local function set()
+                if H.code~=code then
+                    H.group(false)
+                    H.code=code
+                    stale()
+                    H.snapshot()
+                end
+                home()
+            end
+            if not H.code or H.code==code then return set() end
+            page("confirm","Changing tester codes")
+            card("Change "..H.code.." to "..code.."?","This will label all your results with the new tester code.")
+            line(405,{{"Change code",set},{"Cancel",home}},true)
+        end)
+    end
+    line(405,{{"Back",home}})
+end
+places=function()
+    page("places","Show only questions you can answer here.")
+    text(40,129,560,40,"Choose a place",21,gold)
+    for i,s in ipairs(H.places) do
+        button(40+((i-1)%2)*285,181+math.floor((i-1)/2)*50,275,38,s,function()
+            place=i
+            first()
+        end)
+    end
+    line(405,{{"Use my location",function() place=nil; first() end},{"Back",home}})
+end
+local function start()
+    if not live() then return warning("Load the Ledger and leave practice before recording.") end
+    stale()
+    H.record(true)
+    home()
+end
+home=function(message)
+    if H.invalid then
+        page("invalid","The previous report could not be verified.")
+        card("Keep your file","Your previous results are safe. Give the file to the owner before testing again.")
         return
     end
-    page(H.code.."    /    "..(H.started and "Recording" or "Recording off")..
-        "\n\nCheck everything and Copy the game may cause stutter for a minute. Run outside combat. Recording observes play until stopped. Leave it running while the window is closed.\n\nUse Finish before logging out. Never send the main addon's file.",
-        {{"Check everything",function() scan(false) end},{H.started and "Stop recording" or "Start recording",function() H.record(not H.started); home() end},
-        {"With a guildmate",group},{"Look and listen",function() review(1) end},{"Copy the game",function() scan(true) end},{"My results",results},{"Finish",finish},{"Change code",function() H.picking=true; home() end}})
+    if not live() then return warning("Load The Black Ledger 0.282.0 and leave practice before testing.") end
+    local summary=H.scanSummary()
+    local scanned=summary and summary.interrupted==0 and summary.attempts>0
+    local current=not H.code and 1 or H.recording and 4 or not scanned and 2 or 3
+    local help=H.notes[13]=="2" and "The file sent before is out of date. Finish again when you are ready."
+    page("home",message or help or "Welcome back. Nothing here changes your guild's records.",238)
+    text(39,115,300,24,"DO THESE IN ORDER",14,muted)
+    if H.code and not H.recording then button(470,112,134,28,"Change code",codes) end
+    local rows={
+        "Pick the tester code the owner gave you."..(H.code and "   "..H.code or ""),
+        "Scan the screens."..(scanned and "" or "   Allow a few minutes."),
+        "Start recording, then just play. Questions wait until combat ends.",
+        "Press Finish and send one file."
+    }
+    for i,s in ipairs(rows) do
+        local y=147+(i-1)*46
+        if current==i then at(highlight,29,y,582,44); highlight:Show() end
+        local done=i==1 and H.code or i==2 and scanned or i==3 and H.recording
+        text(42,y,49,44,done and "Done" or tostring(i),15,done and green or gold,"CENTER")
+        text(99,y,490,44,s,16,current==i and ink or muted)
+    end
+    text(20,352,600,43,H.code and "Press Needs you for checks that need your eyes, ears or hands." or "The helper checks what it can. It only asks for your eyes, ears or hands.",16,muted)
+    local label=({"Pick your code","Scan the screens","Start recording","Finish"})[current]
+    local action=({codes,scan,start,finish})[current]
+    line(405,{{label,action},{"Choose a place",places}},true)
+end
+
+local function canAsk(id)
+    return H.code and not H.running and not combat() and H.questions[id] and H.eligible(id,place) and live()
+end
+question=function(id,feedback)
+    if not canAsk(id) then return home("That question is not available here.") end
+    local q=H.questions[id]
+    local count=#q.steps
+    H.observeQuestion(id)
+    local _,ready=queue()
+    local here=H.places[place] or H.places[H.actualPlace()] or "Here"
+    local function another()
+        local seen=false
+        for _,k in ipairs(ready) do
+            if seen and canAsk(k) and not answered(k) then return question(k) end
+            if k==id then seen=true end
+        end
+        home("This round is complete. Press Needs you to revisit open steps.")
+    end
+    local function answer(k,reason)
+        if not canAsk(id) then return home("Your place changed. Try this again when you return.") end
+        H.observeQuestion(id)
+        if k==1 then
+            local proof=H.steps[id] or {}
+            for i=1,count-1 do
+                if not proof[i] or proof[i].answer~=1 then
+                    return question(id,"The helper has no proof yet. Try the earlier step again or choose Later.")
+                end
+            end
+        end
+        H.step(id,count,2,k,reason,count)
+        another()
+    end
+    local function wrong()
+        if not canAsk(id) then return home() end
+        page("reason","Step "..count.." of "..count.."   /   "..here,275)
+        questionID=id
+        text(39,121,540,24,"YOU SAID NO",14,muted)
+        text(39,149,540,37,"What went wrong?",21,gold)
+        text(39,193,540,49,q.expected,16)
+        local cols=#q.reasons>4 and 3 or 2
+        for i,reason in ipairs(q.reasons) do
+            local width=568/cols
+            button(40+((i-1)%cols)*width,251+math.floor((i-1)/cols)*51,width-9,42,reason,function() answer(2,i) end)
+        end
+        line(405,{{"Back",function() question(id) end},{"Try the step again",function() question(id) end}})
+    end
+    local subtitle=page("question",here.."   /   "..#ready.." waiting here",232)
+    questionID=id
+    text(38,116,557,23,"NEEDS YOU   /   "..H.tasks[q.task].title.."   /   "..id,13,muted)
+    text(38,140,557,32,q.title,20,gold)
+    local steps=H.steps[id] or {}
+    local proved=count>1
+    for i,s in ipairs(q.steps) do
+        local known=steps[i] and steps[i].answer==1
+        if i<count and not known then proved=false end
+        local y=175+(i-1)*38
+        if i==count then at(highlight,30,y,580,37); highlight:Show() end
+        text(41,y,550,37,i..".  "..s,16,known and green or ink)
+    end
+    if count<3 then text(41,251,550,37,"Should show    "..q.expected,15,gold) end
+    local observation=proved and q.saw or count>1 and "No proof yet." or ""
+    text(39,291,560,43,(observation or "").." "..(q.cannot or ""),15,proved and green or muted)
+    if q.sample then
+        button(504,349,116,37,"Show it",function()
+            if canAsk(id) then H.showIt(id,function(msg) question(id,msg) end) end
+        end)
+    end
+    text(20,345,q.sample and 475 or 600,51,q.question,17)
+    if feedback then write(subtitle,feedback,600,29,14,gold) end
+    line(405,{{"Yes",function() answer(1,0) end},{"No",wrong},{"Not sure",function() answer(3,7) end},{"Later",function() answer(3,8) end}},true)
+end
+
+scan=function()
+    if H.recording then return warning("Finish recording first. Then choose Keep testing to scan.") end
+    if not live() then return warning("Load the Ledger and leave practice before scanning.") end
+    stale()
+    local progressText
+    local function scanning()
+        page("scan","Checking screens. You can close this window while the scan runs.")
+        progressText=card("Scan the screens",H.scanMessage or "Starting the scan.")
+        line(405,{{"Stop",function() interrupt(4); home("Scan stopped. Try again when you are ready.") end}})
+    end
+    if H.running then return scanning() end
+    H.scanMessage=nil
+    H.inspect(true,function(msg)
+        H.scanMessage=msg
+        if not window:IsShown() or combat() then return end
+        if not H.running then home(msg)
+        elseif H.page=="scan" and progressText then progressText:SetText(msg)
+        else scanning() end
+    end)
+    if H.running and not progressText then scanning() end
+end
+
+local function test(r)
+    if r.action=="question" then
+        if not canAsk(r.id) then return home("This step needs a different place. Choose a place when you get there.") end
+        if answered(r.id) and not H.retry(r.id) then return warning("Results full. Finish and send your file.") end
+        return question(r.id)
+    end
+    if r.action=="scan" then return scan() end
+    if r.action=="read" then
+        if not live() then return warning("Leave practice first.") end
+        if not H.retry(r.id) then return warning("Results full. Finish and send your file.") end
+        local ok,value=pcall(H.readLine,r.id)
+        if not ok or not value then return warning("No reading yet. Try again after the activity.") end
+        return results()
+    end
+    if r.action=="record" or r.action=="group" then
+        if not H.recording then return start() end
+        return home("Recording. Waiting for "..(H.waitFor[r.id] or "the next opportunity")..".")
+    end
+    warning("The helper cannot read this yet. No answer is needed.")
+end
+
+local function row(r,y)
+    local w=r.action and 520 or 560
+    text(39,y,262,34,r.title,15)
+    text(307,y,w-268,34,r.status,14,H.verdict(r.id)==1 and green or muted,"RIGHT")
+    if r.action then
+        button(570,y+2,32,30,"+",function()
+            page("detail","My results")
+            card(r.title,r.status..(H.waitFor[r.id] and "\n\nWaiting for "..H.waitFor[r.id] or ""))
+            line(405,{{"Test it again",function() test(r) end},{"Back",results}},true)
+        end)
+    end
+end
+results=function(index,startAt,details)
+    local model=H.review(place)
+    local problems,rows=model.problems,model.rows
+    local n,count=#problems,#rows
+    local i=math.min(index or 1,n)
+    local p=problems[i]
+    local offset=startAt or 1
+    local function back() results() end
+    local function how() send(false) end
+    local function more() results(i,offset+7<=count and offset+7 or 1) end
+    if details then
+        page("summary","My results   /   Scan details",286)
+        for j,s in ipairs(model.counts) do text(39,113+22*(j-1),564,22,s,15) end
+        line(405,{{"Back",back},{"How do I send it?",how}})
+    elseif p and not startAt then
+        page("results","My results   /   Problem "..i.." of "..#problems,302)
+        text(38,112,562,29,p.title,19,gold)
+        text(38,141,562,22,p.where,14,muted)
+        for j,k in ipairs({"expected","saw","said","next","retest"}) do
+            local y=164+(j-1)*24
+            text(38,y,95,24,({"Should be","Helper saw","You said","Try next","Retest"})[j],14,muted)
+            text(136,y,466,24,p[k] or "",15,k=="retest" and green or ink)
+        end
+        line(290,{{"Test it again",function() test(p) end},{"Next problem",function() results(i%n+1) end}},true,39,562)
+        for j=1,2 do if rows[j] then row(rows[j],331+34*(j-1)) end end
+        line(412,{{"Other checks",function() results(i,1) end},{"Scan details",function() results(nil,nil,true) end},{"How do I send it?",how},{"Back",home}})
+    else
+        page("results","My results   /   Other checks   "..offset.." to "..math.min(offset+6,#rows).." of "..#rows,287)
+        for j=0,6 do if rows[offset+j] then row(rows[offset+j],117+37*j) end end
+        line(405,{{"More checks",more},{"Scan details",function() results(nil,nil,true) end},{"How do I send it?",how},{"Back",p and back or home}})
+    end
+end
+
+local function showPart()
+    if not copy then
+        copy=H.save()
+        part=1
+        if not copy then return warning("Saving failed. Keep the previous file.") end
+    end
+    local n=math.ceil(#copy/3500)
+    page("copy","Copy as text   /   Part "..part.." of "..n)
+    text(40,132,560,36,"Part "..part.." of "..n,21,gold)
+    text(40,178,560,85,"Press Ctrl+C. Paste the selected part into a private message to the guild's owner. Send each part in order, including its number.",17)
+    copyBox:Show()
+    copyBox:SetText(("BLT %d/%d "):format(part,n)..copy:sub(3500*(part-1)+1,3500*part))
+    copyBox:SetFocus()
+    copyBox:HighlightText()
+    line(405,{{"Previous",function() part=math.max(1,part-1); showPart() end},{"Next",function() part=math.min(n,part+1); showPart() end},{"Back",function() send(false) end}})
+end
+local function saveReload()
+    H.note(12,1)
+    if not H.save() then
+        H.notes[12]=nil
+        return warning("Saving failed. Keep the previous file.")
+    end
+    local fn=ReloadUI or (C_UI and C_UI.Reload)
+    if fn then pcall(fn) end
+    -- A rejected protected call can also return without raising an error.
+    page("reload","Reload the interface")
+    card("Type /reload","If the game did not reload, type /reload in chat. Your sending instructions will open after the reload.")
+end
+send=function(saved)
+    local message=saved and "Your results are saved." or "How do I send it?"
+    if H.notes[13]=="2" then message="The file sent before is out of date. Finish and reload before sending again." end
+    page("send",message,288)
+    local lines={
+        saved and "Your results are saved. You can log out now." or "Press Finish, then Save and reload before sending the file.",
+        "In Battle.net pick the game, open the gear menu, Show in Explorer.",
+        "Open _forever_, WTF, Account, the folder with your account, SavedVariables.",
+        "Send UDLBlackLedgerTest.lua to the guild's owner in a private message. Not in a public channel.",
+        "Never send UDLBlackLedger.lua. The names look alike. Send only the one that ends in Test.lua."
+    }
+    for i,s in ipairs(lines) do
+        local y=117+(i-1)*52
+        text(36,y,24,51,i..".",16,gold)
+        text(64,y,530,51,s,16,i==5 and red or ink)
+    end
+    line(405,{{"I sent it",function()
+        if H.recording or H.notes[13]=="2" then return finish() end
+        H.note(13,1)
+        if not H.save() then return warning("The file was kept. The helper could not save this change.") end
+        close()
+    end},{"Show this again later",close},{"I cannot find the file",showPart}},true)
+end
+finish=function()
+    interrupt(4)
+    H.record(false)
+    H.group(false)
+    local s,why=H.save()
+    if not s then return warning(why or "Saving failed. Keep your previous report.") end
+    page("finish","Results collected. Recording has stopped.")
+    text(37,117,563,27,"TWO THINGS LEFT",14,muted)
+    text(37,148,563,47,"1.  Press Save and reload so the game writes your file.",17)
+    text(37,198,563,36,"2.  Send the guild's owner this one file.",17)
+    text(61,234,524,36,"UDLBlackLedgerTest.lua",21,gold)
+    text(61,270,524,28,"In _forever_, WTF, Account, your account, SavedVariables.",15,muted)
+    text(37,302,563,42,"Never send UDLBlackLedger.lua. It holds private records.",16,red)
+    line(405,{{"Save and reload",saveReload},{"Copy as text instead",showPart},{"Keep testing",home}},true)
+end
+group=function()
+    page("group","With a guildmate")
+    card("Compare practice records",H.groupText or "Use different tester codes. Press Start on both copies in the same guild. Only numbered practice records are sent.")
+    line(405,{{"Start",function() H.group(true); group() end},{"Refresh",group},{"Stop",function() H.group(false); H.groupText=nil; home() end},{"Back",home}})
+end
+
+local function marker()
+    if not H.recording then return end
+    local bar=H.combatBar
+    if not bar then
+        bar=CreateFrame("Frame",nil,UIParent)
+        H.combatBar=bar
+        bar:SetSize(398,45)
+        bar:SetPoint("TOP",UIParent,"TOP",0,-32)
+        round(bar,14,ground)
+        emblem(bar,10,6,32)
+        bar.words=words(bar)
+        at(bar.words,50,4,340,37)
+    end
+    local _,waiting=queue(true)
+    local suffix=#waiting==1 and " question" or " questions"
+    write(bar.words,"Recording    "..#waiting..suffix.." waiting until combat ends",340,37,16,gold)
+    bar:Show()
+end
+local function afterReload()
+    if H.handoff and not H.invalid and not combat() then
+        H.handoff=nil
+        setup()
+        resize()
+        window:Show()
+        send(true)
+        return true
+    end
 end
 SLASH_UDLBLTEST1="/bltest"
 SlashCmdList.UDLBLTEST=function(input)
-    if not window then setup() end
+    if combat() then return end
+    setup()
+    resize()
     window:Show()
+    if H.invalid then return home() end
     if UDLBlackLedgerTestSaveFailed then
         UDLBlackLedgerTestSaveFailed=nil
-        page("Saving failed. The previous report was kept. Check your results before sending.",{{"Continue",home}})
+        page("message","Saving failed.")
+        card("The previous report was kept","Check your results before sending.")
+        line(405,{{"Continue",home}})
         return
     end
-    if H.running then return end
-    if H.packed then
-        report=nil
-        H.invalid=not pcall(H.restore,UDLBlackLedgerTestDB)
-        if not H.invalid then H.packed=nil end
-    end
-    if H.code and not H.invalid and H.read and H.read("profile") then
-        for i,row in ipairs(H.rows) do
-            if tonumber(input)==row[1] then filter=5; review(i,true); return end
+    if H.running then return scan() end
+    if H.code and live() then
+        if input=="group" then return group() end
+        local id=tonumber(input)
+        if id and H.ids[id] then
+            if canAsk(id) and not answered(id) then return question(id) end
+            return results()
         end
     end
     home()
 end
-boot:RegisterEvent("ADDON_LOADED")
-boot:RegisterEvent("PLAYER_LOGIN")
-boot:RegisterEvent("PLAYER_LOGOUT")
+for _,event in ipairs({"ADDON_LOADED","PLAYER_LOGIN","PLAYER_LOGOUT","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","ZONE_CHANGED_NEW_AREA","UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED"}) do
+    boot:RegisterEvent(event)
+end
 boot:SetScript("OnEvent",function(self,event,name)
     if event=="ADDON_LOADED" and name==addon then
         self:UnregisterEvent(event)
         H.invalid=not pcall(H.restore,UDLBlackLedgerTestDB)
-
     elseif event=="PLAYER_LOGIN" then
         self:UnregisterEvent(event)
-        if H.read and H.code and not H.invalid and H.notes[9]=="1" then H.record(true) end
-        if H.read and H.prior and H.read("profile") and not H.invalid then
-            H.note(8,H.prior==H.nums(H.read("settings")) and 1 or 0)
+        if not H.code or H.invalid then return end
+        if H.notes[12]=="1" then
+            H.notes[13]=nil
+            H.handoff=true
+            H.notes[12]=nil
         end
-    elseif event=="PLAYER_LOGOUT" and H.code and H.read and not H.invalid and not H.packed then
+        if H.notes[9]=="1" and live() then H.record(true) end
+        if H.read and H.prior and live() then
+            local ok,current=pcall(function() return H.nums(H.read("settings")) end)
+            if ok and current~="" then H.note(8,H.prior==current and 1 or 0) end
+        end
+        if H.compareReload then pcall(H.compareReload) end
+        afterReload()
+    elseif event=="PLAYER_REGEN_DISABLED" then
+        H.fighting=true
+        if window then window:Hide() end
+        interrupt(1)
+        marker()
+    elseif event=="PLAYER_REGEN_ENABLED" then
+        H.fighting=nil
+        if H.combatBar then H.combatBar:Hide() end
+        if H.recording then
+            local _,waiting=queue()
+            if #waiting>0 then
+                print("Black Ledger Test Helper has "..#waiting..(#waiting==1 and " question" or " questions").." waiting. Type /bltest.")
+            end
+        end
+        afterReload()
+    elseif event=="PLAYER_LOGOUT" and H.code and not H.invalid then
+        interrupt(3)
+        if H.captureReload then pcall(H.captureReload) end
         H.save()
+    elseif event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then
+        local stopped=H.running
+        interrupt(2)
+        if stopped and window and window:IsShown() and not combat() then home("Scan interrupted by travel. Scan again when ready.") end
+        if window and window:IsShown() and questionID then close() end
+        afterReload()
+    elseif (event=="UI_SCALE_CHANGED" or event=="DISPLAY_SIZE_CHANGED") and window then
+        resize()
     end
 end)

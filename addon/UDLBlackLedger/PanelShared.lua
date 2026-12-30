@@ -7227,73 +7227,105 @@ function G.speedCmd(rest)
 end
 
 -- /blackledger check: what this game client lets the Black Ledger do, in plain words.
-function G.check()
-    local lines = {"Black Ledger check (game interface " .. tostring(select(4, GetBuildInfo())) .. ", addon " .. tostring((C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata or function() return "" end)(addonName, "Version") or "") .. "):"}
+-- The ordinary /bl check calls its sources directly. A helper scan can guard
+-- each independent producer and keep only its numeric failure code.
+function G.checkSource(_, fn, ...)
+    return fn(...)
+end
+function G.check(read)
+    read = read or G.checkSource
+    local lines = {}
+    read(1, function()
+        lines[1] = "Black Ledger check (game interface " .. tostring(select(4, GetBuildInfo())) .. ", addon " .. tostring((C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata or function() return "" end)(addonName, "Version") or "") .. "):"
+    end)
     lines[#lines+1] = "  Bounty claims: from honorable kills with the enemy targeted. The combat log is never read."
-    local pos = G.myMapSpot()
-    lines[#lines+1] = pos and "  Guild Map: your position can be shared here."
-        or "  Guild Map: no position here (normal inside dungeons and raids)."
+    read(1487, function()
+        local pos = G.myMapSpot()
+        lines[#lines+1] = pos and "  Guild Map: your position can be shared here."
+            or "  Guild Map: no position here (normal inside dungeons and raids)."
+    end)
     lines[#lines+1] = (C_Calendar and C_Calendar.GetNumDayEvents) and "  Calendar: Blizzard's events can be shown."
         or "  Calendar: this client has no game calendar. Guild events still work."
-    local en = G.can.enemyNames
-    lines[#lines+1] = en == true and "  Sightings: enemy names are readable."
-        or en == false and "  Sightings: the game hides enemy names right now. Sightings work when it shows them."
-        or "  Sightings: not checked yet. Target an enemy player and check again."
-    local hk = G.honorKills()
-    lines[#lines+1] = hk and ("  Honorable kills: readable (" .. hk .. ").") or "  Honorable kills: not readable."
-    local libs, found = G.libs(), {}
+    read(0, function()
+        local en = G.can.enemyNames
+        lines[#lines+1] = en == true and "  Sightings: enemy names are readable."
+            or en == false and "  Sightings: the game hides enemy names right now. Sightings work when it shows them."
+            or "  Sightings: not checked yet. Target an enemy player and check again."
+    end)
+    read(0, function()
+        local hk = G.honorKills()
+        lines[#lines+1] = hk and ("  Honorable kills: readable (" .. hk .. ").") or "  Honorable kills: not readable."
+    end)
+    local libs, found = read(113, G.libs) or {}, {}
     if G.ldbIcon then found[#found+1] = "minimap collectors (LibDBIcon)" end
-    if not G.ldbIcon and ns.otherReady("databar") then found[#found+1] = "data bars (LibDataBroker)" end
+    if not G.ldbIcon and read(113, ns.otherReady, "databar") then found[#found+1] = "data bars (LibDataBroker)" end
     if libs.pins then found[#found+1] = "shared map pins (HereBeDragons)" end
     if libs.ctl then found[#found+1] = "shared message pacing (ChatThrottleLib)" end
-    local mine = roster[me]
-    lines[#lines+1] = "  Guild: " .. tostring(G.rosterRead or 0) .. " members read from the roster. You are "
-        .. (mine and ("'" .. tostring(mine.rankName) .. "'" .. (mine.gm and " (Guild Master)" or "") .. ", which the Black Ledger reads as "
-            .. tostring(ns.rankShown(mine.rank, mine.seat) or "no UDL rank (rename the rank Recruit, Initiate, Squire, Knight, Officer or Arch Lich)")
-            .. (mine.fromSelf and " (from your own guild info, your roster row was not found)" or ""))
-            or "not found in the guild (open the guild window with J, then check again)") .. "."
-        .. (" Hidden messages turned away since login: %d from outside the guild, %d from another realm."):format(
-            G.turned and G.turned.stranger or 0, G.turned and G.turned.realm or 0)
-    local account = G.trial() and "trial account (the game may block its addon messages)" or "full account"
-    local messaging = G.chatLocked() == true and "blocked by the game right now. The Black Ledger holds its messages until allowed"
-        or G.holdGuild() and "guild messages held while inside this instance" or "allowed"
-    local twins = {}
-    for name in pairs(G.duplicates or {}) do twins[#twins+1] = name end
-    lines[#lines+1] = "  Account: " .. account .. ". Messages: " .. messaging .. "."
-        .. (#twins > 0 and (" Shared names (no seats): " .. table.concat(twins, ", ") .. ".") or "")
+    read(882, function()
+        local mine = roster[me]
+        lines[#lines+1] = "  Guild: " .. tostring(G.rosterRead or 0) .. " members read from the roster. You are "
+            .. (mine and ("'" .. tostring(mine.rankName) .. "'" .. (mine.gm and " (Guild Master)" or "") .. ", which the Black Ledger reads as "
+                .. tostring(ns.rankShown(mine.rank, mine.seat) or "no UDL rank (rename the rank Recruit, Initiate, Squire, Knight, Officer or Arch Lich)")
+                .. (mine.fromSelf and " (from your own guild info, your roster row was not found)" or ""))
+                or "not found in the guild (open the guild window with J, then check again)") .. "."
+            .. (" Hidden messages turned away since login: %d from outside the guild, %d from another realm."):format(
+                G.turned and G.turned.stranger or 0, G.turned and G.turned.realm or 0)
+    end)
+    read(0, function()
+        local account = G.trial() and "trial account (the game may block its addon messages)" or "full account"
+        local messaging = G.chatLocked() == true and "blocked by the game right now. The Black Ledger holds its messages until allowed"
+            or G.holdGuild() and "guild messages held while inside this instance" or "allowed"
+        local twins = {}
+        for name in pairs(G.duplicates or {}) do twins[#twins+1] = name end
+        lines[#lines+1] = "  Account: " .. account .. ". Messages: " .. messaging .. "."
+            .. (#twins > 0 and (" Shared names (no seats): " .. table.concat(twins, ", ") .. ".") or "")
+    end)
     lines[#lines+1] = #found > 0 and ("  Working with: " .. table.concat(found, ", ") .. ".")
         or "  Working with: no shared libraries found. The Black Ledger uses its own button, map dots and pacing."
-    for _, line in ipairs(G.checkLines()) do lines[#lines+1] = line end
-    lines[#lines+1] = "  " .. ns.skinLine(db.ui, G.featureOn("skins")) .. "."
+    for _, line in ipairs(read(0, G.checkLines, read) or {}) do lines[#lines+1] = line end
+    read(144, function()
+        lines[#lines+1] = "  " .. ns.skinLine(db.ui, G.featureOn("skins")) .. "."
+    end)
     -- 0.103.0: the panel is split into files that share one environment.
     lines[#lines+1] = (getfenv and getfenv(G.check) == ns.panelEnv) and ("  Panel files: " .. #ns.PANEL_FILES .. " loaded, sharing one environment.")
         or "  Panel files: the shared environment is not in use. Tell Inner Council."
-    lines[#lines+1] = "  Speed: " .. table.concat(G.speedLines(), ". ") .. "."
-    for _, line in ipairs(G.killTestLines()) do lines[#lines+1] = line end
-    lines[#lines+1] = "  " .. G.undoCheckLine()
-    lines[#lines+1] = "  " .. G.outsideCheckLine()
-    lines[#lines+1] = "  " .. G.gameCheckLine()
-    G.scanReport(lines)
-    for _, line in ipairs(lines) do print(line) end
+    read(0, function()
+        lines[#lines+1] = "  Speed: " .. table.concat(G.speedLines(), ". ") .. "."
+    end)
+    for _, line in ipairs(read(306, G.killTestLines) or {}) do lines[#lines+1] = line end
+    read(182, function() lines[#lines+1] = "  " .. G.undoCheckLine() end)
+    read(187, function() lines[#lines+1] = "  " .. G.outsideCheckLine() end)
+    read(0, function() lines[#lines+1] = "  " .. G.gameCheckLine() end)
+    read(0, G.scanReport, lines)
+    if read == G.checkSource then for _, line in ipairs(lines) do print(line) end end
     return lines
 end
 
 -- 0.82.0: the live tests the war features need, one line each. What can't be known until it happens says so.
-function G.checkLines()
+function G.checkLines(read)
+    read = read or G.checkSource
     local out, can = {}, G.can
-    local zone = G.zoneName()
-    local flag = UnitIsPVP and UnitIsPVP("player")
-    out[#out+1] = zone ~= "" and ("  Zone: readable (" .. zone .. "). PvP flag: " .. (flag == nil and "not readable" or (flag and "on" or "off")) .. ".")
-        or "  Zone: not readable here."
-    local plates = C_NamePlate and C_NamePlate.GetNamePlates
-    out[#out+1] = plates and ("  Nameplates: " .. #(select(2, pcall(plates)) or {}) .. " shown now. Enemy counts use them.")
-        or "  Nameplates: not readable. Enemy counts use target and mouseover only."
+    read(301, function()
+        local zone = G.zoneName()
+        local flag = UnitIsPVP and UnitIsPVP("player")
+        out[#out+1] = zone ~= "" and ("  Zone: readable (" .. zone .. "). PvP flag: " .. (flag == nil and "not readable" or (flag and "on" or "off")) .. ".")
+            or "  Zone: not readable here."
+    end)
+    read(0, function()
+        local plates = C_NamePlate and C_NamePlate.GetNamePlates
+        out[#out+1] = plates and ("  Nameplates: " .. #(select(2, pcall(plates)) or {}) .. " shown now. Enemy counts use them.")
+            or "  Nameplates: not readable. Enemy counts use target and mouseover only."
+    end)
     local seen, guilded = can.enemiesSeen or 0, can.enemyGuilds or 0
-    out[#out+1] = seen == 0 and "  Enemy guild names: not checked yet. Target enemy players and check again."
-        or ("  Enemy guild names: read on %d of %d enemies seen."):format(guilded, seen)
+    read(300, function()
+        out[#out+1] = seen == 0 and "  Enemy guild names: not checked yet. Target enemy players and check again."
+            or ("  Enemy guild names: read on %d of %d enemies seen."):format(guilded, seen)
+    end)
     -- 0.87.0: Preys on the young needs enemy levels. Without them that trait is left off.
-    out[#out+1] = seen == 0 and "  Enemy levels: not checked yet. Target enemy players and check again."
-        or ("  Enemy levels: read on %d of %d enemies seen.%s"):format(can.enemyLevels or 0, seen, (can.enemyLevels or 0) == 0 and " Preys on the young is left off." or "")
+    read(302, function()
+        out[#out+1] = seen == 0 and "  Enemy levels: not checked yet. Target enemy players and check again."
+            or ("  Enemy levels: read on %d of %d enemies seen.%s"):format(can.enemyLevels or 0, seen, (can.enemyLevels or 0) == 0 and " Preys on the young is left off." or "")
+    end)
     out[#out+1] = can.duelLine == true and "  Duel results: read from chat."
         or can.duelLine == false and "  Duel results: not read from chat. Results are entered by hand."
         or "  Duel results: not checked yet. Fight a duel and check again."
@@ -7304,57 +7336,70 @@ function G.checkLines()
     local ghost = can.ghostPlates or (db and db.ui and db.ui.ghostPlatesSeen)
     out[#out+1] = ghost and "  Ghost nameplates: seen while a ghost. A Wraith sees nameplates, target and mouseover."
         or "  Ghost nameplates: not seen yet. Die in the open world, release, look near your corpse, and check again."
-    local shared = 0
-    for _ in pairs(G.gm and G.gm.members or {}) do shared = shared + 1 end
-    out[#out+1] = shared > 0 and ("  Shared positions: %s on the map. The Crown shows distance."):format(ns.plural(shared, "guildmate"))
-        or "  Shared positions: none heard yet. The Crown shows the zone only until one is heard."
+    read(359, function()
+        local shared = 0
+        for _ in pairs(G.gm and G.gm.members or {}) do shared = shared + 1 end
+        out[#out+1] = shared > 0 and ("  Shared positions: %s on the map. The Crown shows distance."):format(ns.plural(shared, "guildmate"))
+            or "  Shared positions: none heard yet. The Crown shows the zone only until one is heard."
+    end)
     -- 0.89.0: the Lure's bite needs combat seen with an enemy targeted; pacts need a group range check or positions.
     out[#out+1] = can.combatEnemy and "  Combat start: seen with an enemy player targeted. The Bait's bite calls the Snares by itself."
         or "  Combat start: not seen yet with an enemy player targeted. Until then the Bait can press the bite key or type /bl lure bite."
     out[#out+1] = can.rangeChecked and "  Group range: readable. A pact partner in your group counts within 40 yards."
         or "  Group range: not read yet. Group with a guildmate and check again. Settings, Pacts, Wardens and the Lure can use the zone instead."
     -- 0.90.0: the Bone Deck counts boss kills and, for Empty Flasks, the potions in your bags.
-    out[#out+1] = (can.bossEvents or 0) > 0 and ("  Boss kills: %d seen this session. A Rite counts bosses by itself."):format(can.bossEvents)
-        or "  Boss kills: none seen yet. Kill a dungeon boss and check again. Settings, Bone Deck lets the leader mark each boss."
-    local potions = G.potionCount()
-    out[#out+1] = potions and ("  Bag counts: readable, %d potions and healthstones now. Empty Flasks checks itself."):format(potions)
-        or "  Bag counts: not readable. Empty Flasks is witnessed by the party."
+    read(433, function()
+        out[#out+1] = (can.bossEvents or 0) > 0 and ("  Boss kills: %d seen this session. A Rite counts bosses by itself."):format(can.bossEvents)
+            or "  Boss kills: none seen yet. Kill a dungeon boss and check again. Settings, Bone Deck lets the leader mark each boss."
+    end)
+    read(2, function()
+        local potions = G.potionCount()
+        out[#out+1] = potions and ("  Bag counts: readable, %d potions and healthstones now. Empty Flasks checks itself."):format(potions)
+            or "  Bag counts: not readable. Empty Flasks is witnessed by the party."
+    end)
     -- 0.90.0 review: the Bone Deck accepts a hand by whisper. If whispers are held inside, the hand locks at the door.
-    out[#out+1] = can.instLocked and "  Whispers inside instances: held. The game reports messaging locked there. Bone Deck hands lock at the door."
-        or (can.instWhispers or 0) > 0 and ("  Whispers inside instances: %d heard this session. A Bone Deck hand can lock inside."):format(can.instWhispers)
-        or "  Whispers inside instances: not checked yet. Enter a dungeon with a guildmate who has the Black Ledger and check again."
+    read(434, function()
+        out[#out+1] = can.instLocked and "  Whispers inside instances: held. The game reports messaging locked there. Bone Deck hands lock at the door."
+            or (can.instWhispers or 0) > 0 and ("  Whispers inside instances: %d heard this session. A Bone Deck hand can lock inside."):format(can.instWhispers)
+            or "  Whispers inside instances: not checked yet. Enter a dungeon with a guildmate who has the Black Ledger and check again."
+    end)
     -- 0.91.0: Omens need guild sightings. A small guild can forecast from 10 (Settings, Myrkul's Omens).
-    local om, zones = ns.omens(db), 0
-    for _ in pairs(om.cells) do zones = zones + 1 end
-    out[#out+1] = (om.total or 0) == 0 and "  Omen sightings: none kept yet. See enemy players in the open world and check again."
-        or ("  Omen sightings: %d kept in %d zone%s. A forecast needs %d for a zone and hour."):format(om.total, zones, zones == 1 and "" or "s", ns.omenNeed(db))
-    pcall(G.questCheckLines, out)
-    pcall(G.kyCheckLines, out)
-    pcall(G.muCheckLines, out)
-    pcall(G.ezCheckLines, out)
-    pcall(G.bfCheckLines, out)
-    pcall(G.pfCheckLines, out)
-    pcall(G.gtCheckLines, out)
-    pcall(G.vcCheckLines, out)
-    pcall(G.mkCheckLines, out)
-    out[#out+1] = G.fieldCheckLine()
-    out[#out+1] = G.phylCheckLine()
-    out[#out+1] = G.moreCheckLine()
-    out[#out+1] = G.payCheckLine()
-    out[#out+1] = G.dangerCheckLine()
-    out[#out+1] = G.sightCheckLine()
-    out[#out+1] = G.campCheckLine()
-    out[#out+1] = G.ownCheckLine()
-    out[#out+1] = G.gbCheckLine()
-    out[#out+1] = G.ltCheckLine()
-    out[#out+1] = G.rlCheckLine()
-    out[#out+1] = G.mdCheckLine()
-    out[#out+1] = G.addonCheckLine(true)
-    out[#out+1] = G.ldCheckLine()
-    out[#out+1] = G.ulCheckLine()
-    out[#out+1] = G.bpCheckLine()
-    out[#out+1] = G.bbCheckLine()
-    out[#out+1] = G.kosCheckLine()
+    read(305, function()
+        local om, zones = ns.omens(db), 0
+        for _ in pairs(om.cells) do zones = zones + 1 end
+        out[#out+1] = (om.total or 0) == 0 and "  Omen sightings: none kept yet. See enemy players in the open world and check again."
+            or ("  Omen sightings: %d kept in %d zone%s. A forecast needs %d for a zone and hour."):format(om.total, zones, zones == 1 and "" or "s", ns.omenNeed(db))
+    end)
+    local function append(id, fn)
+        if read == G.checkSource then pcall(fn, out) else read(id, fn, out) end
+    end
+    append(92, G.questCheckLines)
+    append(0, G.kyCheckLines)
+    append(0, G.muCheckLines)
+    append(0, G.ezCheckLines)
+    append(0, G.bfCheckLines)
+    append(0, G.pfCheckLines)
+    append(0, G.gtCheckLines)
+    append(0, G.vcCheckLines)
+    append(0, G.mkCheckLines)
+    out[#out+1] = read(0, G.fieldCheckLine)
+    out[#out+1] = read(705, G.phylCheckLine)
+    out[#out+1] = read(0, G.moreCheckLine)
+    out[#out+1] = read(515, G.payCheckLine)
+    out[#out+1] = read(0, G.dangerCheckLine)
+    out[#out+1] = read(513, G.sightCheckLine)
+    out[#out+1] = read(514, G.campCheckLine)
+    out[#out+1] = read(0, G.ownCheckLine)
+    out[#out+1] = read(0, G.gbCheckLine)
+    out[#out+1] = read(0, G.ltCheckLine)
+    out[#out+1] = read(0, G.rlCheckLine)
+    out[#out+1] = read(0, G.mdCheckLine)
+    out[#out+1] = read(113, G.addonCheckLine, true)
+    out[#out+1] = read(580, G.ldCheckLine)
+    out[#out+1] = read(577, G.ulCheckLine)
+    out[#out+1] = read(450, G.bpCheckLine)
+    out[#out+1] = read(0, G.bbCheckLine)
+    out[#out+1] = read(339, G.kosCheckLine)
     return out
 end
 
@@ -8202,8 +8247,10 @@ end
 function G.helperLineFacts(lines)
     local rows, facts = {}, {}
     for _, l in ipairs(lines) do
-        local key, value = l:match("^%s*([^:]+):%s*(.*)$")
-        if key then rows[key] = value end
+        if type(l)=="string" then
+            local ok,key,value=pcall(string.match,l,"^%s*([^:]+):%s*(.*)$")
+            if ok and key then rows[key] = value end
+        end
     end
     local function line(name) return rows[name] or "" end
     local function has(name, phrase) return line(name):find(phrase,1,true) and 1 or 0 end
@@ -8221,10 +8268,11 @@ function G.helperLineFacts(lines)
         end
         facts[#facts+1]=id..":"..table.concat(values,",")
     end
-    local _,_,_,build=GetBuildInfo()
-    local v=(C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata or function() end)("UDLBlackLedger","Version")
-    local major,minor,patch=tostring(v):match("^(%d+)%.(%d+)%.(%d+)$")
+    local _,_,_,_,build=pcall(GetBuildInfo)
+    local got,v=pcall(C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata or function() end,"UDLBlackLedger","Version")
+    local major,minor,patch=tostring(got and v):match("^(%d+)%.(%d+)%.(%d+)$")
     put(1,tonumber(build),tonumber(major),tonumber(minor),tonumber(patch))
+    put(1487,state("Guild Map","position can be shared","no position"))
     put(2,state("Bag counts","readable","not readable"),num("Bag counts","^readable, (%d+)"))
     local questie=line("Questie")
     put(92,state("Quest log","readable","not readable"),num("Quest log","^readable, (%d+)"),
@@ -8250,9 +8298,13 @@ function G.helperLineFacts(lines)
         put(id,state(k,"there","not found"),has(k,"gold go in"),has(k,"does not take"),has(k,"a sent mail was confirmed"))
     end
     put(504,state("Zone warnings","FlightMapFrame","TaxiFrame"),state("Zone warnings","points can be tinted","points have no names"))
-    put(577,state("Quests and unlocks","professions read","professions not read"),
-        state("Quests and unlocks","reputation read","reputation not read"),has("Quests and unlocks","reputation not needed"))
-    put(580,num("World chart"),num("World chart","levels for (%d+)"),num("World chart","read in (%d+)"),has("World chart","no list"))
+    if rows["Quests and unlocks"] then
+        put(577,state("Quests and unlocks","professions read","professions not read"),
+            state("Quests and unlocks","reputation read","reputation not read"),has("Quests and unlocks","reputation not needed"))
+    end
+    if rows["World chart"] then
+        put(580,num("World chart"),num("World chart","levels for (%d+)"),num("World chart","read in (%d+)"),has("World chart","no list"))
+    end
     put(882,num("Guild"),num("Guild","(%d+) from outside the guild, %d+ from another realm%.$"),num("Guild","(%d+) from another realm%.$"))
     put(300,num("Enemy guild names","read on (%d+)"),num("Enemy guild names","of (%d+) enemies"))
     put(301,state("Zone","PvP flag: on","PvP flag: off"))
@@ -8292,12 +8344,16 @@ function G.helperLineFacts(lines)
         state("Group positions","readable","not seen yet"),num("Saved instances","^readable, (%d+)"),num("Durability","lowest piece (%d+)"))
     put(450,has("Pull timers","Last seen from"),has("Pull timers","DBM"),has("Pull timers","BigWigs"))
     put(674,has("Death recap","read, last"),has("Death recap","not here"))
-    put(705,has("Phylactery","the game says how a battleground stands"))
+    if rows["Phylactery"] then
+        put(705,state("Phylactery","the game says how a battleground stands","the game does not say"))
+    end
     local function game(id,...)
         local items={}
         for i=1,select("#",...) do
             local key=select(i,...)
-            local r=(db.gameTest or {})[key] or {}
+            local r=type(db.gameTest)=="table" and db.gameTest[key]
+            if r and type(r)~="table" then return end
+            r=r or {}
             items[#items+1]=r.yes or 0
             items[#items+1]=r.no or 0
             items[#items+1]=key~="raidid" and tonumber(r.last) or -1
@@ -8316,6 +8372,7 @@ function G.helperRead(op, index, size)
     if op == "count" then return #order + 2 end
     local key = type(index) == "number" and (order[index] or index == #order + 1 and "settings" or index == #order + 2 and "home") or nil
     if op == "key" then return key end
+    if op == "title" and key then return G.titles[key] or key end
     if op == "trackers" then
         local rows = {}
         for i, def in ipairs(G.TRACKERS or {}) do
@@ -8324,9 +8381,31 @@ function G.helperRead(op, index, size)
         end
         return table.concat(rows, ",")
     end
-    if op ~= "diagnostics" and op ~= "lines" and not (op == "screen" and key and (size == 12 or size == 15 or size == 22)) then return end
-    if not db or not db.ui or G.measuring or (InCombatLockdown and InCombatLockdown()) then return end
-    if key and key ~= "home" and key ~= "settings" and (not cards[key] or not cards[key]:IsShown()) then return key, -1, 0, "" end
+    if op ~= "diagnostics" and op ~= "lines" and op ~= "automatic" and not (op == "screen" and key and type(size) == "number"
+        and size >= 9 and size <= 22 and size % 1 == 0) then return end
+    if not db or not db.ui or G.measuring or (InCombatLockdown and InCombatLockdown()) then return nil, 2 end
+    local own = db.ui.order and next(db.ui.order) and 1 or 0
+    local function unavailable()
+        -- Keep the menu's decision. No probe may open a blocked screen.
+        if key == "postevent" or (db.ui.hidden and db.ui.hidden[key]) or G.starterShut(key) then return 3 end
+        local _, section = G.shutReason(key)
+        if section == "Feature switches" then return 4 end
+        if key == "mentor" or key == "mentornotes" or key == "witness" or key == "epic" or key == "myactivities"
+            or (key == "campaign" and (G.pathRank() == "Initiate" or G.pathRank() == "Squire"))
+            or (key == "firststeps" and myRank() == "Recruit") then return 2 end
+        return 1
+    end
+    local function blocked()
+        return key ~= "home" and key ~= "settings" and (not cards[key] or not cards[key]:IsShown())
+    end
+    if op == "screen" then
+        if blocked() then
+            return key, -1, 0, "", {why=unavailable(), order=own}
+        end
+        if frame.lookMotion and frame.lookMotion.IsPlaying and frame.lookMotion:IsPlaying() then
+            return key, -6, 0, "", {order=own}
+        end
+    end
     -- Do not start or settle practice. Run one draw on a detached book with no courier or deferred work.
     local seen = {}
     local function copy(t)
@@ -8342,19 +8421,39 @@ function G.helperRead(op, index, size)
     local wasPrint, wasTimer = rawget(ns.panelEnv, "print"), rawget(ns.panelEnv, "C_Timer")
     local function quiet() end
     local function diagnostics()
-        local lines, flags = G.check(), {}
-        if op == "lines" then return G.helperLineFacts(lines) end
+        local failed, flags = {}, {}
+        local function read(id, fn, ...)
+            if type(fn) ~= "function" then failed[id] = 1; return end
+            local ok, value = pcall(fn, ...)
+            if not ok then failed[id] = 3; return end
+            return value
+        end
+        -- The normal check remembers successful reads across the session.
+        -- Never credit those old capabilities to the current measurement.
+        local can = G.can
+        G.can = copy(can or {})
+        G.can.ulSkills, G.can.ulRep = nil, nil
+        local lines = read(0, G.check, read)
+        G.can = can
+        if not lines then return nil, failed[0] or 4 end
+        if type(lines) ~= "table" then return nil,5 end
+        if #lines == 0 then return nil,4 end
+        if op == "lines" then
+            if not G.helperLineFacts then return nil,1 end
+            return G.helperLineFacts(lines), failed
+        end
         for i, line in ipairs(lines) do
-            local l = line:lower()
+            local ok, l = pcall(string.lower,line)
+            if not ok then failed[0],l = 5,"" end
             flags[i] = (l:find("not checked") or l:find("not tried") or l:find("none .*yet") or l:find("not seen")) and 0
                 or (l:find("not readable") or l:find("blocked by") or l:find("not available") or l:find("not in use") or l:find("not found")) and 2
                 or (l:find("readable") or l:find("loaded") or l:find("shown") or l:find("read on") or l:find("allowed") or l:find("works")) and 1 or 3
         end
         for _, t in ipairs(ns.GAME_TESTS) do
-            local a = ns.gameTestAnswer(db, t.key)
+            local a = read(0, ns.gameTestAnswer, db, t.key)
             flags[#flags+1] = a == nil and 0 or a and 1 or 2
         end
-        return table.concat(flags, ","), #lines, #ns.GAME_TESTS
+        return table.concat(flags, ","), #lines, #ns.GAME_TESTS, failed[0]
     end
     local function draw()
         local v = G.nav.view
@@ -8365,30 +8464,58 @@ function G.helperRead(op, index, size)
         refresh()
         if v and math.abs((body:GetWidth() or 0) - wide) > .05 then refresh() end
     end
+    local function drawCode()
+        -- Store only the fixed screen number. Never record the error text.
+        local fault = G.drawFaults[1]
+        if not fault then return index end
+        if fault.where == "window" then return #order + 3 end
+        for i, name in ipairs(order) do if fault.where == name then return i end end
+        if fault.where == "settings" then return #order + 1 end
+        if fault.where == "home" then return #order + 2 end
+        return #order + 4
+    end
     local function measure()
+        -- At login every card starts shown. Apply the real menu gates on
+        -- Home in the detached book before selecting the first screen.
+        if not nav and not G.skinDone then
+            G.nav, activeView = {tab="home"}, nil
+            draw()
+            if G.drawFaults[1] then return key, -2, 0, "", {fault=drawCode(), order=own} end
+            if blocked() then return key, -1, 0, "", {why=unavailable(), order=own} end
+        end
         db.ui.textSize = size
         if key == "home" then G.nav = {tab = "home"} else G.nav = {tab = G.navTab(key) or "home", view = key} end
         activeView = G.nav.view
-        if not shown then frame:Show() end
+        -- The real opening fade has settled. Do not trigger another animation
+        -- every time we briefly expose the window for geometry.
+        if not shown then G.oldLookShow(frame) end
         draw()
         G.paintShell()
-        if G.netBad[key] or G.netBad.window or G.nav.view ~= (key ~= "home" and key or nil) then return key, -2, 0, "" end
+        if G.netBad[key] or G.netBad.window or G.drawFaults[1] then return key, -2, 0, "", {fault=drawCode(), order=own} end
+        if blocked() then return key, -1, 0, "", {why=unavailable(), order=own} end
+        if not G.nav or (G.nav.view or G.nav.tab) ~= key then return key, -3, 0, "", {order=own} end
         local root = key == "home" and G.tabFrames.home or views[key]
-        local found = key ~= "home" and G.fitProblems(key)
-        local rows, clipped = {}, 0
-        local function walk(f)
-            for _, x in ipairs({f:GetRegions()}) do
-                if x:IsShown() and x:GetObjectType() == "FontString" and (x:GetText() or "") ~= "" then
-                    local wide, tall, room = px(x:GetStringWidth()), px(x:GetStringHeight()), px(x:GetWidth())
-                    rows[#rows+1] = wide .. "." .. tall .. "." .. room
-                    if (x.IsTruncated and x:IsTruncated()) or (room > 0 and wide > room + 2)
-                        or ((x:GetHeight() or 0) > 0 and tall > x:GetHeight() + 2) then clipped = clipped + 1 end
-                end
-            end
-            for _, child in ipairs({f:GetChildren()}) do if child:IsShown() then walk(child) end end
+        if not root then return key, -4, 0, "", {order=own} end
+        -- An empty list (for example Guild News) shows its message on a
+        -- sibling above the list. Measure that message, not the covered rows.
+        local found = {}
+        if key ~= "home" then
+            local ok, problems = pcall(G.fitProblems, key)
+            if not ok then return key, -5, 0, "", {order=own} end
+            if not problems then return key, -4, 0, "", {order=own} end
+            found = problems
+            if G.emptyState and G.emptyState:IsVisible() then root = G.emptyState end
         end
-        walk(root)
-        return key, found and #found or (key == "home" and 0 or -2), clipped, table.concat(rows, ",")
+        local same = shown and nav and (nav.view or nav.tab) == key
+        local read, m = pcall(ns.helperMeasure, root, frame, G, db.ui, same)
+        if not read or type(m) ~= "table" then return key, -5, 0, "", {order=own} end
+        m.order = own
+        if m.measured == 0 then return key, (m.unread or 0) > 0 and -5 or -4, 0, "", m end
+        if G.helperVisual then
+            local ok, cardsSeen = pcall(G.helperVisual, key, size)
+            if ok then m.cards = cardsSeen end
+        end
+        return key, #found, m.clip, m.labels, m
     end
     local account = G.account
     local book = copy(G.practice and G.practice.account or UDLBlackLedgerAccountDB or {})
@@ -8402,12 +8529,17 @@ function G.helperRead(op, index, size)
     G.measuring, G.history = true, {}
     rawset(ns.panelEnv, "print", quiet)
     rawset(ns.panelEnv, "C_Timer", {After = quiet, NewTicker = quiet, NewTimer = quiet})
-    local ok, a, b, c, d = pcall(op ~= "screen" and diagnostics or measure)
+    local faults, bad, net, warm = G.drawFaults, G.netBad, G.netView, G.warm
+    if op == "screen" then G.drawFaults, G.netBad = {}, {} end
+    local read = op == "screen" and measure or diagnostics
+    if op == "automatic" then read = G.helperFacts end
+    local ok, a, b, c, d, e = pcall(read)
     if op == "screen" then
         G.nav, activeView = nav or {tab = "home"}, view
         db.ui.textSize = real.ui.textSize
         pcall(draw)
         if frame:IsShown() ~= shown then pcall(frame.SetShown, frame, shown) end
+        G.drawFaults, G.netBad, G.netView, G.warm = faults, bad, net, warm
     end
     rawset(ns.panelEnv, "print", wasPrint)
     rawset(ns.panelEnv, "C_Timer", wasTimer)
@@ -8415,8 +8547,9 @@ function G.helperRead(op, index, size)
     G.account = account
     db, roster, courier = real, people, wire
     for k,value in pairs(samples) do G[k]=value end
-    if ok then return a, b, c, d end
-    if op == "screen" then return key, -2, 0, "" end
+    if ok then return a, b, c, d, e end
+    if op == "screen" then return key, -2, 0, "", {fault=index, order=own} end
+    return nil, 3
 end
 
 -- Test Helper only. Return detached counters. Never call book accessors that create saved entries.
@@ -8464,6 +8597,14 @@ function G.helperEvents()
     end
     e.path,e.retry,e.received,e.outbox=bit(db.path),bit(db.pathRetry),n(db.received),n(db.outbox)
     e.notices,e.goals,e.tourneys,e.calls=n(db.guildNotices),n(db.goals),n(db.tourneys),n(db.calls)
+    -- Only a Call actually heard and a layer request of our own count.
+    -- These stamps never leave the helper's live comparison.
+    local mine=book(book(db.bringme).mine)
+    e.layerRequested=mine.layer and num(mine.at) or 0
+    e.callHeard=0
+    for _,call in pairs(book(db.calls)) do
+        if book(call).heard then e.callHeard=math.max(e.callHeard,num(call.got)) end
+    end
     e.frames=0
     for _,f in pairs(book(G.trackerFrames)) do e.frames=e.frames+shown(f) end
     for _,k in ipairs({"dungeon","run","samelayer"}) do e[k.."Shown"]=shown(book(G.trackerFrames)[k]) end

@@ -1,26 +1,26 @@
-# Testing The Black Ledger 0.281.0
+# Testing The Black Ledger 0.282.0
 
-## Automated coverage
+For invited testers only. Enable **UDLBlackLedger** and **UDLBlackLedgerTest** on the Forever character screen. Leave practice and type `/bltest` out of combat.
 
-The large panel simulation runs without GetTime, so it draws immediately and does not test frame pacing. The separate speed.lua simulation enables pacing, compares pages and trackers with full redraws after randomized events, and exercises live list updates, map pins and reopening. Run `lua5.1 tests/addon/budget.lua --timing` on the reference PC for the millisecond limits.
+## Try one short session
 
-## Speed checks
+1. **Pick your code.** Use the code the guild's owner gave you. Use one code per account. **Change code** relabels all your results.
+2. **Scan the screens.** Stay somewhere safe for a few minutes. You may hear brief sounds. If you enter combat or change zones, start the scan again when safe.
+3. **Start recording.** Close the helper with Esc and play normally. Try opening your mailbox. During combat only a small bar shows. Recording continues across a reload until you press **Finish**.
+4. Type `/bltest` again. **Needs you** counts tasks requiring your eyes, ears or hands. **Choose a place** narrows the list. Choose **With a guildmate** when testing together outside a group. **Use my location** returns to automatic selection.
+5. Follow the numbered steps. **Show it** runs a sample where offered. Choose **Yes** or **No** for the question on screen. For **No**, pick the closest reason. **Not sure** and **Later** keep the question open.
 
-- Open the book, try Ranks, Watch and Words, then close and reopen each one. Check the rows and buttons.
-- With Speed check on, drag the book and a tracker while guildmates come online. Check that alerts arrive and the page catches up after the drop.
-- Type `/bl speed` after each drag and report the frame rates, longest frame and measured addon time.
+**My results** shows problems first. **Test it again** keeps the earlier failure. **Scan details** shows what the helper measured. A check stays open until every step has evidence. You can leave waiting checks alone.
 
-## Setup
+## Send one file privately
 
-Use this only if the owner invited you to test. Keep your assigned code private.
+1. Press **Finish** to stop recording, then **Save and reload**. If nothing happens, type `/reload`. The sending instructions open once, out of combat. You can log out now.
+2. In Battle.net select the game, open the gear menu and choose **Show in Explorer**. Open `_forever_\WTF\Account\`, your account folder, then `SavedVariables`.
+3. Send **UDLBlackLedgerTest.lua** to the guild's owner in a private message. **Never send UDLBlackLedger.lua.** It holds private guild records. Never post results publicly.
+4. Select **I sent it**. If you test more, finish and send a fresh file.
 
-1. With the game closed, put the two folders **UDLBlackLedger** and **UDLBlackLedgerTest** side by side in your Forever client's AddOns folder. In Battle.net select the Forever game, open the gear menu and choose **Show in Explorer**. From `World of Warcraft\_forever_\` open **Interface**, then **AddOns**. Enable both addons on the character screen. The helper is separate from the guild download.
-2. Type **/bltest**. Pick the code the owner gave you, T1 to T9. One code covers the account. Each tester needs a different code. To fix a mistake, choose **Change code** and confirm. This relabels your results.
-3. Alone, out of combat, leave practice and press **Check everything**. Wait until it finishes. Sounds may play briefly and the game may stutter for a minute. Use **Copy the game** once outside and again in a dungeon, raid and battleground when safe. Each place has its own measurements.
-4. Press **Start recording**, close the helper and play. A small recording mark stays visible. Recording continues after a reload or login until you press **Stop recording**. Try **Read it now** or **Show it** on checks that offer them. Use **My results** to filter the list. **Look and listen** shows one task at a time. Type **/bltest 215** to open a particular number. Choose **Looked right** only if every part worked. Pick **Something is wrong** and a reason if it failed. Skip anything you cannot verify.
-5. With a guildmate, both open **With a guildmate** and press **Start**. Press **Refresh** and compare matching copies. Try starting inside an instance and leaving, or joining after another tester started. Only numbered practice messages use this channel. Press **Stop** when done. For a real shared check, both start recording and confirm the same step within 15 seconds. The helper exchanges the check number, a random action number and the time. Each tester still needs their own evidence.
-6. Press **Finish**, then type **/reload** or log out. Send the owner only this file, replacing the account placeholder with your own folder.
+Lost the instructions? Open **My results** and choose **How do I send it?** If you cannot find the file, choose **I cannot find the file**. Press Ctrl+C and paste each numbered part privately in order, using **Next** between parts.
 
-`World of Warcraft\_forever_\WTF\Account\<account>\SavedVariables\UDLBlackLedgerTest.lua`
+## For the guild's owner
 
-**Never send UDLBlackLedger.lua.** It contains private records. Leave the .bak file alone. If you cannot find the test file, use Finish and copy every numbered part in order, one per line, before reloading.
+Every file has the same name. Save each in its own folder or add the code to the name, such as `T3-UDLBlackLedgerTest.lua`. The reader uses the code inside. Give Claude the files in your private chat, together or one at a time. Claude fills in the Result column and tells you what failed. Keep reports out of the public repository.

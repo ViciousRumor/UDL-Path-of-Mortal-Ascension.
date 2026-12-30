@@ -8514,7 +8514,11 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
                 return t.serial,t.ok or 0,seen,words,inside,t.sound or 0,t.alerts or 0,t.answered or 0,t.number or 0,t.issues or 0,G.layoutOn and 1 or 0
             end
             _G.UDLBlackLedgerTestReceiver(function(op, i, size)
-                if not db or G.practice then return end
+                if not db or G.practice then return nil,2 end
+                if op=="automaticReload" then return G.helperReload() end
+                if op=="scanPlace" then
+                    return tostring(G.nav and G.nav.view or "").."/"..tostring(G.nav and G.nav.tab or "").."/"..tostring(frame:IsShown())
+                end
                 if op == "show" and type(i)=="number" and type(size)=="number" then return showFacts(i,size) end
                 if op=="events" then return G.helperEvents() end
                 if op == "profile" then return ranks[roster[me] and roster[me].rank] or 0, UnitLevel("player") end

@@ -3,13 +3,17 @@ local watch=CreateFrame("Frame")
 local counters={215,354,483,433,503,338,302,478,1478}
 local last,pending,targets,stage={}, {}, {}, {}
 local function read(id)
-    local a,b,c=H.read("counter",id)
-    if a then return {a,b or 0,c or 0} end
+    local ok,a,b,c=pcall(H.read,"counter",id)
+    if not ok or issecretvalue and (issecretvalue(a) or issecretvalue(b) or issecretvalue(c)) then return end
+    if type(a)=="number" and type(b or 0)=="number" and type(c or 0)=="number" then return {a,b or 0,c or 0} end
 end
 local function verify(id,fact)
     local r,old=read(id),last[id]
-    if not r or not old then return end
     last[id]=r
+    if not r or not old then
+        if H.step then H.step(id==1478 and 478 or id,1,1,3,56) end
+        return
+    end
     local yes,no=r[1]-old[1],r[2]-old[2]
     local ok=yes>0 and no==0
     if id==354 or id==483 then ok=ok and r[3]==fact end
@@ -38,12 +42,12 @@ local function verify(id,fact)
 end
 local function later(id,fact,delay)
     if pending[id] then return end
-    local token={}
+    local token,place={},H.context()
     pending[id]=token
     C_Timer.After(delay or .35,function()
         if pending[id]~=token or not H.started then return end
         pending[id]=nil
-        verify(id,fact or 1)
+        if H.context()==place then verify(id,fact or 1) end
     end)
 end
 local ids={}
@@ -52,11 +56,17 @@ local cities={[1453]=true,[1454]=true,[1455]=true,[1456]=true,[1457]=true,[1458]
 local function inCity()
     return C_Map and C_Map.GetBestMapForUnit and cities[C_Map.GetBestMapForUnit("player")]
 end
+local reset
 local function observe(_,event,...)
     if not H.started then return end
     local ctx=H.context()
     local a,b=...
+    if issecretvalue and (issecretvalue(a) or issecretvalue(b)) then return end
     if event=="CHAT_MSG_ADDON" and H.pairHeard then H.pairHeard(...) end
+    if event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then reset() end
+    if event=="START_LOOT_ROLL" and H.rollEvidence then H.rollEvidence()
+    elseif H.resetEvidence and (event=="CANCEL_LOOT_ROLL" or event=="CANCEL_ALL_LOOT_ROLLS"
+        or event=="LOOT_ROLLS_COMPLETE") then H.resetEvidence() end
     if H.watch then H.watch(event,...) end
     if event=="ADDON_ACTION_BLOCKED" or event=="ADDON_ACTION_FORBIDDEN" then
         if a~="UDLBlackLedger" and a~="UDLBlackLedgerTest" then return end
@@ -91,20 +101,18 @@ local function observe(_,event,...)
     elseif event=="UPDATE_BATTLEFIELD_SCORE" and ctx==4 then later(stage.done and 1478 or 478) end
 end
 watch:SetScript("OnEvent",function(...) pcall(observe,...) end)
-local marker
+reset=function()
+    pending,targets,stage={},{},{}
+    if H.resetEvidence then H.resetEvidence() end
+    for _,id in ipairs(counters) do last[id]=read(id) end
+end
 function H.record(on)
     H.recording=on and true or false
-    if UIParent and not marker then
-        marker=UIParent:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
-        marker:SetPoint("TOP",UIParent,"TOP",0,-38)
-        marker:SetText("|cffffbe63Black Ledger  /  Recording|r")
-    end
-    if marker then marker:SetShown(H.recording) end
     if H.startPairing then H.startPairing(on) end
     if on and not H.started then
         H.started,H.tick=time(),GetTime()
         if H.watchStart then H.watchStart() end
-        for _,id in ipairs(counters) do last[id]=read(id) end
+        reset()
         for _,event in ipairs(H.events) do pcall(watch.RegisterEvent,watch,event) end
         if geterrorhandler and seterrorhandler then
             local previous=geterrorhandler()
@@ -130,5 +138,6 @@ function H.record(on)
         H.duration=(H.duration or 0)+time()-H.started
         H.started=nil
         pending,targets,stage={},{},{}
+        if H.resetEvidence then H.resetEvidence() end
     end
 end

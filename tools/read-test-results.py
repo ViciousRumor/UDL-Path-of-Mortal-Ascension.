@@ -1,11 +1,13 @@
 """Read only Test Helper reports. Never import, evaluate or print input as Lua."""
 import argparse
 import collections
+from functools import lru_cache
 import json
 from pathlib import Path
 import re
 import sys
 import zlib
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1] / "addon" / "UDLBlackLedgerTest"
 CHECKS = (ROOT / "Checks.lua").read_text(encoding="utf8")
@@ -37,6 +39,277 @@ STATE = ["worked", "problem", "skipped"]
 def require(valid):
     if not valid:
         raise ValueError("Invalid Test Helper format, version or facts.")
+
+
+
+PLACES = ["Alone", "Open world", "With a guildmate", "Dungeon", "Raid", "Battleground"]
+ANSWERS = ["Works", "Problem", "Not tested"]
+STAGES = ["diagnostics", "lines", "single reading", "settings", "profile", "probe",
+          "tracker", "binding", "media", "screen count", "screen", "automatic checks"]
+REASONS = ["missing hook", "blocked", "error", "empty", "could not parse", "could not read"]
+STOPPED = ["combat", "zone change", "logout", "cancelled", "blocked", "error", "in progress"]
+SCREEN_FLAGS = ["cut text", "too wide", "too tall", "white texture", "page or card overflow",
+                "scroll position", "duplicate tooltip", "could not read"]
+SCREEN_ERROR = {-2: "drawing error", -3: "screen changed", -4: "no measurements", -5: "could not read"}
+STEP_REASONS = {51: "fresh sample", 52: "diagnostic seen", 53: "new alert",
+                54: "loot line visible", 55: "roll started", 56: "could not read",
+                57: "waiting for an opportunity", 58: "playback refused",
+                401: "observed", 402: "wrong reading", 403: "prerequisite missing",
+                404: "could not read", 405: "incomplete measurement", 406: "waiting for a prior observation"}
+
+
+@lru_cache(maxsize=1)
+def catalog():
+    # Use the shipped task definitions. No external checklist or report can lower a required count.
+    tasks = (ROOT / "Tasks.lua").read_text(encoding="utf8")
+    groups = {int(n): group for group, row in re.findall(r"^\s*([ABCDE])\s*=\s*\{([\d, ]+)\}", tasks, re.M)
+              for n in re.findall(r"\d+", row)}
+    counts = {int(n): int(c) for n, c in re.findall(r"^ask\((\d+),\s*(\d+),", tasks, re.M)}
+    auto = (ROOT / "Automatic.lua").read_text(encoding="utf8")
+    match = re.search(r"required\s*=\s*\{([^}]+)\}", auto)
+    require(match)
+    counts.update({int(n): int(c) for n, c in re.findall(r"\[(\d+)\]\s*=\s*(\d+)", match[1])})
+    require(len(groups) == 296 and all(n in counts for n, g in groups.items() if g in ("A", "C")))
+    return groups, counts
+
+
+class Step(NamedTuple):
+    number: int
+    index: int
+    judge: int
+    answer: int
+    reason: int
+    version: int
+    place: int
+    time: int
+    attempt: int
+    total: int
+
+
+class Evidence(dict):
+    """Retain the legacy mapping of R lines separately from step proofs."""
+
+    def __init__(self, version):
+        super().__init__()
+        self.format = version
+        self.steps = {}
+        self.groups, self.required = catalog() if version == "BLT2" else ({n: "" for n in IDS}, {})
+
+    def add_step(self, step):
+        s = step
+        require(s.number in self.groups and 1 <= s.index <= s.total <= 512)
+        require(0 < s.version <= 999999999 and 0 < s.time <= 4000000000)
+        require(0 < s.attempt <= 99999999 and 0 <= s.reason <= 99999999)
+        require(s.answer in (1, 2, 3) and 1 <= s.place <= len(PLACES))
+        require(s.total == self.required.get(s.number, s.total))
+        person = self.groups[s.number] == "A" and s.index == s.total
+        require(s.judge == (2 if person else 1))
+        attempts = self.steps.setdefault(s.number, {})
+        rows = attempts.setdefault((s.version, s.attempt), {})
+        require(s.index not in rows and (not rows or next(iter(rows.values())).total == s.total))
+        rows[s.index] = s
+
+
+@lru_cache(maxsize=1)
+def choices():
+    # Only display the fixed answer choices shipped with the helper.
+    tasks = (ROOT / "Tasks.lua").read_text(encoding="utf8")
+    rows = re.findall(r'^ask\((\d+),\s*\d+,\s*\d+,\s*"[^"]+",\s*\{[^}]*\},[^{]*\{([^}]+)\}', tasks, re.M)
+    return {int(n): re.findall(r'"([^"]+)"', reasons) for n, reasons in rows}
+
+
+def reason_text(step):
+    if step.judge == 1:
+        return STEP_REASONS.get(step.reason, "")
+    if step.answer == 1:
+        return "Yes"
+    if step.answer == 3:
+        return {7: "Not sure", 8: "Later"}.get(step.reason, "Waiting")
+    options = choices().get(step.number, [])
+    return options[step.reason-1] if 1 <= step.reason <= len(options) else "No"
+
+
+def verdict(evidence, version, number):
+    attempts = evidence.steps.get(number, {})
+    latest = max((key for key in attempts if key[0] == version), default=None)
+    if not latest:
+        return "Not tested"
+    rows = attempts[latest]
+    if any(s.answer == 2 for s in rows.values()):
+        return "Problem"
+    if len(rows) == next(iter(rows.values())).total and all(s.answer == 1 for s in rows.values()):
+        return "Works"
+    return "Not tested"
+
+
+def screens(details):
+    for key, values in sorted(details.items()):
+        if 1100 < key < 1600:
+            require(len(values) == 4 or 12 <= len(values) <= 60 and (len(values)-12) % 6 == 0)
+            require(values[0] == key % 100 and 9 <= values[1] <= 22)
+            yield values
+
+
+def screen_counts(details):
+    totals = collections.Counter()
+    for _, _, fit, clip, *more in screens(details):
+        if fit == -1:
+            totals["unavailable"] += 1
+        elif fit < 0 or more and more[5]:
+            totals["errors"] += 1
+        else:
+            totals["fit"] += fit
+            totals["text"] += clip
+            totals["warnings" if fit or clip or any(more[1:5]) else "clear"] += 1
+    return totals
+
+
+def scan_lines(info, copies):
+    version, helper, *_, duration = info[1]
+    recording = "Recording" if info.get(9) == [1] else "Not recording"
+    yield f"Ledger v{version} | Helper v{helper} | {recording} | {duration}s recorded"
+    totals = screen_counts(info)
+    if totals:
+        yield "Screens | " + " | ".join(f"{key} {totals[key]}" for key in
+                                        ("clear", "warnings", "errors", "unavailable", "fit", "text"))
+    previous = info.get(16)
+    if previous:
+        require(len(previous) in (14, 15))
+        yield (f"Previous scan problem | {previous[7]} | warnings {previous[5]} | "
+               f"media failures {previous[3]} | measurement errors {previous[4]} | helper errors {previous[6]}")
+    scan = info.get(7, [])
+    if len(scan) in (14, 15):
+        if len(scan) == 15:
+            yield f"Screen scan v{scan[14]}"
+        order = {0: "A to Z", 1: "Own order"}.get(scan[10], "Could not read")
+        yield (f"Scan {scan[7]} | {scan[8]}s | attempts {scan[11]} | warnings {scan[5]} | "
+               f"helper errors {scan[6]} | media failures {scan[3]} | media unread {scan[12]} | {order}")
+        if scan[9]:
+            yield "Scan incomplete | " + lookup(STOPPED, scan[9])
+        if scan[13]:
+            yield "Scan detail limit reached"
+    media_names = labels("media")
+    for index, state in enumerate(info.get(5, []), 1):
+        if state != 1:
+            media = lookup(media_names, index)
+            yield f"Media | {media} | " + ("failed" if state == 0 else "could not read")
+    if info.get(14) == [1]:
+        yield "Step history limit reached"
+    if 10 in info:
+        data = info[10]
+        require(len(data) % 4 == 0)
+        for i in range(0, len(data), 4):
+            job, count, source, line = data[i:i+4]
+            file = lookup(PANEL_FILES, source) if source else "unknown"
+            yield f"Scan error | {lookup(SCANS, job)} | {count} times | {file} | line {line}"
+    for key, data in sorted(info.items()):
+        if key == 15 or key >= 60000:
+            require(len(data) % 2 == 0)
+            for stage, why in zip(data[::2], data[1::2]):
+                label = f"Check {key-60000}" if key > 60000 else "Scan"
+                yield f"{label} | {lookup(STAGES, stage)} | {lookup(REASONS, why)} | Retry the scan out of combat"
+    for i, size, fit, clip, *rest in screens(info):
+        if not rest:
+            continue
+        reason, white, wide, scroll, tip, fault, unread, motion, *controls = rest
+        if not any((fit, clip, white, wide, scroll, tip, fault, unread)):
+            continue
+        status = SCREEN_ERROR.get(fit, "Measured")
+        if fit == -1:
+            status = "Unavailable | " + {1: "rank", 2: "progress", 3: "setting", 4: "switch"}.get(reason, "unknown")
+        yield (f"{lookup(SCREENS, i)} at {size} | {status} | fit {max(0, fit)} | text {clip} | "
+               f"white {white} | overflow {wide} | scroll {scroll} | tooltip {tip} | fault {fault} | "
+               f"unread {unread} | motion {motion}")
+        for pos in range(0, len(controls), 6):
+            why, control, w, room, h, tall = controls[pos:pos+6]
+            yield f"  Control {control} | {lookup(SCREEN_FLAGS, why)} | {w} by {h} in {room} by {tall}"
+    for place, data in copies.items():
+        yield f"{place} | captures {len(data['rows'])} | limit reached {bool(data['truncated'])}"
+        for row in data["rows"]:
+            if row[0] == "error":
+                _, source, line, kind, elapsed = row
+                message = {1: "nil value", 2: "number", 3: "other"}.get(kind, "unknown")
+                yield f"Error | {source} | line {line} | {message} | {elapsed}s"
+            elif row[0] == "blocked":
+                yield " | ".join(map(str, row))
+
+
+def pair_notes(number, actions):
+    # A shared token can explain a result but is never a step proof.
+    for (num, ver, token), peers in actions.items():
+        if number != num or len(peers) < 2:
+            continue
+        stamps = [v[0] for v in peers.values()]
+        if max(stamps) - min(stamps) > 15:
+            continue
+        answers = {v[1] for v in peers.values()}
+        label = "same action, partial"
+        if answers == {1} or answers == {2}:
+            label = "both sides agree on " + ("worked" if answers == {1} else "problem")
+        elif 1 in answers and 2 in answers:
+            label = "both sides disagree"
+        yield f"v{ver} action {token} {', '.join(sorted(peers))} {label}"
+
+
+def print_steps(reports, actions):
+    # Never splice proofs from different attempts, versions, files or testers.
+    groups = next(e.groups for _, e, _, _ in reports if e.format == "BLT2")
+    latest = max(info[1][0] for _, _, info, _ in reports)
+    reviews = []
+    for number, group in groups.items():
+        lines, decisions = [], {}
+        for code, evidence, info, _ in reports:
+            version = info[1][0]
+            answer = verdict(evidence, version, number)
+            if version == latest and answer != "Not tested":
+                decisions.setdefault(code, set()).add(answer)
+            attempts = evidence.steps.get(number, {})
+            if not attempts:
+                if group == "D":
+                    reason = "simulated test"
+                elif group == "E":
+                    reason = "old helper"
+                else:
+                    reason = "no step proof"
+                lines.append(f"  {code} | Not tested | v{version} | {reason}")
+                if evidence.format == "BLT2" and group not in ("D", "E"):
+                    total = evidence.required.get(number, 1)
+                    for i in range(1, total+1):
+                        lines.append(f"    Step {i} of {total} | Not tested | no proof")
+            else:
+                lines.append(f"  {code} | {answer} | v{version}")
+            for (ver, attempt), rows in sorted(attempts.items(), reverse=True):
+                total = next(iter(rows.values())).total
+                for i in range(1, total+1):
+                    s = rows.get(i)
+                    prefix = f"    v{ver} | attempt {attempt} | Step {i} of {total}"
+                    if s is None:
+                        lines.append(prefix + " | Not tested | no proof")
+                    else:
+                        judge = "person" if s.judge == 2 else "helper"
+                        why = reason_text(s)
+                        lines.append(f"{prefix} | {judge} | {lookup(ANSWERS, s.answer)} | "
+                                     f"reason {s.reason} {why} | {lookup(PLACES, s.place)} | {s.time}")
+            detailed_versions = {key[0] for key in attempts}
+            for (ver, n), records in evidence.items():
+                if n == number and ver not in detailed_versions:
+                    for state, count, how, stamp, _ in records:
+                        lines.append(f"    v{ver} | earlier summary | {state} x{count} | {how} | {stamp}")
+        lines.extend("  " + note for note in pair_notes(number, actions))
+        answers = set().union(*decisions.values())
+        answer = "Problem" if "Problem" in answers else "Works" if answers else "Not tested"
+        disagreement = ""
+        if len(answers) > 1:
+            disagreement = " | testers disagree" if len(decisions) > 1 else " | reports disagree"
+        reviews.append((answer != "Problem", number, answer + disagreement, lines))
+    for _, number, label, lines in sorted(reviews):
+        print(f"{number} | {label}")
+        for line in lines:
+            print(line)
+    for code, evidence, info, copies in reports:
+        print(code, evidence.format, sep=" | ")
+        for line in scan_lines(info, copies):
+            print(line)
 
 
 def numbers(s, count=None, sep=","):
@@ -72,7 +345,7 @@ def sample(line):
             more = re.sub(r"N-?\d+\.?\d*", "N", more)
         return ["function", name, shape(more)]
     if tag == "L":
-        require(len(args) == 4 and args[1] in (12, 15, 22))
+        require(len(args) == 4 and 9 <= args[1] <= 22)
         return ["screen", lookup(SCREENS, args[0]), *args[1:],
                 [numbers(r, 3, ".") for r in more.split(",") if r]]
     if tag == "E":
@@ -80,6 +353,7 @@ def sample(line):
     if tag == "B":
         return ["blocked", lookup(EVENTS, args[0]), lookup(APIS, args[1]) if args[1] else "unknown", args[2]]
     if tag == "X":
+        require(len(args) == 4)
         return ["error", lookup(SOURCES, args[0]) if args[0] else "unknown", *args[1:]]
     require(tag in ("V", "M"))
     return ["version and time" if tag == "V" else "media", args]
@@ -89,9 +363,10 @@ def extract(text):
     text = re.sub(r"(?m)^[ \t]*UDLBlackLedgerTestSaveFailed\s*=\s*(?:nil|1)\s*;?[ \t]*$", "", text).strip()
     if text.startswith("BLT "):
         parts = []
-        for line in text.splitlines():
+        lines = text.splitlines()
+        for line in lines:
             m = re.fullmatch(r"BLT (\d+)/(\d+) (\S+)", line.strip())
-            require(m and int(m[1]) == len(parts) + 1 and int(m[2]) == len(text.splitlines()))
+            require(m and int(m[1]) == len(parts) + 1 and int(m[2]) == len(lines))
             parts.append(m[3])
         return "".join(parts)
     match = re.fullmatch(r'UDLBlackLedgerTestDB\s*=\s*"([^"\\]+)"\s*;?', text)
@@ -102,24 +377,28 @@ def extract(text):
 
 def parse(text):
     data = extract(text)
-    sep = "~" if data.startswith("BLT1~") else "|"
+    sep = "~" if data.startswith(("BLT1~", "BLT2~")) else "|"
     payload, _, checksum = data.rpartition(sep)
     require(payload.isascii() and len(payload) <= 1530000)
     if f"{zlib.adler32(payload.encode()):08x}" != checksum:
         raise ValueError("Checksum mismatch. Copy the entire report again.")
+    require(payload.count(sep) >= 2)
     version, code, *items = payload.split(sep)
-    require(version == "BLT1" and re.fullmatch("T[1-9]", code))
-    results, details, copies = {}, {}, {}
+    require(version in ("BLT1", "BLT2") and re.fullmatch("T[1-9]", code))
+    results, details, copies = Evidence(version), {}, {}
     require(sum(len(x)+1 for x in items if not x.startswith("C")) <= 510000)
     for item in items:
         key, _, body = item.partition(":")
-        if key.startswith("D"):
+        if key.startswith("S"):
+            require(version == "BLT2" and ":" not in item)
+            results.add_step(Step(*numbers(key[1:], 10)))
+        elif key.startswith("D"):
             index, = numbers(key[1:], 1)
-            require(index in range(1,11) or 1100 < index <= 1399 or 49001<=index<=49004
-                    or index//10000 in (2,3,4,5) and index%10000 in IDS)
+            require(index in range(1, 17) or 1100 < index <= 1599 or index in (80, 81) or 49001 <= index <= 49004
+                    or index == 60000 or index//10000 in (2, 3, 4, 5, 6) and index%10000 in results.groups)
             require(index not in details)
             details[index] = numbers(body)
-            if index>=50000:
+            if 50000 <= index < 60000:
                 token, stamp, answer = numbers(body,3)
                 require(10000000<=token<=99999999 and stamp>0 and answer in range(4))
         elif key.startswith("C"):
@@ -131,7 +410,7 @@ def parse(text):
         else:
             require(key.startswith("R"))
             ver, num, *counts = numbers(key[1:], 5)
-            require(0 < ver <= 999999999 and num in IDS and min(counts) >= 0 and sum(counts)>0)
+            require(0 < ver <= 999999999 and num in results.groups and min(counts) >= 0 and sum(counts)>0)
             facts = body.split(":")
             require(len(facts) == 3 and (ver,num) not in results)
             evidence = []
@@ -142,7 +421,10 @@ def parse(text):
                     require(stamp>0 and method in range(1,5))
                     evidence.append([status,count,lookup(METHOD,method),stamp,values])
             results[ver,num]=evidence
-    require(len(details[1])==11 and all(0 < v <= 999999999 for v in details[1][:2]))
+    require(1 in details and len(details[1])==11 and all(0 < v <= 999999999 for v in details[1][:2]))
+    if version == "BLT2":
+        # Validate scan data before printing any file in the batch.
+        list(scan_lines(details, copies))
     return code, results, details, copies
 
 
@@ -151,12 +433,14 @@ def main():
     p.add_argument("inputs", type=Path, nargs="+")
     p.add_argument("--game", type=Path, help="Write anonymous simulation tables to a new JSON file")
     args = p.parse_args()
+    reports = []
     joined = collections.defaultdict(list)
     game=[]
     actions=collections.defaultdict(dict)
     latest=0
     for source in args.inputs:
-        files = sorted(source.rglob("UDLBlackLedgerTest.lua")) if source.is_dir() else [source]
+        files = sorted(path for path in source.rglob("*") if path.is_file()
+                       and path.suffix.lower() in (".lua", ".txt")) if source.is_dir() else [source]
         if not files:
             raise ValueError("No Test Helper file in the folder.")
         for path in files:
@@ -164,7 +448,11 @@ def main():
                 raise ValueError("Refused a main addon file or backup. Use UDLBlackLedgerTest.lua.")
             require(path.stat().st_size<=1600000)
             code, results, details, copies = parse(path.read_text(encoding="utf-8-sig"))
-            report = {"tester":code,"diagnostics":details,"copies":copies}
+            reports.append((code, results, details, copies))
+            report = {"tester":code,"diagnostics":{k:v for k,v in details.items() if k != 11},"copies":copies}
+            if results.format == "BLT2":
+                report["steps"] = [s._asdict() for attempts in results.steps.values()
+                                   for rows in attempts.values() for s in rows.values()]
             if 10 in details:
                 data = details[10]
                 require(len(data) % 4 == 0 and len(data) <= len(SCANS)*4)
@@ -179,7 +467,7 @@ def main():
             version=details[1][0]
             latest=max(latest,version)
             for key,values in details.items():
-                if key>=50000:
+                if 50000 <= key < 60000:
                     token, stamp, answer=values
                     actions[key-50000,version,token][code]=(stamp,answer)
             for (ver,num), records in results.items():
@@ -197,6 +485,10 @@ def main():
     if args.game:
         with args.game.open("x",encoding="utf8") as f:
             json.dump({"format":1,"media":labels("media"),"bindings":labels("bindings"),"reports":game},f,indent=1)
+    if any(e.format == "BLT2" for _, e, _, _ in reports):
+        print_steps(reports, actions)
+        return
+    lines = []
     for n in sorted(IDS):
         by_tester = {}
         facts = []
@@ -207,22 +499,12 @@ def main():
                 if status!="skipped" and ver==latest:
                     by_tester[code]=max(by_tester.get(code,0),2 if status=="problem" else 1)
                 facts.append(f"{code} v{ver} {status} x{count} {how} {stamp} {values}")
-        for (num,ver,token), peers in actions.items():
-            if n!=num or len(peers)<2:
-                continue
-            stamps=[v[0] for v in peers.values()]
-            if max(stamps)-min(stamps)>15:
-                continue
-            answers={v[1] for v in peers.values()}
-            label="same action, partial"
-            if answers=={1} or answers=={2}:
-                label="both sides agree on "+("worked" if answers=={1} else "problem")
-            elif 1 in answers and 2 in answers:
-                label="both sides disagree"
-            facts.append(f"v{ver} action {token} {','.join(sorted(peers))} {label}")
+        facts.extend(pair_notes(n, actions))
         verdicts=set(by_tester.values())
         answer="disagree" if len(verdicts)>1 else "problem" if 2 in verdicts else "worked" if verdicts else "not seen"
-        print(n,answer,*facts,sep=" | ")
+        lines.append((answer not in ("problem", "disagree"), n, answer, facts))
+    for _, n, answer, facts in sorted(lines):
+        print(n, answer, *facts, sep=" | ")
 
 
 if __name__=="__main__":

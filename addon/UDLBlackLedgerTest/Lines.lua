@@ -1,6 +1,7 @@
 local _, H = ...
 H.lines = {
     [1]="Version and interface",
+    [1487]="Guild Map",
     [2]="Bag counts",
     [92]="Quest log, quest items and Questie",
     [111]="Chat links",
@@ -68,7 +69,7 @@ local function verdict(i, v, requested)
     local function test(ok) return ok and 1 or 2 end
     if i==577 then return test(a==1 and (b==1 or c==1)) end
     if i==580 then return test(a>0 and b>=0 and b<=a) end
-    if i==705 and H.context()==4 then return test(a==1) end
+    if i==705 and H.context()==4 then return a==0 and 3 or test(a==1) end
     if not requested then return 3 end
     if i==2 then return test(a==1 and b>0) end
     if i==92 then return test(a==1 and b>0 and c==1 and d>0) end
@@ -97,26 +98,107 @@ local function verdict(i, v, requested)
     end
     return 3
 end
+-- Only numbers cross into the report. D60000 and D60000+id hold
+-- stage (general, batch, individual) and reason (missing, blocked,
+-- exception, empty, invalid). An absent reading never inherits a value.
+local function fetch(op)
+    if type(H.read)~="function" then return nil,1 end
+    local ok,data,a,b,c=pcall(H.read,op)
+    if not ok then return nil,3 end
+    if data==nil then return nil,(a==1 or a==2 or a==3 or a==5) and a or 4 end
+    if type(data)~="string" then return nil,5 end
+    if data=="" then return nil,4 end
+    return data,a,b,c
+end
+local function unpackLine(raw)
+    if type(raw)~="string" or #raw>200 or raw=="" then return end
+    local values={}
+    for value in (raw..","):gmatch("([^,]*),") do
+        if not value:match("^%-?%d+$") or #value>11 then return end
+        local n=tonumber(value)
+        if n< -1 or n>2147483647 then return end
+        values[#values+1]=n
+    end
+    return values
+end
+local function decode(id,raw,requested)
+    local values=unpackLine(raw)
+    if not values then return end
+    if id==577 then
+        if #values~=3 or (values[1]~=1 and values[1]~=2)
+            or not ((values[2]==1 or values[2]==2) and values[3]==0 or values[2]==0 and values[3]==1) then return end
+    elseif id==580 then
+        if #values~=4 or not (values[4]==0 and values[1]>=0 and values[2]>=0
+            or values[4]==1 and values[1]==-1 and values[2]==-1) then return end
+    elseif id==705 then
+        if #values~=1 or values[1]<0 or values[1]>2 then return end
+    end
+    local answer=verdict(id,values,requested)
+    H.note(20000+id,answer,unpack(values))
+    if answer==1 or answer==2 then
+        H.mark(id,1,answer,values[1],values[2],values[3],values[4])
+    end
+    table.insert(values,1,answer)
+    return values
+end
 local function read(wanted)
-    local data=H.read("lines")
-    if not data then return end
-    for key,raw in data:gmatch("(%d+):([%d,%-]+)") do
-        local i=tonumber(key)
-        if H.lines[i] and (not wanted or i==wanted) then
-            local values={}
-            for x in raw:gmatch("%-?%d+") do values[#values+1]=tonumber(x) end
-            local answer=verdict(i,values,wanted~=nil)
-            if wanted or not H.notes[20000+i] or answer==1 or answer==2 then
-                H.note(20000+i,answer,unpack(values))
+    local parsed,errors={},0
+    for id in pairs(H.lines) do
+        if not wanted or id==wanted then H.notes[20000+id],H.notes[60000+id]=nil,nil end
+    end
+    local data,why=fetch("lines")
+    if data then
+        for item in data:gmatch("[^;]+") do
+            local key,raw=item:match("^(%d+):(.*)$")
+            local id=tonumber(key)
+            if H.lines[id] then
+                if parsed[id]~=nil then parsed[id]=false else parsed[id]=raw end
             end
-            if answer==1 or answer==2 then
-                H.mark(i,1,answer,values[1],values[2],values[3],values[4])
+        end
+        if not next(parsed) then data,why=nil,5 end
+    end
+    local selected
+    for id in pairs(H.lines) do
+        if not wanted or id==wanted then
+            local reason=type(why)=="table" and why[id] or nil
+            if not data then reason=why
+            elseif not reason then
+                if parsed[id]==nil then reason=4
+                else
+                    local ok,result=pcall(decode,id,parsed[id],wanted~=nil)
+                    if not ok then reason=3
+                    elseif not result then reason=5
+                    elseif wanted then selected=result end
+                end
             end
-            if wanted then table.insert(values,1,answer); return values end
+            if reason then
+                H.notes[20000+id]=nil
+                H.note(60000+id,data and 3 or 2,reason)
+                errors=errors+1
+            end
         end
     end
+    return selected,errors
 end
 function H.readLine(id)
-    if H.lines[id] then return read(id) end
+    if H.lines[id] then return (read(id)) end
 end
-function H.readLines() read() end
+function H.readLines()
+    local _,errors=read()
+    return errors
+end
+function H.readDiagnostics()
+    H.notes[3],H.notes[60000]=nil,nil
+    local data,n,g,fault=fetch("diagnostics")
+    local reason
+    if not data then reason=n
+    elseif type(n)~="number" or type(g)~="number" or n<1 or g<0 or n%1~=0 or g%1~=0
+        or not data:match("^[0-3,]+$") or #data~=2*(n+g)-1 or data:find("%d%d") or data:find(",,")
+        or data:match("^,") or data:match(",$") then reason=5
+    else
+        H.notes[3]=n..","..g..","..data
+        if fault then reason=fault end
+    end
+    if reason then H.note(60000,1,reason) end
+    return H.readLines()+(reason and 1 or 0)
+end

@@ -163,6 +163,7 @@ end
 -- Independent clients so both measurements include cold indexes and all notifications.
 measure("40 enemies, first wave", work(crowd(vigil)), LIMITS.crowd.work, "thousand")
 measure("40 enemies, first wave garbage", garbage(crowd(rumor)), LIMITS.crowd.garbage, "KB")
+assert(loadfile("tests/addon/helper-budget.lua"))(crowd, work, garbage, measure, LIMITS.crowd)
 do
     local c, count = countedClient()
     local G, refresh = c.ns.panel, c.ns.panelEnv.refresh
