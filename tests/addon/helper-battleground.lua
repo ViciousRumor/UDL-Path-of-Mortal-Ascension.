@@ -36,18 +36,19 @@ for _,v in ipairs({3,"hidden",4,false}) do
     H.watch("PVP_MATCH_ACTIVE")
     if v=="hidden" then expect(705,nil) else expect(705,v==3 and 1 or v==4 and 3 or 2) end
 end
-for _,case in ipairs({"good","spend","extra","other","early","dup","wrong"}) do
+for _,case in ipairs({"good","spend","extra","other","early","dup","wrong","wrong stake"}) do
     local id="Example-100"
     local n={id=id,made=100,kind="pvp",stake=11,state="in",begun=true,fights=3,mates={Mate=true}}
     begin(4,{phylactery={now=n},souls={spent=11}})
     H.watch(case=="early" and "PVP_MATCH_ACTIVE" or "PVP_MATCH_COMPLETE")
     local at=time()
     env.db.phylactery={paidAt=at,won=case=="dup" and 2 or 1,last={how="paid",at=at,
-        id=case=="other" and "Example-110" or id,stake=11,bonus=5}}
+        id=case=="other" and "Example-110" or id,stake=case=="wrong stake" and 10 or 11,bonus=5}}
     env.db.souls={earned=case=="extra" and 7 or 5,held=case=="wrong" and 15 or 16,spent=case=="spend" and 2 or 0}
     if case=="other" or case=="early" then expect(706,nil)
     elseif case=="dup" then expect(706,2,"211")
     elseif case=="wrong" then expect(706,2,"112")
+    elseif case=="wrong stake" then expect(706,2,"212")  -- Correct 16 held, but the receipt claims 10 + 5.
     elseif case=="good" then expect(706,1,"111")
     else expect(706,3,"113") end
 end

@@ -18,7 +18,7 @@ Don't know a word? Select it.
 
 - A kill counts when you have the enemy targeted.
 - Each kill gives Souls, 5 times a day at most for the same enemy. Rarer race and class pairs are worth more.
-- You earn 50 Souls a day at most from everything together. Kills give 25 of them at most, kill bonuses 15 and dungeons 25.
+- The usual daily limit is 50 Souls in all. Kills can give 25, kill bonuses 15 and dungeons 25. Your guild can change these limits and set a weekly limit.
 - Kills within a minute of each other build a Bloodrush. Six in a row reach the top step.
 - Outnumbered kills are worth more. It adds to your combo.
 - One kill pays only the largest of Shield of the Fallen, an automatic bounty and a vow.
@@ -39,7 +39,7 @@ Don't know a word? Select it.
 - Premade check: says when 5 or more enemies from one earlier battleground are back together. It is a guess.
 - Right rescuer: your call reaches the guildmates who can win the fight first, nearest first. Press I'm coming to answer one.
 - Call to Arms: one key asks guildmates for help where you are. Answering with a kill counts toward The Answered Call.
-- Shield of the Fallen: kill an enemy who killed guildmates in the last 10 minutes. 5 Souls for one, 5 more for each other one, up to 15. Kill bonuses give 15 a day at most. The fallen get 2, once a day.
+- Shield of the Fallen: kill an enemy who killed guildmates in the last 10 minutes. 5 Souls for one, 5 more for each other one, up to 15. The usual daily limit for kill bonuses is 15 Souls. Your guild can change rewards, times and limits in this guide. The fallen get 2, once a day.
 - Warbands: guild battleground groups with role slots and a waiting list. For a quick one, sign up on Looking for group. Its leader invites everyone signed.
 - Debt of Mercy: spare an enemy player for 1 day. The guild sees who asked and why, and each member chooses.
 - Past the cap: at the weekly rank cap, see who still needs rank points, and earn bonus Souls for a battleground beside them.
@@ -94,10 +94,10 @@ Don't know a word? Select it.
 
 - Crown of Bones: one Crown for the whole guild. A kill claims it when nobody holds it.
 - An enemy who kills the holder steals it. Kill that Crown-thief to win it back.
-- Phylactery: wager up to 20 Souls on one battleground, dungeon or raid beside a guildmate. Alive at the end, it pays half more.
+- Phylactery: wager up to 20 Souls on one battleground, dungeon or raid beside a guildmate. Stay alive and take part. A guildmate must stay from start to finish. Their addon must confirm the run. Your bonus is up to half your stake, rounded down. Without confirmation you get only your stake back.
 - Only the stake comes back if someone in the group is more than 5 levels above the dungeon.
 - Dying or leaving a Phylactery run loses the wager. It can pay once every 12 hours.
-- PvP cards: on the Bone Deck, take on rules like Hunt alone for more Souls. 20 a hand, one paid hand a day. A broken card costs nothing.
+- PvP cards: on the Bone Deck, take on rules like Hunt alone for more Souls. By default, one hand a day pays up to 20 Souls. Your guild can change both limits. A broken card costs nothing.
 - Queue partner: say on Looking for group which battleground you wait alone for, and queue as two. It starts from your last one.
 - Blind spots: red marks on a Claimed Ground are roads nobody watches. Stand on one and it turns gold.
 - Rise together: with others dead near you, press Count on the Wraith Walk tracker and all resurrect at the same moment.
@@ -117,7 +117,7 @@ Don't know a word? Select it.
 - War: the Arch Lich and two Officers seal a war on an Alliance guild, with a goal. Kills on that guild move the score.
 - Claimed Grounds: 3 zones a week. UDL holds a ground by out-killing the enemy there.
 - Be on a ground flagged and active and you count as present. A ground held last week pays 25% of the soul's worth more.
-- Bring me there: at a guild event, ask those already there for an invite. It also puts you on their layer.
+- Bring me there: at a guild event, ask those already there for an invite. Accept the group invite in the game. Joining may move you to their layer.
 - Battleground jobs: the warband's leader gives each member a job before the queue. Yours stays on the tracker.
 - Guild battle: an agreed fight with an Alliance guild. Sign up on the Calendar. The score is our count.
 - War Season: four game weeks with one guild goal. It ends with a guild notice and titles.

@@ -99,6 +99,14 @@ test('The addon handbook matches the Sovereign Archive section for section',()=>
  assert.deepEqual(titles,sections.map(s=>s.title),'run python3 tools/build-addon-handbook.py');
  const ids=[...lua.matchAll(/\{id="([^"]+)"/g)].map(m=>m[1]);
  assert.deepEqual(ids,sections.map(s=>s.id));
+ // The Archive already includes amendments. Protect its 22 in-game bodies and
+ // the 22 historical files independently, exactly as in 8370008, apart from CRLF.
+ const digest=lines=>require('node:crypto').createHash('sha256').update(lines.join('\0').replace(/\r\n/g,'\n')).digest('hex');
+ const bodies=[...lua.matchAll(/\{id="path-\d+", title="(?:[^"\\]|\\.)*", text=("(?:[^"\\]|\\.)*")\},/g)].map(m=>JSON.parse(m[1]));
+ assert.equal(bodies.length,22);
+ assert.equal(digest(bodies),'46d798f1169ed2f0e7adae1b667c63e423d7eb848f6c6e6b4af190de4ed76122','the embedded handbook text changed');
+ const original=ids.map(id=>read('handbook/original/'+id.replace('path-','path-section-')+'.md'));
+ assert.equal(digest(original),'b3f7d7aca92945e4263848b60c9dd0ed21e07138083859779f6a12243c74aaad','the historical handbook text changed');
 });
 
 test('The eight tests pass for a new member of every rank',async()=>{

@@ -1,5 +1,11 @@
 # The Black Ledger: changes
 
+## 0.285.0
+
+- What Inner Council can see now explains who receives concerns and other records, including what guild addons receive.
+- Handbook notes and Home cards explain older and planned Paths, Epic Quests and promotions. The original sections are unchanged.
+- The guides explain group invites, Soul limits, Phylactery wagers and newcomer bonuses.
+
 ## 0.284.0
 
 - While recording, the optional Test Helper checks more steps as you play. It marks a step only when it can tell what happened. Unclear steps stay open.

@@ -13,18 +13,18 @@ Draft for the owner, December 18, 2026 (Simplify tab, row 9). For the Black Ledg
 ## Initiate
 
 1. Plan your Path and send it to Inner Council. (Opens: Plan my Path)
-2. Do the quests on your approved Path. (Opens: My Path)
+2. Finish your Path with 350 Favor, or 180 on a fixed Path. (Opens: My Path)
 3. Send proof for each deed. (Opens: Deed evidence)
 4. Read what Inner Council decided. (Opens: Judgments)
-5. Serve 30 days and earn 350 Favor to become a Squire. (Opens: Readiness)
+5. Serve 30 days. Inner Council decides. (Opens: Readiness)
 
 ## Squire
 
 1. Plan your Path with your Knight Mentor. (Opens: Plan my Path)
-2. Do the quests on your approved Path and send proof. (Opens: My Path)
-3. Complete your Epic Quest. (Opens: Epic Quest)
+2. Send proof for 500 Favor, or 400 on a fixed Path. (Opens: My Path)
+3. Add 100 Favor for the verified Epic Quest. (Opens: Epic Quest)
 4. Publish your weekly Progress Report. (Opens: Progress Report)
-5. Serve 3 months and earn 500 Favor to be considered for Knighthood. (Opens: Readiness)
+5. Serve 3 months. Earn 600 Favor, or 500 on a fixed Path. (Opens: Readiness)
 
 ## Knight
 
