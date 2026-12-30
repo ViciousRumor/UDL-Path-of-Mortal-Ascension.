@@ -105,6 +105,8 @@ function refreshCouncil()
     councilIndex = G.keepPick("council", rows, councilIndex, G.rowKey)
     G.steps("council", #rows)
     local row = rows[councilIndex]
+    G.draftField(decisionNotes, "council", G.reviewOwner(row))
+    G.draftField(referenceInput, "councilRef", G.reviewOwner(row))
     councilHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
         .. G.ofCount(councilIndex, #rows)) or "No Paths received")
     local compact = G.featureOn("pathreview")
@@ -133,6 +135,8 @@ function refreshDeeds()
     deedIndex = G.keepPick("deeds", rows, deedIndex, G.rowKey)
     G.steps("deeds", #rows)
     local row = rows[deedIndex]
+    G.draftField(deedNotes, "deeds", G.reviewOwner(row))
+    G.draftField(deedReference, "deedsRef", G.reviewOwner(row))
     deedsHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
         .. G.ofCount(deedIndex, #rows)) or "No deeds received")
     deedsDetails(row and (describePetition(row.entry) .. G.undoLine(row.entry.status, row.entry.credit or row.entry.creditProposed)) or "Deed evidence from Initiates and Squires arrives here automatically while you are online.")
@@ -627,6 +631,7 @@ function G.startPractice(who)
     local store = G.practiceStore()
     pcall(G.sermonDraft)
     if G.sermonBox then G.sermonBox.shownScene = nil end
+    G.typedSave()
     local P = {typed = G.typedNow(), real = {db = db, me = me, roster = roster, courier = courier, vow = G.vow}, roster = ns.practiceRoster(),
         dbs = {}, couriers = {}, wire = {}}
     G.practice = P

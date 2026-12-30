@@ -62,15 +62,51 @@ function ns.cancelEvent(eventJson, by, clock)
 end
 
 -- 0.228.0: since is when this member first said Coming. It keeps their place when they only change role.
-function ns.buildSignup(event, character, role, status, note, clock, since)
+function ns.buildSignup(event, character, role, status, note, clock, since, previous)
     assert(ROLES[role], "Choose a role")
     assert(STATUS[status], "Choose Coming, Tentative or Declined")
     note = trim(note)
     assert(#note <= 120, "Keep the note short")
+    -- The clock has whole seconds. Use the existing millisecond positions
+    -- to order rapid edits to this signup, including after a reload.
+    local stamp = ns.timestamp(clock)
+    if previous and previous >= stamp then
+        local ms = tonumber(previous:match("%.(%d%d%d)Z$"))
+        if ms and ms < 999 then
+            stamp = previous:sub(1, 20) .. ("%03dZ"):format(ms + 1)
+        elseif ms == 999 then
+            -- Find the next UTC second, including day and year rollovers.
+            local lo = clock or time()
+            local hi = lo + 1
+            while hi < 2147483647 and ns.timestamp(hi) <= previous do
+                hi = math.min(2147483647, hi + (hi - lo))
+            end
+            while hi - lo > 1 do
+                local mid = math.floor((lo + hi) / 2)
+                if ns.timestamp(mid) <= previous then lo = mid else hi = mid end
+            end
+            if ns.timestamp(hi - 1):sub(1, 20) == previous:sub(1, 20) then stamp = ns.timestamp(hi) end
+        end
+    end
+    assert(not previous or stamp > previous, "Your last sign-up is newer. Check the clock and try again")
     return "{" .. table.concat({'"schema":"udl.event-signup"', '"version":1', '"eventId":' .. ns.quote(event.id),
         '"character":' .. ns.quote(character), '"role":' .. ns.quote(role), '"status":' .. ns.quote(status),
-        '"note":' .. ns.quote(note), '"signedAt":' .. ns.quote(ns.timestamp(clock))}, ",")
+        '"note":' .. ns.quote(note), '"signedAt":' .. ns.quote(stamp)}, ",")
         .. (status == "Coming" and type(since) == "string" and ',"comingSince":' .. ns.quote(since) or "") .. "}"
+end
+
+-- Only announce an answer that the local Calendar accepted and kept.
+function ns.saveSignup(db, event, me, role, status, roster)
+    local key = me:lower()
+    local old = db.signups and db.signups[event.id] and db.signups[event.id][key]
+    local since = old and old.status == "Coming" and (old.since or old.signedAt) or nil
+    local json = ns.buildSignup(event, me, role, status, "", nil, since, old and old.signedAt)
+    local record = ns.decode(json)
+    local kind = ns.receiveCalendar(db, json, record, me, me, roster)
+    local saved = db.signups[event.id] and db.signups[event.id][key]
+    assert(kind == "signup" and saved and saved.signedAt == record.signedAt and saved.status == status and saved.role == role,
+        "Your sign-up could not be saved")
+    return json
 end
 
 -- marks, turn (0.252.0): what is here of former Officers' settings and loot rules, and whose turn it is to answer.

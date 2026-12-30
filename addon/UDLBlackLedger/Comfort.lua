@@ -53,7 +53,7 @@ ns.LEDGER_READS = {
     {head = "It shares with guildmates", lines = {
         "What you choose to post: events, asks, notices, bounties, tips and answers.",
         "Your Path progress and deed evidence notes, for Knights and Inner Council to judge.",
-        "Your dot on the Guild Map, while Share my location is on.",
+        "Your map dot and position in shared enemy reports while sharing is on.",
         "Counts and totals for guild goals. A shared record is a claim, never proof.",
         "Nothing is shared in practice mode.",
     }},

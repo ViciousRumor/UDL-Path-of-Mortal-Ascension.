@@ -42,7 +42,7 @@ local function trim(list, now) for k, x in pairs(list) do if now - (x.at or 0) >
 -- The plan ---------------------------------------------------------------------------------------------------------------
 -- list: {{name, role, at, owed, will}}. Returns {raid = names, groups = {names}, bench = names}. Those who sat out before
 -- come first, then who signed up first. Those willing to sit out come last. A dungeon group always has a tank and a healer.
-function ns.sizeRaid(list, size)
+function ns.sizeRaid(list, size, guests)
     local order, total = {}, {Tank = 0, Healer = 0, Damage = 0}
     for i, m in ipairs(list) do order[i] = m; total[m.role] = (total[m.role] or 0) + 1 end
     table.sort(order, function(a, b)
@@ -51,9 +51,19 @@ function ns.sizeRaid(list, size)
         if (a.at or "") ~= (b.at or "") then return (a.at or "") < (b.at or "") end
         return a.name < b.name
     end)
-    local small = #order < math.ceil(size * ns.RAID_SMALL)
+    -- Guests already hold seats and fill roles, but are never candidates
+    -- for a dungeon group or the bench.
+    local takenSeats = guests and #guests or 0
+    local small = #order + takenSeats < math.ceil(size * ns.RAID_SMALL)
     local need = small and {0, 0} or ns.RAID_NEED[size] or {math.max(1, math.floor(size / 10)), math.max(1, math.floor(size / 4))}
-    local seats = small and 0 or math.min(size, #order)
+    if takenSeats > 0 then
+        need = {need[1], need[2]}
+        for _, guest in ipairs(guests) do
+            local role = guest.role == "Tank" and 1 or guest.role == "Healer" and 2
+            if role then need[role] = math.max(0, need[role] - 1) end
+        end
+    end
+    local seats = small and 0 or math.min(math.max(0, size - takenSeats), #order)
     local g = math.max(0, math.min(math.floor((#order - seats) / 5), total.Tank - need[1], total.Healer - need[2], ns.PLAN_GROUPS))
     local most, count, taken = {Tank = total.Tank - g, Healer = total.Healer - g}, {Tank = 0, Healer = 0, Damage = 0}, {}
     local plan = {raid = {}, groups = {}, bench = {}}
@@ -168,16 +178,22 @@ function ns.eventRoster(db, event)
     local r = roster0(db, event)
     local p = db.pve and db.ui and event.id and ns.featureOn(db.ui, "raidplan") and ns.raidPlan(db, event.id)
     if not p or #p.raid == 0 then return r end
-    local n = 0
-    for _, s in ipairs(r.coming) do if ns.planPlace(p, s.character) == "raid" then n = n + 1 end end
+    -- Guests may arrive after the plan, or a leader may have an older
+    -- addon. Keep the guest seats even when the plan names too many members.
+    local guests = r.guests or {}
+    local seats, used = math.max(0, event.size - #guests), 0
     r.roles, r.waiting = {Tank = 0, Healer = 0, Damage = 0}, 0
+    for _, g in ipairs(guests) do r.roles[g.role] = r.roles[g.role] + 1 end
     for _, s in ipairs(r.coming) do
-        local at = ns.planPlace(p, s.character)
-        s.waiting = at ~= "raid"
-        if at == nil and n < event.size then n, s.waiting = n + 1, false end
+        s.waiting = used >= seats or ns.planPlace(p, s.character) ~= "raid"
+        if not s.waiting then used = used + 1 end
+    end
+    for _, s in ipairs(r.coming) do
+        if s.waiting and used < seats and ns.planPlace(p, s.character) == nil then used, s.waiting = used + 1, false end
         if s.waiting then r.waiting = r.waiting + 1 else r.roles[s.role] = r.roles[s.role] + 1 end
     end
-    r.confirmed = #r.coming - r.waiting
+    if #guests > 0 then r.members = used end
+    r.confirmed = used + #guests
     return r
 end
 

@@ -437,7 +437,9 @@ function ns.favorSummary(db)
         end
     end
     s.oathFavor = s.mandatory + s.oath
-    s.total = math.min(s.mandatory, target.mandatory) + math.min(s.oath, target.oath)
+    -- Path progress caps each part separately. Keep the full Oath Favor for the ledger and readiness.
+    s.epic = db.epicCredit and target.epic or 0
+    s.total = math.min(s.mandatory, target.mandatory) + math.min(s.oath, target.oath) + s.epic
     return s
 end
 
@@ -853,9 +855,10 @@ function ns.receive(db, json, sender, me, roster, sealed)
             local held = db.judgments[id]
             local why = held and held.recordedAt < judgment.recordedAt and ns.undoRefused(held.status, record, sender, roster, db.credits and db.credits[id])
             if why then return nil, why end
-            ns.storeJudgment(db, id, judgment)
-            db.judgmentRecords = db.judgmentRecords or {}
-            db.judgmentRecords[id] = ns.minify(json)
+            if ns.storeJudgment(db, id, judgment) then
+                db.judgmentRecords = db.judgmentRecords or {}
+                db.judgmentRecords[id] = ns.minify(json)
+            end
             return "judgment", id
         end
         if myRank == "Inner Council" then

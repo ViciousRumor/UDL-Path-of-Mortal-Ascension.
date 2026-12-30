@@ -70,7 +70,66 @@ local function newer(new, old)
     if new.changed ~= old.changed then return new.changed > old.changed end
     return new.by > old.by
 end
-function ns.receiveInterested(db, record, sender, me, roster, now)
+-- A release can arrive after a competing claim that was refused while
+-- the first recruiter still held the name. Keep the latest competing
+-- record per recruiter and the last release locally, never on the wire.
+local function resolve(old, e, localEdit)
+    if not old then return e end
+    local stop = "Do not contact"
+    if old.status == stop or e.status == stop then
+        if old.status ~= stop then return e end
+        if e.status ~= stop then
+            -- A roster change or a different claim cannot undo an opt-out.
+            if e.status == "Joined" or e.recruiter ~= old.recruiter or e.claimed ~= old.claimed
+                or e.by ~= old.by or e.changed <= old.changed then return end
+        elseif e.changed ~= old.changed then
+            if e.changed > old.changed then return e end
+            return
+        end
+        if newer(e, old) then return e end
+        return
+    end
+    local released = old.released or (old.recruiter == "" and old.changed or 0)
+    if e.changed < released then return end
+    if e.recruiter == "" then
+        if not newer(e, old) then
+            if old.recruiter ~= "" and not localEdit then old.released = e.changed end
+            return
+        end
+        local best = e
+        local others = old.contenders
+        for key, candidate in pairs(others or {}) do
+            if not newer(candidate, e) then others[key] = nil
+            elseif newer(candidate, best) then best = candidate end
+        end
+        if best ~= e then
+            others[low(best.recruiter)] = nil
+            best.released = e.changed
+            if next(others) then best.contenders = others end
+        end
+        return best
+    end
+    local wins = newer(e, old)
+    local best, other = wins and e or old, wins and old or e
+    if not wins and (localEdit or ns.sameName(best.recruiter, other.recruiter)) then return end
+    local others = old.contenders
+    if other.recruiter ~= "" and not ns.sameName(best.recruiter, other.recruiter)
+        and other.claimed > best.claimed and other.claimed < best.changed + ns.TALK_HOLD then
+        others = others or {}
+        local key = low(other.recruiter)
+        if not others[key] or newer(other, others[key]) then others[key] = clean(other) end
+    end
+    if others then
+        others[low(best.recruiter)] = nil
+        best.contenders = next(others) and others or nil
+    end
+    if wins then
+        if released > 0 then best.released = released end
+        return best
+    end
+end
+
+function ns.receiveInterested(db, record, sender, me, roster, now, localEdit)
     if not ns.isRecruiter(db, sender, roster[sender]) then return nil, "recruiters only" end
     if not ns.isRecruiter(db, me, roster[me]) then return nil, "for recruiters only" end
     local e = clean(record)
@@ -79,7 +138,9 @@ function ns.receiveInterested(db, record, sender, me, roster, now)
     if e.status ~= "Do not contact" and now - e.changed > ns.TALK_KEEP then return nil, "too old" end
     local b, k = ns.talkBook(db), low(e.name)
     local old = b.people[k]
-    if old and not newer(e, old) then return nil, "already newer" end
+    if old and old.status == "Do not contact" and e.status == "Joined" then return nil, "Do not contact" end
+    e = resolve(old, e, localEdit)
+    if not e then return nil, "already newer" end
     b.people[k] = e
     -- 0.255.0 (Decide 225): via is whose addon first brought the name to yours. It is kept here and never sent.
     e.via = old and old.via or not old and short(sender) or nil
@@ -102,7 +163,7 @@ end
 -- The roster marks Joined by itself, the same on every recruiter's addon.
 function ns.talkJoin(db, roster, now)
     local seen, out = {}, {}
-    for _, e in pairs(ns.talkBook(db).people) do if e.status ~= "Joined" then seen[low(e.name)] = e end end
+    for _, e in pairs(ns.talkBook(db).people) do if e.status ~= "Joined" and e.status ~= "Do not contact" then seen[low(e.name)] = e end end
     if not next(seen) then return out end
     for name in pairs(roster) do
         local e = seen[low(name)]

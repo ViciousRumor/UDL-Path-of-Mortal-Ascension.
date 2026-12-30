@@ -3078,7 +3078,7 @@ end})
 ns.addTest({key = "addons", about = "Settings, Features: every other addon, whether it runs, and what uses it", run = function()
     G.openTab("settings")
     G.settingsGoto("Other addons")
-    return G.addonCheckLine():gsub("^%s+", "")
+    return G.addonCheckLine(true):gsub("^%s+", "")
 end})
 -- Medals, Rise again and Zone trophies (0.192.0, Medals.lua and PanelMedals.lua).
 do local function mdLoad()

@@ -6547,7 +6547,9 @@ do
     VP.kyCache = nil
     check(VP.kyStates(true).brd.done, "a key in your bags is found by its name when the item number differs")
     check(#VP.kyLocks() == 1 and VP.kyLocks()[1].place == "Molten Core", "your lockouts are read from the game")
-    MP.kyCache = nil; MP.kyToldAt = nil; MP.kyTell(true); VP.kyToldAt = nil; VP.kyTell(true); network()
+    -- The previous tick can already have sent a report. Respect the forced resend interval.
+    clock = clock + 61
+    MP.kyCache = nil; MP.kyTell(true); VP.kyTell(true); network()
     check(vdb.keyBook.members.Morth and vdb.keyBook.members.Morth.done.ubrs and mdb.keyBook.members.Vigil and mdb.keyBook.members.Vigil.done.brd
         and mdb.keyBook.members.Vigil.near.mc[1] == 2 and mdb.keyBook.members.Vigil.locks[1].place == "Molten Core", "each addon tells the guild its keys, attunements and lockouts")
     VP.openView("runs")
@@ -14252,6 +14254,8 @@ do
     local b, ros = {}, {Bone = {rank = "Knight", online = true, level = 60, classFile = "PRIEST", class = "Priest"}}
     check(ns.receiveKeys(b, ns.decode(rec), "Bone", ros, clock) == "keys" and b.keyBook.members.Bone.locks[1].id == 4821 and b.keyBook.members.Bone.locks[2].id == nil, "a raid ID that was not read is left out")
     local old = '{"schema":"udl.keys","version":1,"by":"Bone","done":"","near":"","locks":"Molten Core~' .. (clock + day) .. '","at":1}'
+    check(not ns.receiveKeys(b, ns.decode(old), "Bone", ros, clock) and b.keyBook.members.Bone.locks[1].id == 4821, "an older report cannot erase a newer ID")
+    b.keyBook.members.Bone = nil   -- the old format still works as the first report
     check(ns.receiveKeys(b, ns.decode(old), "Bone", ros, clock) == "keys" and b.keyBook.members.Bone.locks[1].place == "Molten Core" and not b.keyBook.members.Bone.locks[1].id, "a record from an older version still reads")
     check(ns.buildKeys("Bone", {}, {{place = "Molten Core", reset = clock + day}}, clock):find("ids", 1, true) == nil, "no field when there is no raid ID")
     b.keyBook.members.Bone.locks[1].id = 1
@@ -28538,10 +28542,15 @@ do
     do
         local function typed(box, text) rawset(box, "text", text); if box.scripts.OnTextChanged then box.scripts.OnTextChanged(box, true) end end
         local keep, made, had = db.typed, G.typedMade, {}
-        for _, b in ipairs(G.typedBoxes) do had[b] = {b.text, rawget(b, "udlGiven")} end
+        for _, b in ipairs(G.typedBoxes) do had[b] = {b.text, rawget(b, "udlGiven"), rawget(b, "reviewKey"), rawget(b, "reviewDb")} end
+        db.typed, G.typedMade = nil, {}
         local n, skipped = 0, {}
         for i, b in ipairs(G.typedBoxes) do
-            if G.typedKey(b) then n = n + 1; rawset(b, "text", "Mine " .. i) else skipped[#skipped+1] = b:GetName() or ("no name " .. tostring(rawget(b, "parentFrame") and b.parentFrame.name)) end
+            if G.typedKey(b) then
+                n = n + 1
+                -- A member change binds both following fields to the new recipient.
+                if b == G.noteMember then typed(b, "Mine " .. i) else rawset(b, "text", "Mine " .. i) end
+            else skipped[#skipped+1] = b:GetName() or ("no name " .. tostring(rawget(b, "parentFrame") and b.parentFrame.name)) end
         end
         local keys, twice = {}, {}
         for _, b in ipairs(G.typedBoxes) do local k = G.typedKey(b); if k then if keys[k] then twice[#twice+1] = k end keys[k] = true end end
@@ -28557,7 +28566,11 @@ do
         for i, b in ipairs(G.typedBoxes) do if G.typedKey(b) and b.text == "Mine " .. i then back = back + 1 end end
         check(back == n, ("and all are back after it: %d of %d"):format(back, n))
         -- Sent or cleared, the words are gone at the next logout. A box the addon filled is not the member's.
-        for _, b in ipairs(G.typedBoxes) do if G.typedKey(b) then b:SetText("") end end
+        -- Clear the words before deselecting their member. Changing members keeps unfinished drafts.
+        for j = #G.typedBoxes, 1, -1 do
+            local b = G.typedBoxes[j]
+            if G.typedKey(b) then b:SetText("") end
+        end
         G.thankWhy:SetText("Set by the addon"); G.typedSave()
         check(db.typed == nil, "cleared boxes and words the addon wrote are not kept")
         -- Practice: your own words stand again after it, and practice words are not kept.
@@ -28566,7 +28579,7 @@ do
         typed(G.thankWhy, "Practice words"); typed(G.askBox, "Practice question")
         G.typedAfter(before)
         check(G.thankWhy.text == "My own thanks" and G.askBox.text == "", "practice leaves no words behind, and yours stand again")
-        for b, w in pairs(had) do rawset(b, "text", w[1]); b.udlGiven = w[2] end
+        for b, w in pairs(had) do rawset(b, "text", w[1]); b.udlGiven, b.reviewKey, b.reviewDb = w[2], w[3], w[4] end
         db.typed, G.typedMade = keep, made
     end
     if wasView then G.openView(wasView) end

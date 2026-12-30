@@ -864,13 +864,13 @@ end
 
 function G.kyHookTimers()
     if not G.kyDbm and type(DBM) == "table" and type(DBM.RegisterCallback) == "function" then
-        G.kyDbm = pcall(DBM.RegisterCallback, DBM, "DBM_TimerStart", function(_, id, msg, duration)
+        G.kyDbm = ns.otherCall("dbm", DBM.RegisterCallback, DBM, "DBM_TimerStart", function(_, id, msg, duration)
             if tostring(id):lower():find("pull", 1, true) or tostring(msg):lower():find("pull", 1, true) then pcall(G.kyPull, "DBM", duration) end
         end)
     end
     if not G.kyBigWigs and type(BigWigsLoader) == "table" and type(BigWigsLoader.RegisterMessage) == "function" then
         G.kyBigWigsOwner = G.kyBigWigsOwner or {}
-        G.kyBigWigs = pcall(BigWigsLoader.RegisterMessage, G.kyBigWigsOwner, "BigWigs_StartPull", function(_, _, seconds) pcall(G.kyPull, "BigWigs", seconds) end)
+        G.kyBigWigs = ns.otherCall("bigwigs", BigWigsLoader.RegisterMessage, G.kyBigWigsOwner, "BigWigs_StartPull", function(_, _, seconds) pcall(G.kyPull, "BigWigs", seconds) end)
     end
 end
 
@@ -1631,7 +1631,15 @@ function G.groupTick()
     if n < 2 then if G.gp then G.groupReset(); G.groupDraw(); G.handsDrop("pace"); G.handsDrop("wipe") end return end
     local b = G.groupBook()
     -- Someone joined or left: every pick is told again, so a member who left no longer counts.
-    if b.size ~= n then
+    local names = G.groupNames()
+    local changed = false
+    if #names == n then
+        table.sort(names)
+        local members = table.concat(names, "|")
+        changed = b.members ~= nil and b.members ~= members
+        b.members = members
+    end
+    if b.size ~= n or changed then
         if b.size > 0 then b.picks, b.stays = {[b.token] = b.mine}, {[b.token] = b.stay} end
         b.size, b.again = n, (b.mine or b.stay or b.loot and b.loot.mine) and now + 3 or nil
         if b.loot then b.loot.agree = {[b.token] = b.loot.mine} end
@@ -2300,7 +2308,7 @@ function G.fillWho()
     for k in pairs(G.fillRaid() or {}) do group[k] = true end
     for _, n in ipairs(G.practice and {} or (G.groupNames())) do group[ns.shortName(n):lower()] = true end
     return ns.fillList(db, roster, {place = m.place, lock = ns.lockFor(G.fillLocks(), m.place, G.serverNow()), needs = ns.fillNeeds(m), level = db.ui.fillLevel or 58,
-        group = group, me = me, now = G.serverNow(), can = function(n) return G.practice ~= nil or ns.addonStatus(db, n) ~= nil end})
+        group = group, me = me, now = G.serverNow(), can = function(n) return G.practice ~= nil or ns.addonStatus(db, n) ~= nil end}), group
 end
 -- Count only those still waiting to be asked. Others need an individual check.
 function G.fillOffer(list, m)
@@ -2457,15 +2465,8 @@ function G.fillTick()
     local gone = G.fillSeen and ns.fillGone(G.fillSeen, now) or {}
     local m = ns.fillBook(db).mine
     -- A place is taken again: by the one who left, or by a member who said yes.
-    if m then
-        for k, x in pairs(now) do
-            if G.fillSeen and not G.fillSeen[k] and #m.gone > 0 then
-                local at = 1
-                for i, y in ipairs(m.gone) do if y.name and y.name:lower() == k then at = i end end
-                table.remove(m.gone, at)
-                if #m.gone == 0 then G.fillStop(); m = nil; break end
-            end
-        end
+    if m and G.fillSeen and ns.fillArrivals(m, G.fillSeen, now, G.fillRoleOf) then
+        if #m.gone == 0 then G.fillStop() else G.fillDraw() end
     end
     G.fillSeen = now
     if #gone > 0 and n >= G.fillPeak * ns.FILL_BREAK and G.fillLeads() then
@@ -2490,10 +2491,12 @@ function G.fillRows(out, max)
     end
     local m = g.mine
     if not m then return out end
-    local list = G.fillWho()
+    local list, group = G.fillWho()
     local offer, sure = G.fillOffer(list, m)
     add(("Fill-in, %s: %s"):format(table.concat(ns.fillNeeds(m), " or "), offer), "gold", sure > 0 and "ask" or nil, "Ask all")
-    for k, name in pairs(m.yes) do add(name .. " will come", "gold", not m.invited[k] and "invite:" .. name or nil, "Invite") end
+    for k, name in pairs(m.yes) do
+        if not group[k] then add(name .. " will come", "gold", not m.invited[k] and "invite:" .. name or nil, "Invite") end
+    end
     for _, r in ipairs(list) do
         local k = r.name:lower()
         if not m.yes[k] then
@@ -3683,6 +3686,8 @@ function G.guestTick()
         G.alert("guest", ("%s rides with you in %d min: %s. Invite them"):format(g.name, left, ns.eventTitle(e)), {subject = g.name .. e.id})
     elseif not G.inCombat and not G.instanceKind() then
         local function say(text, status)
+            local contact = G.talkGet(g.name)
+            if contact and contact.status == "Do not contact" then G.askDone("guest"); return "Do not contact. Nothing was sent" end
             if G.practice then G.practiceSay("you whisper " .. g.name .. ": " .. text) else SendChatMessage(text, "WHISPER", nil, g.name) end
             local t = G.talkOn() and G.talkGet(g.name)
             if t and t.status ~= "Joined" and t.status ~= "Do not contact" then pcall(G.talkPut, t, {status = status}) end

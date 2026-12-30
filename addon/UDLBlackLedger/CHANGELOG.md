@@ -1,5 +1,16 @@
 # The Black Ledger: changes
 
+## 0.280.0
+
+- Old half-written Path and deed reviews do not come back after this update. They did not record whose review they were. Open the right record and type them again.
+- Undo restore checks its saved copy before replacing your records. If the copy is damaged, your current records stay in place.
+- Member Notes keeps each person's draft separate. You can type the note before choosing a member. Officers can still read notes and warnings about people who left the guild.
+- One refused message no longer blocks other guild messages. Recruitment replies received during a long fight wait until combat ends.
+- Turning off location sharing stops new sightings from going out. If the first request to remove your dot fails, the addon tries again. A failed waypoint no longer says it worked.
+- Raid plans count guests. Older lockout reports no longer clear newer ones. Quick changes to a sign-up keep your last answer. Fill-ins match open roles, and summon requests skip offline warlocks.
+- Battleground results handle players with the same name and incomplete scores. Hunter totals include partial payments and eligible revenge bonuses. Path progress shows the same total on each screen.
+- The map and minimap keep working when a supported addon fails. Settings tells you when an addon is running but not ready. First-time setup waits for combat to end.
+
 ## 0.279.0
 
 - Map positions work again on Forever. A failed position could stop the game check and leave Claimed Grounds blank. It could also interrupt time on a ground, weekly and season closing, fight updates, Trespass town visits, battle attendance and replay samples.

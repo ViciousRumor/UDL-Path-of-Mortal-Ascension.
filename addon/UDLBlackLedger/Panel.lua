@@ -202,7 +202,7 @@ councilDetails = scrollText(views.council, "UDLBlackLedgerCouncilScroll", -26, -
 referenceLabel = views.council:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
 referenceLabel:SetPoint("TOPLEFT", 0, -196)
 referenceLabel:SetText("Reference (optional)")
-referenceInput = field(views.council, 170, -192, 200, 200)
+referenceInput = field(views.council, 170, -192, 200, 200, "UDLBlackLedgerPathReviewReference")
 ns.docks.labels.councilNoteLabel = label(views.council, -222)
 ns.docks.labels.councilNoteLabel:SetText("Decision notes for the member")
 decisionNotes = editor(views.council, "UDLBlackLedgerDecisionNotes", -242, 48)
@@ -221,7 +221,7 @@ deedsDetails = scrollText(views.deeds, "UDLBlackLedgerDeedsScroll", -26, -180, "
 deedRefLabel = views.deeds:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
 deedRefLabel:SetPoint("TOPLEFT", 0, -196)
 deedRefLabel:SetText("Reference (optional)")
-deedReference = field(views.deeds, 170, -192, 200, 200)
+deedReference = field(views.deeds, 170, -192, 200, 200, "UDLBlackLedgerDeedReviewReference")
 ns.docks.labels.deedNoteLabel = label(views.deeds, -222)
 ns.docks.labels.deedNoteLabel:SetText("Judgment notes for the member")
 deedNotes = editor(views.deeds, "UDLBlackLedgerDeedNotes", -242, 48)
@@ -322,6 +322,7 @@ field(views.operations, 70, -164, 264, 10, "UDLBlackLedgerOpStart")
 G.opNew[3] = small(views.operations, 372, -168, "End")
 field(views.operations, 426, -164, 140, 10, "UDLBlackLedgerOpEnd")
 -- The date pickers take 28 pixels. Follow the reference and leader fields as the window narrows.
+UDLBlackLedgerOpLeader.udlFitRight = 28   -- align the leader and end date pickers with the campaign card
 UDLBlackLedgerOpStart.udlBelow, UDLBlackLedgerOpEnd.udlBelow = true, true
 UDLBlackLedgerOpStart:ClearAllPoints()
 UDLBlackLedgerOpStart:SetPoint("TOPLEFT", UDLBlackLedgerOpReference, "TOPLEFT", 0, -26)
@@ -933,13 +934,14 @@ end
 G.nearby = {}
 G.intelAlerted = {}
 function G.intelSee(unit, source)
-    local name, class, guild = G.enemyIn(unit)
+    local name, class, guild, token = G.enemyIn(unit)
     if not name then return nil end
     -- 0.252.0: one table for every look. noteEnemy copies what it keeps.
     local seen = G.intelSeen or {}
     G.intelSeen = seen
     seen.name, seen.class, seen.level, seen.guild, seen.source = name, class, G.intelLevel(unit), guild, source
     local e, fresh = ns.noteEnemy(G.nearby, seen, time())
+    if e then e.classFile = token or e.classFile end
     -- An enemy whose target is you: the sign a fight is yours, not a mob's.
     if UnitIsUnit and G.readableOr(select(2, pcall(UnitIsUnit, unit .. "target", "player"))) == true then e.targetingMe = time() end
     if G.fight then ns.fightSaw(G.fight, name) end
@@ -5726,7 +5728,10 @@ G.watchTable = G.newTable({view = views.watch, name = "UDLBlackLedgerWatchScroll
 G.notesHeading = label(views.membernotes, 0, "UDLFontNormalLarge")
 small(views.membernotes, 0, -32, "Member")
 G.noteMember = field(views.membernotes, 70, -28, 160, 40, "UDLBlackLedgerNoteMember")
-G.noteMember:SetScript("OnTextChanged", function() if G.nav and G.nav.view == "membernotes" then pcall(G.refreshNotes) end end)
+G.noteMember:SetScript("OnTextChanged", function()
+    if db and G.noteText and G.noteRef then G.bindMemberDraft() end
+    if G.nav and G.nav.view == "membernotes" then pcall(G.refreshNotes) end
+end)
 G.notesDetails = scrollText(views.membernotes, "UDLBlackLedgerMemberNotesScroll", -56, 160, "BOTTOMRIGHT")
 G.noteText = editor(views.membernotes, "UDLBlackLedgerCouncilNote", -300, 48)
 G.once(function()
@@ -5745,11 +5750,14 @@ G.noteRef = G.bottomField(views.membernotes, "UDLBlackLedgerNoteReference", 80, 
 action(views.membernotes, 0, 100, "Add note", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council writes member notes")
-    local json = ns.buildCouncilNote({member = G.memberName() or "", author = me, text = G.noteText:GetText()})
+    local name = G.memberName()
+    assert(name and roster[name], "Type the name of a guild member")
+    G.reviewCheck(G.noteText, "member", name:lower())
+    local json = ns.buildCouncilNote({member = name, author = me, text = G.noteText:GetText()})
     local kind, why = ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
     assert(kind, why)
     courier.post(json, councilOthers(), "Member note")
-    G.noteText:SetText("")
+    G.noteText:SetText(""); G.noteRef:SetText("")
     refresh()
     return "Note shared with Inner Council."
 end)
@@ -5758,6 +5766,8 @@ action(views.membernotes, 104, 150, "Propose warning", function()
     assert(myRank() == "Inner Council", "Only Inner Council records conduct warnings")
     local name = G.memberName()
     assert(name and roster[name], "Type the name of a guild member")
+    G.reviewCheck(G.noteText, "member", name:lower())
+    G.reviewCheck(G.noteRef, "memberRef", name:lower())
     local json = ns.buildConductWarning({member = name, reason = G.noteText:GetText(), reference = G.refText(G.noteRef, name), by = me})
     propose(json, {[ns.shortName(name)] = true}, "Conduct warning")
     G.noteText:SetText(""); G.noteRef:SetText("")
@@ -6118,6 +6128,8 @@ G.councilSend = function()
     assert(myRank() == "Inner Council", "Only Inner Council decides Paths")
     local row = entries("asCouncil")[councilIndex]
     assert(row, "Select a Path in the list first")
+    G.reviewCheck(decisionNotes, "council", G.reviewOwner(row))
+    G.reviewCheck(referenceInput, "councilRef", G.reviewOwner(row))
     G.undoCheck(row.entry.status, outcomes[outcomeIndex], nil, "Path")
     -- The decision never carries the Mentor's note; a Squire reads a note only once it is shared.
     local json = ns.buildDecision(row.entry.plan, nil, {outcome = outcomes[outcomeIndex],
@@ -6169,12 +6181,15 @@ action(views.deeds, 296, 130, "Send judgment", function()
     assert(myRank() == "Inner Council", "Only Inner Council judges deeds")
     local row = petitionRows()[deedIndex]
     assert(row, "Select a deed in the list first")
+    G.reviewCheck(deedNotes, "deeds", G.reviewOwner(row))
+    G.reviewCheck(deedReference, "deedsRef", G.reviewOwner(row))
     G.undoCheck(row.entry.status, judgmentOutcomes[judgmentIndex], row.entry.credit or row.entry.creditProposed or db.creditsIssued and db.creditsIssued[row.key], "deed")
     if judgmentOutcomes[judgmentIndex] == "Verified" then G.assertWitnessRule(row.entry) end
     local json = ns.buildJudgment(row.entry.json, {outcome = judgmentOutcomes[judgmentIndex],
         reference = G.refText(deedReference, row.entry.character), notes = deedNotes:GetText(), reviewer = me,
         picks = ns.pathPicked(db, ns.decode(row.entry.json).draftId)})
     deedNotes:SetText("")
+    deedReference:SetText("")
     if ns.needsSeals(ns.decode(json)) then
         propose(json, {[ns.shortName(row.entry.character)] = true}, "Judgment")
         refresh()
@@ -6669,8 +6684,10 @@ end)
 action(views.guildmap, 328, 104, "Call to Arms", function() return G.callToArms() end)
 views.guildmap.share = action(views.guildmap, 0, 170, "Share my location", function()
     db.shareLocation = db.shareLocation == false
+    if not db.shareLocation and courier and courier.clearSights then courier.clearSights() end
     G.mapTick()
     refresh()
+    if db.shareLocation and G.pvpPaused then return "Sharing is on, paused while you are in PvP" end
     if G.bannerSharing() then return db.shareLocation and "Keep sharing after the Banner ends" or "Sharing turns off when your Banner ends" end
     return db.shareLocation and "Your location is shared with the guild." or "Your location is no longer shared. Your dot leaves everyone's maps."
 end)
@@ -7755,12 +7772,20 @@ end
 G.oldEzFindGo = G.findGo
 function G.findGo(it)
     if it.kind ~= "Dungeon" and it.kind ~= "Enemy" then return G.oldEzFindGo(it) end
+    if it.kind == "Dungeon" and not (cards.runs and cards.runs:IsShown()) then
+        local reason = db.ui.hidden and db.ui.hidden.runs
+            and "Dungeons and raids is hidden. In Settings, Colors and shape, choose Show hidden screens."
+            or G.shutLine("runs")
+        status:SetText(reason)
+        if G.find.SetFocus then G.find:SetFocus() end
+        return
+    end
     G.find:SetText("")
     G.find:ClearFocus()
     G.findPanel:Hide()
     if it.kind == "Dungeon" then
         G.kyPlace, G.kyCard, G.kyCardSet = ns.briefingDungeon(it.key) or it.key, nil, nil
-        if cards.runs and cards.runs:IsShown() then showView("runs") end
+        showView("runs")
         return
     end
     if cards.worldpvp and cards.worldpvp:IsShown() then showView("worldpvp") end
@@ -8631,7 +8656,7 @@ SlashCmdList.UDLBLACKLEDGER = function(arg)
         print("|cffbb9a6eBlack Ledger:|r no command is called that. /bl help shows the main ones, /bl search " .. word:gsub("|", "") .. " looks for it.")
         return "unknown"
     end
-    if frame:IsShown() then frame:Hide(); return end
+    if frame:IsShown() then G.combatHidden = false; frame:Hide(); return end
     if not db then return end
     local state = G.guildState()
     if state ~= "ok" then

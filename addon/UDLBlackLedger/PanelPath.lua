@@ -2264,10 +2264,10 @@ function refreshFavor()
         {"Mandatory", ("%d / %d"):format(summary.mandatory, t.mandatory), ("%d of %d verified"):format(summary.mandatoryVerified, summary.mandatoryCount), summary.mandatory >= t.mandatory},
         {"Sworn Oaths", ("%d / %d"):format(summary.oath, t.oath), ("%d of %d verified"):format(summary.oathVerified, summary.oathCount), summary.oath >= t.oath},
     }
-    local epic = t.epic > 0 and (db.epicCredit and 100 or 0) or 0
+    local epic = summary.epic
     if t.epic > 0 then cells[#cells+1] = {"Epic Quest", ("%d / %d"):format(epic, t.epic), epic > 0 and "Authorized" or "not yet", epic > 0 and "epic" or false} end
     cells[#cells+1] = {"Oath Favor", ("%d / %d"):format(summary.oathFavor, t.oathFavor),
-        t.epic > 0 and ("Path %d / %d"):format(summary.oathFavor + epic, t.total) or "Authorized Favor only", summary.oathFavor >= t.oathFavor}
+        t.epic > 0 and ("Path %d / %d"):format(summary.total, t.total) or "Authorized Favor only", summary.oathFavor >= t.oathFavor}
     G.drawCells(G.favorCells, views.favor, cells)
     G.favorModern(true, cells)
 end
@@ -3115,7 +3115,7 @@ function myCampaignRow() return deedRowsWhere(function(d) return ns.sameName(d.c
 function G.journeyText(stage, rank)
     if stage == 1 then return "Tier 1 of 3: you walk with the guild. Inner Council admits Recruits as Initiates." end
     local fav = db.path and ns.favorSummary(db)
-    local favor = (fav and fav.target) and (" - %d / %d Favor"):format(fav.total + (fav.target.epic > 0 and db.epicCredit and fav.target.epic or 0), fav.target.total) or " - plan your Path under Plan my Path"
+    local favor = (fav and fav.target) and (" - %d / %d Favor"):format(fav.total, fav.target.total) or " - plan your Path under Plan my Path"
     if stage == 2 then return "Tier 2 of 3: Initiate" .. favor .. " - at least 30 days of service, then Squire." end
     if stage == 3 then return "Tier 3 of 3: Squire" .. favor .. " - at least 3 months, your Epic Quest and your Mentor, then Knighthood." end
     return "The Path is walked: " .. tostring(rank) .. ". Lead others along it."
@@ -3741,7 +3741,7 @@ function G.modernDeedLay()
     G.judgmentPasteNote:SetPoint("BOTTOMLEFT", ju, "BOTTOMLEFT", 0, 80)
     local box = _G.UDLBlackLedgerJudgmentInputScroll
     box:ClearAllPoints()
-    box:SetPoint("TOPLEFT", ju, "BOTTOMLEFT", 3, 76)
+    box:SetPoint("TOPLEFT", ju, "BOTTOMLEFT", 1, 76)   -- leave one pixel for the editor rim
     box:SetPoint("BOTTOMRIGHT", ju, "BOTTOMRIGHT", -26, 48)
 end
 

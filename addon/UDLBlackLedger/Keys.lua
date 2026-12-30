@@ -117,7 +117,12 @@ end
 function ns.receiveKeys(db, record, sender, roster, now)
     if not roster[sender] then return nil, "not a guild member" end
     if not ns.sameName(record.by, sender) then return nil, "a member sends only their own keys" end
-    local m = {at = now, done = {}, near = {}, locks = {}}
+    -- Delivery can be delayed. Compare the sender's time, keeping local
+    -- receipt time for expiry and the age shown on the lockout board.
+    local old = ns.keyBook(db).members[short(sender)]
+    local sent = tonumber(record.at)
+    if old and (not sent or sent <= (old.reportAt or old.at or 0)) then return nil, "already newer" end
+    local m = {at = now, reportAt = sent, done = {}, near = {}, locks = {}}
     for key in tostring(record.done or ""):gmatch("[^,]+") do if ns.walkthrough(key) then m.done[key] = true end end
     for part in tostring(record.near or ""):gmatch("[^,]+") do
         local key, have, need = part:match("^(%w+):(%d+):(%d+)$")
@@ -300,7 +305,7 @@ function ns.summonNeed(units)
     local need, locks = {}, {}
     for _, u in ipairs(units or {}) do
         if u.online ~= false and not u.here then need[#need+1] = u.name
-        elseif u.here and u.class == "WARLOCK" then locks[#locks+1] = u.name end
+        elseif u.online ~= false and u.here and u.class == "WARLOCK" then locks[#locks+1] = u.name end
     end
     table.sort(need); table.sort(locks)
     return need, locks

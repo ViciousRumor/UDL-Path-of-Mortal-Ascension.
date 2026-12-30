@@ -68,8 +68,9 @@ function ns.newSync(store, env, handlers)
     end
 
     -- Tell the guild about a node this character found.
+    -- The encoded coordinate can exceed the signed integer range of Lua 5.1 on Windows.
     function sync.found(kind, mapID, coord, rec)
-        push(("N:%s:%d:%d:%s:%s"):format(ns.KIND_CODE[kind], mapID, coord, rec.obj and tostring(rec.obj) or "", clean(rec.n)))
+        push(("N:%s:%d:%.0f:%s:%s"):format(ns.KIND_CODE[kind], mapID, coord, rec.obj and tostring(rec.obj) or "", clean(rec.n)))
     end
 
     function sync.empty(kind, mapID)
@@ -101,7 +102,7 @@ function ns.newSync(store, env, handlers)
         local entries = {}
         for coord, rec in pairs(zone or {}) do
             if rec.src == "seen" then
-                entries[#entries + 1] = ("%d~%s~%s"):format(coord, rec.obj and tostring(rec.obj) or "", clean(rec.n, 40))
+                entries[#entries + 1] = ("%.0f~%s~%s"):format(coord, rec.obj and tostring(rec.obj) or "", clean(rec.n, 40))
             end
         end
         if #entries == 0 then return 0 end

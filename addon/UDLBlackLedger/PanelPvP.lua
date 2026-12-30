@@ -612,9 +612,11 @@ function G.enemyIn(unit)
     if not (UnitExists and UnitExists(unit) and UnitIsPlayer(unit) and UnitIsEnemy and UnitIsEnemy("player", unit)) then return nil end
     local name = UnitName(unit)
     if not G.readable(name) then return nil end
-    local class = UnitClass and select(2, pcall(UnitClass, unit))
+    -- Keep the localized name for existing records and the stable token for guild sightings.
+    local ok, class, token = pcall(UnitClass, unit)
     local guild = GetGuildInfo and select(2, pcall(GetGuildInfo, unit))
-    return name, G.readable(class) and class or nil, G.readable(guild) and guild or nil
+    return name, ok and G.readable(class) and class or nil, G.readable(guild) and guild or nil,
+        ok and G.readable(token) and token or nil
 end
 
 function G.shareWar(kind, name, class, zone, guild, tags, extra)
@@ -784,7 +786,7 @@ function G.markGank(kind, enemyName)
     local map, x, y = G.myMapSpot()
     if not map then return end
     local zone, now = G.zoneName(), time()
-    local private = db.shareLocation == false and (kind == "killed" or kind == "wraith")
+    local private = db.shareLocation == false
     local json = ns.buildGank(me, kind, enemyName, map, x, y, zone, now)
     ns.noteGank(db, ns.decode(json), me, now, private or db.ui.gankShare == false)
     if courier and db.ui.gankShare ~= false and G.guildOK() then
@@ -1039,47 +1041,93 @@ function G.intelCombat(starting)
     end
 end
 
--- The battleground's scoreboard, read once when the match ends.
+-- The battleground scoreboard. A later update may complete an early result.
 function G.readScoreboard(review)
-    local rows = {}
+    -- Only the player's realm is needed outside the optional recruitment review.
+    -- Forever can leave the realm API empty, but the guild roster may know it.
+    local where = G.whereAmI()
+    local realm = where.normalized or where.realm
+    local rows = {localRealm = realm and G.realmIn("x-" .. realm) or G.realmIn(roster[me] and roster[me].full)}
+    local function playerRealm(name)
+        if ns.sameName(ns.shortName(name), me) then return G.realmIn(name) end
+    end
     -- A hidden score is not a zero. A missing competitor also makes places uncertain.
     local function num(v) return G.readable(v) and tonumber(v) or nil end
     local get = C_PvP and C_PvP.GetScoreInfo
     if get then
+        local failed
         for i = 1, 100 do
             local ok, info = pcall(get, i)
-            if not ok then rows.incomplete = true; break end
+            if not ok then rows.incomplete, failed = true, true; break end
             if type(info) ~= "table" then break end
             if G.readable(info.name) and type(info.name) == "string" and info.name ~= "" then
-                rows[#rows+1] = {name = ns.shortName(info.name), full = review and info.name or nil, kb = num(info.killingBlows), hk = num(info.honorableKills),
+                rows[#rows+1] = {name = ns.shortName(info.name), full = review and info.name or nil, realm = playerRealm(info.name), kb = num(info.killingBlows), hk = num(info.honorableKills),
                     deaths = num(info.deaths), honor = num(info.honorGained), faction = G.readableOr(info.faction)}
             else rows.incomplete = true end
         end
-        if #rows > 0 then return rows end
+        -- A hidden competitor is not an API failure. Keep the rank withheld.
+        if not failed and (#rows > 0 or rows.incomplete) then return rows end
     end
-    if not (GetNumBattlefieldScores and GetBattlefieldScore) then return nil end
-    for i = 1, (GetNumBattlefieldScores() or 0) do
+    -- Each API describes its own snapshot. A failed modern read must not
+    -- disqualify a complete legacy board or be mixed into its ranks.
+    local modern = #rows > 0 and rows or nil
+    if not (GetNumBattlefieldScores and GetBattlefieldScore) then return modern end
+    local counted, count = pcall(GetNumBattlefieldScores)
+    if not counted or not G.readable(count) or type(count) ~= "number" or count < 1 then return modern end
+    rows = {localRealm = rows.localRealm}
+    for i = 1, count do
         local ok, name, kb, hk, deaths, honor, faction = pcall(GetBattlefieldScore, i)
-        if ok and G.readable(name) and name then
-            rows[#rows+1] = {name = ns.shortName(name), full = review and name or nil, kb = num(kb), hk = num(hk), deaths = num(deaths),
+        if ok and G.readable(name) and type(name) == "string" and name ~= "" then
+            rows[#rows+1] = {name = ns.shortName(name), full = review and name or nil, realm = playerRealm(name), kb = num(kb), hk = num(hk), deaths = num(deaths),
                 honor = num(honor), faction = G.readableOr(faction)}
         else rows.incomplete = true end
     end
+    if modern and (rows.incomplete or #rows < #modern) then return modern end
     return rows
 end
 
 function G.onScore()
     local winner = GetBattlefieldWinner and G.readableOr(GetBattlefieldWinner())
-    if winner == nil or G.recapDone then return end
-    local ok, review = pcall(G.pvpRecruitAccess)
+    if winner == nil then return end
+    local previous
+    if G.recapDone then
+        previous = ns.warRecord(db).recaps[1]
+        if not previous or previous ~= G.lastScore then return end
+        -- Some clients announce a winner with only our own row. Otherwise
+        -- do not rescan a settled board unless the client reports more rows.
+        if previous.players > 1 then
+            if not GetNumBattlefieldScores then return end
+            local ok, count = pcall(GetNumBattlefieldScores)
+            if not (ok and G.readable(count) and type(count) == "number" and count > previous.players) then return end
+        end
+    end
+    local ok, review
+    if not previous then ok, review = pcall(G.pvpRecruitAccess) end
     local rows = G.readScoreboard(ok and review)
     -- 0.228.0: a scoreboard the game has not filled yet is read again at its next update.
     if not rows or #rows == 0 then return end
-    local faction = UnitFactionGroup and UnitFactionGroup("player")
-    local won = (winner == 0 and faction == "Horde") or (winner == 1 and faction == "Alliance")
+    local okSide, side = pcall(UnitFactionGroup, "player")
+    local faction = okSide and G.readableOr(side)
+    local won
+    if (winner == 0 or winner == 1) and (faction == "Horde" or faction == "Alliance") then
+        won = (winner == 0) == (faction == "Horde")
+    end
     local recap = ns.battlegroundRecap(rows, me, G.zoneName(), won, time())
     if not recap then return end
-    G.recapDone = true
+    if previous then
+        -- Update the same record, keeping the original time and guildmates.
+        -- Announcements, warband credit, proof and recruitment happen once.
+        if recap.players > previous.players then
+            previous.players = recap.players
+            previous.kbPlace, previous.hkPlace = recap.kbPlace, recap.hkPlace
+            for _, key in ipairs({"kb", "hk", "deaths", "honor"}) do
+                if recap[key] ~= nil then previous[key] = recap[key] end
+            end
+            if previous.won == nil then previous.won = recap.won end
+        end
+        return
+    end
+    G.recapDone, G.lastScore = true, recap
     recap.mates = #G.groupGuildmates()   -- 0.257.0: how many guildmates were in your group as it ended
     ns.addRecap(db, recap)
     if G.pvpMatch or ok and review then
@@ -1385,37 +1433,58 @@ function G.mapSharing()
     return db.shareLocation ~= false or G.bannerSharing()
 end
 
+-- A position is replaced by the next one. A withdrawal is normally sent
+-- just once, so keep only that signal until accepted or the old dot expires.
+function G.sendMapPosition(now)
+    local gm = G.gm
+    local text = gm.toSend(G.mapSharing() and not G.pvpPaused, now)
+    if text then
+        gm.offUntil = text == "O" and now + ns.POS_EXPIRE or nil
+        gm.offRetry = nil
+    elseif gm.offUntil then
+        if now > gm.offUntil then gm.offUntil, gm.offRetry = nil, nil; return end
+        if gm.offRetry and now < gm.offRetry then return end
+        text = "O"
+    end
+    if not text or not C_ChatInfo or G.chatLocked() or not G.guildOK() then return end
+    local refused = G.sendPaced("BULK", ns.POS_PREFIX, text, "GUILD")
+    if text == "O" then
+        if refused then
+            gm.offRetry = now + ns.POS_EVERY
+        else
+            gm.offUntil, gm.offRetry = nil, nil
+        end
+    end
+end
+
 -- Every two seconds: forget silent members, share this character's position, and redraw the dots.
 function G.mapTick()
     if not (db and G.gm) then return end
     local now = time()
     G.gm.expire(now)
     G.pvpPaused = db.ui.pauseInPvP and G.inPvP() or false
-    local text = not G.practice and G.gm.toSend(G.mapSharing() and not G.pvpPaused, now)
-    -- Positions are tried even inside instances: if the game drops one, the next replaces it.
-    if text and C_ChatInfo and G.chatLocked() ~= true and G.guildOK() then
-        local ctl = G.libs().ctl
-        if ctl and ctl.SendAddonMessage then ctl:SendAddonMessage("BULK", ns.POS_PREFIX, text, "GUILD")
-        else C_ChatInfo.SendAddonMessage(ns.POS_PREFIX, text, "GUILD") end
-    end
+    if not G.practice then G.sendMapPosition(now) end
     local show = db.showGuildMap ~= false
     local size = db.ui.dotSize == "Small" and 7 or db.ui.dotSize == "Large" and 14 or 10
     local pins = G.libs().pins
+    if G.mapPins and G.mapPins ~= pins then G.painter.clearHbd(G.mapPins) end
+    G.mapPins, G.mapVia = nil, nil
+    local nativeMini = true
     if pins and G.painter.hbd then
-        -- HereBeDragons (bundled, or brought by another map addon) places the dots through the map's own pins:
-        -- no frames of ours on the world map, square minimaps handled, and other map addons' pins in peace.
-        local hbd = LibStub and select(2, pcall(LibStub, "HereBeDragons-2.0", true))
-        local placed = type(hbd) == "table" and hbd.GetPlayerWorldPosition and hbd:GetPlayerWorldPosition()
-        local ownMinimap = placed == nil and pins.AddMinimapIconMap ~= nil and type(hbd) == "table"
-        pcall(G.painter.hbd, pins, show, size, ownMinimap)
-        pcall(G.painter.canvas, "world", nil, size)
-        pcall(G.painter.minimap, Minimap, show and ownMinimap, math.max(6, size - 2))
-        G.mapVia = "HereBeDragons"
-    else
-        pcall(G.painter.canvas, "world", show and WorldMapFrame, size)
-        pcall(G.painter.minimap, Minimap, show, math.max(6, size - 2))
-        G.mapVia = nil
+        -- Only retire native dots once the library has accepted this update.
+        local ok, count, ownMini = pcall(function()
+            local hbd = LibStub and LibStub("HereBeDragons-2.0", true)
+            local own = type(hbd) == "table" and not hbd:GetPlayerWorldPosition()
+            return G.painter.hbd(pins, show, size, own), own
+        end)
+        if ok and type(count) == "number" then
+            G.mapPins, G.mapVia, nativeMini = pins, "HereBeDragons", ownMini
+        else
+            G.painter.clearHbd(pins)
+        end
     end
+    pcall(G.painter.canvas, "world", show and not G.mapPins and WorldMapFrame, size)
+    pcall(G.painter.minimap, Minimap, show and nativeMini, math.max(6, size - 2))
     pcall(G.painter.canvas, "zone", show and BattlefieldMapFrame, math.max(6, size - 2))
     -- The gank map: where guild members were set upon or killed by enemy players, in the chosen time window.
     -- 0.252.0: with no map open there is nowhere to draw marks, so none are worked out. The dots left are still hidden.
@@ -1456,8 +1525,8 @@ function G.warfrontTick()
     if G.wfCount % 5 ~= 0 then return end
     local O = _G.Overlord
     if not ns.warfrontReady(O) then G.wfSites, G.wfPrev = nil, nil; return end
-    local ok, sites = pcall(ns.warfrontSites, O, _G.OverlordDB)
-    if not ok then return end
+    local sites = ns.readWarfrontSites(O, _G.OverlordDB)
+    if not sites then return end
     G.wfSites = sites
     local events, now = ns.warfrontChanges(G.wfPrev, sites, G.myGuild())
     G.wfPrev = now
@@ -1536,8 +1605,9 @@ function G.makePoster()
     if p.who.SetWordWrap then p.who:SetWordWrap(true) end
     if p.who.SetMaxLines then p.who:SetMaxLines(2) end
     p.bounty = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
-    p.bounty:SetPoint("BOTTOM", p, "BOTTOM", 0, 6)
-    p.bounty:SetSize(84, 20)
+    p.bounty:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 1, 6)
+    p.bounty:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -1, 6)
+    p.bounty:SetHeight(20)
     p.bounty:SetText("Bounty")
     p.bounty:SetScript("OnClick", function(self)
         G.placeGuild = nil
@@ -1859,7 +1929,8 @@ function G.refreshWarfront()
     -- The places. sites: keeps and outposts. zones: the points of the current front.
     local sites, zones, front = {}, {}, nil
     if ready then
-        for _, s in ipairs(G.wfSites or select(2, pcall(ns.warfrontSites, O, _G.OverlordDB)) or {}) do sites[#sites + 1] = G.wfSiteRow(s, guild) end
+        local sample = G.wfSites or ns.readWarfrontSites(O, _G.OverlordDB)
+        for _, s in ipairs(sample or {}) do sites[#sites + 1] = G.wfSiteRow(s, guild) end
         local ok, f = pcall(ns.warfrontFront, O)
         if ok and f then
             front = f
@@ -2053,7 +2124,9 @@ function G.drawBlackList(list)
     local width = tonumber(views.wars:GetWidth()) or 600
     if width < 300 then width = 600 end
     local cols, gap, h = 5, 8, 118
-    local w = math.floor((width - 30 - (cols - 1) * gap) / cols)
+    -- Use the list's 26 for its scroll bar and 6 for the card inset.
+    -- Keep the fractional column width so the final poster ends on the list.
+    local w = (width - 26 - 6 - (cols - 1) * gap) / cols
     for i = 1, ns.BLACKLIST_MAX do
         local e, p = list[i], G.blPosters[i]
         if e then
@@ -8998,6 +9071,10 @@ end
 -- Guild sightings and Track (0.175.0, Sight.lua). --------------------------------------------------------------------------
 function G.sightsOn() return db and db.ui and me and G.featureOn("sightings") or false end
 -- Each second, with the enemies the scan just read. Open world only. In practice the real world is not reported.
+function G.canShareSights()
+    return db.shareLocation ~= false and not db.ui.sightsMute and not (db.ui.pauseInPvP and G.inPvP())
+        and G.sightsOn() and not G.practice and not G.instanceKind()
+end
 function G.sightTick()
     if not G.sightsOn() or G.practice or G.sightSample or G.instanceKind() then return end
     if db.shareLocation == false and (G.wraithWalk or G.rise or UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then return end
@@ -9010,10 +9087,11 @@ function G.sightTick()
                 spot = {zone = G.zoneName(), mapID = map, x = x, y = y}
             end
             local e = ns.sightMine(db, me, enemy, spot, now)
+            if e then e.localOnly = not G.canShareSights() or nil end
             if e and G.isTracked(e.name) then G.trackMove(e) end
         end
     end
-    if not (courier and courier.murmur and db.ui.sightsMute ~= true and G.guildOK()) then return end
+    if not (courier and courier.murmur and G.canShareSights() and G.guildOK()) then return end
     G.sightClock = G.sightClock or {}
     if not ns.sightReady(G.sightClock, now) or courier.murmuring() then return end
     local list = ns.sightBatch(G.sightClock, db, next(ns.sights(db)) and ns.sightWanted(db, G.today()) or {}, now, math.random)
@@ -9023,6 +9101,7 @@ function G.sightTick()
 end
 -- A guildmate's list came in.
 function G.onSights(news)
+    if not G.sightsOn() then return end
     pcall(G.seenSweep)
     for _, e in ipairs(type(news) == "table" and news or {}) do if G.isTracked(e.name) then G.trackMove(e, true) end end
 end
@@ -9034,7 +9113,7 @@ function G.isTracked(name)
 end
 function G.trackPinMine()
     local p = db.ui.trackPin
-    if not (p and C_Map and C_Map.GetUserWaypoint) then return p ~= nil end
+    if not (p and C_Map and C_Map.GetUserWaypoint) then return false end
     local at = ns.gameObject(C_Map.GetUserWaypoint)
     local x, y = ns.mapXY(type(at) == "table" and at.position)
     return x and G.readable(at.uiMapID) and at.uiMapID == p.mapID and math.abs(x - p.x) < .002 and math.abs(y - p.y) < .002 or false
@@ -9050,14 +9129,14 @@ function G.trackPlace(e, first)
     local title = e.name .. ", seen near here"
     if TomTom and TomTom.AddWaypoint then
         G.trackUnpin()
-        local ok, uid = pcall(TomTom.AddWaypoint, TomTom, e.mapID, e.x, e.y, {title = title, persistent = false, minimap = true, world = true, from = "Black Ledger"})
+        local ok, uid = ns.otherCall("tomtom", TomTom.AddWaypoint, TomTom, e.mapID, e.x, e.y, {title = title, persistent = false, minimap = true, world = true, from = "Black Ledger"})
         if ok then G.trackArrow = uid; G.can.track = "TomTom"; return "tomtom" end
     end
     if C_Map and C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates then
         local okAsk, can = pcall(function() return not C_Map.CanSetUserWaypointOnMap or C_Map.CanSetUserWaypointOnMap(e.mapID) end)
         if okAsk and can then
             -- A pin that is gone from the map is nobody's: only one you set yourself stays.
-            if not first and db.ui.trackPin and not G.trackPinMine() then
+            if not first and not G.trackPinMine() then
                 local there, _, read = ns.gameObject(C_Map.GetUserWaypoint)
                 if not read or there then return "yours" end
             end
@@ -9157,8 +9236,11 @@ function G.trackSay(name)
     return ok
 end
 function G.sightSettings()
-    G.settingChoice("Share enemies you see", "On", function() db.ui.sightsMute = not db.ui.sightsMute and true or nil end,
-        function() return "Tells the guild which enemy players you see in the open world, a few names at a time", G.switchWord(not db.ui.sightsMute) end)
+    G.settingChoice("Share enemies you see", "On", function()
+        db.ui.sightsMute = not db.ui.sightsMute and true or nil
+        if db.ui.sightsMute and courier and courier.clearSights then courier.clearSights() end
+    end,
+        function() return "Shares enemy names and your position only when location sharing is on", G.switchWord(not db.ui.sightsMute) end)
     G.settingChoice("Layer button", "Under 15 min", function() db.ui.layerAge = ns.cycleNext(ns.LAYER_AGES, ns.layerMinutes(db.ui)); refresh() end,
         function() return "How old a sighting may be to have Layer beside it. Layer asks who saw the enemy for an invite", "Under " .. ns.layerMinutes(db.ui) .. " min" end)
     G.settingChoice("Asks for your layer", "On", function() G.glAskable(db.ui.layerAskOff == true) end,
@@ -9964,8 +10046,7 @@ function G.huntJoin()
     local h = G.huntShown()
     assert(G.huntJoinable(h), "No hunt to sign up for")
     assert(courier, "Not ready yet. Try again in a moment.")
-    local json = ns.buildSignup(db.events[h.id], me, ns.SIGNUP_ROLES[G.role or 3], "Coming", "")
-    ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
+    local json = ns.saveSignup(db, db.events[h.id], me, ns.SIGNUP_ROLES[G.role or 3], "Coming", roster)
     courier.broadcast(json)
     G.huntDraw()
     return "Signed up. Your open world kills count until the end"

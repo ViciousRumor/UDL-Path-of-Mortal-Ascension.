@@ -417,10 +417,22 @@ end
 
 -- Battleground recaps ------------------------------------------------------------------------------------
 
+-- A foreign namesake is still a competitor. Never choose between two
+-- possible player rows by their order on the board.
+function ns.scorePlayer(rows, me)
+    local mine
+    for _, r in ipairs(rows or {}) do
+        if ns.sameName(r.name, me) and (not rows.localRealm or not r.realm or rows.localRealm == r.realm) then
+            if mine then return nil end
+            mine = r
+        end
+    end
+    return mine
+end
+
 -- rows: the scoreboard as {name, kb, hk, deaths, honor, faction}; me: your name; won: true, false or nil.
 function ns.battlegroundRecap(rows, me, place, won, now)
-    local mine
-    for _, r in ipairs(rows) do if ns.sameName(r.name, me) then mine = r end end
+    local mine = ns.scorePlayer(rows, me)
     if not mine then return nil end
     local function placeBy(key)
         if rows.incomplete or mine[key] == nil then return nil end

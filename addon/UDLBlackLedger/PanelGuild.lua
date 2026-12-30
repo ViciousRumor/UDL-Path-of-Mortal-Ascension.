@@ -688,10 +688,7 @@ function G.signUp(status, event)
     local e = event or G.selectedEvent()
     assert(e, "Choose a day with a guild event, or move to one with Event >")
     assert(not e.cancelled, "This event was cancelled")
-    local mine = db.signups and db.signups[e.id] and db.signups[e.id][tostring(me):lower()]
-    local since = mine and mine.status == "Coming" and (mine.since or mine.signedAt) or nil
-    local json = ns.buildSignup(e, me, ns.SIGNUP_ROLES[G.signRole()], status, "", nil, since)
-    ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
+    local json = ns.saveSignup(db, e, me, ns.SIGNUP_ROLES[G.signRole()], status, roster)
     courier.broadcast(json)
     refresh()
     -- 0.148.0: the organizer's addon needs your newest lockouts, and you hear at once when they do not fit.
@@ -785,7 +782,7 @@ function G.refreshNotices()
         page, link = G.noticesModern(rows, council)
         page = "Opening Guild Notices marks every notice in the list Opened.\n" .. page
     else page = council and (own and "No notices yet. Post Notice, under Council, sends one to the whole guild." or "No notices yet. Post notice, above, sends one to the whole guild.") or "No notices yet. What Inner Council posts shows here." end
-    local reading = G.nav and G.nav.view == "guildnotices"
+    local reading = frame:IsShown() and G.nav and G.nav.view == "guildnotices"
     local area = _G.UDLBlackLedgerNoticeScroll
     if area then
         -- Nothing stands under the page, so its panel reaches the foot.
@@ -2737,8 +2734,12 @@ function G.rareCmd()
     local best, bestName
     for name, r in pairs(ns.rares(db)) do if r.zone == G.zoneName() and (not best or r.at > best.at) then best, bestName = r, name end end
     assert(best, "No rare has been called in this zone")
-    if best.pin then G.waypointTo(best.pin) end
-    return ("%s: %s, seen by %s %d min ago%s"):format(ns.RARE_KINDS[best.kind], bestName, best.by, math.floor((G.serverNow() - best.at) / 60), best.pin and ". Waypoint set" or "")
+    local note = ""
+    if best.pin then
+        local where = G.waypointTo(best.pin)
+        note = where == "practice" and ". Practice only" or where and ". Waypoint set" or ". No waypoint set"
+    end
+    return ("%s: %s, seen by %s %d min ago%s"):format(ns.RARE_KINDS[best.kind], bestName, best.by, math.floor((G.serverNow() - best.at) / 60), note)
 end
 
 -- The guild premade board, on Looking for group.
@@ -3701,16 +3702,17 @@ function G.buildRecruit()
         c.boxBg = c:CreateTexture(nil, "ARTWORK")
         c.boxBg:SetTexture("Interface\\Buttons\\WHITE8X8")
         G.modernTint(c.boxBg, ns.MODERN_COLORS.control)
-        c.boxBg:SetPoint("TOPLEFT", 8, -24)
-        c.boxBg:SetPoint("TOPRIGHT", -8, -24)
+        -- Align the writing strip with the card fill, keeping the words inset.
+        c.boxBg:SetPoint("TOPLEFT", 1, -24)
+        c.boxBg:SetPoint("TOPRIGHT", -1, -24)
         c.boxBg:SetHeight(44)
         c.box = CreateFrame("EditBox", "UDLBlackLedgerRecruitBox" .. i, c)
         c.box:SetMultiLine(true)
         c.box:SetFontObject(UDLFontChat)
         c.box:SetAutoFocus(false)
         c.box:SetMaxLetters(255)
-        c.box:SetPoint("TOPLEFT", c.boxBg, "TOPLEFT", 4, -4)
-        c.box:SetPoint("BOTTOMRIGHT", c.boxBg, "BOTTOMRIGHT", -4, 4)
+        c.box:SetPoint("TOPLEFT", c.boxBg, "TOPLEFT", 11, -4)
+        c.box:SetPoint("BOTTOMRIGHT", c.boxBg, "BOTTOMRIGHT", -11, 4)
         c.box:SetScript("OnEscapePressed", c.box.ClearFocus)
         c.box:SetScript("OnEnterPressed", c.box.ClearFocus)
         c.box:SetScript("OnTextChanged", function(self, userInput)
@@ -3729,7 +3731,7 @@ function G.buildRecruit()
         local x = 8
         for _, ch in ipairs(ns.RECRUIT_CHANNELS) do
             local b = G.recruitButton(c, ch.label, 72, function() return G.postRecruit(i, ch.key) end)
-            b:SetPoint("TOPLEFT", c.boxBg, "BOTTOMLEFT", x - 8, -4)
+            b:SetPoint("TOPLEFT", c.boxBg, "BOTTOMLEFT", x - 1, -4)
             c.post[ch.key] = b
             x = x + 76
         end
@@ -4354,7 +4356,17 @@ function G.updateMinimapButton()
     if G.ldbIcon and db and db.ui then
         db.ui.ldbIcon.hide = db.ui.minimapHidden and true or false
         db.ui.ldbIcon.lock = G.pieceGet("menu", "locked") and true or nil
-        if db.ui.minimapHidden then G.ldbIcon:Hide("UDLBlackLedger") else G.ldbIcon:Show("UDLBlackLedger") end
+        -- A collector can stop working after registration. Keep the native button usable.
+        local icon = G.ldbIcon
+        local ok, result = pcall(function()
+            if db.ui.minimapHidden then return icon:Hide("UDLBlackLedger") end
+            return icon:Show("UDLBlackLedger")
+        end)
+        if not ok or result == false then
+            G.ldbIcon = nil
+            pcall(function() icon:Hide("UDLBlackLedger") end)
+            return G.makeMinimapButton()
+        end
         local total = 0
         for _, n in pairs(G.counts or G.badgeCounts()) do total = total + n end
         if G.launcher then G.launcher.text = total > 0 and tostring(total) or "" end
@@ -4466,9 +4478,40 @@ function G.recruitTold(was)
         G.notice("records", may and "Black Ledger: Inner Council has let you recruit. Recruitment is on the Guild tab." or "Black Ledger: Inner Council has turned recruiting off for you.")
     end
 end
+-- The optional library normally returns nothing when it accepts work.
+-- Only a refusal or exception falls back to the game. Respect an explicit
+-- throttle from either path and keep the original message on failure.
+function G.pacedResult(result)
+    if result == nil then return true end
+    if not G.readable(result) then return false end
+    if result == true or result == 0 then return true end
+    if result == "held" or result == "throttled" then return result end
+    -- SendAddonMessageResult. The enum table is absent on some clients.
+    if result == 3 or result == 8 or result == 11 then return "throttled" end
+    return false
+end
+function G.throughLibrary(ctl, priority, prefix, text, channel, target)
+    return ctl:SendAddonMessage(priority, prefix, text, channel, target)
+end
+function G.sendPaced(priority, prefix, text, channel, target)
+    local ctl = G.libs().ctl
+    if ctl then
+        local ok, result = pcall(G.throughLibrary, ctl, priority, prefix, text, channel, target)
+        local sent = ok and G.pacedResult(result)
+        if sent == true then return end
+        if sent then return sent end
+    end
+    local ok, result = pcall(C_ChatInfo and C_ChatInfo.SendAddonMessage, prefix, text, channel, target)
+    local sent = ok and G.pacedResult(result)
+    if sent == true then return end
+    -- A refused item leaves the courier queue. The map still needs to retry O.
+    return sent or "refused"
+end
+
 function startCourier()
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(ns.PREFIX); C_ChatInfo.RegisterAddonMessagePrefix(ns.GROUP_PREFIX) end
     courier = ns.newCourier(db, {
+        canShareSights = G.canShareSights,
         now = time,
         random = function(n) return math.random(n) end,
         roster = function() return roster end,
@@ -4477,20 +4520,12 @@ function startCourier()
         send = function(prefix, text, target)
             if not G.guildOK() then return "throttled" end
             if G.chatLocked() then return "throttled" end
-            local ctl = G.libs().ctl
-            if ctl and ctl.SendAddonMessage then ctl:SendAddonMessage("NORMAL", prefix, text, "WHISPER", target); return end
-            local result = C_ChatInfo.SendAddonMessage(prefix, text, "WHISPER", target)
-            local codes = Enum and Enum.SendAddonMessageResult
-            if codes and (result == codes.AddonMessageThrottle or result == codes.ChannelThrottle) then return "throttled" end
+            return G.sendPaced("NORMAL", prefix, text, "WHISPER", target)
         end,
         sendGuild = function(prefix, text)
             if not G.guildOK() then return "held" end
             if G.holdGuild() then return "held" end
-            local ctl = G.libs().ctl
-            if ctl and ctl.SendAddonMessage then ctl:SendAddonMessage("NORMAL", prefix, text, "GUILD"); return end
-            local result = C_ChatInfo.SendAddonMessage(prefix, text, "GUILD")
-            local codes = Enum and Enum.SendAddonMessageResult
-            if codes and (result == codes.AddonMessageThrottle or result == codes.ChannelThrottle) then return "throttled" end
+            return G.sendPaced("NORMAL", prefix, text, "GUILD")
         end,
     }, function(json, sender)
         -- 0.190.2: read before the record lands, so the first change after login is told as well.
@@ -5418,7 +5453,7 @@ function G.talkPut(e, change, from)
     for k, v in pairs(change) do new[k] = v end
     new.by, new.changed = ns.shortName(me), math.max(G.serverNow(), (e.changed or 0) + 1)
     local json = ns.buildInterested(new)
-    local kind, why = ns.receiveInterested(db, ns.decode(json), me, me, roster, new.changed)
+    local kind, why = ns.receiveInterested(db, ns.decode(json), me, me, roster, new.changed, true)
     assert(kind, why)
     local to, n = G.recruiters()
     if n > 0 and courier then courier.post(json, to, "Interested") end
@@ -5467,18 +5502,41 @@ function G.talkHeard(name, class)
     local ad = ads.last and now - ads.last <= ns.TALK_ASK
     local kind = type(ads.kind) == "table" and ads.kind[k] and now - ads.kind[k] <= ns.TALK_ASK
     if not (ad or kind) then return end
-    G.talkWait = {name = name, class = class, at = time(), how = kind and "a friendly line" or "an ad"}
+    -- Keep each caller once, in arrival order. A later whisper must not
+    -- replace the question on screen or an earlier one waiting for combat.
+    local queue = G.talkWait or {}
+    for _, pending in ipairs(queue) do if ns.sameName(pending.name, name) then return end end
+    if #queue >= ns.TALK_MOST then return end
+    queue[#queue+1] = {name = name, class = class, at = time(), how = kind and "a friendly line" or "an ad"}
+    G.talkWait = queue
     G.talkTry()
 end
 function G.talkTry()
-    local w = G.talkWait
-    if not w then return end
-    if time() - w.at > 120 or ns.talkBook(db).asked[w.name:lower()] then G.talkWait = nil return end
-    if G.inCombat then return end
+    local queue = G.talkWait
+    if not queue then return end
+    if not G.talkOn() then G.talkWait = nil; return end
+    if G.inCombat then
+        for _, caller in ipairs(queue) do caller.waitingForPeace = true end
+        return
+    end
+    for _, caller in ipairs(queue) do
+        if caller.waitingForPeace then caller.at, caller.waitingForPeace = time(), nil end
+    end
+    local w = queue[1]
+    while w and (time() - w.at > 120 or ns.talkBook(db).asked[w.name:lower()] or G.talkGet(w.name) or G.inGuild(w.name)) do
+        table.remove(queue, 1)
+        w = queue[1]
+    end
+    if not w then G.talkWait = nil; return end
+    if G.inCombat or G.askNow then return end
     local box = G.askOne({key = "interested", title = "Add " .. w.name .. " to Interested?", line = "They whispered you after " .. w.how,
         buttons = {{"Add", function() G.askDone("interested"); G.talkAdd(w.name, w.how, w.class); return w.name .. " is on Interested" end},
             {"No", function() G.askDone("interested"); return "Not added" end}}})
-    if box then ns.talkBook(db).asked[w.name:lower()] = G.serverNow(); G.talkWait = nil end
+    if box then
+        ns.talkBook(db).asked[w.name:lower()] = G.serverNow()
+        table.remove(queue, 1)
+        if #queue == 0 then G.talkWait = nil end
+    end
 end
 function G.onInterested(r)
     if type(r) ~= "table" or not G.talkOn() then return end
@@ -5534,7 +5592,14 @@ end
 function G.talkSend(e, text)
     assert(e.status ~= "Do not contact", e.name .. " asked for no contact")
     assert(G.talkMine(e), "Select I've got this first")
+    -- Two clicks on one question can arrive in a single frame. Keep only
+    -- the last outbound button action, never a received whisper.
+    local now, last = GetTime and GetTime() or time(), G.talkLastSend
+    if last and last.name == e.name and last.text == text and now >= last.at and now - last.at < .5 then
+        return "Already sent to " .. e.name
+    end
     if G.practice then G.practiceSay("you whisper " .. e.name .. ": " .. text) else SendChatMessage(text, "WHISPER", nil, e.name) end
+    G.talkLastSend = {name = e.name, text = text, at = now}
     if e.status == "New" then G.talkPut(e, {status = "Talking"}) end
     return "Sent to " .. e.name
 end

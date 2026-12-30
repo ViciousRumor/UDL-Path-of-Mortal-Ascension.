@@ -370,6 +370,12 @@ function ns.claimWitnessed(claim)
     return confirmed, named
 end
 
+-- A placed bounty promises the same amount shown on both sides of the payment.
+function ns.placedBountyGold(b, hunter)
+    local bonus = b.revenge and ns.sameName(hunter, b.victim or "") and tonumber(b.revenge) or 0
+    return (tonumber(b.gold) or 0) + bonus
+end
+
 -- Hunters ranked by bounties claimed and gold earned.
 function ns.hunters(db)
     local by = {}
@@ -378,7 +384,14 @@ function ns.hunters(db)
         if c then
             local h = by[c.hunter] or {name = c.hunter, claims = 0, gold = 0}
             h.claims = h.claims + 1
-            if b.paid then h.gold = h.gold + b.gold end
+            if b.auto then
+                -- A pledge can be paid before the whole bounty is settled.
+                for _, p in ipairs(ns.bountyPledges(b, true)) do
+                    if p.paid then h.gold = h.gold + p.gold end
+                end
+            elseif b.paid then
+                h.gold = h.gold + ns.placedBountyGold(b, c.hunter)
+            end
             by[c.hunter] = h
         end
     end

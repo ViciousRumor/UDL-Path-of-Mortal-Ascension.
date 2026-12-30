@@ -131,6 +131,36 @@ function ns.fillGone(before, now)
     table.sort(out, function(a, b) return a.name < b.name end)
     return out
 end
+-- When several people arrive together, match everyone who returned first.
+-- Only then use roles, then open slots and finally the old first-slot fallback.
+function ns.fillArrivals(m, before, now, roleOf)
+    local arrivals = ns.fillGone(now, before)
+    if #arrivals == 0 then return false end
+    local left = m.gone
+    local waiting = {}
+    for _, x in ipairs(arrivals) do
+        local k = low(x.name)
+        m.yes[k], m.invited[k] = nil, nil
+        local at
+        for i, y in ipairs(left) do if y.name and low(y.name) == k then at = i; break end end
+        if at then table.remove(left, at) else waiting[#waiting+1] = x end
+    end
+    local unmatched = 0
+    for _, x in ipairs(waiting) do
+        local role = x.role or (roleOf and roleOf(x, m.place))
+        local at
+        if role and role ~= "Any" then
+            for i, y in ipairs(left) do if y.role == role then at = i; break end end
+        end
+        if at then table.remove(left, at) else unmatched = unmatched + 1 end
+    end
+    for _ = 1, math.min(unmatched, #left) do
+        local at = 1
+        for i, y in ipairs(left) do if y.role == "Any" then at = i; break end end
+        table.remove(left, at)
+    end
+    return true
+end
 function ns.fillNeeds(m)
     local seen, out = {}, {}
     for _, g in ipairs(m and m.gone or {}) do if not seen[g.role] then seen[g.role] = true; out[#out+1] = g.role end end

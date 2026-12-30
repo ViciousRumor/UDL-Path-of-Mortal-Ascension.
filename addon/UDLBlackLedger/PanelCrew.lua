@@ -519,7 +519,7 @@ function G.cwFillWho(old)
     local group = {}
     for k in pairs(G.practice and G.practice.fillRaid or {}) do group[k] = true end
     for _, n in ipairs(G.practice and {} or (G.groupNames())) do group[ns.lowName(n)] = true end
-    return ns.fillDungeonList(db, roster, {place = m.place, needs = ns.fillNeeds(m), group = group, me = me, can = function(n) return G.practice ~= nil or ns.addonStatus(db, n) ~= nil end})
+    return ns.fillDungeonList(db, roster, {place = m.place, needs = ns.fillNeeds(m), group = group, me = me, can = function(n) return G.practice ~= nil or ns.addonStatus(db, n) ~= nil end}), group
 end
 -- The lines under "Fill-in": what the ask says, and what to do when nothing can leave.
 function G.cwFillRows(out, max, from)
@@ -562,15 +562,8 @@ function G.cwFillTick()
     if not now then return end
     if n == 5 then G.cwFull = true end
     local gone, m = G.cwSeen and ns.fillGone(G.cwSeen, now) or {}, ns.fillBook(db).mine
-    if m and ns.fillDungeon(m.place) == place and G.cwSeen then
-        for k in pairs(now) do
-            if not G.cwSeen[k] and ns.fillBook(db).mine then
-                local at = 1
-                for i, y in ipairs(m.gone) do if y.name and ns.lowName(y.name) == k then at = i end end
-                table.remove(m.gone, at)
-                if #m.gone == 0 or n == 5 then pcall(G.fillStop) end
-            end
-        end
+    if m and ns.fillDungeon(m.place) == place and G.cwSeen and ns.fillArrivals(m, G.cwSeen, now) then
+        if #m.gone == 0 or n == 5 then pcall(G.fillStop) else G.fillDraw() end
     end
     G.cwSeen = now
     -- Under three the group breaks up, and after the last boss nobody is missed.
