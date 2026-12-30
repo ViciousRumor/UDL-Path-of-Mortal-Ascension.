@@ -2,7 +2,7 @@
 
 This replaces claude/Job-20-Helper-Fixes.md. The owner approved this design on December 29. The owner's first request, claude/Job-20-Brief.md, still holds where this file does not say otherwise. Pictures: claude/helper-mockup/in-game.png and other-screens.png. The numbers in them are examples.
 
-You build all of it. Start after 0.280.0, the speed job in claude/Job-22-Speed.md, is merged, and only when the owner says so in your chat. N-77 stays in force: no install, nothing in the game folder. The map position fault is not in this job, it is part of Job 21.
+You build all of it. Start after 0.281.0, the speed job in claude/Job-22-Speed.md, is merged, and only when the owner says so in your chat. N-77 stays in force: no install, nothing in the game folder. The map position fault is not in this job, it is part of Job 21.
 
 ## What the owner wants
 A helper that tests far more, writes down exactly what happened, and is never confusing. **It asks a person only about things that absolutely need eyes, ears or hands.** Guildmates will use it without anyone explaining it.
@@ -144,7 +144,7 @@ Words: short and plain. No check IDs in a question, only small beside the title.
 - With several files it shows each tester apart, and says where two disagree.
 - Nothing private, as now: no names, chat, character identifiers, exact places, guild records or free error text.
 
-## Part 1, version 0.281.0
+## Part 1, version 0.282.0
 1. **Make the scan trustworthy.** Each reading has its own guard, so one bad line costs one line. Stage and reason codes for a missing hook, blocked, error, empty and could not read. Stale readings never fill a gap.
 2. **Screens that cannot be measured.** Separate codes for a drawing error, a changed screen and no measurements. Report G.drawFaults as a safe code. Unavailable stays apart, with why: rank, progress, setting or switch.
 3. **Cut off text.** Use IsTruncated where the game has it. Count a label once, with one reason. Prove the detector on good and broken examples, with Words and names as the test case, before any layout is changed. Include the text size in use.
@@ -152,7 +152,7 @@ Words: short and plain. No check IDs in a question, only small beside the title.
 5. **The new window, the 9 tasks, steps, My results, Finish, the report and the reader.** All of group C. Group B checks that already work today keep working. The rest of B says Helper: not ready yet and is never asked.
 6. addon/TESTING.md rewritten for the new window, on one page.
 
-## Part 2, version 0.282.0
+## Part 2, version 0.283.0
 First push codex/Job-20-Coverage.md, no code: one row for each group B and C check, with the event or value read, what must be true first, pass rule, failure rule and the test for it. Mark any the helper cannot prove. **I review that before you build.** Then build it, most useful first: dungeon and raid, battleground, open world, with a guildmate, the rest.
 
 ## Limits

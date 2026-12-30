@@ -2,7 +2,10 @@
 
 The owner on December 29: "We need to eliminate as much lag as possible, people won't use it if things take too long to load or the windows and floaters lag when you drag."
 
-This goes before Job 20. It is version 0.280.0, on a new branch from main after 0.279.0 is merged, and only when the owner says so in your chat. The helper becomes 0.281.0 and 0.282.0. N-77 stays in force: no install, nothing in the game folder.
+This goes before Job 20. It is version 0.281.0, on a new branch from main after 0.280.0 (merge 8c62af0c), and only when the owner says so in your chat. The helper becomes 0.282.0 and 0.283.0. N-77 stays in force: no install, nothing in the game folder.
+
+## S-0 First, the 13 test files
+Add the 13 new test files from your third package to this branch, unchanged: certification.lua and the 12 audit-*.lua files in tests/addon. They were left out of 476 only because the prompt was unclear. The reports and findings lists stay out of the repository. The files must pass before and after the speed work, and GitHub's checks should run them.
 
 ## What I measured on d96adc12
 Full book: 300 members, 1000 war events, 300 bounties, 300 runs. Window open, 13 trackers shown, 120 seconds with every timer at its real interval. The owner's game took roughly three times as long as this machine when we compared 0.276.0.
