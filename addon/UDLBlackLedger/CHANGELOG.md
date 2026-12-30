@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.284.0
+
+- While recording, the optional Test Helper checks more steps as you play. It marks a step only when it can tell what happened. Unclear steps stay open.
+- You can still open older test reports.
+
 ## 0.283.0
 
 - The Test Helper no longer counts a button's own words as an overlap. Scan reports identify the screen and location of a problem without saving the words on the control.

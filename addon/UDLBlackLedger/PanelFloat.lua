@@ -421,6 +421,7 @@ function G.stSlid(s)
     if not s.at or math.abs(s.at - s.spec.get()) < s.spec.step / 2 then return end
     G.undoRun(s.spec.name, function() s.spec.set(s.at) end, "setting")
     G.saveShared(); G.layout(); G.refreshSettings()
+    if G.playFacts and s.spec.name == "Size" and s.spec.step == .05 then pcall(G.actionSeen, "size", s.at) end
 end
 function ns.percentWords(v) return ("%d percent"):format(math.floor(v * 100 + .5)) end
 function ns.solidWords(v) return v >= .995 and "Solid" or ns.percentWords(v) end
@@ -953,6 +954,7 @@ function G.buildKeySettings()
         G.settingRefresh[#G.settingRefresh+1] = function()
             local key = db.ui.pins[i]
             f:SetText(key and ("%s. Key: %s"):format(G.titles[key] or key, G.keyOf("UDLBLACKLEDGER_PIN" .. i) or "none yet") or "Nothing is pinned here")
+            if G.playFacts and G.playFacts.pinSlot == i then pcall(G.keySeen, 890, i, f) end
             up:SetShown(key ~= nil and i > 1); off:SetShown(key ~= nil)
         end
     end

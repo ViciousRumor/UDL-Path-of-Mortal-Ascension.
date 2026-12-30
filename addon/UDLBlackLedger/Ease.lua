@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.284.0"] = "While recording, the Test Helper checks more steps as you play. Steps it cannot confirm stay open",
     ["0.283.0"] = "Tab headings now follow your font choice. The Test Helper no longer flags a button for its own label",
     ["0.282.0"] = "The optional Test Helper now checks screens and keeps a result for each step. Testers can type /bltest",
     ["0.281.0"] = "The book spreads out updates while you play. Turn on Speed check and type /bl speed after dragging a window",

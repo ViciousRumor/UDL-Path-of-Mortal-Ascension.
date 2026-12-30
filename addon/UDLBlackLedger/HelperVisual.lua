@@ -207,6 +207,7 @@ end
 function G.helperVisual(key,size)
     local out={}
     pcall(page,key,size,out)
+    if key=="quests" and G.helperJournal then pcall(G.helperJournal,out) end
     if G.helperLabels then pcall(G.helperLabels,key,size,out) end
     if key=="home" then
         pcall(floating,out)

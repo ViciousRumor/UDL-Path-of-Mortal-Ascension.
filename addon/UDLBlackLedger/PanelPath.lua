@@ -409,6 +409,7 @@ function G.captureProof(questId, source, run)
         if not (p and p.mode == "stamp") then return end
         p.at = time()
         p.rec = ns.newProof(db, p.info, p.at, p.format)
+        if G.playFacts then pcall(G.actionSeen, "stamp", p) end
         local ok = pcall(Screenshot)
         if not ok then G.proofDone(false) return end
         -- No answer from the game in five seconds: say so plainly.
@@ -427,6 +428,7 @@ function G.proofDone(ok)
     if p.shown.frame then frame:Show() end
     G.piecesDraw()
     if G.drawTrackers then G.drawTrackers() end
+    if G.playFacts then pcall(G.actionSeen, "saved", p) end
     if ok then
         print("|cffbb9a6eBlack Ledger:|r proof saved as " .. p.rec.file .. ". Upload it from your Screenshots folder and post it in the proof channel in Discord.")
     else
@@ -2615,6 +2617,11 @@ function G.memberYards(name)
             if UnitInRange then
                 -- Forever marks what UnitInRange returns as secret: read it only when the game lets us.
                 local inRange, checked = UnitInRange(unit)
+                if G.playFacts and not G.practice and not G.measuring and G.readable(checked) and checked
+                    and G.readable(inRange) and inRange and not ns.sameName(who,me) then
+                    local ok,guild=pcall(G.inGuild,who)
+                    if ok and guild then G.playFacts.guildNear=(G.playFacts.guildNear or 0)+1 end
+                end
                 if G.readable(checked) and G.readable(inRange) and checked then G.can.rangeChecked = true; return inRange and 30 or 999 end
             end
             break

@@ -217,6 +217,7 @@ function G.riteClose(recap)
     r.hand = nil
     ns.riteKeep(db, rec, now)
     ns.riteMine(db, rec)
+    if G.playFacts and not G.practice and hand.live and hand.id==rec.id then G.playFacts.riteMatched=rec.start end
     if G.guildOK() then pcall(courier.broadcast, json) end
     G.riteReward(rec)
     return "Rite Record kept: " .. ns.riteRecordLine(rec)
@@ -992,6 +993,11 @@ function G.kyCheckLines(out)
         or ("  Pull timers: listening to %s. %s"):format(table.concat(hooks, ", "), G.can.pullTimer and ("Last seen from " .. G.can.pullTimer .. ".") or "None seen yet: start one in a group and check again.")
     out[#out+1] = G.can.groupMaps and "  Group positions: readable. The Summon line names who is not here."
         or "  Group positions: not seen yet. Enter a dungeon with a group and check again. Unknown counts as here."
+    if G.playFacts and not G.practice and not G.kySample and not G.measuring then
+        local f=G.playFacts
+        f.readyRead=(f.readyRead or 0)+1
+        f.readyLocks,f.readyDur,f.readyMap=locks and 1 or 0,d and 1 or 0,G.can.groupMaps and 1 or 0
+    end
 end
 
 function G.kyTick()
@@ -2576,6 +2582,17 @@ function G.raidIdTest()
     local locks = assert(G.kyLocks(), "The game does not list lockouts here")
     assert(#locks > 0, "You have no lockout. Kill a raid boss, then type it again")
     for _, l in ipairs(locks) do print(("|cffbb9a6eBlack Ledger:|r %s: %s."):format(l.place, l.id and "raid ID " .. l.id or "no raid ID")) end
+    if G.playFacts and #locks==1 and GetInstanceInfo then
+        pcall(function()
+            local place=GetInstanceInfo()
+            if not G.readable(place) or not G.readable(locks[1].id) or not locks[1].id
+                or not G.readable(locks[1].place) or locks[1].place~=place then return end
+            local r=db.gameTest and db.gameTest.raidid
+            if not r or not G.readable(r.last) then return end
+            G.playFacts.lockRead=(G.playFacts.lockRead or 0)+1
+            G.playFacts.lockMatch=r.last==locks[1].id and ns.gameTestAnswer(db,"raidid")==true and 1 or 2
+        end)
+    end
     return ns.GAME_TEST_BY.raidid.name .. (ns.gameTestAnswer(db, "raidid") and ": works" or ": blocked. Raid fill-ins says Locked, ask which raid")
 end
 
@@ -4107,6 +4124,7 @@ function G.ltBarMake()
         G.endDrag(self); self:StopMovingOrSizing()
         local l, t = self:GetLeft(), self:GetTop()
         if db and db.ui and type(l) == "number" and type(t) == "number" then db.ui.lootLineAt = {l, t} end
+        if G.playFacts then pcall(G.actionSeen, "moved") end
     end)
     f.bg = f:CreateTexture(nil, "BACKGROUND")
     f.bg:SetAllPoints(f)
@@ -4119,6 +4137,7 @@ function G.ltBarMake()
     return f
 end
 function G.ltShow(seconds, rule)
+    if G.playFacts and G.playFacts.actions then G.playFacts.actions.loot = nil end
     local b = G.gp
     rule = rule or b and b.loot and b.loot.rule
     local raid = G.rlRaidRule()
@@ -4148,10 +4167,21 @@ function G.ltRoll(event, id, rollTime)
         if next(G.ltRolls) == nil then G.ltHide() end
     elseif event ~= "CANCEL_LOOT_ROLL" then G.ltHide() end
 end
-function G.ltTick() if G.ltUntil and time() >= G.ltUntil then G.ltHide() end end
+function G.ltTick()
+    if G.ltUntil and time() >= G.ltUntil then
+        G.ltHide()
+        if G.playFacts then pcall(G.actionSeen, "expired") end
+    end
+end
 function G.ltSettings()
     G.bpSettings()
-    G.settingChoice("Loot rule at a roll", "Beside the roll", function() local was = db.ui.lootLineAt; db.ui.lootLineAt = nil; if G.ltBar and G.ltBar:IsShown() then G.ltShow(20, G.gp and G.gp.loot and G.gp.loot.rule or 1) end return was and "The loot rule is back beside the roll." or "The loot rule already stands beside the roll. Drag it to move it." end,
+    G.settingChoice("Loot rule at a roll", "Beside the roll", function()
+        local was = db.ui.lootLineAt
+        db.ui.lootLineAt = nil
+        if G.ltBar and G.ltBar:IsShown() then G.ltShow(20, G.gp and G.gp.loot and G.gp.loot.rule or 1) end
+        if G.playFacts and was then pcall(G.actionSeen, "reset") end
+        return was and "The loot rule is back beside the roll." or "The loot rule already stands beside the roll. Drag it to move it."
+    end,
         function() return "The agreed rule, beside each loot roll. Drag it where you like", db.ui.lootLineAt and "Put it back" or "Beside the roll" end)
 end
 function G.ltCheckLine()

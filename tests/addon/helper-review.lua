@@ -24,7 +24,7 @@ for _,r in ipairs(initial.rows) do
     assert(H.groups[r.id]~="D" and H.groups[r.id]~="E")
     assert((r.action=="question")== (H.groups[r.id]=="A"))
 end
-assert(find(initial.rows,27).status=="Helper: not ready yet")
+assert(find(initial.rows,94).status=="Not tested: tooltip not verified")
 assert(not find(H.review(4).rows,30).status:find("Your turn"))
 assert(find(initial.rows,397).status=="Helper: waiting for a guildmate")
 H.note(60000,1,1)
@@ -110,7 +110,7 @@ assert(H.step(503,1,1,1,2))
 local function checkOrder(rows)
     local seen,last,name={},0,""
     for _,r in ipairs(rows) do
-        local rank=r.status:find("^Your turn") and 1 or r.done and 3 or r.status=="Helper: not ready yet" and 4 or 2
+        local rank=r.status:find("^Your turn") and 1 or r.done and 3 or r.status:match("^Not tested: ") and 4 or 2
         local key=r.title:lower()
         assert(rank>last or rank==last and key>=name,"Other checks out of order at "..r.title.." / "..r.status)
         seen[rank],last,name=true,rank,key

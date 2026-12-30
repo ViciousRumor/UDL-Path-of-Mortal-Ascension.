@@ -56,7 +56,49 @@ end
 local function version(n)
     return ("%d.%d.%d"):format(math.floor(n/10000),math.floor(n/10)%1000,n%10)
 end
+-- An unobservable result stays outside the queue of human questions.
+local limits={}
+local function blocked(reason,...)
+    for i=1,select("#",...) do limits[select(i,...)]=reason end
+end
+blocked("tooltip not verified",94,945)
+blocked("waypoint not verified",95,448)
+blocked("link click not verified",111)
+blocked("welcome not observed",136,921)
+blocked("layout history missing",141)
+blocked("sightings incomplete",153)
+blocked("chat delivery unknown",182)
+blocked("motion not measured",189)
+blocked("flag interval unclear",301)
+blocked("plate may have vanished",303)
+blocked("need both reports",338,441,666,668,686,882,943)
+blocked("stake not matched",343)
+blocked("kill not matched",351,721)
+blocked("corpse range unclear",357)
+blocked("no matched distance row",359)
+blocked("need both countdowns",429)
+blocked("boss list not verified",435,675,676)
+blocked("timer source unclear",450)
+blocked("target not verified",456,1048)
+blocked("leader not verified",482)
+blocked("card actions unknown",508,514)
+blocked("pin not matched",513,925)
+blocked("item identity unavailable",562)
+blocked("map reveal not verified",579,581)
+blocked("no expected buff list",583)
+blocked("item not matched",647)
+blocked("loot source uncertain",649,650)
+blocked("need all group reports",667,670,671,685,1445,1451)
+blocked("raid reset unverified",669)
+blocked("pull timing uncertain",672)
+blocked("cause not matched",674)
+blocked("actions not linked",815)
+blocked("run identity unverified",954)
+blocked("prompt not observed",1047)
+blocked("kill timing uncertain",1432)
+blocked("timing needs live play",1483)
 local function action(id)
+    if limits[id] then return end
     local group=H.groups[id]
     if group=="A" then return "question" end
     if group=="C" then return "scan" end
@@ -79,6 +121,13 @@ local triggers={
     [419]="a combat group test", [434]="a locked hand", [460]="a group test",
     [463]="a raid lockout", [474]="a battleground kill", [478]="two scoreboards",
     [483]="a public quest link", [677]="a pull test",
+    [300]="two guilded targets", [305]="new sightings", [341]="a pet kill",
+    [346]="a close enemy", [358]="Giant's Bane", [449]="a ready check",
+    [504]="a flight map", [515]="one bounty payment", [538]="two bounties by mail",
+    [678]="the first boss pull", [683]="a Wanted gear alert", [920]="a canceled logout",
+    [955]="a late guildmate", [1003]="saved run proof", [1049]="a bounty payment",
+    [1151]="a Rite Record", [1174]="a run recap", [1398]="the Interested list",
+    [1490]="Member Notes edits", [1502]="a shield drag and click",
 }
 local placeNeeds={"solo play","the open world","a guildmate","a dungeon","a raid","a battleground"}
 local addonNeeds={[112]="Auctionator",[187]="BountyHunter",[349]="BountyHunter",[563]="AtlasLoot",[992]="Overlord"}
@@ -86,7 +135,9 @@ local YOUR_TURN, WAITING, WORKED, NOT_READY = 1, 2, 3, 4
 local function status(id,verdict,choice)
     local group=H.groups[id]
     if verdict==1 then return group=="A" and "You confirmed it" or "Helper: worked", WORKED end
-    if group=="B" and not action(id) then return "Helper: not ready yet", NOT_READY end
+    if group=="B" and not action(id) then
+        return "Not tested: "..(limits[id] or "no active observer"), NOT_READY
+    end
     local issue=H.notes[60000+id]
     if issue then
         local m=numbers(issue)

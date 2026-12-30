@@ -56,7 +56,7 @@ for _,complete in ipairs({true,false}) do
     nextScan()
 end
 local s=prepared()
-facts={[98]={1,1},[99]={1,2},[567]={1},[1313]={1,1},[1411]={0}}
+facts={[92]={1,2},[98]={1,1},[99]={1,2},[567]={1},[1313]={1,1},[1411]={0}}
 H.note(20092,3,1,2,1,2)
 H.mark(238,1,1)
 H.scanChecks(s)
@@ -107,7 +107,7 @@ H.note(20137,3,24,0)
 H.scanChecks(s)
 assert(H.verdict(1)==2 and H.verdict(137)==2,"positive evidence of mismatch")
 nextScan()
-H.note(20001,3,16001,0,283,0)
+H.note(20001,3,16001,0,math.floor(H.version/10),H.version%10)
 H.scanChecks(s)
 assert(H.verdict(1)==1,"readable current version")
 -- Simulate a reload. Only numeric categories, a draft-present bit and a

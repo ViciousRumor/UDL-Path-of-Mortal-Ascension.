@@ -16,9 +16,10 @@ local function verify(id,fact)
     end
     local yes,no=r[1]-old[1],r[2]-old[2]
     local ok=yes>0 and no==0
+    if id==433 then ok=ok and yes==1 end
     if id==354 or id==483 then ok=ok and r[3]==fact end
     if (id==338 or id==503) and old[1]>0 then return end
-    if id==338 and ok then
+    if id==338 then
         -- Classification alone says nothing about a guildmate receiving the alert.
         H.mark(id,2,3,fact,old[1],r[1],no)
         return
@@ -41,13 +42,19 @@ local function verify(id,fact)
     end
 end
 local function later(id,fact,delay)
-    if pending[id] then return end
+    if pending[id] then
+        if id==433 then pending[id].overlap=true end
+        return
+    end
     local token,place={},H.context()
     pending[id]=token
     C_Timer.After(delay or .35,function()
         if pending[id]~=token or not H.started then return end
         pending[id]=nil
-        if H.context()==place then verify(id,fact or 1) end
+        if H.context()==place then
+            if token.overlap then last[id]=read(id)
+            else verify(id,fact or 1) end
+        end
     end)
 end
 local ids={}
@@ -67,6 +74,7 @@ local function observe(_,event,...)
     if event=="START_LOOT_ROLL" and H.rollEvidence then H.rollEvidence()
     elseif H.resetEvidence and (event=="CANCEL_LOOT_ROLL" or event=="CANCEL_ALL_LOOT_ROLLS"
         or event=="LOOT_ROLLS_COMPLETE") then H.resetEvidence() end
+    if H.guildEvent then pcall(H.guildEvent,event,ctx,...) end
     if H.watch then H.watch(event,...) end
     if event=="ADDON_ACTION_BLOCKED" or event=="ADDON_ACTION_FORBIDDEN" then
         if a~="UDLBlackLedger" and a~="UDLBlackLedgerTest" then return end
@@ -87,7 +95,8 @@ local function observe(_,event,...)
         if not UnitIsPlayer("target") then later(338)
         elseif UnitIsEnemy("player","target") then
             local lvl=UnitLevel("target")
-            if lvl and lvl>=UnitLevel("player")+10 then later(354,lvl) end
+            if not lvl or (issecretvalue and issecretvalue(lvl)) or lvl<1 then return end
+            if lvl>=UnitLevel("player")+10 then later(354,lvl) end
             local guid=UnitGUID("target")
             if guid and guid~=targets[1] and #targets<2 then targets[#targets+1]=guid; later(302) end
         end
@@ -111,6 +120,7 @@ function H.record(on)
     if H.startPairing then H.startPairing(on) end
     if on and not H.started then
         H.started,H.tick=time(),GetTime()
+        if H.read then pcall(H.read,"watch",1) end
         if H.watchStart then H.watchStart() end
         reset()
         for _,event in ipairs(H.events) do pcall(watch.RegisterEvent,watch,event) end
@@ -133,6 +143,8 @@ function H.record(on)
         end
     elseif not on and H.started then
         if H.watchStop then H.watchStop() end
+        if H.read then pcall(H.read,"watch",0) end
+        if H.guildEvent then pcall(H.guildEvent,"PLAYER_ENTERING_WORLD",H.context()) end
         watch:UnregisterAllEvents()
         if H.restoreErrors then H.restoreErrors(); H.restoreErrors=nil end
         H.duration=(H.duration or 0)+time()-H.started

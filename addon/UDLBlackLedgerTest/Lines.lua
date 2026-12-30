@@ -70,6 +70,9 @@ local function verdict(i, v, requested)
     -- A missing profession, reputation or zone list is no evidence of a fault.
     if i==577 then return a==1 and (b==1 or c==1) and 1 or 3 end
     if i==580 then return a>0 and b>=0 and test(b<=a) or 3 end
+    -- A diagnostic can describe an older event. Live cards require their own
+    -- fresh recording window before the helper can assign a verdict.
+    if H.prove and H.groups[i]=="B" and H.required[i] and i~=705 then return 3 end
     if i==705 and H.context()==4 then return a==0 and 3 or test(a==1) end
     if not requested then return 3 end
     if i==2 then return a==1 and b and b>0 and 1 or 3 end

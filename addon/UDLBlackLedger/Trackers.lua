@@ -2417,8 +2417,16 @@ end
 G.slash.dnd = function(rest) print("|cffbb9a6eBlack Ledger:|r " .. G.dndToggle(rest)); return "dnd" end
 BINDING_NAME_UDLBLACKLEDGER_PROFILE = "Next Black Ledger profile"
 BINDING_NAME_UDLBLACKLEDGER_DND = "Mute Black Ledger alerts for one hour"
-function UDLBlackLedger_NextProfile() G.slash.profile("") end
-function UDLBlackLedger_DoNotDisturb() G.slash.dnd() end
+function UDLBlackLedger_NextProfile()
+    if G.playFacts then pcall(G.actionSeen, "profileStart") end
+    G.slash.profile("")
+    if G.playFacts then pcall(G.actionSeen, "profile") end
+end
+function UDLBlackLedger_DoNotDisturb()
+    if G.playFacts then pcall(G.actionSeen, "quietStart") end
+    G.slash.dnd()
+    if G.playFacts then pcall(G.actionSeen, "quiet") end
+end
 -- 0.82.0: the War Room.
 G.slash.warroom = function() G.openView("warroom"); return "warroom" end
 G.slash.wars = function() G.openView("wars"); return "wars" end
@@ -2514,7 +2522,11 @@ G.slash.splash = function(rest) return say(G.mkCmd, "splash", rest) end
 G.slash.card = function(rest) return say(G.mkCmd, "card", rest) end
 G.slash.mark = function(rest) return say(G.mkCmd, "mark", rest) end
 BINDING_NAME_UDLBLACKLEDGER_STREAMER = "Streamer mode on or off"
-function UDLBlackLedger_Streamer() G.slash.streamer("") end
+function UDLBlackLedger_Streamer()
+    if G.playFacts then pcall(G.actionSeen, "streamStart") end
+    G.slash.streamer("")
+    if G.playFacts then pcall(G.actionSeen, "stream") end
+end
 G.slash.lastword = function(rest) return say(G.pfCmd, "lastword", rest) end
 G.slash.oath = function(rest) return say(G.pfCmd, "oath", rest) end
 G.slash.match = function(rest) return say(G.pfCmd, "match", rest) end
@@ -2559,7 +2571,10 @@ end
 BINDING_NAME_UDLBLACKLEDGER_LAYOUT = "Layout mode: place every tracker"
 function UDLBlackLedger_Layout() G.slash.layout("") end
 BINDING_NAME_UDLBLACKLEDGER_WARROOM = "Open the War Room"
-function UDLBlackLedger_OpenWarRoom() G.openView("warroom") end
+function UDLBlackLedger_OpenWarRoom()
+    G.openView("warroom")
+    if G.playFacts then pcall(G.actionSeen, "war") end
+end
 
 -- An entry in the game's own options (Esc, Options, AddOns) that opens the Black Ledger's Settings.
 do
@@ -2714,7 +2729,60 @@ function G.gameTestCmd(rest)
     return G.bpOldTest(rest)
 end
 G.slash.hold = function() local ok, msg = G.pveDo(G.bpHold) return ok and msg or nil end
-function _G.UDLBlackLedger_Hold() G.pveDo(G.bpHold) end
+-- Look up both directions. An unassigned or unreadable key proves nothing.
+function G.keySeen(id, arg, msg)
+    local db, frame = G.state(), ns.panelEnv.frame
+    if G.practice or G.measuring or not db then return end
+    local f = G.playFacts
+    local page = id == 890 and db.ui.pins[arg]
+    if id == 890 then
+        if not msg then f.pinSlot = nil end
+        if not page or (msg and f.pinSlot ~= arg) then return end
+    end
+    local name = "UDLBLACKLEDGER_" .. (id == 523 and "QUICKBOUNTY" or id == 557 and "HOLD" or "PIN" .. arg)
+    local key = GetBindingKey(name)
+    if not G.readable(key) or type(key) ~= "string" or key == "" then return end
+    local resolved = GetBindingAction(key)
+    if not G.readable(resolved) then return end
+    local binding = resolved == name and 1 or 2
+    local function save(second, third)
+        f.actions = f.actions or {}
+        local row = f.actions[id]
+        f.actions[id] = {(row and row[1] or 0)+1, binding, second and 1 or 2, third}
+    end
+    if id == 523 then
+        local targeted = UnitExists("target")
+        if G.readable(targeted) and targeted == false then save(arg and msg == "Target an enemy player first") end
+    elseif id == 557 then
+        local grouped = IsInGroup()
+        if G.readable(grouped) and grouped == false and G.bpOn("holdpull") then
+            save(not arg and (msg == "Join a group first" or msg == "This key is for healers. Your usual role is in Settings, Your dungeon group"))
+        end
+    else
+        for t,tab in ipairs(G.TABS) do
+            for i,k in ipairs(tab.cards or {}) do
+                if k == page then
+                    if not msg then
+                        if not G.canReach(page) or G.starterShut(page) then return end
+                        f.pinSlot, f.pinTab, f.pinCard, f.pinBound = arg, t, i, binding
+                        f.pinOpened = frame:IsShown() and G.nav.view == page and 1 or 2
+                    elseif G.nav.view == "settings" and msg:IsVisible() then
+                        f.pinSlot = nil
+                        if f.pinTab == t and f.pinCard == i and binding == f.pinBound then
+                            local text = msg:GetText()
+                            if G.readable(text) then save(f.pinOpened == 1, text == (G.titles[page] or page) .. ". Key: " .. key and 1 or 2) end
+                        end
+                    end
+                    return
+                end
+            end
+        end
+    end
+end
+function _G.UDLBlackLedger_Hold()
+    local ok, msg = G.pveDo(G.bpHold)
+    if G.playFacts then pcall(G.keySeen, 557, ok, msg) end
+end
 _G.BINDING_NAME_UDLBLACKLEDGER_HOLD = "Hold the pull, for healers. Press again to let go"
 ns.addTest({key = "hold", about = "Hold the pull: the large HOLD as a tank sees it, for 6 seconds", run = function()
     G.bpSampleUntil = time() + 6
@@ -3614,4 +3682,7 @@ end
 G.oldRunProofOver = G.rpRunOver
 function G.rpRunOver(recap) pcall(G.runProofEnd, recap); return G.oldRunProofOver(recap) end
 for i = 1, 9 do _G["BINDING_NAME_UDLBLACKLEDGER_PIN" .. i] = "Open pinned screen " .. i end
-function UDLBlackLedger_Pin(i) G.pinGo(i) end
+function UDLBlackLedger_Pin(i)
+    G.pinGo(i)
+    if G.playFacts then pcall(G.keySeen, 890, i) end
+end

@@ -15,6 +15,48 @@ function G.helperFacts()
     local function compare(a,b) return known(a) and known(b) and result(a==b) or 3 end
     local function seen(v) return v and 1 or 0 end
     local ui=db.ui
+    -- Read the underlying slots and quest rows separately from the normal
+    -- summaries. One unavailable slot invalidates the count, not the scan.
+    check(2,function()
+        local total=G.potionCount()
+        if not known(total) then return 3 end
+        local bags=C_Container
+        local instant=C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+        local n=0
+        for bag=0,4 do
+            local slots=bags.GetContainerNumSlots(bag)
+            if not known(slots) or slots<0 then return 3 end
+            for slot=1,slots do
+                local item=bags.GetContainerItemInfo(bag,slot)
+                if item~=nil then
+                    if not known(item.itemID) then return 3 end
+                    local _,_,_,_,_,class,sub=instant(item.itemID)
+                    if not known(class) or not known(sub) then return 3 end
+                    local name=item.itemName or C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(item.itemID)
+                    if class==0 and sub==1 or known(name) and name:find("Healthstone",1,true) then
+                        if not known(item.stackCount) or item.stackCount<1 then return 3 end
+                        n=n+item.stackCount
+                    elseif not known(name) then return 3 end
+                end
+            end
+        end
+        return n>0 and compare(n,total) or 0,total
+    end)
+    check(92,function()
+        local list=G.questLog()
+        if not list then return 3 end
+        local n,rows=0,C_QuestLog.GetNumQuestLogEntries()
+        if not known(rows) or rows<0 then return 3 end
+        for i=1,rows do
+            local q=C_QuestLog.GetInfo(i)
+            if not q then return 3 end
+            if not q.isHeader and not q.isHidden then
+                if not known(q.questID) or not tonumber(q.questID) then return 3 end
+                n=n+1
+            end
+        end
+        return n>0 and compare(n,#list) or 0,#list
+    end)
     check(98,function()
         if not (G.featureOn("attunements") or G.featureOn("keyholders")) then return 0 end
         local count=C_Item and C_Item.GetItemCount or GetItemCount
@@ -125,7 +167,7 @@ function G.helperFacts()
         local n=0
         for _ in pairs(s and s.byScreen or {}) do n=n+1 end
         if n<5 or not s.n or s.n<5 then return 0 end
-        return 1,result(s.worst<=ns.SPEED_GOALS.screen)
+        return 1,result(s.worst<=ns.SPEED_GOALS.screen),seen(G.speed.opens and G.speed.opens>=5)
     end)
     check(561,function()
         if not G.rsOn("wantedgear") then return 0 end
@@ -133,9 +175,15 @@ function G.helperFacts()
         if not next(quests) then return 0 end
         local lines={}
         for _,b in ipairs(G.rsBack()) do lines[b.place]=G.rsBackLine(b) end
+        -- Worth going back caches quest totals for 30 seconds. Do not
+        -- mistake a changed log for a missing dungeon during that interval.
+        local cached=G.rsFacts().quests
         for place,list in pairs(quests) do
-            if not lines[place] then return 0 end
-            if not lines[place]:find(ns.plural(#list,"quest").." in your log",1,true) then return 2 end
+            if not cached[place] or #cached[place]~=#list then return 0 end
+        end
+        for place,list in pairs(quests) do
+            local count=lines[place] and lines[place]:match("(%d+) quests? in your log")
+            if tonumber(count)~=#list then return 2 end
         end
         return 1
     end)
@@ -177,21 +225,13 @@ function G.helperFacts()
         local shift=ns.ownShift(G.realmNow(),date("%Y-%m-%d %H:%M"))
         if not shift then return 0 end
         local text=ns.displayDate(e.startsAt,true)
-        local t=ns.shiftWhen(e.startsAt,shift):sub(12,16)
-        return result(text:match("^%d+ %a%a%a ") and text:sub(-5)==e.startsAt:sub(12,16)),
-            result(G.ownText(e.startsAt):find(t.." your time",1,true))
-    end)
-    check(1197,function()
-        local id=current()
-        if not id then return 0 end
-        for _,r in ipairs(ns.proofsFor(db,id)) do
-            if r.state=="Captured" and r.file and r.at then
-                local name=r.file
-                local label=ns.displayDate(r.at,true)
-                return result(label:match("^%d+ %a%a%a .-%d%d:%d%d$")),result(r.file==name and safeText(name)==name)
-            end
-        end
-        return 0
+        local month,day,hour,minute=e.startsAt:match("^%d%d%d%d%-(%d%d)%-(%d%d) (%d%d):(%d%d)")
+        local months={"Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"}
+        local prefix=tonumber(day).." "..months[tonumber(month)].." "
+        local clock=(tonumber(hour)*60+tonumber(minute)+shift)%1440
+        local t=("%02d:%02d your time"):format(math.floor(clock/60),clock%60)
+        return result(text:sub(1,#prefix)==prefix and text:sub(-5)==hour..":"..minute),
+            result(G.ownText(e.startsAt):find(t,1,true))
     end)
     check(1313,function()
         local function limit(k)
@@ -204,6 +244,32 @@ function G.helperFacts()
         return limit("memberrecord"),limit("evaluation")
     end)
     return out
+end
+
+-- Compare the visible journal row with its source, not a filename
+-- against itself. Keep all text inside the Ledger.
+function G.helperJournal(out)
+    local id=current()
+    if not id then return end
+    local rows=questDetails(nil,"rows")
+    for i,r in ipairs(ns.proofsFor(db,id)) do
+        if i>8 then break end
+        if r.state=="Captured" and r.file and r.file~="" and r.at then
+            local stamp=ns.displayDate(r.at,true)
+            local source=stamp.."  "..r.file.."  "
+            for _,row in ipairs(rows) do
+                if row.text:IsVisible() and row.raw and row.raw:find(source,1,true) then
+                    local label=row.text:GetText()
+                    if not G.readable(label) or label=="" then return end
+                    local shown,file=label:match("^%s*(.-)%s%s+(%S+)%s%s+")
+                    if not shown then return end
+                    local dated=stamp:match("^%d+ %a%a%a .-%d%d:%d%d$") and shown==stamp
+                    out[1197]={dated and 1 or 2,file==r.file and 1 or 2}
+                    return
+                end
+            end
+        end
+    end
 end
 
 -- Read only the settings named on the card. Never serialize a draft,

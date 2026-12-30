@@ -143,7 +143,7 @@ local function screen(s,i,size,si,add)
     if ok and key then
         s.screens[key]=s.screens[key] or {}
         s.screens[key][size]={fit=r[3],clip=r[4],reason=r[5],white=r[6],wide=r[7],scroll=r[8],
-            tooltip=r[9],fault=r[10],unread=r[11],motion=r[12],measured=d.measured,cards=d.cards}
+            tooltip=r[9],fault=r[10],unread=r[11],motion=r[12],measured=d.measured,cards=d.cards,draw=d.draw}
     end
     if r[3]==-1 then s.unavailable=s.unavailable+1
     elseif r[3]<0 then s.measurementErrors=s.measurementErrors+1

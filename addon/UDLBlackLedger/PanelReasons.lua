@@ -348,6 +348,12 @@ function G.rsGot(name, id)
     if not w then return end
     G.rsDirty = time()
     G.alert("wantgot", ("You have %s%s. It is off your Wanted gear"):format(w.name, w.runs > 0 and " after " .. ns.plural(w.runs, "run") or ""), {subject = w.name})
+    if G.playFacts and not G.practice then
+        pcall(function()
+            G.playFacts.wantDone=(G.playFacts.wantDone or 0)+1
+            G.playFacts.wantGone=ns.sameItem(w.name,w.id,name,id) and not ns.wantFind(db,w.name,w.id) and 1 or 2
+        end)
+    end
     G.rsDraw()
     return w
 end

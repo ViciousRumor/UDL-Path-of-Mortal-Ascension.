@@ -1,6 +1,6 @@
 local _,H=...
--- Routes already available before Part 1. All other watched checks remain
--- unavailable, even when a partial observation has been captured.
+-- Recording routes shared by the observers and My results.
+-- An incomplete observation never supplies a missing step.
 H.waitFor={
     [215]="a whisper outside an instance", [302]="two different enemy targets",
     [354]="an enemy target ten levels higher", [433]="a dungeon boss kill",
@@ -15,10 +15,60 @@ H.waitFor={
     [360]="a nearby guildmate in your group", [434]="a hand locked in a dungeon",
     [449]="a dungeon ready check", [463]="/bl gametest raidid after a boss",
     [504]="an open flight map", [677]="/bl gametest pulls before a pull and boss",
-    [705]="a battleground",
+    [705]="a battleground", [1398]="the Interested list",
 }
 H.activeRead={}
 for _,id in ipairs({216,300,303,304,305,306,346,355,360,434,449,463,504,677}) do H.activeRead[id]=true end
+
+-- Each observation belongs to one event window. Never fill in a missing
+-- step with a result from another window, even after a reload.
+local required={
+    [17]=3,[27]=3,[110]=2,[127]=2,[216]=1,[237]=3,[243]=3,
+    [300]=2,[303]=1,[304]=1,[305]=2,[306]=4,[341]=2,[346]=2,[355]=1,[358]=1,
+    [360]=1,[434]=1,[449]=3,[463]=1,[474]=2,[504]=2,[515]=3,[523]=2,[538]=3,[557]=2,[677]=3,[678]=3,
+    [683]=2,[706]=3,[736]=3,[890]=3,[920]=2,[955]=1,[1003]=2,[1049]=2,[1151]=1,
+    [1174]=1,[1398]=2,[1490]=2,[1502]=2,
+}
+H.required=H.required or {}
+for id,count in pairs(required) do
+    H.required[id]=count
+    H.activeRead[id]=nil
+end
+function H.prove(id,...)
+    local count=required[id]
+    if not H.started or not count or count~=select("#",...) or H.invalid or not H.code then return end
+    local old=H.steps[id]
+    local changed,partial,failed=false,false,false
+    for i=1,count do
+        local answer=select(i,...)
+        if answer~=1 and answer~=2 and answer~=3 then return end
+        if answer==3 then partial=true end
+        if answer==2 then failed=true end
+        if not old or not old[i] or old[i].answer~=answer then changed=true end
+    end
+    if not changed then return end
+    if old and next(old) then
+        -- Incomplete samples cannot displace a complete observation.
+        if partial and not failed and H.verdict(id)~=3 then return end
+        if not H.retry(id) then return end
+    end
+    for i=1,count do
+        local answer=select(i,...)
+        H.step(id,i,1,answer,answer==1 and 401 or answer==2 and 402 or 404,count)
+    end
+    return true
+end
+
+function H.playProof(a,b,ev,ctx,boundary)
+    if not H.started then return end
+    if boundary then ev.boundary=true end
+    if H.dungeonProof then pcall(H.dungeonProof,a,b,ev,ctx) end
+    if boundary then return end
+    if H.worldProof then pcall(H.worldProof,a,b,ev,ctx) end
+    if H.guildProof then pcall(H.guildProof,a,b,ev,ctx) end
+    if H.actionProof then pcall(H.actionProof,a,b,ev,ctx) end
+    if H.controlProof then pcall(H.controlProof,a,b,ev,ctx) end
+end
 
 -- Read a fresh diagnostic on opening the question and when answering it.
 -- An empty or blocked read never borrows the last scan's figures.

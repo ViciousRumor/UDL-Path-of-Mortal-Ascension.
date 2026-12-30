@@ -186,27 +186,56 @@ class TestStepReader(unittest.TestCase):
                 self.assertNotIn("PrivateTester", str(exc.exception))
                 self.assertFalse(stream.getvalue())
 
+    def test_historical_counts_are_kept_per_attempt(self):
+        for version in (2820, 2830):
+            with self.subTest(version=version):
+                old = step(1, total=1, number=474, version=version)
+                changed = step(1, total=1, number=1, version=version)
+                _, evidence, _, _ = reader.parse(report(old, changed, version=version))
+                for n in (474, 1):
+                    self.assertEqual(reader.verdict(evidence, version, n), "Works")
+                for extra in (old, step(2, number=474, version=version)):
+                    with self.assertRaises(ValueError):
+                        reader.parse(report(old, extra, version=version))
+
+    def test_count_uses_step_version_even_under_a_different_header(self):
+        current = reader.catalog_version()
+        self.assertEqual(reader.catalog()[1][474], 2)
+        old = step(1, total=1, number=474)
+        first = step(1, number=474, version=current)
+        last = step(2, number=474, version=current)
+        _, evidence, _, _ = reader.parse(report(old, last, version=current))
+        self.assertEqual(reader.verdict(evidence, 2820, 474), "Works")
+        self.assertEqual(reader.verdict(evidence, current, 474), "Not tested")
+        _, evidence, _, _ = reader.parse(report(old, first, last, version=current))
+        self.assertEqual(reader.verdict(evidence, current, 474), "Works")
+        for number, wrong in ((474, 1), (474, 3), (1, 1), (215, 2)):
+            with self.subTest(number=number, wrong=wrong), self.assertRaises(ValueError):
+                reader.parse(report(step(1, total=wrong, number=number, version=current), version=2820))
+
     def test_required_judges_and_totals(self):
+        current = reader.catalog_version()
         groups, required = reader.catalog()
         self.assertEqual(len(groups), 296)
         self.assertEqual(sum(g == "A" for g in groups.values()), 64)
         n = next(k for k, group in groups.items() if group == "A" and required[k] > 1)
         total = required[n]
-        rows = [step(i, total=total, number=n) for i in range(1, total)]
-        _, evidence, _, _ = reader.parse(report(*rows))
-        self.assertEqual(reader.verdict(evidence, 2820, n), "Not tested")
+        rows = [step(i, total=total, number=n, version=current) for i in range(1, total)]
+        _, evidence, _, _ = reader.parse(report(*rows, version=current))
+        self.assertEqual(reader.verdict(evidence, current, n), "Not tested")
         with self.assertRaises(ValueError):
-            reader.parse(report(*rows, step(total, total=total, number=n)))
-        _, evidence, _, _ = reader.parse(report(*rows, step(total, total=total, number=n, judge=2)))
-        self.assertEqual(reader.verdict(evidence, 2820, n), "Works")
+            reader.parse(report(*rows, step(total, total=total, number=n, version=current), version=current))
+        _, evidence, _, _ = reader.parse(report(*rows, step(total, total=total, number=n, version=current, judge=2), version=current))
+        self.assertEqual(reader.verdict(evidence, current, n), "Works")
         with self.assertRaises(ValueError):
-            reader.parse(report(step(1, total=1, number=n, judge=2)))
+            reader.parse(report(step(1, total=1, number=n, version=current, judge=2), version=current))
 
     @unittest.skipUnless(shutil.which("lua5.1"), "Requires Lua 5.1")
     def test_actual_helper_report(self):
         raw = subprocess.check_output([shutil.which("lua5.1"), "tests/addon/helper-results.lua", "--print"], text=True)
         code, evidence, info, copies = reader.parse(raw)
         self.assertEqual(code, "T1")
+        self.assertEqual(reader.catalog_version(), info[1][0])
         self.assertEqual(reader.verdict(evidence, info[1][0], 467), "Works")
         self.assertEqual(reader.verdict(evidence, info[1][0], 215), "Problem")
         self.assertEqual(reader.verdict(evidence, info[1][0], 238), "Works")

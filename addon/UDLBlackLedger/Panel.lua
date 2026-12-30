@@ -1370,6 +1370,16 @@ function G.notice(kind, text)
         if not G.floodOK(text, ns.URGENT_NOTICE[kind]) then return end
     end
     print(text)
+    if G.playFacts and kind=="records" and not G.practice then
+        pcall(function()
+            local rc=db.runs and db.runs.list and db.runs.list[1]
+            if rc and rc.kind=="party" and rc.ended and math.abs(time()-rc.ended)<=2
+                and text:find(G.cleanLine(ns.streamText(ns.runText(rc))):sub(1,60),1,true) then
+                G.playFacts.recapStart=rc.start
+                G.playFacts.recapWord=text:find("Black Ledger: Run complete.",1,true)==1 and 1 or 2
+            end
+        end)
+    end
     if G.hushed() then return end
     if ui and ui.bigAlerts and kind ~= "records" and G.bigAlert then G.bigAlert(text, ns.lookColor(ui, kind)) end
     -- 0.134.0: a sound of its own for this kind of notice, or none.
@@ -1647,6 +1657,11 @@ function G.alert(key, text, opt)
     end
     if c.banner and not held then pcall(G.bigAlert, text, ns.alertColor(db.ui, key)) end
     if c.chat and not opt.noChat then print("|cffbb9a6eBlack Ledger:|r " .. text) end
+    if G.playFacts and key=="wantgot" and not G.practice and not opt.force and c.chat
+        and not opt.noChat and type(opt.subject)=="string" and not (ns.stream and ns.stream.on) then
+        G.playFacts.wantAlert=(G.playFacts.wantAlert or 0)+1
+        G.playFacts.wantWord=text:find("You have "..opt.subject,1,true)==1 and 1 or 2
+    end
     if c.sound and not held and not (c.voice ~= false and G.vcSay and G.vcSay(opt.voice or ns.voiceKey(key, text))) then
         G.playSound(ns.alertSound(db.ui, key) or opt.sound or (def and def.sound) or "rush")
     end
@@ -4663,7 +4678,9 @@ G.once(function()
             G.kyTitles = G.kyTitles or {}
             for _, q in ipairs(G.questLog() or {}) do G.kyTitles[q.id] = q.title end
             G.kyDirty = true
-        elseif event == "READY_CHECK" then pcall(G.readyCheck); pcall(G.paceMaybe, "ready")
+        elseif event == "READY_CHECK" then
+            if G.playFacts and not G.practice then G.playFacts.readyBase=G.playFacts.readyRead or 0 end
+            pcall(G.readyCheck); pcall(G.paceMaybe, "ready")
         elseif event == "START_PLAYER_COUNTDOWN" then pcall(G.kyPull, "the game's countdown", b)
         elseif event == "START_TIMER" then pcall(G.kyPull, "the game's countdown", b)
         elseif event == "GROUP_ROSTER_UPDATE" then
@@ -4898,6 +4915,7 @@ end})
 ns.addTest({key = "loot", about = "Loot agreement: the line that stands beside a loot roll", run = function()
     G.alert("lootrule", "Sample: Loot rule: Need only what you will wear now. Select Agree", {force = true})
     if not G.ltShow(20, 1) then return "Loot agreement is off in Settings, Feature switches" end
+    if G.playFacts then pcall(G.actionSeen, "loot") end
     return "The rule stands on your screen for 20 seconds. Drag it where you like"
 end})
 ns.addTest({key = "onedeep", about = "One person deep: a sample list on the Roster Book, for Inner Council", run = function()
@@ -5743,6 +5761,22 @@ G.once(function()
     -- Both sides move with the Reference row. Keep at least three lines
     -- of chat text plus the editor's vertical padding.
     local area = _G.UDLBlackLedgerCouncilNoteScroll
+    function G.observeNotes()
+        if not area or not G.noteText or not G.noteText.HookScript or not area.HookScript then return end
+        G.observeNotes=nil
+        local function edits(_,typed)
+            local f=G.playFacts
+            if not f then return end
+            if typed and not G.practice and not G.measuring then
+                f.noteEdit=(f.noteEdit or 0)+1
+            else
+                f.noteVisit=(f.noteVisit or 0)+1
+                f.noteEdit=nil
+            end
+        end
+        G.noteText:HookScript("OnTextChanged",edits)
+        area:HookScript("OnHide",edits)
+    end
     area:ClearAllPoints()
     area:SetPoint("BOTTOMLEFT", views.membernotes, "BOTTOMLEFT", 1, 64)
     area:SetPoint("BOTTOMRIGHT", views.membernotes, "BOTTOMRIGHT", -26, 64)
@@ -7255,13 +7289,29 @@ G.miniBar.text:SetJustifyH("LEFT")
 G.miniBar.waiting = G.miniBar:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
 G.miniBar.waiting:SetPoint("TOPLEFT", G.miniBar.text, "BOTTOMLEFT", 0, -3)
 G.miniBar.waiting:SetJustifyH("LEFT")
-G.miniBar:SetScript("OnDragStart", function(self) self:StartMoving(); G.beginDrag(self, "Folded window") end)
+G.miniBar:SetScript("OnDragStart", function(self)
+    self:StartMoving()
+    G.beginDrag(self, "Folded window")
+    if G.playFacts then pcall(G.shieldDrag,G.drag,false) end
+end)
 G.miniBar:SetScript("OnDragStop", function(self)
+    local drag=G.drag
     G.endDrag(self); self:StopMovingOrSizing()
+    if G.playFacts then pcall(G.shieldDrag,drag,true) end
     local point, _, rel, x, y = self:GetPoint(1)
     if db and db.ui then db.ui.miniPoint = {point, rel, x, y} end
 end)
-G.miniBar:SetScript("OnClick", function() G.setMinimized(frame:IsShown()) end)
+G.miniBar:SetScript("OnClick", function(self)
+    local open,f=frame:IsShown(),G.playFacts
+    local test=f and f.shieldAt and not open and not G.practice and not G.measuring
+        and db.ui.miniStyle=="emblem" and not G.pieceGet("pill","locked")
+        and self:IsVisible() and not InCombatLockdown() and GetTime()-f.shieldAt<=60
+    G.setMinimized(open)
+    if test and f==G.playFacts then
+        f.shieldOpen=frame:IsShown() and 1 or 2
+        f.shieldAt=nil
+    end
+end)
 -- What waits, as a small red count on the emblem when only the emblem shows.
 G.miniBar.count = G.miniBar:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
 G.miniBar.count:SetPoint("BOTTOMRIGHT", G.miniBar.emblem, "BOTTOMRIGHT", 2, 0)
@@ -7810,11 +7860,16 @@ end
 -- Key bindings: Capture proof and the Phylactery.
 _G.BINDING_NAME_UDLBLACKLEDGER_PROOF = "Capture proof for your current Oath"
 _G.BINDING_NAME_UDLBLACKLEDGER_PHYLACTERY = "Open the Phylactery"
-function _G.UDLBlackLedger_CaptureProof()
+function _G.UDLBlackLedger_CaptureProof(fromKey)
+    local prior = G.playFacts and G.proof
     local ok, msg = pcall(function() return G.captureProof(db and db.path and current() or nil, "key") end)
+    if G.playFacts and fromKey == true and ok and G.proof and G.proof ~= prior then pcall(G.actionSeen, "proofKey") end
     if type(msg) == "string" and msg ~= "" then print("|cffbb9a6eBlack Ledger:|r " .. (ok and msg or ns.plainError(msg))) end
 end
-function _G.UDLBlackLedger_Phylactery() G.slash.phylactery("") end
+function _G.UDLBlackLedger_Phylactery()
+    G.slash.phylactery("")
+    if G.playFacts then pcall(G.actionSeen, "box") end
+end
 -- 0.105.0: the one search has one key, and /bl search.
 _G.BINDING_NAME_UDLBLACKLEDGER_SEARCH = "Search the Black Ledger"
 function _G.UDLBlackLedger_Search() G.searchOpen("") end
@@ -8515,6 +8570,12 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
                 return t.serial,t.ok or 0,seen,words,inside,t.sound or 0,t.alerts or 0,t.answered or 0,t.number or 0,t.issues or 0,G.layoutOn and 1 or 0
             end
             _G.UDLBlackLedgerTestReceiver(function(op, i, size)
+                if op=="watch" then
+                    if i==1 and G.observeNotes then pcall(G.observeNotes) end
+                    -- Session counters belong only to the optional recorder.
+                    G.playFacts=i==1 and {} or nil
+                    return
+                end
                 if not db or G.practice then return nil,2 end
                 if op=="automaticReload" then return G.helperReload() end
                 if op=="scanPlace" then
