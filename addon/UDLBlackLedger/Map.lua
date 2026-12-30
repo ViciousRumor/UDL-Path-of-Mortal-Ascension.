@@ -387,7 +387,9 @@ function ns.newMapPainter(gm, api)
     function painter.hbd(pins, show, size, skipMinimap)
         if not pins.AddWorldMapIconMap or not (skipMinimap or pins.AddMinimapIconMap) then return false end
         local labels = api.showNames and api.showNames()
-        if unchanged(painter, pins, show, size, skipMinimap, labels) then return painter.used end
+        if unchanged(painter, pins, show, size, skipMinimap, labels,
+            pins.AddWorldMapIconMap, pins.AddMinimapIconMap,
+            pins.RemoveAllWorldMapIcons, pins.RemoveAllMinimapIcons) then return painter.used end
         if pins:RemoveAllWorldMapIcons(painter) == false then return false end
         if pins:RemoveAllMinimapIcons(painter) == false then return false end
         local world = dotSet("hbd-world", api.UIParent, size)
