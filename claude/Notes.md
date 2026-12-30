@@ -211,3 +211,4 @@ N-107 2026-12-30 18:08 UTC ADD to 0.283.0, points 10 to 22, once the owner appro
   (21) Read. HelperMeasure.lua white(): GetColorTexture is not in the client's documented widgets, and 130937 is most likely ChatFrameBackground, not WHITE8X8 (130871). Do not trust either number: set WHITE8X8 on a hidden texture of our own once and compare what GetTexture gives back. DoesClipChildren is the client's name, not GetClipsChildren.
   (22) Read. With the Ledger closed the scan uses oldLookShow, so the opening fade never runs and faults like the white tabs of 0.280.0 are not seen. Open once with the real fade at the start of a scan, wait for it, then measure. Put the window back as it was.
   Also to N-104 (4): 1411 fails for the same reason, the scan itself opens plan.
+N-108 2026-12-30 18:09 UTC The owner approved N-107: points 10 to 22 and the 1411 line go into 0.283.0, on the branch of 479. Claude reviews 479 once, after they are in. No merge, install or Part 2.
