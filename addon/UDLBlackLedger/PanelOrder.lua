@@ -1862,7 +1862,7 @@ function G.lsFit(b, words, go, name)
     if w <= 0 then w = #words * 6.5 end
     w = math.ceil(w) + 22
     b:SetWidth(w)
-    b:Show()
+    if not b:IsShown() then b:Show() end
     return w
 end
 function G.lsPane(key)

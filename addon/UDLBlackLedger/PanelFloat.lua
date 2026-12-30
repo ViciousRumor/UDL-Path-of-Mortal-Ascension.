@@ -430,9 +430,25 @@ function G.stPage()
     local group = ns.MODERN_SETTINGS[at.group] or ns.MODERN_SETTINGS[1]
     return group, group.pills and (group.pills[at.pill] or group.pills[1]) or nil
 end
+-- Keep the original page and pill numbers for links and the opening page.
+-- Only the displayed order changes. Visibility is still checked on each visit.
+function G.stOrder(list, field)
+    G.settingsOrder = G.settingsOrder or {}
+    local settingsOrder = G.settingsOrder
+    if settingsOrder[list] then return settingsOrder[list] end
+    local order, labels = {}, {}
+    for i, entry in ipairs(list) do
+        local key = field and i or entry
+        order[i] = key
+        labels[key] = (field and entry[field] or G.SECTION_SHORT[entry] or entry):lower()
+    end
+    table.sort(order, function(a, b) return labels[a] < labels[b] end)
+    settingsOrder[list] = order
+    return order
+end
 function G.stSections()
     local group, pill = G.stPage()
-    return G.settingGroupList({sections = pill and pill[2] or group.sections})
+    return G.settingGroupList({sections = G.stOrder(pill and pill[2] or group.sections)})
 end
 function G.stGo(group, pill)
     G.stAt = {group = group, pill = pill or 1}
@@ -460,7 +476,8 @@ end
 -- The list on the left: Settings and the parts of your guild life, with the sections of a long page under it.
 function G.stSideItems()
     local out, at = {}, G.stPage()
-    for i, g in ipairs(ns.MODERN_SETTINGS) do
+    for _, i in ipairs(G.stOrder(ns.MODERN_SETTINGS, "name")) do
+        local g = ns.MODERN_SETTINGS[i]
         out[#out+1] = {text = g.name, group = g, open = g == at, run = function() G.stGo(i, g == at and G.stAt.pill or 1) end}
         local list = g == at and G.stSections() or {}
         if #list > 2 then
@@ -638,7 +655,12 @@ function G.stBar()
         view.stBar = bar
     end
     local spec = {part = pill and pill[1], pills = {}}
-    for i, p in ipairs(group.pills or {}) do spec.pills[i] = {p[1], p[1], function() G.stGo(1, i) end} end
+    if group.pills then
+        for pos, i in ipairs(G.stOrder(group.pills, 1)) do
+            local label = group.pills[i][1]
+            spec.pills[pos] = {label, label, function() G.stGo(G.stAt.group, i) end}
+        end
+    end
     bar:SetShown(#spec.pills > 0)
     G.lsPills(bar, spec, 0)
     local top = #spec.pills > 0 and -28 or 0
@@ -1044,6 +1066,7 @@ function G.pillBuild()
     local p = CreateFrame("Frame", nil, bar)
     p:SetAllPoints(bar)
     p.panel = G.floatPanel(p)
+    p.alone = false
     p.panel.back = ns.skinBox(p, p, "BACKGROUND", 0, "Round", .5, ns.MODERN_ART)
     p.panel.edge = ns.skinBox(p, p, "BACKGROUND", 1, "RoundEdge", .5, ns.MODERN_ART)
     p.ring = G.modernTex(p, "ARTWORK", 1, "Ring"); p.ring:SetSize(40, 40); p.ring:SetPoint("LEFT", p, "LEFT", 5, 0)   -- the ring has its dark plate in it
@@ -1134,9 +1157,24 @@ function G.pillDraw()
         bar:SetSize(x + 16 + (tonumber((p.go:GetWidth())) or 60) + 12, 48)
     end
     local clear = tonumber(G.pieceGet("pill", "alpha")) or .8
-    p.panel.fit(clear, C.border, 24)
-    p.panel.back:SetColor(C.panel[1], C.panel[2], C.panel[3], clear)
-    p.panel.show(true)
+    -- Emblem128 holds the entire shield. Keep its square texture uncut
+    -- and leave the count and the 48 by 48 click target independent of it.
+    if p.alone ~= alone then
+        p.alone = alone
+        p.ring:SetShown(not alone)
+        if not alone then p.emblem:SetAlpha(1) end
+        p.emblem:ClearAllPoints()
+        p.emblem:SetPoint("CENTER", alone and p or p.ring, "CENTER", 0, 0)
+        local size = alone and 42 or 29
+        p.emblem:SetSize(size, size)
+    end
+    if alone then
+        p.emblem:SetAlpha(clear)
+    else
+        p.panel.fit(clear, C.border, 24)
+        p.panel.back:SetColor(C.panel[1], C.panel[2], C.panel[3], clear)
+    end
+    p.panel.show(not alone)
     local on = G.pieceGet("pill", "show")
     -- 0.253.0: away for a proof's picture and outside the guild, also while the window is closed.
     if frame:IsShown() then G.miniRequested = nil end

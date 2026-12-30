@@ -114,7 +114,8 @@ function ns.skinBoxMethods:Lay(size, out, drop, square)
     if type(w) == "number" and w > 0 then size = math.min(size, math.floor((w + out * 2 - 1) / 2)) end
     if type(h) == "number" and h > 0 then size = math.min(size, math.floor((h + out * 2 - 1) / 2)) end
     if size < 1 then size = 1 end
-    for i = 1, 9 do p[i]:ClearAllPoints() end
+    -- Fresh slices have no anchors to clear on their first layout.
+    if self.size then for i = 1, 9 do p[i]:ClearAllPoints() end end
     p[1]:SetPoint("TOPLEFT", r, "TOPLEFT", -out, out - drop)
     p[3]:SetPoint("TOPRIGHT", r, "TOPRIGHT", out, out - drop)
     p[7]:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", -out, -out - drop)
@@ -186,11 +187,16 @@ end
 -- so every screen keeps painting it as before, and it is what stands where the corner size is none.
 function ns.skinMirror(tex, box)
     local color, show, hide, set = tex.SetVertexColor, tex.Show, tex.Hide, tex.SetShown
-    box.flat = tex
+    -- Cards can hide the flat layer without also hiding its mirror.
+    box.flat, box.flatHide, box.flatShow = tex, hide, show
     tex.SetVertexColor = function(self, r, g, b, a) color(self, r, g, b, a); box:SetColor(r, g, b, a) end
-    tex.Show = function(self) show(self); box.flatHidden = nil; box:SetShown(box.shown) end
+    tex.Show = function(self)
+        if box.cardArt then hide(self) else show(self) end
+        box.flatHidden = nil
+        box:SetShown(box.shown)
+    end
     tex.Hide = function(self) hide(self); box.flatHidden = true; box:SetShown(box.shown) end
-    tex.SetShown = function(self, v) set(self, v); box.flatHidden = not v or nil; box:SetShown(box.shown) end
+    tex.SetShown = function(self, v) set(self, v and not box.cardArt); box.flatHidden = not v or nil; box:SetShown(box.shown) end
     if tex.GetVertexColor then
         local r, g, b, a = tex:GetVertexColor()
         if type(r) == "number" then box:SetColor(r, g, b, a) end
@@ -200,7 +206,13 @@ function ns.skinMirror(tex, box)
 end
 
 -- Art on: the box shows and the flat texture is see-through. Art off: the flat texture.
-function ns.skinSwap(box, art)
+function ns.skinSwap(box, art, card)
     box:SetShown(art)
-    if box.flat then box.flat:SetAlpha(art and 0 or 1) end
+    if not box.flat then return end
+    if card then
+        box.cardArt = art
+        if art then box.flatHide(box.flat) elseif not box.flatHidden then box.flatShow(box.flat) end
+    else
+        box.flat:SetAlpha(art and 0 or 1)
+    end
 end

@@ -1,5 +1,5 @@
 local _, H = ...
-H.version = 2780
+H.version = 2790
 local meta=C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
 local function version(name)
     local v=meta and meta(name,"Version")
@@ -67,6 +67,8 @@ function H.snapshot()
     H.note(1,version("UDLBlackLedger"),version("UDLBlackLedgerTest"),tonumber(build),interface,locales[GetLocale()],GetScreenWidth(),GetScreenHeight(),UIParent:GetEffectiveScale()*1000,rank,level,duration)
     local size,scale,simple,sharing=H.read("settings")
     if size then H.note(2,size,scale,simple,sharing) end
+    -- D10 records failed jobs even when the tester never runs a screen pass.
+    H.notes[10]=H.read("scanFaults")
 end
 function H.export()
     if H.invalid or not H.code then return end

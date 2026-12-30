@@ -1735,6 +1735,36 @@ function G.dailyModern(st)
     -- The thanks row: its heading, the two labels, then both boxes and Thank on one line. All of it hangs from the
     -- panel, so the rows of the foot (G.fitView) leave it where it is.
     G.thankWhoLabel:SetText("Guildmate")
+    -- The page: the tasks, then the thanks that came in.
+    local lines, at = {("The same for every member, new in %s:"):format(G.spanText(math.max(0, (st.till or 0) - time())))}, {}
+    for _, task in ipairs(st.tasks) do
+        local line = task.text .. (task.goal and ("  (" .. task.progress .. " of " .. task.goal .. ")") or "")
+        lines[#lines+1] = (task.done and "[x] " or "[ ] ") .. line
+        at[line] = task
+    end
+    lines[#lines+1] = ""
+    lines[#lines+1] = ("Streak: %d day%s (your best: %d). %s"):format(st.streak, st.streak == 1 and "" or "s", st.best,
+        st.complete and "All three done today. Well reaped." or "Finish all three to keep your streak going.")
+    local week = (db.thanked or {})[ns.weekKey(time())] or {}
+    local n = 0
+    for _, c in pairs(week) do n = n + c end
+    lines[#lines+1] = ("Thanks received, %d this week, %d in all:"):format(n, db.thanksTotal or 0)
+    lines[#lines+1] = "This week's count. " .. ns.weekReset("thanks", time())   -- 0.268.0 (Decide 274)
+    if #(db.thanksLog or {}) == 0 then lines[#lines+1] = "• None yet" end
+    for i, th in ipairs(db.thanksLog or {}) do
+        if i > 5 then break end
+        lines[#lines+1] = "• " .. safeText(th.from) .. (th.reason ~= "" and (": " .. safeText(th.reason)) or "")
+    end
+    G.dailyDetails(table.concat(lines, "\n"), function(text, seg)
+        local task = at[text]
+        if not task then return nil end
+        if task.done then if type(seg) == "table" then seg.right = "Done" end return nil end
+        local to = G.DAILY_OPEN[task.id]
+        if not to then return nil end
+        if not G.canReach(to[1]) then return G.taskHelp(to[1]) end
+        return function() G.openView(to[1]) end, to[2], "Opens " .. tostring(G.titles[to[1]] or to[2])
+    end)
+    -- Measure the current page heading even on the first visit.
     local rows = G.dailyDetails(nil, "rows")
     for _, r in ipairs(rows) do
         if r.rowKind == "header" and r:IsShown() then
@@ -1769,35 +1799,6 @@ function G.dailyModern(st)
     m.hint:SetShown(G.modernWide(m.hint) <= room)   -- large text: the heading alone
     area:ClearAllPoints()
     area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -(headH + 4)); area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 3 + boxH)
-    -- The page: the tasks, then the thanks that came in.
-    local lines, at = {("The same for every member, new in %s:"):format(G.spanText(math.max(0, (st.till or 0) - time())))}, {}
-    for _, task in ipairs(st.tasks) do
-        local line = task.text .. (task.goal and ("  (" .. task.progress .. " of " .. task.goal .. ")") or "")
-        lines[#lines+1] = (task.done and "[x] " or "[ ] ") .. line
-        at[line] = task
-    end
-    lines[#lines+1] = ""
-    lines[#lines+1] = ("Streak: %d day%s (your best: %d). %s"):format(st.streak, st.streak == 1 and "" or "s", st.best,
-        st.complete and "All three done today. Well reaped." or "Finish all three to keep your streak going.")
-    local week = (db.thanked or {})[ns.weekKey(time())] or {}
-    local n = 0
-    for _, c in pairs(week) do n = n + c end
-    lines[#lines+1] = ("Thanks received, %d this week, %d in all:"):format(n, db.thanksTotal or 0)
-    lines[#lines+1] = "This week's count. " .. ns.weekReset("thanks", time())   -- 0.268.0 (Decide 274)
-    if #(db.thanksLog or {}) == 0 then lines[#lines+1] = "• None yet" end
-    for i, th in ipairs(db.thanksLog or {}) do
-        if i > 5 then break end
-        lines[#lines+1] = "• " .. safeText(th.from) .. (th.reason ~= "" and (": " .. safeText(th.reason)) or "")
-    end
-    G.dailyDetails(table.concat(lines, "\n"), function(text, seg)
-        local task = at[text]
-        if not task then return nil end
-        if task.done then if type(seg) == "table" then seg.right = "Done" end return nil end
-        local to = G.DAILY_OPEN[task.id]
-        if not to then return nil end
-        if not G.canReach(to[1]) then return G.taskHelp(to[1]) end
-        return function() G.openView(to[1]) end, to[2], "Opens " .. tostring(G.titles[to[1]] or to[2])
-    end)
 end
 
 function G.refreshDaily()
@@ -4054,7 +4055,7 @@ function G.drawHomeTiles(parent, rowsTop)
             t.barFill:SetVertexColor(.70, .15, .12, 1)
             t.barFill:SetWidth(math.max(1, (tileW - 16) * d.bar))
         end
-        t:Show()
+        if not t:IsShown() then t:Show() end
     end
     -- The next guild event under the tiles.
     local _, event = G.modernEvent(parent, rowsTop - rowsUsed * 52, G.runSetupButton:IsShown() and 32 or 0)
@@ -4618,10 +4619,51 @@ function startCourier()
     end)
 end
 
+-- Retain counts and the latest safe source location for this login. Never
+-- store the error, file path, or any part of an unrecognised message.
+function G.scanFailure(name, err)
+    G.scanFaults = G.scanFaults or {}
+    local f = G.scanFaults[name] or {count = 0}
+    G.scanFaults[name] = f
+    f.count = f.count + 1
+    f.file, f.line = 0, 0
+    if type(err) ~= "string" or (issecretvalue and issecretvalue(err)) then return end
+    local path, line = err:match("^([^:\r\n]-%.lua)\"?%]?:(%d+):")
+    if not path then return end
+    local file = path:match("([^/\\]+)$")
+    for i, known in ipairs(ns.PANEL_FILES) do
+        if known == file and tonumber(line) <= 99999 then
+            f.file, f.line = i, tonumber(line)
+            return
+        end
+    end
+end
+
+-- Either append to the local check or return D10's numeric groups.
+function G.scanReport(lines)
+    if not G.scanFaults then return end
+    local out = {}
+    for i, name in ipairs(G.SCANS) do
+        local f = G.scanFaults[name]
+        if f then
+            if lines then
+                local where = f.file > 0 and ns.PANEL_FILES[f.file] .. ":" .. f.line or "line unknown"
+                lines[#lines+1] = ("  Scan %s: %d failures since login. Last at %s."):format(name, f.count, where)
+            else
+                out[#out+1] = ("%d,%d,%d,%d"):format(i, f.count, f.file, f.line)
+            end
+        end
+    end
+    if #out > 0 then return table.concat(out, ",") end
+end
+
 -- Everything that looks around once a second. One failing part never stops the next.
 function G.scanTick()
     G.scanning, G.scanSaid = true, nil
-    for _, name in ipairs(G.SCANS) do pcall(G[name]) end
+    for _, name in ipairs(G.SCANS) do
+        local ok, err = pcall(G[name])
+        if not ok then G.scanFailure(name, err) end
+    end
     G.scanning, G.scanSaid = nil, nil
     if G.refreshDue then G.refreshSoon(true) end
 end

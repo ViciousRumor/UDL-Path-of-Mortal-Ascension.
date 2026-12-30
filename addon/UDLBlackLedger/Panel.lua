@@ -1390,15 +1390,14 @@ G.RIGHT_SCREENS = {
 
 -- 0.268.0 (owner, Decide 268): one net under every screen. Damage deep inside one saved record stopped the window with a
 -- Lua error. Now each screen is drawn in the net: one that raises an error has one plain line in its place that says how
--- to mend it, the tabs and the other screens still work, and the error itself is kept for a bug report: G.drawFaults,
+-- to find the details, the tabs and the other screens still work, and the error itself is kept for a bug report: G.drawFaults,
 -- newest first, copied with Settings, Game check, Copy. refresh() is the one place screens are drawn from.
-G.NET_LINE = "This screen could not be drawn. Try Restore in Settings, Records."
+G.NET_LINE = "This screen could not be drawn. Your records are safe. Settings, Game check, Copy has the details."
 G.NET_STATUS = "The error is kept for a bug report: Settings, Game check, Copy."
 G.NET_KEPT = 5
 G.drawFaults, G.netBad = {}, {}
 G.netLine = body:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
-G.netLine:SetPoint("TOPLEFT", body, "TOPLEFT", 2, -6)
-G.netLine:SetPoint("RIGHT", body, "RIGHT", -4, 0)
+G.netLine:SetWordWrap(true)
 G.netLine:SetJustifyH("LEFT")
 G.netLine:SetText(G.NET_LINE)
 G.netLine:Hide()
@@ -1433,6 +1432,8 @@ function G.netShow()
     if not bad then
         if G.netView then
             if G.netView == view and views[view] then views[view]:Show() end
+            local old = G.netView == "window" and G.NET_LINE or G.NET_STATUS
+            if status:GetText() == old then status:SetText("") end
             G.netView = nil
             G.netLine:Hide()
         end
@@ -1440,6 +1441,7 @@ function G.netShow()
     end
     G.netView = view or "window"
     if view and views[view] then views[view]:Hide() end
+    if G.emptyState then G.emptyState:Hide() end
     G.netLine:SetShown(view ~= nil)
     status:SetText(view and G.NET_STATUS or G.NET_LINE)
 end
@@ -1843,6 +1845,14 @@ card("watch", "Watch", "Members to look after")
 card("membernotes", "Member Notes", "Private to Inner Council")
 card("rosterbook", "Roster Book", "Guild history, inactive members, bans and birthdays")
 card("myrecord", "My guild record", "Your rank changes, alts and birthday")
+-- The side list and overview share the same titles. Keep the original
+-- keys in their original order for search, shortcuts and navigation.
+for _, tab in ipairs(G.TABS) do
+    if tab.cards then
+        tab.menu = {unpack(tab.cards)}
+        table.sort(tab.menu, function(a, b) return G.titles[a]:lower() < G.titles[b]:lower() end)
+    end
+end
 G.once(function() for _, key in ipairs(order) do G.makeHelp(key) end end)
 G.propose = propose
 
@@ -5720,14 +5730,15 @@ G.noteMember:SetScript("OnTextChanged", function() if G.nav and G.nav.view == "m
 G.notesDetails = scrollText(views.membernotes, "UDLBlackLedgerMemberNotesScroll", -56, 160, "BOTTOMRIGHT")
 G.noteText = editor(views.membernotes, "UDLBlackLedgerCouncilNote", -300, 48)
 G.once(function()
-    local area = G.noteText.GetParent and G.noteText:GetParent()
-    if type(area) == "table" and area.ClearAllPoints then
-        area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", views.membernotes, "BOTTOMLEFT", 1, 128)
-        area:SetPoint("BOTTOMRIGHT", views.membernotes, "BOTTOMRIGHT", -26, 64)
-    end
+    -- Both sides move with the Reference row. Keep at least three lines
+    -- of chat text plus the editor's vertical padding.
+    local area = _G.UDLBlackLedgerCouncilNoteScroll
+    area:ClearAllPoints()
+    area:SetPoint("BOTTOMLEFT", views.membernotes, "BOTTOMLEFT", 1, 64)
+    area:SetPoint("BOTTOMRIGHT", views.membernotes, "BOTTOMRIGHT", -26, 64)
+    area:SetHeight(72)
     local l = views.membernotes:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
-    l:SetPoint("BOTTOMLEFT", views.membernotes, "BOTTOMLEFT", 0, 132)
+    l:SetPoint("BOTTOMLEFT", views.membernotes, "BOTTOMLEFT", 0, 140)
     l:SetText("A note, or what a warning is for")
 end)
 G.noteRef = G.bottomField(views.membernotes, "UDLBlackLedgerNoteReference", 80, 40, 220, "Reference")
@@ -6709,7 +6720,8 @@ function G.refreshGuildMap()
     local card = G.lookCard(view, 1)
     card.at:ClearAllPoints()
     card.at:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 0)
-    card.at:SetPoint("BOTTOMRIGHT", view, "TOPRIGHT", -32, -(headH + 2 * rowH + 4))
+    local sharingHeight = headH + 2 * rowH + 4
+    card.at:SetPoint("BOTTOMRIGHT", view, "TOPRIGHT", -32, -sharingHeight)
     m.head:ClearAllPoints()
     m.head:SetPoint("TOPLEFT", card.at, "TOPLEFT", 13, -5)
     local nameW = 0
@@ -6747,11 +6759,11 @@ function G.refreshGuildMap()
     -- The heading says what the page already says. It stays for the zones and for a fight being played.
     local own = (G.ldZonesOpen and G.ldZonesOn and G.ldZonesOn()) or (G.featureOn("replay") and G.rpNow and G.rpNow() ~= nil)
     G.mapHeading:SetShown(own and true or false)
-    local top = headH + 2 * rowH + 4 + 8
+    local top = sharingHeight + 16
     G.mapHeading:ClearAllPoints()
     G.mapHeading:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -top)
     G.mapHeading:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, -top)
-    if own then top = top + math.max(22, size + 12) end
+    if own then top = top + math.max(22, size + 12, G.mapHeading:GetStringHeight() + 8) end
     area:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -top)
     area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, 40)
 end
@@ -7297,6 +7309,9 @@ end)
 
 -- An open screen's header: its icon, title and caption; beneath, Back on the left, Pin, Hide and Up/Down on the right.
 G.header = CreateFrame("Frame", nil, frame)
+-- The body can move up to reclaim a duplicate heading. Keep the error below the full header.
+G.netLine:SetPoint("TOPLEFT", G.header, "BOTTOMLEFT", 2, -6)
+G.netLine:SetPoint("RIGHT", body, "RIGHT", -4, 0)
 G.header:Hide()
 G.headerIcon = G.header:CreateTexture(nil, "ARTWORK")
 G.headerIcon:SetSize(34, 34)
@@ -7512,7 +7527,7 @@ function G.apply()
     -- 0.190.2: the side list may change how wide a screen is. Then it is drawn once more at its own width.
     local wide = body:GetWidth()
     refresh()
-    if nav.view and db and math.abs((body:GetWidth() or 0) - (wide or 0)) > 1 then refresh() end
+    if nav.view and db and math.abs((body:GetWidth() or 0) - (wide or 0)) > .05 then refresh() end
 end
 
 -- The Path as a journey: three tiers, one for each rank, and Knighthood at the end. Display only: it
@@ -7561,33 +7576,63 @@ G.RANK_LEFT = {{"Path approved", "Path"}, {"Minimum service", "time in rank"}, {
     {"Oath Favor", "Favor"}, {"Epic Quest", "Epic Quest"}}
 G.BOOK_WORDS = {joined = "Joined the guild", rejoined = "Rejoined the guild", left = "Left the guild", promoted = "Promoted to %s", demoted = "Rank is now %s",
     level = "Reached level %s", note = "New public note", onote = "New officer note", returned = "Back after %s days", banned = "Banned player rejoined"}
-G.FOOT_LISTS = {readiness = {"UDLBlackLedgerReadinessScroll", 48}, firststeps = {"UDLBlackLedgerStepsScroll", 48},
-    grounds = {"UDLBlackLedgerGroundsScroll", 72}, season = {"UDLBlackLedgerSeasonScroll", 72}, runs = {"UDLBlackLedgerRunsScroll", 40},
-    recruitment = {"UDLBlackLedgerRecruitScroll", 40},
-    bonedeck = {"UDLBlackLedgerBoneDeckScroll", 40}, bonegames = {"UDLBlackLedgerBoneGamesScroll", 70}}
-function G.footFit(key)
-    local spec, view = G.FOOT_LISTS[key], views[key]
-    local area = spec and _G[spec[1]]
-    if not (view and area) then return end
-    local vb, used, most = view.GetBottom and view:GetBottom(), false, nil
-    local function look(x)
-        if x == area or not (x.IsShown and x:IsShown() and x.GetObjectType) then return end
+-- Lists that already expanded into unused button space keep doing so. Other
+-- screens may reserve extra room for a form or illustration under the list.
+G.FOOT_LISTS = {readiness = true, firststeps = true, grounds = true, season = true,
+    runs = true, recruitment = true, bonedeck = true, bonegames = true}
+function G.footFit(key, parts)
+    local view = views[key]
+    if not view then return end
+    if not parts then
+        parts = {view:GetChildren()}
+        for _, x in ipairs({view:GetRegions()}) do parts[#parts+1] = x end
+    end
+    -- A list stretches from the top of the view to its bottom. A short,
+    -- docked editor has both anchors on the bottom and is itself a foot row.
+    local lists, most, base = {}, 0, view:GetBottom()
+    for _, x in ipairs(parts) do
         local kind = x:GetObjectType()
-        if kind == "FontString" and (x:GetText() or "") == "" then return end
-        if kind == "Texture" or kind == "MaskTexture" or kind == "Line" then return end
-        local b, t = x.GetBottom and x:GetBottom(), x.GetTop and x:GetTop()
-        if vb and b and t then
-            if b - vb < spec[2] and t - vb < spec[2] + 40 then used = true; most = math.max(most or 0, t - vb) end
-        else
-            local p, rel, _, _, py = x:GetPoint(1)
-            if type(p) == "string" and p:find("^BOTTOM") and (rel == view or rel == nil) and type(py) == "number" and py < spec[2] then used = true end
+        if kind ~= "Texture" and kind ~= "MaskTexture" and kind ~= "Line" and x:IsShown()
+            and (kind ~= "FontString" or (x:GetText() or "") ~= "") then
+            local p, rel, rp, px, py = x:GetPoint(1)
+            local bottom = rel == view and rp and rp:find("^BOTTOM")
+            if kind == "ScrollFrame" and x:GetNumPoints() == 2 then
+                local q, to, rq, qx, qy = x:GetPoint(2)
+                if p == "BOTTOMRIGHT" then
+                    p, rel, rp, px, py, q, to, rq, qx, qy = q, to, rq, qx, qy, p, rel, rp, px, py
+                end
+                bottom = rel == view and rp and rp:find("^BOTTOM")
+                if not bottom and q == "BOTTOMRIGHT" and to == view and rq == "BOTTOMRIGHT" then
+                    lists[#lists+1] = {area = x, x = qx, y = qy}
+                end
+            end
+            if bottom then
+                local top = base and x:GetTop()
+                if top then most = math.max(most, top - base)
+                elseif py then
+                    local height = kind == "FontString" and x:GetStringHeight() or x:GetHeight()
+                    most = math.max(most, py + (p:find("^TOP") and 0 or height))
+                end
+            end
         end
     end
-    for _, x in ipairs({view:GetChildren()}) do look(x) end
-    for _, x in ipairs({view:GetRegions()}) do look(x) end
-    -- The list ends 8 above the highest thing under it.
-    local foot = used and (most and math.min(spec[2], math.ceil(most) + 8) or spec[2]) or 8
-    if area.udlFoot ~= foot then area.udlFoot = foot; area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, foot) end
+    local room = math.ceil(most) + 8
+    for _, list in ipairs(lists) do
+        local area = list.area
+        -- Restore this anchor along with the other lifted pieces before the
+        -- next fit, so a shorter foot can give the room back to the list.
+        local foot = G.FOOT_LISTS[key] and room or math.max(room, list.y)
+        if math.abs(foot - list.y) > .05 then
+            local lift = area.udlLift
+            if not lift then
+                lift = {was = {}, set = {}}
+                for i = 1, 2 do lift.was[i] = {area:GetPoint(i)} end
+                area.udlLift = lift
+            end
+            area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", list.x, foot)
+            for i = 1, 2 do lift.set[i] = {area:GetPoint(i)} end
+        end
+    end
 end
 ns.PLAN_PAGE_LEAST = 236   -- 0.228.0: the height the plan ready check needs
 G.SECTION_SHORT = {["Nearby enemies card"] = "Nearby enemies", ["Guild switches and amounts"] = "Guild switches", ["Claimed Grounds and seasons"] = "Claimed Grounds", ["Crown, Phylactery and Wraith Walk"] = "The Crown", ["Pacts, Wardens and the Lure"] = "Pacts and Wardens",

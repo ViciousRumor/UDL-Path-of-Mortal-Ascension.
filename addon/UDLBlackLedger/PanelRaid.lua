@@ -2846,7 +2846,8 @@ end
 -- Settings, Features: every addon the Black Ledger works with, and what uses it.
 function G.buildAddonSettings()
     G.settingRow("Other addons", true)
-    G.settingRow("The Black Ledger needs none of them. Needs: that switch waits for the addon. More with: it works alone too")
+    G.settingRow("For all features to work, install and enable the addons listed below.")
+    G.settingRow("Needs means required. More with means the feature also works without that addon.")
     G.settingCardsFrom()
     for i in ipairs(ns.OTHER_ADDONS) do
         local label = G.settingRow("")
@@ -2862,5 +2863,6 @@ end
 function G.addonCheckLine()
     local on = {}
     for _, a in ipairs(ns.OTHER_ADDONS) do if ns.otherHere(a.key) then on[#on+1] = a.name end end
-    return ("  Other addons: %d of %d running%s."):format(#on, #ns.OTHER_ADDONS, #on > 0 and ", " .. table.concat(on, ", ") or "")
+    local summary = ("  Other addons: %d of %d running%s."):format(#on, #ns.OTHER_ADDONS, #on > 0 and ", " .. table.concat(on, ", ") or "")
+    return summary .. " For all features to work, enable the addons listed in Settings, Features, Other addons."
 end

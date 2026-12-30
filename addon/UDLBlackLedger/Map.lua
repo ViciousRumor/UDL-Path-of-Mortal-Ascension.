@@ -5,6 +5,49 @@
 -- Sharing is on unless a member turns it off.
 local _, ns = ...
 
+-- The client looks up mixins in its direct caller's environment. Keep the
+-- call here, outside panelEnv, and do not tail-call the game function.
+local function invoke(fn, ...)
+    local a, b = fn(...)
+    if issecretvalue and (issecretvalue(a) or issecretvalue(b)) then return nil end
+    return a, b, true
+end
+
+-- The third result distinguishes a successful empty read (no waypoint)
+-- from an unavailable API. Never overwrite a pin we could not read.
+function ns.gameObject(fn, ...)
+    if not fn then return nil end
+    local ok, a, b, read = pcall(invoke, fn, ...)
+    if ok then return a, b, read end
+    return nil
+end
+
+local function xy(pos)
+    if pos.GetXY then local x, y = pos:GetXY(); return x, y end
+    return pos.x, pos.y
+end
+
+function ns.mapXY(pos)
+    if (issecretvalue and issecretvalue(pos)) or not pos then return nil end
+    local x, y = ns.gameObject(xy, pos)
+    if type(x) == "number" and type(y) == "number" then return x, y end
+    return nil
+end
+
+function ns.mapWorld(get, vector, id, x, y)
+    local v
+    if vector then v = ns.gameObject(vector, x, y) else v = {x = x, y = y} end
+    if v then return ns.gameObject(get, id, v) end
+    return nil
+end
+
+function ns.setMapPin(pin)
+    local point = ns.gameObject(UiMapPoint and UiMapPoint.CreateFromCoordinates, pin.mapID, pin.x, pin.y)
+    if not point then return nil end
+    local ok, set = pcall(C_Map.SetUserWaypoint, point)
+    return ok and set ~= false or nil
+end
+
 ns.POS_PREFIX = "UDLBLPOS"
 ns.POS_EVERY = 10      -- seconds between position messages while moving
 ns.POS_HEARTBEAT = 30  -- seconds between messages while standing still
@@ -66,12 +109,9 @@ function ns.newGuildMap(api)
     function gm.myPosition()
         local class = select(2, api.UnitClass("player"))
         local level = api.UnitLevel("player")
-        local mapID = api.GetBestMapForUnit("player")
-        local pos = mapID and api.GetPlayerMapPosition(mapID, "player")
-        local x, y
-        if pos then
-            if pos.GetXY then x, y = pos:GetXY() else x, y = pos.x, pos.y end
-        end
+        local mapID = ns.gameObject(api.GetBestMapForUnit, "player")
+        local pos = mapID and ns.gameObject(api.GetPlayerMapPosition, mapID, "player")
+        local x, y = ns.mapXY(pos)
         if mapID and x and y and (x > 0 or y > 0) then return {mapID = mapID, x = x, y = y, class = class, level = level} end
         local inInstance = api.IsInInstance()
         if inInstance then return {instance = (api.GetInstanceInfo()), class = class, level = level} end
@@ -93,12 +133,10 @@ function ns.newGuildMap(api)
     function gm.onMap(p, mapID)
         if not (p and p.mapID) then return nil end
         if p.mapID == mapID then return p.x, p.y end
-        local continent, world = api.GetWorldPosFromMapPos(p.mapID, api.vector and api.vector(p.x, p.y) or {x = p.x, y = p.y})
+        local continent, world = ns.mapWorld(api.GetWorldPosFromMapPos, api.vector, p.mapID, p.x, p.y)
         if not (continent and world) then return nil end
-        local _, pos = api.GetMapPosFromWorldPos(continent, world, mapID)
-        if not pos then return nil end
-        local x, y = pos.x, pos.y
-        if pos.GetXY then x, y = pos:GetXY() end
+        local _, pos = ns.gameObject(api.GetMapPosFromWorldPos, continent, world, mapID)
+        local x, y = ns.mapXY(pos)
         if x and y and x >= 0 and x <= 1 and y >= 0 and y <= 1 then return x, y end
     end
 
@@ -275,12 +313,11 @@ function ns.newMapPainter(gm, api)
         local set = dotSet("minimap", minimap, size or 8)
         set.size = size or 8
         if not (show and minimap) then finish(set, 0); return 0 end
-        local mapID = api.GetBestMapForUnit("player")
-        local pos = mapID and api.GetPlayerMapPosition(mapID, "player")
-        if not pos then finish(set, 0); return 0 end
-        local px, py = pos.x, pos.y
-        if pos.GetXY then px, py = pos:GetXY() end
-        local w, h = api.GetMapWorldSize(mapID)
+        local mapID = ns.gameObject(api.GetBestMapForUnit, "player")
+        local pos = mapID and ns.gameObject(api.GetPlayerMapPosition, mapID, "player")
+        local px, py = ns.mapXY(pos)
+        if not px then finish(set, 0); return 0 end
+        local w, h = ns.gameObject(api.GetMapWorldSize, mapID)
         if not (w and h and w > 0) then finish(set, 0); return 0 end
         local indoors = api.IsIndoors and api.IsIndoors()
         local diameter = ns.MINIMAP_YARDS[indoors and "indoor" or "outdoor"][minimap:GetZoom()] or 400

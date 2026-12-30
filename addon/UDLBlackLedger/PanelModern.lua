@@ -327,8 +327,21 @@ function G.modernHeader(W, used)
     line:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
     if line.SetWordWrap then line:SetWordWrap(false) end
     local room = (type(W) == "number" and W > 0 and W or 552) - (used or 0) - 8
-    local how = (line:GetText() or "") == "" and "beside" or ns.modernHead(G.modernWide(title), G.modernWide(line), room)
     line:ClearAllPoints()
+    local how = (line:GetText() or "") == "" and "beside" or ns.modernHead(G.modernWide(title), G.modernWide(line), room)
+    if G.nav and G.nav.view == "bounties" then
+        -- Leave the main action its own room. On narrow headers wrap below
+        -- the taller of the title and its buttons before placing the body.
+        line:SetJustifyH("LEFT")
+        if how == "below" then
+            local top = math.max(20, title:GetStringHeight()) + 3
+            line:SetWordWrap(true)
+            line:SetPoint("TOPLEFT", H, "TOPLEFT", 0, -top)
+            line:SetPoint("RIGHT", H, "RIGHT", -8, 0)
+            return math.max(ns.MODERN_HEAD.two, top + math.ceil(line:GetStringHeight()))
+        end
+        line:SetPoint("RIGHT", H, "RIGHT", -(used or 0) - 8, 0)
+    end
     if how == "beside" then line:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 10, 1)
     else line:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2) end
     return how == "beside" and ns.MODERN_HEAD.one or ns.MODERN_HEAD.two
@@ -396,7 +409,7 @@ function G.modernHero(parent, top)
     h.line:SetText(ring and (("%d of %d Favor"):format(fav.total, fav.target.total) .. (rank ~= "" and (" on the " .. rank .. " Path") or ""))
         or (pick and "Select Open, or this card, to go there." or "Open a tab above to look around."))
     h.line:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
-    h:Show()
+    if not h:IsShown() then h:Show() end
     return top - D.hero - 6, D.hero + 6
 end
 
@@ -457,7 +470,7 @@ function G.modernOverview()
     local C = ns.MODERN_COLORS
     for _, tab in ipairs(G.TABS) do
         local o = G.overview and G.overview[tab.key]
-        if o and o.title then
+        if o and o.title and (not G.pagesWait or (not G.nav.view and G.nav.tab == tab.key)) then
             o.icon:Hide()
             o.title:SetText(tostring(tab.title):upper())
             o.title:ClearAllPoints()

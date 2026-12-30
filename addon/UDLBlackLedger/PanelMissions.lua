@@ -141,8 +141,8 @@ function G.tpTowns(map)
     kept = {list = {}, at = time()}
     G.tpMaps[map] = kept
     local get = C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap
-    local ok, nodes = pcall(get or error, map)
-    if not (ok and type(nodes) == "table") then return kept end
+    local nodes = ns.gameObject(get, map)
+    if type(nodes) ~= "table" then return kept end
     local list = {}
     for _, n in ipairs(nodes) do
         local name, side, at = G.readableOr(n.name), G.readableOr(n.faction), n.position

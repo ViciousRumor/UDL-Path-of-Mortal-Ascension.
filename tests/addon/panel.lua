@@ -33,6 +33,24 @@ end
 -- Undo (0.138.0): any click that sends without going through G.undoRun is noted here and checked at the end.
 local loose, clicking = {}, nil
 
+-- WoW looks in the calling function's own environment, without following
+-- __index to find a mixin. Stack levels here: this check, the API, its caller.
+local function mapMixin()
+    assert(rawget(getfenv(3), "Vector2DMixin"), "unable to find mixin or metatable (Vector2DMixin)")
+end
+
+-- Game geometry comes back with 24 significant bits, not Lua's 53.
+-- Round getters, including dimensions calculated from two anchors.
+local function asFloat(v)
+    if type(v) ~= "number" or (v % 1 == 0 and math.abs(v) < 16777216) then return v end
+    local _, e = math.frexp(v)
+    local scaled = math.ldexp(v, 24 - e)
+    local n = math.floor(scaled)
+    local frac = scaled - n
+    if frac > .5 or (frac == .5 and n % 2 ~= 0) then n = n + 1 end
+    return math.ldexp(n, e - 24)
+end
+
 local function newClient(player)
     local env = {frames = {}, tickers = {}, sent = {}, printed = {}}
     setmetatable(env, {__index = _G})
@@ -51,6 +69,9 @@ local function newClient(player)
         function methods:SetScript(event, fn) self.scripts[event] = fn end
         function methods:HookScript(event, fn) local was = self.scripts[event]; self.scripts[event] = was and function(...) was(...); fn(...) end or fn end
         function methods:GetScript(event) return self.scripts[event] end
+        function methods:HasScript(event)
+            return self.kind == "Button" and (event == "OnEnable" or event == "OnDisable")
+        end
         function methods:SetText(text) self.text = tostring(text or "") ; if self.scripts.OnTextChanged then self.scripts.OnTextChanged(self, true) end end
         function methods:GetText() return self.text end
         function methods:SetChecked(value) self.checked = value and true or false end
@@ -61,12 +82,12 @@ local function newClient(player)
         function methods:IsShown() return self.shown end
         function methods:SetEnabled(on) self.enabled = on and true or false end
         function methods:GetWidth()
-            if rectOf and self.kind ~= "FontString" then local l, r = rectOf(self); if l then return r - l end end
-            return self.width
+            if rectOf and self.kind ~= "FontString" then local l, r = rectOf(self); if l then return asFloat(r - l) end end
+            return asFloat(self.width)
         end
         function methods:GetHeight()
-            if rectOf and self.kind ~= "FontString" then local _, _, b, t = rectOf(self); if b then return t - b end end
-            return self.height
+            if rectOf and self.kind ~= "FontString" then local _, _, b, t = rectOf(self); if b then return asFloat(t - b) end end
+            return asFloat(self.height)
         end
         function methods:SetWidth(v) self.width = v; rawset(self, "sizedW", true) end
         function methods:SetHeight(v) self.height = v; rawset(self, "sizedH", true) end
@@ -107,11 +128,11 @@ local function newClient(player)
             if not p then return nil end
             local a2, a3, a4, a5 = p[2], p[3], p[4], p[5]
             local parent = rawget(self, "parentFrame"); if type(parent) ~= "table" then parent = self.parent end
-            if type(a2) == "number" then return p[1], parent, p[1], a2, a3 end
+            if type(a2) == "number" then return p[1], parent, p[1], asFloat(a2), asFloat(a3) end
             if a2 == nil and a3 == nil then return p[1], parent, p[1], 0, 0 end
             if a2 == "parent" then a2 = parent end
-            if type(a3) == "string" then return p[1], a2, a3, a4 or 0, a5 or 0 end
-            return p[1], a2, p[1], a3 or 0, a4 or 0
+            if type(a3) == "string" then return p[1], a2, a3, asFloat(a4 or 0), asFloat(a5 or 0) end
+            return p[1], a2, p[1], asFloat(a3 or 0), asFloat(a4 or 0)
         end
         function methods:SetAllPoints(rel) rawset(self, "points", {{"TOPLEFT", rel or "parent", "TOPLEFT", 0, 0}, {"BOTTOMRIGHT", rel or "parent", "BOTTOMRIGHT", 0, 0}}) end
         function methods:SetTexture(path) rawset(self, "texturePath", path) end
@@ -235,17 +256,18 @@ local function newClient(player)
     end
     -- Maps: everyone stands in the Barrens (map 1413, 2,000 yards across) unless a test moves them.
     local classes = {Vigil = "WARRIOR", Morth = "WARLOCK", Rumor = "PRIEST", Bone = "ROGUE", Ghoul = "MAGE", Hollow = "HUNTER", Grave = "WARLOCK"}
+    env.Vector2DMixin = {}
     env.game.map, env.game.pos = 1413, {x = 0.5, y = 0.5}
     env.UnitClass = function() return classes[player], classes[player] end
     env.UnitLevel = function() return 60 end
     env.RAID_CLASS_COLORS = {WARRIOR = {r = 0.78, g = 0.61, b = 0.43}, WARLOCK = {r = 0.53, g = 0.53, b = 0.93}}
     env.C_Map = {
         GetBestMapForUnit = function() return not env.game.inInstance and env.game.map or nil end,
-        GetPlayerMapPosition = function() return not env.game.inInstance and {x = env.game.pos.x, y = env.game.pos.y} or nil end,
+        GetPlayerMapPosition = function() mapMixin(); return not env.game.inInstance and {x = env.game.pos.x, y = env.game.pos.y} or nil end,
         GetMapWorldSize = function() return 2000, 2000 end,
         GetMapInfo = function(id) return {name = id == 1413 and "The Barrens" or "Kalimdor"} end,
-        GetWorldPosFromMapPos = function(id, v) return 1414, {x = v.x, y = v.y} end,
-        GetMapPosFromWorldPos = function(_, w, id) if id == 1413 then return 1414, {x = w.x, y = w.y} end end,
+        GetWorldPosFromMapPos = function(id, v) mapMixin(); return 1414, {x = v.x, y = v.y} end,
+        GetMapPosFromWorldPos = function(_, w, id) mapMixin(); if id == 1413 then return 1414, {x = w.x, y = w.y} end end,
     }
     env.GetInstanceInfo = function() return env.game.instanceName end
     env.WorldMapFrame = widget("Frame")
@@ -426,6 +448,63 @@ local vigil, morth, rumor = newClient("Vigil"), newClient("Morth"), newClient("R
 local bone = newClient("Bone")
 local hollow, grave = newClient("Hollow"), newClient("Grave")
 local ghoul = newClient("Ghoul")
+
+-- 0.279.0: reproduce the client's mixin lookup, including a failed request
+-- while standing outside. Use a separate book so these ticks advance no other test.
+do
+    local c = newClient("Rumor")
+    clients.Rumor = rumor
+    local e, G, pe = c.env, c.ns.panel, c.ns.panelEnv
+    local ask = setfenv(function()
+        local p = C_Map.GetPlayerMapPosition(1413, "player")
+        return p
+    end, setmetatable({}, {__index = e}))
+    local ok, why = pcall(ask)
+    check(not ok and tostring(why):find("Vector2DMixin", 1, true), "an inherited mixin is not enough")
+    getfenv(ask).Vector2DMixin = e.Vector2DMixin
+    check(ask().x == .5, "a mixin in the caller's own environment works")
+    e.game.zone = "The Barrens"
+    for _, key in ipairs({"grounds", "trespass", "guildbattles", "replay"}) do c.ns.setFeature(pe.db.ui, key, true) end
+    e.SlashCmdList.UDLBLACKLEDGER()
+    local function readMap(available)
+        local lines = table.concat(G.check(), " ")
+        check(lines:find(available and "your position can be shared here" or "no position here", 1, true), "Game check reports map availability")
+        local id, x, y = G.myMapSpot()
+        check(available and id == 1413 and x == .5 and y == .5 or not available and id == nil, "known position or no spot")
+        G.openView("grounds")
+        pe.refresh()
+        check(G.nav.view == "grounds" and not G.netBad.grounds, "Claimed Grounds draws even without a position")
+        local fought = false
+        G.fightTick = function() fought = true end
+        G.groundsAt, G.tpNext, G.battleTickAt, G.gtTickAt, G.posLast = nil, nil, nil, nil, nil
+        G.groundsTick()
+        check(fought and (G.posLast ~= nil) == available, "the rest of the ground scan runs")
+        local spot, reads = G.myMapSpot, 0
+        G.myMapSpot = function() reads = reads + 1; return spot() end
+        for _, job in ipairs({"tpTick", "battleTick", "gtTick"}) do
+            reads = 0
+            G[job]()
+            check(reads > 0, job .. " exercised the position lookup")
+        end
+        G.myMapSpot = spot
+    end
+    readMap(true)
+    local a, b = {mapID = 1413, x = .2, y = .5}, {mapID = 1414, x = .8, y = .5}
+    check(math.abs(G.spotYards(a, b) - .6) < .001, "cross-map coordinates survive the mixin check")
+    check(G.gm.onMap(b, 1413) == .8, "the Guild Map can convert world positions back")
+    e.C_DeathInfo = {GetCorpseMapPosition = function() mapMixin(); return {x = .9, y = .8} end}
+    check(G.riseBody(a).x == .9, "the corpse lookup uses the normal environment")
+    local function missing() error("position unavailable") end
+    e.C_Map.GetPlayerMapPosition = missing
+    readMap(false)
+    e.C_Map.GetWorldPosFromMapPos, e.C_DeathInfo.GetCorpseMapPosition = missing, missing
+    check(G.spotYards(a, b) == nil and G.riseBody(b).x == .8, "failed conversions give no distance and keep the last spot")
+    local pins = 0
+    e.UiMapPoint = {CreateFromCoordinates = missing}
+    e.C_Map.SetUserWaypoint = function() pins = pins + 1 end
+    a.name = "Dummy"
+    check(not G.trackPlace(a, true) and pins == 0, "a waypoint that cannot be made is not set")
+end
 
 -- Deliver every queued whisper, as the game would, until nothing is left to send.
 local function network()
@@ -1705,13 +1784,16 @@ do
     G3.openTab("pve")
     check(G3.rows.runs.shown and G3.rows.runs.height < fullHeight, "compact lists have shorter rows")
     G3.openTab("settings"); ghoul.ns.panelEnv.G.choiceButtons["Lists"].scripts.OnClick(ghoul.ns.panelEnv.G.choiceButtons["Lists"])
+    -- Start with a saved order from before alphabetical menus. New event
+    -- is between Calendar and Guild Roster, but unavailable to this member.
+    gui3.order.guild = {"calendar", "postevent", "roster"}
     -- Hide and reorder screens from a screen's header.
     G3.openTab("guild")
     ghoul.click("Calendar")
     ghoul.ns.panelEnv.G.moveRight.scripts.OnClick(ghoul.ns.panelEnv.G.moveRight)
-    check(gui3.order.guild and gui3.order.guild[8] == "calendar" and gui3.order.guild[7] == "roster", "a screen moves down its tab's list, past a screen this member does not have")
+    check(gui3.order.guild and gui3.order.guild[3] == "calendar" and gui3.order.guild[2] == "roster", "a screen moves down its tab's list, past a screen this member does not have")
     ghoul.ns.panelEnv.G.moveLeft.scripts.OnClick(ghoul.ns.panelEnv.G.moveLeft)
-    check(gui3.order.guild[7] == "calendar" and gui3.order.guild[8] == "roster", "and back up")
+    check(gui3.order.guild[2] == "calendar" and gui3.order.guild[3] == "roster", "and back up")
     ghoul.ns.panelEnv.G.moveRight.scripts.OnClick(ghoul.ns.panelEnv.G.moveRight)
     ghoul.ns.panelEnv.G.hideCard.scripts.OnClick(ghoul.ns.panelEnv.G.hideCard)
     check(gui3.hidden.calendar and not ghoul.button("Calendar").shown, "a screen can be hidden")
@@ -9231,8 +9313,44 @@ do
     vu.miniStyle, vu.miniScale = "emblem", 1.5
     VG.refreshMiniBar()
     check(VG.miniBar.width == 48 and pill.emblem.shown and not pill.next.shown and not pill.go.shown, "Settings can fold it to the emblem alone")
-    vu.miniStyle, vu.miniScale = nil, nil
-    VG.refreshMiniBar()
+    do
+        -- Emblem alone keeps the same click target and count, without any plate.
+        local bar, badges, pieces = VG.miniBar, VG.badgeCounts, vu.pieces
+        local alpha, scale, drags = nil, nil, 0
+        local oldAlpha, oldScale, oldMove = rawget(pill.emblem, "SetAlpha"), rawget(bar, "SetScale"), rawget(bar, "StartMoving")
+        pill.emblem.SetAlpha = function(_, a) alpha = a end
+        bar.SetScale = function(_, s) scale = s end
+        bar.StartMoving = function() drags = drags + 1 end
+        VG.badgeCounts = function() return {notes = 2, calendar = 1} end
+        vu.pieces = {pill = {alpha = .45, locked = true}}
+        for _, size in ipairs({.6, 1, 2}) do
+            vu.miniScale = size
+            VG.refreshMiniBar()
+            local point, anchor, rel, x, y = pill.emblem:GetPoint()
+            check(scale == size and alpha == .45 and bar.width == 48 and bar.height == 48, "emblem scale and transparency")
+            check(point == "CENTER" and anchor == pill and rel == "CENTER" and x == 0 and y == 0
+                and pill.emblem.width == 42 and pill.emblem.height == 42, "the whole shield stays centered")
+            check(not pill.ring.shown and not bar.edge.shown and not bar.bg.shown and not pill.track.shown
+                and not pill.arc.shown and not pill.line.shown, "no ring, line or plate")
+            for _, layer in ipairs({pill.panel.back, pill.panel.edge, pill.panel.shadow}) do
+                for _, part in ipairs(layer.parts) do check(not part.shown, "no panel or shadow") end
+            end
+            check(pill.count.shown and pill.count.text:GetText() == "3" and pill.count:GetPoint() == "BOTTOMRIGHT", "what waits stays on the corner")
+        end
+        bar.scripts.OnDragStart(bar)
+        check(drags == 0, "a locked shield stays put")
+        vu.pieces.pill.locked, vu.pieces.pill.alpha = false, .85
+        bar.scripts.OnDragStart(bar)
+        VG.badgeCounts = function() return {} end
+        VG.refreshMiniBar()
+        check(drags == 1 and alpha == .85 and not pill.count.shown, "unlocked emblem moves, takes its new opacity and hides zero")
+        VG.badgeCounts, vu.pieces = badges, pieces
+        vu.miniStyle, vu.miniScale = nil, nil
+        VG.refreshMiniBar()
+        check(pill.ring.shown and pill.panel.back.shown and pill.panel.edge.shown and alpha == 1 and pill.emblem.width == 29
+            and select(2, pill.emblem:GetPoint()) == pill.ring, "the full pill regains its ring and original emblem")
+        pill.emblem.SetAlpha, bar.SetScale, bar.StartMoving = oldAlpha, oldScale, oldMove
+    end
     check(VG.miniBar.width > 48 and pill.next.shown and pill.go.shown, "and back to the pill with your next step")
     VG.miniBar.scripts.OnClick(VG.miniBar)
     check(vigil.env.UDLBlackLedgerFrame.shown and VG.miniBar.shown, "selecting the pill opens the window, and the pill stays")
@@ -10193,6 +10311,41 @@ do
         and button.udlDark.color[1] == C.control[1], "a button is drawn from the button art, dark")
     button.udlMain = true; VP.paintSkin(button)
     check(button.udlDark.art == "TabOn" and button.udlGlow.parts[1].shown, "and the main button is crimson, with its glow")
+    -- 0.279.0: simulate a template restoring all the flat textures after a state change.
+    do
+        local b, card = env.CreateFrame("Button"), VP.styledButton(host)
+        for _, k in ipairs({"Left","Middle","Right"}) do rawset(b, k, b:CreateTexture()) end
+        local old = 0
+        b:SetScript("OnEnable", function(self) old = old + 1; self.Left:Show() end)
+        VP.skin(b)
+        VP.paint(card, false)
+        for _, event in ipairs({"OnShow","OnEnable","OnDisable"}) do
+            for _, t in ipairs({b.Left,b.Middle,b.Right,b.udlBorder,b.udlFill,card.background,card.border}) do t:Show(); t:SetAlpha(1) end
+            b.scripts[event](b)
+            card.scripts[event](card)
+            check(not b.Left.shown and not b.Middle.shown and not b.Right.shown, event .. " hides the red template")
+            check(not b.udlBorder.shown and not b.udlFill.shown and b.udlDark.parts[1].shown, event .. " leaves only a round button")
+            check(not card.background.shown and not card.border.shown and card.lookFill.parts[1].shown and card.lookEdge.parts[1].shown,
+                event .. " leaves only the rounded card")
+        end
+        card.background:Hide(); card.border:SetShown(false)
+        check(not card.lookFill.parts[1].shown and not card.lookEdge.parts[1].shown, "a hidden card hides its art")
+        card.background:Show(); card.border:SetShown(true)
+        check(not card.background.shown and not card.border.shown and card.lookFill.parts[1].shown and card.lookEdge.parts[1].shown,
+            "showing the card again leaves its flat layers hidden")
+        check(old == 1, "the original enable handler still runs")
+        b.udlSwitch = {on = true}
+        b.scripts.OnShow(b)
+        check(not b.udlDark.parts[1].shown and not b.udlBorder.shown and not b.udlFill.shown, "switches have no button behind them")
+        local corners = ui.skinCorner
+        ui.skinCorner, b.udlSwitch = 0, nil
+        VP.paintSkin(b); VP.paint(card, false)
+        check(b.udlBorder.shown and b.udlFill.shown and not b.Left.shown and not b.udlDark.parts[1].shown, "square buttons show only the flat face")
+        check(card.background.shown and card.border.shown and not card.lookFill.parts[1].shown, "square cards use flat art")
+        ui.skinCorner = corners
+        VP.paintSkin(b); VP.paint(card, false)
+        check(not card.background.shown and not b.udlBorder.shown, "round again")
+    end
     -- A tracker.
     VP.setTracker("daily", true)
     VP.drawTrackers()
@@ -15270,7 +15423,7 @@ do
     local function link(text) for _, b in ipairs(VP.settingLinks) do if b:IsShown() and b.label:GetText() == text then return b end end end
     for _, g in ipairs(ns.MODERN_SETTINGS) do check(link(g.name), "the list has " .. g.name) end
     link("PvP").scripts.OnClick(link("PvP"))
-    check(by["Nameplate marks"].host:IsShown() and not by.Window.host:IsShown() and links():find("PvP|Nearby enemies|Nameplate marks", 1, true), "a click opens its page, and the list has its sections: " .. links())
+    check(by["Nameplate marks"].host:IsShown() and not by.Window.host:IsShown() and links():find("PvP|Claimed Grounds|Enemy intelligence|Fights|Nameplate marks|Nearby enemies", 1, true), "a click opens its page, and the list has its sections: " .. links())
     -- Nothing overlaps: the sections follow each other.
     local last = 0
     for _, s in ipairs(VP.stSections()) do check(s.y >= last and s.label:IsShown(), s.text .. " stands under the one before it"); last = s.y + s.tall end
@@ -17964,10 +18117,10 @@ do
     env.game.inInstance, env.game.kind, env.TomTom = false, nil, nil
     env.GetRealZoneText = function() return "Durotar" end
     local pin, may = nil, true
-    env.UiMapPoint = {CreateFromCoordinates = function(m, x, y) return {uiMapID = m, position = {x = x, y = y}} end}
+    env.UiMapPoint = {CreateFromCoordinates = function(m, x, y) mapMixin(); return {uiMapID = m, position = {x = x, y = y}} end}
     env.C_SuperTrack = {SetSuperTrackedUserWaypoint = function() end}
-    env.C_Map = {GetBestMapForUnit = function() return 1 end, GetPlayerMapPosition = function() return {x = .5, y = .5} end, GetMapInfo = function() return nil end,
-        CanSetUserWaypointOnMap = function() return may end, SetUserWaypoint = function(p) pin = p end, GetUserWaypoint = function() return pin end, ClearUserWaypoint = function() pin = nil end}
+    env.C_Map = {GetBestMapForUnit = function() return 1 end, GetPlayerMapPosition = function() mapMixin(); return {x = .5, y = .5} end, GetMapInfo = function() return nil end,
+        CanSetUserWaypointOnMap = function() return may end, SetUserWaypoint = function(p) pin = p end, GetUserWaypoint = function() mapMixin(); return pin end, ClearUserWaypoint = function() pin = nil end}
     local function count(t) local c2 = 0; for _ in pairs(t) do c2 = c2 + 1 end return c2 end
     local war, omen, marks, souls = count(ns.guildWar(vdb).enemies), vdb.pressure and count(vdb.pressure) or 0, #ns.intel(vdb).ganks, count(ns.souls(vdb))
     G.nearby = {Foe = {name = "Foe", level = 60, class = "MAGE", guild = "Silver Hand", lastSeen = env.time(), source = "target"}, Gone = {name = "Gone", lastSeen = env.time() - 10, source = "target"}}
@@ -21212,7 +21365,7 @@ do
     for i = 2, 9 do G.ldQuest(i, 1440, "Ashenvale") end; check(ns.pvePaid(vdb, ns.ZONE_PAY, G.serverNow()) == 5, "five a day")
     -- A campfire: the buff counts a little farther away, distance alone works too.
     local buffs = {}; local ua = e.C_UnitAuras; e.C_UnitAuras = {GetAuraDataByIndex = function(_, i) return buffs[i] and {name = buffs[i]} end}
-    cm.GetBestMapForUnit = function() return 1440 end; local at = {x = .5, y = .5}; cm.GetPlayerMapPosition = function() return at end
+    cm.GetBestMapForUnit = function() return 1440 end; local at = {x = .5, y = .5}; cm.GetPlayerMapPosition = function() mapMixin(); return at end
     said = {}; check(tostring(G.ldCampMark()):find("Campfire marked in Ashenvale", 1, true), "marked"); check(G.ldCampHere() ~= nil, "beside it")
     at = {x = .52, y = .5}; check(G.ldCampHere() == nil, "40 yards off without the buff"); buffs = {"Well Fed", "Campfire Nearby"}; check(G.ldCampHere() ~= nil, "with the buff it counts"); at = {x = .6, y = .5}; check(G.ldCampHere() == nil, "but not from far away")
     at = {x = .5, y = .5}; buffs = {}
@@ -21727,7 +21880,12 @@ do
     e.QuestieLoader, e.BigWigsLoader, e.Overlord = {}, {}, {IsInitialized = true}
     PVE.has(row("Before you go"), "Needs Questie, running"); PVE.has(row("Pull timers"), "More with DBM or BigWigs, running"); PVE.has(row("Overlord sites on maps"), "Needs Overlord, running")
     PVE.has(row("Questie, "), "running"); PVE.has(row("Questie, "), "Needed by Before you go, Turn-in reminder, Questie quest givers"); PVE.has(row("AtlasLoot, "), "More for Wanted gear")
-    check(G.addonCheckLine() == "  Other addons: 3 of 9 running, Questie, Overlord, DBM or BigWigs.", "the check line: " .. G.addonCheckLine())
+    PVE.has(row("For all features"), "install and enable the addons listed below")
+    PVE.has(row("Needs means"), "More with means the feature also works without that addon")
+    local expected = "  Other addons: 3 of 9 running, Questie, Overlord, DBM or BigWigs."
+        .. " For all features to work, enable the addons listed in Settings, Features, Other addons."
+    check(G.addonCheckLine() == expected, "the check line: " .. G.addonCheckLine())
+    PVE.has(table.concat(G.check(), "\n"), expected)
     e.LibStub = function() error("a changed library") end; check(ns.otherHere("databar") == false and ns.otherHere("nothing") == false, "a changed addon is no error")
     -- Wanted gear stands under a PvE heading, with its mark.
     PVE.has(row("Wanted gear"), "More with AtlasLoot, not running")
@@ -22680,7 +22838,7 @@ do
     rdb.pve = {}
     for _, key in ipairs({"warmissions", "trespass", "matchgoal", "grounds", "sightings"}) do rns.setFeature(rdb.ui, key, true) end
     local at, zone, dead, afk, fly, rest, asks = {x = .5, y = .5}, "Test Vale", false, false, false, false, 0
-    env.C_Map = {GetBestMapForUnit = function() return 9001 end, GetPlayerMapPosition = function() return at end, GetMapWorldSize = function() return 2000, 2000 end, GetMapInfo = function() return nil end}
+    env.C_Map = {GetBestMapForUnit = function() return 9001 end, GetPlayerMapPosition = function() mapMixin(); return at end, GetMapWorldSize = function() return 2000, 2000 end, GetMapInfo = function() return nil end}
     env.C_TaxiMap = {GetTaxiNodesForMap = function() asks = asks + 1; return {{nodeID = 1, name = "Lonely Keep, Test Vale", faction = 2, position = {x = .5, y = .5}}, {nodeID = 2, name = "Our Camp, Test Vale", faction = 1, position = {x = .1, y = .1}}} end}
     env.GetRealZoneText = function() return zone end
     env.UnitIsAFK = function() return afk end; env.UnitIsDeadOrGhost = function() return dead end; env.UnitOnTaxi = function() return fly end; env.IsResting = function() return rest end
@@ -32238,7 +32396,7 @@ do
         G.openTab("home")
     end
 
-    -- Decide 280: Seals is first in the Council list, and the Home next step names it with the count of your own seals.
+    -- Decide 280: Seals keeps its priority on Home even with alphabetical Council menus.
     do
         local P = rumor.ns.panelEnv
         local G, db, ns = P.G, P.db, rumor.ns
@@ -32246,7 +32404,7 @@ do
         local order = db.ui.order.council; db.ui.order.council = nil
         local list
         for _, t in ipairs(G.TABS) do if t.key == "council" then list = G.tabCards(t) end end
-        check(list[1] == "seals" and P.cards.seals.shown, "0.268.0 (280): and first in Inner Council's own list")
+        check(list[1] == "cdeeds" and has(list, "seals") and P.cards.seals.shown, "Council lists Campaign Deeds first and still shows Seals")
         db.ui.order.council = order
         check(ns.NOW_ORDER[1] == "seals", "0.268.0 (280): Seals is the first thing What should I do now looks at")
         db.seals = db.seals or {}
@@ -32455,6 +32613,40 @@ do
         end
         local earlier = RP.drawFaults
         RP.drawFaults = {}
+        do
+            local saved, main, geometry = RP.shapeEmptyNow, RP.shapeMainNow, re.geometry
+            RP.shapeMainNow = function() return "Place bounty", function() end end
+            RP.shapeEmptyNow = function() return "Nothing here" end
+            RP.openView("bounties")
+            check(RP.emptyState:IsShown() and not RP.bountyHeading:IsShown(), "the empty board hides its heading")
+            RP.shapeEmptyNow = function() return nil end
+            RP.shapeDraw("bounties")
+            check(not RP.emptyState:IsShown() and RP.bountyHeading:IsShown(), "the heading comes back with the board")
+            RP.shapeEmptyNow = saved
+            re.geometry = true
+            local line = RP.headerCaption
+            local width = rawget(line, "GetStringWidth")
+            for _, w in ipairs({42, 1400}) do
+                rawset(line, "GetStringWidth", function() return w end)
+                RP.headerFit()
+                local b = RP.mainButton
+                check(b:IsShown() and (line:GetRight() < b:GetLeft() or line:GetTop() < b:GetBottom() or line:GetBottom() > b:GetTop()),
+                    "the bounty caption stays clear of Place bounty")
+            end
+            rawset(line, "GetStringWidth", width)
+            RP.shapeMainNow = main
+            local grounds = RP.refreshGrounds
+            RP.refreshGrounds = function() error("missing position") end
+            for _, key in ipairs({"bounties", "season"}) do
+                RP.openView("grounds")
+                check(RP.netLine:IsShown() and RP.netLine:GetTop() < RP.headerCaption:GetBottom(), "Claimed Grounds error starts below its caption")
+                RP.openView(key)
+                check(not RP.netLine:IsShown() and status:GetText() ~= RP.NET_STATUS, "no old message on " .. key)
+            end
+            RP.refreshGrounds = grounds
+            RP.drawFaults = {}
+            re.geometry = geometry
+        end
         local faults = 0
         local ok0 = pcall(RP.openView, "calendar")
         check(ok0 and #RP.drawFaults == faults and not RP.netLine:IsShown(), "0.268.0: a healthy screen draws with no net: " .. tostring(RP.drawFaults[1] and RP.drawFaults[1].err))
@@ -32471,8 +32663,11 @@ do
         RP.refreshBounties = function() error("boom in the board") end
         ok, err = pcall(RP.openView, "bounties")
         check(ok, "0.268.0 Decide 268: a screen that raises an error does not stop the window: " .. tostring(err))
-        check(RP.netLine:IsShown() and RP.netLine.text == "This screen could not be drawn. Try Restore in Settings, Records." and #RP.netLine.text <= 84,
-            "0.268.0 Decide 268: the screen's place says it could not be drawn and how to mend it: " .. tostring(RP.netLine.text))
+        check(RP.netLine:IsShown() and RP.netLine.text == "This screen could not be drawn. Your records are safe. Settings, Game check, Copy has the details.",
+            "the broken screen sends the member to the report: " .. tostring(RP.netLine.text))
+        local _, header, edge, _, dy = RP.netLine:GetPoint(1)
+        check(header == RP.header and edge == "BOTTOMLEFT" and dy < 0 and not RP.emptyState:IsShown(),
+            "the error is below the whole header and no empty panel covers it")
         check(not views.bounties:IsShown() and status.text == "The error is kept for a bug report: Settings, Game check, Copy.", "0.268.0 Decide 268: the broken screen is not shown half drawn: " .. tostring(status.text))
         check(RP.drawFaults[1] and RP.drawFaults[1].where == "bounties" and RP.drawFaults[1].err:find("boom in the board", 1, true) and RP.drawFaultLines()[1]:find("boom in the board", 1, true),
             "0.268.0 Decide 268: the raw error is kept for a bug report")
@@ -32481,6 +32676,7 @@ do
         check(#RP.drawFaults == n and RP.drawFaults[1].n >= 3 and RP.netLine:IsShown() and not views.bounties:IsShown(), "0.268.0 Decide 268: drawn again it stays one line and one kept error")
         ok = pcall(RP.openView, "calendar")
         check(ok and not RP.netLine:IsShown() and views.calendar:IsShown(), "0.268.0 Decide 268: the other screens keep working")
+        check(status:GetText() ~= RP.NET_STATUS, "a healthy screen clears the stale bug report notice")
         ok = pcall(RP.openView, "roster")
         check(ok and not RP.netLine:IsShown() and views.roster:IsShown(), "0.268.0 Decide 268: and the next one too")
         RP.refreshBounties = was
@@ -32492,6 +32688,11 @@ do
         ok = pcall(RP.openView, "souls")
         check(ok and RP.netLine:IsShown() and not tostring(status.text):find("boom", 1, true), "0.268.0 Decide 268: no raw error in the status line: " .. tostring(status.text))
         RP.refreshSouls = soulsWas
+        status:SetText("Newer message")
+        RP.netBad = {}
+        RP.netShow()
+        check(status:GetText() == "Newer message", "the net leaves an unrelated message alone")
+        status:SetText("")
         pcall(RP.openView, "souls")
         check(not RP.netLine:IsShown() and views.souls:IsShown(), "0.268.0 Decide 268: and that screen is back too")
         local notices = RP.refreshNotices
@@ -34706,5 +34907,86 @@ do
     check(G.talkGet("Azure"), "practice add stays in practice")
     G.endPractice()
     check(pe.db == original and not G.talkGet("Azure") and #env.chat == messages and not G.pvpRecruitAccess(), "nothing crossed into the live book")
+end
+-- 0.279.0: the game returns rounded places. A proportional font gives
+-- the lead-in words fractional widths, just as they have in the window.
+do
+    local saved = clients.Rumor
+    local c = newClient("Rumor")
+    clients.Rumor = saved
+    local G, pe = c.ns.panel, c.ns.panelEnv
+    c.ns.setFeature(pe.db.ui, "merges", false)
+    c.ns.setFeature(pe.db.ui, "starter", false)
+    for _, box in ipairs({G.noteRef, G.seasonName, G.seasonCount}) do
+        box.label.GetStringWidth = function(self) return #self:GetText() * 6.3 end
+    end
+    c.env.SlashCmdList.UDLBLACKLEDGER()
+    local function checkRow(key, ...)
+        G.openView(key)
+        check(G.nav.view == key, "opened " .. key)
+        for i = 1, 25 do
+            pe.refresh()
+            for _, box in ipairs({...}) do
+                local _, _, _, x, y = box:GetPoint()
+                local _, _, _, lx, ly = box.label:GetPoint()
+                check(box:IsVisible() and box.label:IsVisible() and x >= lx + box.label:GetStringWidth()
+                    and math.abs(ly - y - 4) < .05, box.label:GetText() .. " stays beside its box on redraw " .. i)
+            end
+        end
+    end
+    checkRow("membernotes", G.noteRef)
+    checkRow("season", G.seasonName, G.seasonCount)
+end
+-- 0.279.0: card pairs, map clearance and independent Member Notes scroll bars.
+do
+    local c = newClient("Rumor")
+    local G, env, pe = c.ns.panel, c.env, c.ns.panelEnv
+    G.nav = {tab = "home"}
+    G.openWindow()
+    for _, key in ipairs({"reviews", "runs"}) do
+        local r = G.rows[key]
+        r.caption:SetText("A short line")
+        for size = 10, 22 do
+            pe.db.ui.textSize = size
+            G.applyFonts()
+            local h, f = 12 + G.textStep(), 10 + G.textStep()
+            r.label.GetStringHeight = function() return h end
+            r.caption.GetStringHeight = function() return f end
+            for _, height in ipairs({32, 44}) do
+                G.fitRow(r, height)
+                local _, _, _, _, up = r.label:GetPoint(1)
+                local _, _, _, _, down = r.caption:GetPoint(1)
+                check(up + h/2 == -(down - f/2) and up + h/2 < height/2 and up - h/2 >= down + f/2,
+                    key .. " centered at text size " .. size)
+            end
+        end
+    end
+    pe.db.ui.textSize = 12
+    G.applyFonts()
+    c.ns.setFeature(pe.db.ui, "zoneweek", true)
+    G.openView("guildmap")
+    G.mapHeading.GetStringHeight = function() return 44 end
+    for _, zones in ipairs({false, true}) do
+        G.ldZonesOpen = zones
+        G.refreshGuildMap()
+        local _, _, _, _, y = env.UDLBlackLedgerGuildMapScroll:GetPoint(1)
+        local _, _, _, _, foot = pe.views.guildmap.lookCards[1].at:GetPoint(2)
+        check(foot - y >= 16 + (zones and 52 or 0), "map list clears Sharing and the zone heading")
+    end
+    local list, box = env.UDLBlackLedgerMemberNotesScroll, env.UDLBlackLedgerCouncilNoteScroll
+    local function bar() return {SetShown = function(self, on) self.on = on end} end
+    list.ScrollBar, box.ScrollBar = bar(), bar()
+    list:SetHeight(80)
+    box:SetHeight(80)
+    G.notesDetails("One note")
+    G.noteText:SetText("")
+    check(list.ScrollBar.on == false and box.ScrollBar.on == false, "short notes have no arrows")
+    G.notesDetails(("Another note\n"):rep(20))
+    check(list.ScrollBar.on and not box.ScrollBar.on, "only the long note list needs arrows")
+    G.notesDetails("One note")
+    box.scripts.OnScrollRangeChanged(box, 0, 25)
+    check(not list.ScrollBar.on and box.ScrollBar.on, "only the overflowing entry box needs arrows")
+    box.scripts.OnScrollRangeChanged(box, 0, 0)
+    check(not box.ScrollBar.on, "the entry arrows disappear again when the text fits")
 end
 print("Black Ledger screens passed for Squire, Mentor and Inner Council.")

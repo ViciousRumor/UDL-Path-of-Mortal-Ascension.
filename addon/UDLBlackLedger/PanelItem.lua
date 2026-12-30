@@ -28,9 +28,9 @@ function G.itemKind(ask)
     return ok and G.readable(kind) and type(kind) == "string" and kind ~= "" and kind or nil
 end
 function G.itemWorn(slot)
-    local ok, data = pcall(C_TooltipInfo and C_TooltipInfo.GetInventoryItem or error, "player", slot)
+    local data = ns.gameObject(C_TooltipInfo and C_TooltipInfo.GetInventoryItem, "player", slot)
     local id = nil
-    if ok and G.readable(data) and type(data) == "table" then id = G.readableOr(data.id) end
+    if type(data) == "table" then id = G.readableOr(data.id) end
     if not id then return nil end
     return G.itemKind(id) or "worn"
 end
