@@ -34,7 +34,7 @@ On 0.283.0 the 108 play checks had 10 ordinary routes, two group tests, 14 direc
 ## Results on 8370008
 
 - The six ranks covered 120 cases, 72 destination screens, 7,020 openings and 175,500 redraws with zero faults. Home is the starting view. The helper window checks are separate.
-- All 30 Python tests, 153 Node tests plus the separate Node budget test, four Companion tests, 27 certification checks and the additional audit scripts passed. The final recording check also matched all 108 play rows against the list. Check 1398 now waits for the Interested list instead of saying it has no observer.
+- All 30 Python tests, 153 Node tests plus the separate Node budget test, 12 simulated guild and panel tests, four Companion tests, 27 certification checks and the additional audit scripts passed. The final recording check also matched all 108 play rows against the list. Check 1398 now waits for the Interested list instead of saying it has no observer.
 - The main addon used 12,443 of 18,000 KB. The helper stayed under 2,000 KB. Both addon folders passed the Forever file checks and the code passed syntax checks.
 - The separate static check of the unchanged Companion reports a missing path in Panel.lua at line 945. It checks the literal path ending in Media/Emblem64 while the tracked file is Media/Emblem64.tga. This is also in 4fa51b0e. No Companion change. The four Companion runtime tests passed. Live artwork still needs eyes.
 
