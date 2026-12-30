@@ -1079,3 +1079,4 @@ The earlier panel check at base line 10446 now expects the documented default 6B
 - 2026-12-30 20:34 UTC | Handled up to N-110. Pushed coverage before coding on 4fa51b0e. All 108 play checks and 56 scan checks occur once. Handbook comparison runs separately.
 - 2026-12-30 20:38 UTC | N-110 B complete. Compared the in-game handbook at 4fa51b0e. 22 rows on codex/handbook-gaps at c6f4747 and in codex/Handbook-Gaps.md. No edits to the handbook.
 - 2026-12-30 20:59 UTC | N-110 A. Updated all 164 coverage rows, including 50 tested play routes and 58 with reasons to leave open. Seven stronger scan comparisons. Added 27 simulated window states at two scales. Full run in progress.
+- 2026-12-30 21:09 UTC | N-110 A. Pushed 8370008. The final 108 play rows match, including the Interested list. 175500 redraws, zero faults. Helper peak 1959 of 2000 KB. Main 12443 of 18000 KB. Final Courier simulation in progress.

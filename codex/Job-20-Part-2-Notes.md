@@ -29,7 +29,14 @@ On 0.283.0 the 108 play checks had 10 ordinary routes, two group tests, 14 direc
 - The Ledger supplies observations while the helper records. Dungeon, World, Guild, Actions and Controls compare the readings with events or the state shown. Events and Evidence handle match outcomes and separate attempts. Recording a button action never authorizes the helper to perform it.
 - Automatic, Inspect and Lines check potion and quest counts, five separate openings, a missing dungeon row, clock shifts, original proof filenames and actual draw errors. Hidden values, missing prerequisites and interrupted measurements cannot supply a pass.
 - Record, Results, Review and the reader retain separate steps and earlier formats, including 0.282.0 reports with their earlier step counts. The reader tests include simulated play through to the exported report. No private report is in this branch.
-- The synthetic four-hour recording test includes 40 enemies. The first run exceeded the 2,000 KB cap. Compacting past attempts brought the observed peak to 1,950 KB. All four contexts matched after reload. No limit changed.
+- The synthetic four-hour recording test includes 40 enemies. The first run exceeded the 2,000 KB cap. Compacting past attempts brought the observed peak to 1,950 KB in the first rerun. On the final revision it peaked at 1,959 KB and fell to 1,792 KB after reload. All four contexts matched after reload. No limit changed.
+
+## Results on 8370008
+
+- The six ranks covered 120 cases, 72 destination screens, 7,020 openings and 175,500 redraws with zero faults. Home is the starting view. The helper window checks are separate.
+- All 30 Python tests, 153 Node tests plus the separate Node budget test, four Companion tests, 27 certification checks and the additional audit scripts passed. The final recording check also matched all 108 play rows against the list. Check 1398 now waits for the Interested list instead of saying it has no observer.
+- The main addon used 12,443 of 18,000 KB. The helper stayed under 2,000 KB. Both addon folders passed the Forever file checks and the code passed syntax checks.
+- The separate static check of the unchanged Companion reports a missing path in Panel.lua at line 945. It checks the literal path ending in Media/Emblem64 while the tracked file is Media/Emblem64.tga. This is also in 4fa51b0e. No Companion change. The four Companion runtime tests passed. Live artwork still needs eyes.
 
 ## Pictures from the simulator
 
