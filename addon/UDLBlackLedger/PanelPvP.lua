@@ -1602,7 +1602,7 @@ function G.makePoster()
         local fs = p:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
         fs:SetJustifyH("CENTER")
         if fs.SetWordWrap then fs:SetWordWrap(false) end
-        fs:SetFont(head and G.FONT_HEAD or G.FONT_TEXT, size, "")
+        G.face(fs, size, head)
         fs:SetTextColor(color[1], color[2], color[3])
         fs:SetPoint("TOPLEFT", p, "TOPLEFT", 6, y)
         fs:SetPoint("TOPRIGHT", p, "TOPRIGHT", -6, y)
@@ -2149,8 +2149,8 @@ function G.drawBlackList(list)
             p.sub:SetText("BLACK LIST " .. G.ROMAN[i])
             p.name:SetText(safeText(e.name))
             -- 0.246.0: a long name is drawn smaller, then in the narrow font, so it stays on its poster.
-            for _, f in ipairs({{G.FONT_HEAD, 13}, {G.FONT_HEAD, 12}, {G.FONT_HEAD, 11}, {G.FONT_TEXT, 12}, {G.FONT_TEXT, 11}, {G.FONT_TEXT, 10}, {G.FONT_TEXT, 9}}) do
-                p.name:SetFont(f[1], f[2], "")
+            for _, f in ipairs({{13, true}, {12, true}, {11, true}, {12}, {11}, {10}, {9}}) do
+                G.face(p.name, f[1], f[2])
                 if (tonumber((p.name:GetStringWidth())) or 0) <= w - 12 then break end
             end
             p.who:SetText(safeText(e.reason))

@@ -77,7 +77,7 @@ function G.drawRoster(rows, viewerRank)
         G.leftRowButtons(head)
         G.tallyRowButton(head)
         G.frameRow(head)
-        for key, fs in pairs(head.cells) do fs:SetText(""); fs:Hide() end
+        for key, fs in pairs(head.cells) do fs.udlFullOnHover = nil; fs:SetText(""); fs:Hide() end
         head.detail:Hide()
         local hc = head.cells.name
         hc:Show()
@@ -102,6 +102,7 @@ function G.drawRoster(rows, viewerRank)
                 local c = row.cells
                 for k, col in ipairs(G.ROSTER_COLUMNS) do
                     local fs = c[col[1]]
+                    fs.udlFullOnHover = true
                     fs:Show()
                     fontFor(fs)
                     fs:ClearAllPoints()
@@ -179,7 +180,7 @@ function G.drawRoster(rows, viewerRank)
     G.leftRowButtons(foot)
     G.tallyRowButton(foot)
     G.frameRow(foot)
-    for _, fs in pairs(foot.cells) do fs:Hide() end
+    for _, fs in pairs(foot.cells) do fs.udlFullOnHover = nil; fs:Hide() end
     foot.detail:Show()
     fontFor(foot.detail)
     foot.detail:ClearAllPoints()
@@ -1038,7 +1039,7 @@ function G.modernNews(list)
     local v = views.news
     if not L then
         L = {rows = {}}
-        L.area = CreateFrame("ScrollFrame", "UDLBlackLedgerNewsList", v, "UIPanelScrollFrameTemplate")
+        L.area = G.nativeScroll("UDLBlackLedgerNewsList", v)
         L.content = CreateFrame("Frame", nil, L.area)
         L.content:SetSize(1, 1)
         L.area:SetScrollChild(L.content)
@@ -3074,7 +3075,7 @@ function G.newTable(opts)
     local t = {opts = opts, rows = {}, heads = {}}
     local v = opts.view
     local inset = opts.store == "watch" and 7 or 0   -- 0.241.0: a table on a panel stands in from the panel's edge
-    t.area = CreateFrame("ScrollFrame", opts.name, v, "UIPanelScrollFrameTemplate")
+    t.area = G.nativeScroll(opts.name, v)
     t.area:SetPoint("TOPLEFT", v, "TOPLEFT", 3 + inset, opts.top or -50)
     t.area:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, opts.bottom or 48)
     t.content = CreateFrame("Frame", nil, t.area)
@@ -3116,7 +3117,7 @@ function G.newTable(opts)
         h:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         h.text = h:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
         h.text:SetPoint("LEFT", 0, 0)
-        h.text:SetPoint("RIGHT", -8, 0)
+        h.text:SetPoint("RIGHT", opts.store == "watch" and col[1] == "ledger" and 0 or -8, 0)
         h.text:SetJustifyH("LEFT")
         if h.text.SetWordWrap then h.text:SetWordWrap(false) end
         h.key = col[1]
@@ -3267,7 +3268,7 @@ function G.newTable(opts)
                 local head = t.row(used, sheet)
                 head.group, head.member = g.title, false
                 if head.act then head.act:Hide() end
-                for _, fs in pairs(head.cells) do fs:SetText(""); fs:Hide() end
+                for _, fs in pairs(head.cells) do fs.udlFullOnHover = nil; fs:SetText(""); fs:Hide() end
                 head.detail:Hide()
                 local hc = head.cells[opts.columns[1][1]]
                 hc:Show()
@@ -3287,7 +3288,7 @@ function G.newTable(opts)
                         local e = t.row(used, sheet)
                         e.group, e.member = false, false
                         if e.act then e.act:Hide() end
-                        for _, fs in pairs(e.cells) do fs:SetText(""); fs:Hide() end
+                        for _, fs in pairs(e.cells) do fs.udlFullOnHover = nil; fs:SetText(""); fs:Hide() end
                         e.detail:Hide()
                         local c = e.cells[opts.columns[1][1]]
                         c:Show(); c:ClearAllPoints(); c:SetPoint("LEFT", e, "LEFT", 18, 0); c:SetWidth(width - 24)
@@ -3307,6 +3308,7 @@ function G.newTable(opts)
                 r.itemId = item.id
                 for _, col in ipairs(opts.columns) do
                     local fs, at, cell = r.cells[col[1]], layout[col[1]], item.cells[col[1]] or {}
+                    if opts.store == "watch" then fs.udlFullOnHover = true end
                     fs:Show()
                     fontFor(fs)
                     fs:ClearAllPoints()
@@ -3357,7 +3359,7 @@ function G.newTable(opts)
                 local f = t.row(used, sheet)
                 f.group, f.member = false, false
                 if f.act then f.act:Hide() end
-                for _, fs in pairs(f.cells) do fs:SetText(""); fs:Hide() end
+                for _, fs in pairs(f.cells) do fs.udlFullOnHover = nil; fs:SetText(""); fs:Hide() end
                 fontFor(f.detail)
                 f.detail:ClearAllPoints()
                 f.detail:SetPoint("TOPLEFT", f, "TOPLEFT", 2, -8)

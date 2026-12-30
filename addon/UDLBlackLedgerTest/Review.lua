@@ -182,47 +182,65 @@ local function problem(row,f,verdict)
 end
 
 local failed={[-2]="Screen could not draw",[-3]="The screen changed",[-4]="No dimensions available",[-5]="Could not read"}
-local flag={"Cut off text","Text too wide","Text too tall","White cover","Outside page","Below top","Repeated tip","Could not read"}
+local flag={"Cut off text","Text too wide","Text too tall","White cover","Outside page","Below top","Repeated tip",
+    "Could not read","Shortened on purpose","Nothing to scroll","Overlaps a button","Below the page","Beyond the right edge"}
+local kinds={"Label","Button caption","Texture","Page","Card","Scroll bar","Tracker line","Control"}
+local positions={[0]="place unknown","top left","top center","top right","middle left","center","middle right",
+    "bottom left","bottom center","bottom right"}
+local function location(code)
+    -- Older readings stored an index with no stable meaning.
+    local kind=kinds[math.floor((code-60000)/10)]
+    if kind then return kind..", "..positions[code%10] end
+end
+local function screenName(m)
+    local ok,key=pcall(H.read,"title",m[1])
+    local name=ok and type(key)=="string" and (not issecretvalue or not issecretvalue(key)) and key or "Screen "..m[1]
+    return name.."  size "..m[2]
+end
 local function detail(m)
     local info=failed[m[3]]
     if info then return info end
-    local i=m[13]
-    if i and flag[i] and m[14] then
-        local s=flag[i].." on control "..m[14]
-        if i==3 and m[18] then return s..(" (%d high, room %d)"):format(m[17],m[18]) end
-        if (i==2 or i==5) and m[16] then return s..(" (%d wide, room %d)"):format(m[15],m[16]) end
-        return s
+    for j=13,#m-5,6 do
+        local i=m[j]
+        if flag[i] and i~=9 and i~=8 then
+            local s=flag[i]
+            if i==3 then s=s..(" (%d high, room %d)"):format(m[j+4],m[j+5]) end
+            if i==2 or i==5 then s=s..(" (%d wide, room %d)"):format(m[j+2],m[j+3]) end
+            return s,location(m[j+1])
+        end
     end
     for j=6,9 do if (m[j] or 0)>0 then return flag[j-2] end end
     return ("Fit warnings %d. Cut off labels %d."):format(m[3],m[4])
 end
 local function scanProblems(out,summary)
-    local total,hidden=0,{0,0,0,0}
+    local hidden,shortened={0,0,0,0},{}
+    if not summary then return hidden,shortened end
     local step=H.steps[238] and H.steps[238][1]
     local place=step and H.places[step.place] or "Scan"
-    local function add(name,goal,saw,tip)
-        total=total+1
-        if out then
-            out[#out+1]={id=238,action="scan",title=name,where=place.."  "..clock(summary.startTime),
-                expected=goal,saw=saw,said="No answer needed",next=tip,retest="Latest scan"}
-        end
+    local function add(name,goal,saw,tip,control)
+        local where=place.."  "..clock(summary.startTime)
+        out[#out+1]={id=238,action="scan",title=name,where=control and where.."    "..control or where,
+            expected=goal,saw=saw,said="No answer needed",next=tip,retest="Latest scan"}
     end
-    if not summary then return total,hidden end
     for n=1101,1599 do
         local v=H.notes[n]
         if v then
             local m=numbers(v)
             local fit=m[3]
+            local name
+            for j=13,#m-5,6 do
+                if m[j]==9 then
+                    name=name or screenName(m)
+                    shortened[#shortened+1]={id=238,title=name,status=flag[9].."\n"..(location(m[j+1]) or "Place unknown")}
+                end
+            end
             if fit==-1 then
                 if hidden[m[5]] then hidden[m[5]]=hidden[m[5]]+1 end
             elseif fit and (fit==-2 or fit==-3 or fit==-4 or fit>=0 and
                 (fit>0 or (m[4] or 0)>0 or (m[6] or 0)+(m[7] or 0)+(m[8] or 0)+(m[9] or 0)>0)) then
-                if out then
-                    local ok,key=pcall(H.read,"title",m[1])
-                    local name=ok and type(key)=="string" and (not issecretvalue or not issecretvalue(key)) and key or "Screen "..m[1]
-                    add(name.."  size "..m[2],fit<0 and "A complete reading of this screen." or
-                        "Everything fits and stays readable.",detail(m),"Reopen the screen and run the scan again.")
-                else total=total+1 end
+                local saw,control=detail(m)
+                add(name or screenName(m),fit<0 and "A complete reading of this screen." or
+                    "Everything fits and stays readable.",saw,"Reopen the screen and run the scan again.",control)
             end
         end
     end
@@ -233,10 +251,10 @@ local function scanProblems(out,summary)
                 "The game did not load the file.","Restart the game fully and scan again.")
         end
     end
-    return total,hidden
+    return hidden,shortened
 end
 local interrupted={"combat","new zone","logout","canceled","lost access","read error","in progress"}
-local function counts(s,hidden,done,bad,open)
+local function counts(s,hidden,shortened,done,bad,open)
     local n,full=0,H.notes[14]=="1" or s and s.limit==1
     for _,c in pairs(H.samples) do
         full=full or c.full
@@ -266,6 +284,7 @@ local function counts(s,hidden,done,bad,open)
         list[#list+1]=("Warnings %d    Failed measurements %d"):format(s.totalWarnings,s.measurementErrors)
         list[#list+1]=("Helper errors %d    Media failures %d    Media unread %d"):format(s.helperErrors,s.mediaFailed,s.mediaUnknown)
         list[#list+1]=s.interrupted==0 and "Scan completed" or "Scan incomplete: "..(interrupted[s.interrupted] or "try again")
+        if shortened>0 then list[#list]=list[#list].."    Shortened on purpose "..shortened.." (Other checks)" end
     else
         list[#list+1]=H.notes[7] and "Previous version. Scan again for current details." or "No scan yet"
     end
@@ -315,7 +334,8 @@ end
 function H.review(choice)
     local s=H.scanSummary()
     local problems,rows={},{}
-    local scans,hidden=scanProblems(problems,s)
+    local hidden,shortened=scanProblems(problems,s)
+    local scans=#problems
     local old=earlierScan(s)
     if old then problems[#problems+1]=old end
     local totals={0,0,0}
@@ -339,5 +359,6 @@ function H.review(choice)
         if left==right then return a.id<b.id end
         return left<right
     end)
-    return {problems=problems,rows=rows,counts=counts(s,hidden,unpack(totals))}
+    for _,r in ipairs(shortened) do rows[#rows+1]=r end
+    return {problems=problems,rows=rows,counts=counts(s,hidden,#shortened,unpack(totals))}
 end

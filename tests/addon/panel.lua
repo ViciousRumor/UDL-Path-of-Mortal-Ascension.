@@ -72,7 +72,11 @@ local function newClient(player)
         function methods:HasScript(event)
             return self.kind == "Button" and (event == "OnEnable" or event == "OnDisable")
         end
-        function methods:SetText(text) self.text = tostring(text or "") ; if self.scripts.OnTextChanged then self.scripts.OnTextChanged(self, true) end end
+        function methods:SetText(text)
+            self.text = tostring(text or "")
+            if self.GetFontString then self:GetFontString().text = self.text end
+            if self.scripts.OnTextChanged then self.scripts.OnTextChanged(self, true) end
+        end
         function methods:GetText() return self.text end
         function methods:SetChecked(value) self.checked = value and true or false end
         function methods:GetChecked() return self.checked end
@@ -96,6 +100,17 @@ local function newClient(player)
         function methods:CreateFontString()
             local f = widget("FontString"); f.parent = self
             local regs = rawget(self, "regs") or {}; rawset(self, "regs", regs); regs[#regs+1] = f
+            return f
+        end
+        -- The native label is also a region. Keep the same object when the caption changes.
+        function methods:GetFontString()
+            local f = rawget(self, "udlWords")
+            if not f then
+                f = self:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+                rawset(self, "udlWords", f)
+                f:SetPoint("CENTER", self, "CENTER")
+                f.text = self.text
+            end
             return f
         end
         -- Streamer mode walks the window: a frame's own texts and its child frames, as the game lists them.
@@ -1232,12 +1247,21 @@ do
     local up = names()
     nameHead.scripts.OnClick(nameHead, "LeftButton")
     check(nameHead.text.text == "Name v" and names() ~= up, "selecting it again reverses the order")
+    -- Level can already be at its minimum. Widen it before testing the reverse drag.
     local before = RPn.rosterWidths().name.w
-    RPn.rosterHeads[1].grip.scripts.OnMouseDown(RPn.rosterHeads[1].grip)
-    RPn.rosterDragTo(RPn.rosterDrag.x + 60)
-    RPn.rosterHeads[1].grip.scripts.OnMouseUp(RPn.rosterHeads[1].grip)
-    local after = RPn.rosterWidths()
-    check(after.name.w > before and math.abs(after.name.w + after.level.w - before - 0.06) < 0.02, "dragging a heading's edge widens it and narrows the next")
+    local function dragName(delta)
+        local grip = RPn.rosterHeads[1].grip
+        grip.scripts.OnMouseDown(grip)
+        RPn.rosterDragTo(RPn.rosterDrag.x + delta)
+        grip.scripts.OnMouseUp(grip)
+        return RPn.rosterWidths()
+    end
+    local wider = dragName(-30)
+    check(wider.name.w < before, "dragging left widens Level")
+    local after = dragName(60)
+    check(after.name.w > wider.name.w and after.level.w < wider.level.w and
+        math.abs(after.name.w + after.level.w - wider.name.w - wider.level.w) < .001,
+        "dragging a heading's edge widens it and narrows the next")
     rumor.click("Grouped by rank")
     local heads, groupName = 0, nil
     for _, r in ipairs(RPn.rosterRows) do if r.shown and type(r.group) == "string" then heads = heads + 1; groupName = r.group end end

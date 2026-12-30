@@ -200,8 +200,7 @@ function G.modernTab(b, key, active, width)
     local ink = active and C.text or C.muted
     b.title:SetTextColor(ink[1], ink[2], ink[3])
     G.modernTint(b.mIcon, active and C.gold or C.muted)
-    local head = G.fontFiles()
-    if head then b.title:SetFont(head, 11, "") end
+    -- G.applyFonts owns the tab heading, just like the banner. Measure that face.
     local tw = b.title.GetStringWidth and b.title:GetStringWidth()
     if type(tw) ~= "number" or tw <= 0 then tw = #tostring(b.title:GetText() or "") * 7 end
     local count = b.badge.GetText and b.badge:GetText() or ""
@@ -268,7 +267,7 @@ function G.modernShell(width, height)
     G.bannerTitle:SetPoint("TOPLEFT", frame, "TOPLEFT", 77, -16)
     G.bannerTitle:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
     if head then G.bannerTitle:SetFont(head, 16, ""); M.sub:SetFont(head, 9, ""); M.help.text:SetFont(head, 14, "")
-    else M.sub:SetFontObject(UDLFontHighlightSmall); M.help.text:SetFontObject(UDLFontHighlight) end
+    else G.gameFace(M.sub, UDLFontHighlightSmall); G.gameFace(M.help.text, UDLFontHighlight) end
     M.sub:ClearAllPoints()
     M.sub:SetPoint("TOP", G.bannerTitle, "BOTTOM", 0, -3)
     -- The search fills the room between the name and Help.

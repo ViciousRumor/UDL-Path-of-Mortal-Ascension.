@@ -107,7 +107,7 @@ H.note(20137,3,24,0)
 H.scanChecks(s)
 assert(H.verdict(1)==2 and H.verdict(137)==2,"positive evidence of mismatch")
 nextScan()
-H.note(20001,3,16001,0,282,0)
+H.note(20001,3,16001,0,283,0)
 H.scanChecks(s)
 assert(H.verdict(1)==1,"readable current version")
 -- Simulate a reload. Only numeric categories, a draft-present bit and a

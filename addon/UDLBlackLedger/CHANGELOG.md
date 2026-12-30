@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.283.0
+
+- The Test Helper no longer counts a button's own words as an overlap. Scan reports identify the screen and location of a problem without saving the words on the control.
+- A full scan keeps warning measurements and leaves room for play. It lists names shortened on purpose separately and keeps scan time out of your Speed check.
+- Ranks, Roster and Watch have more room for labels. Scroll bars hide when the list fits.
+- Headings follow your font choice. The helper recognizes fonts already in use and leaves unconfirmed fonts untested.
+
 ## 0.282.0
 
 - The optional Test Helper checks screens and tracks each step separately. It asks only for things you need to see, hear or do yourself.

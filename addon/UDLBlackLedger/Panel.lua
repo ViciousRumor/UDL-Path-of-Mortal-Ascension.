@@ -433,6 +433,7 @@ G.rosterArea:HookScript("OnVerticalScroll", function(_, at) pcall(G.rosterScroll
 G.ROSTER_COLUMNS = {{"name", .26, "Name"}, {"level", .07, "Level"}, {"class", .12, "Class"},
     {"rank", .14, "Rank"}, {"status", .27, "Where"}, {"ledger", .14, "Black Ledger"}}
 G.ROSTER_MIN = .04
+G.ROSTER_LEVEL_MIN_PX = 32
 G.rosterHeads = {}
 for i, col in ipairs(G.ROSTER_COLUMNS) do
     local h = CreateFrame("Button", nil, views.roster)
@@ -440,7 +441,7 @@ for i, col in ipairs(G.ROSTER_COLUMNS) do
     h:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     h.text = h:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
     h.text:SetPoint("LEFT", 0, 0)
-    h.text:SetPoint("RIGHT", -8, 0)
+    h.text:SetPoint("RIGHT", col[1] == "ledger" and 0 or col[1] == "level" and -2 or -8, 0)
     h.text:SetJustifyH("LEFT")
     if h.text.SetWordWrap then h.text:SetWordWrap(false) end
     h.text:SetText(col[3])
@@ -6008,7 +6009,7 @@ G.memberMenu:SetFrameLevel(60)
 G.memberMenu:EnableMouse(true)
 G.memberMenu:Hide()
 G.once(function() G.popupSkin(G.memberMenu) end)
-G.memberArea = CreateFrame("ScrollFrame", "UDLBlackLedgerMemberScroll", G.memberMenu, "UIPanelScrollFrameTemplate")
+G.memberArea = G.nativeScroll("UDLBlackLedgerMemberScroll", G.memberMenu)
 G.memberArea:SetPoint("TOPLEFT", 4, -6)
 G.memberArea:SetPoint("BOTTOMRIGHT", -26, 6)
 G.memberContent = CreateFrame("Frame", nil, G.memberArea)
@@ -7288,7 +7289,7 @@ for i, tab in ipairs(G.TABS) do
     b.title:SetPoint("LEFT", b.icon, "RIGHT", 6, 0)
     b.title:SetText(tab.title)
     b.titleText = b.title
-    detailTexts.headings[#detailTexts.headings+1] = {fs = b.title, size = 12, obj = "UDLFontNormal"}
+    detailTexts.headings[#detailTexts.headings+1] = {fs = b.title, size = 11, obj = "UDLFontNormal"}
     b:SetScript("OnClick", function() G.openTab(tab.key) end)
     G.tabButtons[tab.key] = b
 end
@@ -7566,7 +7567,7 @@ G.JOURNEY = {{tier = "TIER 1", name = "Recruit"}, {tier = "TIER 2", name = "Init
 G.JOURNEY_STAGE = {Recruit = 1, Initiate = 2, Squire = 3, Knight = 4, ["Inner Council"] = 4}
 
 -- Settings: each member's own look, window and notices, kept with their character. A scrolling page in sections.
-G.settingsScroll = CreateFrame("ScrollFrame", "UDLBlackLedgerSettingsScroll", views.settings, "UIPanelScrollFrameTemplate")
+G.settingsScroll = G.nativeScroll("UDLBlackLedgerSettingsScroll", views.settings)
 G.settingsScroll:SetPoint("TOPLEFT", views.settings, "TOPLEFT", 0, 0)
 G.settingsScroll:SetPoint("BOTTOMRIGHT", views.settings, "BOTTOMRIGHT", -26, 0)
 G.settingsContent = CreateFrame("Frame", nil, G.settingsScroll)

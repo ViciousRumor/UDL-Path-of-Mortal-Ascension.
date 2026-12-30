@@ -189,7 +189,7 @@ function G.headFont(fs)
     local base = _G.UDLFontNormal
     local _, size, flags = nil, nil, nil
     if base and base.GetFont then _, size, flags = base:GetFont() end
-    if head then fs:SetFont(head, math.max(8, (tonumber(size) or 12) - 1), flags or "") elseif base then fs:SetFontObject(base) end
+    if head then fs:SetFont(head, math.max(8, (tonumber(size) or 12) - 1), flags or "") elseif base then G.gameFace(fs, base) end
     fs:SetTextColor(ns.goldText())
 end
 -- The look of one button in a pop-up: crimson when it is the main one, soft red with a gold line when it is the pick.

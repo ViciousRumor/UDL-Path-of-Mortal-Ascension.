@@ -10,7 +10,10 @@ function G.rosterDragTo(cursorX)
     local scale = (views.roster.GetEffectiveScale and views.roster:GetEffectiveScale()) or 1
     local width = math.max(300, (tonumber(G.rosterArea:GetWidth()) or 600) - 4)
     local delta = ((cursorX - d.x) / (tonumber(scale) or 1)) / width
-    local wa = math.max(G.ROSTER_MIN, math.min(d.wa + d.wb - G.ROSTER_MIN, d.wa + delta))
+    local levelMin = math.max(G.ROSTER_MIN, G.ROSTER_LEVEL_MIN_PX / width)
+    local minA = d.a == "level" and levelMin or G.ROSTER_MIN
+    local minB = d.b == "level" and levelMin or G.ROSTER_MIN
+    local wa = math.max(minA, math.min(d.wa + d.wb - minB, d.wa + delta))
     local widths = {}
     for k, v in pairs(d.layout) do widths[k] = v.w end
     widths[d.a], widths[d.b] = wa, d.wa + d.wb - wa
@@ -68,7 +71,7 @@ end
 function G.buildChronicles()
     if G.chronList then return end
     local v = views.chronicles
-    G.chronList = CreateFrame("ScrollFrame", "UDLBlackLedgerChroniclesList", v, "UIPanelScrollFrameTemplate")
+    G.chronList = G.nativeScroll("UDLBlackLedgerChroniclesList", v)
     G.chronList:SetPoint("TOPLEFT", v, "TOPLEFT", 3, -30)
     G.chronList:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 3, 48)
     G.chronList:SetWidth(210)

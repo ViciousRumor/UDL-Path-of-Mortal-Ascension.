@@ -38,6 +38,90 @@ local function numeric(t)
     end
 end
 
+-- Native button captions appear in GetRegions too. Measure a cut caption
+-- once, and keep a deliberately shortened label distinct from a failure.
+do
+    local sample=e.CreateFrame("Frame",nil,e.UIParent)
+    sample:SetSize(600,300)
+    sample:SetPoint("CENTER",e.UIParent,"CENTER")
+    local function inspect()
+        local result=n.helperMeasure(sample,sample,{},ui,true)
+        numeric(result)
+        assert(result.unread==0)
+        return result
+    end
+    local b=e.CreateFrame("Button",nil,sample,"UIPanelButtonTemplate")
+    b:SetPoint("TOPLEFT",sample,"TOPLEFT",8,-8)
+    b:SetSize(120,25)
+    b:SetText("Private caption")
+    local caption=b:GetFontString()
+    caption:SetSize(100,20)
+    caption.IsTruncated=constant(true)
+    local own=inspect()
+    assert(own.clip==1 and own.measured==1 and #own.details==1)
+    local loose=sample:CreateFontString(nil,"ARTWORK")
+    loose:SetText("Private long label")
+    loose:SetSize(80,20)
+    loose:SetPoint("BOTTOMRIGHT",sample,"BOTTOMRIGHT",-8,8)
+    loose.IsTruncated=constant(true)
+    loose.udlFullOnHover=b
+    assert(inspect().clip==2,"a marker alone is not a hover")
+    b:SetScript("OnEnter",function() error("the scan must never open a tooltip") end)
+    local both=inspect()
+    local bar=e.CreateFrame("ScrollFrame",nil,sample)
+    bar:SetSize(100,120)
+    bar:SetPoint("CENTER",sample,"CENTER")
+    bar.ScrollBar=e.CreateFrame("Frame",nil,bar)
+    bar.ScrollBar:SetSize(12,120)
+    bar.ScrollBar:SetPoint("RIGHT",bar,"RIGHT")
+    bar.GetVerticalScrollRange=constant(0)
+    local stuck=inspect()
+    bar.ScrollBar:Hide()
+    assert(inspect().scroll==0,"hidden native bar")
+    bar.ScrollBar:Show()
+    bar.GetVerticalScrollRange=constant(30)
+    assert(inspect().scroll==0,"needed native bar")
+    local failed={}
+    local function expect(value,what) if not value then failed[#failed+1]=what end end
+    expect(own.details[1][2]==60021,"top left button caption")
+    expect(both.clip==1 and both.shortened==1 and both.details[1][1]==1 and both.details[2][1]==9
+        and both.details[2][2]==60019,"bottom right label shortened on purpose, after issues")
+    expect(stuck.scroll==1 and stuck.details[2][1]==10 and stuck.details[2][2]==60065,"unused center scroll bar")
+    assert(#failed==0,table.concat(failed," / "))
+    b:Hide()
+    local noHover=inspect()
+    assert(noHover.shortened==0 and noHover.clip==1,"hidden hover target")
+    b:Show()
+
+    -- A list in the side panel is outside the page. Some templates expose
+    -- the bar only by its global name, with no ScrollBar member.
+    local shell=e.CreateFrame("Frame",nil,e.UIParent)
+    shell:SetSize(700,400)
+    local side=e.CreateFrame("ScrollFrame","PrivateSide",shell)
+    side:SetSize(120,120)
+    side:SetPoint("TOPLEFT",sample,"TOPLEFT")
+    side.GetVerticalScrollRange=constant(0)
+    local arrows=e.CreateFrame("Frame","PrivateSideScrollBar",side)
+    arrows:SetSize(12,120)
+    arrows:SetPoint("TOPLEFT",side,"TOPLEFT")
+    local extra=n.helperMeasure(sample,shell,{},ui,true)
+    assert(extra.scroll==1 and extra.details[2][2]==60061,"named side scrollbar")
+    arrows:Hide()
+    assert(n.helperMeasure(sample,shell,{},ui,true).scroll==0,"hidden side scrollbar")
+
+    for i=1,34 do
+        local text=sample:CreateFontString(nil,"ARTWORK")
+        text:SetPoint("BOTTOMLEFT",sample,"BOTTOMLEFT")
+        text:SetSize(80,20)
+        text:SetText("Private label")
+        text.IsTruncated=constant(true)
+        text.udlFullOnHover=b
+    end
+    local many=inspect()
+    assert(many.shortened==35 and many.clip==1 and #many.details==32)
+    assert(many.details[1][1]==1 and many.details[32][1]==9,"short labels displaced a warning")
+end
+
 -- The old -2 for Claimed Grounds could mean several different things.
 -- Reproduce each separately. Do not infer which one happened to a tester.
 local function grounds()

@@ -51,8 +51,8 @@ assert(H.verdict(215)==2 and UDLBlackLedgerTestDB==s)
 
 -- Refuse an ambiguous row even when its checksum matches. Preserve prior evidence.
 local function pack(body) return body.."~"..H.checksum(body) end
-local duplicate="~S215,1,1,1,0,2820,4,1900000000,1,1"
-local header="BLT2~T1~D1:2820,2820,71619,16001,1,1920,1080,1000,3,50,0"
+local duplicate="~S215,1,1,1,0,"..H.version..",4,1900000000,1,1"
+local header="BLT2~T1~D1:"..H.version..","..H.version..",71619,16001,1,1920,1080,1000,3,50,0"
 assert(not pcall(H.restore,pack(header..duplicate..duplicate)))
 assert(H.verdict(215)==2 and H.verdict(467)==1)
 local old="BLT1~T2~D1:2760,2760,71619,16001,1,1920,1080,1000,3,50,0~R2760,215,0,1,0::2,1700000000,1,0,1,0:"

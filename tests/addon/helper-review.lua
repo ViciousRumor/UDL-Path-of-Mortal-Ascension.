@@ -49,6 +49,32 @@ local words=table.concat(a.counts," ")
 for _,k in ipairs({"Rank 1","Captures 2","Own order","Media failures 1","Helper errors 2","missing link","read error"}) do
     assert(words:find(k,1,true),words)
 end
+do
+    local old=H.notes[1101]
+    H.note(1101,1,13,0,1,0,0,0,0,0,0,0,1,9,60011,50,40,0,0,3,60029,0,0,24,16)
+    H.note(1105,5,9,0,0,0,0,0,0,0,0,0,1,9,60015,50,40,0,0)
+    local b=H.review()
+    assert(#b.problems==H.problemCount())
+    local p=b.problems[1]
+    local description=(p.where.." "..p.saw):lower()
+    assert(description:find("button caption") and description:find("bottom right"),description)
+    assert(not description:find("600") and p.saw:find("24 high, room 16"))
+    assert(not a.problems[1].saw:find("42"),"legacy control number displayed")
+    local n=0
+    for _,r in ipairs(b.rows) do
+        if r.status:find("Shortened on purpose") then
+            n=n+1
+            assert(not r.action and r.title:find("Words and names"))
+            assert(r.status:lower():find("label") and not r.status:find("600"))
+            if r.title:find("13") then assert(r.status:find("top left")) end
+        end
+    end
+    assert(n==2 and table.concat(b.counts," "):find("Shortened on purpose 2") and #b.counts<=12)
+    H.note(1101,1,13,0,0,0,0,0,1,0,0,0,1,10,60068,0,0,0,0)
+    p=H.review().problems[1]
+    assert(p.where:lower():find("scroll bar") and p.where:find("bottom center") and p.saw:find("Nothing to scroll"))
+    H.notes[1101],H.notes[1105]=old,nil
+end
 H.notes[16]=H.notes[7]
 H.note(7,2,0,1,0,0,0,0,time()+300,8,0,0,3,0,0,H.version)
 H.notes[1101],H.notes[1502],H.notes[1104],H.notes[5]=nil,nil,nil,nil

@@ -155,7 +155,7 @@ local function session()
         advance(1)
     end
     assert(not H.running and H.scanSummary().attempts == 365)
-    assert(H.samples[1].full and H.samples[1].bytes <= H.captureLimit * .75, "no space for recording after scan")
+    assert(not H.samples[1].full and H.samples[1].bytes <= H.captureLimit * .75, "no space for recording after scan")
     H.read = live
     -- Retain a problem on each task and watched check, plus prior attempts.
     for id, group in pairs(H.groups) do
