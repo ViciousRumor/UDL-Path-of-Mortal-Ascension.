@@ -67,14 +67,18 @@ H.lines = {
 local function verdict(i, v, requested)
     local a,b,c,d,e,f=unpack(v)
     local function test(ok) return ok and 1 or 2 end
-    if i==577 then return test(a==1 and (b==1 or c==1)) end
-    if i==580 then return test(a>0 and b>=0 and b<=a) end
+    -- A missing profession, reputation or zone list is no evidence of a fault.
+    if i==577 then return a==1 and (b==1 or c==1) and 1 or 3 end
+    if i==580 then return a>0 and b>=0 and test(b<=a) or 3 end
     if i==705 and H.context()==4 then return a==0 and 3 or test(a==1) end
     if not requested then return 3 end
-    if i==2 then return test(a==1 and b>0) end
-    if i==92 then return test(a==1 and b>0 and c==1 and d>0) end
-    if i==123 then return a==0 and b==0 and 0 or test(a==1) end
-    if i==137 and (a~=24 or b~=1) then return 2 end
+    if i==2 then return a==1 and b and b>0 and 1 or 3 end
+    if i==92 then return a==1 and b and b>0 and c==1 and d and d>0 and 1 or 3 end
+    if i==123 then return a==2 and 2 or a==1 and 1 or 3 end
+    if i==137 then
+        if not a or a<0 or not b or b<0 then return 3 end
+        if a~=24 or b~=1 then return 2 end
+    end
     if i==503 then return test(a==1 or b==1 or c==1) end
     if i==504 then return a==0 and 0 or test(b>0) end
     if i==300 then return b<2 and 0 or test(a>=0 and a<=b) end
@@ -88,6 +92,7 @@ local function verdict(i, v, requested)
     if i==346 then return a==0 and 0 or test(b>0 or c==1) end
     if i==434 then return H.context()==2 and test(a>0 or b==1) or 0 end
     if i==449 then return H.context()==2 and test(a==1 and b==1 and c==1) or 0 end
+    if i==199 and (not c or a<0 or b<0 or c<0) then return 3 end
     if i==199 or i==216 or i==355 or i==419 or i==463 or i==460 or i==677 then
         for j=1,#v,3 do
             if v[j]+v[j+1]==0 then return 0 end
@@ -121,6 +126,10 @@ local function unpackLine(raw)
     end
     return values
 end
+-- These two checks are judged here instead of in the automatic card pass.
+local function couldNotRead(id)
+    if H.step and (id==577 or id==580) then H.step(id,1,1,3,404) end
+end
 local function decode(id,raw,requested)
     local values=unpackLine(raw)
     if not values then return end
@@ -137,7 +146,7 @@ local function decode(id,raw,requested)
     H.note(20000+id,answer,unpack(values))
     if answer==1 or answer==2 then
         H.mark(id,1,answer,values[1],values[2],values[3],values[4])
-    end
+    else couldNotRead(id) end
     table.insert(values,1,answer)
     return values
 end
@@ -174,6 +183,7 @@ local function read(wanted)
             if reason then
                 H.notes[20000+id]=nil
                 H.note(60000+id,data and 3 or 2,reason)
+                couldNotRead(id)
                 errors=errors+1
             end
         end

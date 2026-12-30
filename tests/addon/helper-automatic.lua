@@ -45,6 +45,16 @@ local function nextScan()
     for id,g in pairs(H.groups) do if g=="C" and H.steps[id] then assert(H.retry(id)) end end
     H.notes[20092],H.notes[60092]=nil,nil
 end
+for _,complete in ipairs({true,false}) do
+    local scan=prepared()
+    scan.complete,scan.unavailable,scan.attempts=complete,4,14
+    facts={[137]={1}}
+    H.scanChecks(scan)
+    for _,id in ipairs({168,169}) do
+        assert(H.verdict(id)==(complete and 1 or 3),"known closures vs inconsistent sizes "..id)
+    end
+    nextScan()
+end
 local s=prepared()
 facts={[98]={1,1},[99]={1,2},[567]={1},[1313]={1,1},[1411]={0}}
 H.note(20092,3,1,2,1,2)
@@ -82,6 +92,24 @@ H.read=function() error("private detail") end
 H.scanChecks(s)
 assert(H.verdict(236)==2 and H.verdict(99)==3)
 for _,line in pairs(H.notes) do assert(not line:find("private")) end
+-- Missing readings cannot establish that the installed version or panel files are wrong.
+for _,v in ipairs({{-1,282,0},{0,-1,0},{0,282,-1},{0,282}}) do
+    nextScan()
+    H.note(20001,3,16001,unpack(v))
+    H.note(20137,3,24,-1)
+    H.scanChecks(s)
+    assert(H.verdict(1)==3 and H.steps[1][2].reason==404,"unreadable version")
+    assert(H.verdict(137)==3 and H.steps[137][1].reason==404,"missing panel status")
+end
+nextScan()
+H.note(20001,3,16001,0,281,0)
+H.note(20137,3,24,0)
+H.scanChecks(s)
+assert(H.verdict(1)==2 and H.verdict(137)==2,"positive evidence of mismatch")
+nextScan()
+H.note(20001,3,16001,0,282,0)
+H.scanChecks(s)
+assert(H.verdict(1)==1,"readable current version")
 -- Simulate a reload. Only numeric categories, a draft-present bit and a
 -- form-open bit are allowed to cross the save boundary.
 reload={12,1,2,3,4,1,1,0,0}
@@ -101,6 +129,11 @@ H.captureReload()
 reload={13,1,2,3,4,0,0,0,0}
 H.compareReload()
 assert(H.verdict(900)==2 and H.verdict(980)==3 and H.verdict(1132)==3)
+reload={13,1,2,3,4,1,1,1,1}
+H.captureReload()
+reload={13,1,2,3,4,1,1,1,-1}
+H.compareReload()
+assert(H.verdict(1132)==3,"missing tab after reload")
 print("All 56 scan checks classified, partial proof, isolated failures, retests and reload passed")
 
 -- Exercise the actual detached read, including one failed probe and no
@@ -133,4 +166,31 @@ local r=assert(g.helperRead("automatic"))
 assert(r[98][1]==0 and r[99][1]==3 and r[199][1]==1)
 assert(pe.db==original and pe.db.ui.order==order)
 assert(g.helperReload()[1]==pe.db.ui.textSize)
+-- Compare a missing input with a definite mismatch for each projection.
+e.GetInventoryItemDurability=function(slot) if slot==1 then return 10,100 end end
+local unknown=true
+g.kyDurability=function() return unknown and -1 or 20 end
+ns.rankFrom=function() return unknown and -1 or 7,unknown and -1 or 200,"week" end
+g.questLog=function() return {{id=10,elite=nil}} end
+g.questElite=function() return true end
+g.rsMyClass=function() return "MAGE" end
+g.rsOn=function() return true end
+g.rsFound=function() return {{item={class=4},who={}}} end
+ns.classEver=function() if not unknown then return true end end
+g.featureOn=function() return true end
+g.myMapSpot=function() return 1 end
+g.tpTowns=function() return {list={{side=unknown and -1 or 1}}} end
+local field={GetMaxLetters=function() return unknown and -1 or 39 end}
+g.FORMS={memberrecord={widgets={character=field}},evaluation={widgets={character=field}}}
+local function compare(want)
+    local row=assert(g.helperRead("automatic"))
+    for _,id in ipairs({99,199,208,567,720,1313}) do
+        assert(row[id][id==99 and 2 or 1]==want,"incorrect reading for "..id)
+    end
+    assert(row[208][2]==want and row[1313][2]==want)
+end
+compare(3)
+unknown=false
+g.questLog=function() return {{id=10,elite=false}} end
+compare(2)
 print("Detached game readings passed")

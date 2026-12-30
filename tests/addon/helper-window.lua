@@ -42,6 +42,11 @@ local function measure(f,name)
             if t.kind=="FontString" and t:IsVisible() and t:GetText()~="" then
                 local b=box(t)
                 local words=t:GetText()
+                if words=="No later test" or words:match("^Latest test: ") then
+                    local color=assert(rawget(t,"kSetTextColor"))
+                    local red=words=="Latest test: worked" and .49 or .91
+                    assert(color[1]==red,"wrong color for "..words)
+                end
                 local width,height=b.r-b.l,b.t-b.b
                 local wrap=not t.kSetWordWrap or t.kSetWordWrap[1]
                 local lines=0
@@ -316,6 +321,51 @@ local function run(scale,sw,sh)
     view("invalid")
     event("PLAYER_LOGOUT")
     assert(e.UDLBlackLedgerTestDB==packed.."0")
+    -- Reopening Needs you prioritizes untouched questions, then Later,
+    -- then Not sure. Each group keeps the original task and question order.
+    boot()
+    open()
+    click("Pick your code")
+    click("T1")
+    click("Choose a place")
+    click("Alone")
+    local function showing(id)
+        for _,t in ipairs({H.window:GetRegions()}) do
+            if t:IsVisible() and t:GetText()==H.questions[id].question then return end
+        end
+        error("Needs you did not offer "..id)
+    end
+    showing(30)
+    click("Not sure")
+    showing(31)
+    click("Later")
+    showing(122)
+    click("Not sure")
+    click("X")
+    open()
+    click("Needs you 9")
+    showing(124)
+    -- Keep just the first six questions outstanding for this place.
+    for id,q in pairs(H.questions) do
+        if q.place==1 and id~=30 and id~=31 and id~=122 and id~=124 and id~=125 and id~=130 then
+            H.step(id,#q.steps,2,2,1,#q.steps)
+        end
+    end
+    click("Later")
+    showing(125)
+    click("Later")
+    showing(130)
+    click("X")
+    event("PLAYER_LOGOUT")
+    boot(e.UDLBlackLedgerTestDB)
+    open()
+    click("Choose a place")
+    click("Alone")
+    for _,id in ipairs({130,31,124,125,30,122}) do
+        showing(id)
+        click("No")
+        click(H.questions[id].reasons[1])
+    end
     print("Helper window",scale,states,"states")
 end
 run(.6,1920,1080)

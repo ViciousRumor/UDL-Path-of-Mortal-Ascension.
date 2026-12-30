@@ -49,6 +49,47 @@ end)
 assert(outcomes[577]==1 and outcomes[580]==1)
 code(0,1,3)
 
+-- A character without skills or a chart is not proof of a broken addon.
+-- Actual contradictory chart numbers must still count as a problem.
+local function unread(id,raw)
+    H.read=function() return id..":"..raw end
+    outcomes[id]=nil
+    local line=H.readLine(id)
+    assert(not outcomes[id] and (not line or line[1]==3),id.." used absent data: "..raw)
+end
+unread(2,"2,-1")
+unread(2,"1")
+unread(92,"1,-1,1,1,1")
+unread(92,"1,2,0,0,-1")
+unread(123,"-1,0")
+unread(123,"0,1")
+unread(137,"-1,0")
+unread(137,"24")
+unread(199,"0,1,-1")
+unread(199,"1,0")
+
+local steps={}
+function H.step(id,index,judge,answer,reason)
+    assert(index==1 and judge==1)
+    steps[id]={answer,reason}
+end
+local function missing(id,data)
+    outcomes[id],steps[id]=nil,nil
+    H.read=function() return id..":"..data end
+    H.readLines()
+    assert(not outcomes[id],id.." gave a verdict for absent data: "..data)
+    assert(steps[id] and steps[id][1]==3 and steps[id][2]==404,id.." must say could not read")
+end
+missing(577,"2,0,1")
+missing(577,"1,2,0")
+missing(577,"-1,1,0")
+missing(580,"-1,-1,-1,1")
+missing(580,"6,-1,2,0")
+missing(580,"0,0,0,0")
+H.read=function() return "577:1,0,1;580:5,6,2,0" end
+H.readLines()
+assert(outcomes[577]==1 and outcomes[580]==2,"Do not suppress real results")
+
 -- Run through the real bridge. Each line producer may fail by itself.
 local skills,world,check=G.ulCheckLine,G.ldCheckLine,G.check
 local function goodSkills() return "  Quests and unlocks: professions read, reputation read." end

@@ -3,8 +3,12 @@ setfenv(1, ns.panelEnv)
 
 -- Observations only. A missing frame, unreadable coordinate or inactive variant
 -- supplies no proof. Never click a control or include its text in a report.
+local function known(value)
+    return value~=nil and value~=-1
+end
 local function visible(f)
-    return f and f.IsVisible and f:IsVisible()
+    local shown=f and f.IsVisible and f:IsVisible()
+    if known(shown) then return shown end
 end
 local function above(a,b)
     return a:GetBottom() >= b:GetTop() - .5
@@ -16,10 +20,12 @@ local function fits(t)
     local label = t.GetFontString and t:GetFontString() or t
     if label.IsTruncated then
         local cut = label:IsTruncated()
+        if cut==-1 then return end
         if cut ~= nil then return not cut end
     end
     local width = label:GetUnboundedStringWidth()
-    if width and width > 0 then return width <= t:GetWidth()+.5 end
+    local room=t:GetWidth()
+    if width and width > 0 and room and room>0 then return width <= room+.5 end
 end
 local function put(out,id,i,ok)
     if ok == nil then return end
@@ -30,7 +36,9 @@ end
 
 local function floating(out)
     local f = G.spFrame
-    if visible(f) and visible(f.listArea) and f.listBody:GetHeight()>f.listArea:GetHeight() then
+    if visible(f) and visible(f.listArea) and f.listBody and known(f.listArea:GetHeight())
+        and f.listBody:GetHeight()>f.listArea:GetHeight() and known(f:GetHeight())
+        and known(visible(f.go)) and known(visible(f.shut)) then
         local cards=f.rows and f.rows[1] and visible(f.rows[1].head)
         put(out,1387,cards and 1 or 2,f:GetHeight()<=500 and visible(f.go)==true and visible(f.shut)==true and above(f.listArea,f.go)
             and above(f.listArea,f.shut) and f.shut:GetBottom()>=f:GetBottom() and apart(f.shut,f.go))
@@ -47,9 +55,11 @@ local function floating(out)
             local _,lineSize
             if key=="nearby" and t.lines and visible(t.lines[10]) then _,lineSize=t.lines[10]:GetFont() end
             if lineSize and lineSize>=14 and s and not s.shown and db.ui.nearNotice=="list" and visible(t.listArea) then
-                put(out,1352,1,t:GetHeight()<=500)
+                local height=t:GetHeight()
+                if known(height) then put(out,1352,1,height<=500) end
                 local area=t.listArea
-                put(out,1352,2,t.lines[10]:GetBottom()>=area:GetBottom()-area:GetVerticalScrollRange()-.5)
+                local range=area:GetVerticalScrollRange()
+                if known(range) then put(out,1352,2,t.lines[10]:GetBottom()>=area:GetBottom()-range-.5) end
             end
             if G.layoutOn and t.freeAt and t.freeAt.layout and not t.dragging then
                 local col=t.freeAt[1]
@@ -66,6 +76,11 @@ local function floating(out)
             put(out,1420,1,math.abs(distance-8)<1)
         end
     end
+end
+
+local function onTop(menu,base)
+    local enabled,level,behind=menu:IsMouseEnabled(),menu:GetFrameLevel(),base:GetFrameLevel()
+    if known(enabled) and known(level) and known(behind) then return enabled and level>behind end
 end
 
 local function page(key,size,out)
@@ -88,12 +103,13 @@ local function page(key,size,out)
         local editor=_G.UDLBlackLedgerCouncilNoteScroll
         if visible(editor) and visible(G.noteRef) then
             local _,height=G.noteText:GetFont()
-            if height then put(out,1489,1,editor:GetHeight()>=3*height+8 and above(editor,G.noteRef)) end
+            if known(height) and known(editor:GetHeight()) then put(out,1489,1,editor:GetHeight()>=3*height+8 and above(editor,G.noteRef)) end
             local label=G.noteRef.label
             if visible(label) then put(out,1489,2,apart(label,G.noteRef) and above(editor,label)) end
         end
     elseif key=="bounties" and visible(G.emptyState) then
-        put(out,1496,1,not visible(G.bountyHeading))
+        local heading=visible(G.bountyHeading)
+        if known(heading) then put(out,1496,1,not heading) end
         if visible(G.headerCaption) and visible(G.mainButton) then
             put(out,1496,2,apart(G.headerCaption,G.mainButton))
         end
@@ -117,7 +133,10 @@ local function page(key,size,out)
             for _,r in ipairs(view.mWanted.rows) do
                 local a,b=r.track,r.bounty
                 if visible(a) and visible(b) then
-                    put(out,1301,1,math.abs(a:GetWidth()-b:GetWidth())<1 and math.abs(a:GetHeight()-b:GetHeight())<1)
+                    local aw,bw,ah,bh=a:GetWidth(),b:GetWidth(),a:GetHeight(),b:GetHeight()
+                    if known(aw) and known(bw) and known(ah) and known(bh) then
+                        put(out,1301,1,math.abs(aw-bw)<1 and math.abs(ah-bh)<1)
+                    end
                     put(out,1301,2,fits(a) and fits(b))
                 end
             end
@@ -125,12 +144,16 @@ local function page(key,size,out)
     elseif key=="calendar" then
         local box=G.guestName
         if visible(box) and box.udlHint then
-            local empty=(box:GetText() or "")==""
-            put(out,1460,empty and 1 or 2,box.udlHint:IsShown()==empty)
+            local text,shown=box:GetText(),box.udlHint:IsShown()
+            if type(text)=="string" and known(shown) then
+                local empty=text==""
+                put(out,1460,empty and 1 or 2,shown==empty)
+            end
         end
         local line=G.heardText
         if size>=15 and visible(line) then
-            put(out,1413,1,line:GetBottom()>=frame:GetBottom() and line:GetUnboundedStringWidth()<=line:GetWidth()+1)
+            local width,room=line:GetUnboundedStringWidth(),line:GetWidth()
+            if known(width) and known(room) then put(out,1413,1,line:GetBottom()>=frame:GetBottom() and width<=room+1) end
         end
     elseif key=="roster" and visible(view.filter) and visible(G.rosterArea) and view.filter:GetText()=="Show: All" then
         put(out,1231,1,math.abs(view.filter:GetLeft()-view:GetLeft())<2)
@@ -145,14 +168,14 @@ local function page(key,size,out)
     elseif key=="postevent" then
         for i,m in ipairs({G.dateMenu,G.placeMenu,G.timeMenu}) do
             if visible(m) and m.IsMouseEnabled then
-                put(out,1229,i,m:IsMouseEnabled() and m:GetFrameLevel()>view:GetFrameLevel())
+                put(out,1229,i,onTop(m,view))
             end
         end
     elseif key=="lfg" and visible(G.needPane) then
         local p,list=G.needPane,_G.UDLBlackLedgerNeedScroll
         if visible(list) and visible(p.box) and visible(p.ask) then
             put(out,1230,1,above(list,p.box) and above(list,p.ask))
-            if visible(G.lfgReady) then put(out,1230,2,p:IsMouseEnabled() and p:GetFrameLevel()>G.lfgReady:GetFrameLevel()) end
+            if visible(G.lfgReady) then put(out,1230,2,onTop(p,G.lfgReady)) end
         end
     elseif key=="settings" then
         for _,s in ipairs(G.stVisible or {}) do
@@ -187,16 +210,21 @@ function G.helperVisual(key,size)
     if G.helperLabels then pcall(G.helperLabels,key,size,out) end
     if key=="home" then
         pcall(floating,out)
-        if G.featureOn("speedcheck") and G.speed.screen and G.speed.screen.byScreen then
+        if G.featureOn("speedcheck") and G.speed and G.speed.screen and G.speed.screen.byScreen then
             local s=G.speed.screen
-            local samples={}
+            local samples,complete={},true
             for name,ms in pairs(s.byScreen) do
+                if type(ms)~="number" or ms<0 then complete=false end
                 samples[#samples+1]={key=name,name=G.titles[name] or name,ms=ms}
             end
             if #samples>=3 then
+                local lines=G.speedLines and G.speedLines()
+                local line=type(lines)=="table" and lines[4]
+                if type(line)~="string" then return out end
+                local count=tonumber(line:match("Redraws: (%d+)"))
+                if count and known(s.n) then put(out,1486,1,count==s.n) end
+                if not complete or not line:find("Slowest screens: .+") then return out end
                 table.sort(samples,function(a,b) return a.ms>b.ms or a.ms==b.ms and a.key<b.key end)
-                local line=G.speedLines()[4] or ""
-                put(out,1486,1,tonumber(line:match("Redraws: (%d+)"))==s.n)
                 local from,ok=1,true
                 for i=1,3 do
                     local _,stop=line:find(("%s %.1f ms"):format(samples[i].name,samples[i].ms),from,true)

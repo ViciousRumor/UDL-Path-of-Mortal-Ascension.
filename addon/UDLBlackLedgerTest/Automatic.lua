@@ -33,7 +33,7 @@ local function read(key)
     if ok and type(t)=="table" then return t end
 end
 local function same(a,b)
-    if a==nil or b==nil then return 3 end
+    if a==nil or b==nil or a==-1 or b==-1 then return 3 end
     return a==b and 1 or 2
 end
 -- Only numeric summaries survive the reload. Compare once, before further
@@ -123,7 +123,10 @@ local function probe(id,s,t)
     local screens=s.screens
     local function page(key,size) return (screens[key] or {})[size or 12] end
     if id==1 then
-        local version=d[4] and d[2]*10000+d[3]*10+d[4]
+        local version
+        if d[2] and d[2]>=0 and d[3] and d[3]>=0 and d[4] and d[4]>=0 then
+            version=d[2]*10000+d[3]*10+d[4]
+        end
         return {measured(page("settings")) and 1 or 3,same(version,H.version)}
     elseif id==2 then
         return {d[1]==1 and yes(d[2]>0) or 3}
@@ -143,12 +146,11 @@ local function probe(id,s,t)
         for _,key in ipairs({"home","plan","roster","warroom","runs","reviews","deeds","settings"}) do
             if not measured(page(key)) then complete=false end
         end
-        return {d[1] and d[1]>0 and same(d[1]==24 and d[2]==1,true) or 3,yes(complete)}
+        return {d[1] and d[1]>0 and (d[2]==0 or d[2]==1) and same(d[1]==24 and d[2]==1,true) or 3,yes(complete)}
     elseif id==168 then
-        local attempted=s.tested>0 and s.tested==s.attempts and not s.incomplete
-        return {yes(attempted),same(s.before,s.after)}
+        return {yes(s.complete),same(s.before,s.after)}
     elseif id==169 then
-        return {t[1],s.warned>0 and 2 or s.tested>0 and s.tested==s.attempts and not s.incomplete and 1 or 3}
+        return {t[1],s.warned>0 and 2 or s.complete and 1 or 3}
     elseif id==179 then
         return {t[1],t[2],t[3],fit(page("plan"))}
     elseif id==236 then

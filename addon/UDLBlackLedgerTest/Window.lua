@@ -229,30 +229,39 @@ local function resize()
     if w and h and w>0 and h>0 then window:SetScale(math.min(1,w/660,h/560)) end
 end
 local function close() window:Hide() end
-local function answered(id)
+local function personalStep(id)
     local steps=H.steps[id]
-    local row=steps and steps[H.required[id]]
+    return steps and steps[H.required[id]]
+end
+local function answered(id)
+    local row=personalStep(id)
     return row and row.answer~=3
 end
 local function queue(forCount)
-    local open,ready=0,{}
+    local open,ready,later,unsure=0,{},{},{}
     for _,task in ipairs(H.tasks) do
         local waiting=false
         for _,id in ipairs(task.ids) do
-            if not answered(id) then
+            local row=personalStep(id)
+            if not row or row.answer==3 then
                 waiting=true
-                if H.eligible(id,place,forCount) then ready[#ready+1]=id end
+                if H.eligible(id,place,forCount) then
+                    local list=not row and ready or row.reason==8 and later or unsure
+                    list[#list+1]=id
+                end
             end
         end
         if waiting then open=open+1 end
     end
+    for _,id in ipairs(later) do ready[#ready+1]=id end
+    for _,id in ipairs(unsure) do ready[#ready+1]=id end
     return open,ready
 end
 local function first()
     if not H.code then return codes() end
     local _,ready=queue()
     if not ready[1] then return home("No questions here. Play on or choose another place.") end
-    question(ready[1])
+    question(ready[1],nil,ready)
 end
 local function page(name,hint,tall)
     H.page=name
@@ -382,17 +391,19 @@ end
 local function canAsk(id)
     return H.code and not H.running and not combat() and H.questions[id] and H.eligible(id,place) and live()
 end
-question=function(id,feedback)
+question=function(id,feedback,roundIDs)
     if not canAsk(id) then return home("That question is not available here.") end
     local q=H.questions[id]
     local count=#q.steps
     H.observeQuestion(id)
     local _,ready=queue()
     local here=H.places[place] or H.places[H.actualPlace()] or "Here"
+    -- Keep one round in order. A deferred step must not reappear in this sitting.
+    roundIDs=roundIDs or ready
     local function another()
         local seen=false
-        for _,k in ipairs(ready) do
-            if seen and canAsk(k) and not answered(k) then return question(k) end
+        for _,k in ipairs(roundIDs) do
+            if seen and canAsk(k) and not answered(k) then return question(k,nil,roundIDs) end
             if k==id then seen=true end
         end
         home("This round is complete. Press Needs you to revisit open steps.")
@@ -404,7 +415,7 @@ question=function(id,feedback)
             local proof=H.steps[id] or {}
             for i=1,count-1 do
                 if not proof[i] or proof[i].answer~=1 then
-                    return question(id,"The helper has no proof yet. Try the earlier step again or choose Later.")
+                    return question(id,"The helper has no proof yet. Try the earlier step again or choose Later.",roundIDs)
                 end
             end
         end
@@ -423,7 +434,7 @@ question=function(id,feedback)
             local width=568/cols
             button(40+((i-1)%cols)*width,251+math.floor((i-1)/cols)*51,width-9,42,reason,function() answer(2,i) end)
         end
-        line(405,{{"Back",function() question(id) end},{"Try the step again",function() question(id) end}})
+        line(405,{{"Back",function() question(id,nil,roundIDs) end},{"Try the step again",function() question(id,nil,roundIDs) end}})
     end
     local subtitle=page("question",here.."   /   "..#ready.." waiting here",232)
     questionID=id
@@ -443,7 +454,7 @@ question=function(id,feedback)
     text(39,291,560,43,(observation or "").." "..(q.cannot or ""),15,proved and green or muted)
     if q.sample then
         button(504,349,116,37,"Show it",function()
-            if canAsk(id) then H.showIt(id,function(msg) question(id,msg) end) end
+            if canAsk(id) then H.showIt(id,function(msg) question(id,msg,roundIDs) end) end
         end)
     end
     text(20,345,q.sample and 475 or 600,51,q.question,17)
@@ -527,7 +538,7 @@ results=function(index,startAt,details)
         for j,k in ipairs({"expected","saw","said","next","retest"}) do
             local y=164+(j-1)*24
             text(38,y,95,24,({"Should be","Helper saw","You said","Try next","Retest"})[j],14,muted)
-            text(136,y,466,24,p[k] or "",15,k=="retest" and green or ink)
+            text(136,y,466,24,p[k] or "",15,k=="retest" and p.workedAgain and green or ink)
         end
         line(290,{{"Test it again",function() test(p) end},{"Next problem",function() results(i%n+1) end}},true,39,562)
         for j=1,2 do if rows[j] then row(rows[j],331+34*(j-1)) end end

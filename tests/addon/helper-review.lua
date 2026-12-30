@@ -72,4 +72,20 @@ assert(H.step(30,2,2,1,0))
 local old=find(H.review().problems,30)
 assert(old.retest:find("worked") and old.said==horn.said)
 assert(H.problemCount()==2)
+-- Other checks puts the tester's next decisions first, even after deferral.
+assert(H.step(31,2,2,3,8))
+assert(H.step(122,2,2,3,7))
+assert(H.step(215,1,1,1,2))
+assert(H.step(503,1,1,1,2))
+local function checkOrder(rows)
+    local seen,last,name={},0,""
+    for _,r in ipairs(rows) do
+        local rank=r.status:find("^Your turn") and 1 or r.done and 3 or r.status=="Helper: not ready yet" and 4 or 2
+        local key=r.title:lower()
+        assert(rank>last or rank==last and key>=name,"Other checks out of order at "..r.title.." / "..r.status)
+        seen[rank],last,name=true,rank,key
+    end
+    for rank=1,4 do assert(seen[rank],"Missing row group "..rank) end
+end
+checkOrder(H.review().rows)
 print("My results passed visibility, scan details, diagnostics, unanswered steps and retests")

@@ -57,7 +57,7 @@ local function ask(id, count, place, title, steps, expected, question, reasons, 
 end
 
 
-task("Hear the sounds and the voice", "It cannot hear your speakers.")
+task("Hear the sounds and the voice", "The helper cannot hear your speakers.")
 ask(30, 2, 1, "War horn",
     {"With Myrkul speaks off, press Show it.", "Listen to the war sample."},
     "One war horn sounds.", "Did you hear the war horn?",
@@ -95,7 +95,7 @@ ask(405, 2, 3, "Call to Arms",
     "A guildmate calls to arms is clear.", "Could you hear Myrkul's words clearly?",
     {"No sound", "Notice tone only", "Unclear words", "Cut short"}, "Call to Arms arrived.")
 
-task("Pictures, icons and corners after a full restart", "It cannot see the final picture.")
+task("Pictures, icons and corners after a full restart", "The helper cannot see the final picture.")
 ask(50, 1, 1, "Grimhal's skull",
     {"On the sample, select a name and show the Ossuary."},
     "Grimhal appears as a glowing skull.", "Did you see a glowing skull on Grimhal?",
@@ -201,7 +201,7 @@ ask(1501, 1, 1, "Emblem alone",
     "Only the centered shield and any waiting count show.", "Was the shield centered without a frame or shadow?",
     {"Ring visible", "Plate visible", "Shadow visible", "Off center"})
 
-task("Marks sit in the right place on the maps", "It cannot see the marks on your map.")
+task("Marks sit in the right place on the maps", "The helper cannot see the marks on your map.")
 ask(36, 1, 2, "Map heat",
     {"With Map heat on, look at a contested ground on the world map."},
     "The fighting area is tinted red.", "Did you see red over the fighting area?",
@@ -243,7 +243,7 @@ ask(1090, 1, 2, "Guild Map dots",
     "The dot is centered on the mark.", "Was the dot centered on that mark?",
     {"No dot", "Off center", "Wrong mark"})
 
-task("Marks on enemy nameplates", "It cannot see the enemy's nameplate.")
+task("Marks on enemy nameplates", "The helper cannot see the enemy's nameplate.")
 ask(339, 2, 2, "Kill on Sight skull",
     {"Stand near a listed enemy with enemy nameplates on.", "If marks are blocked, target them and check the target frame."},
     "A skull sits above their name or beside the target.", "Could you see the skull in the right place?",
@@ -257,7 +257,7 @@ ask(353, 1, 2, "Guild strike mark",
     "The strike count appears in color above their name.", "Could you see the colored number on their nameplate?",
     {"No number", "Wrong color", "Number covered"})
 
-task("The loot line beside the roll window", "It cannot see if a button is covered.")
+task("The loot line beside the roll window", "The helper cannot see if a button is covered.")
 ask(467, 3, 4, "The loot rule beside the roll",
     {"Agree on a loot rule with your group.", "Wait for a roll to start.", "Look at the roll window."},
     "The rule sits beside the roll without covering a button.", "Could you see the line and every button?",
@@ -267,7 +267,7 @@ ask(944, 2, 5, "Raid loot tooltips",
     "The box leaves both tooltips in view.", "Could you see both tooltips without the box covering them?",
     {"Missing tooltip", "Box in the way", "Tooltips overlapped"}, "Raid item announced.")
 
-task("The alert banner over the game", "It cannot see the banner over the game.")
+task("The alert banner over the game", "The helper cannot see the banner over the game.")
 ask(176, 1, 1, "Large banner",
     {"With Lower middle and Large selected, press Try the banner."},
     "The banner looks large and sits low in the middle.", "Did the banner look large and low on your screen?",
@@ -277,7 +277,7 @@ ask(411, 2, 2, "Bounty flash",
     "The alert flashes in the middle of the screen.", "Did you see the flash in the middle?",
     {"No flash", "Wrong position", "Flash hidden"}, "Bounty alert appeared.")
 
-task("Outside the game", "It cannot check outside the game.")
+task("Outside the game", "The helper cannot check outside the game.")
 ask(18, 1, 1, "Proof file",
     {"After Proof saved, find the named file in Screenshots."},
     "The file name matches the one shown in chat.", "Did you find the file with that exact name?",
@@ -291,7 +291,7 @@ ask(840, 1, 1, "Phone scan",
     "One line starts with UDL1 and ends with four letters.", "Did your phone read the complete line?",
     {"No scan", "Missing text", "Wrong format"})
 
-task("Compare with other addons and a game window", "It cannot see the other window.")
+task("Compare with other addons and a game window", "The helper cannot see the other window.")
 ask(112, 2, 1, "Auctionator list",
     {"With Auctionator open, type /bl shop.", "Look in the Shopping tab."},
     "A list named Black Ledger raid is in Shopping.", "Did you see that list in Auctionator?",
@@ -313,7 +313,7 @@ ask(578, 1, 1, "Legacy Challenges",
     "The completed dungeons have matching marks.", "Did your marks agree with the game's list?",
     {"Missing mark", "Extra mark", "Wrong dungeon"})
 
-task("Stand with a guildmate", "It cannot see the player beside you.")
+task("Stand with a guildmate", "The helper cannot see the player beside you.")
 ask(361, 2, 3, "Nearby on the Guild Map",
     {"Stand at a guildmate's location on the Guild Map.", "Compare the layer reading with what you can see there."},
     "The layer indication agrees with who is in view.", "Did the layer indication match what you could see?",

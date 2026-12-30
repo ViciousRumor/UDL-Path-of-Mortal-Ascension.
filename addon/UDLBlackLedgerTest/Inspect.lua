@@ -136,6 +136,26 @@ local function screen(s,i,size,si,add)
     if add then add("L"..H.nums(i,size,r[3],r[4])..":"..labels) end
 end
 
+-- A screen may be closed to this tester, but its availability must not
+-- depend on the text size. An unexplained gap is never evidence of a pass.
+local function completeScan(s)
+    if s.tested==0 or s.incomplete or s.measurementErrors>0 then return false end
+    local seen=0
+    for _,sizes in pairs(s.screens) do
+        local closed
+        for _,size in ipairs(s.sizes) do
+            local r=sizes[size]
+            if not r then return false end
+            local unavailable=r.fit==-1
+            if unavailable and (r.reason<1 or r.reason>4) then return false end
+            if closed~=nil and closed~=unavailable then return false end
+            closed=unavailable
+        end
+        seen=seen+1
+    end
+    return seen==s.count
+end
+
 local function scan(s,copy)
     s.before=read("scanPlace")
     local ctx=s.context
@@ -194,8 +214,8 @@ local function scan(s,copy)
         end
     end
     if copy then H.samples[ctx]=candidate end
-    local complete=s.tested>0 and s.measurementErrors==0 and not s.incomplete and s.unavailable==0
-    H.mark(238,1,s.warned>0 and 2 or complete and 1 or 3,s.tested,s.warned,s.unavailable,s.attempts)
+    s.complete=completeScan(s)
+    H.mark(238,1,s.warned>0 and 2 or s.complete and 1 or 3,s.tested,s.warned,s.unavailable,s.attempts)
     s.after=read("scanPlace")
     if not pcall(H.scanChecks,s) then problem(s,12,3) end
     s.interrupted=0

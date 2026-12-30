@@ -11,6 +11,8 @@ function G.helperFacts()
         out[id]=ok and {a,b,c,d} or {3}
     end
     local function result(v) return v and 1 or 2 end
+    local function known(v) return G.readable(v) and v~=-1 end
+    local function compare(a,b) return known(a) and known(b) and result(a==b) or 3 end
     local function seen(v) return v and 1 or 0 end
     local ui=db.ui
     check(98,function()
@@ -42,8 +44,8 @@ function G.helperFacts()
             for _,s in ipairs(list) do if s:find(word,1,true) then return true end end
             return false
         end
-        local alert=0
-        if d and free and potions and food~=nil then
+        local alert=3
+        if known(d) and known(free) and known(potions) and known(food) then
             alert=result(has("Durability")== (d<ns.READY_DURABILITY)
                 and (has("bag slot") or has("Bags full"))==(free<ns.READY_BAGS)
                 and has("No food buff")== (ui.readyFood~=false and not food)
@@ -52,11 +54,12 @@ function G.helperFacts()
         local low
         for slot=1,18 do
             local cur,max=GetInventoryItemDurability(slot)
+            if (G.readable(cur) and cur==-1) or (G.readable(max) and max==-1) then return alert,3 end
             if G.readable(cur) and G.readable(max) and max>0 then
                 low=math.min(low or 100,math.floor(100*cur/max))
             end
         end
-        return alert,low and d and result(low==d) or 3
+        return alert,compare(low,d)
     end)
     check(113,function()
         if not G.ezData or not G.featureOn("databar") then return 0 end
@@ -102,7 +105,7 @@ function G.helperFacts()
         local n=0
         for _,q in ipairs(list) do
             local elite=G.questElite(q.id)
-            if elite==nil then return 3 end
+            if not known(elite) or not known(q.elite) then return 3 end
             if elite~=q.elite then return 2 end
             if elite then n=n+1 end
         end
@@ -115,7 +118,7 @@ function G.helperFacts()
         if not info or not ns.rankNamed(info.name) then return 3 end
         local have,cap,kind=ns.rankFrom(info)
         if kind~="week" or not G.readable(info.quantityEarnedThisWeek) then return 3 end
-        return result(have==info.quantityEarnedThisWeek),result(cap==info.maxWeeklyQuantity)
+        return compare(have,info.quantityEarnedThisWeek),compare(cap,info.maxWeeklyQuantity)
     end)
     check(496,function()
         local s=G.speed and G.speed.screen
@@ -142,10 +145,12 @@ function G.helperFacts()
         local matches=0
         for _,f in ipairs(G.rsFound()) do
             if f.item.class==4 then
-                if ns.classEver(class,f.item)~=false then return 2 end
+                local usable=ns.classEver(class,f.item)
+                if not known(usable) then return 3 end
+                if usable~=false then return 2 end
                 for _,member in ipairs(f.who) do
                     local can=ns.classUses(member.class,member.level,f.item)
-                    if can==nil then return 1,3 end
+                    if not known(can) then return 1,3 end
                     if not can then return 1,2 end
                     matches=matches+1
                 end
@@ -159,7 +164,10 @@ function G.helperFacts()
         if not map then return 3 end
         local known=G.tpTowns(map)
         if not known or #known.list==0 then return 0 end
-        for _,t in ipairs(known.list) do if t.side~=2 then return 2 end end
+        for _,t in ipairs(known.list) do
+            local side=compare(t.side,2)
+            if side~=1 then return side end
+        end
         return 1
     end)
     check(1196,function()
@@ -191,7 +199,7 @@ function G.helperFacts()
             local box=f.widgets and f.widgets.character
             if not box or not box.GetMaxLetters then return 3 end
             local max=box:GetMaxLetters()
-            return max and result(max==40) or 3
+            return compare(max,40)
         end
         return limit("memberrecord"),limit("evaluation")
     end)

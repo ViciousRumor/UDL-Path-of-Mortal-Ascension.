@@ -89,6 +89,10 @@ check("worldpvp",1301,{1,1},15)
 check("worldpvp",1301,{},14)
 a.w,b.cut=98,true
 check("worldpvp",1301,{2,2})
+local good=table.remove(views.worldpvp.mWanted.rows)
+a.w,a.cut=-1,false
+check("worldpvp",1301,{[2]=2})
+table.insert(views.worldpvp.mWanted.rows,good)
 a.hidden=true
 check("worldpvp",1301,{1,1})
 G.kosAdd.x=70
@@ -103,11 +107,23 @@ guest.text="Private synthetic name"
 check("calendar",1460,{[2]=2})
 guest.udlHint.hidden=true
 check("calendar",1460,{[2]=1})
+guest.GetText=function() return nil end
+check("calendar",1460,{})
+guest.GetText=function() return -1 end
+check("calendar",1460,{})
+guest.GetText=function() return "" end
+guest.udlHint.IsShown=function() return nil end
+check("calendar",1460,{})
+guest.udlHint.IsShown=function() return -1 end
+check("calendar",1460,{})
 guest.hidden=true
 check("calendar",1460,{})
 G.heardText=box()
 check("calendar",1413,{},12)
 check("calendar",1413,{1})
+G.heardText.natural=150
+G.heardText.natural=-1
+check("calendar",1413,{})
 G.heardText.natural=150
 check("calendar",1413,{2})
 
@@ -121,6 +137,8 @@ G.dateMenu.hidden,G.placeMenu.hidden=true,false
 G.placeMenu.disabled=true
 check("postevent",1229,{[2]=2})
 G.placeMenu.hidden,G.timeMenu.hidden=true,false
+G.timeMenu.level=-1
+check("postevent",1229,{})
 G.timeMenu.level=1
 check("postevent",1229,{[3]=2})
 
@@ -219,6 +237,19 @@ welcome.go.y=0
 welcome.h=510
 welcome.rows[1].head.hidden=false
 check("home",1387,{2})
+welcome.h=495
+welcome.go.hidden=true
+check("home",1387,{2})
+welcome.go=nil
+check("home",1387,{})
+welcome.go=box()
+welcome.go.IsVisible=function() return nil end
+check("home",1387,{})
+welcome.go.IsVisible=function() return -1 end
+check("home",1387,{})
+welcome.go=box()
+welcome.h=-1
+check("home",1387,{})
 welcome.listBody.h=112
 check("home",1387,{})
 
@@ -278,6 +309,18 @@ check("home",1486,{2,2})
 G.speed.screen.byScreen.c=3
 speed("Redraws: 12. Slowest screens: First 8.0 ms, Third 3.0 ms, Second 3.0 ms")
 check("home",1486,{1,1})
+speed(nil)
+check("home",1486,{})
+speed("Unavailable")
+check("home",1486,{})
+speed("Redraws: 12")
+check("home",1486,{1})
+speed("Redraws: 12. Slowest screens: First 8.0 ms, Third 3.0 ms, Second 3.0 ms")
+G.speed.screen.n=-1
+check("home",1486,{[2]=1})
+G.speed.screen.n=12
+G.speed.screen.byScreen.c=-1
+check("home",1486,{1})
 G.speed.screen.byScreen.c=nil
 check("home",1486,{})
 print("Visual step observations passed for hidden controls, variants, bad layouts and good layouts")

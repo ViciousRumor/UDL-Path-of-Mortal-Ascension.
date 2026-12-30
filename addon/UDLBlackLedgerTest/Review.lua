@@ -82,10 +82,11 @@ local triggers={
 }
 local placeNeeds={"solo play","the open world","a guildmate","a dungeon","a raid","a battleground"}
 local addonNeeds={[112]="Auctionator",[187]="BountyHunter",[349]="BountyHunter",[563]="AtlasLoot",[992]="Overlord"}
+local YOUR_TURN, WAITING, WORKED, NOT_READY = 1, 2, 3, 4
 local function status(id,verdict,choice)
     local group=H.groups[id]
-    if verdict==1 then return group=="A" and "You confirmed it" or "Helper: worked" end
-    if group=="B" and not action(id) then return "Helper: not ready yet" end
+    if verdict==1 then return group=="A" and "You confirmed it" or "Helper: worked", WORKED end
+    if group=="B" and not action(id) then return "Helper: not ready yet", NOT_READY end
     local issue=H.notes[60000+id]
     if issue then
         local m=numbers(issue)
@@ -100,7 +101,7 @@ local function status(id,verdict,choice)
     end
     for _,s in pairs(H.steps[id] or {}) do
         if s.answer==3 then
-            if s.judge==2 then return s.reason==7 and "Your turn: not sure" or "Your turn: later" end
+            if s.judge==2 then return s.reason==7 and "Your turn: not sure" or "Your turn: later", YOUR_TURN end
             reason=waiting[s.reason] or reason
         end
     end
@@ -108,7 +109,7 @@ local function status(id,verdict,choice)
     if group=="A" then
         local answered=H.steps[id] and H.steps[id][H.required[id]]
         if answered and answered.answer==1 then return "Helper: waiting for proof" end
-        return "Your turn"
+        return "Your turn", YOUR_TURN
     end
     if group=="B" then return "Helper: waiting for "..(triggers[id] or H.waitFor and H.waitFor[id] or "a group test") end
     if id==238 and H.notes[7] then return "Helper: incomplete scan" end
@@ -175,6 +176,7 @@ local function problem(row,f,verdict)
         saw=observed(id,f),
         said=f.judge==2 and (q and q.reasons[f.reason] or "No") or "No answer needed",
         next=nextStep or "Keep this result for the guild owner.",
+        workedAgain=retested and verdict==1,
         retest=retested and ("Latest test: "..({"worked","problem","not tested yet"})[verdict]) or "No later test",
     }
 end
@@ -326,14 +328,16 @@ function H.review(choice)
             if f then
                 if id~=238 or not old and (scans==0 or v~=2) then problems[#problems+1]=problem(row,f,v) end
             else
-                rows[#rows+1]={id=id,title=title(id),status=status(id,v,choice),done=v==1,action=action(id)}
+                local label,priority=status(id,v,choice)
+                rows[#rows+1]={id=id,title=title(id),status=label,priority=priority or WAITING,done=v==1,action=action(id)}
             end
         end
     end
     table.sort(rows,function(a,b)
-        if a.done~=b.done then return not a.done end
-        if a.title==b.title then return a.id<b.id end
-        return a.title<b.title
+        if a.priority~=b.priority then return a.priority<b.priority end
+        local left,right=a.title:lower(),b.title:lower()
+        if left==right then return a.id<b.id end
+        return left<right
     end)
     return {problems=problems,rows=rows,counts=counts(s,hidden,unpack(totals))}
 end

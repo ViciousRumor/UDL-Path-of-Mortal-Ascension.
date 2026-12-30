@@ -52,6 +52,7 @@ H.readDiagnostics=function()
 end
 H.scanChecks=function(summary) facts=summary end
 local broken,unread=false,false
+local closure
 local fade=0
 local function read(op,i,size)
     if op=="profile" then return 1,60 end
@@ -61,6 +62,10 @@ local function read(op,i,size)
         if fade==0 then fade=now; return "home",-6,0,"" end
         assert(now-fade>=.24)
         local key="screen"..i
+        if closure then
+            local why=closure(i,size)
+            if why then return key,-1,0,"",{why=why} end
+        end
         if unread and i==1 then return nil,2 end
         if broken then
             if i==1 then error("Secret name") end
@@ -107,6 +112,24 @@ unread=false
 start()
 ticks()
 assert(H.notes[16]==prior and not H.notes[15] and marks[238]==1)
+-- A rank can legitimately hide screens at every size. A screen which
+-- disappears at only one size, or has no recognized reason, still needs proof.
+local function closed(rule,expected,missing)
+    closure=rule
+    start()
+    ticks()
+    local scan=H.scanSummary()
+    assert(scan.unavailable==missing and scan.tested==28-missing)
+    assert(marks[238]==expected,"Unexpected scan verdict for "..missing.." closed attempts")
+    assert(facts.complete==(expected==1))
+end
+closed(function(i) if i<=4 then return i end end,1,16)
+closed(function() return 1 end,3,28)
+closed(function(i) if i==1 then return 0 end end,3,4)
+closed(function(i) if i==1 then return 5 end end,3,4)
+closed(function(i,size) if i==1 and size==12 then return 2 end end,3,1)
+closed(function(i,size) if i==1 and size==9 then return 4 end end,3,1)
+closure=nil
 H.recording=true
 start()
 assert(not H.running and not pending)
