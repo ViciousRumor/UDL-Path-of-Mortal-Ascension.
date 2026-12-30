@@ -894,10 +894,19 @@ function G.lsLeft(result)
     if #left > 2 then text = text .. ", " .. (#left - 2) .. " more" end
     return text:sub(1, 1):upper() .. text:sub(2)
 end
-function G.lsRanks(key)
-    local out = {}
-    for i, row in ipairs(rankRows()) do
-        local function open() return G.lsOpenPage(key, function() rankIndex, rankConfirmed = i, false end) end
+function G.lsRanks(key, ready)
+    local list, out = rankRows(), {}
+    local function build(i)
+        local row = list[i]
+        local function open()
+            -- A roster update can reorder an index while its replacement is filling.
+            for at, current in ipairs(rankRows()) do
+                if current.name == row.name and current.rank == row.rank then
+                    return G.lsOpenPage(key, function() rankIndex, rankConfirmed = at, false end)
+                end
+            end
+            G.refreshSoon(true)
+        end
         -- 0.254.0 (owner, Decide 207): the button opens the page and admits nobody, so it says Open.
         local left, act = "Your seal to admit", "Open"
         if row.rank ~= "Recruit" then
@@ -909,8 +918,14 @@ function G.lsRanks(key)
         out[i] = {cells = {safeText(row.name), row.rank, ({Recruit = "Initiate", Initiate = "Squire", Squire = "Knight"})[row.rank], left}, tone = G.lsTone(row.name),
             open = open, acts = {{act, open}}}
     end
-    return {rows = out, heads = {"Who", "Now", "Next", "What is left"}, cols = {0, .24, .38, .52}, foot = "A promotion needs three seals before the game rank changes.",
+    local spec = {rows = out, heads = {"Who", "Now", "Next", "What is left"}, cols = {0, .24, .38, .52}, foot = "A promotion needs three seals before the game rank changes.",
         empty = "No Recruits, Initiates or Squires. Members with those guild ranks appear here."}
+    if ready then
+        G.stageRows(views.ranks, #list, build, function() ready(spec) end)
+    else
+        for i = 1, #list do build(i) end
+        return spec
+    end
 end
 function G.lsTrials(key)
     local out = {}

@@ -87,28 +87,35 @@ end
 function ns.newGuildMap(api)
     local gm = {revision = 0, members = {}, last = nil, lastAt = 0}
 
+    -- All writers, including temporary calls and practice, share this path.
+    -- A repeated position renews its lifetime without repainting the map.
+    function gm.setMember(name, p)
+        local old = gm.members[name]
+        if not old and not p then return end
+        if old and p and old.mapID == p.mapID and old.x == p.x and old.y == p.y
+            and old.level == p.level and old.class == p.class and old.instance == p.instance then
+            old.at = p.at
+            return
+        end
+        gm.members[name] = p
+        gm.revision = gm.revision + 1
+    end
+
     -- Keep a guild member's message. Only guild members; never this character.
     function gm.receive(text, sender, me, roster, now)
         local name = ns.shortName(sender)
         if not roster[name] or ns.sameName(name, me) then return false end
         local p = ns.decodePosition(text)
         if not p then return false end
-        local old = gm.members[name]
-        if old and not p.off and old.mapID == p.mapID and old.x == p.x and old.y == p.y
-            and old.level == p.level and old.class == p.class and old.instance == p.instance then
-            old.at = now
-            return true
-        end
-        gm.revision = gm.revision + 1
-        if p.off then gm.members[name] = nil; return true end
         p.at = now
-        gm.members[name] = p
+        if p.off then p = nil end
+        gm.setMember(name, p)
         return true
     end
 
     function gm.expire(now)
         for name, p in pairs(gm.members) do
-            if now - p.at > ns.POS_EXPIRE then gm.members[name] = nil; gm.revision = gm.revision + 1 end
+            if now - p.at > ns.POS_EXPIRE then gm.setMember(name, nil) end
         end
     end
 

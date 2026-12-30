@@ -3169,10 +3169,10 @@ function G.newTable(opts)
         t.keep = true
         t.redraw()
     end
-    function t.row(i)
-        local r = t.rows[i]
+    function t.row(i, sheet)
+        local r = sheet.rows[i]
         if r then return r end
-        r = CreateFrame("Button", nil, t.content)
+        r = CreateFrame("Button", nil, sheet.content)
         r.cells = {}
         for _, col in ipairs(opts.columns) do
             local fs = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
@@ -3214,7 +3214,7 @@ function G.newTable(opts)
             t.keep = true
             t.redraw()
         end)
-        t.rows[i] = r
+        sheet.rows[i] = r
         return r
     end
     -- groups: {title, empty, rows = {{id, cells = {key = {text, color}}, sort = {key = value}, detail}}}
@@ -3236,10 +3236,11 @@ function G.newTable(opts)
         local font, size, flags = t.font:GetFont()
         local function fontFor(fs, d) if type(font) == "string" then fs:SetFont(font, math.max(9, (size or 12) + (d or -1)), flags) end end
         local y, used = 0, 0
+        local sheet
         local function place(r, h)
             r:ClearAllPoints()
-            r:SetPoint("TOPLEFT", t.content, "TOPLEFT", 0, -y)
-            r:SetPoint("RIGHT", t.content, "RIGHT", 0, 0)
+            r:SetPoint("TOPLEFT", sheet.content, "TOPLEFT", 0, -y)
+            r:SetPoint("RIGHT", sheet.content, "RIGHT", 0, 0)
             r:SetHeight(h)
             r:Show()
             y = y + h
@@ -3249,6 +3250,7 @@ function G.newTable(opts)
         for _, g in ipairs(groups) do
             total = total + 1 + (st.folded[g.title] and 0 or #g.rows)
         end
+        sheet = G.rowSheet(t, total)
         G.stageRows(t.content, total, function()
             local g = groups[group]
             if index == 0 then
@@ -3262,7 +3264,7 @@ function G.newTable(opts)
                     return tostring(a.id) < tostring(b.id)
                 end)
                 used = used + 1
-                local head = t.row(used)
+                local head = t.row(used, sheet)
                 head.group, head.member = g.title, false
                 if head.act then head.act:Hide() end
                 for _, fs in pairs(head.cells) do fs:SetText(""); fs:Hide() end
@@ -3282,7 +3284,7 @@ function G.newTable(opts)
                 if not folded then
                     if #list == 0 then
                         used = used + 1
-                        local e = t.row(used)
+                        local e = t.row(used, sheet)
                         e.group, e.member = false, false
                         if e.act then e.act:Hide() end
                         for _, fs in pairs(e.cells) do fs:SetText(""); fs:Hide() end
@@ -3300,7 +3302,7 @@ function G.newTable(opts)
             else
                 local item = g.rows[index]
                 used = used + 1
-                local r = t.row(used)
+                local r = t.row(used, sheet)
                 r.group, r.member = false, tostring(g.title) .. "|" .. tostring(item.id)
                 r.itemId = item.id
                 for _, col in ipairs(opts.columns) do
@@ -3352,7 +3354,7 @@ function G.newTable(opts)
         end, function()
             if footer then
                 used = used + 1
-                local f = t.row(used)
+                local f = t.row(used, sheet)
                 f.group, f.member = false, false
                 if f.act then f.act:Hide() end
                 for _, fs in pairs(f.cells) do fs:SetText(""); fs:Hide() end
@@ -3366,11 +3368,13 @@ function G.newTable(opts)
                 f.band:SetVertexColor(0, 0, 0, 0)
                 place(f, 24 + (tonumber((f.detail:GetStringHeight())) or 14))
             end
-            for i = 1, used do t.rows[i]:EnableMouse(t.rows[i].group ~= false or t.rows[i].member ~= false) end
-            for i = used + 1, #t.rows do t.rows[i]:Hide() end
+            for i = 1, used do sheet.rows[i]:EnableMouse(sheet.rows[i].group ~= false or sheet.rows[i].member ~= false) end
+            for i = used + 1, #sheet.rows do sheet.rows[i]:Hide() end
+            local updating = t.frontRows ~= nil
+            G.publishRows(t, sheet)
             t.content:SetHeight(math.max(1, y + 8))
             t.area:UpdateScrollChildRect()
-            if not t.keep then t.area:SetVerticalScroll(0) end
+            if not (t.keep or updating) then t.area:SetVerticalScroll(0) end
             t.keep = nil
         end)
     end
@@ -3382,8 +3386,7 @@ end
 function G.memberCells(name, issue, issueSort)
     local m = roster[name] or {}
     local cc = G.classColor(m)
-    local ledger = ns.addonStatus(db, name, G.myVersion)
-    local _, cmp = ns.addonStatus(db, name, G.myVersion)
+    local ledger, cmp = ns.addonStatus(db, name, G.myVersion)
     local away = tonumber(m.daysAway)
     local where = m.online and (m.zone and m.zone ~= "" and safeText(m.zone) or "Online")
         or ("Offline" .. (away and away > 0 and (" - %d day%s"):format(away, away == 1 and "" or "s") or ""))
@@ -3410,20 +3413,11 @@ end
 function G.refreshWatch()
     local away, stalled, overdue = ns.watchList(db, roster, time(), G.today())
     G.watchHeading:SetText("Watch")
-    local known = {}
-    for _, r in ipairs(ns.rosterRows(db, roster, myRank(), "All", me)) do known[r.name] = r end
+    local t, tasks, known = G.watchTable, {}, nil
     local function group(title, empty, list, describe)
         local rows = {}
         for _, a in ipairs(list) do
-            local text, sortValue = describe(a)
-            local cells, sort = G.memberCells(a.name, text, sortValue)
-            local member = known[a.name]
-            local function detail()
-                local lines = member and ns.rosterDetail(member) or {}
-                return #lines > 0 and table.concat(lines, "\n") or "Nothing more on record."
-            end
-            -- 0.257.0: Send a word, on the member's own row (G.wordAct, PanelPeople.lua).
-            rows[#rows+1] = {id = a.name, cells = cells, sort = sort, detail = detail, act = G.wordAct(a.name)}
+            tasks[#tasks+1] = {a=a, rows=rows, describe=describe, title=title}
         end
         return {title = title, empty = empty, rows = rows}
     end
@@ -3445,7 +3439,69 @@ function G.refreshWatch()
         end),
     }
     if concerns then table.insert(groups, 1, concerns) end
-    G.watchTable.draw(groups, "Select a group's header to fold it. Select a member to see more.\nColumn headings: select to sort, again to reverse. Drag the right edge to resize. Right-click to reset.\nDays away come from the guild roster. The rest comes from this addon's records.")
+    local record, snapshot = db, {}
+    local style = {G.fontRevision or 0, G.theme(), G.lookNow(), db.ui.compact or false, t.area:GetWidth(), ns.paletteNow or false}
+    local same = G.driver and not G.measuring and t.frontRows and t.watchCount == #tasks
+        and t.hadConcerns == (concerns ~= nil) and G.sameFields(style,t.watchStyle)
+    local function remember(title, item)
+        local id = title .. "|" .. item.id
+        snapshot[id] = item
+        if same then
+            local old = t.watchRows[id]
+            same = old and G.sameFields(old.sort,item.sort) and (old.act and old.act[1]) == (item.act and item.act[1])
+            if same and t.open and t.open[id] then
+                local function detail(r) return type(r.detail) == "function" and r.detail() or r.detail end
+                same = detail(old) == detail(item)
+            end
+            if same then
+                for key, cell in pairs(item.cells) do
+                    local was = old.cells[key]
+                    if was[1] ~= cell[1] or not G.sameFields(was[2],cell[2]) then same = false break end
+                end
+            end
+        end
+    end
+    if concerns then
+        same = same and t.concernCount == #concerns.rows
+        for _, item in ipairs(concerns.rows) do remember(concerns.title, item) end
+    end
+    local function build(i)
+        local task = tasks[i]
+        local name = task.a.name
+        local text, sortValue = task.describe(task.a)
+        local cells, sort = G.memberCells(name, text, sortValue)
+        local function detail()
+            if not known then
+                known = {}
+                for _, r in ipairs(ns.rosterRows(db, roster, myRank(), "All", me)) do known[r.name] = r end
+            end
+            local lines = known[name] and ns.rosterDetail(known[name]) or {}
+            return #lines > 0 and table.concat(lines, "\n") or "Nothing more on record."
+        end
+        local item = {id=name, cells=cells, sort=sort, detail=detail, act=G.wordAct(name)}
+        task.rows[#task.rows+1] = item
+        remember(task.title, item)
+    end
+    local function finish()
+        if record ~= db then return end
+        t.watchCount, t.watchRows, t.watchStyle = #tasks, snapshot, style
+        t.hadConcerns, t.concernCount = concerns ~= nil, concerns and #concerns.rows
+        if same then
+            -- Keep fresh details available when the member is expanded.
+            for _, g in ipairs(t.last[1]) do
+                for _, row in ipairs(g.rows) do row.detail = snapshot[g.title .. "|" .. row.id].detail end
+            end
+            return
+        end
+        G.watchTable.draw(groups, "Select a group's header to fold it. Select a member to see more.\nColumn headings: select to sort, again to reverse. Drag the right edge to resize. Right-click to reset.\nDays away come from the guild roster. The rest comes from this addon's records.")
+    end
+    if t.frontRows and G.driver and G.running == "refresh" then
+        G.stageRows(t, #tasks, build, finish)
+    else
+        if G.fills then G.fills[t] = nil end
+        for i = 1, #tasks do build(i) end
+        finish()
+    end
 end
 
 -- Call to arms: a member under attack asks the guild for help, with a marker on the Guild Map.
@@ -3480,8 +3536,8 @@ function G.onCallNow(sender, onWatch)
     G.vcCall = nil
     if not (db.ui.notices.calls == false) and not db.ui.bigAlerts and db.ui.callAlerts ~= false then pcall(G.bigAlert, text, ns.lookColor(db.ui, "calls")) end
     if G.gm and c.mapID and c.mapID > 0 then
-        G.gm.members["Call: " .. c.by] = {mapID = c.mapID, x = c.x, y = c.y, class = "UDL_CALL", level = 0,
-            at = time() + ns.CALL_LASTS - ns.POS_EXPIRE}
+        G.gm.setMember("Call: " .. c.by, {mapID = c.mapID, x = c.x, y = c.y, class = "UDL_CALL", level = 0,
+            at = time() + ns.CALL_LASTS - ns.POS_EXPIRE})
     end
 end
 

@@ -2085,16 +2085,37 @@ function G.lsDrawPane(key, spec)
     -- The bar of a list that fits takes no room, so its buttons reach the panel's edge.
     local H = tonumber((P:GetHeight())) or 0
     local tall, wides = 0, {}
+    if key == "ranks" and G.driver then
+        local stamp = {W,H,top,low,G.fontRevision or 0,G.lookNow(),G.theme(),db.ui.compact or false,ns.paletteNow or false}
+        local prev = P.rankRows
+        if prev and P.frontRows and not G.measuring and #prev == #spec.rows and G.sameFields(stamp,P.rankStyle) then
+            local same = true
+            for i, row in ipairs(spec.rows) do
+                local old = prev[i]
+                if not G.sameFields(row.cells,old.cells) or not G.sameFields(row.tone,old.tone)
+                    or row.acts[1][1] ~= old.acts[1][1] then same = false break end
+            end
+            if same then return end
+        end
+        P.rankStyle, P.rankRows = stamp, spec.rows
+    end
+    local sheet = G.rowSheet(P, #spec.rows)
     local function draw(wide, done)
         tall = 0
+        if key == "ranks" and sheet ~= P then sheet.content.rankActions = {} end
         G.stageRows(P.content, #spec.rows, function(i)
             local e = spec.rows[i]
-            local r = G.lsRow(P, i)
+            local r = G.lsRow(sheet, i)
             r.go = e.open
             r:EnableMouse(e.open and true or false)
-            r:ClearAllPoints(); r:SetPoint("TOPLEFT", P.content, "TOPLEFT", 0, -tall)
+            r:ClearAllPoints(); r:SetPoint("TOPLEFT", sheet.content, "TOPLEFT", 0, -tall)
             r:Show()
             local h = G.lsDrawRow(r, e, wide, cols, wides)
+            if key == "ranks" and sheet ~= P then
+                local buttons = sheet.content.rankActions
+                local label = e.acts[1][1]
+                buttons[label] = buttons[label] or r.acts[1]
+            end
             r:SetSize(wide, h)
             r.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
             r.rule:SetShown(i < #spec.rows)
@@ -2103,7 +2124,11 @@ function G.lsDrawPane(key, spec)
     end
     local bar
     local function finish()
-        for i = #spec.rows + 1, #P.rows do P.rows[i]:Hide() end
+        for i = #spec.rows + 1, #sheet.rows do sheet.rows[i]:Hide() end
+        G.publishRows(P, sheet)
+        if key == "ranks" and sheet ~= P and G.nav.view == key and G.lsOpen ~= key then
+            G.modernMainOf(key)
+        end
         P.content:SetSize(W - (bar and 27 or 2), math.max(1, tall))
         P.area:ClearAllPoints()
         P.area:SetPoint("TOPLEFT", P, "TOPLEFT", 1, -top)
@@ -2127,7 +2152,23 @@ function G.lsDraw()
     local def, view = key and G.LIST_SCREENS[key], key and views[key]
     if view and G.LIST_PANELS[key] then return G.lsPanel(view, _G[G.LIST_PANELS[key][1]], G.LIST_PANELS[key][2], true, G.LIST_PANELS[key][3]) end
     if not (def and view and db) then return end
-    local spec = G.lsOpen ~= key and G[def[1]](key) or nil
+    -- Recompute readiness in slices, but keep all published actions paired
+    -- with their labels until a changed list is ready.
+    local spec
+    if key == "ranks" and G.lsOpen ~= key and G.driver and (G.running == "layout" or G.running == "refresh")
+        and view.lsPane and view.lsPane.frontRows and view.lsPane:IsShown() then
+        -- The refresh also asks for layout. Compute the rows only once.
+        if G.running == "layout" then
+            local record = db
+            G.lsRanks(key, function(nextSpec)
+                if db == record and G.nav.view == key and G.lsOpen ~= key then G.lsDrawPane(key, nextSpec) end
+            end)
+        end
+        spec = {waiting=true}
+    else
+        if key == "ranks" and G.fills then G.fills[view] = nil end
+        spec = G.lsOpen ~= key and G[def[1]](key) or nil
+    end
     if spec and spec.page then spec = nil end
     local back = view.lsBack
     if not spec and G.lsOpen == key and not back then
@@ -2155,7 +2196,7 @@ function G.lsDraw()
             end
         end
     end
-    G.lsDrawPane(key, spec)
+    if not spec.waiting then G.lsDrawPane(key, spec) end
 end
 -- The panel behind a page's text or table. up: how far it reaches over the area, for a table's headings.
 function G.lsPanel(view, area, up, on, left)

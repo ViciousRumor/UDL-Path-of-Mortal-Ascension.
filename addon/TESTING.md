@@ -1,5 +1,9 @@
 # Testing The Black Ledger 0.281.0
 
+## Automated coverage
+
+The large panel simulation runs without GetTime, so it draws immediately and does not test frame pacing. The separate speed.lua simulation enables pacing, compares pages and trackers with full redraws after randomized events, and exercises live list updates, map pins and reopening. Run `lua5.1 tests/addon/budget.lua --timing` on the reference PC for the millisecond limits.
+
 ## Speed checks
 
 - Open the book, try Ranks, Watch and Words, then close and reopen each one. Check the rows and buttons.

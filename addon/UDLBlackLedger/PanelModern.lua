@@ -511,6 +511,13 @@ function G.modernMainOf(open)
     local found, phrase
     local function walk(f, depth)
         if found or depth > 6 or not f.GetChildren then return end
+        -- Each published Ranks layer already knows the first button for each
+        -- label. Keep the same search priority without walking hundreds of rows.
+        if open == "ranks" and f.rankActions then
+            local button = f.rankActions[phrase]
+            if button and button.udlBorder and button:IsShown() then found = button end
+            return
+        end
         for _, k in ipairs({f:GetChildren()}) do
             if found then return end
             if k.IsShown and k:IsShown() then

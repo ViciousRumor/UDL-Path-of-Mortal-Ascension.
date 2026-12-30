@@ -476,7 +476,7 @@ for i, col in ipairs(G.ROSTER_COLUMNS) do
         grip:SetScript("OnEnter", function(self) self.line:SetVertexColor(1, .82, 0, 1) end)
         grip:SetScript("OnLeave", function(self) if not G.rosterDrag then self.line:SetVertexColor(.73, .64, .57, .45) end end)
         grip:SetScript("OnMouseDown", function(self)
-                G.beginDrag(self, "Column", true)
+            G.beginDrag(self, "Column", true)
             local layout = G.rosterWidths()
             local a, b = G.ROSTER_COLUMNS[i][1], G.ROSTER_COLUMNS[i + 1][1]
             local x = GetCursorPosition and GetCursorPosition() or 0

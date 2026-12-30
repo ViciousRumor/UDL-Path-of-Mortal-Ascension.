@@ -355,6 +355,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
     detailTexts[#detailTexts+1] = text
     text:Hide()
     local rows, folds, last, lastTitle, linker, book = {}, {}, "", nil, nil, false
+    local owner = {content=content, rows=rows}
     local render
     -- 0.170.2: a page nobody sees waits until it is shown. One that says the same, at the same size and look, stays as it
     -- is after its second drawing. One with lines to click is always drawn: what they open may have changed.
@@ -374,7 +375,8 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         else fs.udlMeasure = nil end
         return height or 14
     end
-    local function row(i)
+    local function row(i, sheet)
+        local rows, content = sheet.rows, sheet.content
         local r = rows[i]
         if r then return r end
         r = CreateFrame("Button", nil, content)
@@ -424,10 +426,12 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         local now, same = {value, width, area:GetHeight(), font or false, size or 0, G.lookNow and G.lookNow() or false,
             G.theme(), G.fontFiles and db and db.ui and db.ui.fonts ~= "Game" and G.fontFiles() or false, foldRev, book, db and db.ui and db.ui.compact or false}, not linker
         for i = 1, #now do if drawn[i] ~= now[i] then same = false break end end
-        if same and times >= 2 then return end
+        if same and not G.measuring and (times >= 2 or owner.frontRows) then return end
         times, drawn = same and times + 1 or 1, now
         content:SetWidth(width + side)
         local segs = richParse(value, book, linker)
+        local sheet = G.rowSheet(owner, #segs)
+        local content, rows = sheet.content, sheet.rows
         -- 0.141.0: each section is a card, its heading in gold and its count in a pill. Section cards off: a plain page.
         local cards = G.lookNow and G.lookNow().cards
         local theme, n, open = cards and G.theme(), 0, nil
@@ -444,7 +448,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         -- 0.253.0: what stands beside a line stays on the middle of its first line, at every text size.
         local drop = math.max(0, math.floor(((tonumber(size) or 12) - 12) * .6 + .5))
         local y, used, folded, stripe, questFolded = 0, 0, false, false, false
-        G.stageRows(content, #segs, function(i)
+        G.stageRows(owner.content, #segs, function(i)
             local seg = segs[i]
             if seg.kind == "quest" then questFolded = folds[seg.text] and true or false; folded = false
             elseif seg.kind == "header" then folded = questFolded or (folds[seg.text] and true or false)
@@ -457,7 +461,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 stripe = false
             elseif seg.kind == "quest" or (seg.kind == "header" and not questFolded) or not folded then
                 used = used + 1
-                local r = row(used)
+                local r = row(used, sheet)
                 local k = seg.kind
                 if open and (k == "header" or k == "quest") then y = y + 4; close(y); y = y + 7 end
                 if k == "quest" and used > 1 then y = y + 10 end
@@ -609,23 +613,24 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 y = y + h + (k == "header" and 2 or 0)
             end
         end, function()
-            -- 0.234.0: the last card     reaches the foot of its page, so no empty band stands under it.
+            -- 0.234.0: the last card reaches the foot of its page, so no empty band stands under it.
             if open then y = y + 4; y = math.max(y, (tonumber(area:GetHeight()) or 0) - 10); close(y) end
             if content.lookCards then G.lookCardsHide(content, n + 1) end
             for i = used + 1, #rows do rows[i]:Hide(); rows[i].text:SetText(""); rows[i].raw = "" end
             local room = area:GetHeight()
-            content:SetHeight(math.max(1, room, y + 8))
+            owner.content:SetHeight(math.max(1, room, y + 8))
+            G.publishRows(owner, sheet)
             area:UpdateScrollChildRect()
             if area.udlNoteScroll then G.noteArrows(area, y + 8 - room) end
             local title = segs[1] and segs[1].text
-            if not keep and title ~= lastTitle then area:SetVerticalScroll(0) end
+            if not keep and title ~= lastTitle and not (owner.frontRows and G.running == "fill") then area:SetVerticalScroll(0) end
             lastTitle = title
         end)
     end
     area:SetScript("OnSizeChanged", function() render(last, true) end)
     area:HookScript("OnShow", function() if waits then render(last, waits == "keep") end end)
     return function(value, onLine, asBook)
-        if onLine == "rows" then return rows end
+        if onLine == "rows" then return owner.rows end
         linker, book = onLine, asBook and true or false
         render(value)
     end
@@ -5613,17 +5618,38 @@ function G.onCombat(starting)
 end
 
 -- 0.170.2: showing the window laid it out, and drawing its screen did so again. Now it is once.
--- Build large scroll children off screen. A newer render replaces the
--- continuation for that child. Its buttons become visible together.
+-- Keep the published rows and their click targets together while the other
+-- layer fills. Both layers belong to one scroll child, so its offset survives.
+function G.rowSheet(owner, count)
+    if not owner.frontRows and (not G.driver or G.measuring or count < 48) then return owner end
+    local sheet = owner.backRows
+    if not sheet then
+        local layer = CreateFrame("Frame", nil, owner.content)
+        layer:SetAllPoints(owner.content)
+        layer:Hide()
+        sheet = {content=layer, rows={}}
+        owner.backRows = sheet
+    end
+    return sheet
+end
+
+function G.publishRows(owner, sheet)
+    if sheet == owner then return end
+    local old = owner.frontRows
+    if old then old.content:Hide()
+    else for _, r in ipairs(owner.rows) do r:Hide() end end
+    owner.frontRows, owner.backRows, owner.rows = sheet, old, sheet.rows
+    sheet.content:Show()
+end
+
 function G.stageRows(content, count, row, done)
     if not G.driver or G.measuring or count < 48 then
-        if G.fills and G.fills[content] then G.fills[content] = nil; content:Show() end
+        if G.fills then G.fills[content] = nil end
         for i = 1, count do row(i) end
         done()
         return
     end
     G.fills = G.fills or {}
-    content:Hide()
     G.fills[content] = {row=row, count=count, done=done, i=1}
     G.queueWork("fill")
 end
@@ -5644,7 +5670,6 @@ function G.fillStep()
         if f.i > f.count then
             G.fills[content] = nil
             f.done()
-            if not G.fills[content] then content:Show() end
             break
         end
         if start and G.speedClock() - start >= 2 then break end
@@ -5763,6 +5788,8 @@ function G.openWindow()
         and G.sameFields(w.ui, db.ui) and not G.pending.refresh then
         pcall(G.placeChanged)
         pcall(G.stSync, true)
+        -- Some records arrive silently while the window is closed.
+        G.queueWork("refresh")
         return
     end
     G.apply()
@@ -6434,7 +6461,7 @@ function G.practiceGiveBack(P)
     if P.real.open.companyBox then pcall(G.companyDraw) end
     if P.real.open.groupFrame then pcall(G.groupDraw) end
     -- What practice enemies and guildmates left on the screen goes with them.
-    for name in pairs(G.gm and G.gm.members or {}) do if not P.real.onMap[name] then G.gm.members[name] = nil end end
+    for name in pairs(G.gm and G.gm.members or {}) do if not P.real.onMap[name] then G.gm.setMember(name, nil) end end
     G.intelList, G.intelLast = nil, nil
     pcall(G.ltHide)
     if G.flightCard and not G.flightOpen then G.flightCard:Hide() end
