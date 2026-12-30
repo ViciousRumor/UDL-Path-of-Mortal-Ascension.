@@ -1,5 +1,5 @@
-Version: 0.279.0
-Step: Ready for Claude review at 9aa3802
-Last test: Both GitHub workflows and focused local checks passed.
-Pull requests: 475
+Version: 0.282.0
+Step: Part 1 integration tests
+Last test: Recording stayed below 2000 KB. Reader and window passed.
+Pull requests: none for this version yet
 Blocked: nothing
