@@ -41,8 +41,8 @@ rule(460,"group","fight","Both between-pull and combat tests must get timed repl
 rule(463,"raidid","raididNo","Raid lockout read result. Confirm the correct raid and name.")
 rule(474,"bgfired","bgmine","Personal battleground killing blow and Ledger attacker, victim and name counters.")
 rule(706,"won","held","New Phylactery payout, matching stake, half bonus and balance increase.")
-rule(736,"over","matchgoal","Match goal settled and three Souls earned. Other explanations need a reader.")
-rule(1398,"list","pick","New candidates after a match. Check names and score columns visually.")
+rule(736,"over","matchgoal","Final score, goal credit and Souls earned or matching reason.")
+rule(1398,"list","pick","Final scoreboard, eligible candidates and displayed kill counts.")
 rule(1400,"pick","list","Candidate index and list length. Verify each score and wraparound.")
 rule(1401,"confirm","people","Confirmation closed and contact count. Verify Cancel and unchanged contact list.")
 rule(1402,"people","confirm","New contact following candidate review. Verify status and no external contact.")
@@ -61,6 +61,7 @@ rule(1162,"guildRuns","medals","Guild runs and medal count. Verify participants 
 rule(1174,"runs","runBosses","Run stored. Verify recap wording.")
 rule(1445,"waitingRuns","guildRuns","Waiting and confirmed guild runs. Verify both reporters and solo behavior.")
 
+local area,finished,reviewed,matchStatus
 local current,base,seen,scheduled,started,group,fight,ticker
 local function sample()
     local ok,r=pcall(H.read,"events")
@@ -76,11 +77,41 @@ end
 -- observations (such as a layer request) belong to the previous area.
 local boundaryRows={}
 for _,id in ipairs({517,456,674,955,1003,1151,1162,1174,1445,1451}) do boundaryRows[id]=rows[id] end
+local function battleground(ctx)
+    return ctx==4 and IsInInstance and select(2,IsInInstance())=="pvp"
+end
+local function steps(id,...)
+    if H.prove then H.prove(id,...) end
+    local result=1
+    for i=1,select("#",...) do
+        local answer=select(i,...)
+        if answer==2 then return 2 end
+        if answer==3 then result=3 end
+    end
+    return result
+end
+local function reset()
+    base,seen,scheduled,started,group,fight=current,{},nil,nil,nil,nil
+    area,finished,reviewed,matchStatus=H.context(),nil,nil,nil
+end
 local function settle(checks)
     local a,b,ev=current,sample(),seen
     seen,scheduled={},nil
     current=b
-    if not a or not b then base=b; return end
+    if not a or not b or not checks and area~=H.context() then reset(); return end
+    if H.playProof then H.playProof(a,b,ev,H.context(),checks~=nil) end
+    local bg=not checks and battleground(H.context())
+    if bg and ev.PVP_MATCH_ACTIVE then finished,reviewed,matchStatus=nil,nil,nil end
+    if bg and ev.complete then finished,reviewed=ev.complete,nil end
+    if finished and (not bg or time()-finished>60) then finished=nil end
+    if bg and ev.match and b.bgState and b.bgState~=-2 then
+        local status=b.bgState==-1 and 2 or b.bgState>=0 and b.bgState<=5 and b.bgState==b.bgRead and 1 or 3
+        if status~=matchStatus and (not matchStatus or status~=3) then
+            matchStatus=status
+            H.note(40705,time(),status,a.bgRead,b.bgRead,b.bgState,0)
+            H.mark(705,2,status,a.bgRead,b.bgRead,b.bgState,0)
+        end
+    end
     totals(base or a,b)
     local function proof(id,result,x,y,z,w)
         local r=rows[id]
@@ -113,24 +144,45 @@ local function settle(checks)
                 end
             else group,fight=nil,nil end
         elseif id==474 then
-            if ev.blow then
-                local ok=b.bgfired>a.bgfired and b.bgmine>a.bgmine and b.bgplayers>a.bgplayers
+            if bg and ev.blow and ev.parties==1 and a.bgOn==1 and b.bgOn==1 then
+                local fired,mine=b.bgfired-a.bgfired,b.bgmine-a.bgmine
                 local flags=(b.bgattacker>a.bgattacker and 1 or 0)+(b.bgvictim>a.bgvictim and 2 or 0)+(b.bgname>a.bgname and 4 or 0)
-                proof(id,ok and 1 or 2,1,b.bgfired-a.bgfired,b.bgmine-a.bgmine,flags)
+                local counted=fired==1 and mine==1 and b.bgplayers-a.bgplayers==1 and 1 or 2
+                local read=b.bgattacker-a.bgattacker==1 and b.bgvictim-a.bgvictim==1 and b.bgname-a.bgname>=0 and b.bgname-a.bgname<=1 and 1 or 2
+                proof(id,steps(id,counted,read),1,fired,mine,flags)
             end
         elseif id==706 then
-            if a.stake>0 and b.won>a.won and b.funded==1 then
-                local ok=b.returned==a.stake and b.bonus==math.floor(a.stake/2) and b.held-a.held>=a.stake+b.bonus
-                proof(id,ok and 1 or 2,a.stake,b.returned,b.bonus,b.held-a.held)
+            if bg and a.bgReady==1 and (a.bgDone==1 or ev.complete) and b.funded==1 and b.bgPaid>a.bgPrior
+                and b.bgPaid==b.bgPrior and b.bgSource==a.bgMade and a.bgMade>0 and b.stake==0 then
+                local gain,earned=b.held-a.held,b.earned-a.earned
+                local pay=b.won-a.won==1 and b.returned==a.stake and 1 or 2
+                local bonus=b.bonus==math.floor(a.stake/2) and 1 or b.bgLimited==1 and 3 or 2
+                -- Other income or spending can mask this payment. Do not attribute it.
+                local credit=3
+                if a.bgSpent-b.bgSpent==a.stake and earned==b.bonus then credit=gain==b.returned+b.bonus and 1 or 2 end
+                proof(id,steps(id,pay,bonus,credit),a.stake,b.returned,b.bonus,gain)
             end
         elseif id==736 then
-            if ev.complete and a.goal==1 then
-                local ok=b.over==1 and b.matchgoal>a.matchgoal and b.earned-a.earned>=3
-                proof(id,ok and 1 or b.over==1 and b.reason==1 and 3 or 2,a.goal,b.over,b.matchgoal-a.matchgoal,b.earned-a.earned)
+            if bg and finished and a.bgAt and a.bgAt>0 and a.bgAt==b.bgAt and a.bgGoal>0 and a.bgGoal==b.bgGoal
+                and a.over==0 and b.over==1 and a.bgCredit==0 then
+                local count,gain=b.matchgoal-a.matchgoal,b.earned-a.earned
+                local outcome,credit,line=3,3,3
+                if b.bgExpected==1 then
+                    outcome=b.bgCredit==1 and count==1 and 1 or count<0 and 3 or 2
+                    if b.bgAmount==3 then
+                        credit=gain==3 and 1 or gain>3 and 3 or 2
+                        line=b.bgLine==1 and 1 or 2
+                    elseif b.bgAmount>3 then line=2 end
+                elseif b.bgExpected==2 then
+                    outcome=b.bgCredit==0 and count==0 and 1 or 2
+                    credit=b.bgCredit==0 and 1 or 2
+                    line=b.bgLine==1 and 1 or 2
+                end
+                proof(id,steps(id,outcome,credit,line),a.goal,b.over,count,gain)
             end
         elseif id==515 or id==538 then
             local n=b.paid-a.paid
-            if ev.mail and ((id==515 and n==1) or (id==538 and n==2)) then proof(id,3) end
+            if not H.playProof and ev.mail and ((id==515 and n==1) or (id==538 and n==2)) then proof(id,3) end
         elseif id==456 then
             if ev.boss and b.bosses>a.bosses then proof(id,3) end
         elseif id==674 then
@@ -146,7 +198,11 @@ local function settle(checks)
         elseif id==1451 then
             if b.ghost>a.ghost or b.waitingGhost~=a.waitingGhost then proof(id,3) end
         elseif id==1398 then
-            if ev.match and b.list>a.list then proof(id,3) end
+            if bg and finished and b.bgListAt and b.bgListAt>=finished-1 and b.pane==1 and b.confirm==0
+                and b.bgRoster~=3 and reviewed~=b.pick then
+                proof(id,steps(id,b.bgRoster,b.bgDisplay))
+                reviewed=b.pick
+            end
         elseif id==1400 then
             if b.pane==1 and b.list>=2 and b.pick~=a.pick then proof(id,3) end
         elseif id==1401 then
@@ -168,33 +224,48 @@ function H.watchStart()
     if ticker then ticker:Cancel() end
     current=sample()
     if C_Timer.NewTicker then ticker=C_Timer.NewTicker(4,function() if seen and not scheduled then settle() end end) end
-    base,seen,scheduled,started,group,fight=current,{},nil,nil,nil,nil
+    reset()
 end
 function H.watchStop()
+    area,finished,reviewed=nil,nil,nil
     if ticker then ticker:Cancel(); ticker=nil end
     current,base,seen,scheduled,started,group,fight=nil,nil,nil,nil,nil,nil,nil
 end
 local relevant={}
-for k in ("PLAYER_ENTERING_WORLD ZONE_CHANGED_NEW_AREA MAIL_SEND_SUCCESS GROUP_ROSTER_UPDATE PARTY_KILL PVP_MATCH_ACTIVE PVP_MATCH_COMPLETE UPDATE_BATTLEFIELD_SCORE ENCOUNTER_START ENCOUNTER_END BOSS_KILL PLAYER_DEAD PLAYER_UNGHOST PLAYER_TARGET_CHANGED READY_CHECK PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED CHAT_MSG_ADDON CHAT_MSG_LOOT PLAYER_PVP_KILLS_CHANGED BAG_UPDATE_DELAYED START_LOOT_ROLL START_PLAYER_COUNTDOWN UNIT_SPELLCAST_SUCCEEDED"):gmatch("%S+") do relevant[k]=true end
+for k in ("PLAYER_ENTERING_WORLD ZONE_CHANGED_NEW_AREA MAIL_SEND_SUCCESS GROUP_ROSTER_UPDATE PARTY_KILL PVP_MATCH_ACTIVE PVP_MATCH_COMPLETE UPDATE_BATTLEFIELD_SCORE ENCOUNTER_START ENCOUNTER_END BOSS_KILL PLAYER_DEAD PLAYER_UNGHOST PLAYER_TARGET_CHANGED READY_CHECK NAME_PLATE_UNIT_ADDED UNIT_FLAGS MAIL_SHOW TAXIMAP_OPENED PLAYER_FLAGS_CHANGED SCREENSHOT_SUCCEEDED SCREENSHOT_FAILED UPDATE_MOUSEOVER_UNIT PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED CHAT_MSG_ADDON CHAT_MSG_LOOT PLAYER_PVP_KILLS_CHANGED BAG_UPDATE_DELAYED START_LOOT_ROLL START_PLAYER_COUNTDOWN UNIT_SPELLCAST_SUCCEEDED"):gmatch("%S+") do relevant[k]=true end
 function H.watch(event,a,b)
     if not seen or not relevant[event] or event=="CHAT_MSG_ADDON" and a~="UDLBL1" then return end
     local ctx=H.context()
     if event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then
         -- The Ledger may already have recorded the warning or closed the run.
         settle(boundaryRows)
-        base,seen,scheduled,started,group,fight=current,{},nil,nil,nil,nil
+        if H.read then pcall(H.read,"watch",1) end
+        current=sample()
+        if H.dungeonBaseline then H.dungeonBaseline(current) end
+        reset()
+    elseif ctx~=area then
+        current=sample()
+        reset()
     end
+    -- The boundary was consumed above. The fresh baseline belongs to
+    -- the new area, including actions in the very first interval.
+    if event~="PLAYER_ENTERING_WORLD" and event~="ZONE_CHANGED_NEW_AREA" then seen[event]=true end
+    if H.worldEvent and ctx==1 then pcall(H.worldEvent,seen,event,a,b) end
     if ctx==2 or ctx==3 then seen.dungeon=true end
-    if ctx==4 then seen.match=true end
+    if battleground(ctx) then seen.match=true end
     if event=="MAIL_SEND_SUCCESS" then seen.mail=true
     elseif event=="CHAT_MSG_ADDON" then seen.message=true
     elseif event=="BOSS_KILL" or event=="ENCOUNTER_END" then seen.boss=true
     elseif event=="ENCOUNTER_START" then seen.pull=true
     elseif event=="PLAYER_DEAD" then seen.dead=true
-    elseif event=="PVP_MATCH_COMPLETE" and ctx==4 then seen.complete=true
+    elseif event=="PVP_MATCH_COMPLETE" and seen.match then seen.complete=time()
     elseif event=="PLAYER_REGEN_DISABLED" and ctx==1 then seen.combat=true
-    elseif event=="PARTY_KILL" and ctx==4 and type(a)=="string" and type(b)=="string" and
-        not (issecretvalue and (issecretvalue(a) or issecretvalue(b))) and b:match("^Player%-") and a==UnitGUID("player") then seen.blow=true end
+    elseif event=="PARTY_KILL" and seen.match then
+        seen.parties=(seen.parties or 0)+1
+        local ok,mine=pcall(UnitGUID,"player")
+        if ok and not (issecretvalue and (issecretvalue(a) or issecretvalue(b) or issecretvalue(mine)))
+            and type(a)=="string" and type(b)=="string" and b:match("^Player%-") and a==mine and b~=mine then seen.blow=true end
+    end
     if scheduled and event~="PVP_MATCH_COMPLETE" then return end
     local token={}
     scheduled=token
@@ -203,7 +274,7 @@ function H.watch(event,a,b)
         if H.context()==ctx then settle()
         else
             current=sample()
-            base,seen,scheduled,started,group,fight=current,{},nil,nil,nil,nil
+            reset()
         end
     end)
 end

@@ -2014,6 +2014,7 @@ function G.runTest(word)
         trial.number,trial.issues=0,0
     end
     local ok, msg = pcall(t.run, G)
+    if G.playFacts and word == "quickbounty" then pcall(G.keySeen, 523, ok, msg) end
     if trial then
         trial.active,trial.ok,trial.answered=false,ok and 1 or 0,ok and type(msg)=="string" and msg~="" and 1 or 0
     end
@@ -3974,6 +3975,31 @@ function G.refreshMiniBar()
     G.styleMiniBar(total)
 end
 
+function G.shieldDrag(d,stop)
+    local f,bar=G.playFacts,G.miniBar
+    if not stop then f.shieldAt=nil end
+    if not d or d.piece~=bar or G.practice or G.measuring or not bar:IsVisible()
+        or db.ui.miniStyle~="emblem" or G.pieceGet("pill","locked") or InCombatLockdown() then return end
+    local x,y=GetCursorPosition()
+    local l,b,s=bar:GetLeft(),bar:GetBottom(),bar:GetEffectiveScale()
+    if not (x and y and l and b and s and s>0) then return end
+    if not stop then
+        d.shield={f,x,y,l,b,s}
+        return
+    end
+    local old=d.shield
+    if not old or old[1]~=f or old[6]~=s then return end
+    local dx,dy=x-old[2],y-old[3]
+    if dx*dx+dy*dy<36 then return end
+    local ux,uy=old[4]*s+dx,old[5]*s+dy
+    local scale=UIParent:GetEffectiveScale()
+    if ux<0 or uy<0 or ux+bar:GetWidth()*s>UIParent:GetWidth()*scale
+        or uy+bar:GetHeight()*s>UIParent:GetHeight()*scale then return end
+    f.shieldEnd=(f.shieldEnd or 0)+1
+    f.shieldMove=(math.abs(l-old[4])>.5 or math.abs(b-old[5])>.5) and 1 or 2
+    f.shieldOpen=nil
+    f.shieldAt=GetTime()
+end
 function G.setMinimized(on)
     if not (db and db.ui) then return end
     G.miniRequested = on and true or nil
@@ -5806,10 +5832,13 @@ end
 
 function G.openWindow()
     if G.guildState() == "locked" then print("|cffbb9a6eBlack Ledger:|r " .. G.LOCKED_TEXT) return end
+    local opening = G.helperTrial and G.speed.opens and not G.measuring and not G.practice
+        and G.speedClock and G.featureOn("speedcheck") and not frame:IsShown()
     G.opening = true
     local ok, err = pcall(frame.Show, frame)
     G.opening = nil
     if not ok then error(err, 0) end
+    if opening and frame:IsShown() then G.speed.opens = G.speed.opens + 1 end
     local w = G.warm
     if G.driver and not G.measuring and w and w.db == db and w.view == G.nav.view and w.tab == G.nav.tab
         and w.day == G.today() and w.width == frame:GetWidth() and w.height == frame:GetHeight()
@@ -7243,6 +7272,7 @@ end
 function G.speedCmd(rest)
     if tostring(rest or ""):lower():find("reset", 1, true) then
         G.speed, G.speedFrom, G.lastDrag = {}, time(), nil
+        if G.helperTrial then G.speed.opens = 0 end
         return "Speed check counts again from now"
     end
     return table.concat(G.speedLines(), ". ")
@@ -7387,6 +7417,16 @@ function G.checkLines(read)
         out[#out+1] = can.instLocked and "  Whispers inside instances: held. The game reports messaging locked there. Bone Deck hands lock at the door."
             or (can.instWhispers or 0) > 0 and ("  Whispers inside instances: %d heard this session. A Bone Deck hand can lock inside."):format(can.instWhispers)
             or "  Whispers inside instances: not checked yet. Enter a dungeon with a guildmate who has the Black Ledger and check again."
+        if G.playFacts and not G.practice and not G.measuring then
+            local hand=db.rites and db.rites.hand
+            if hand and hand.live and not hand.mine then
+                local f=G.playFacts
+                f.whisperRead=(f.whisperRead or 0)+1
+                f.whisperAt=hand.liveAt
+                f.whisperHeld=out[#out]:find(": held.",1,true) and 1 or 0
+                f.whisperCount=tonumber(out[#out]:match(": (%d+) heard")) or -1
+            end
+        end
     end)
     -- 0.91.0: Omens need guild sightings. A small guild can forecast from 10 (Settings, Myrkul's Omens).
     read(305, function()
@@ -8555,7 +8595,11 @@ function G.helperRead(op, index, size)
             draw()
             G.paintShell()
         end
-        if G.netBad[key] or G.netBad.window or G.drawFaults[1] then return key, -2, 0, "", {fault=drawCode(), order=own} end
+        if G.netBad[key] or G.netBad.window or G.drawFaults[1] then
+            -- Only a confirmed error in this page counts against the page itself.
+            local ownFault=G.drawFaults[1] and G.drawFaults[1].where==key
+            return key, -2, 0, "", {fault=drawCode(), order=own, draw=ownFault and 1 or 0}
+        end
         if blocked() then return key, -1, 0, "", {why=unavailable(), order=own} end
         if not G.nav or (G.nav.view or G.nav.tab) ~= key then return key, -3, 0, "", {order=own} end
         local root = key == "home" and G.tabFrames.home or views[key]
@@ -8640,6 +8684,150 @@ function G.helperRead(op, index, size)
 end
 
 -- Test Helper only. Return detached counters. Never call book accessors that create saved entries.
+-- Observe completed player actions only. Numbers are local to this recording.
+-- The helper sees only an attempt count and the outcomes of its steps.
+function G.actionSeen(action, arg)
+    if not G.playFacts or G.practice or G.measuring or not db then return end
+    local f, ui = G.playFacts.actions or {}, db.ui
+    G.playFacts.actions = f
+    local function vote(id, a, b, c)
+        local t = f[id]
+        f[id] = {(t and t[1] or 0) + 1, a, b, c}
+    end
+    local function result(ok) return ok and 1 or 2 end
+    local function bound(key)
+        local button = GetBindingKey and GetBindingKey("UDLBLACKLEDGER_" .. key)
+        return G.readable(button) and button ~= ""
+    end
+    local function line(i, expected)
+        local row = G.trackerFrames.proof and G.trackerFrames.proof.lines[i]
+        return row and row:IsVisible() and row:GetText() == expected
+    end
+    if action == "proofKey" then
+        f.capture = nil
+        f.keyProof = bound("PROOF")
+    elseif action == "stamp" then
+        f.pending = nil
+        if arg.info.source == "button" and arg.shown.frame and G.nav and G.nav.view == "quests" then
+            f.pending = 17
+        elseif arg.info.source == "key" and f.keyProof then
+            f.pending = 110
+        end
+        f.keyProof = nil
+        if not f.pending then return end
+        f.stamp = result(line(1, "Proof for the Black Ledger"))
+        f.hidden = result(not frame:IsShown())
+    elseif action == "saved" and f.pending then
+        local id = f.pending
+        f.pending = nil
+        local ok = arg.mode == "saved" and arg.rec.state == "Captured" and type(arg.rec.file) == "string"
+            and arg.rec.file ~= "" and line(1, "Proof saved") and line(2, arg.rec.file)
+        if id == 17 then vote(id, f.hidden, f.stamp, result(ok))
+        else
+            f.capture = result(f.stamp == 1 and ok)
+            if f.capture == 2 then vote(110, 2, 3); f.capture = nil end
+        end
+    elseif action == "box" and f.capture and bound("PHYLACTERY") and G.phylOn() then
+        vote(110, f.capture, result(G.boxIs("phylactery")))
+        f.capture = nil
+    elseif action == "profileStart" then
+        f.profile, f.quiet, f.nextProfile = nil, nil, nil
+        if not bound("PROFILE") then return end
+        local count, at = 0, 0
+        local own = ui.profilesShared ~= false and UDLBlackLedgerAccountDB or ui
+        for _, source in ipairs({ns.PROFILES, own.profiles or {}}) do
+            for _, p in ipairs(source) do
+                count = count + 1
+                if p.key == ui.profile then at = count end
+            end
+        end
+        f.nextProfile = at % count + 1
+    elseif action == "profile" and f.nextProfile then
+        local i = f.nextProfile
+        local own = ui.profilesShared ~= false and UDLBlackLedgerAccountDB or ui
+        local p = ns.PROFILES[i] or (own.profiles or {})[i - #ns.PROFILES]
+        f.profile = result(p and p.key == ui.profile)
+        f.nextProfile = nil
+    elseif action == "quietStart" then
+        f.muted = nil
+        if f.profile and bound("DND") then f.muted = (tonumber(ui.dndUntil) or 0) > time() end
+    elseif action == "quiet" and f.muted ~= nil then
+        f.quiet = result(f.muted ~= ((tonumber(ui.dndUntil) or 0) > time()))
+        f.muted = nil
+    elseif action == "war" and f.profile and f.quiet and bound("WARROOM") and G.guildState() == "ok" then
+        vote(27, f.profile, f.quiet, result(frame:IsShown() and G.nav and G.nav.view == "warroom"))
+        f.profile, f.quiet = nil, nil
+    elseif action == "streamStart" then
+        f.streaming = nil
+        if frame:IsShown() and bound("STREAMER") then f.streaming = G.featureOn("streamer") == true end
+    elseif action == "stream" and f.streaming ~= nil then
+        local badge = G.stBadgeText and G.stBadgeText:IsVisible() or false
+        local answer = result((G.featureOn("streamer") == true) ~= f.streaming and badge ~= f.streaming)
+        if not f.streaming then
+            f.first = answer
+            if answer == 2 then vote(127, 2, 3); f.first = nil end
+        elseif f.first then
+            vote(127, f.first, answer)
+            f.first = nil
+        end
+        f.streaming = nil
+    elseif action == "guild" then
+        local none = 0
+        for i = 1, math.min(40, G.groupSize()) do
+            local unit = (IsInRaid and IsInRaid() and "raid" or "party") .. i
+            if UnitExists(unit) and not UnitIsUnit(unit, "player") and UnitIsVisible(unit) then
+                local guild = GetGuildInfo(unit)
+                if issecretvalue and issecretvalue(guild) then return end
+                if guild == nil or guild == "" then none = none + 1 end
+            end
+        end
+        if none > 0 then
+            local r = db.gameTest and db.gameTest.noguild
+            vote(216, result(arg == none and r and r.last == none and (r.yes or 0) > 0))
+        end
+    elseif action == "size" then
+        f.pages = nil
+        if arg == .6 then f.small, f.previous = nil, nil end
+        if G.drag or not frame:IsShown() then return end
+        if arg ~= .6 and arg ~= 2 then return end
+        local fit = math.min((UIParent:GetWidth()-24)/ns.MODERN.width, (UIParent:GetHeight()-24)/ns.MODERN.height)
+        if fit <= .6 then return end
+        local match = result(ui.scale == arg and math.abs(frame:GetScale()-math.min(arg, fit)) < .001)
+        if arg == .6 then f.small = match
+        elseif f.small then f.large, f.pages = match, 0 end
+    elseif action == "page" and f.pages and G.nav and frame:IsShown() and not G.drag then
+        local key = G.nav.view
+        local v = key and views[key]
+        if not v or key == "settings" or key == "home" or key == f.previous or not v:IsVisible() then return end
+        if ui.scale ~= 2 then f.small, f.pages = nil, nil; return end
+        if not v:GetWidth() or v:GetWidth() <= 0 then return end
+        local warnings = G.fitProblems(key)
+        if not warnings then return end
+        f.previous, f.pages = key, f.pages + 1
+        if #warnings > 0 or f.pages == 2 then
+            vote(237, f.small, f.large, result(#warnings == 0))
+            f.small, f.pages, f.previous = nil, nil, nil
+        end
+    elseif action == "loot" then
+        f.loot = {at=time(), x=G.ltBar:GetLeft(), y=G.ltBar:GetTop(), visible=G.ltBar:IsShown()}
+    elseif action == "moved" and f.loot and G.ltBar:IsShown() then
+        local l = f.loot
+        if not l.x or not l.y or l.life then return end
+        local x, y = G.ltBar:GetLeft(), G.ltBar:GetTop()
+        if not x or not y or l.x == x and l.y == y then return end
+        l.x, l.y, l.moved = x, y, true
+    elseif action == "expired" and f.loot and f.loot.moved then
+        local l, pos = f.loot, ui.lootLineAt
+        local age = time() - l.at
+        if age > 22 then f.loot = nil; return end
+        l.life = result(l.visible and age >= 20 and not G.ltBar:IsShown())
+        l.kept = result(pos and pos[1] == l.x and pos[2] == l.y)
+    elseif action == "reset" and f.loot and f.loot.life then
+        vote(243, f.loot.life, f.loot.kept, result(ui.lootLineAt == nil))
+        f.loot = nil
+    end
+end
+
 function G.helperEvents()
     if not db or G.practice or G.measuring then return end
     local function book(x) return type(x)=="table" and x or {} end
@@ -8720,5 +8908,294 @@ function G.helperEvents()
         e[k],e[k.."No"]=num(r.yes),num(r.no)
         if k~="raidid" then e[k.."Ms"]=num(r.last) end
     end
+    -- Each group has its own guard. A blocked game value must not hide
+    -- readings from another activity or supply a default success.
+    pcall(function()
+    -- Dungeon observations. Keep all names, item IDs and lockouts on this side.
+    do
+        local f=book(G.playFacts)
+        for _,k in ipairs({"recapStart","recapWord","wantAlert","wantDone","wantWord","wantGone",
+            "lockRead","lockMatch","readyRead","readyLocks","readyDur","readyMap","riteMatched"}) do e[k]=num(f[k]) end
+        local active,rc=book(run.active),book(book(run.list)[1])
+        e.dStart=active.kind=="party" and num(active.start) or 0
+        e.dLast=rc.kind=="party" and num(rc.start) or 0
+        e.dAt=time and time() or 0
+        local boss=book(book(db.gameTest).bosstalk)
+        e.bosstalk,e.bosstalkNo,e.bosstalkMs=num(boss.yes),num(boss.no),num(boss.last)
+        e.dArm=num(book(G.bpArmed).at)
+        e.dPhase=({group=1,fight=2,bosstalk=3})[book(G.groupTry).key] or 0
+        e.whisperRead,e.whisperAt=num(f.whisperRead),num(f.whisperAt)
+        e.whisperHeld,e.whisperCount=num(f.whisperHeld),num(f.whisperCount)
+        e.dOther=bit(book(rites.hand).live and not book(rites.hand).mine)
+        e.dAfterReady=bit(f.readyBase~=nil and e.readyRead>f.readyBase)
+        if e.dStart>0 then
+            e.dHand=num(book(rites.hand).liveAt)
+            if e.readyRead>0 and e.readyRead~=f.readyChecked then
+                f.readyChecked=e.readyRead
+                pcall(function()
+                    if not (GetNumGroupMembers and GetNumGroupMembers()>1 and not G.kySample) then return end
+                    if GetNumSavedInstances and GetSavedInstanceInfo and G.readable(GetNumSavedInstances()) then e.dLock=1 end
+                    for i=1,18 do
+                        local x,y=GetInventoryItemDurability(i)
+                        if G.readable(x) and G.readable(y) and y>0 then e.dDur=1; break end
+                    end
+                    for i=1,4 do
+                        if G.kyMapKind("party"..i) then e.dMap=1; break end
+                    end
+                end)
+            end
+            local pull,tracker=G.bpPull,book(G.trackerFrames).run
+            if pull and tracker and not (ns and ns.stream and ns.stream.on) and pull.boss and pull.boss~="Boss" then
+                pcall(function()
+                    local c=book(pve.closer)
+                    if c.run~=active.start or not c.list or c.list[ns.plainName(pull.boss)] or not tracker:IsVisible() then return end
+                    for _,line in ipairs(tracker.lines or {}) do
+                        local text=line:IsVisible() and line:GetText()
+                        if type(text)=="string" and G.readable(text) then
+                            local ordinal,who,m,s=text:match("^Pull (%d+) on (.-): (%d+):(%d%d)")
+                            if ordinal then
+                                e.dPull,e.dOrdinal,e.dSeconds=pull.at,tonumber(ordinal),m*60+s
+                                e.dWho=who==pull.boss and 1 or 2
+                                break
+                            end
+                        end
+                    end
+                end)
+            end
+        end
+        if e.dLast>0 and rc.ended and e.dAt>=rc.ended and e.dAt-rc.ended<600 then
+            local bosses=#book(rc.bosses)
+            local rec=book(book(rites.records)[1])
+            local def=ns and book(ns.DUNGEON_BOSSES)[rc.place]
+            if def and rec.start==rc.start and rec.place==rc.place and bosses>0 and #def.bosses>0 then
+                e.dExpected=math.min(bosses,#def.bosses)
+                e.dCount=rec.bosses
+                e.dMinutes=rc.minutes
+            end
+            if bosses>0 and G.runsPart=="mine" then
+                pcall(function()
+                    local row=views.runs.mRuns.rows[1]
+                    if not (row and row.proof and row.proof:IsVisible()) then return end
+                    for _,proof in ipairs(book(db.proofs)) do
+                        if proof.run==rc.start and proof.place==rc.place and proof.source=="run" and proof.state=="Captured" and proof.at>=rc.ended then
+                            local word=row.proof:GetText()
+                            if not G.readable(word) then return end
+                            e.dProof=word=="Saved" and row.proofFile==proof.file and 1 or 2
+                            break
+                        end
+                    end
+                end)
+            end
+            if #book(rc.with)>0 and me and ns and ns.shortName then
+                local mine,count=ns.shortName(me),0
+                for _,g in ipairs(book(db.guildRuns)) do
+                    local reporters=book(g.reporters)
+                    if g.place==rc.place and (g.start==rc.start or g.first==rc.start) and reporters[mine] then
+                        for _,name in ipairs(rc.with) do
+                            if name~=mine and reporters[name] then count=count+1; break end
+                        end
+                    end
+                end
+                e.dGuild=count
+            end
+        end
+    end
+    end)
+    pcall(function()
+    do
+        -- Local comparisons only. Never retain a player, stake id or scoreboard row.
+        e.bgOn=bit(G.killTestOn and G.featureOn("killevent"))
+        e.bgState,e.bgRead=-1,type(can.matchState)=="number" and can.matchState or -1
+        if C_PvP and G.readable and C_PvP.GetActiveMatchState then
+            local ok,v=pcall(C_PvP.GetActiveMatchState)
+            e.bgState=ok and G.readable(v) and type(v)=="number" and v or -2
+        end
+        e.bgMade,e.bgPaid,e.bgPrior=num(now.made),num(last.at),num(ph.paidAt)
+        local stamp=type(last.id)=="string" and last.id:match("%-(%d+)$")
+        e.bgSource=stamp and me and last.id==me.."-"..stamp and tonumber(stamp) or 0
+        e.bgReady=bit(e.stake>0 and me and now.id==me.."-"..e.bgMade and now.begun and not now.none
+            and next(book(now.mates)) and num(now.fights)>=ns.PHYL_FIGHTS and (now.state=="in" or now.state=="done"))
+        e.bgDone,e.bgSpent=bit(now.state=="done"),num(souls.spent)
+        e.bgLimited=0
+        if e.funded==1 and e.bgPaid>0 and time()-e.bgPaid<30 and e.bonus<math.floor(e.returned/2) and ns and ns.soulMost then
+            local day,week=ns.soulMost("soulsday"),ns.soulMost("soulsweek")
+            e.bgLimited=bit(ns.soulsShut or day>0 and ns.soulRoomUsed(souls,"all",last.at)>=day
+                or week>0 and ns.earnedSince(souls,ns.mondayStart(ns.mondayWeek(last.at)))>=week)
+        end
+        local r,p=book(goal.run),book(paid.matchgoal)
+        e.bgAt,e.bgGoal=num(r.at),({kills=1,honor=2,deaths=3})[r.goal] or 0
+        e.bgCredit=bit(r.zone and r.at and book(p.ids)[r.zone..r.at])
+        e.bgExpected,e.bgLine,e.bgAmount=0,0,-1
+        local rec=G.lastScore
+        if e.bgGoal>0 and r.over and G.recapDone and rec and rec==book(war.recaps)[1] and rec.place==r.zone and type(r.away)=="number" and type(r.fight)=="number"
+            and type(rec.kb)=="number" and type(rec.hk)=="number" and type(rec.deaths)=="number" then
+            local line=goal.last or ""
+            local what=ns.matchText(db,r.goal)
+            local reason
+            if not ns.matchMet(db,r.goal,rec) then reason="not met, "..what
+            elseif r.cap then reason="met, but the weekly cap bonus paid this match"
+            elseif r.away>ns.MATCH_AWAY then reason="no Souls: you were marked Away too long"
+            elseif r.fight<ns.MATCH_FIGHT then reason=("no Souls: it needs %d seconds of combat"):format(ns.MATCH_FIGHT)
+            elseif e.bgCredit==0 and e.matchgoal>=ns.pveNum(db,"goalday") then reason="met, but today's matches are all paid" end
+            if reason then
+                e.bgExpected,e.bgLine=2,bit(line==reason)
+            elseif ns.pveNum(db,"goalsouls")==3 then
+                e.bgExpected,e.bgLine=1,bit(line==what..". 3 Souls")
+                e.bgAmount=tonumber(line:match("(%d+) Souls?$")) or -1
+            end
+        end
+        local m,pane=book(G.pvpMatch),book(G.pvpPane)
+        e.bgListAt,e.bgRoster,e.bgDisplay=num(m.at),3,3
+        if G.recapDone and rec and m.book==db and m.owner==me and e.pane==1 and pane.IsVisible and pane:IsVisible() and not pane.confirm then
+            local function compare()
+                local age=G.serverNow()-m.at
+                if age<0 or age>30 then return end
+                local board=G.readScoreboard(true)
+                if not board or board.incomplete or #board~=rec.players or #board<2 or #board>100 then return end
+                local guild,avoid={},book(db.avoid)
+                for name in pairs(roster) do guild[name:lower()]=true end
+                if not guild[me:lower()] then return end
+                for _,row in ipairs(board) do
+                    if not row.kb or not row.hk or (row.faction~=0 and row.faction~=1) then return end
+                end
+                local copy={avoid={mine=avoid.mine,shared=avoid.shared,removed=avoid.removed}}
+                local candidates=ns.pvpShortlist(board,me,board.localRealm,m.policy,function(name)
+                    return not (guild[name:lower()] or book(book(db.talk).people)[name:lower()]
+                        or ns.avoidLine(copy,name,m.at) or G.pvpGuildKnown(name))
+                end)
+                if #candidates~=e.list then e.bgRoster=2; return end
+                for i,row in ipairs(candidates) do
+                    local found=m.list[i]
+                    if row.name~=found.name or row.kb~=found.kb or row.hk~=found.hk then e.bgRoster=2; return end
+                end
+                local pick=candidates[e.pick]
+                if not pick then return end
+                local line=pane.line:GetText()
+                if not G.readable(line) or type(line)~="string" then return end
+                local expected=("PvP %d of %d: %s, %d killing blows, %d honorable kills"):format(e.pick,#candidates,pick.name,pick.kb,pick.hk)
+                e.bgRoster,e.bgDisplay=1,line==expected and 1 or 2
+            end
+            pcall(compare)
+        end
+    end
+    end)
+    pcall(function()
+    do
+        -- Recording only. Keep identity comparisons local to this sample.
+        local w=book(book(db.killTest).world)
+        for _,k in ipairs({"fired","attacker","victim","name","players","mine"}) do e["world"..k]=num(w[k]) end
+        e.worldOn=bit(G.killTestOn and G.featureOn("killevent"))
+        e.wCombat,e.wPlate,e.wWalk=bit(can.combatEnemy),num(book(db.ui).ghostPlatesSeen),bit(G.wraithWalk)
+        e.wRange,e.wBuff=can.enemyRange=="closed" and 2 or bit(can.enemyRange=="readable"),can.enemyAuras=="closed" and 2 or bit(can.enemyAuras=="readable")
+        e.wSeen,e.wGuild=num(can.enemiesSeen),num(can.enemyGuilds)
+        e.wNearby,e.wGuilded,e.wTargets,e.wRangeAt,e.wAuraAt=0,0,0,0,0
+        for _,enemy in pairs(book(G.nearby)) do
+            e.wNearby=e.wNearby+1
+            if book(enemy).source=="target" then
+                e.wTargets=e.wTargets+1
+                e.wRangeAt=math.max(e.wRangeAt or 0,num(enemy.rangeAt))
+                e.wAuraAt=math.max(e.wAuraAt or 0,num(enemy.auraAt))
+            end
+            if book(enemy).guild and enemy.guild~="" then e.wGuilded=e.wGuilded+1 end
+        end
+        local om=book(db.omens)
+        e.wOmen,e.wRecent,e.wZones=num(om.total),n(om.recent),n(om.cells)
+        local zone=G.zoneName()
+        if G.readable(zone) and zone~="" then e.wHere=bit(book(om.cells)[zone]) end
+        local r=book(book(db.gameTest).stranger)
+        e.wHurt,e.wHidden,e.wNoted=num(r.yes),num(r.no),num(G.strangerNoted)
+        e.wTests=bit(G.featureOn("gametests"))
+        local hand=book(book(db.vows).hand)
+        e.wHand,e.wProgress=num(hand.at),num(hand.kills)
+        e.wAbove=bit(ns.vowHas(book(hand.cards),"above") and not book(hand.broken).above and not G.vwSample)
+        e.wPet=num(can.petKills)
+        local last=book(book(war.kills)[1])
+        e.wKill=num(last.at)
+        if last.enemy and UnitName and time()-e.wKill<=15 then
+            for _,unit in ipairs({"target","pettarget"}) do
+                local ok,name=pcall(UnitName,unit)
+                if ok and G.readable(name) and type(name)=="string" and name~="" then
+                    e["wMatch"..unit]=bit(ns.shortName(name)==last.enemy)
+                end
+            end
+        end
+    end
+    end)
+    pcall(function()
+    do
+        local f=G.playFacts or {}
+        e.guildNear,e.guildRange=num(f.guildNear),bit(can.rangeChecked)
+        e.mailFill,e.mailCase,e.mailForm=num(f.mailFill),num(f.mailCase),num(f.mailForm)
+        e.mailPress,e.mailSent,e.mailPaid=num(f.mailPress),num(f.mailSent),num(f.mailPaid)
+        if G.flightOpen and not G.dangerSample and not (InCombatLockdown and InCombatLockdown()) then
+            pcall(function()
+                if not G.dangerOn() then return end
+                local map=_G.FlightMapFrame
+                local key=map and map:IsShown() and map.GetCanvas and map:GetCanvas() and "FlightMapFrame"
+                    or _G.TaxiFrame and _G.TaxiFrame:IsShown() and "TaxiFrame"
+                if not key or type(can.flightTint)~="boolean" then return end
+                local line=G.dangerCheckLine()
+                if not G.readable(line) or type(line)~="string" or line=="" then return end
+                local tint=can.flightTint and "points can be tinted" or "points have no names"
+                e.flightFrame=line:find(key,1,true) and 1 or 2
+                e.flightHint=line:find(tint,1,true) and 1 or 2
+            end)
+        end
+    end
+
+    do
+        local h=book(pve.haul)
+        if h.from and num(souls.earned)>num(h.base) and G.haulOn and G.haulOn() and not G.spSample then
+            local first=book(book(book(G.spFrame).lines)[1])
+            e.haulVisible=bit(shown(G.spFrame)==1 and first.text=="Tonight's haul")
+            e.haulActive=bit(G.haulUp)
+        end
+    end
+    end)
+    pcall(function()
+    do
+        local f=G.playFacts
+        if f then
+            e.shieldEnd,e.shieldMove,e.shieldOpen=num(f.shieldEnd),num(f.shieldMove),num(f.shieldOpen)
+            if f.noteEdit then
+                pcall(function()
+                    local area,list=_G.UDLBlackLedgerCouncilNoteScroll,_G.UDLBlackLedgerMemberNotesScroll
+                    if not area:IsVisible() or not list:IsVisible() or not G.noteText:IsVisible() then return end
+                    local range,other=area:GetVerticalScrollRange(),list:GetVerticalScrollRange()
+                    -- An overflowing history has its own legitimate second set.
+                    if not (range>=0 and other>=0 and other<=.05) then return end
+                    local function bars(w)
+                        local named=_G[w:GetName().."ScrollBar"]
+                        local bar=type(w.ScrollBar)=="table" and w.ScrollBar or named
+                        local function visible(x)
+                            local v=x:IsVisible()
+                            if type(v)=="boolean" then return bit(v) end
+                        end
+                        local n=visible(bar)
+                        if named and named~=bar then n=n+visible(named) end
+                        return n
+                    end
+                    local here,there=bars(area),bars(list)
+                    if not here or not there then return end
+                    e.noteVisit,e.noteEdit=num(f.noteVisit),f.noteEdit
+                    e.noteOverflow,e.noteBars,e.noteOther=bit(range>.05),here,there
+                end)
+            end
+        end
+    end
+    end)
+    pcall(function()
+    do
+        local actions = G.playFacts and G.playFacts.actions
+        if actions and actions.pages then pcall(G.actionSeen, "page") end
+        for _, id in ipairs({17, 27, 110, 127, 216, 237, 243, 523, 557, 890}) do
+            local row = actions and actions[id]
+            e["action"..id] = row and row[1] or 0
+            if row then
+                for i=2,#row do e["action"..id.."_"..(i-1)] = row[i] end
+            end
+        end
+    end
+    end)
     return e
 end

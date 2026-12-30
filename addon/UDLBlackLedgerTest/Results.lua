@@ -1,5 +1,5 @@
 local _, H = ...
-H.version = 2830
+H.version = 2840
 local meta=C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
 local function version(name)
     local v=meta and meta(name,"Version")
@@ -58,6 +58,14 @@ function H.verdict(id)
     end
     return total and done==total and total==required(id,total) and 1 or 3
 end
+-- Pack retained attempts with the same delimiter used by export. Bound
+-- each copy so the cost of a retest stays independent of session length.
+local function remember(history,item)
+    local n=#history
+    if n>0 and #history[n]+#item<1024 then
+        history[n]=history[n].."~"..item
+    else history[n+1]=item end
+end
 function H.retry(id)
     if not H.code or H.invalid or not H.ids[id] then return end
     local old,lines=H.steps[id],{}
@@ -69,7 +77,7 @@ function H.retry(id)
             return
         end
         if #previous>0 then
-            H.history[#H.history+1]=previous
+            remember(H.history,previous)
             H.historyBytes=H.historyBytes+#previous+1
         end
     end
@@ -107,7 +115,9 @@ function H.mark(id,method,answer,a,b,c,d)
         if H.witness then return H.witness(id,method,answer,a,b,c,d) end
         return
     end
-    if required(id)==1 then
+    -- An old event tally may accompany a newer step proof. A partial
+    -- tally must not replace the decision made for that same observation.
+    if required(id)==1 and not (H.prove and H.groups and H.groups[id]=="B" and H.required[id]) then
         local old=H.steps[id] and H.steps[id][1]
         if old and old.answer~=3 and old.answer~=answer and not H.retry(id) then return end
         H.step(id,1,1,answer,method)
@@ -246,7 +256,7 @@ function H.restore(s)
     local notes,history,results,steps,attempts,failures={},{},{},{},{},{}
     local bytes=0
     local function keep(item)
-        history[#history+1]=item
+        remember(history,item)
         bytes=bytes+#item+1
     end
     assert(not payload:find("~~",1,true) and payload:sub(-1)~="~")

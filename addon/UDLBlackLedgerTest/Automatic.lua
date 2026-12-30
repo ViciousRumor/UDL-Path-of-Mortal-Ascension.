@@ -132,6 +132,16 @@ local function visual(screens)
             end
         end
     end
+    -- Failures bypass visual probes. Keep a confirmed page error even if
+    -- another size worked. A generic measurement error proves nothing.
+    for step,key in ipairs({"grounds","season"}) do
+        for _,r in pairs(screens[key] or {}) do
+            if r.fit==-2 and r.draw==1 then
+                data[1488]=data[1488] or {row={}}
+                data[1488].row[step]=2
+            end
+        end
+    end
     return data
 end
 local function diagnostic(id)
@@ -146,6 +156,12 @@ local function probe(id,s,t)
     local d=diagnostic(id)
     local screens=s.screens
     local function page(key,size) return (screens[key] or {})[size or 12] end
+    local function count()
+        -- The long scan can outlast a bag or quest change. Compare only
+        -- when the fresh Ledger count agrees with the diagnostic.
+        if d[1]~=1 or not d[2] or d[2]<0 or d[2]~=t[2] then return 3 end
+        return t[1]
+    end
     if id==1 then
         local version
         if d[2] and d[2]>=0 and d[3] and d[3]>=0 and d[4] and d[4]>=0 then
@@ -153,9 +169,9 @@ local function probe(id,s,t)
         end
         return {measured(page("settings")) and 1 or 3,same(version,H.version)}
     elseif id==2 then
-        return {d[1]==1 and yes(d[2]>0) or 3}
+        return {count()}
     elseif id==92 then
-        return {d[1]==1 and yes(d[2]>0) or 3,readable(d[3]),d[4] and d[4]>0 and 1 or 3}
+        return {count(),readable(d[3]),d[4] and d[4]>0 and 1 or 3}
     elseif id==113 then
         -- Availability does not prove an Oath tooltip rendered boss loot.
         return {yes(d[1]==1),yes(d[3]==1 and d[4]==1),t[1],3}
@@ -184,8 +200,7 @@ local function probe(id,s,t)
         end
         return answers
     elseif id==496 then
-        -- A redraw is not proof of an independent close and reopening.
-        return {t[1],t[2],3}
+        return {t[1],t[2],t[3]}
     elseif id==1136 then
         -- Sending the evidence code is not proof of local chat delivery.
         return {3}

@@ -33,7 +33,7 @@
         UDLBlackLedger_LureBite()
     </Binding>
     <Binding name="UDLBLACKLEDGER_PROOF" category="ADDONS">
-        UDLBlackLedger_CaptureProof()
+        UDLBlackLedger_CaptureProof(true)
     </Binding>
     <Binding name="UDLBLACKLEDGER_PHYLACTERY" category="ADDONS">
         UDLBlackLedger_Phylactery()

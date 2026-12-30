@@ -7228,6 +7228,7 @@ function G.noGuildTest()
         end
     end
     if #none > 0 then G.gameNote("noguild", true, #none) elseif hidden > 0 then G.gameNote("noguild", false) end
+    if G.playFacts and hidden == 0 then pcall(G.actionSeen, "guild", #none) end
     if #none + hidden + read == 0 then return "Nobody in your group is near enough to read" end
     if #none == 0 then return hidden > 0 and "Blocked: the game hides the guild of " .. hidden or "Everyone near you has a guild. Try with a player who has none" end
     return "Works if the names above are right. Tell Inner Council if one is wrong"
@@ -8672,6 +8673,31 @@ function G.payOwed()
     return db.ui.payTogether and ns.payTogether(list) or list
 end
 
+-- While recording, compare the fields here. The helper receives only result codes.
+function G.mailReading(p,filled)
+    local d=filled.debt
+    local case,total=0,0
+    local parts=d.parts or {d}
+    for _,part in ipairs(parts) do
+        if part.kind~="placed" or part.hunter:lower()~=d.hunter:lower() then return 0,3 end
+        local b=db.bounties[part.id]
+        if not b or b.paid or b.claim~=part.claim then return 0,3 end
+        total=total+part.gold
+    end
+    if #parts==1 and total==1 then case=1
+    elseif #parts==2 and db.ui.payTogether and parts[1].id~=parts[2].id then case=2 end
+    local function read(box)
+        local value=box:GetText()
+        if G.readable(value) and type(value)=="string" then return value end
+    end
+    local to,subject=read(p.name),read(p.subject)
+    local gold,silver,copper=read(p.gold),read(p.silver),read(p.copper)
+    local money=p.money:GetChecked()
+    if not (to and subject and gold and silver and copper and G.readable(money)) then return 0,3 end
+    local ok=money and to:lower()==filled.to:lower() and subject==ns.paySubject(d)
+        and tonumber(gold)==total and (silver=="" or tonumber(silver)==0) and (copper=="" or tonumber(copper)==0)
+    return case,ok and 1 or 2
+end
 -- One click fills in the name, the subject and the gold. You read it, and you press Send.
 function G.payFill(d)
     assert(G.payOn(), "Mailbox help is off in Settings, Feature switches")
@@ -8695,6 +8721,15 @@ function G.payFill(d)
     local goldOK, nameOK = now.copper == d.gold * 10000 and not now.cod, to ~= nil and now.to:lower() == to:lower()
     if not pretend then G.can.mailGold = goldOK end
     if to then G.payFilled = {debt = d, to = to} end
+    if G.playFacts and not pretend then
+        local f=G.playFacts
+        f.mailFill=(f.mailFill or 0)+1
+        f.mailCase,f.mailForm,f.mailPress,f.mailSent,f.mailPaid=0,3,0,0,0
+        if G.payFilled then
+            local ok,case,form=pcall(G.mailReading,p,G.payFilled)
+            if ok then f.mailCase,f.mailForm=case,form end
+        end
+    end
     local mine = G.payGold()
     G.paySay = not to and ("Two members are called " .. d.hunter .. ". Write the full name yourself")
         or not nameOK and ("Write the name yourself: " .. to)
@@ -8708,6 +8743,10 @@ end
 function G.payPress()
     if not G.payFilled then G.paySent = nil return end
     G.paySent = {mail = G.payRead(), filled = G.payFilled, gold = G.payGold()}
+    if G.playFacts and G.playFacts.mailForm==1 and not (G.practice or G.paySample) then
+        local ok,case,form=pcall(G.mailReading,G.payPage(),G.payFilled)
+        G.playFacts.mailPress=ok and case==G.playFacts.mailCase and form==1 and 1 or 3
+    end
 end
 -- The game says the mail went out. Marked paid only when the name and the gold are the ones filled in, and your gold went down.
 function G.payDone()
@@ -8715,6 +8754,7 @@ function G.payDone()
     G.paySent = nil
     if not (s and G.payOn()) then return nil end
     G.can.mailSent = true
+    if G.playFacts and G.playFacts.mailPress==1 and G.payFilled==s.filled then G.playFacts.mailSent=1 end
     local function left()
         local now = G.payGold()
         return s.gold == nil or now == nil or now <= s.gold - s.filled.debt.gold * 10000
@@ -8732,6 +8772,7 @@ function G.payDone()
 end
 function G.payMark(s)
     local d, why = ns.payMatch(s.filled, s.mail, ns.payDebts(db, me))
+    local facts=G.playFacts and G.playFacts.mailSent==1 and G.payFilled==s.filled and G.playFacts
     if G.payFilled == s.filled then G.payFilled = nil end
     if not d then
         G.paySay = "Not marked paid: " .. why
@@ -8739,6 +8780,14 @@ function G.payMark(s)
         return nil, why
     end
     for _, p in ipairs(d.parts or {d}) do if p.kind == "share" then G.gbPaid(p) else G.bountyPaid(db.bounties[p.id]) end end
+    if facts and facts.mailCase>0 then
+        facts.mailPaid=1
+        for _,part in ipairs(d.parts or {d}) do
+            local b=db.bounties[part.id]
+            if not b or b.claim~=part.claim then facts.mailPaid=3; break end
+            if not b.paid then facts.mailPaid=2 end
+        end
+    end
     G.paySay = nil
     G.alert("mailpaid", ("Your %d gold to %s for %s is marked paid"):format(d.gold, d.hunter, ns.payFor(d)), {subject = d.id})
     G.payDraw()

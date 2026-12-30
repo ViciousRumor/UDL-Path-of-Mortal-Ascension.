@@ -1,6 +1,14 @@
 -- Standalone simulated Ledger with the production read hook. Neither game nor saved records required.
 local root=arg[1] or "addon/UDLBlackLedgerTest/"
 local env={G={can={},trackerFrames={}},db={}}
+env.me,env.roster="Example",{Example={}}
+env.G.killTestOn=true
+env.G.featureOn=function() return true end
+env.G.zoneName=function() return "Arena Road" end
+env.G.readable=function(v) return v~=nil and v~="hidden" end
+env.ns={PHYL_FIGHTS=3,MATCH_AWAY=120,MATCH_FIGHT=60,vowHas=function() return false end,
+    pveNum=function(_,k) return k=="goalday" and 5 or 3 end,
+    matchMet=function(_,_,r) return r.kb>=2 end,matchText=function() return "2 killing blows" end}
 setmetatable(env,{__index=_G})
 if arg[2] then
     setfenv(assert(loadfile(arg[2])),env)()
@@ -13,6 +21,7 @@ end
 local pending,now,context,ticker=nil,1700000000,1,nil
 local marks,notes,pairsSeen={},{},{}
 function time() return now end
+function IsInInstance() return context==4,context==4 and "pvp" or "none" end
 function UnitGUID() return "Player-Private" end
 C_Timer={
     After=function(delay,fn) assert(delay>=5); pending=fn end,
@@ -42,20 +51,29 @@ local function check(id,status)
     local f=pending; pending=nil; f()
     assert(marks[id]==status and pairsSeen[id]==status and notes[40000+id],id)
 end
+if ...=="fixture" then
+    return H,env,begin,function() assert(pending); now=now+7; pending(); return marks end
+end
 for _,ok in ipairs({true,false}) do
     local expected=ok and 1 or 2
     begin(4,{})
     H.watch("PARTY_KILL","Player-Private","Player-Enemy")
     if ok then env.db.killTest={battleground={fired=1,mine=1,players=1,attacker=1,victim=1,name=1}} end
     check(474,expected)
-    begin(4,{phylactery={now={stake=10,kind="pvp"}},souls={held=20}})
+    begin(4,{phylactery={now={stake=10,kind="pvp",state="in",begun=true,fights=3,mates={Mate=true},
+        made=now-10,id="Example-"..(now-10)}},souls={held=20,spent=10}})
     H.watch("PVP_MATCH_COMPLETE")
-    env.db.phylactery={won=1,last={how="paid",stake=10,bonus=ok and 5 or 2}}
+    env.db.phylactery={won=1,paidAt=now,last={how="paid",id="Example-"..(now-10),at=now,stake=10,bonus=ok and 5 or 2}}
+    env.db.souls.spent,env.db.souls.earned=0,ok and 5 or 2
     env.db.souls.held=ok and 35 or 32
     check(706,expected)
-    begin(4,{pve={matchgoal={run={goal="kills"}}}})
+    begin(4,{pve={matchgoal={run={goal="kills",at=10,zone="Field",fight=90,away=0}}}})
     H.watch("PVP_MATCH_COMPLETE")
-    if ok then env.db.souls={earned=3}; env.db.pve.paid={matchgoal={n=1}}; env.db.pve.matchgoal.run.over=true end
+    env.G.recapDone,env.G.lastScore=true,{place="Field",kb=2,hk=4,deaths=0}
+    env.db.war={recaps={env.G.lastScore}}
+    env.db.pve.matchgoal.run.over=true
+    env.db.pve.matchgoal.last="2 killing blows. 3 Souls"
+    if ok then env.db.souls={earned=3}; env.db.pve.paid={matchgoal={n=1,ids={Field10=true}}} end
     check(736,expected)
     begin(1,{})
     H.watch("PLAYER_REGEN_DISABLED")

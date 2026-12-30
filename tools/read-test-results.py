@@ -66,16 +66,26 @@ STEP_REASONS = {51: "fresh sample", 52: "diagnostic seen", 53: "new alert",
 
 
 @lru_cache(maxsize=1)
+def catalog_version():
+    toc = (ROOT / "UDLBlackLedgerTest.toc").read_text(encoding="utf8")
+    match = re.search(r"^## Version: (\d+)\.(\d+)\.(\d+)$", toc, re.M)
+    require(match)
+    major, minor, patch = map(int, match.groups())
+    return major * 10000 + minor * 10 + patch
+
+
+@lru_cache(maxsize=1)
 def catalog():
     # Use the shipped task definitions. No external checklist or report can lower a required count.
     tasks = (ROOT / "Tasks.lua").read_text(encoding="utf8")
     groups = {int(n): group for group, row in re.findall(r"^\s*([ABCDE])\s*=\s*\{([\d, ]+)\}", tasks, re.M)
               for n in re.findall(r"\d+", row)}
     counts = {int(n): int(c) for n, c in re.findall(r"^ask\((\d+),\s*(\d+),", tasks, re.M)}
-    auto = (ROOT / "Automatic.lua").read_text(encoding="utf8")
-    match = re.search(r"required\s*=\s*\{([^}]+)\}", auto)
-    require(match)
-    counts.update({int(n): int(c) for n, c in re.findall(r"\[(\d+)\]\s*=\s*(\d+)", match[1])})
+    for source in ("Automatic.lua", "Evidence.lua"):
+        body = (ROOT / source).read_text(encoding="utf8")
+        match = re.search(r"local\s+required\s*=\s*\{([^}]+)\}", body)
+        require(match)
+        counts.update({int(n): int(c) for n, c in re.findall(r"\[(\d+)\]\s*=\s*(\d+)", match[1])})
     require(len(groups) == 296 and all(n in counts for n, g in groups.items() if g in ("A", "C")))
     return groups, counts
 
@@ -108,7 +118,9 @@ class Evidence(dict):
         require(0 < s.version <= 999999999 and 0 < s.time <= 4000000000)
         require(0 < s.attempt <= 99999999 and 0 <= s.reason <= 99999999)
         require(s.answer in (1, 2, 3) and 1 <= s.place <= len(PLACES))
-        require(s.total == self.required.get(s.number, s.total))
+        # A single report may retain older attempts after a task gains steps.
+        if s.version == catalog_version():
+            require(s.total == self.required.get(s.number, 1))
         person = self.groups[s.number] == "A" and s.index == s.total
         require(s.judge == (2 if person else 1))
         attempts = self.steps.setdefault(s.number, {})
@@ -301,7 +313,7 @@ def print_steps(reports, actions):
                 else:
                     reason = "no step proof"
                 lines.append(f"  {code} | Not tested | v{version} | {reason}")
-                if evidence.format == "BLT2" and group not in ("D", "E"):
+                if evidence.format == "BLT2" and version == catalog_version() and group not in ("D", "E"):
                     total = evidence.required.get(number, 1)
                     for i in range(1, total+1):
                         lines.append(f"    Step {i} of {total} | Not tested | no proof")

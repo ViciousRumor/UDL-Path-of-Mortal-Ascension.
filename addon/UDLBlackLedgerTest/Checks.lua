@@ -505,6 +505,9 @@ H.events = {
 "UPDATE_INSTANCE_INFO",
 "UPDATE_MOUSEOVER_UNIT",
 "ZONE_CHANGED_NEW_AREA",
+"PLAYER_CAMPING",
+"PLAYER_QUITING",
+"PLAYER_FLAGS_CHANGED",
 }
 H.sources = {
 "Ads",
@@ -683,4 +686,9 @@ H.sources = {
 "Evidence",
 "Review",
 "Tasks",
+"Dungeon",
+"World",
+"Guild",
+"Actions",
+"Controls",
 }

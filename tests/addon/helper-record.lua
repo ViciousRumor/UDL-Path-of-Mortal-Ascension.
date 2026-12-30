@@ -131,7 +131,7 @@ for id, run in pairs(cases) do
         run(ok)
         assert(#outcomes == 0, "premature verdict "..id)
         advance()
-        assert(#outcomes == 1 and outcomes[1][1] == id and outcomes[1][2] == (ok and (id==338 and 3 or 1) or 2),
+        assert(#outcomes == 1 and outcomes[1][1] == id and outcomes[1][2] == (id==338 and 3 or ok and 1 or 2),
             "wrong outcome "..id.." "..tostring(ok))
         H.record(false)
         off()
@@ -165,6 +165,15 @@ advance()
 send("BOSS_KILL",7,"PrivateBoss")
 advance()
 assert(#outcomes==2 and outcomes[2][1]==433 and outcomes[2][2]==1)
+send("BOSS_KILL",8,"PrivateBoss")
+counters[433]={3,0,0}
+advance()
+assert(outcomes[3][1]==433 and outcomes[3][2]==2,"one kill counted twice")
+send("BOSS_KILL",9,"Synthetic")
+send("BOSS_KILL",10,"Synthetic")
+counters[433]={5,0,0}
+advance()
+assert(#outcomes==3,"two distinct kills in one window are ambiguous")
 H.record(false)
 reset()
 outcomes = {}
@@ -181,4 +190,4 @@ H.record(false)
 off()
 assert(#outcomes == 0 and H.duration > 0)
 for _,row in ipairs(evidence) do assert(not row:find("Private"), "private data in results") end
-print("Recorder passed 8 positive and 8 negative scenarios, privacy, blocked actions, errors and stop.")
+print("Recorder passed positive, negative and incomplete scenarios, privacy, blocked actions, errors and stop.")

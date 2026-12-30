@@ -98,7 +98,7 @@ tick()
 assert(H.verdict(467)==3)
 yes(467)
 assert(H.verdict(467)==1)
-assert(not H.waitFor[515] and H.waitFor[433] and H.activeRead[216])
+assert(H.waitFor[433] and not H.activeRead[216] and H.required[515]==3)
 -- Use the real read hook. Receiving someone else's layer request is not
 -- asking for an invitation. A Call record held back isn't a heard Call.
 do
