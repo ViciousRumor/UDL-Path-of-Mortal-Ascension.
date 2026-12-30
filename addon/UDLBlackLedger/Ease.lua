@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.281.0"] = "The book spreads out updates while you play. Turn on Speed check and type /bl speed after dragging a window",
     ["0.280.0"] = "Undo checks its copy first. Member Notes keeps drafts separate. Type unfinished Path and deed reviews again",
     ["0.279.0"] = "Map checks work again. Menus are alphabetical unless you moved screens. Emblem alone shows just the shield and its count",
     ["0.278.0"] = "The window and Settings do less work on each redraw. /bl speed lists the three slowest screens",

@@ -85,7 +85,7 @@ end
 
 -- api: the game functions this needs, so tests can stand in for them.
 function ns.newGuildMap(api)
-    local gm = {members = {}, last = nil, lastAt = 0}
+    local gm = {revision = 0, members = {}, last = nil, lastAt = 0}
 
     -- Keep a guild member's message. Only guild members; never this character.
     function gm.receive(text, sender, me, roster, now)
@@ -93,6 +93,13 @@ function ns.newGuildMap(api)
         if not roster[name] or ns.sameName(name, me) then return false end
         local p = ns.decodePosition(text)
         if not p then return false end
+        local old = gm.members[name]
+        if old and not p.off and old.mapID == p.mapID and old.x == p.x and old.y == p.y
+            and old.level == p.level and old.class == p.class and old.instance == p.instance then
+            old.at = now
+            return true
+        end
+        gm.revision = gm.revision + 1
         if p.off then gm.members[name] = nil; return true end
         p.at = now
         gm.members[name] = p
@@ -101,7 +108,7 @@ function ns.newGuildMap(api)
 
     function gm.expire(now)
         for name, p in pairs(gm.members) do
-            if now - p.at > ns.POS_EXPIRE then gm.members[name] = nil end
+            if now - p.at > ns.POS_EXPIRE then gm.members[name] = nil; gm.revision = gm.revision + 1 end
         end
     end
 
@@ -236,7 +243,28 @@ function ns.newMapPainter(gm, api)
         end
     end
     painter.paint = paint
+    -- Only a completed pass is reusable. Include the viewport and display
+    -- options as well as the guild positions. A failed library call retries.
+    local function unchanged(set, ...)
+        local icons = api.classIcons and api.classIcons()
+        local stream = ns.stream and ns.stream.on
+        local same = set.valid and set.revision == gm.revision and set.members == gm.members
+            and set.icons == icons and set.stream == stream
+        set.revision, set.members, set.icons, set.stream = gm.revision, gm.members, icons, stream
+        for i = 1, select("#", ...) do
+            local value = select(i, ...)
+            if set[i] ~= value then same = false; set[i] = value end
+        end
+        set.valid = same
+        return same
+    end
+    local function pin(d, name, p)
+        local t = d.pin or {}
+        t.name, t.mapID, t.x, t.y = name, p.mapID, p.x, p.y
+        d.pin = t
+    end
     local function finish(set, used)
+        set.valid = nil
         for i = used + 1, #set.dots do set.dots[i]:Hide() end
     end
 
@@ -253,6 +281,7 @@ function ns.newMapPainter(gm, api)
         set.size = size
         local names = api.showNames and api.showNames()
         local width, height = canvas:GetWidth(), canvas:GetHeight()
+        if unchanged(set, canvas, size, names, width, height, mapID) then return set.used end
         local used = 0
         for name, p in pairs(gm.members) do
             local x, y = gm.onMap(p, mapID)
@@ -262,7 +291,7 @@ function ns.newMapPainter(gm, api)
                 d:ClearAllPoints()
                 d:SetPoint("CENTER", canvas, "TOPLEFT", x * width, -y * height)
                 paint(d, p.class)
-                d.pin = {name = name, mapID = p.mapID, x = p.x, y = p.y}
+                pin(d, name, p)
                 d.label = name .. (p.level and p.level > 0 and (" (" .. p.level .. ")") or "")
                 d:SetSize(size, size)
                 d.nameText:SetText(names and (ns.streamText and ns.streamText(name) or name) or "")
@@ -270,6 +299,7 @@ function ns.newMapPainter(gm, api)
             end
         end
         finish(set, used)
+        set.valid, set.used = true, used
         return used
     end
 
@@ -322,6 +352,7 @@ function ns.newMapPainter(gm, api)
         local indoors = api.IsIndoors and api.IsIndoors()
         local diameter = ns.MINIMAP_YARDS[indoors and "indoor" or "outdoor"][minimap:GetZoom()] or 400
         local facing = api.rotating and api.rotating() and api.GetPlayerFacing and api.GetPlayerFacing() or nil
+        if unchanged(set, minimap, size, mapID, px, py, w, h, diameter, facing, minimap:GetWidth()) then return set.used end
         local used = 0
         for name, p in pairs(gm.members) do
             local dx, dy = gm.minimapOffset(p, mapID, px, py, w, h, diameter, minimap:GetWidth(), facing)
@@ -332,13 +363,14 @@ function ns.newMapPainter(gm, api)
                 d:SetPoint("CENTER", minimap, "CENTER", dx, dy)
                 d:SetSize(set.size, set.size)
                 paint(d, p.class)
-                d.pin = {name = name, mapID = p.mapID, x = p.x, y = p.y}
+                pin(d, name, p)
                 d.label = name
                 d.nameText:SetText("")
                 d:Show()
             end
         end
         finish(set, used)
+        set.valid, set.used = true, used
         return used
     end
     -- When another map addon has loaded HereBeDragons, hand it the dots: it places them on the world map
@@ -346,6 +378,7 @@ function ns.newMapPainter(gm, api)
     -- A library can fail after registering some dots. Remove only this
     -- painter's entries and hide its frames even when removal itself fails.
     function painter.clearHbd(pins)
+        painter.valid = nil
         pcall(function() pins:RemoveAllWorldMapIcons(painter) end)
         pcall(function() pins:RemoveAllMinimapIcons(painter) end)
         if painter.sets["hbd-world"] then finish(painter.sets["hbd-world"], 0) end
@@ -353,6 +386,8 @@ function ns.newMapPainter(gm, api)
     end
     function painter.hbd(pins, show, size, skipMinimap)
         if not pins.AddWorldMapIconMap or not (skipMinimap or pins.AddMinimapIconMap) then return false end
+        local labels = api.showNames and api.showNames()
+        if unchanged(painter, pins, show, size, skipMinimap, labels) then return painter.used end
         if pins:RemoveAllWorldMapIcons(painter) == false then return false end
         if pins:RemoveAllMinimapIcons(painter) == false then return false end
         local world = dotSet("hbd-world", api.UIParent, size)
@@ -365,10 +400,11 @@ function ns.newMapPainter(gm, api)
             if p.mapID and p.x and p.y then
                 used = used + 1
                 local d, m = dot(world, used), dot(mini, used)
-                for _, f in ipairs({d, m}) do
+                for j = 1, 2 do
+                    local f = j == 1 and d or m
                     f:SetSize(f == d and world.size or mini.size, f == d and world.size or mini.size)
                     paint(f, p.class)
-                    f.pin = {name = name, mapID = p.mapID, x = p.x, y = p.y}
+                    pin(f, name, p)
                     f.label = name .. (p.level and p.level > 0 and (" (" .. p.level .. ")") or "")
                 end
                 d.nameText:SetText(names and (ns.streamText and ns.streamText(name) or name) or "")
@@ -379,6 +415,7 @@ function ns.newMapPainter(gm, api)
         end
         finish(world, used)
         finish(mini, skipMinimap and 0 or used)
+        painter.valid, painter.used = true, used
         return used
     end
     return painter

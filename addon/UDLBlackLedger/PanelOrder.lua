@@ -15,6 +15,7 @@ function G.rosterDragTo(cursorX)
     for k, v in pairs(d.layout) do widths[k] = v.w end
     widths[d.a], widths[d.b] = wa, d.wa + d.wb - wa
     db.ui.rosterWidths = widths
+    if G.drag and G.queueWork("refresh") then return end
     if G.rosterLast then G.rosterKeepScroll = true; G.drawRoster(G.rosterLast[1], G.rosterLast[2]) end
 end
 
@@ -2084,9 +2085,10 @@ function G.lsDrawPane(key, spec)
     -- The bar of a list that fits takes no room, so its buttons reach the panel's edge.
     local H = tonumber((P:GetHeight())) or 0
     local tall, wides = 0, {}
-    local function draw(wide)
+    local function draw(wide, done)
         tall = 0
-        for i, e in ipairs(spec.rows) do
+        G.stageRows(P.content, #spec.rows, function(i)
+            local e = spec.rows[i]
             local r = G.lsRow(P, i)
             r.go = e.open
             r:EnableMouse(e.open and true or false)
@@ -2097,21 +2099,26 @@ function G.lsDrawPane(key, spec)
             r.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
             r.rule:SetShown(i < #spec.rows)
             tall = tall + h
-        end
+        end, done)
     end
-    draw(W - 2)
-    draw(W - 2)   -- again: the widest button of a column is known now
-    local bar = tall > (H > 0 and H - top - low - 5 or 260)
-    if bar then draw(W - 27) end
-    for i = #spec.rows + 1, #P.rows do P.rows[i]:Hide() end
-    P.content:SetSize(W - (bar and 27 or 2), math.max(1, tall))
-    P.area:ClearAllPoints()
-    P.area:SetPoint("TOPLEFT", P, "TOPLEFT", 1, -top)
-    P.area:SetPoint("BOTTOMRIGHT", P, "BOTTOMRIGHT", bar and -26 or -1, low + 5)
-    local slider = P.area.ScrollBar or _G["UDLBlackLedgerList_" .. key .. "ScrollBar"]
-    if type(slider) == "table" and slider.SetShown then slider:SetShown(bar) end
-    P.area:UpdateScrollChildRect()
-    if P.part ~= (spec.part or 0) then P.part = spec.part or 0; P.area:SetVerticalScroll(0) end
+    local bar
+    local function finish()
+        for i = #spec.rows + 1, #P.rows do P.rows[i]:Hide() end
+        P.content:SetSize(W - (bar and 27 or 2), math.max(1, tall))
+        P.area:ClearAllPoints()
+        P.area:SetPoint("TOPLEFT", P, "TOPLEFT", 1, -top)
+        P.area:SetPoint("BOTTOMRIGHT", P, "BOTTOMRIGHT", bar and -26 or -1, low + 5)
+        local slider = P.area.ScrollBar or _G["UDLBlackLedgerList_" .. key .. "ScrollBar"]
+        if type(slider) == "table" and slider.SetShown then slider:SetShown(bar) end
+        P.area:UpdateScrollChildRect()
+        if P.part ~= (spec.part or 0) then P.part = spec.part or 0; P.area:SetVerticalScroll(0) end
+    end
+    draw(W - 2, function()
+        draw(W - 2, function()
+            bar = tall > (H > 0 and H - top - low - 5 or 260)
+            if bar then draw(W - 27, finish) else finish() end
+        end)
+    end)
 end
 -- After the screens drew and before the window is laid out. The open screen shows its list, or the page of one line.
 function G.lsDraw()

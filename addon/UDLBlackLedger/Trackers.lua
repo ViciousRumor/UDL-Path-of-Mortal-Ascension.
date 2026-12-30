@@ -1089,10 +1089,10 @@ local function makeTracker(def)
     for i = 1, LINES do lineText(f.listBody or f, i) end
     f:SetScript("OnDragStart", function(self)
         local ui = G.trackerUi()
-        if G.layoutOn or not G.trackerOpt(ui, ui.trackers[def.key], "locked") then self.dragging = true; self:StartMoving() end
+        if G.layoutOn or not G.trackerOpt(ui, ui.trackers[def.key], "locked") then self.dragging = true; self:StartMoving(); G.beginDrag(self, def.title) end
     end)
     f:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
+        G.endDrag(self); self:StopMovingOrSizing()
         self.dragging = false
         local point, _, rel, x, y = self:GetPoint(1)
         G.trackerUi().trackers[def.key].point = {point or "CENTER", rel or "CENTER", x or 0, y or 0}
@@ -1391,6 +1391,59 @@ function G.drawTracker(key)
     if not f then f = makeTracker(def); G.trackerFrames[key] = f end
     f.liveDef = def
     local t = G.theme()
+    local rows = {}
+    if not mini then
+        local ok, got = pcall(def.lines, db, time())
+        rows = ok and got or {{"Not available right now."}}
+    end
+
+    -- Compare the rendered values, never just the record identity. Actions
+    -- and previews may depend on state outside the rows.
+    local old, stamp = f.paintStamp
+    f.paintStamp = nil
+    if G.driver and not (def.action or def.button or preview or G.layoutOn or f.dragging or key == "warband") then
+        stamp = {theme=t, look=G.lookNow(), cards=G.trackerCards(key), title=def.title, mini=mini,
+            font=ui.fonts, stream=ns.stream and ns.stream.on, scale=o("scale"), alpha=o("alpha"),
+            width=o("width"), text=o("text"), lines=o("lines"), tint=tint, locked=o("locked"),
+            compact=ui.compact, icons=ui.icons, styled=look, palette=ns.paletteNow,
+            rootW=UIParent:GetWidth(), rootH=UIParent:GetHeight()}
+        for k, v in pairs(s) do
+            if type(v) == "table" then
+                for sub, value in pairs(v) do stamp[k .. ":" .. sub] = value end
+            else stamp[k] = v end
+        end
+        if G.trackerPass and f:IsShown() and G.sameFields(old, stamp) and f.allRows and #rows == #f.allRows then
+            local same = true
+            for i, row in ipairs(rows) do if not G.sameFields(row, f.allRows[i]) then same = false break end end
+            if same then f.paintStamp = old; return end
+            -- Simple countdowns can reuse their line if the height still fits.
+            -- Filtered lists, cards and wrapped text take the full path.
+            if not (mini or parts or stamp.cards or s.hide and (type(s.hide) ~= "table" or next(s.hide)) or ns.paletteNow or stamp.stream)
+                and #rows <= (tonumber(o("lines")) or MOST) and #rows <= MOST then
+                local changed
+                for i, row in ipairs(rows) do
+                    local prev, fs = f.allRows[i], f.lines[i]
+                    if not G.sameFields(row, prev) then
+                        if changed or not fs or not fs:IsShown() or row[3] or prev[3] or row[2] ~= prev[2]
+                            or type(row[1]) ~= "string" or type(prev[1]) ~= "string"
+                            or not row[1]:find("%d") or row[1]:gsub("%d", "") ~= prev[1]:gsub("%d", "")
+                            or fs:GetText() ~= prev[1] then changed = nil break end
+                        changed = i
+                    end
+                end
+                if changed then
+                    local fs = f.lines[changed]
+                    local height = fs:GetStringHeight()
+                    fs:SetText(rows[changed][1])
+                    if height == fs:GetStringHeight() then
+                        f.paintStamp, f.allRows = old, rows
+                        return
+                    end
+                end
+            end
+        end
+    end
+    f.allRows = rows
     f:SetScale(o("scale"))
     if G.lookTracker then pcall(G.lookTracker, f, o("alpha")) end
     f.bg:SetVertexColor(t.background and t.background[1] or .06, t.background and t.background[2] or .05, t.background and t.background[3] or .05, o("alpha"))
@@ -1420,12 +1473,6 @@ function G.drawTracker(key)
     end
     local width = o("width")
     local lineHeight = o("text") + 4
-    local rows = {}
-    if not mini then
-        local ok, got = pcall(def.lines, db, time())
-        rows = ok and got or {{"Not available right now."}}
-    end
-    f.allRows = rows
     if G.layoutOn and (sample or #rows == 0) then rows = ns.layoutSample(def)
     elseif preview and #rows == 0 then rows = {{def.title .. " shows here", "gold"}, {"It opens by itself when it has something to say"}} end
     local carded = not mini and key ~= "proof" and G.trackerCards(key)
@@ -1553,6 +1600,7 @@ function G.drawTracker(key)
         f.placedAt = spot
     end
     f:Show()
+    f.paintStamp = stamp
 end
 
 -- Layout mode (0.106.0) -------------------------------------------------------------------------------------------
@@ -1605,8 +1653,8 @@ function G.layoutBarBuild()
     bar:SetMovable(true)
     bar:EnableMouse(true)
     bar:RegisterForDrag("LeftButton")
-    bar:SetScript("OnDragStart", function(self) self:StartMoving() end)
-    bar:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+    bar:SetScript("OnDragStart", function(self) self:StartMoving(); G.beginDrag(self, "Tracker bar") end)
+    bar:SetScript("OnDragStop", function(self) G.endDrag(self); self:StopMovingOrSizing() end)
     bar.bg = bar:CreateTexture(nil, "BACKGROUND")
     bar.bg:SetTexture(WHITE)
     bar.bg:SetAllPoints(bar)
@@ -2023,7 +2071,7 @@ end
 
 -- Kept current while any tracker shows.
 if C_Timer and C_Timer.NewTicker then
-    C_Timer.NewTicker(2, function() G.timed("trackers", G.drawTrackers) end)
+    C_Timer.NewTicker(2, function() if not G.queueWork("trackers") then G.timed("trackers", G.drawTrackers) end end)
 end
 
 -- Slash commands: /bl <word> (or /blackledger). Plain /bl opens or closes the window.
@@ -3491,14 +3539,49 @@ G.lookTracker = function(f, alpha)
     G.floatLookOld(f, alpha)
     G.floatTracker(f, alpha)
 end
+-- These carry time-sensitive notices, including merged alerts.
+local urgent = {nearby=true, intelalert=true, wanted=true, pvp=true, proof=true}
+function G.trackerSlice()
+    local ui = G.trackerUi()
+    if not ui then return end
+    local i = G.nextTracker or 1
+    if i == 1 then
+        if G.paletteSync then G.paletteSync() end
+        pcall(G.stampSync)
+        pcall(G.enemyDraw)
+        pcall(G.proofAskDraw)
+    end
+    local from = G.speedClock and G.speedClock()
+    G.trackerPass = ui
+    for j = i, math.min(i + 4, #G.TRACKERS) do
+        pcall(G.drawTracker, G.TRACKERS[j].key)
+        i = j + 1
+        if from and G.speedClock() - from >= 2 then break end
+    end
+    G.trackerPass = nil
+    G.nextTracker = i <= #G.TRACKERS and i or nil
+    if G.nextTracker or G.repeatTrackers then
+        if not G.nextTracker then G.repeatTrackers = nil end
+        G.queueWork("trackers")
+    end
+end
+
 G.floatDrawOld = G.drawTracker
 G.drawTracker = function(key, ...)
+    if (G.drag or G.running == "scans" or G.running == "map") and not urgent[key] and G.queueWork("trackers") then return end
     local a = G.floatDrawOld(key, ...)
     if key == "path" then pcall(G.floatPath) end
     return a
 end
 G.floatAllOld = G.drawTrackers
 G.drawTrackers = function(...)
+    if (G.drag or G.running == "scans") and G.queueWork("trackers") then
+        for key in pairs(urgent) do pcall(G.drawTracker, key) end
+        pcall(G.stampSync)
+        pcall(G.enemyDraw)
+        pcall(G.proofAskDraw)
+        return
+    end
     local a, b = G.floatAllOld(...)
     pcall(G.enemyDraw); pcall(G.proofAskDraw)
     return a, b

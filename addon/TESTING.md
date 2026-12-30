@@ -1,4 +1,12 @@
-# Testing The Black Ledger 0.280.0
+# Testing The Black Ledger 0.281.0
+
+## Speed checks
+
+- Open the book, try Ranks, Watch and Words, then close and reopen each one. Check the rows and buttons.
+- With Speed check on, drag the book and a tracker while guildmates come online. Check that alerts arrive and the page catches up after the drop.
+- Type `/bl speed` after each drag and report the frame rates, longest frame and measured addon time.
+
+## Setup
 
 Use this only if the owner invited you to test. Keep your assigned code private.
 

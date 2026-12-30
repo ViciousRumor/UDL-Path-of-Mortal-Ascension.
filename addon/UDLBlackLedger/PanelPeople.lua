@@ -683,6 +683,7 @@ function G.scoreSlider(host, box, key, field)
     -- These stand on the page itself, not on a panel: the track takes the border color, so an unscored one is seen.
     G.modernTint(s.track, ns.MODERN_COLORS.border); G.modernTint(s.well, ns.MODERN_COLORS.control)
     s:SetScript("OnMouseUp", function(self)
+        G.endDrag(self)
         self.touched = nil
         set(self.at or 0)
         self.paint(self.at or 0)

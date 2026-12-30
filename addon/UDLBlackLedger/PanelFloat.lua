@@ -412,7 +412,8 @@ function G.stSlider(host, spec)
         s.words:SetText(spec.show(v))
     end
     s:SetScript("OnValueChanged", function(self, v) if type(v) == "number" then self.at = G.stRound(v, spec); self.paint(self.at) end end)
-    s:SetScript("OnMouseUp", function(self) G.stSlid(self) end)
+    s:SetScript("OnMouseDown", function(self) G.beginDrag(self, "Slider", true) end)
+    s:SetScript("OnMouseUp", function(self) G.endDrag(self); G.stSlid(self) end)
     return s
 end
 function G.stRound(v, spec) return G.clamp(math.floor((v - spec.from) / spec.step + .5) * spec.step + spec.from, spec.from, spec.to) end
@@ -1022,9 +1023,9 @@ function G.pieceFrame(key, wide, high, point, y)
     f.top:SetTexture(ns.MODERN_ART .. "Rule")
     f.top:SetHeight(1)
     f.top:SetPoint("TOPLEFT", f, "TOPLEFT", 12, 0); f.top:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, 0)
-    f:SetScript("OnDragStart", function(self) if not G.pieceGet(key, "locked") then self:StartMoving() end end)
+    f:SetScript("OnDragStart", function(self) if not G.pieceGet(key, "locked") then self:StartMoving(); G.beginDrag(self, key) end end)
     f:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
+        G.endDrag(self); self:StopMovingOrSizing()
         local p, _, rel, x, at = self:GetPoint(1)
         db.ui.pieces = type(db.ui.pieces) == "table" and db.ui.pieces or {}
         db.ui.pieces[key] = type(db.ui.pieces[key]) == "table" and db.ui.pieces[key] or {}
