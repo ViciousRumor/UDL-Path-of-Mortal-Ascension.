@@ -1,5 +1,5 @@
 Version: 0.283.0
-Step: Test N-107 points 10 through 22 and 1411 on the existing PR branch
-Last test: Focused tests passed, budget and full suite rerunning
+Step: N-107 pushed at 050ca4f
+Last test: All local synthetic tests passed
 Pull requests: 479
-Blocked: nothing
+Blocked: Waiting for GitHub checks
