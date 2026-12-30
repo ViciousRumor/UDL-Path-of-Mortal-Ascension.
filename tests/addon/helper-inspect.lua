@@ -120,12 +120,14 @@ H.media={"Dummy.ogg"}
 start()
 ticks()
 s=H.scanSummary()
-assert(s.measurementErrors==4 and s.warned==0 and marks[238]==3 and H.notes[16]==prior)
+assert(s.measurementErrors==4 and s.warned==0 and marks[238]==3)
+prior=H.notes[7]
+assert(H.notes[16]==prior,"lost the scan with only measurement errors")
 assert(H.notes[15]:find("11,2",1,true))
 unread=false
 start()
 ticks()
-assert(H.notes[16]==prior and not H.notes[15] and marks[238]==1)
+assert(H.notes[16]==prior and prior~=H.notes[7] and not H.notes[15] and marks[238]==1)
 -- A rank can legitimately hide screens at every size. A screen which
 -- disappears at only one size, or has no recognized reason, still needs proof.
 local function closed(rule,expected,missing)

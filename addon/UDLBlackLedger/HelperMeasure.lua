@@ -1,5 +1,21 @@
 local _, ns = ...
 
+-- The same path can be returned as a file ID. Ask this client once, only
+-- during a scan, without changing the texture being inspected.
+local whiteReference
+local function isWhiteFile(path)
+    if type(path)=="string" then
+        return path:upper():gsub("/", "\\"):gsub("%.BLP$", "")=="INTERFACE\\BUTTONS\\WHITE8X8"
+    end
+    if type(path)~="number" or path<=0 then return false end
+    if not whiteReference then
+        whiteReference = UIParent:CreateTexture(nil,"BACKGROUND")
+        whiteReference:Hide()
+        whiteReference:SetTexture("Interface\\Buttons\\WHITE8X8")
+    end
+    return path==whiteReference:GetTexture()
+end
+
 -- Fixed kinds: label, caption, texture, page, card, bar, tracker line, control.
 -- The last digit is a cell in a three by three grid, top left first.
 -- A zero means the client did not expose a position. Never save coordinates.
@@ -86,12 +102,7 @@ function ns.helperMeasure(root, frame, G, ui, refresh)
         local path = x.GetTexture and read(x:GetTexture())
         local opacity = alpha(x)
         if opacity <= .10 then return end
-        if not (path == 130937 or type(path)=="string" and path:upper():match("WHITE8X8%.?%w*$")) then
-            if not x.GetColorTexture then return end
-            local r,g,b,a = x:GetColorTexture()
-            if read(r)~=1 or read(g)~=1 or read(b)~=1 then return end
-            opacity = opacity * (read(a) or 1)
-        end
+        if not isWhiteFile(path) then return end
         if x.GetVertexColor then
             local r,g,b,a = x:GetVertexColor()
             if read(r)~=nil and (r<.99 or read(g)<.99 or read(b)<.99) then return end
@@ -161,7 +172,7 @@ function ns.helperMeasure(root, frame, G, ui, refresh)
         if visited[f] or not visible(f) then return end
         visited[f] = true
         local scroller = f:GetObjectType()=="ScrollFrame"
-        if scroller or f==root or (f.GetClipsChildren and read(f:GetClipsChildren())) then
+        if scroller or f==root or (f.DoesClipChildren and read(f:DoesClipChildren())) then
             viewport = intersect(viewport,rect(f))
             if outside(viewport) then return end
         end

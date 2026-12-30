@@ -139,7 +139,14 @@ local function session()
     -- Keep a synthetic five-size scan and its warning details resident. Real
     -- measurement tests run separately without replacing the read function.
     local live = H.read
+    -- The first paint is part of the same simulated 73-screen client.
+    -- helper-fade.lua exercises the real Ledger opening and restoration.
+    local openings, closed = 0, 0
     H.read = function(op, i, size)
+        if op == "scanOpen" then
+            openings = openings + 1
+            return function() closed = closed + 1 end
+        end
         if op == "settings" then return 13, 1, 0, 0 end
         if op == "count" then return 73 end
         if op == "screen" then
@@ -154,6 +161,7 @@ local function session()
         if not H.running then break end
         advance(1)
     end
+    assert(openings == 1 and closed == 1, "scan must restore the opening exactly once")
     assert(not H.running and H.scanSummary().attempts == 365)
     assert(not H.samples[1].full and H.samples[1].bytes <= H.captureLimit * .75, "no space for recording after scan")
     H.read = live

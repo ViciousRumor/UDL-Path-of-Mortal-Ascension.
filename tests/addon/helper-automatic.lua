@@ -128,12 +128,12 @@ assert(H.verdict(900)==3 and H.verdict(980)==3)
 H.captureReload()
 reload={13,1,2,3,4,0,0,0,0}
 H.compareReload()
-assert(H.verdict(900)==2 and H.verdict(980)==3 and H.verdict(1132)==3)
+assert(H.verdict(900)==2 and H.verdict(980)==2 and H.verdict(1132)==2,"confirmed losses after reload")
 reload={13,1,2,3,4,1,1,1,1}
 H.captureReload()
-reload={13,1,2,3,4,1,1,1,-1}
+reload={13,1,2,3,4,1,1,-1,-1}
 H.compareReload()
-assert(H.verdict(1132)==3,"missing tab after reload")
+assert(H.verdict(980)==3 and H.verdict(1132)==3,"unreadable draft and tab after reload")
 print("All 56 scan checks classified, partial proof, isolated failures, retests and reload passed")
 
 -- Exercise the actual detached read, including one failed probe and no
@@ -157,6 +157,14 @@ e.C_CurrencyInfo={GetCurrencyInfo=function() return {name="Rank Points",quantity
 local f=assert(g.helperRead("automatic"))
 assert(f[98][1]==1 and f[98][2]==1)
 assert(f[99][1]==1 and f[99][2]==1)
+-- Values just below an integer after division must match the Ledger's display.
+local missed={}
+for _,pair in ipairs({{29,50},{29,100},{57,100},{58,100}}) do
+    e.GetInventoryItemDurability=function(slot) if slot==1 then return pair[1],pair[2] end end
+    local reading=assert(g.helperRead("automatic"))
+    if reading[99][2]~=1 then missed[#missed+1]=pair[1].."/"..pair[2] end
+end
+assert(#missed==0,"durability disagrees with the Ledger for "..table.concat(missed,", "))
 assert(f[199][1]==1 and f[208][1]==1 and f[208][2]==1)
 local original=pe.db
 local order=pe.db.ui.order

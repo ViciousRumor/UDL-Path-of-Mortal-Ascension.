@@ -306,11 +306,11 @@ local function earlierScan(s)
     if not numbersThen[15] then return end
     local latest="Not tested yet"
     if s and s.interrupted==0 then
-        latest=("Latest scan: warnings %d, media failures %d"):format(s.totalWarnings,s.mediaFailed)
+        latest=("Latest: warnings %d, media failures %d, measurement errors %d"):format(s.totalWarnings,s.mediaFailed,s.measurementErrors)
     end
     return {id=238,title="Earlier scan",where=version(numbersThen[15]).."  "..clock(numbersThen[8]),
         expected="The screens fit and the media load.",
-        saw=("Warnings %d. Media failures %d."):format(numbersThen[6],numbersThen[4]),
+        saw=("Warnings %d. Media failures %d. Measurement errors %d."):format(numbersThen[6],numbersThen[4],numbersThen[5]),
         said="No answer needed",next="Run a fresh scan outside combat.",retest=latest,action="scan"}
 end
 

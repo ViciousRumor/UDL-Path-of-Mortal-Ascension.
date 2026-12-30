@@ -179,6 +179,13 @@ local function completeScan(s)
     return seen==s.count
 end
 
+local function closeOpening(s)
+    if s.close then
+        pcall(s.close)
+        s.close=nil
+    end
+end
+
 local function scan(s,copy)
     s.before=read("scanPlace")
     local ctx=s.context
@@ -229,10 +236,20 @@ local function scan(s,copy)
         count=0
     end
     s.count=count
+    if count>0 then
+        local close,why=read("scanOpen",nil,s.sizes[1])
+        if type(close)=="function" then s.close=close
+        elseif why==3 then problem(s,11,3); s.incomplete=true end
+    end
     coroutine.yield("Waiting for the window",0,#s.sizes*count,.25)
     for si,sz in ipairs(s.sizes) do
-        for i=1,count do
+        -- Home is last in the index. Read it first while the real opening
+        -- is visible, then restore the window before the long screen walk.
+        local homeFirst=s.close~=nil
+        for j=1,count do
+            local i=homeFirst and (j==1 and count or j-1) or j
             screen(s,i,sz,si,copy and add)
+            closeOpening(s)
             coroutine.yield("Checking screens at text size "..sz,s.attempts,#s.sizes*count)
         end
     end
@@ -243,7 +260,7 @@ local function scan(s,copy)
     if not pcall(H.scanChecks,s) then problem(s,12,3) end
     s.interrupted=0
     save(s)
-    if s.warned+s.mediaFailed>0 then H.notes[16]=H.notes[7] end
+    if s.warned+s.mediaFailed+s.measurementErrors>0 then H.notes[16]=H.notes[7] end
     if s.measurementErrors+s.helperErrors>0 then return "Some readings were unavailable. Open My results and scan again." end
     if s.limit==1 then return "Copy limit reached. Some measurements were left out." end
     return ("Scan done. %d measured. %d need review. %d unavailable."):format(s.tested,s.warned,s.unavailable)
@@ -253,6 +270,7 @@ end
 -- canceled scan, even if a new scan started before the old timer ran.
 function H.interruptScan(reason)
     if not H.running or not active then return end
+    closeOpening(active)
     active.interrupted=reason or 4
     if H.cancelChecks then pcall(H.cancelChecks) end
     save(active)
@@ -311,9 +329,12 @@ function H.inspect(copy,update)
             H.running,active=nil,nil
             update(what)
         else
-            update(what.."  "..i.." / "..total)
-            local ms=start and math.max(0,debugprofilestop()-start) or 20
-            C_Timer.After(pause or (what:find("^Checking ") and math.min(1.5,math.max(.16,ms*.005)) or .055),step)
+            local function schedule()
+                update(what.."  "..i.." / "..total)
+                local ms=start and math.max(0,debugprofilestop()-start) or 20
+                C_Timer.After(pause or (what:find("^Checking ") and math.min(1.5,math.max(.16,ms*.005)) or .055),step)
+            end
+            if not pcall(schedule) and H.running==work then H.interruptScan(6) end
         end
     end
     step()

@@ -72,7 +72,11 @@ local function totals(a,b)
     H.note(49003,a.open,b.open,a.owed,b.owed,a.paid,b.paid,a.closed,b.closed,a.seals,b.seals,a.frames,b.frames)
     H.note(49004,a.firstrun,b.firstrun,a.bonedeck,b.bonedeck,a.pvpcards,b.pvpcards,a.fallen,b.fallen)
 end
-local function settle()
+-- Only settle zone alerts and dungeon results at a boundary. Other pending
+-- observations (such as a layer request) belong to the previous area.
+local boundaryRows={}
+for _,id in ipairs({517,456,674,955,1003,1151,1162,1174,1445,1451}) do boundaryRows[id]=rows[id] end
+local function settle(checks)
     local a,b,ev=current,sample(),seen
     seen,scheduled={},nil
     current=b
@@ -87,7 +91,7 @@ local function settle()
         if H.pair then H.pair(id,result) end
     end
     -- An increase in a specific alert or a record type proves only that step.
-    for id,r in pairs(rows) do
+    for id,r in pairs(checks or rows) do
         if id==405 or id==537 then
             if b[r[1]]>a[r[1]] then proof(id,3,0,1) end
         elseif id==419 then
@@ -176,8 +180,8 @@ function H.watch(event,a,b)
     if not seen or not relevant[event] or event=="CHAT_MSG_ADDON" and a~="UDLBL1" then return end
     local ctx=H.context()
     if event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then
-        -- Cancel every pending comparison, including the previous zone's delayed callback.
-        current=sample()
+        -- The Ledger may already have recorded the warning or closed the run.
+        settle(boundaryRows)
         base,seen,scheduled,started,group,fight=current,{},nil,nil,nil,nil
     end
     if ctx==2 or ctx==3 then seen.dungeon=true end

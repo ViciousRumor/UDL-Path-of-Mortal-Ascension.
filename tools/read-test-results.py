@@ -176,7 +176,7 @@ def screen_counts(details):
     for _, _, fit, clip, *more in screens(details):
         if fit == -1:
             totals["unavailable"] += 1
-        elif fit < 0 or more and more[5]:
+        elif fit < 0 or any(more[5:7]):  # Drawing fault or unread controls, counted once.
             totals["errors"] += 1
         else:
             totals["fit"] += fit

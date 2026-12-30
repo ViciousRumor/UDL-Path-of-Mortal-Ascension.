@@ -56,7 +56,7 @@ function G.helperFacts()
             local cur,max=GetInventoryItemDurability(slot)
             if (G.readable(cur) and cur==-1) or (G.readable(max) and max==-1) then return alert,3 end
             if G.readable(cur) and G.readable(max) and max>0 then
-                low=math.min(low or 100,math.floor(100*cur/max))
+                low=math.min(low or 100,math.floor(cur/max*100)) -- Match kyDurability rounding.
             end
         end
         return alert,compare(low,d)
@@ -203,11 +203,6 @@ function G.helperFacts()
         end
         return limit("memberrecord"),limit("evaluation")
     end)
-    check(1411,function()
-        if G.speedFrom and time()-G.speedFrom>120 then return 0 end
-        return seen(G.speedFrom and not (G.speed.screen and G.speed.screen.byScreen and G.speed.screen.byScreen.plan)
-            and next(G.skillLines())~=nil)
-    end)
     return out
 end
 
@@ -236,7 +231,12 @@ function G.helperReload()
     local original=db.typed and db.typed.UDLBlackLedgerNoticeInput
     local merged=ns.mergeHost(ui,"memberrecord")
     local nav=G.nav
-    local ready=nav and nav.view=="memberrecord" and merged
+    -- The Ledger waits until /bl to restore navigation. Read the same
+    -- destination without opening the form or changing the saved page.
+    local target=nav or ui
+    local ready=target.view=="memberrecord" and merged
+    local tab=ready and (nav and nav.tab or G.navTab(target.view) or ui.tab)
     return {ui.textSize or 12,fonts,palette,tracks,switches,draft and 1 or 0,ready and 1 or 0,
-        original and draft==original and 1 or 0,ready and nav.tab=="guild" and 1 or 0}
+        original and draft==original and 1 or 0,ready and tab=="guild" and 1 or 0,
+        ready and nav and frame:IsShown() and 1 or 0}
 end

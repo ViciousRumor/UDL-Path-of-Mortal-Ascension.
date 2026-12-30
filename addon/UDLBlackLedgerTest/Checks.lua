@@ -675,4 +675,12 @@ H.sources = {
 "Lines",
 "Shows",
 "Events",
+"HelperFacts",
+"HelperLabels",
+"HelperMeasure",
+"HelperVisual",
+"Automatic",
+"Evidence",
+"Review",
+"Tasks",
 }

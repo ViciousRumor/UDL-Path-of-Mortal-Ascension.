@@ -124,4 +124,65 @@ code(0,1,3)
 code(577,2,3)
 G.check=check
 G.ulCheckLine,G.ldCheckLine=skills,world
+-- A producer can supply more than one check, including checks with a
+-- direct Read action. Never let missing facts turn into a negative answer.
+H.context=function() return 2 end
+H.read=hook
+local faults={
+    {"payCheckLine",503,515},
+    {"kyCheckLines",449,450},
+    {"killTestLines",306,474},
+    {"muCheckLines",338,339,341},
+    {"ezCheckLines",111,112,113},
+    {"bfCheckLines",117,1411,361,397},
+    {"pfCheckLines",343},
+    {"gtCheckLines",121},
+    {"vcCheckLines",123},
+    {"mkCheckLines",346},
+    {"fieldCheckLine",357},
+    {"dangerCheckLine",504},
+    {"bbCheckLine",674},
+    {"kosCheckLine",350},
+    {"checkLines",2,92,303,304,359,360,449,450,503,515,577,580},
+}
+local missed={}
+H.groups={[449]="B",[503]="B"}
+for _,route in ipairs(faults) do
+    local name=route[1]
+    local original=assert(G[name])
+    G[name]=function(out)
+        if name=="kyCheckLines" then out[#out+1]="  Saved instances: readable, 1 lock." end
+        fail()
+    end
+    for i=2,#route do
+        local id=route[i]
+        outcomes[id],steps[id]=nil,nil
+        H.notes[20000+id]={1,1,1}
+    end
+    H.readLines()
+    for i=2,#route do
+        local id=route[i]
+        local reason=H.notes[60000+id]
+        if outcomes[id] or H.notes[20000+id] or not reason or reason[1]~=3 or reason[2]~=3 then
+            missed[#missed+1]=name.."/"..id
+        end
+        if id==503 or id==449 then
+            if H.readLine(id) or outcomes[id] or not steps[id] or steps[id][1]~=3 or steps[id][2]~=404 then
+                missed[#missed+1]="direct/"..id
+            end
+        end
+    end
+    assert(H.notes[20137],"An independent reading was lost")
+    G[name]=original
+end
+for name,id in pairs({addonCheckLine=113,bpCheckLine=450,kosCheckLine=339}) do
+    local original=G[name]
+    G[name]=fail
+    H.readLines()
+    if not H.notes[20000+id] or H.notes[60000+id] then missed[#missed+1]="unrelated/"..id end
+    G[name]=original
+end
+assert(#missed==0,"Producer errors without a reason: "..table.concat(missed,", "))
+H.readLines()
+assert(H.notes[20503] and H.notes[20449] and not H.notes[60503] and not H.notes[60449])
 print("Diagnostic isolation, missing hooks, blocked, thrown, empty, duplicate and malformed readings passed.")

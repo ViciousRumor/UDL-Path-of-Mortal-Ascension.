@@ -38,6 +38,56 @@ local function numeric(t)
     end
 end
 
+-- Simulate a client returning its own file ID for WHITE8X8. There is no
+-- color getter. A frame can clip its children without being a scroll frame.
+do
+    local sample=e.CreateFrame("Frame",nil,e.UIParent)
+    sample:SetSize(600,300)
+    sample:SetPoint("CENTER",e.UIParent,"CENTER")
+    local clip=e.CreateFrame("Frame",nil,sample)
+    clip:SetPoint("TOPLEFT",sample,"TOPLEFT")
+    clip:SetSize(120,40)
+    clip.DoesClipChildren=constant(true)
+    clip.GetClipsChildren=nil
+    local caption=clip:CreateFontString(nil,"ARTWORK")
+    caption:SetSize(100,20)
+    caption:SetPoint("TOPLEFT",clip,"TOPLEFT",0,-90)
+    caption:SetText("Private outside")
+    caption.IsTruncated=constant(true)
+    local flat=sample:CreateTexture(nil,"OVERLAY")
+    sample.regs={flat}
+    flat:SetSize(90,22)
+    flat:SetPoint("CENTER",sample,"CENTER")
+    flat.GetVertexColor=function() return 1,1,1,1 end
+    flat.GetColorTexture=nil
+    local create,probe,calls=e.UIParent.CreateTexture,nil,0
+    e.UIParent.CreateTexture=function(self,...)
+        probe=create(self,...)
+        probe.GetTexture=function(t)
+            if t.texturePath=="Interface\\Buttons\\WHITE8X8" then return 917253 end
+        end
+        calls=calls+1
+        return probe
+    end
+    local function inspect(id)
+        flat.GetTexture=constant(id)
+        return n.helperMeasure(sample,sample,{},ui,true)
+    end
+    local seen=inspect(917253)
+    local other=inspect(130937)
+    local unknown=inspect(130871)
+    clip.DoesClipChildren=constant(false)
+    local exposed=inspect(917253)
+    e.UIParent.CreateTexture=create
+    local failed={}
+    local function expect(ok,msg) if not ok then failed[#failed+1]=msg end end
+    expect(seen.white==1 and exposed.white==1 and seen.unread==0,"client white file ID")
+    expect(other.white==0 and unknown.white==0,"guessed file ID")
+    expect(calls==1 and probe and not probe:IsShown(),"one hidden reference")
+    expect(seen.clip==0 and exposed.clip==1,"DoesClipChildren")
+    assert(#failed==0,table.concat(failed," / "))
+end
+
 -- Native button captions appear in GetRegions too. Measure a cut caption
 -- once, and keep a deliberately shortened label distinct from a failure.
 do

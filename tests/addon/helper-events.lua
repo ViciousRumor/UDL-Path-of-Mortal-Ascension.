@@ -76,6 +76,26 @@ H.watch("CHAT_MSG_ADDON","UDLBL1","Private")
 env.db.guildNotices={PrivateSender={text="Private text"}}
 check(952,3)
 assert(env.db.guildNotices.PrivateSender.text=="Private text")
+-- The Ledger handles the transition first, while a previous comparison is pending.
+for _,event in ipairs({"PLAYER_ENTERING_WORLD","ZONE_CHANGED_NEW_AREA"}) do
+    env.G.alertLast={}
+    begin(2,{runs={active={with={"Example"}}}})
+    H.watch("BOSS_KILL")
+    local stale=pending
+    context=1
+    env.G.alertLast["zonedanger|example"]=now
+    env.G.can.bossEvents=env.G.can.bossEvents+1
+    env.db.runs={list={{}}}
+    env.db.proofs={{}}
+    env.db.guildRuns={{}}
+    H.watch(event)
+    assert(marks[517]==3,"zone warning lost at "..event)
+    assert(marks[456]==3 and marks[1174]==3 and marks[1003]==3 and marks[955]==3,"run evidence lost at "..event)
+    marks={}
+    stale()
+    pending()
+    assert(not next(marks),"old evidence repeated at "..event)
+end
 begin(1,{})
 H.watch("PLAYER_ENTERING_WORLD")
 pending()

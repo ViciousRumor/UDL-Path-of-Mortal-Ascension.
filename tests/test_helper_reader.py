@@ -121,6 +121,16 @@ class TestStepReader(unittest.TestCase):
         self.assertNotIn("600", text)
         self.assertEqual(reader.screen_counts(info)["warnings"], 3)
 
+    def test_partial_read_is_not_a_clear_screen(self):
+        _, _, info, _ = reader.parse(report(
+            "D1101:1,12,0,0,0,0,0,0,0,0,1,0",  # unread only
+            "D1102:2,12,0,0,0,0,0,0,0,1,0,0",  # drawing fault only
+            "D1103:3,12,0,0,0,0,0,0,0,1,1,0",  # count the attempt once
+            "D1104:4,12,0,0,0,0,0,0,0,0,0,1",  # motion is not an error
+            "D1105:5,12,-1,0,1,0,0,0,0,0,0,0", version=2830))
+        counts = reader.screen_counts(info)
+        self.assertEqual((counts["clear"], counts["errors"], counts["unavailable"]), (1, 3, 1))
+
     def test_empty_scroll_bar_is_a_warning(self):
         _, _, info, _ = reader.parse(report(
             "D1172:72,12,0,0,0,0,0,1,0,0,0,1,10,60064,0,0,0,0", version=2830))

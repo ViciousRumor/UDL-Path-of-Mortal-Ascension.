@@ -7304,7 +7304,10 @@ function G.check(read)
     end)
     lines[#lines+1] = #found > 0 and ("  Working with: " .. table.concat(found, ", ") .. ".")
         or "  Working with: no shared libraries found. The Black Ledger uses its own button, map dots and pacing."
-    for _, line in ipairs(read(0, G.checkLines, read) or {}) do lines[#lines+1] = line end
+    -- A failure of the whole section invalidates its projections only.
+    local section = read({2,92,111,112,113,117,121,123,300,301,302,303,304,305,338,339,341,343,346,350,
+        357,359,360,361,397,433,434,449,450,503,504,513,514,515,577,580,674,705,1411}, G.checkLines, read)
+    for _, line in ipairs(section or {}) do lines[#lines+1] = line end
     read(144, function()
         lines[#lines+1] = "  " .. ns.skinLine(db.ui, G.featureOn("skins")) .. "."
     end)
@@ -7314,7 +7317,7 @@ function G.check(read)
     read(0, function()
         lines[#lines+1] = "  Speed: " .. table.concat(G.speedLines(), ". ") .. "."
     end)
-    for _, line in ipairs(read(306, G.killTestLines) or {}) do lines[#lines+1] = line end
+    for _, line in ipairs(read({306,474}, G.killTestLines) or {}) do lines[#lines+1] = line end
     read(182, function() lines[#lines+1] = "  " .. G.undoCheckLine() end)
     read(187, function() lines[#lines+1] = "  " .. G.outsideCheckLine() end)
     read(0, function() lines[#lines+1] = "  " .. G.gameCheckLine() end)
@@ -7396,19 +7399,19 @@ function G.checkLines(read)
         if read == G.checkSource then pcall(fn, out) else read(id, fn, out) end
     end
     append(92, G.questCheckLines)
-    append(0, G.kyCheckLines)
-    append(0, G.muCheckLines)
-    append(0, G.ezCheckLines)
-    append(0, G.bfCheckLines)
-    append(0, G.pfCheckLines)
-    append(0, G.gtCheckLines)
-    append(0, G.vcCheckLines)
-    append(0, G.mkCheckLines)
-    out[#out+1] = read(0, G.fieldCheckLine)
+    append({449,450}, G.kyCheckLines)
+    append({338,339,341}, G.muCheckLines)
+    append({111,112,113}, G.ezCheckLines)
+    append({117,1411,361,397}, G.bfCheckLines)
+    append(343, G.pfCheckLines)
+    append(121, G.gtCheckLines)
+    append(123, G.vcCheckLines)
+    append(346, G.mkCheckLines)
+    out[#out+1] = read(357, G.fieldCheckLine)
     out[#out+1] = read(705, G.phylCheckLine)
     out[#out+1] = read(0, G.moreCheckLine)
-    out[#out+1] = read(515, G.payCheckLine)
-    out[#out+1] = read(0, G.dangerCheckLine)
+    out[#out+1] = read({503,515}, G.payCheckLine)
+    out[#out+1] = read(504, G.dangerCheckLine)
     out[#out+1] = read(513, G.sightCheckLine)
     out[#out+1] = read(514, G.campCheckLine)
     out[#out+1] = read(0, G.ownCheckLine)
@@ -7416,12 +7419,12 @@ function G.checkLines(read)
     out[#out+1] = read(0, G.ltCheckLine)
     out[#out+1] = read(0, G.rlCheckLine)
     out[#out+1] = read(0, G.mdCheckLine)
-    out[#out+1] = read(113, G.addonCheckLine, true)
+    out[#out+1] = read(0, G.addonCheckLine, true)
     out[#out+1] = read(580, G.ldCheckLine)
     out[#out+1] = read(577, G.ulCheckLine)
-    out[#out+1] = read(450, G.bpCheckLine)
-    out[#out+1] = read(0, G.bbCheckLine)
-    out[#out+1] = read(339, G.kosCheckLine)
+    out[#out+1] = read(0, G.bpCheckLine)
+    out[#out+1] = read(674, G.bbCheckLine)
+    out[#out+1] = read(350, G.kosCheckLine)
     return out
 end
 
@@ -8327,7 +8330,11 @@ function G.helperLineFacts(lines)
         state("AtlasLoot","installed","not installed"),state("AtlasLoot","readable","not readable"),has("Working with","data bars"))
     local skills=state("War Camp","professions are readable","no camp pieces")
     put(117,skills)
-    put(1411,skills)
+    -- Record the login window and plan history with the profession read.
+    -- The helper visits Plan next and a full scan can take over two minutes.
+    local started=G.sessionStart or G.speedFrom
+    local screens=G.speed.screen and G.speed.screen.byScreen
+    put(1411,skills,started and time()-started<=120 and not (screens and screens.plan) and 1 or 0)
     put(121,has("Battle replay","dots painted"),has("Battle replay","place is readable"))
     put(123,state("Myrkul speaks","played his last line","refused"),has("Myrkul speaks","cannot play"))
     put(137,num("Panel files"),has("Panel files","sharing one environment"))
@@ -8423,7 +8430,12 @@ function G.helperRead(op, index, size)
         end
         return table.concat(rows, ",")
     end
-    if op ~= "diagnostics" and op ~= "lines" and op ~= "automatic" and not (op == "screen" and key and type(size) == "number"
+    local opening = op == "scanOpen"
+    if opening then
+        if frame:IsShown() then return false end
+        if type(size) ~= "number" or size < 9 or size > 22 or size % 1 ~= 0 then return end
+    end
+    if not opening and op ~= "diagnostics" and op ~= "lines" and op ~= "automatic" and not (op == "screen" and key and type(size) == "number"
         and size >= 9 and size <= 22 and size % 1 == 0) then return end
     if not db or not db.ui or G.measuring or (InCombatLockdown and InCombatLockdown()) then return nil, 2 end
     local own = db.ui.order and next(db.ui.order) and 1 or 0
@@ -8465,10 +8477,17 @@ function G.helperRead(op, index, size)
     local function diagnostics()
         local failed, flags = {}, {}
         local function read(id, fn, ...)
-            if type(fn) ~= "function" then failed[id] = 1; return end
-            local ok, value = pcall(fn, ...)
-            if not ok then failed[id] = 3; return end
-            return value
+            local reason = 1
+            if type(fn) == "function" then
+                local ok, value = pcall(fn, ...)
+                if ok then return value end
+                reason = 3
+            end
+            -- One producer can write several lines, even before it throws.
+            -- Reject every dependent reading, including partially written ones.
+            if type(id) == "table" then
+                for _, key in ipairs(id) do failed[key] = reason end
+            else failed[id] = reason end
         end
         -- The normal check remembers successful reads across the session.
         -- Never credit those old capabilities to the current measurement.
@@ -8531,8 +8550,11 @@ function G.helperRead(op, index, size)
         -- The real opening fade has settled. Do not trigger another animation
         -- every time we briefly expose the window for geometry.
         if not shown then G.oldLookShow(frame) end
-        draw()
-        G.paintShell()
+        -- Read the first Home paint before another refresh can cover a fade defect.
+        if not (shown and G.helperOpening and key == "home" and G.helperOpening == size) then
+            draw()
+            G.paintShell()
+        end
         if G.netBad[key] or G.netBad.window or G.drawFaults[1] then return key, -2, 0, "", {fault=drawCode(), order=own} end
         if blocked() then return key, -1, 0, "", {why=unavailable(), order=own} end
         if not G.nav or (G.nav.view or G.nav.tab) ~= key then return key, -3, 0, "", {order=own} end
@@ -8563,6 +8585,21 @@ function G.helperRead(op, index, size)
         end
         return key, #found, m.clip, m.labels, m
     end
+    local function closeOpening()
+        if not G.helperOpening then return end
+        G.helperOpening = nil
+        if frame.lookMotion then pcall(frame.lookMotion.Stop, frame.lookMotion) end
+        frame:Hide()
+    end
+    local function openHome()
+        db.ui.textSize = size
+        G.nav, activeView = {tab="home"}, nil
+        G.helperOpening = size
+        frame:Show()
+        draw()
+        G.paintShell()
+        return closeOpening
+    end
     local account = G.account
     local book = copy(G.practice and G.practice.account or UDLBlackLedgerAccountDB or {})
     local samples={}
@@ -8576,11 +8613,15 @@ function G.helperRead(op, index, size)
     rawset(ns.panelEnv, "print", quiet)
     rawset(ns.panelEnv, "C_Timer", {After = quiet, NewTicker = quiet, NewTimer = quiet})
     local faults, bad, net, warm = G.drawFaults, G.netBad, G.netView, G.warm
-    if op == "screen" then G.drawFaults, G.netBad = {}, {} end
+    if opening or op == "screen" then G.drawFaults, G.netBad = {}, {} end
     local read = op == "screen" and measure or diagnostics
     if op == "automatic" then read = G.helperFacts end
+    if opening then read = openHome end
     local ok, a, b, c, d, e = pcall(read)
-    if op == "screen" then
+    if opening then
+        if not ok then pcall(closeOpening) end
+        G.drawFaults, G.netBad, G.netView, G.warm = faults, bad, net, warm
+    elseif op == "screen" then
         G.nav, activeView = nav or {tab = "home"}, view
         db.ui.textSize = real.ui.textSize
         pcall(draw)

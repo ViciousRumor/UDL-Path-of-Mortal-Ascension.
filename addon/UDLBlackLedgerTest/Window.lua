@@ -487,7 +487,12 @@ end
 local function test(r)
     if r.action=="question" then
         if not canAsk(r.id) then return home("This step needs a different place. Choose a place when you get there.") end
-        if answered(r.id) and not H.retry(r.id) then return warning("Results full. Finish and send your file.") end
+        for _,step in pairs(H.steps[r.id] or {}) do
+            if step.answer~=3 then
+                if not H.retry(r.id) then return warning("Results full. Finish and send your file.") end
+                break
+            end
+        end
         return question(r.id)
     end
     if r.action=="scan" then return scan() end
@@ -564,7 +569,7 @@ local function showPart()
     copyBox:SetText(("BLT %d/%d "):format(part,n)..copy:sub(3500*(part-1)+1,3500*part))
     copyBox:SetFocus()
     copyBox:HighlightText()
-    line(405,{{"Previous",function() part=math.max(1,part-1); showPart() end},{"Next",function() part=math.min(n,part+1); showPart() end},{"Back",function() send(false) end}})
+    line(405,{{"Previous",function() part=math.max(1,part-1); showPart() end},{"Next",function() part=math.min(n,part+1); showPart() end},{"Back",function() send(false,true) end}})
 end
 local function saveReload()
     H.note(12,1)
@@ -578,9 +583,10 @@ local function saveReload()
     page("reload","Reload the interface")
     card("Type /reload","If the game did not reload, type /reload in chat. Your sending instructions will open after the reload.")
 end
-send=function(saved)
+send=function(saved,fromCopy)
     local message=saved and "Your results are saved." or "How do I send it?"
-    if H.notes[13]=="2" then message="The file sent before is out of date. Finish and reload before sending again." end
+    if fromCopy then message="If you sent all the text parts, press I sent it."
+    elseif H.notes[13]=="2" then message="The file sent before is out of date. Finish and reload before sending again." end
     page("send",message,288)
     local lines={
         saved and "Your results are saved. You can log out now." or "Press Finish, then Save and reload before sending the file.",
@@ -595,7 +601,7 @@ send=function(saved)
         text(64,y,530,51,s,16,i==5 and red or ink)
     end
     line(405,{{"I sent it",function()
-        if H.recording or H.notes[13]=="2" then return finish() end
+        if H.recording or (H.notes[13]=="2" and not fromCopy) then return finish() end
         H.note(13,1)
         if not H.save() then return warning("The file was kept. The helper could not save this change.") end
         close()
@@ -678,7 +684,7 @@ end
 for _,event in ipairs({"ADDON_LOADED","PLAYER_LOGIN","PLAYER_LOGOUT","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","ZONE_CHANGED_NEW_AREA","UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED"}) do
     boot:RegisterEvent(event)
 end
-boot:SetScript("OnEvent",function(self,event,name)
+boot:SetScript("OnEvent",function(self,event,name,isReload)
     if event=="ADDON_LOADED" and name==addon then
         self:UnregisterEvent(event)
         H.invalid=not pcall(H.restore,UDLBlackLedgerTestDB)
@@ -695,7 +701,7 @@ boot:SetScript("OnEvent",function(self,event,name)
             local ok,current=pcall(function() return H.nums(H.read("settings")) end)
             if ok and current~="" then H.note(8,H.prior==current and 1 or 0) end
         end
-        if H.compareReload then pcall(H.compareReload) end
+        if H.compareReload then pcall(H.compareReload,true) end
         afterReload()
     elseif event=="PLAYER_REGEN_DISABLED" then
         H.fighting=true
@@ -717,6 +723,7 @@ boot:SetScript("OnEvent",function(self,event,name)
         if H.captureReload then pcall(H.captureReload) end
         H.save()
     elseif event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then
+        if event=="PLAYER_ENTERING_WORLD" and H.reloadWorld then pcall(H.reloadWorld,isReload) end
         local stopped=H.running
         interrupt(2)
         if stopped and window and window:IsShown() and not combat() then home("Scan interrupted by travel. Scan again when ready.") end

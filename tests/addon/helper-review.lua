@@ -81,6 +81,10 @@ H.notes[1101],H.notes[1502],H.notes[1104],H.notes[5]=nil,nil,nil,nil
 local prior=H.review()
 assert(H.problemCount()==1 and #prior.problems==1)
 assert(prior.problems[1].saw:find("Warnings 1") and prior.problems[1].retest:find("warnings 0"))
+assert(prior.problems[1].saw:find("Measurement errors 2"))
+H.note(16,24,0,0,0,4,0,0,time(),24,0,1,28,0,0,H.version)
+local saved=H.review().problems[1]
+assert(saved.title=="Earlier scan" and saved.saw:find("Measurement errors 4") and saved.retest:find("measurement errors 0"))
 H.notes={}
 H.retry(238)
 H.mark(238,1,1)
