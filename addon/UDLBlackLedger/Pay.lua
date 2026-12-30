@@ -26,7 +26,7 @@ function ns.payDebts(db, me)
                 local p = ns.myPledge(b, me)
                 if p and not p.paid then d.gold, d.kind = p.gold, "pledge" end
             elseif ns.bountyOwed(b) and not b.paid and ns.sameName(b.placer, me) then   -- 0.255.0: also withdrawn after the kill
-                d.gold = b.gold + ((b.revenge and ns.sameName(c.hunter, b.victim or "")) and b.revenge or 0)
+                d.gold = ns.placedBountyGold(b, c.hunter)
                 d.kind = "placed"
             end
             if d.gold and d.gold > 0 then out[#out+1] = d end
@@ -45,7 +45,7 @@ function ns.payOwedTo(db, me)
         if c and ns.sameName(c.hunter, me) then
             if b.auto then for _, p in ipairs((ns.bountyPledges(b, true))) do if not p.paid then sum = sum + (tonumber(p.gold) or 0) end end
             elseif ns.bountyOwed(b) and not b.paid and not ns.sameName(b.placer, me) then
-                sum = sum + (tonumber(b.gold) or 0) + (b.revenge and ns.sameName(me, b.victim or "") and tonumber(b.revenge) or 0)
+                sum = sum + ns.placedBountyGold(b, c.hunter)
             end
         end
     end

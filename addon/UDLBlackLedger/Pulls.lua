@@ -37,11 +37,20 @@ function ns.holdRead(text)
     return at and {at = tonumber(at), on = on == "1"} or nil
 end
 -- holds: {[name] = {name, at}}. One member's hold, and a late one is no longer true.
+-- Ready clears the visible hold, but an earlier message may still arrive.
+-- Remember releases only for this group and only within the delivery window.
+local released = setmetatable({}, {__mode = "k"})
 function ns.holdTake(holds, name, rec, now)
     if math.abs(now - rec.at) > ns.CALL_LATE then return nil end
     local key = ns.lowName(name)
     local old = holds[key]
-    if old and old.at > rec.at then return nil end
+    local ready = released[holds]
+    if old and old.at > rec.at or ready and ready[key] and ready[key] > rec.at then return nil end
+    if not rec.on then
+        if not ready then ready = {}; released[holds] = ready end
+        for k, at in pairs(ready) do if now - at > ns.CALL_LATE then ready[k] = nil end end
+        ready[key] = rec.at
+    end
     holds[key] = rec.on and {name = ns.shortName(name), at = rec.at} or nil
     return rec.on and "hold" or "go"
 end

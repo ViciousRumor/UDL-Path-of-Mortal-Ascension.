@@ -431,6 +431,11 @@ sealed(rumor, judgment, {Vigil = true, Grave = true})
 settle()
 check(vigil.db.judgments[questId] and vigil.db.judgments[questId].status == "Verified", "the member's addon records the verified deed")
 check(grave.db.petitions[key].status == "Verified", "other Inner Council members see the judgment")
+do
+    local old = rumor.ns.buildJudgment(petition, {outcome="Revision required", reference="earlier", notes="more", reviewer="Rumor", now=now()-60})
+    check(vigil.ns.receive(vigil.db, old, "Rumor", "Vigil", roster, true) == "judgment", "late judgment delivered")
+    check(vigil.db.judgments[questId].status == "Verified" and vigil.db.judgmentRecords[questId] == vigil.ns.minify(judgment), "late judgment leaves the verified deed and saved record together")
+end
 -- A judgment from a Knight is refused.
 local fakeJudgment = morth.ns.buildJudgment(petition, {outcome = "Verified", reference = "FAKE", notes = "x", reviewer = "Morth"})
 morth.courier.post(fakeJudgment, {Vigil = true}, "Fake judgment")

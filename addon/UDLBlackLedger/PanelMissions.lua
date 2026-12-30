@@ -270,18 +270,8 @@ end
 function G.mgRow()
     local r = ns.warRecord(db).recaps[1]
     if G.recapDone and r and time() - r.at < 60 then return r end
-    local get = C_PvP and C_PvP.GetScoreInfo
-    if not get then return nil end
-    for i = 1, 100 do
-        local ok, info = pcall(get, i)
-        if not ok or type(info) ~= "table" then return nil end
-        local name = G.readableOr(info.name)
-        if type(name) == "string" and ns.sameName(ns.shortName(name), me) then
-            local kb, hk, deaths = tonumber(G.readableOr(info.killingBlows)), tonumber(G.readableOr(info.honorableKills)), tonumber(G.readableOr(info.deaths))
-            return kb and hk and deaths and {kb = kb, hk = hk, deaths = deaths} or nil
-        end
-    end
-    return nil
+    local mine = ns.scorePlayer(G.readScoreboard(), me)
+    if mine and mine.kb and mine.hk and mine.deaths then return mine end
 end
 function G.mgIsOver()
     local winner = GetBattlefieldWinner and G.readableOr(GetBattlefieldWinner())

@@ -90,7 +90,7 @@ function ns.newCourier(db, env, onReceive)
                 for part = 1, parts do
                     local text = item.json:sub((part - 1) * CHUNK + 1, part * CHUNK)
                     courier.queue[#courier.queue+1] = {member.full or name,
-                        ("D:%s:%d:%d:%s"):format(id, part, parts, text), id .. "|" .. name, state}
+                        ("D:%s:%d:%d:%s"):format(id, part, parts, text), id .. "|" .. name, state, name}
                 end
             end
         end
@@ -123,6 +123,24 @@ function ns.newCourier(db, env, onReceive)
         end
     end
 
+    -- Compact in place, preserving unrelated recipients and queued work.
+    -- A confirmed record is done. An interrupted recipient instead needs
+    -- fresh copies from the start, in outbox order, on the next online pump.
+    local function removeParts(doneKey, offlineName)
+        local q, keep = courier.queue, 0
+        for _, part in ipairs(q) do
+            local key, state = part[3], part[4]
+            if key and (key == doneKey or (offlineName and part[5] == offlineName)) then
+                courier.pending[key] = nil
+                if offlineName then state.last, state.attempts = 0, 0 end
+            else
+                keep = keep + 1
+                q[keep] = part
+            end
+        end
+        for j = keep + 1, #q do q[j] = nil end
+    end
+
     -- Send up to `count` queued messages. The game allows each addon a burst of 10 hidden messages,
     -- then one a second, so the addon sends one a second. If the game still reports throttling, the
     -- message waits at the front of the queue for the next turn.
@@ -133,13 +151,22 @@ function ns.newCourier(db, env, onReceive)
             local message = courier.queue[i]
             if not message then return courier.whisperLow(count - sent) end
             local result
-            if message[1] == GUILD then
+            local name = message[5]
+            local member = name and env.roster()[name]
+            if name and not (member and member.online) then
+                result = "offline"
+            elseif message[1] == GUILD then
                 result = env.sendGuild and env.sendGuild(ns.PREFIX, message[2])
             else
                 result = env.send(ns.PREFIX, message[2], message[1])
             end
             if result == "throttled" then return end
-            if result == "held" then
+            if result == "offline" and name then
+                removeParts(nil, name)
+            elseif courier.queue[i] ~= message then
+                -- A synchronous receipt already removed these parts.
+                sent = sent + 1
+            elseif result == "held" then
                 -- The game blocks guild messages here (inside an instance): keep this one, in order,
                 -- and let the whispers behind it go. Whispers are confirmed and retried anyway.
                 i = i + 1
@@ -242,8 +269,10 @@ function ns.newCourier(db, env, onReceive)
         end
         return id
     end
+    function courier.clearSights() lowQueue = {} end
     function courier.murmuring() return #lowQueue > 0 end
     function courier.whisperLow(count)
+        if lowQueue[1] and env.canShareSights and not env.canShareSights() then lowQueue = {} return end
         while count > 0 and lowQueue[1] do
             if env.now() - lowQueue[1][2] > 60 then lowQueue = {} return end
             local result = env.sendGuild and env.sendGuild(ns.PREFIX, lowQueue[1][1])
@@ -334,6 +363,8 @@ function ns.newCourier(db, env, onReceive)
             local item = id and db.outbox[id]
             local state = item and item.to[from]
             if state then
+                local key = id .. "|" .. from
+                if courier.pending[key] then removeParts(key) end
                 state.done = true
                 state.refused = kind == "R" and reason or nil
             end

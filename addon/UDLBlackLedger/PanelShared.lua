@@ -642,7 +642,54 @@ end
 
 -- 0.256.0: words typed and not sent yet, kept in the character's own file at logout and put back at login. The screens
 -- that keep their own drafts, the searches, the boxes to copy from and the small questions are left out.
+-- Review fields belong to a specific record, even when the visible row number is reused.
+-- Track edited records, keeping a note and its reference together.
+-- Never evict the unassigned text or guess the age of older, untracked drafts.
+function G.rememberDraft(key, text)
+    local field, owner = key:match("^review:(%a+):(.+)$")
+    if not field or not text then return end
+    local prefix = field:gsub("Ref$", "")
+    local order = type(db.reviewOrder) == "table" and db.reviewOrder or {}
+    db.reviewOrder = order
+    local list = type(order[prefix]) == "table" and order[prefix] or {}
+    order[prefix] = list
+    for i = #list, 1, -1 do if list[i] == owner then table.remove(list, i) end end
+    list[#list+1] = owner
+    while #list > 30 do
+        local stale = table.remove(list, 1)
+        if type(stale) == "string" then
+            db.typed["review:" .. prefix .. ":" .. stale] = nil
+            db.typed["review:" .. prefix .. "Ref:" .. stale] = nil
+        end
+    end
+end
+function G.draftField(box, field, owner)
+    local key = owner and ("review:" .. field .. ":" .. owner) or false
+    local old = rawget(box, "reviewKey")
+    if old == key and rawget(box, "reviewDb") == db then return end
+    if old and rawget(box, "reviewDb") == db and not G.practice then
+        local text = G.typedOwn(box)
+        if type(db.typed) ~= "table" then db.typed = {} end
+        G.rememberDraft(old, text)
+        db.typed[old] = text and #text <= 20000 and text or nil
+        if G.typedMade then G.typedMade[old] = nil end
+    end
+    if old and G.typedMade and rawget(box, "reviewDb") ~= db then G.typedMade[old] = nil end
+    box.reviewKey, box.reviewDb = key, db
+    box:SetText("")
+    if key then G.typedOne(box) end
+end
+function G.reviewOwner(row)
+    return row and (row.entry.character .. ":" .. row.key) or nil
+end
+function G.reviewCheck(box, field, owner)
+    assert(owner and rawget(box, "reviewDb") == db and rawget(box, "reviewKey") == "review:" .. field .. ":" .. owner,
+        "The selection changed. Open the record again before sending")
+end
 function G.typedKey(box)
+    if box == decisionNotes or box == referenceInput or box == deedNotes or box == deedReference or box == G.noteText or box == G.noteRef then
+        return rawget(box, "reviewKey") or nil
+    end
     local key = box:GetName() or rawget(box, "udlKeep")
     if type(key) ~= "string" or key == "" then return nil end
     for _, word in ipairs({"^UDLBlackLedgerForm_", "^UDLBlackLedgerDecree_", "^UDLBlackLedgerBox", "^UDLBlackLedgerScene", "^UDLBlackLedgerRecruit", "^UDLBlackLedgerOwnCall"}) do
@@ -673,6 +720,10 @@ function G.typedSave()
         if out[key] == nil and not (G.typedMade or {})[key] then out[key] = text end
     end
     db.typed = next(out) and out or nil
+    for _, box in ipairs(G.typedBoxes) do
+        local k = rawget(box, "reviewKey")
+        if k and out[k] then G.rememberDraft(k, out[k]) end
+    end
 end
 function G.typedOne(box)
     if G.practice or not db then return end
@@ -683,7 +734,19 @@ function G.typedOne(box)
     local text = type(db.typed) == "table" and db.typed[key]
     if type(text) == "string" and tostring(box:GetText() or "") == "" then box.udlSet(box, text) end
 end
-function G.typedBack() for _, box in ipairs(G.typedBoxes) do pcall(G.typedOne, box) end end
+function G.typedBack()
+    local saved = db and db.typed
+    if not G.practice and type(saved) == "table" and (saved.UDLBlackLedgerCouncilNote or saved.UDLBlackLedgerNoteReference) then
+        -- The roster may arrive later. A legacy spelling is not proof of ownership.
+        local note, ref = "review:member:", "review:memberRef:"
+        if not saved[note] and not saved[ref] then
+            saved[note], saved[ref] = saved.UDLBlackLedgerCouncilNote, saved.UDLBlackLedgerNoteReference
+            saved.UDLBlackLedgerCouncilNote, saved.UDLBlackLedgerNoteReference = nil, nil
+            if G.typedMade then G.typedMade[note], G.typedMade[ref] = nil, nil end
+        end
+    end
+    for _, box in ipairs(G.typedBoxes) do pcall(G.typedOne, box) end
+end
 -- Words typed in practice are not kept, and your own from before it stand again.
 function G.typedAfter(before)
     for _, box in ipairs(G.typedBoxes) do
@@ -909,8 +972,8 @@ function G.waypointTo(pin)
     local title = tostring(pin.name or "Waypoint")
     if G.practice then G.practiceSay("in the real game this sets a map pin on " .. title .. "."); return "practice" end   -- your own pin stays
     if TomTom and TomTom.AddWaypoint then
-        local ok = pcall(TomTom.AddWaypoint, TomTom, pin.mapID, pin.x, pin.y, {title = title, persistent = false, minimap = true, world = true, from = "Black Ledger"})
-        if ok then print("|cffbb9a6eBlack Ledger:|r TomTom arrow to " .. title .. "."); return "tomtom" end
+        local ok, arrow = ns.otherCall("tomtom", TomTom.AddWaypoint, TomTom, pin.mapID, pin.x, pin.y, {title = title, persistent = false, minimap = true, world = true, from = "Black Ledger"})
+        if ok and arrow ~= false then print("|cffbb9a6eBlack Ledger:|r TomTom arrow to " .. title .. "."); return "tomtom" end
     end
     if C_Map and C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates then
         if ns.setMapPin(pin) then
@@ -1331,11 +1394,13 @@ end
 -- Guild Map sharing asks once, on a new install (Decide row 141). The switch stays in Settings, Guild Map.
 function G.shareAnswer(yes)
     db.shareLocation = yes and true or false
+    if not yes and courier and courier.clearSights then courier.clearSights() end
     db.ui.shareAsk = nil
     if G.shareFrame then G.shareFrame:Hide() end
     pcall(G.setupAsk)
     pcall(G.mapTick)
     if frame:IsShown() then refresh() end
+    if yes and G.pvpPaused then return "Sharing is on, paused while you are in PvP" end
     if not yes and G.bannerSharing() then return "Sharing turns off when your Banner ends" end
     return yes and "Your place is shared on the Guild Map. Settings, Guild Map turns it off"
         or "Your place stays private. Settings, Guild Map turns sharing on"
@@ -1383,7 +1448,7 @@ function G.shareAsk()
         f.line = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         f.line:SetPoint("TOP", f.title, "BOTTOM", 0, -6)
         f.line:SetWidth(450)
-        f.line:SetText("Guild members see your dot on their map. Asked once. Settings, Guild Map changes it later")
+        f.line:SetText("Your guild sees your map dot and your position in shared enemy reports.")
         f.yes = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
         f.yes:SetSize(150, 22)
         f.yes:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -6, 10)
@@ -3559,8 +3624,62 @@ function G.conductText(name)
     return table.concat(rows, "\n")
 end
 
-function G.refreshNotes()
+function G.hasMemberHistory(name)
+    local key = name:lower()
+    local notes = db.councilNotes and db.councilNotes[key]
+    if type(notes) == "table" and next(notes) then return true end
+    local warnings = db.conduct and db.conduct[key:gsub("%-.*$", "")]
+    return type(warnings) == "table" and next(warnings) ~= nil
+end
+function G.bindMemberDraft()
     local name = G.memberName()
+    if name and not roster[name] then
+        -- Keep typing through partial names. Former members have history but no send target.
+        if not G.hasMemberHistory(name) and rawget(G.noteText, "reviewDb") == db then return end
+        name = nil
+    end
+    local owner = name and name:lower() or ""
+    local previous = rawget(G.noteText, "reviewKey")
+    local carried = G.carriedNote
+    if carried and (carried.db ~= db or previous ~= "review:member:" .. owner) then
+        G.carriedNote = nil
+        -- A shorter roster name may have matched midway through typing.
+        -- Editing either field commits both to that selection.
+        if not G.practice and carried.db == db and carried.key == previous
+            and G.noteText:GetText() == carried.note and G.noteRef:GetText() == carried.ref then
+            local saved = type(db.typed) == "table" and db.typed or {}
+            if not saved["review:member:"] and not saved["review:memberRef:"] then
+                db.typed = saved
+                saved["review:member:"], saved["review:memberRef:"] = G.typedOwn(G.noteText), G.typedOwn(G.noteRef)
+                G.noteText:SetText("")
+                G.noteRef:SetText("")
+                if G.typedMade then G.typedMade["review:member:"], G.typedMade["review:memberRef:"] = nil, nil end
+            end
+        end
+    end
+    G.draftField(G.noteText, "member", owner)
+    G.draftField(G.noteRef, "memberRef", owner)
+    local saved = db.typed
+    if name and previous ~= "review:member:" .. owner and not G.practice and type(saved) == "table"
+        and not saved["review:member:" .. owner] and not saved["review:memberRef:" .. owner]
+        and G.noteText:GetText() == "" and G.noteRef:GetText() == "" then
+        local note, ref = saved["review:member:"], saved["review:memberRef:"]
+        if type(note) == "string" then G.noteText.udlSet(G.noteText, note) end
+        if type(ref) == "string" then G.noteRef.udlSet(G.noteRef, ref) end
+        saved["review:member:"], saved["review:memberRef:"] = nil, nil
+        if note or ref then
+            G.carriedNote = {db = db, key = "review:member:" .. owner, note = G.noteText:GetText(), ref = G.noteRef:GetText()}
+        end
+    end
+end
+function G.refreshNotes()
+    G.bindMemberDraft()
+    local name = G.memberName()
+    if name and not roster[name] and not G.hasMemberHistory(name) then
+        G.notesHeading:SetText("Member Notes")
+        G.notesDetails("Choose a guild member to continue.")
+        return
+    end
     G.notesHeading:SetText(name and ("Notes on " .. safeText(name)) or "Member Notes")
     if not name then
         -- 0.241.0: with no name chosen, the newest notes on everyone are listed. A line opens that member.
@@ -4174,12 +4293,12 @@ function G.defaults()
 end
 
 function G.openTab(key)
-    if G.nav and not (G.nav.tab == key and not G.nav.view) then
+    local view = key == "settings" and "settings" or key == "pvp" and G.featureOn("warroom") and "warroom" or nil
+    if G.nav and (G.nav.tab ~= key or G.nav.view ~= view) then
         G.history[#G.history+1] = {tab = G.nav.tab, view = G.nav.view}
+        if #G.history > 30 then table.remove(G.history, 1) end
     end
-    if key == "settings" then G.nav = {tab = "settings", view = "settings"}
-    elseif key == "pvp" and G.featureOn("warroom") then G.nav = {tab = "pvp", view = "warroom"}
-    else G.nav = {tab = key} end
+    G.nav = {tab = key, view = view}
     activeView = G.nav.view
     G.apply()
     if key == "pvp" and G.guideOnce then pcall(G.guideOnce) end
@@ -5452,7 +5571,22 @@ function G.loadShared()
     local account = G.account()
     if not (account.shared and type(account.ui) == "table" and db and db.ui) then return end
     local unset = type(account.unset) == "table" and account.unset or {}
-    for _, key in ipairs(G.SHARED_KEYS) do if account.ui[key] ~= nil or unset[key] then db.ui[key] = account.ui[key] end end
+    -- The character has already been repaired. A damaged account value
+    -- must not replace a usable local setting or undo a required default.
+    local kinds = {leadCalls = "table", palette = "string", accent = "string", skinCorner = "number"}
+    for _, key in ipairs(G.SHARED_KEYS) do
+        local value = account.ui[key]
+        local kind = ns.SAVED_UI[key] or kinds[key] or "boolean"
+        if value == nil then
+            if unset[key] and not ns.SAVED_UI[key] then db.ui[key] = nil end
+        elseif type(value) == kind and (kind ~= "number" or math.abs(value) < math.huge) then
+            if (key ~= "scale" or value >= .6 and value <= 2)
+                and (key ~= "opacity" or value >= .2 and value <= 1)
+                and (key ~= "textSize" or value >= 9 and value <= 22) then
+                db.ui[key] = value
+            end
+        end
+    end
 end
 
 -- Hide in combat, open on login, event reminders and big alerts.
@@ -5666,6 +5800,7 @@ end
 
 function G.tourOffer()
     if G.tour or not (db and db.ui) or db.ui.tourOffered or db.ui.tourDone or not G.featureOn("tour") or not frame:IsShown() then return end
+    if G.setupFrame and G.setupFrame:IsShown() then return end
     db.ui.tourOffered = true
     G.tour = {offer = true}
     G.tourDraw()
@@ -5704,7 +5839,7 @@ end
 -- WeakAuras: every alert is also sent as an event members can build on. Only when WeakAuras is installed.
 function G.ezFire(event, ...)
     if not (WeakAuras and type(WeakAuras.ScanEvents) == "function") then return false end
-    local ok = pcall(WeakAuras.ScanEvents, event, ...)
+    local ok = ns.otherCall("weakauras", WeakAuras.ScanEvents, event, ...)
     if ok then G.can.waSent = (G.can.waSent or 0) + 1 end
     return ok
 end
@@ -5721,11 +5856,12 @@ end
 function G.makeDataBar()
     if G.ezData then return true end
     local libs = G.libs()
-    if not libs.ldb then return false end
-    G.ezData = libs.ldb:NewDataObject("UDLBlackLedgerBar", {type = "data source", label = "Black Ledger", text = "",
+    if type(libs.ldb) ~= "table" or type(libs.ldb.NewDataObject) ~= "function" then return false end
+    local ok, data = ns.otherCall("databar", libs.ldb.NewDataObject, libs.ldb, "UDLBlackLedgerBar", {type = "data source", label = "Black Ledger", text = "",
         icon = "Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64.tga",
         OnClick = function(_, mouse) G.onLauncherClick(mouse) end,
         OnTooltipShow = function(tt) G.launcherTooltip(tt) end})
+    if ok and type(data) == "table" then G.ezData = data end
     return G.ezData ~= nil
 end
 
@@ -5762,13 +5898,15 @@ function G.shopSend()
     assert(G.featureOn("shopping"), "The shopping list is off in Settings, Feature switches.")
     local list = G.shopList()
     assert(#list > 0, "Your shopping list is empty. Add to it with /bl shop add and an item's name")
-    local make = Auctionator and Auctionator.API and Auctionator.API.v1 and Auctionator.API.v1.CreateShoppingList
-    if make and pcall(make, "UDLBlackLedger", "Black Ledger raid", list) then
+    local api = type(Auctionator) == "table" and Auctionator.API
+    local make = type(api) == "table" and type(api.v1) == "table" and api.v1.CreateShoppingList
+    if make and ns.otherCall("auctionator", make, "UDLBlackLedger", "Black Ledger raid", list) then
         G.can.auctionator = "made"
         return "Shopping list made in Auctionator: Black Ledger raid, " .. ns.plural(#list, "item")
     end
     G.can.auctionator = Auctionator and "closed" or "missing"
     for _, name in ipairs(list) do print("|cffbb9a6eBlack Ledger:|r " .. name) end
+    if Auctionator then return "Auctionator did not take the list. The items are in chat" end
     return ns.plural(#list, "item") .. " for the next raid. With Auctionator installed this becomes a shopping list there"
 end
 
@@ -5820,16 +5958,16 @@ function G.ezTick()
     G.ezTickAt = now
     G.ezStart = G.ezStart or now
     -- Login shows the splash or the chat line, never both (Decide row 142).
-    if not G.ezLogin and roster[me] and now - G.ezStart >= 15 then
+    -- Combat can delay the splash decision past this tick. Keep login pending until both are clear.
+    if not G.ezLogin and roster[me] and now - G.ezStart >= 15 and G.spTried
+        and not (G.inCombat or (InCombatLockdown and InCombatLockdown())) then
         G.ezLogin = true
         if ns.loginShows(G.spLoginShown, true) then pcall(G.loginLine) end
-        if not (G.inCombat or (InCombatLockdown and InCombatLockdown())) then
-            pcall(G.shareAsk)
-            -- First-time setup waits for the Guild Map question to be answered.
-            if not db.ui.shareAsk then pcall(G.setupAsk) end
-            if not (db.ui.shareAsk or G.setupState) then pcall(G.foldOffer) end
-            pcall(G.settingsBackupTick)
-        end
+        pcall(G.shareAsk)
+        -- First-time setup waits for the Guild Map question to be answered.
+        if not db.ui.shareAsk then pcall(G.setupAsk) end
+        if not (db.ui.shareAsk or G.setupState) then pcall(G.foldOffer) end
+        pcall(G.settingsBackupTick)
     end
     if (G.trackerUseAt or 0) <= now - 60 then G.trackerUseAt = now; pcall(G.trackerUseTick) end
     pcall(G.drawDataBar)
@@ -5891,16 +6029,20 @@ end
 
 function G.makeLauncher()
     local libs = G.libs()
-    if not libs.ldb or G.launcher then return G.launcher ~= nil end
+    if G.launcher then return true end
+    if type(libs.ldb) ~= "table" or type(libs.ldb.NewDataObject) ~= "function" then return false end
     G.launcher = libs.ldb:NewDataObject("UDLBlackLedger", {type = "launcher", label = "The Black Ledger",
         icon = "Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64.tga",
         OnClick = function(_, mouse) G.onLauncherClick(mouse) end,
         OnTooltipShow = function(tt) G.launcherTooltip(tt) end})
-    if libs.icon then
+    if not G.launcher then return false end
+    local icon = libs.icon
+    if type(icon) == "table" and type(icon.Register) == "function"
+        and type(icon.Show) == "function" and type(icon.Hide) == "function" then
         db.ui.ldbIcon = db.ui.ldbIcon or {}
         db.ui.ldbIcon.hide = db.ui.minimapHidden and true or false
-        libs.icon:Register("UDLBlackLedger", G.launcher, db.ui.ldbIcon)
-        G.ldbIcon = libs.icon
+        local ok, result = pcall(icon.Register, icon, "UDLBlackLedger", G.launcher, db.ui.ldbIcon)
+        if ok and result ~= false then G.ldbIcon = icon end
     end
     return true
 end
@@ -5914,9 +6056,7 @@ function G.openView(key)
     if not frame:IsShown() then return end
     if key == "settings" then G.openTab("settings"); return end
     if not views[key] then G.openTab("home"); return end
-    G.nav = {tab = G.navTab(key) or "home", view = key}
-    activeView = key
-    G.apply()
+    showView(key)
 end
 
 -- Each game call is guarded: an API the Forever client lacks leaves that kind of entry unlogged.
@@ -5991,7 +6131,12 @@ function G.playAs(who)
     if c.name ~= me and G.tour and not G.tour.offer then G.tour = nil; pcall(G.tourDraw) end   -- a tour walks the screens of whoever started it
     if c.name ~= me then status:SetText("") end   -- 0.268.0: the line at the foot was for the character before
     evidenceKey = nil   -- 0.252.0: the evidence on screen is of whoever wrote it
+    if G.sermonBox and G.sermonBox.shownScene then
+        G.sermonDraft()
+        G.sermonBox.shownScene = nil
+    end
     db, me, roster, courier = P.dbs[c.name], c.name, P.roster, P.couriers[c.name]
+    ns.chronDraftLoaded = nil
     P.as, ns.me = c, c.name
     pcall(G.payReset)
     pcall(G.campHide)
@@ -6016,9 +6161,11 @@ function G.endPractice()
     G.practiceNoUndo()
     if G.layoutOn then pcall(G.layoutDone) end
     if G.trackerMenu then G.trackerMenu:Hide() end
+    if G.sermonBox and G.sermonBox.shownScene then G.sermonDraft() end
     pcall(G.practiceRunOut, P)
     G.undoSettle()
     db, me, roster, courier = P.real.db, P.real.me, P.real.roster, P.real.courier
+    ns.chronDraftLoaded = nil
     -- 0.171.0: your own vow waited while you practiced, if it still has time left.
     ns.me, G.vow = me, P.real.vow and P.real.vow.till >= time() and P.real.vow or nil
     G.practice = nil
@@ -6907,8 +7054,8 @@ function G.check()
     local hk = G.honorKills()
     lines[#lines+1] = hk and ("  Honorable kills: readable (" .. hk .. ").") or "  Honorable kills: not readable."
     local libs, found = G.libs(), {}
-    if libs.icon then found[#found+1] = "minimap collectors (LibDBIcon)" end
-    if libs.ldb and not libs.icon then found[#found+1] = "data bars (LibDataBroker)" end
+    if G.ldbIcon then found[#found+1] = "minimap collectors (LibDBIcon)" end
+    if not G.ldbIcon and ns.otherReady("databar") then found[#found+1] = "data bars (LibDataBroker)" end
     if libs.pins then found[#found+1] = "shared map pins (HereBeDragons)" end
     if libs.ctl then found[#found+1] = "shared message pacing (ChatThrottleLib)" end
     local mine = roster[me]
@@ -7014,7 +7161,7 @@ function G.checkLines()
     out[#out+1] = G.ltCheckLine()
     out[#out+1] = G.rlCheckLine()
     out[#out+1] = G.mdCheckLine()
-    out[#out+1] = G.addonCheckLine()
+    out[#out+1] = G.addonCheckLine(true)
     out[#out+1] = G.ldCheckLine()
     out[#out+1] = G.ulCheckLine()
     out[#out+1] = G.bpCheckLine()
@@ -7306,6 +7453,7 @@ function G.fitView(key)
     end
     local function place(x, px, w, lift)
         local f = x.udlFit
+        if on and x.udlFitRight then w = math.max(44, W - px - x.udlFitRight) end
         x:ClearAllPoints()
         x:SetPoint(f[4], view, f[4], px, f[2] + (lift or 0))
         if not x.udlLabel then x:SetWidth(w) end
@@ -7406,7 +7554,7 @@ function G.fitView(key)
         for _, x in ipairs(row) do right = math.max(right, x.udlFit[1] + x.udlFit[3] + hung(x)) end
         local lift = foot and liftOf(row.y) or 0
         if not on or right <= W - 2 then
-            for _, x in ipairs(row) do if x.udlFitSet or lift ~= 0 then place(x, x.udlFit[1], x.udlFit[3], lift) end end
+            for _, x in ipairs(row) do if x.udlFitSet or lift ~= 0 or x.udlFitRight then place(x, x.udlFit[1], x.udlFit[3], lift) end end
         else
             if not others then around() end
             local floors = {}

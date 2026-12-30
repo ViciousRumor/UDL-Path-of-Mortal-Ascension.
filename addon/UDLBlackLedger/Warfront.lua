@@ -56,6 +56,13 @@ function ns.warfrontSites(O, DB)
     return out
 end
 
+-- A changed or temporarily unreadable Overlord is not a list of sites.
+-- Keep the last good sample for the next comparison when a poll fails.
+function ns.readWarfrontSites(O, DB)
+    local ok, sites = pcall(ns.warfrontSites, O, DB)
+    if ok and type(sites) == "table" then return sites end
+end
+
 -- The current war front and the state of its points: {name, zones = {{name, status, owner}}, held = {Alliance = n, Horde = n}}.
 function ns.warfrontFront(O)
     if type(O) ~= "table" or type(O.Fronts) ~= "table" then return nil end

@@ -115,7 +115,7 @@ local function encode(v, out, depth)
     if t == "string" then out[#out+1] = "s" .. pct(v) .. ";"
     elseif t == "number" then
         if v ~= v or v == math.huge or v == -math.huge then v = 0 end
-        out[#out+1] = "n" .. (v == math.floor(v) and math.abs(v) < 2^53 and ("%d"):format(v) or ("%.17g"):format(v)) .. ";"
+        out[#out+1] = "n" .. (v == math.floor(v) and math.abs(v) < 2^53 and ("%.0f"):format(v) or ("%.17g"):format(v)) .. ";"
     elseif t == "boolean" then out[#out+1] = v and "t" or "f"
     elseif t == "table" then
         assert(depth < 40, "records nested too deeply")
@@ -214,10 +214,15 @@ function ns.addBackupPart(db, text, me)
         return nil, "This backup belongs to " .. part.character .. ". Each character restores only its own records."
     end
     db.restoreParts = type(db.restoreParts) == "table" and db.restoreParts or {}
-    if db.restoreParts.check ~= part.check then db.restoreParts = {check = part.check, count = part.count, parts = {}} end
+    if db.restoreParts.check ~= part.check or db.restoreParts.count ~= part.count or type(db.restoreParts.parts) ~= "table" then
+        db.restoreParts = {check = part.check, count = part.count, parts = {}}
+    end
     db.restoreParts.parts[part.index] = part.data
     local missing = 0
-    for i = 1, part.count do if not db.restoreParts.parts[i] then missing = missing + 1 end end
+    for i = 1, part.count do
+        local chunk = db.restoreParts.parts[i]
+        if type(chunk) ~= "string" or chunk == "" then missing = missing + 1 end
+    end
     if missing > 0 then return "need", missing, part end
     local data = table.concat(db.restoreParts.parts, "", 1, part.count)
     if ns.backupCheck(data) ~= part.check then
@@ -235,7 +240,8 @@ end
 -- Replace this character's records with the backup's. The current records are kept first, so Undo
 -- restore can put them back. Whole records are replaced; nothing is merged or duplicated.
 function ns.restoreRecords(db, records, stamp)
-    db.backupPrevious = {packed = ns.packRecords(db), at = stamp}
+    local packed = ns.packRecords(db)
+    db.backupPrevious = {packed = packed, check = ns.backupCheck(packed), at = stamp}
     for k in pairs(db) do
         if not SKIP[k] and k ~= "ui" then db[k] = nil end
     end
@@ -248,8 +254,23 @@ function ns.restoreRecords(db, records, stamp)
 end
 function ns.undoRestore(db, stamp)
     local prev = db.backupPrevious
-    if not (prev and prev.packed) then return nil, "There is no restore to undo." end
-    local records = ns.unpackRecords(prev.packed)
+    if type(prev) ~= "table" or type(prev.packed) ~= "string" then return nil, "There is no restore to undo." end
+    -- Decode and validate a separate table before touching the current character.
+    local ok, records = pcall(function()
+        if prev.check ~= nil and prev.check ~= ns.backupCheck(prev.packed) then return end
+        local restored, dropped = ns.mendSaved(ns.unpackRecords(prev.packed))
+        -- A matching check identifies our own full snapshot, even on a sparse character.
+        if restored and prev.check ~= nil then return restored end
+        if restored and dropped == 0 then
+            -- Older copies have no check code. Require a recognized character record.
+            for _, fields in ipairs({ns.SAVED_BOOKS, ns.SAVED_ROWS}) do
+                for _, key in ipairs(fields) do
+                    if key ~= "ui" and not SKIP[key] and restored[key] ~= nil then return restored end
+                end
+            end
+        end
+    end)
+    if not ok or not records then return nil, "The previous backup is damaged. Your current records have not changed." end
     for k in pairs(db) do if not SKIP[k] and k ~= "ui" then db[k] = nil end end
     for k, v in pairs(records) do if not SKIP[k] and k ~= "ui" then db[k] = v end end
     db.backupPrevious = nil

@@ -343,9 +343,18 @@ function ns.newMapPainter(gm, api)
     end
     -- When another map addon has loaded HereBeDragons, hand it the dots: it places them on the world map
     -- and the minimap (rotation, zoom and edges included), and every addon using it shares those maps.
+    -- A library can fail after registering some dots. Remove only this
+    -- painter's entries and hide its frames even when removal itself fails.
+    function painter.clearHbd(pins)
+        pcall(function() pins:RemoveAllWorldMapIcons(painter) end)
+        pcall(function() pins:RemoveAllMinimapIcons(painter) end)
+        if painter.sets["hbd-world"] then finish(painter.sets["hbd-world"], 0) end
+        if painter.sets["hbd-minimap"] then finish(painter.sets["hbd-minimap"], 0) end
+    end
     function painter.hbd(pins, show, size, skipMinimap)
-        pins:RemoveAllWorldMapIcons(painter)
-        pins:RemoveAllMinimapIcons(painter)
+        if not pins.AddWorldMapIconMap or not (skipMinimap or pins.AddMinimapIconMap) then return false end
+        if pins:RemoveAllWorldMapIcons(painter) == false then return false end
+        if pins:RemoveAllMinimapIcons(painter) == false then return false end
         local world = dotSet("hbd-world", api.UIParent, size)
         local mini = dotSet("hbd-minimap", api.UIParent, math.max(6, size - 2))
         world.size, mini.size = size, math.max(6, size - 2)
@@ -364,12 +373,12 @@ function ns.newMapPainter(gm, api)
                 end
                 d.nameText:SetText(names and (ns.streamText and ns.streamText(name) or name) or "")
                 m.nameText:SetText("")
-                pins:AddWorldMapIconMap(painter, d, p.mapID, p.x, p.y, api.HBD_SHOW_WORLD or 3)
-                if not skipMinimap then pins:AddMinimapIconMap(painter, m, p.mapID, p.x, p.y, false, false) end
+                if pins:AddWorldMapIconMap(painter, d, p.mapID, p.x, p.y, api.HBD_SHOW_WORLD or 3) == false then return false end
+                if not skipMinimap and pins:AddMinimapIconMap(painter, m, p.mapID, p.x, p.y, false, false) == false then return false end
             end
         end
         finish(world, used)
-        finish(mini, used)
+        finish(mini, skipMinimap and 0 or used)
         return used
     end
     return painter

@@ -121,6 +121,7 @@ function G.goBuild()
     end
     G.find:HookScript("OnTabPressed", function() if P:IsShown() then G.goMove(1) end end)
     G.find:SetScript("OnEnterPressed", function(self)
+        if not (G.findResults or {})[G.goAt or 1] then return end
         self:ClearFocus()
         G.goEnter()
     end)
@@ -528,7 +529,7 @@ ns.PAGE_RESET = {
     ["Valor and reviews"] = {"oddsSound", "tipLine"},
     ["Nearby enemies card"] = {"cardPieces"},
     ["Nameplate marks"] = {"plateMarks"},
-    ["Enemy intelligence"] = {"likelyMin", "sightsMute", "layerAge", "layerAskOff", "intelOff", "nearNotice", "intelSound", "intelSpeech", "strikeColors", "armoryRegion"},
+    ["Enemy intelligence"] = {"likelyMin", "layerAge", "layerAskOff", "intelOff", "nearNotice", "intelSound", "intelSpeech", "strikeColors", "armoryRegion"},
     ["Souls of the Slain"] = {"soulsOff", "soulSounds", "heartbeat", "ferryAuto", "hungerAlerts", "soulShouts"},
     ["War Room"] = {"warroom.compact", "warroom.tilesOff", "warroom.hidden", "hideKD"},
     ["Wars"] = {"warTagAsk", "blacklistGeneral"},
@@ -542,13 +543,13 @@ ns.PAGE_RESET = {
     ["Leader calls"] = {"leadCalls"},
     ["Roster"] = {"chatTags", "birthdayGreet", "returnAlerts", "inactiveDays"},
     ["Calendar"] = {"reminder"},
-    ["Guild Map"] = {"dotSize", "mapNames", "pauseInPvP", "strikePace"},
+    ["Guild Map"] = {"dotSize", "mapNames", "strikePace"},
     ["Maps and war fronts"] = {"mapIcons", "mapList", "overlordSites", "warfrontAlerts", "warfrontProof"},
     ["Bone Deck"] = {"riteBossByHand", "riteFlasksWitnessed", "riteAtDoor", "riteDoorTold"},
     ["Myrkul's Omens"] = {"omenLow"},
 }
 -- Feature switches of another page, and the one switch that moves records as it turns: the page's reset leaves them.
-ns.PAGE_RESET_KEEP = {["features.starter"] = "Window", ["features.myrkulvoice"] = "Myrkul speaks", ["features.partmerge"] = true}
+ns.PAGE_RESET_KEEP = {["features.starter"] = "Window", ["features.myrkulvoice"] = "Myrkul speaks", ["features.partmerge"] = true, ["features.sightings"] = true}
 -- Puts the listed places of ui back to what start holds there (nothing, for most). Returns how many changed.
 function ns.pageReset(ui, start, sections)
     local n = 0

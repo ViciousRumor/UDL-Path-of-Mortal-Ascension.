@@ -43,14 +43,14 @@ function ns.sightMine(db, me, enemy, spot, now)
     local e = s[key] or {}
     s[key] = e
     e.name, e.by, e.at = ns.shortName(enemy.name), me, now
-    e.level, e.class, e.guild = tonumber(enemy.level) or e.level, enemy.class or e.class, enemy.guild and enemy.guild ~= "" and enemy.guild or e.guild
+    e.level, e.class, e.guild = tonumber(enemy.level) or e.level, enemy.classFile or enemy.class or e.class, enemy.guild and enemy.guild ~= "" and enemy.guild or e.guild
     e.zone, e.mapID, e.x, e.y, e.mine = spot.zone, spot.mapID, spot.x, spot.y, true
     return e
 end
 -- Whether the guild still has to hear of it: not reported in the last minute, and moved or a while ago since.
 -- In a crowd (many members reporting at one time) moving about is not news: only a new zone or the longer wait is.
 function ns.sightOwed(e, now, crowd)
-    if not (e and e.mine) then return false end
+    if not (e and e.mine) or e.localOnly then return false end
     if now - e.at > ns.SIGHT_FRESH then return false end
     local r = e.told
     if not r then return true end
@@ -168,7 +168,8 @@ function ns.sightZones(db, now, myZone, wanted)
     return out
 end
 function ns.sightLine(e, want, now)
-    local cls = e.class and (e.class:sub(1, 1) .. e.class:sub(2):lower()) or ""
+    local cls = e.class and ((LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[e.class])
+        or (e.class:sub(1, 1) .. e.class:sub(2):lower())) or ""
     local lvl = tonumber(e.level) and (tonumber(e.level) < 0 and "??" or tostring(e.level)) or "?"
     return ("%s, %s%s%s%s, by %s, %s"):format(e.name, lvl, cls ~= "" and " " .. cls or "", e.guild and " <" .. e.guild .. ">" or "", want and ", " .. want or "", e.by, ns.perilAgo(e.at, now))
 end

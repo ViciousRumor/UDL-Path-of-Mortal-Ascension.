@@ -1710,7 +1710,7 @@ end
 function G.rpSuggest(e)
     local list, s = ns.signList(db, e), {event = e.id, at = {}, list = {}, n = 0}
     local plan = ns.raidPlan(db, e.id)
-    local cut = plan and not (G.rpSize and G.rpSize.fresh) and plan or ns.sizeRaid(list, e.size)
+    local cut = plan and not (G.rpSize and G.rpSize.fresh) and plan or ns.sizeRaid(list, e.size, ns.guestsOf(db, e.id))
     s.n = math.max(1, #cut.groups)
     for _, m in ipairs(list) do s.list[#s.list+1] = m; s.at[m.name] = ns.planPlace(cut, m.name) or "bench" end
     local rank = {raid = 0, bench = 9}
@@ -1730,7 +1730,7 @@ function G.rpSizeBox(e)
     G.rpSize = nil
     G.rpSize = G.rpSuggest(e)
     assert(#G.rpSize.list > 0, "Nobody is coming yet")
-    return G.pveBox({key = "raidsize", title = "Right size: " .. e.title, line = ("%d coming for %d places. A letter moves a member. Nothing is sent before Confirm"):format(#G.rpSize.list, e.size), rows = function() return G.rpSizeRows(e) end})
+    return G.pveBox({key = "raidsize", title = "Right size: " .. e.title, line = ("%d coming for %d places. A letter moves a member. Nothing is sent before Confirm"):format(#G.rpSize.list, math.max(0, e.size - #ns.guestsOf(db, e.id))), rows = function() return G.rpSizeRows(e) end})
 end
 function G.rpCount(s, where)
     local c = {n = 0, Tank = 0, Healer = 0, Damage = 0}
@@ -1740,9 +1740,10 @@ end
 function G.rpSizeRows(e)
     local s, out = G.rpSize, {}
     if not s or s.event ~= e.id then return nil end
+    local seats = math.max(0, e.size - #ns.guestsOf(db, e.id))
     for _, col in ipairs(G.rpCols(s)) do
         local c = G.rpCount(s, col[2])
-        if col[2] == "raid" then out[#out+1] = {stay = true, text = ("R, raid: %d of %d, %s, %s"):format(c.n, e.size, ns.plural(c.Tank, "tank"), ns.plural(c.Healer, "healer")), color = c.n > e.size and {.94, .60, .45} or {.847, .773, .655}}
+        if col[2] == "raid" then out[#out+1] = {stay = true, text = ("R, raid: %d of %d, %s, %s"):format(c.n, seats, ns.plural(c.Tank, "tank"), ns.plural(c.Healer, "healer")), color = c.n > seats and {.94, .60, .45} or {.847, .773, .655}}
         elseif col[2] == "bench" then if c.n > 0 then out[#out+1] = {stay = true, text = "-, sitting out: " .. c.n, color = {.77, .70, .60}} end
         elseif c.n > 0 or col[2] == 1 then
             local short = c.Tank == 0 and "no tank" or c.Healer == 0 and "no healer" or c.n > 5 and "too many" or nil
@@ -1772,7 +1773,9 @@ function G.rpConfirm(e)
     end
     local list = {}
     for i = 1, s.n do if groups[i] then assert(#groups[i] <= 5, ("Dungeon group %d has more than 5"):format(i)); list[#list+1] = groups[i] end end
+    local guests = #ns.guestsOf(db, e.id)
     assert(#raid <= e.size, ("The raid has more than %d"):format(e.size))
+    assert(#raid + guests <= e.size, ("Keep %s for guests"):format(ns.plural(guests, "place")))
     local old = ns.raidPlan(db, e.id)
     G.pvePost("udl.raid-plan", G.rpBase(e, {raid = raid, groups = list, bench = bench, will = will, at = math.max(G.serverNow(), old and old.at + 1 or 0)}))
     G.rpSize = nil
@@ -2039,13 +2042,14 @@ function G.rpEventRows(e)
     local mine
     for _, s in ipairs(signs) do if ns.sameName(s.name, me) then mine = s end end
     if again then out[#out+1] = {text = "Second night. Left standing: " .. G.rpNames(again.left), color = gold} end
-    local fit = ns.raidFit(#signs, e.size)
+    local coming = #signs + #ns.guestsOf(db, e.id)
+    local fit = #signs > 0 and ns.raidFit(coming, e.size)
     if plan and not plan.auto then
         out[#out+1] = {text = "Plan: " .. ns.planLine(plan), color = gold, buttons = {{"See", function() G.rpPlanBox(e.id) end, "Who is where"}, leads and not started and {"Change it", function() G.rpSizeBox(e) end, "Move anyone, then confirm again"} or nil}}
         local line = G.rpPlaceLine(plan, me)
         if line then out[#out+1] = {text = "Your place: " .. safeText(line)} end
     elseif leads and fit and not started then
-        out[#out+1] = {text = ("%d coming for %d places"):format(#signs, e.size), color = gold, buttons = {{"Right size", function() G.rpSizeBox(e) end, fit == "over" and "A raid of the right size, and dungeon groups for the rest" or "Too few for the raid: dungeon groups instead"}}}
+        out[#out+1] = {text = ("%d coming for %d places"):format(coming, e.size), color = gold, buttons = {{"Right size", function() G.rpSizeBox(e) end, fit == "over" and "A raid of the right size, and dungeon groups for the rest" or "Too few for the raid: dungeon groups instead"}}}
     end
     if mine and not started and (fit == "over" or plan) and ns.planPlace(plan, me) ~= "raid" then
         out[#out+1] = {text = mine.will and "You said you can sit out" or mine.owed > 0 and "You sat out before, so you are offered a place first" or fit == "over" and "More are coming than there are places" or "You may offer to sit out",
@@ -2858,11 +2862,20 @@ function G.buildAddonSettings()
     end
 end
 function G.addonState(a)
-    return a.name:gsub("^%l", string.upper) .. ", " .. (a.here and ns.hueText("good", "7fd17f") .. "running|r" or "|cffc4b398not running|r")
+    local state = not a.here and "|cffc4b398not running" or a.ready and ns.hueText("good", "7fd17f") .. "running"
+        or ns.hueText("warn", "ffb840") .. "running, not ready"
+    return a.name:gsub("^%l", string.upper) .. ", " .. state .. "|r"
 end
-function G.addonCheckLine()
-    local on = {}
-    for _, a in ipairs(ns.OTHER_ADDONS) do if ns.otherHere(a.key) then on[#on+1] = a.name end end
+function G.addonCheckLine(details)
+    local on, unavailable = {}, {}
+    for _, a in ipairs(ns.OTHER_ADDONS) do
+        if ns.otherHere(a.key) then
+            on[#on+1] = a.name
+            if details and not ns.otherReady(a.key) then unavailable[#unavailable+1] = a.name end
+        end
+    end
     local summary = ("  Other addons: %d of %d running%s."):format(#on, #ns.OTHER_ADDONS, #on > 0 and ", " .. table.concat(on, ", ") or "")
-    return summary .. " For all features to work, enable the addons listed in Settings, Features, Other addons."
+    summary = summary .. " For all features to work, enable the addons listed in Settings, Features, Other addons."
+    if #unavailable > 0 then summary = summary .. " Running but not ready: " .. table.concat(unavailable, ", ") .. "." end
+    return summary
 end
