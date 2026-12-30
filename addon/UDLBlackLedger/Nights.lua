@@ -668,7 +668,7 @@ function ns.courtSeed(db)
         for _, b in ipairs(g.bosses or {}) do kills[#kills+1] = {n = b, t = g.start or 0} end
         join(who, g.with or {}, 40); join(who, {g.by}, 40)
         for n in pairs(g.reporters or {}) do join(who, {n}, 40) end
-        if (g.start or 0) > 0 then ns.courtRaise(db, g.place, g.kind == "raid", kills, who) end
+        if #kills > 0 and (g.start or 0) > 0 then ns.courtRaise(db, g.place, g.kind == "raid", kills, who) end
     end
 end
 -- How many are raised, how many there are, and how many places are full.

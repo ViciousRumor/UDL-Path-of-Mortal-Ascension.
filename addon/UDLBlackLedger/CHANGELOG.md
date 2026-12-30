@@ -1,5 +1,10 @@
 # The Black Ledger: changes
 
+## 0.281.0
+
+- The Ledger spreads updates over several frames and saves heavy drawing until you let go of a window. Alerts still arrive while you drag.
+- With Speed check on, type `/bl speed` to see how smoothly your last drag ran.
+
 ## 0.280.0
 
 - Old half-written Path and deed reviews do not come back after this update. They did not record whose review they were. Open the right record and type them again.

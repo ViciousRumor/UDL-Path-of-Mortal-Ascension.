@@ -225,9 +225,9 @@ function G.boxMake()
     f:SetMovable(true)
     if f.SetClampedToScreen then f:SetClampedToScreen(true) end
     f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart", function(self) G.itemHide(); self:StartMoving() end)
+    f:SetScript("OnDragStart", function(self) G.itemHide(); self:StartMoving(); G.beginDrag(self, "Loot card") end)
     f:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
+        G.endDrag(self); self:StopMovingOrSizing()
         local l, t = self:GetLeft(), self:GetTop()
         if db and db.ui and type(l) == "number" and type(t) == "number" then db.ui.pveBoxAt = {l, t} end
         G.itemCheck()

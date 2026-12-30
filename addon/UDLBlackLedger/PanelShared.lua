@@ -355,6 +355,8 @@ function scrollText(parent, name, top, bottom, bottomPoint)
     detailTexts[#detailTexts+1] = text
     text:Hide()
     local rows, folds, last, lastTitle, linker, book = {}, {}, "", nil, nil, false
+    local owner = {content=content, rows=rows}
+    local lastSection
     local render
     -- 0.170.2: a page nobody sees waits until it is shown. One that says the same, at the same size and look, stays as it
     -- is after its second drawing. One with lines to click is always drawn: what they open may have changed.
@@ -374,7 +376,8 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         else fs.udlMeasure = nil end
         return height or 14
     end
-    local function row(i)
+    local function row(i, sheet)
+        local rows, content = sheet.rows, sheet.content
         local r = rows[i]
         if r then return r end
         r = CreateFrame("Button", nil, content)
@@ -421,13 +424,18 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         local side = 3
         local width = math.max(1, (tonumber(area:GetWidth()) or 400) - 4 - side)
         local font, size, flags = text:GetFont()
+        -- Handbook sections can have the same first line. Capture the pick
+        -- now, since a long body finishes drawing on a later frame.
+        local section = name == "UDLBlackLedgerHandbookScroll" and G.hbIndex or nil
         local now, same = {value, width, area:GetHeight(), font or false, size or 0, G.lookNow and G.lookNow() or false,
-            G.theme(), G.fontFiles and db and db.ui and db.ui.fonts ~= "Game" and G.fontFiles() or false, foldRev, book, db and db.ui and db.ui.compact or false}, not linker
+            G.theme(), G.fontFiles and db and db.ui and db.ui.fonts ~= "Game" and G.fontFiles() or false, foldRev, book, db and db.ui and db.ui.compact or false}, not linker and section == lastSection
         for i = 1, #now do if drawn[i] ~= now[i] then same = false break end end
-        if same and times >= 2 then return end
+        if same and not G.measuring and (times >= 2 or owner.frontRows) then return end
         times, drawn = same and times + 1 or 1, now
         content:SetWidth(width + side)
         local segs = richParse(value, book, linker)
+        local sheet = G.rowSheet(owner, #segs)
+        local content, rows = sheet.content, sheet.rows
         -- 0.141.0: each section is a card, its heading in gold and its count in a pill. Section cards off: a plain page.
         local cards = G.lookNow and G.lookNow().cards
         local theme, n, open = cards and G.theme(), 0, nil
@@ -444,7 +452,8 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         -- 0.253.0: what stands beside a line stays on the middle of its first line, at every text size.
         local drop = math.max(0, math.floor(((tonumber(size) or 12) - 12) * .6 + .5))
         local y, used, folded, stripe, questFolded = 0, 0, false, false, false
-        for _, seg in ipairs(segs) do
+        G.stageRows(owner.content, #segs, function(i)
+            local seg = segs[i]
             if seg.kind == "quest" then questFolded = folds[seg.text] and true or false; folded = false
             elseif seg.kind == "header" then folded = questFolded or (folds[seg.text] and true or false)
             elseif seg.kind == "gap" then folded = questFolded end
@@ -456,7 +465,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 stripe = false
             elseif seg.kind == "quest" or (seg.kind == "header" and not questFolded) or not folded then
                 used = used + 1
-                local r = row(used)
+                local r = row(used, sheet)
                 local k = seg.kind
                 if open and (k == "header" or k == "quest") then y = y + 4; close(y); y = y + 7 end
                 if k == "quest" and used > 1 then y = y + 10 end
@@ -607,23 +616,25 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 r:Show()
                 y = y + h + (k == "header" and 2 or 0)
             end
-        end
-        -- 0.234.0: the last card reaches the foot of its page, so no empty band stands under it.
-        if open then y = y + 4; y = math.max(y, (tonumber(area:GetHeight()) or 0) - 10); close(y) end
-        if content.lookCards then G.lookCardsHide(content, n + 1) end
-        for i = used + 1, #rows do rows[i]:Hide(); rows[i].text:SetText(""); rows[i].raw = "" end
-        local room = area:GetHeight()
-        content:SetHeight(math.max(1, room, y + 8))
-        area:UpdateScrollChildRect()
-        if area.udlNoteScroll then G.noteArrows(area, y + 8 - room) end
-        local title = segs[1] and segs[1].text
-        if not keep and title ~= lastTitle then area:SetVerticalScroll(0) end
-        lastTitle = title
+        end, function()
+            -- 0.234.0: the last card reaches the foot of its page, so no empty band stands under it.
+            if open then y = y + 4; y = math.max(y, (tonumber(area:GetHeight()) or 0) - 10); close(y) end
+            if content.lookCards then G.lookCardsHide(content, n + 1) end
+            for i = used + 1, #rows do rows[i]:Hide(); rows[i].text:SetText(""); rows[i].raw = "" end
+            local room = area:GetHeight()
+            owner.content:SetHeight(math.max(1, room, y + 8))
+            G.publishRows(owner, sheet)
+            area:UpdateScrollChildRect()
+            if area.udlNoteScroll then G.noteArrows(area, y + 8 - room) end
+            local title = segs[1] and segs[1].text
+            if section ~= lastSection or (not keep and title ~= lastTitle) then area:SetVerticalScroll(0) end
+            lastTitle, lastSection = title, section
+        end)
     end
     area:SetScript("OnSizeChanged", function() render(last, true) end)
     area:HookScript("OnShow", function() if waits then render(last, waits == "keep") end end)
     return function(value, onLine, asBook)
-        if onLine == "rows" then return rows end
+        if onLine == "rows" then return owner.rows end
         linker, book = onLine, asBook and true or false
         render(value)
     end
@@ -988,6 +999,7 @@ end
 
 -- Members sharing their position, for the Guild on the map window: name, level, class and zone.
 function G.mapMembers()
+    if G.gm and G.gm == G.mapSource and G.mapRevision == G.gm.revision and G.gm.members == G.mapTable then return G.mapRows end
     local out = {}
     for name, p in pairs(G.gm and G.gm.members or {}) do
         if p.mapID and p.x and p.y then
@@ -996,6 +1008,7 @@ function G.mapMembers()
         end
     end
     table.sort(out, function(a, b) if a.zone ~= b.zone then return a.zone < b.zone end return a.name < b.name end)
+    if G.gm then G.mapRows, G.mapSource, G.mapRevision, G.mapTable = out, G.gm, G.gm.revision, G.gm.members end
     return out
 end
 
@@ -1908,7 +1921,10 @@ end
 
 -- A merged screen's row: kept, so every check that the member has the screen still holds, but unseen and unclickable.
 function G.offMenu(item, off)
-    if item.menuState == off then return end
+    if item.menuState == off then
+        if off and item.SetAlpha then item:SetAlpha(0) end
+        return
+    end
     item.menuState = off
     if off then
         item:ClearAllPoints()
@@ -2142,7 +2158,7 @@ function G.lookIcon(b, name, old, size)
         b.lookIcon = t
     end
     if b.lookIcon then b.lookIcon:SetShown(on) end
-    if old and old.SetAlpha then old:SetAlpha(on and 0 or 1) end
+    if old and old.SetShown then old:SetShown(not on) end
 end
 
 -- The window's small buttons.
@@ -2160,7 +2176,7 @@ function G.lookClose(b, size)
     if size then b:SetSize(size, size) end
     for _, get in ipairs({"GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture"}) do
         local t = b[get] and b[get](b)
-        if type(t) == "table" and t.SetAlpha then t:SetAlpha(0) end
+        if type(t) == "table" and t.Hide then t:Hide(); t:SetAlpha(0) end
     end
 end
 -- A floating panel (the gear list, search results, the splash, a menu): fill, border and shadow.
@@ -2175,7 +2191,7 @@ function G.lookPanel(f, bg, edges, shadow)
         f.lookEdge = ns.skinBox(f, f, "BORDER", 1, "Edge")
         if edges and edges[1] then ns.skinMirror(edges[1], f.lookEdge) end
     end
-    for _, e in ipairs(edges or {}) do e:SetAlpha(0) end
+    for i = 2, #(edges or {}) do edges[i]:Hide() end
     f.lookFill:Fit(look.card); f.lookEdge:Fit(look.card); f.lookShadow:Fit(16, 10, 3)
     if not f.lookEdge.flat then
         local t = G.theme()
@@ -2185,7 +2201,7 @@ function G.lookPanel(f, bg, edges, shadow)
     f.lookEdge.alpha = look.edge
     f.lookFill:Paint(); f.lookEdge:Paint()
     ns.skinSwap(f.lookFill, true)
-    f.lookEdge:SetShown(true)
+    ns.skinSwap(f.lookEdge, true)
     f.lookShadow:SetShown(look.shadow and shadow ~= false)
 end
 
@@ -2202,14 +2218,14 @@ function G.lookTracker(f, alpha)
         f.lookBar = ns.skinMirror(f.bar, ns.skinBox(f, f.bar, "ARTWORK", 0, "Fill"))
         f.lookEdge = ns.skinMirror(f.edges[1], ns.skinBox(f, f, "ARTWORK", 1, "Edge"))
     end
-    for _, e in ipairs(f.edges) do e:SetAlpha(0) end
+    for i = 2, #f.edges do f.edges[i]:Hide() end
     f.lookFill:Fit(look.window); f.lookEdge:Fit(look.window)
     f.lookBar:Fit(math.max(1, look.window - 1), 0, 0, "blbr")
     f.lookShadow:Fit(16, 10, 3)
     f.lookShadow:SetColor(0, 0, 0, .6 * (tonumber(alpha) or 1))
     f.lookEdge.alpha = look.edge
     ns.skinSwap(f.lookFill, true); ns.skinSwap(f.lookBar, true)
-    f.lookEdge:SetShown(true)
+    ns.skinSwap(f.lookEdge, true)
     f.lookShadow:SetShown(look.shadow)
 end
 
@@ -4054,7 +4070,7 @@ function G.paintInput(b)
         end
         b.udlField:SetShown(art); b.udlRim:SetShown(art)
     end
-    for _, part in ipairs(b.udlParts) do part:SetAlpha(art and 0 or 1) end
+    for _, part in ipairs(b.udlParts) do part:SetShown(not art and b ~= G.find) end
 end
 
 -- 0.141.0: an On or Off button is a slide switch, with the word beside it. Any other word: the button as it was.
@@ -4454,6 +4470,7 @@ function G.applyFonts()
 end
 
 function G.layout()
+    if (G.drag or G.running and G.running ~= "layout") and G.queueWork("layout") then return end
     if not (db and db.ui and G.nav) then return end
     local ui = db.ui
     local width, height = ns.MODERN.width, ns.MODERN.height   -- one size, as designed (0.232.0)
@@ -5591,6 +5608,7 @@ end
 
 -- Hide in combat, open on login, event reminders and big alerts.
 function G.onCombat(starting)
+    if starting then G.cancelDrag() end
     if not (db and db.ui) then return end
     G.inCombat = starting
     local phyl = starting and not G.practice and G.phylNow()
@@ -5607,12 +5625,180 @@ function G.onCombat(starting)
 end
 
 -- 0.170.2: showing the window laid it out, and drawing its screen did so again. Now it is once.
+-- Keep the published rows and their click targets together while the other
+-- layer fills. Both layers belong to one scroll child, so its offset survives.
+function G.rowSheet(owner, count)
+    if not owner.frontRows and (not G.driver or G.measuring or count < 48) then return owner end
+    local sheet = owner.backRows
+    if not sheet then
+        local layer = CreateFrame("Frame", nil, owner.content)
+        layer:SetAllPoints(owner.content)
+        layer:Hide()
+        sheet = {content=layer, rows={}}
+        owner.backRows = sheet
+    end
+    return sheet
+end
+
+function G.publishRows(owner, sheet)
+    if sheet == owner then return end
+    local old = owner.frontRows
+    if old then old.content:Hide()
+    else for _, r in ipairs(owner.rows) do r:Hide() end end
+    owner.frontRows, owner.backRows, owner.rows = sheet, old, sheet.rows
+    sheet.content:Show()
+end
+
+function G.stageRows(content, count, row, done)
+    if not G.driver or G.measuring or count < 48 then
+        if G.fills then G.fills[content] = nil end
+        for i = 1, count do row(i) end
+        done()
+        return
+    end
+    G.fills = G.fills or {}
+    G.fills[content] = {row=row, count=count, done=done, i=1}
+    G.queueWork("fill")
+end
+
+function G.fillStep()
+    local content, f = next(G.fills)
+    if not f then return end
+    local start = G.speedClock and G.speedClock()
+    for i = f.i, math.min(f.i + (start and 47 or 11), f.count) do
+        local ok, err = pcall(f.row, i)
+        if not ok then
+            G.fills[content] = nil
+            G.netCaught("window", err)
+            G.warm = nil
+            break
+        end
+        f.i = i + 1
+        if f.i > f.count then
+            G.fills[content] = nil
+            f.done()
+            break
+        end
+        if start and G.speedClock() - start >= 2 then break end
+    end
+    if next(G.fills) then G.queueWork("fill") end
+end
+
+-- One driver lives outside the book so hiding a window cannot strand a drag.
+function G.startPacing()
+    if G.driver or type(GetTime) ~= "function" then return end
+    G.driver, G.jobs, G.pending = CreateFrame("Frame"), {}, {}
+end
+
+function G.queueWork(kind)
+    if not G.driver or G.measuring then return false end
+    if kind == "trackers" and G.nextTracker and G.running ~= kind then G.repeatTrackers = true end
+    if not G.pending[kind] then
+        G.jobs[#G.jobs+1], G.pending[kind] = kind, true
+        G.driver:SetScript("OnUpdate", G.workStep)
+    end
+    return true
+end
+
+function G.beginDrag(piece, name, mouse)
+    if not G.driver then return end
+    G.cancelDrag()
+    local d = {piece = piece, name = name, mouse = mouse, age = 0}
+    G.drag = d
+    G.driver:SetScript("OnUpdate", G.workStep)
+    if G.speedClock and G.featureOn("speedcheck") then
+        d.before, d.frames, d.worst, d.own = GetFramerate and GetFramerate() or 0, 0, 0, 0
+    end
+end
+
+function G.endDrag(piece)
+    local d = G.drag
+    if not d or d.piece ~= piece then return end
+    G.drag = nil
+    if d.frames and G.featureOn("speedcheck") then
+        G.lastDrag = ("Last drag, %s: %.0f FPS before, %.0f during. Longest frame %.1f ms, measured addon work %.1f ms"):format(
+            d.name, d.before, d.frames / math.max(.001, d.age), d.worst, d.part or 0)
+    end
+end
+
+function G.cancelDrag()
+    local d = G.drag
+    if not d then return end
+    G.endDrag(d.piece)
+    local stop = d.piece:GetScript(d.mouse and "OnMouseUp" or "OnDragStop")
+    if stop then pcall(stop, d.piece, "LeftButton") end
+end
+
+function G.workStep(driver, elapsed)
+    local d = G.drag
+    if d then
+        d.age = d.age + elapsed
+        if d.frames then
+            d.frames = d.frames + 1
+            if elapsed * 1000 > d.worst then d.worst, d.part = elapsed * 1000, d.own end
+            d.own = 0
+        end
+        if d.age >= 10 or (IsMouseButtonDown and not IsMouseButtonDown("LeftButton"))
+            or not d.piece:IsVisible() then G.cancelDrag() end
+        return
+    end
+    local kind = table.remove(G.jobs, 1)
+    if not kind then driver:SetScript("OnUpdate", nil); return end
+    G.pending[kind] = nil
+    G.running = kind
+    local ok, err = pcall(G.doWork, kind)
+    G.running = nil
+    if not ok then
+        G.warm = nil
+        G.netCaught("window", err)
+    end
+end
+
+function G.doWork(kind)
+    if kind == "refresh" then
+        if frame:IsShown() then refresh() end
+    elseif kind == "layout" then
+        if frame:IsShown() and not G.pending.refresh then G.layout() end
+    elseif kind == "calendar" then
+        if #G.calCells < 42 then G.calendarBatch() end
+        if #G.calCells == 42 and G.nav.view == "calendar" then
+            G.warm = nil
+            G.queueWork("refresh")
+        end
+    elseif kind == "paint" then G.paintMap()
+    elseif kind == "fill" then G.fillStep()
+    else
+        local fn = kind == "scans" and G.scanTick or kind == "map" and G.mapTick or G.trackerSlice
+        local ok, err = G.timed(kind, fn)
+        if not ok then error(err) end
+    end
+end
+
+function G.sameFields(a, b)
+    if a == b then return true end
+    if type(a) ~= "table" or type(b) ~= "table" then return false end
+    for k, v in pairs(a) do if b[k] ~= v then return false end end
+    for k in pairs(b) do if a[k] == nil then return false end end
+    return true
+end
+
 function G.openWindow()
     if G.guildState() == "locked" then print("|cffbb9a6eBlack Ledger:|r " .. G.LOCKED_TEXT) return end
     G.opening = true
     local ok, err = pcall(frame.Show, frame)
     G.opening = nil
     if not ok then error(err, 0) end
+    local w = G.warm
+    if G.driver and not G.measuring and w and w.db == db and w.view == G.nav.view and w.tab == G.nav.tab
+        and w.day == G.today() and w.width == frame:GetWidth() and w.height == frame:GetHeight()
+        and w.rootW == UIParent:GetWidth() and w.rootH == UIParent:GetHeight()
+        and G.sameFields(w.ui, db.ui) and not G.pending.refresh then
+        pcall(G.placeChanged)
+        pcall(G.stSync, true)
+        -- Some records arrive silently while the window is closed.
+        G.queueWork("refresh")
+        return
+    end
     G.apply()
     if not G.shellQueued or G.measuring then G.paintShell() end
 end
@@ -5708,7 +5894,7 @@ function G.stripLook(bar, bg, r, g, b)
     box:Fit(look.button, 0, 0, "blbr")
     box:SetColor(r, g, b, .95)
     box:SetShown(true)
-    bg:SetAlpha(0)
+    bg:Hide()
 end
 
 function G.tourBar()
@@ -6282,7 +6468,7 @@ function G.practiceGiveBack(P)
     if P.real.open.companyBox then pcall(G.companyDraw) end
     if P.real.open.groupFrame then pcall(G.groupDraw) end
     -- What practice enemies and guildmates left on the screen goes with them.
-    for name in pairs(G.gm and G.gm.members or {}) do if not P.real.onMap[name] then G.gm.members[name] = nil end end
+    for name in pairs(G.gm and G.gm.members or {}) do if not P.real.onMap[name] then G.gm.setMember(name, nil) end end
     G.intelList, G.intelLast = nil, nil
     pcall(G.ltHide)
     if G.flightCard and not G.flightOpen then G.flightCard:Hide() end
@@ -6967,6 +7153,7 @@ function G.timed(kind, fn, what)
     local from = clock()
     local ok, err = pcall(fn)
     local took = clock() - from
+    if G.drag and G.drag.frames then G.drag.own = G.drag.own + took end
     if scans and G.speed.screen then
         took = math.max(0, took - (G.speed.screen.total - before))
     end
@@ -7026,13 +7213,14 @@ function G.speedLines()
         lines[4] = "Redraws: " .. s.n
         if #slow > 0 then lines[4] = lines[4] .. ". Slowest screens: " .. table.concat(slow, ", ") end
     end
+    if G.lastDrag then lines[#lines+1] = G.lastDrag end
     return lines
 end
 
 -- /bl speed, and /bl speed reset to count again from now.
 function G.speedCmd(rest)
     if tostring(rest or ""):lower():find("reset", 1, true) then
-        G.speed, G.speedFrom = {}, time()
+        G.speed, G.speedFrom, G.lastDrag = {}, time(), nil
         return "Speed check counts again from now"
     end
     return table.concat(G.speedLines(), ". ")

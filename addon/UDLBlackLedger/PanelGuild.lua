@@ -571,8 +571,15 @@ function G.buildCalendarGrid()
         local w = views.calendar:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
         G.calWeekdays[i] = w   -- G.calModern gives it its name and color
     end
-    for i = 1, 42 do
+    G.calendarBatch()
+end
+
+function G.calendarBatch()
+    local first = #G.calCells + 1
+    local last = G.driver and not G.measuring and math.min(first + 5, 42) or 42
+    for i = first, last do
         local c = G.styledButton(views.calendar)
+        c:Hide()
         c.day = c:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         c.day:SetPoint("TOPLEFT", 4, -3)
         c.lines = {}
@@ -594,6 +601,7 @@ function G.buildCalendarGrid()
         end)
         G.calCells[i] = c
     end
+    if last < 42 then G.queueWork("calendar") end
 end
 
 -- The row of the chosen day's week, when the window is too short for a month and that day has something to read.
@@ -3136,12 +3144,13 @@ function G.newTable(opts)
             grip.line:SetPoint("TOP", 0, 0)
             grip.line:SetPoint("BOTTOM", 0, 0)
             grip:SetScript("OnMouseDown", function(self)
+                G.beginDrag(self, "Column", true)
                 local layout = t.layout()
                 local a, b = opts.columns[i][1], opts.columns[i + 1][1]
                 t.drag = {a = a, b = b, wa = layout[a].w, wb = layout[b].w, x = GetCursorPosition and GetCursorPosition() or 0, layout = layout}
                 self:SetScript("OnUpdate", function() t.dragTo(GetCursorPosition and GetCursorPosition() or 0) end)
             end)
-            grip:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil); t.drag = nil end)
+            grip:SetScript("OnMouseUp", function(self) G.endDrag(self); self:SetScript("OnUpdate", nil); t.drag = nil end)
             h.grip = grip
         end
         t.heads[i] = h
@@ -3156,13 +3165,14 @@ function G.newTable(opts)
         st.widths = {}
         for k, l in pairs(d.layout) do st.widths[k] = l.w end
         st.widths[d.a], st.widths[d.b] = wa, d.wa + d.wb - wa
+        if G.drag and G.queueWork("refresh") then return end
         t.keep = true
         t.redraw()
     end
-    function t.row(i)
-        local r = t.rows[i]
+    function t.row(i, sheet)
+        local r = sheet.rows[i]
         if r then return r end
-        r = CreateFrame("Button", nil, t.content)
+        r = CreateFrame("Button", nil, sheet.content)
         r.cells = {}
         for _, col in ipairs(opts.columns) do
             local fs = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
@@ -3204,7 +3214,7 @@ function G.newTable(opts)
             t.keep = true
             t.redraw()
         end)
-        t.rows[i] = r
+        sheet.rows[i] = r
         return r
     end
     -- groups: {title, empty, rows = {{id, cells = {key = {text, color}}, sort = {key = value}, detail}}}
@@ -3226,132 +3236,147 @@ function G.newTable(opts)
         local font, size, flags = t.font:GetFont()
         local function fontFor(fs, d) if type(font) == "string" then fs:SetFont(font, math.max(9, (size or 12) + (d or -1)), flags) end end
         local y, used = 0, 0
+        local sheet
         local function place(r, h)
             r:ClearAllPoints()
-            r:SetPoint("TOPLEFT", t.content, "TOPLEFT", 0, -y)
-            r:SetPoint("RIGHT", t.content, "RIGHT", 0, 0)
+            r:SetPoint("TOPLEFT", sheet.content, "TOPLEFT", 0, -y)
+            r:SetPoint("RIGHT", sheet.content, "RIGHT", 0, 0)
             r:SetHeight(h)
             r:Show()
             y = y + h
         end
+        local total, group = 0, 1
+        local index, shade = 0, false
         for _, g in ipairs(groups) do
-            local list = g.rows
-            table.sort(list, function(a, b)
-                local va, vb = a.sort[sortKey], b.sort[sortKey]
-                if va == nil then va = "" end
-                if vb == nil then vb = "" end
-                if type(va) ~= type(vb) then va, vb = tostring(va), tostring(vb) end
-                if va ~= vb then if st.sort.desc then return va > vb end return va < vb end
-                return tostring(a.id) < tostring(b.id)
-            end)
-            used = used + 1
-            local head = t.row(used)
-            head.group, head.member = g.title, false
-            if head.act then head.act:Hide() end
-            for _, fs in pairs(head.cells) do fs:SetText(""); fs:Hide() end
-            head.detail:Hide()
-            local hc = head.cells[opts.columns[1][1]]
-            hc:Show()
-            hc:ClearAllPoints()
-            hc:SetPoint("LEFT", head, "LEFT", 2, 0)
-            hc:SetPoint("RIGHT", head, "RIGHT", -2, 0)
-            hc:SetWidth(width - 4)
-            fontFor(hc, 1)
-            local folded = st.folded[g.title] == true
-            hc:SetText((folded and "+ " or "- ") .. g.title .. ("   %d"):format(#list))
-            hc:SetTextColor(.90, .80, .62)
-            G.modernBand(head.band, .30, .22, .16, .55)
-            place(head, 22 - G.near(2))
-            if not folded then
-                if #list == 0 then
-                    used = used + 1
-                    local e = t.row(used)
-                    e.group, e.member = false, false
-                    if e.act then e.act:Hide() end
-                    for _, fs in pairs(e.cells) do fs:SetText(""); fs:Hide() end
-                    e.detail:Hide()
-                    local c = e.cells[opts.columns[1][1]]
-                    c:Show(); c:ClearAllPoints(); c:SetPoint("LEFT", e, "LEFT", 18, 0); c:SetWidth(width - 24)
-                    fontFor(c)
-                    c:SetText(g.empty or "none")
-                    c:SetTextColor(.55, .52, .48)
-                    e.band:SetVertexColor(0, 0, 0, 0)
-                    place(e, 20)
-                end
-                local shade = false
-                for _, item in ipairs(list) do
-                    used = used + 1
-                    local r = t.row(used)
-                    r.group, r.member = false, tostring(g.title) .. "|" .. tostring(item.id)
-                    r.itemId = item.id
-                    for _, col in ipairs(opts.columns) do
-                        local fs, at, cell = r.cells[col[1]], layout[col[1]], item.cells[col[1]] or {}
-                        fs:Show()
-                        fontFor(fs)
-                        fs:ClearAllPoints()
-                        fs:SetPoint("TOPLEFT", r, "TOPLEFT", 2 + math.floor(at.x * width), G.near(1) - 3)
-                        fs:SetWidth(math.max(8, math.floor(at.w * width) - 8))
-                        fs:SetHeight(14)
-                        fs:SetText(cell[1] or "")
-                        local c = cell[2] or {.92, .88, .82}
-                        fs:SetTextColor(c[1], c[2], c[3])
+            total = total + 1 + (st.folded[g.title] and 0 or #g.rows)
+        end
+        sheet = G.rowSheet(t, total)
+        G.stageRows(t.content, total, function()
+            local g = groups[group]
+            if index == 0 then
+                local list = g.rows
+                table.sort(list, function(a, b)
+                    local va, vb = a.sort[sortKey], b.sort[sortKey]
+                    if va == nil then va = "" end
+                    if vb == nil then vb = "" end
+                    if type(va) ~= type(vb) then va, vb = tostring(va), tostring(vb) end
+                    if va ~= vb then if st.sort.desc then return va > vb end return va < vb end
+                    return tostring(a.id) < tostring(b.id)
+                end)
+                used = used + 1
+                local head = t.row(used, sheet)
+                head.group, head.member = g.title, false
+                if head.act then head.act:Hide() end
+                for _, fs in pairs(head.cells) do fs:SetText(""); fs:Hide() end
+                head.detail:Hide()
+                local hc = head.cells[opts.columns[1][1]]
+                hc:Show()
+                hc:ClearAllPoints()
+                hc:SetPoint("LEFT", head, "LEFT", 2, 0)
+                hc:SetPoint("RIGHT", head, "RIGHT", -2, 0)
+                hc:SetWidth(width - 4)
+                fontFor(hc, 1)
+                local folded = st.folded[g.title] == true
+                hc:SetText((folded and "+ " or "- ") .. g.title .. ("   %d"):format(#list))
+                hc:SetTextColor(.90, .80, .62)
+                G.modernBand(head.band, .30, .22, .16, .55)
+                place(head, 22 - G.near(2))
+                if not folded then
+                    if #list == 0 then
+                        used = used + 1
+                        local e = t.row(used, sheet)
+                        e.group, e.member = false, false
+                        if e.act then e.act:Hide() end
+                        for _, fs in pairs(e.cells) do fs:SetText(""); fs:Hide() end
+                        e.detail:Hide()
+                        local c = e.cells[opts.columns[1][1]]
+                        c:Show(); c:ClearAllPoints(); c:SetPoint("LEFT", e, "LEFT", 18, 0); c:SetWidth(width - 24)
+                        fontFor(c)
+                        c:SetText(g.empty or "none")
+                        c:SetTextColor(.55, .52, .48)
+                        e.band:SetVertexColor(0, 0, 0, 0)
+                        place(e, 20)
                     end
-                    local h = 20 - G.near(3)
-                    if t.open and t.open[r.member] and item.detail then
-                        fontFor(r.detail)
-                        r.detail:ClearAllPoints()
-                        r.detail:SetPoint("TOPLEFT", r, "TOPLEFT", 18, -20)
-                        -- 0.257.0: an open row may carry one small button at the right of its details (item.act = {words, run}).
-                        local actW = 0
-                        if item.act then
-                            if not r.act then
-                                r.act = G.lsButton(r, 18)
-                                r.act.helpParent = v
-                                r.act:SetScript("OnEnter", function(self) if G.buttonTip then pcall(G.buttonTip, self) end end)
-                                r.act:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-                            end
-                            r.act.helpName = item.act[1]
-                            actW = G.lsFit(r.act, item.act[1], item.act[2]) + 10
-                            r.act:ClearAllPoints()
-                            r.act:SetPoint("TOPRIGHT", r, "TOPRIGHT", -4, -20)
-                            r.act:Show()
-                        elseif r.act then r.act:Hide() end
-                        r.detail:SetWidth(width - 24 - actW)
-                        r.detail:SetText(item.detail)
-                        r.detail:SetTextColor(.80, .76, .70)
-                        r.detail:Show()
-                        h = 24 + math.max(item.act and 18 or 0, tonumber((r.detail:GetStringHeight())) or 14)
-                    else r.detail:Hide(); if r.act then r.act:Hide() end end
-                    shade = not shade
-                    if item.selected then r.band:SetVertexColor(.55, .38, .12, .35)
-                    else r.band:SetVertexColor(1, 1, 1, shade and .035 or 0) end
-                    place(r, h)
                 end
+                shade = false
+            else
+                local item = g.rows[index]
+                used = used + 1
+                local r = t.row(used, sheet)
+                r.group, r.member = false, tostring(g.title) .. "|" .. tostring(item.id)
+                r.itemId = item.id
+                for _, col in ipairs(opts.columns) do
+                    local fs, at, cell = r.cells[col[1]], layout[col[1]], item.cells[col[1]] or {}
+                    fs:Show()
+                    fontFor(fs)
+                    fs:ClearAllPoints()
+                    fs:SetPoint("TOPLEFT", r, "TOPLEFT", 2 + math.floor(at.x * width), G.near(1) - 3)
+                    fs:SetWidth(math.max(8, math.floor(at.w * width) - 8))
+                    fs:SetHeight(14)
+                    fs:SetText(cell[1] or "")
+                    local c = cell[2] or {.92, .88, .82}
+                    fs:SetTextColor(c[1], c[2], c[3])
+                end
+                local h = 20 - G.near(3)
+                if t.open and t.open[r.member] and item.detail then
+                    fontFor(r.detail)
+                    r.detail:ClearAllPoints()
+                    r.detail:SetPoint("TOPLEFT", r, "TOPLEFT", 18, -20)
+                    -- 0.257.0: an open row may carry one small button at the right of its details (item.act = {words, run}).
+                    local actW = 0
+                    if item.act then
+                        if not r.act then
+                            r.act = G.lsButton(r, 18)
+                            r.act.helpParent = v
+                            r.act:SetScript("OnEnter", function(self) if G.buttonTip then pcall(G.buttonTip, self) end end)
+                            r.act:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+                        end
+                        r.act.helpName = item.act[1]
+                        actW = G.lsFit(r.act, item.act[1], item.act[2]) + 10
+                        r.act:ClearAllPoints()
+                        r.act:SetPoint("TOPRIGHT", r, "TOPRIGHT", -4, -20)
+                        r.act:Show()
+                    elseif r.act then r.act:Hide() end
+                    r.detail:SetWidth(width - 24 - actW)
+                    r.detail:SetText(type(item.detail) == "function" and item.detail() or item.detail)
+                    r.detail:SetTextColor(.80, .76, .70)
+                    r.detail:Show()
+                    h = 24 + math.max(item.act and 18 or 0, tonumber((r.detail:GetStringHeight())) or 14)
+                else r.detail:Hide(); if r.act then r.act:Hide() end end
+                shade = not shade
+                if item.selected then r.band:SetVertexColor(.55, .38, .12, .35)
+                else r.band:SetVertexColor(1, 1, 1, shade and .035 or 0) end
+                place(r, h)
             end
-            y = y + 4
-        end
-        if footer then
-            used = used + 1
-            local f = t.row(used)
-            f.group, f.member = false, false
-            if f.act then f.act:Hide() end
-            for _, fs in pairs(f.cells) do fs:SetText(""); fs:Hide() end
-            fontFor(f.detail)
-            f.detail:ClearAllPoints()
-            f.detail:SetPoint("TOPLEFT", f, "TOPLEFT", 2, -8)
-            f.detail:SetWidth(width - 4)
-            f.detail:SetText(footer)
-            f.detail:SetTextColor(.6, .56, .5)
-            f.detail:Show()
-            f.band:SetVertexColor(0, 0, 0, 0)
-            place(f, 24 + (tonumber((f.detail:GetStringHeight())) or 14))
-        end
-        for i = 1, used do t.rows[i]:EnableMouse(t.rows[i].group ~= false or t.rows[i].member ~= false) end
-        for i = used + 1, #t.rows do t.rows[i]:Hide() end
-        t.content:SetHeight(math.max(1, y + 8))
-        t.area:UpdateScrollChildRect()
-        if not t.keep then t.area:SetVerticalScroll(0) end
-        t.keep = nil
+            if index == #g.rows or st.folded[g.title] then
+                group, index, y = group + 1, 0, y + 4
+            else index = index + 1 end
+        end, function()
+            if footer then
+                used = used + 1
+                local f = t.row(used, sheet)
+                f.group, f.member = false, false
+                if f.act then f.act:Hide() end
+                for _, fs in pairs(f.cells) do fs:SetText(""); fs:Hide() end
+                fontFor(f.detail)
+                f.detail:ClearAllPoints()
+                f.detail:SetPoint("TOPLEFT", f, "TOPLEFT", 2, -8)
+                f.detail:SetWidth(width - 4)
+                f.detail:SetText(footer)
+                f.detail:SetTextColor(.6, .56, .5)
+                f.detail:Show()
+                f.band:SetVertexColor(0, 0, 0, 0)
+                place(f, 24 + (tonumber((f.detail:GetStringHeight())) or 14))
+            end
+            for i = 1, used do sheet.rows[i]:EnableMouse(sheet.rows[i].group ~= false or sheet.rows[i].member ~= false) end
+            for i = used + 1, #sheet.rows do sheet.rows[i]:Hide() end
+            local updating = t.frontRows ~= nil
+            G.publishRows(t, sheet)
+            t.content:SetHeight(math.max(1, y + 8))
+            t.area:UpdateScrollChildRect()
+            if not (t.keep or updating) then t.area:SetVerticalScroll(0) end
+            t.keep = nil
+        end)
     end
     function t.redraw() if t.last then t.draw(t.last[1], t.last[2]) end end
     return t
@@ -3361,8 +3386,7 @@ end
 function G.memberCells(name, issue, issueSort)
     local m = roster[name] or {}
     local cc = G.classColor(m)
-    local ledger = ns.addonStatus(db, name, G.myVersion)
-    local _, cmp = ns.addonStatus(db, name, G.myVersion)
+    local ledger, cmp = ns.addonStatus(db, name, G.myVersion)
     local away = tonumber(m.daysAway)
     local where = m.online and (m.zone and m.zone ~= "" and safeText(m.zone) or "Online")
         or ("Offline" .. (away and away > 0 and (" - %d day%s"):format(away, away == 1 and "" or "s") or ""))
@@ -3389,16 +3413,11 @@ end
 function G.refreshWatch()
     local away, stalled, overdue = ns.watchList(db, roster, time(), G.today())
     G.watchHeading:SetText("Watch")
-    local known = {}
-    for _, r in ipairs(ns.rosterRows(db, roster, myRank(), "All", me)) do known[r.name] = r end
+    local t, tasks, known = G.watchTable, {}, nil
     local function group(title, empty, list, describe)
         local rows = {}
         for _, a in ipairs(list) do
-            local text, sortValue = describe(a)
-            local cells, sort = G.memberCells(a.name, text, sortValue)
-            local detail = known[a.name] and ns.rosterDetail(known[a.name]) or {}
-            -- 0.257.0: Send a word, on the member's own row (G.wordAct, PanelPeople.lua).
-            rows[#rows+1] = {id = a.name, cells = cells, sort = sort, detail = #detail > 0 and table.concat(detail, "\n") or "Nothing more on record.", act = G.wordAct(a.name)}
+            tasks[#tasks+1] = {a=a, rows=rows, describe=describe, title=title}
         end
         return {title = title, empty = empty, rows = rows}
     end
@@ -3420,7 +3439,69 @@ function G.refreshWatch()
         end),
     }
     if concerns then table.insert(groups, 1, concerns) end
-    G.watchTable.draw(groups, "Select a group's header to fold it. Select a member to see more.\nColumn headings: select to sort, again to reverse. Drag the right edge to resize. Right-click to reset.\nDays away come from the guild roster. The rest comes from this addon's records.")
+    local record, snapshot = db, {}
+    local style = {G.fontRevision or 0, G.theme(), G.lookNow(), db.ui.compact or false, t.area:GetWidth(), ns.paletteNow or false}
+    local same = G.driver and not G.measuring and t.frontRows and t.watchCount == #tasks
+        and t.hadConcerns == (concerns ~= nil) and G.sameFields(style,t.watchStyle)
+    local function remember(title, item)
+        local id = title .. "|" .. item.id
+        snapshot[id] = item
+        if same then
+            local old = t.watchRows[id]
+            same = old and G.sameFields(old.sort,item.sort) and (old.act and old.act[1]) == (item.act and item.act[1])
+            if same and t.open and t.open[id] then
+                local function detail(r) return type(r.detail) == "function" and r.detail() or r.detail end
+                same = detail(old) == detail(item)
+            end
+            if same then
+                for key, cell in pairs(item.cells) do
+                    local was = old.cells[key]
+                    if was[1] ~= cell[1] or not G.sameFields(was[2],cell[2]) then same = false break end
+                end
+            end
+        end
+    end
+    if concerns then
+        same = same and t.concernCount == #concerns.rows
+        for _, item in ipairs(concerns.rows) do remember(concerns.title, item) end
+    end
+    local function build(i)
+        local task = tasks[i]
+        local name = task.a.name
+        local text, sortValue = task.describe(task.a)
+        local cells, sort = G.memberCells(name, text, sortValue)
+        local function detail()
+            if not known then
+                known = {}
+                for _, r in ipairs(ns.rosterRows(db, roster, myRank(), "All", me)) do known[r.name] = r end
+            end
+            local lines = known[name] and ns.rosterDetail(known[name]) or {}
+            return #lines > 0 and table.concat(lines, "\n") or "Nothing more on record."
+        end
+        local item = {id=name, cells=cells, sort=sort, detail=detail, act=G.wordAct(name)}
+        task.rows[#task.rows+1] = item
+        remember(task.title, item)
+    end
+    local function finish()
+        if record ~= db then return end
+        t.watchCount, t.watchRows, t.watchStyle = #tasks, snapshot, style
+        t.hadConcerns, t.concernCount = concerns ~= nil, concerns and #concerns.rows
+        if same then
+            -- Keep fresh details available when the member is expanded.
+            for _, g in ipairs(t.last[1]) do
+                for _, row in ipairs(g.rows) do row.detail = snapshot[g.title .. "|" .. row.id].detail end
+            end
+            return
+        end
+        G.watchTable.draw(groups, "Select a group's header to fold it. Select a member to see more.\nColumn headings: select to sort, again to reverse. Drag the right edge to resize. Right-click to reset.\nDays away come from the guild roster. The rest comes from this addon's records.")
+    end
+    if t.frontRows and G.driver and G.running == "refresh" then
+        G.stageRows(t, #tasks, build, finish)
+    else
+        if G.fills then G.fills[t] = nil end
+        for i = 1, #tasks do build(i) end
+        finish()
+    end
 end
 
 -- Call to arms: a member under attack asks the guild for help, with a marker on the Guild Map.
@@ -3455,8 +3536,8 @@ function G.onCallNow(sender, onWatch)
     G.vcCall = nil
     if not (db.ui.notices.calls == false) and not db.ui.bigAlerts and db.ui.callAlerts ~= false then pcall(G.bigAlert, text, ns.lookColor(db.ui, "calls")) end
     if G.gm and c.mapID and c.mapID > 0 then
-        G.gm.members["Call: " .. c.by] = {mapID = c.mapID, x = c.x, y = c.y, class = "UDL_CALL", level = 0,
-            at = time() + ns.CALL_LASTS - ns.POS_EXPIRE}
+        G.gm.setMember("Call: " .. c.by, {mapID = c.mapID, x = c.x, y = c.y, class = "UDL_CALL", level = 0,
+            at = time() + ns.CALL_LASTS - ns.POS_EXPIRE})
     end
 end
 
@@ -4328,6 +4409,7 @@ function G.makeMinimapButton()
     end)
     b:SetScript("OnDragStart", function(self)
         if G.pieceGet("menu", "locked") then return end
+        G.beginDrag(self, "Minimap button")
         self:SetScript("OnUpdate", function()
             local mx, my = Minimap:GetCenter()
             local cx, cy = GetCursorPosition()
@@ -4337,7 +4419,8 @@ function G.makeMinimapButton()
             G.updateMinimapButton()
         end)
     end)
-    b:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+    b:SetScript("OnDragStop", function(self)
+        G.endDrag(self); self:SetScript("OnUpdate", nil) end)
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText("The Black Ledger", ns.goldText())
@@ -4398,6 +4481,7 @@ function G.minimapSpot(degrees)
 end
 
 function refreshRoster()
+    local previous, priorDuplicates = roster, G.duplicates
     if G.practice then return end
     -- 0.253.0: another guild's roster is never read, so its members never land in the news or the Roster Book.
     if G.guildState() == "locked" then roster, G.duplicates, G.rosterRead = {}, {}, 0 return end
@@ -4464,6 +4548,13 @@ function refreshRoster()
     end
     G.duplicates = duplicates
     if courier then courier.pump() end
+    if G.driver and previous and G.sameFields(priorDuplicates, duplicates) and G.rosterDay == G.today() then
+        local same = true
+        for name, m in pairs(roster) do if not G.sameFields(m, previous[name]) then same = false break end end
+        if same then for name in pairs(previous) do if not roster[name] then same = false break end end end
+        if same then return end
+    end
+    G.rosterDay = G.today()
     G.refreshSoon()
 end
 
@@ -4634,8 +4725,9 @@ function startCourier()
     G.gm = ns.newGuildMap(G.mapApi())
     G.painter = ns.newMapPainter(G.gm, G.mapApi())
     ns.guildMap, ns.mapTick = G.gm, G.mapTick
-    C_Timer.NewTicker(2, function() G.timed("map", G.mapTick) end)
-    C_Timer.NewTicker(1, function() G.timed("scans", G.scanTick) end)
+    G.startPacing()
+    C_Timer.NewTicker(2, function() if G.drag or not G.queueWork("map") then G.timed("map", G.mapTick) end end)
+    C_Timer.NewTicker(1, function() if G.drag or not G.queueWork("scans") then G.timed("scans", G.scanTick) end end)
     C_Timer.NewTicker(0.1, function() G.timed("heartbeat", G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then pcall(C_Calendar.OpenCalendar) end
@@ -4706,10 +4798,12 @@ end
 -- 0.135.0: records come in bursts, and each one used to redraw the whole window. The first redraws at once, and the
 -- rest of that second share one redraw at the next tick.
 function G.refreshSoon(tick)
+    G.warm = nil
     if not frame:IsShown() then G.refreshDue = nil return end
     local now = GetTime and GetTime() or time()
     if not tick and G.refreshedAt and now - G.refreshedAt < 1 then G.refreshDue = true return end
     G.refreshDue, G.refreshedAt = nil, now
+    if G.queueWork("refresh") then return end
     refresh()
 end
 

@@ -1464,6 +1464,12 @@ function G.mapTick()
     G.gm.expire(now)
     G.pvpPaused = db.ui.pauseInPvP and G.inPvP() or false
     if not G.practice then G.sendMapPosition(now) end
+    if G.drag and G.queueWork("paint") then return end
+    G.paintMap()
+end
+
+function G.paintMap()
+    local now = time()
     local show = db.showGuildMap ~= false
     local size = db.ui.dotSize == "Small" and 7 or db.ui.dotSize == "Large" and 14 or 10
     local pins = G.libs().pins
@@ -1517,7 +1523,10 @@ function G.mapTick()
     local heat = seen and db.ui.mapHeat == true and G.featureOn("pressure") and ns.groundHeat(db, time()) or none
     pcall(G.painter.marks, "heat-world", WorldMapFrame, heat, size + 10)
     pcall(G.painter.marks, "heat-zone", BattlefieldMapFrame, heat, size + 8)
-    if G.drawTracker then pcall(G.drawTracker, "mapmembers") end
+    if G.drawTracker and (not G.driver or G.lastMap ~= G.gm or G.lastDots ~= G.gm.revision) then
+        G.lastMap, G.lastDots = G.gm, G.gm.revision
+        pcall(G.drawTracker, "mapmembers")
+    end
 end
 
 function G.warfrontTick()
@@ -8576,9 +8585,9 @@ function G.cardMake(name, place, width, rows)
     f:SetMovable(true)
     f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    f:SetScript("OnDragStart", function(self) self:StartMoving(); G.beginDrag(self, "Battle") end)
     f:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
+        G.endDrag(self); self:StopMovingOrSizing()
         local l, t = self:GetLeft(), self:GetTop()
         if db and db.ui and type(l) == "number" and type(t) == "number" then db.ui[place] = {l, t} end
     end)

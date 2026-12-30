@@ -153,7 +153,7 @@ local function scan(copy)
 end
 home=function()
     if H.invalid then page("The previous report could not be verified. Keep it for the owner. No results will be overwritten.",{}); return end
-    if not H.read or not H.read("profile") then page("Load The Black Ledger 0.280.0 and leave practice before testing.",{}); return end
+    if not H.read or not H.read("profile") then page("Load The Black Ledger 0.281.0 and leave practice before testing.",{}); return end
     if not H.code or H.picking then
         local options={}
         for i=1,9 do

@@ -1,4 +1,4 @@
-# The Black Ledger 0.280.0
+# The Black Ledger 0.281.0
 
 - The Black Ledger is The Undead Lords' own addon.
 - Your Path, PvP and PvE, the guild calendar, bounties and Inner Council's work all happen here.
@@ -6,7 +6,7 @@
 
 ## Addons required for full functionality
 
-**For all features to work, install and enable compatible versions of the addons below.** The Black Ledger can open on its own. In **Settings → Features → Other addons**, **Needs** means the feature requires that addon. **More with** means the feature still works in a simpler way without it. Type `/blackledger check` to see what is running.
+**For all features to work, install and enable compatible versions of the addons below.** The Black Ledger can open on its own. In **Settings, Features, Other addons**, **Needs** means the feature requires that addon. **More with** means the feature still works in a simpler way without it. Type `/blackledger check` to see what is running.
 
 | Addon | What needs it |
 |---|---|

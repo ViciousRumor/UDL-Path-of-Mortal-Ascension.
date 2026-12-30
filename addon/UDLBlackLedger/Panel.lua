@@ -40,10 +40,10 @@ frame:EnableMouse(true)
 frame:RegisterForDrag("LeftButton")
 frame:SetScript("OnDragStart", function(self)
     if UDLBlackLedgerCharDB and UDLBlackLedgerCharDB.ui and UDLBlackLedgerCharDB.ui.locked then return end
-    self:StartMoving()
+    self:StartMoving(); G.beginDrag(self, "Window")
 end)
 frame:SetScript("OnDragStop", function(self)
-    self:StopMovingOrSizing()
+    G.endDrag(self); self:StopMovingOrSizing()
     local ui = UDLBlackLedgerCharDB and UDLBlackLedgerCharDB.ui
     if ui then
         local point, _, relativePoint, x, y = self:GetPoint()
@@ -476,13 +476,14 @@ for i, col in ipairs(G.ROSTER_COLUMNS) do
         grip:SetScript("OnEnter", function(self) self.line:SetVertexColor(1, .82, 0, 1) end)
         grip:SetScript("OnLeave", function(self) if not G.rosterDrag then self.line:SetVertexColor(.73, .64, .57, .45) end end)
         grip:SetScript("OnMouseDown", function(self)
+            G.beginDrag(self, "Column", true)
             local layout = G.rosterWidths()
             local a, b = G.ROSTER_COLUMNS[i][1], G.ROSTER_COLUMNS[i + 1][1]
             local x = GetCursorPosition and GetCursorPosition() or 0
             G.rosterDrag = {a = a, b = b, wa = layout[a].w, wb = layout[b].w, x = x, layout = layout}
             self:SetScript("OnUpdate", function() G.rosterDragTo(GetCursorPosition and GetCursorPosition() or 0) end)
         end)
-        grip:SetScript("OnMouseUp", function(self)
+        grip:SetScript("OnMouseUp", function(self) G.endDrag(self)
             self:SetScript("OnUpdate", nil)
             G.rosterDrag = nil
             self.line:SetVertexColor(.73, .64, .57, .45)
@@ -582,6 +583,9 @@ function G.refreshCalendar()
     -- The grid is drawn only while the Calendar is on screen.
     if (G.calCells or G.pagesWait) and not (views.calendar:IsShown() and frame:IsShown()) then return end
     G.buildCalendarGrid()
+    if #G.calCells < 42 then
+        if G.measuring then G.calendarBatch() else return end
+    end
     local now = G.realmNow()
     local today = now:sub(1, 10)
     local events = G.events()
@@ -7165,7 +7169,7 @@ function G.redraw()
     G.paletteSync()
     G.baseRefresh()
     if db then pcall(G.checkGates) end
-    if G.drawTrackers then pcall(G.drawTrackers) end
+    if G.drawTrackers and not G.queueWork("trackers") then pcall(G.drawTrackers) end
     if db and (not G.nav or G.nav.view == "guildnotices" or G.nav.view == "postnotice") then G.netStep({"guildnotices", "postnotice"}, G.refreshNotices) end
     if G.warSample and not (G.nav and G.nav.view == "wars") then G.warSample = nil end
     if G.groundSample and not (G.nav and G.nav.view == "grounds") then G.groundSample = nil end
@@ -7196,6 +7200,8 @@ function G.redraw()
 end
 refresh = function()
     G.speedFrom = G.speedFrom or time()
+    G.warm = nil
+    if (G.drag or G.running and G.running ~= "refresh") and G.queueWork("refresh") then return end
     G.lookPass, G.themePass = nil, nil
     if db then G.lookPass, G.themePass = G.lookNow(), G.theme() end
     -- 0.268.0 (owner, Decide 268): the net starts empty, and a screen it covered is tried again.
@@ -7203,6 +7209,12 @@ refresh = function()
     if G.netView and G.nav and G.netView == G.nav.view and views[G.netView] then views[G.netView]:Show() end
     local ok, err = G.timed("screen", G.redraw, G.nav and (G.nav.view or G.nav.tab))
     G.lookPass, G.themePass = nil, nil
+    if G.driver and ok and db and db.ui and G.nav and frame:IsShown() and not next(G.netBad) then
+        local ui = {}
+        for k, v in pairs(db.ui) do ui[k] = v end
+        G.warm = {db=db, ui=ui, day=G.today(), view=G.nav.view, tab=G.nav.tab,
+            width=frame:GetWidth(), height=frame:GetHeight(), rootW=UIParent:GetWidth(), rootH=UIParent:GetHeight()}
+    end
     if not ok then
         local view = G.nav and G.nav.view
         G.netCaught(view or G.nav and G.nav.tab or "window", err)
@@ -7242,9 +7254,9 @@ G.miniBar.text:SetJustifyH("LEFT")
 G.miniBar.waiting = G.miniBar:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
 G.miniBar.waiting:SetPoint("TOPLEFT", G.miniBar.text, "BOTTOMLEFT", 0, -3)
 G.miniBar.waiting:SetJustifyH("LEFT")
-G.miniBar:SetScript("OnDragStart", function(self) self:StartMoving() end)
+G.miniBar:SetScript("OnDragStart", function(self) self:StartMoving(); G.beginDrag(self, "Folded window") end)
 G.miniBar:SetScript("OnDragStop", function(self)
-    self:StopMovingOrSizing()
+    G.endDrag(self); self:StopMovingOrSizing()
     local point, _, rel, x, y = self:GetPoint(1)
     if db and db.ui then db.ui.miniPoint = {point, rel, x, y} end
 end)
@@ -8395,7 +8407,8 @@ afterReceive = function(kind, reason)
 end
 
 frame:RegisterEvent("ADDON_LOADED")
-frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, ...)
+function G.bookEvent(self, event, loaded, text, channel, sender, ...)
+    if event ~= "GUILD_ROSTER_UPDATE" and event ~= "CHAT_MSG_ADDON" then G.warm = nil end
     if event == "CHAT_MSG_ADDON" then
         if not G.guildOK() then return end
         -- While practicing, real records wait and are read when practice ends.
@@ -8422,7 +8435,7 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
         return
     end
     if G.HAUL_EVENTS[event] then pcall(G.haulEvent, event); return end
-    if event == "PLAYER_LOGOUT" then if G.practice then pcall(G.endPractice) end pcall(G.sermonDraft); pcall(G.typedSave); pcall(G.saveShared); pcall(G.samplesBack); pcall(G.practiceRead, true); pcall(G.phylLogout); pcall(G.endSession); pcall(G.leaveNow); return end
+    if event == "PLAYER_LOGOUT" then G.cancelDrag(); if G.practice then pcall(G.endPractice) end pcall(G.sermonDraft); pcall(G.typedSave); pcall(G.saveShared); pcall(G.samplesBack); pcall(G.practiceRead, true); pcall(G.phylLogout); pcall(G.endSession); pcall(G.leaveNow); return end
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
     if event == "SCREENSHOT_SUCCEEDED" or event == "SCREENSHOT_FAILED" then pcall(G.proofDone, event == "SCREENSHOT_SUCCEEDED"); return end
     if event == "UNIT_SPELLCAST_SUCCEEDED" then pcall(G.onIntelCast, loaded, text, channel); return end
@@ -8590,6 +8603,14 @@ frame:SetScript("OnEvent", function(self, event, loaded, text, channel, sender, 
     end
     self:UnregisterEvent("ADDON_LOADED")
     self:RegisterEvent("PLAYER_LOGIN")
+end
+frame:SetScript("OnEvent", function(...)
+    local d = G.drag
+    if not (d and d.frames and G.speedClock) then return G.bookEvent(...) end
+    local from, own = G.speedClock(), d.own
+    local ok, err = pcall(G.bookEvent, ...)
+    d.own = own + G.speedClock() - from
+    if not ok then G.cancelDrag(); error(err, 0) end
 end)
 
 -- Records: back up, restore and recover (Backup.lua does the work).

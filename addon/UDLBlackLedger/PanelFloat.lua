@@ -206,7 +206,7 @@ function G.goDraw()
     if G.goText ~= text then G.goText, G.goAt = text, 1 end
     local n, typed = #G.findResults, #(text:gsub("%s", ""))
     G.goAt = math.max(1, math.min(G.goAt or 1, math.max(1, n)))
-    P.bg:SetAlpha(0)
+    P.bg:Hide()
     for _, k in ipairs({"lookFill", "lookEdge", "lookShadow"}) do if type(P[k]) == "table" then P[k]:SetShown(false) end end
     P:ClearAllPoints()
     P:SetPoint("TOPLEFT", frame, "TOPLEFT", 172, -57)
@@ -398,8 +398,8 @@ function G.stSlider(host, spec)
     -- The game moves the thumb it is given. That one is clear, and the knob you see stands at the end of the fill.
     s.thumb = G.modernTex(s, "OVERLAY", 0, "Round")
     s.thumb:SetSize(13, 13)
-    s.thumb:SetAlpha(0)
     if s.SetThumbTexture then s:SetThumbTexture(s.thumb) end
+    s.thumb:Hide(); s.thumb:SetAlpha(0)
     s.knob = G.modernTex(s, "OVERLAY", 1, "Round")
     s.knob:SetSize(13, 13)
     s.knob:SetPoint("CENTER", s.fill, "RIGHT", 0, 0)
@@ -412,7 +412,8 @@ function G.stSlider(host, spec)
         s.words:SetText(spec.show(v))
     end
     s:SetScript("OnValueChanged", function(self, v) if type(v) == "number" then self.at = G.stRound(v, spec); self.paint(self.at) end end)
-    s:SetScript("OnMouseUp", function(self) G.stSlid(self) end)
+    s:SetScript("OnMouseDown", function(self) G.beginDrag(self, "Slider", true) end)
+    s:SetScript("OnMouseUp", function(self) G.endDrag(self); G.stSlid(self) end)
     return s
 end
 function G.stRound(v, spec) return G.clamp(math.floor((v - spec.from) / spec.step + .5) * spec.step + spec.from, spec.from, spec.to) end
@@ -511,7 +512,7 @@ end
 -- Left out on purpose: Inner Council's guild switches and amounts, practice, records, profiles, keys of the game,
 -- and every choice about what is shared with the guild, so a reset never starts sharing what a member turned off.
 ns.PAGE_RESET = {
-    ["Window"] = {"scale", "opacity", "locked", "openOnLogin", "features.starter"},
+    ["Window"] = {"order", "scale", "opacity", "locked", "openOnLogin", "features.starter"},
     ["Colors and shape"] = {"accent", "skinCorner", "skinShadow", "skinCards", "skinMotion", "skinIcons"},
     ["Icons"] = {"icons"},
     ["Login splash"] = {"splash", "quietUnder"},
@@ -696,6 +697,7 @@ function G.stPlace()
     if type(bar) == "table" and bar.SetShown then bar:SetShown(not fits) end
     G.stTurn = fits ~= (G.stWide == true)
     G.stWide = fits or nil
+    if G.stTurn then G.stBar() end
     local last = list[#list]
     if last and last.stCard and last.tall then last.stCard(fits and high - last.y or last.tall) end
     G.lookCardsHide(G.settingsContent, 1)
@@ -746,14 +748,22 @@ function G.stDress(s, room)
     local nameW, at, step = 124, 140, ns.MODERN_ROW
     G.face(s.label, 11, true)
     s.label:SetText((s.counted or s.text):upper())
-    -- With a large font the shorter count, so the heading never runs under its buttons.
-    if s.countedShort and (tonumber((s.label:GetStringWidth())) or 0) > 280 then s.label:SetText(s.countedShort:upper()) end
     s.label:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
     s.label:ClearAllPoints()
     s.label:SetPoint("TOPLEFT", s.host, "TOPLEFT", 11, -11)
     -- 0.253.0: the heading's own buttons end where the rows' buttons end.
+    local first = room
     for _, p in ipairs(G.settingShown(s.row) or {}) do
-        p.x:ClearAllPoints(); p.x:SetPoint("TOPLEFT", s.host, "TOPLEFT", (p.at or p.px) - 3, p.py)
+        local left = (p.at or p.px) - 3
+        first = math.min(first, left)
+        p.x:ClearAllPoints(); p.x:SetPoint("TOPLEFT", s.host, "TOPLEFT", left, p.py)
+    end
+    if s.countedShort then
+        local available = math.max(1, first - 22)
+        s.label:SetWidth(available)
+        if (tonumber((s.label:GetUnboundedStringWidth())) or tonumber((s.label:GetStringWidth())) or 0) > available then
+            s.label:SetText(s.countedShort:upper())
+        end
     end
     local deep = step
     local even, wide = G.stEven(s, picks)
@@ -1022,9 +1032,9 @@ function G.pieceFrame(key, wide, high, point, y)
     f.top:SetTexture(ns.MODERN_ART .. "Rule")
     f.top:SetHeight(1)
     f.top:SetPoint("TOPLEFT", f, "TOPLEFT", 12, 0); f.top:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, 0)
-    f:SetScript("OnDragStart", function(self) if not G.pieceGet(key, "locked") then self:StartMoving() end end)
+    f:SetScript("OnDragStart", function(self) if not G.pieceGet(key, "locked") then self:StartMoving(); G.beginDrag(self, key) end end)
     f:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
+        G.endDrag(self); self:StopMovingOrSizing()
         local p, _, rel, x, at = self:GetPoint(1)
         db.ui.pieces = type(db.ui.pieces) == "table" and db.ui.pieces or {}
         db.ui.pieces[key] = type(db.ui.pieces[key]) == "table" and db.ui.pieces[key] or {}
@@ -1405,7 +1415,7 @@ function G.floatTracker(f, alpha)
         for _, x in ipairs({f, f.closeButton, f.minButton, f.optButton, f.topButton}) do x:HookScript("OnEnter", enter); x:HookScript("OnLeave", leave) end
     end
     for _, k in ipairs({"lookFill", "lookBar", "lookEdge", "lookShadow"}) do if type(f[k]) == "table" then f[k]:SetShown(false) end end
-    f.bar:SetAlpha(0); f.bg:SetAlpha(0)
+    f.bar:Hide(); f.bg:Hide()
     f.mPanel.fit(tonumber(alpha) or .8, C.border); f.mPanel.show(true)
     G.modernTint(f.mTop, C.gold, .7); f.mTop:Show()
     f.mLook()
