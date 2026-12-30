@@ -1,5 +1,5 @@
 Version: 0.285.0
-Step: Final 0.285.0 synthetic guild and budget tests running before branch and wording handoff.
-Last test: 183 layout checks at 12, 15 and 22. All 44 handbook test mutations caught. 30 Python, 153 Node, 27 certification tests and all six rank sweeps passed.
-Pull requests: 480 merged. No new pull request yet.
-Blocked: Unchanged Companion Emblem64 warning from the separate static validator.
+Step: Pushed 0.285.0 and both review documents. Opening one pull request into main.
+Last test: All Ledger and helper checks passed. 12458 of 18000 KB. Helper 1959 of 2000 KB. No layout issues at 12, 15 or 22.
+Pull requests: 480 merged, main bbe1441d. New request pending.
+Blocked: The existing Companion static check reports Emblem64. All four runtime tests pass.
