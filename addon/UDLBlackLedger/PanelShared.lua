@@ -2176,7 +2176,7 @@ function G.lookClose(b, size)
     if size then b:SetSize(size, size) end
     for _, get in ipairs({"GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture"}) do
         local t = b[get] and b[get](b)
-        if type(t) == "table" and t.Hide then t:Hide() end
+        if type(t) == "table" and t.Hide then t:Hide(); t:SetAlpha(0) end
     end
 end
 -- A floating panel (the gear list, search results, the splash, a menu): fill, border and shadow.
@@ -4024,7 +4024,7 @@ function G.skin(b, home)
 end
 
 function G.repaintButton(b)
-    for _, part in ipairs(b.udlTemplate) do part:Hide() end
+    for _, part in ipairs(b.udlTemplate) do part:Hide(); part:SetAlpha(0) end
     b.udlLook = nil
     G.paintSkin(b)
 end

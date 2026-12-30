@@ -13,6 +13,33 @@ src=src:gsub("local methods = {}",[[local methods = {}
 -- pixel at 3.5 percent tint, not an opaque square when UI alpha returns to 1.
 src=src:gsub("function methods:SetVertexColor%(r, g, b%)", "function methods:SetVertexColor(r, g, b, a) self.tintAlpha=a or 1;")
 local newClient=assert(loadstring(src.."\nreturn newClient"))()
+-- A press can re-show client-owned artwork without playing a fade.
+do
+    local c=newClient("Rumor")
+    local g,e=c.ns.panel,c.env
+    local parts={}
+    local function button(name)
+        local b=e.CreateFrame("Button",nil,e.UIParent)
+        for _,state in ipairs({"Normal","Pushed","Highlight","Disabled"}) do
+            local t=b:CreateTexture(nil,"ARTWORK")
+            b["Get"..state.."Texture"]=function() return t end
+            parts[name.." "..state]=t
+        end
+        return b
+    end
+    local b=button("button")
+    b.Left=b:CreateTexture(nil,"BACKGROUND")
+    g.skin(b)
+    g.lookClose(button("close"))
+    parts.thumb=g.stSlider(e.UIParent,{from=0,to=1,step=.1,show=tostring}).thumb
+    local exposed={}
+    for name,t in pairs(parts) do
+        assert(not t:IsShown(),name.." must stay hidden through a fade")
+        t:Show()
+        if t:GetAlpha()~=0 then exposed[#exposed+1]=name end
+    end
+    assert(#exposed==0,"Client exposed "..table.concat(exposed,", "))
+end
 local function check(paced,knight)
     local c=newClient(knight and "Morth" or "Rumor")
     local n,e=c.ns,c.env

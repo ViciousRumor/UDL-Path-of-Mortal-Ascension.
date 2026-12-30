@@ -399,7 +399,7 @@ function G.stSlider(host, spec)
     s.thumb = G.modernTex(s, "OVERLAY", 0, "Round")
     s.thumb:SetSize(13, 13)
     if s.SetThumbTexture then s:SetThumbTexture(s.thumb) end
-    s.thumb:Hide()
+    s.thumb:Hide(); s.thumb:SetAlpha(0)
     s.knob = G.modernTex(s, "OVERLAY", 1, "Round")
     s.knob:SetSize(13, 13)
     s.knob:SetPoint("CENTER", s.fill, "RIGHT", 0, 0)
