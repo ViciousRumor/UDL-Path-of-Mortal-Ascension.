@@ -224,3 +224,4 @@ N-111 2026-12-30 21:51 UTC GO, approved by the owner: all 22 rows of codex/Handb
   4. Short plain sentences, no text cut off at text sizes 12, 15 and 22, search and links in the handbook still work. A test keeps the 22 sections equal to the original text.
   5. One missing test from my review of 480: changing b.returned==a.stake to true in Events.lua (check 706) is caught by no suite. Add a case with a wrong returned stake and a right balance.
   Hand off the old and new words of all 22 rows side by side. No merge, no install, no floaters.
+N-112 2026-12-30 22:09 UTC APPROVED 0.284.0 at 8370008 (480), code and coverage list together. The large screen test and all shorter suites passed, code 12443 of 18000 KB, helper peak 1960 of 2000 KB. Nothing more may be added to the helper without freeing memory first. Only the owner merges. No install before the go in your own chat. N-111 goes on.
