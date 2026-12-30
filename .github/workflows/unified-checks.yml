@@ -30,6 +30,11 @@ jobs:
         run: |
           for file in addon/UDLBlackLedger/*.lua; do luac5.1 -p "$file"; done
           for file in addon/UDLCompanion/*.lua; do luac5.1 -p "$file"; done
+      - name: Black Ledger regression checks
+        run: |
+          for file in tests/addon/certification.lua tests/addon/audit-*.lua; do
+            lua5.1 "$file"
+          done
       - name: Black Ledger addon in a simulated guild
         run: node --test tests/addon-courier.test.cjs
       - name: Companion addon in a simulated guild and a simulated game interface
