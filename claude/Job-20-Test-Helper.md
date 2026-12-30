@@ -149,8 +149,9 @@ Words: short and plain. No check IDs in a question, only small beside the title.
 2. **Screens that cannot be measured.** Separate codes for a drawing error, a changed screen and no measurements. Report G.drawFaults as a safe code. Unavailable stays apart, with why: rank, progress, setting or switch.
 3. **Cut off text.** Use IsTruncated where the game has it. Count a label once, with one reason. Prove the detector on good and broken examples, with Words and names as the test case, before any layout is changed. Include the text size in use.
 4. **Fonts.** Try Cinzel-SemiBold and CrimsonPro-Regular again a moment later and read back GetFont before calling it a failure.
-5. **The new window, the 9 tasks, steps, My results, Finish, the report and the reader.** All of group C. Group B checks that already work today keep working. The rest of B says Helper: not ready yet and is never asked.
-6. addon/TESTING.md rewritten for the new window, on one page.
+5. **Faults the owner had to find by eye in 0.280.0.** The scan reads these itself on every screen, after the opening fade, with Motion as the player has it, and never asks about them: a plain white texture that is shown, covers something and is not nearly clear (read IsVisible, GetEffectiveAlpha where there is one, and the vertex color); a page or card wider than the area it stands in; a long page that opens below its top; a tracker tooltip that repeats a line shown in full. The menu order is only reported as Own order or A to Z, never as a problem, and the scan never changes it. It changes no setting. Prove it with Motion on and off in the simulated tests.
+6. **The new window, the 9 tasks, steps, My results, Finish, the report and the reader.** All of group C. Group B checks that already work today keep working. The rest of B says Helper: not ready yet and is never asked.
+7. addon/TESTING.md rewritten for the new window, on one page.
 
 ## Part 2, version 0.283.0
 First push codex/Job-20-Coverage.md, no code: one row for each group B and C check, with the event or value read, what must be true first, pass rule, failure rule and the test for it. Mark any the helper cannot prove. **I review that before you build.** Then build it, most useful first: dungeon and raid, battleground, open world, with a guildmate, the rest.
