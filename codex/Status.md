@@ -1,5 +1,5 @@
 Version: 0.284.0
-Step: Coverage published. Building Part 2 and comparing the handbook
-Last test: 164 coverage rows matched the job list without duplicates
+Step: Handbook list ready. Implementing tested play checks
+Last test: 22 handbook rows checked. 164 coverage rows matched
 Pull requests: none
-Blocked: Unprovable checks stay open with a reason
+Blocked: Policy items marked Owner for review
