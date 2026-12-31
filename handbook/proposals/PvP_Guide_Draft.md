@@ -81,7 +81,7 @@ Don't know a word? Select it.
 - To claim a bounty kill, press Sacrifice to Myrkul on the Bounty kill tracker or type /bl sacrifice within two minutes.
 - Guild bounty: gold on a whole enemy guild, split over the kills the placer chose. Any open world kill of its members takes a share.
 - Quick bounty: a key puts a bounty on your target, with the gold you chose in Settings. /bl undo takes it back for a few seconds.
-- Camping card: one enemy kills you twice in 5 minutes, and a card offers a Call to arms or a pledge.
+- Camping card: one enemy kills you twice in 5 minutes, and a card offers a Call to Arms or a pledge.
 - Guild sightings: Enemy intelligence lists every enemy the guild saw in 30 minutes. Select one to track it with a map pin.
 - Go to that layer: Layer beside a fresh sighting asks who saw the enemy for an invite. A group may not always move you.
 - Last seen: World PvP says where, when and by whom each Kill on Sight name was seen, for 7 days.
