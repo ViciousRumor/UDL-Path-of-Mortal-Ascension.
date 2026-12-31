@@ -41,7 +41,7 @@ end
 -- Whether a member is still a Recruit not yet admitted: a Recruit's guild rank with no admission on record.
 -- An admission counts at once, before an officer changes the guild rank.
 function ns.unadmittedRecruit(db, name, roster)
-    local r = roster and roster[ns.shortName(tostring(name or ""))]
+    local r = ns.rosterEntry and ns.rosterEntry(roster, name) or (roster and roster[ns.shortName(tostring(name or ""))])
     if not (r and r.rank == "Recruit") then return false end
     local m = db.members and db.members[tostring(name):lower()]
     if not (m and m.entry) then return true end
@@ -212,7 +212,8 @@ end
 
 -- Keep an admission or promotion. Returns kind, key, or nil and the reason.
 function ns.receiveRank(db, record, sender, me, roster)
-    local senderRank = roster[sender] and roster[sender].rank
+    local m = ns.rosterEntry and ns.rosterEntry(roster, sender) or (roster and roster[sender])
+    local senderRank = m and m.rank
     if senderRank ~= "Inner Council" then return nil, "sender is not Inner Council" end
     local review = record.review
     if not (type(review) == "table" and review.role == "Inner Council" and ns.sameName(review.reviewer, sender)

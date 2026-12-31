@@ -8,7 +8,7 @@ local c = assert(loadstring(source:sub(1, cut - 1) .. 'return newClient("Rumor")
 local ns, now = c.ns, c.env.time()
 ns.panel.openView("bounties")
 local db, today = ns.panelEnv.db, ns.timestamp(now):sub(1, 10)
-local roster = {Morth = {rank = "Knight"}, Bone = {rank = "Recruit"}, Vigil = {rank = "Squire"}}
+local roster = {Morth = {rank = "Knight"}, Bone = {rank = "Recruit"}, Vigil = {rank = "Squire"}, Hollow = {rank = "Inner Council"}}
 local function take(json, sender)
     assert(ns.receiveBounty(db, json, ns.decode(json), sender, "Rumor", roster, today))
 end

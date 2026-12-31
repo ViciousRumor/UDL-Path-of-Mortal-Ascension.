@@ -199,7 +199,7 @@ end
 function G.cwLearnNow()
     if not G.cwOn("learnrun") or G.groupSize() < 2 then return nil end
     local a = ns.runs(db).active
-    return ns.learnIn(db, G.cwNames(), a and a.kind == "party" and a.place or nil, G.serverNow())
+    return ns.learnIn(db, G.cwNames(), a and a.kind == "party" and a.place or nil, G.serverNow(), a and a.bosses or nil)
 end
 function G.cwLearnPlaces()
     local out, level = {}, G.cwLevel or G.unLevel()

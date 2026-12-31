@@ -1,5 +1,12 @@
 # The Black Ledger: changes
 
+## 0.286.0
+
+- Older approved Paths stay kept across logins and reloads while damaged saves are still cleared.
+- Guild name matching now handles surnames and accented names consistently across roster seats, whispers, Guild Map, raid loot, DKP adjustments and departure cleanup, while refusing shared first names.
+- Record seals, guild recovery, deed petitions, bounties, Banners, War Camps and Shield of the Fallen apply stricter record validation and state checks.
+- Upper Blackrock Spire is now separated from Lower Blackrock Spire by bosses, guild dungeon clears credit the first reporter for Myrkul's Draft, Drill and Duel night reminders read space-separated times, and multi-day War Camps sync up to seven days ahead.
+
 ## 0.285.0
 
 - What Inner Council can see now explains who receives concerns and other records, including what guild addons receive.

@@ -11,7 +11,7 @@ local low = ns.lowName
 -- Each addon says its own ID on its own records. An ID belongs to the first member who claims it and follows that
 -- member through a rename. A character with no readable ID (practice, tests) gets one made from its name.
 function ns.nameId(name) return "n:" .. low(ns.shortName(tostring(name or ""))) end
-function ns.idOk(pid) return type(pid) == "string" and #pid >= 3 and #pid <= 48 and pid:match("^[%w%-:' ]+$") ~= nil end
+function ns.idOk(pid) return type(pid) == "string" and #pid >= 3 and #pid <= 48 and pid:match("^[%w%-:' \128-\255]+$") ~= nil end
 function ns.idBook(db)
     local b = ns.pvePart(db, "ids")
     b.byId = type(b.byId) == "table" and b.byId or {}

@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.286.0"] = "Older Paths stay kept, surname and accented names sync cleanly, Upper Blackrock Spire tracks on its own and Drill reminders work",
     ["0.285.0"] = "Open What Inner Council can see in the Handbook to learn who receives your records and concerns",
     ["0.284.0"] = "While recording, the Test Helper checks more steps as you play. Steps it cannot confirm stay open",
     ["0.283.0"] = "Tab headings now follow your font choice. The Test Helper no longer flags a button for its own label",

@@ -133,22 +133,96 @@ function ns.buildSeal(recordJson, to, now)
         .. ',"to":[' .. table.concat(quoted, ",") .. '],"sealedAt":' .. ns.quote(ns.timestamp(now)) .. "}"
 end
 
+local function sealNameKey(name)
+    local s = ns.shortName and ns.shortName(name) or tostring(name or ""):gsub("%-.*$", "")
+    return s:gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s+", " "):lower()
+end
+
+local function sameSealer(a, b, roster)
+    if type(a) ~= "string" or type(b) ~= "string" then return false end
+    if ns.sameName(a, b) then return true end
+    local sa = ns.shortName and ns.shortName(a) or a
+    local sb = ns.shortName and ns.shortName(b) or b
+    if ns.sameName(sa, sb) then return true end
+    if roster and ns.rosterEntry then
+        local _, ka = ns.rosterEntry(roster, a)
+        local _, kb = ns.rosterEntry(roster, b)
+        if ka and kb and ns.sameName(ka, kb) then return true end
+    end
+    return false
+end
+
+local function recordSealer(entry, sealerName, seat, roster)
+    for name in pairs(entry.sealers) do
+        if name ~= sealerName and sameSealer(name, sealerName, roster) then
+            entry.sealers[name] = nil
+        end
+    end
+    entry.sealers[sealerName] = seat
+end
+
+local function hasSealer(entry, who, roster)
+    for name in pairs(entry and entry.sealers or {}) do
+        if sameSealer(name, who, roster) then return true end
+    end
+    return false
+end
+
 -- Who has sealed, and whether the Arch Lich and two Officers are among them.
-function ns.sealCount(entry)
+function ns.sealCount(entry, roster)
+    local sealers = entry and entry.sealers
+    if type(sealers) ~= "table" or not next(sealers) then return 0, 0 end
+    local full, fullBest, bare, bareBest, fullFirst = {}, {}, {}, {}, {}
+    for name, seat in pairs(sealers) do
+        if type(name) == "string" and (seat == "Arch Lich" or seat == "Officer") then
+            local rawKey = sealNameKey(name)
+            if rawKey ~= "" then
+                local resolved, skip = name, false
+                if roster and ns.rosterEntry then
+                    local m, key, ambiguous = ns.rosterEntry(roster, name)
+                    if ambiguous then
+                        skip = true
+                    elseif m and type(m.display) == "string" and m.display ~= "" then
+                        resolved = m.display
+                    elseif key then
+                        resolved = key
+                    end
+                end
+                if not skip then
+                    local k = resolved == name and rawKey or sealNameKey(resolved)
+                    if k ~= "" then
+                        local first = k:match("^(%S+)")
+                        local tag = (rawKey:find(" ", 1, true) and "0:" or "1:") .. name
+                        if k ~= first then
+                            if not fullBest[k] or tag < fullBest[k] then full[k], fullBest[k] = seat, tag end
+                            fullFirst[first] = true
+                        elseif not bareBest[k] or tag < bareBest[k] then
+                            bare[k], bareBest[k] = seat, tag
+                        end
+                    end
+                end
+            end
+        end
+    end
     local arch, officers = 0, 0
-    for _, seat in pairs(entry and entry.sealers or {}) do
+    for _, seat in pairs(full) do
         if seat == "Arch Lich" then arch = arch + 1 elseif seat == "Officer" then officers = officers + 1 end
+    end
+    for k, seat in pairs(bare) do
+        if not fullFirst[k] then
+            if seat == "Arch Lich" then arch = arch + 1 elseif seat == "Officer" then officers = officers + 1 end
+        end
     end
     return arch, officers
 end
 
-function ns.sealsComplete(entry)
-    local arch, officers = ns.sealCount(entry)
+function ns.sealsComplete(entry, roster)
+    local arch, officers = ns.sealCount(entry, roster)
     return arch >= ns.SEALS.archLich and officers >= ns.SEALS.officers
 end
 
-function ns.sealsWanted(entry)
-    local arch, officers = ns.sealCount(entry)
+function ns.sealsWanted(entry, roster)
+    local arch, officers = ns.sealCount(entry, roster)
     local wanted = {}
     if arch < ns.SEALS.archLich then wanted[#wanted+1] = "the Arch Lich" end
     local more = ns.SEALS.officers - officers
@@ -157,8 +231,8 @@ function ns.sealsWanted(entry)
 end
 
 -- 0.253.0: what a record still waits for, in words. With all three seals on it may still wait, and then it says for what.
-function ns.sealsLeft(entry)
-    local wanted = ns.sealsWanted(entry)
+function ns.sealsLeft(entry, roster)
+    local wanted = ns.sealsWanted(entry, roster)
     if wanted ~= "" then return "Still needs " .. wanted .. "." end
     if entry.held then return "All three seals are on it, but it is not taken here yet: " .. tostring(entry.held) .. "." end
     local ok, r = pcall(ns.decode, entry.json)
@@ -167,13 +241,14 @@ end
 
 -- Keep a seal. When the seals are complete, act on the record exactly as if its maker had sent it.
 function ns.receiveSeal(db, record, sender, me, roster)
-    local member = roster[sender]
+    local member, senderKey = ns.rosterEntry(roster, sender)
     local seat = member and member.rank == "Inner Council" and member.seat
     if seat ~= "Arch Lich" and seat ~= "Officer" then return nil, "sender is not the Arch Lich or an Officer" end
     if record.version ~= 1 or type(record.record) ~= "string" or type(record.to) ~= "table" then return nil, "invalid seal" end
     local ok, inner = pcall(ns.decode, record.record)
     if not ok or type(inner) ~= "table" or not ns.needsSeals(inner) then return nil, "nothing to seal" end
-    local mine = roster[me] and roster[me].rank == "Inner Council"
+    local myMember = ns.rosterEntry(roster, me)
+    local mine = myMember and myMember.rank == "Inner Council"
     local addressed = false
     for _, name in ipairs(record.to) do if ns.sameName(name, me) then addressed = true end end
     if not mine and not addressed then return nil, "not for this character" end
@@ -187,14 +262,19 @@ function ns.receiveSeal(db, record, sender, me, roster)
     end
     local key = fingerprint(record.record)
     local entry = db.seals[key]
+    if entry and entry.json ~= nil and entry.json ~= record.record then return nil, "conflicting record" end
+    local sealerName = senderKey or tostring(sender)
     -- 0.254.0: a proposal its maker withdrew stays withdrawn. One withdrawn before it arrived here is known by its maker.
     if entry and entry.withdrawn then
         if entry.json or ns.sameName(entry.withdrawn, ns.reviewerOf(inner)) then
-            entry.json, entry.schema, entry.subject = record.record, inner.schema, ns.subjectOf(inner)
+            if not entry.json then
+                entry.json, entry.schema, entry.subject = record.record, inner.schema, ns.subjectOf(inner)
+                entry.sealers, entry.to = {}, {}
+            end
             for _, name in ipairs(record.to) do entry.to[name] = true end
-            entry.sealers[tostring(sender)] = seat
+            recordSealer(entry, sealerName, seat, roster)
             -- The third seal and the withdrawal crossed on the way. It took effect where the third seal was given, so it does on every addon.
-            if not ns.sealsComplete(entry) then return nil, "this proposal was withdrawn" end
+            if not ns.sealsComplete(entry, roster) then return nil, "this proposal was withdrawn" end
             entry.withdrawn, entry.done, entry.hold, entry.heldBack = nil, nil, entry.heldBack, nil
             if ns.sealCrossed then pcall(ns.sealCrossed, entry) end
         else
@@ -206,12 +286,12 @@ function ns.receiveSeal(db, record, sender, me, roster)
         receivedAt = time()}
     db.seals[key] = entry
     for _, name in ipairs(record.to) do entry.to[name] = true end
-    entry.sealers[tostring(sender)] = seat
+    recordSealer(entry, sealerName, seat, roster)
     if entry.done then return "sealed", key end
-    if not ns.sealsComplete(entry) then return "seal", key end
+    if not ns.sealsComplete(entry, roster) then return "seal", key end
     local reviewer = ns.reviewerOf(inner)
     local maker
-    for name in pairs(entry.sealers) do if ns.sameName(name, reviewer) then maker = name end end
+    for name in pairs(entry.sealers) do if sameSealer(name, reviewer, roster) then maker = name end end
     if not maker then return "seal", key end
     -- 0.228.0: a record counts as done only once it was taken. One refused for now (a Favor credit
     -- that arrived before its deed was verified here) is tried again after the next one lands.
@@ -230,7 +310,7 @@ function ns.receiveSeal(db, record, sender, me, roster)
             local otherMaker
             if otherOk and type(otherInner) == "table" then
                 local otherReviewer = ns.reviewerOf(otherInner)
-                for name in pairs(other.sealers) do if ns.sameName(name, otherReviewer) then otherMaker = name end end
+                for name in pairs(other.sealers) do if sameSealer(name, otherReviewer, roster) then otherMaker = name end end
             end
             local lateKind, lateWhy
             if otherMaker then lateKind, lateWhy = ns.receive(db, other.json, otherMaker, me, roster, true) end
@@ -251,11 +331,11 @@ function ns.buildWithdraw(key, by, now)
 end
 
 -- Whether this character may withdraw the proposal. Returns true, or false and the reason.
-function ns.canWithdraw(entry, name)
+function ns.canWithdraw(entry, name, roster)
     if not entry or entry.withdrawn then return false, "This proposal is withdrawn already" end
-    if entry.done or entry.held or ns.sealsComplete(entry) then return false, "All three seals are on it. It cannot be withdrawn" end
+    if entry.done or entry.held or ns.sealsComplete(entry, roster) then return false, "All three seals are on it. It cannot be withdrawn" end
     local ok, inner = pcall(ns.decode, entry.json)
-    if not (ok and ns.sameName(ns.reviewerOf(inner), name)) then return false, "Only the member who proposed it withdraws it" end
+    if not (ok and sameSealer(ns.reviewerOf(inner), name, roster)) then return false, "Only the member who proposed it withdraws it" end
     return true
 end
 
@@ -276,12 +356,13 @@ end
 
 ns.WITHDRAWN_MOST = 40   -- withdrawals of one member kept here for proposals that have not arrived
 function ns.receiveWithdraw(db, record, sender, me, roster)
-    local m = roster[sender]
+    local m = ns.rosterEntry(roster, sender)
     local seat = m and m.rank == "Inner Council" and m.seat
     if seat ~= "Arch Lich" and seat ~= "Officer" then return nil, "sender is not the Arch Lich or an Officer" end
     if not (record.version == 1 and type(record.key) == "string" and ns.sameName(record.by, sender)) then return nil, "invalid withdrawal" end
     if #record.key > 100 then return nil, "invalid withdrawal" end
-    if not (roster[me] and roster[me].rank == "Inner Council") then return nil, "not for this character" end
+    local myMember = ns.rosterEntry(roster, me)
+    if not (myMember and myMember.rank == "Inner Council") then return nil, "not for this character" end
     db.seals = db.seals or {}
     local entry = db.seals[record.key]
     if not entry then
@@ -299,7 +380,7 @@ function ns.receiveWithdraw(db, record, sender, me, roster)
         return "seal-withdrawn", record.key
     end
     if entry.withdrawn then return "seal-withdrawn", record.key end
-    local can, why = ns.canWithdraw(entry, sender)
+    local can, why = ns.canWithdraw(entry, sender, roster)
     if not can then return nil, why end
     entry.withdrawn, entry.done, entry.heldBack, entry.hold = tostring(sender), true, entry.hold, nil
     local ok, inner = pcall(ns.decode, entry.json)
@@ -314,7 +395,8 @@ end
 local function lateNames(to, me, roster)
     local late = {}
     for name in pairs(to) do
-        if not (roster[name] and roster[name].rank == "Inner Council") and not ns.sameName(name, me) then late[name] = true end
+        local m = ns.rosterEntry(roster, name)
+        if not (m and m.rank == "Inner Council") and not ns.sameName(name, me) then late[name] = true end
     end
     return late
 end
@@ -326,8 +408,11 @@ function ns.seal(db, recordJson, to, me, roster)
     end
     local wrapper = ns.buildSeal(recordJson, to)
     local kind, reason = ns.receiveSeal(db, ns.decode(wrapper), me, me, roster)
-    local kept = db.seals and db.seals[fingerprint(ns.minify(recordJson))]
-    assert(kept and kept.sealers[tostring(me)], "Cannot seal: " .. tostring(reason))
+    local min = ns.minify(recordJson)
+    local kept = db.seals and db.seals[fingerprint(min)]
+    local _, myKey = ns.rosterEntry(roster, me)
+    myKey = myKey or tostring(me)
+    assert(kept and kept.json == min and not kept.withdrawn and kept.sealers[myKey], "Cannot seal: " .. tostring(reason))
     kept.hold = next(lateNames(kept.to, me, roster)) ~= nil or nil
     recipients[me] = nil
     for name in pairs(recipients) do if ns.sameName(name, me) then recipients[name] = nil end end
@@ -339,7 +424,7 @@ end
 function ns.releaseSeals(db, courier, me, roster)
     local ready = {}
     for _, entry in pairs(db.seals or {}) do
-        if entry.hold and ns.sealsComplete(entry) and entry.sealers[tostring(me)] then ready[#ready+1] = entry end
+        if entry.hold and not entry.withdrawn and type(entry.json) == "string" and ns.sealsComplete(entry, roster) and hasSealer(entry, me, roster) then ready[#ready+1] = entry end
     end
     -- Oldest first: Favor follows the verification it rests on.
     table.sort(ready, function(a, b)
@@ -396,9 +481,8 @@ function ns.openProposal(db, json, roster)
     if not (ok and ns.SEAL_ONCE[r.schema]) then return nil end
     for _, row in ipairs(ns.pendingSeals(db)) do
         local okR, other = pcall(ns.decode, row.entry.json)
-        local maker = okR and roster and tostring(ns.reviewerOf(other)):lower()
-        for name, m in pairs(maker and roster or {}) do if m.seat and name:lower() == maker then maker = nil break end end
-        if okR and not maker and same(r, other, true) and sentBack(r) == sentBack(other) then return row end
+        local active = not roster or (okR and (ns.rosterEntry(roster, ns.reviewerOf(other)) or {}).seat ~= nil)
+        if okR and active and same(r, other, true) and sentBack(r) == sentBack(other) then return row end
     end
 end
 ns.SEAL_ONCE = {["udl.ascension-council-review"] = true, ["udl.deed-review"] = true, ["udl.favor-credit"] = true,

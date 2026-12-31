@@ -33,6 +33,175 @@ function ns.characterName(name)
     return realm and (base .. "-" .. realm) or base
 end
 
+local rosterIndex = setmetatable({}, {__mode = "k"})
+local ROSTER_MT = {
+    __newindex = function(t, k, v)
+        rosterIndex[t] = nil
+        rawset(t, k, v)
+    end,
+}
+
+local function indexFresh(roster, idx)
+    if idx.watched then return true end
+    local fk = idx.firstKey
+    if fk == nil then return next(roster) == nil end
+    if rawget(roster, fk) == nil or next(roster) ~= fk then return false end
+    local lk = idx.lastKey
+    if rawget(roster, lk) == nil or next(roster, lk) ~= nil then return false end
+    return true
+end
+
+local function buildRosterIndex(roster)
+    local disp, full, first, exact, ambig, fast = {}, {}, {}, {}, {}, {}
+    local firstKey, lastKey = nil, nil
+    for k, m in pairs(roster) do
+        if firstKey == nil then firstKey = k end
+        lastKey = k
+        if type(k) == "string" and type(m) == "table" then
+            local md = m.display
+            disp[k] = md
+            local hasDisp = type(md) == "string" and md ~= ""
+            local hasDash = k:find("-", 1, true) ~= nil
+            local ksl = (hasDash and short(k) or k):lower()
+            local kHasSpace = ksl:find("%s") ~= nil
+            if kHasSpace then
+                if not full[ksl] then full[ksl] = k end
+                if not hasDash and not k:find("^%s") and not k:find("%s$") then fast[k] = 3 end
+            elseif not hasDash and k ~= "" then
+                fast[k] = ksl
+            end
+            local d, sl, slHasSpace
+            if hasDisp and md ~= k then
+                d = md
+                sl = (d:find("-", 1, true) and short(d) or d):lower()
+                slHasSpace = sl:find("%s") ~= nil
+                if slHasSpace and not full[sl] then full[sl] = k end
+            else
+                d, sl, slHasSpace = k, ksl, kHasSpace
+            end
+            local f1
+            if sl ~= "" and not slHasSpace then
+                exact[sl] = true
+                f1 = sl
+            else
+                f1 = sl:match("^%s*([^%s]+)")
+            end
+            if f1 then
+                local prev = first[f1]
+                if prev == nil then
+                    first[f1] = k
+                elseif not ambig[f1] then
+                    ambig[f1] = {prev, k}
+                end
+            end
+            if d ~= k then
+                local f2 = (ksl ~= "" and not kHasSpace) and ksl or ksl:match("^%s*([^%s]+)")
+                if f2 and f2 ~= f1 then
+                    local prev = first[f2]
+                    if prev == nil then
+                        first[f2] = k
+                    elseif not ambig[f2] then
+                        ambig[f2] = {prev, k}
+                    end
+                end
+            end
+        end
+    end
+    for k, kl in pairs(fast) do
+        if kl ~= 3 then
+            if ambig[kl] then
+                fast[k] = nil
+            else
+                fast[k] = exact[kl] and 1 or 2
+            end
+        end
+    end
+    local mt = getmetatable(roster)
+    local watched = mt == ROSTER_MT
+    if mt == nil then
+        setmetatable(roster, ROSTER_MT)
+        watched = true
+    end
+    local idx = {
+        disp = disp, full = full, first = first, exact = exact, ambig = ambig, fast = fast,
+        firstKey = firstKey, lastKey = lastKey, watched = watched,
+    }
+    rosterIndex[roster] = idx
+    return idx
+end
+
+-- Find one guild member on a roster. A full name matches only its exact key or display name;
+-- a first name alone stands for a full name only when exactly one guild member has it.
+-- Returns member, rosterKey, ambiguous.
+function ns.rosterEntry(roster, name)
+    if type(roster) ~= "table" or type(name) ~= "string" then return nil, nil, false end
+    if issecretvalue and issecretvalue(name) then return nil, nil, false end
+    local idx = rosterIndex[roster]
+    if idx then
+        local m = roster[name]
+        if type(m) == "table" then
+            local mode = idx.fast[name]
+            if mode == 3 then return m, name, false end
+            if mode and idx.disp[name] == m.display and indexFresh(roster, idx) then
+                if mode == 1 or not m.duplicate then return m, name, false end
+                return nil, nil, false
+            end
+        end
+    end
+    local s = name:find("-", 1, true) and short(name) or name
+    if s:find("^%s") or s:find("%s$") then s = s:gsub("^%s+", ""):gsub("%s+$", "") end
+    if s == "" then return nil, nil, false end
+    local low = s:lower()
+    local direct = roster[s]
+    if low:find("%s") then
+        if type(direct) == "table" then return direct, s, false end
+        if not idx or not indexFresh(roster, idx) then
+            idx = buildRosterIndex(roster)
+        end
+        local k = idx.full[low]
+        if k then
+            local m = roster[k]
+            if type(m) ~= "table" or idx.disp[k] ~= m.display then
+                idx = buildRosterIndex(roster)
+                k = idx.full[low]
+                m = k and roster[k]
+            end
+            if type(m) == "table" then return m, k, false end
+        end
+        return nil, nil, false
+    end
+    if not idx or not indexFresh(roster, idx) then
+        idx = buildRosterIndex(roster)
+    elseif type(direct) == "table" and idx.disp[s] ~= direct.display then
+        idx = buildRosterIndex(roster)
+    end
+    local amb = idx.ambig[low]
+    if amb then
+        local k1, k2 = amb[1], amb[2]
+        local m1, m2 = roster[k1], roster[k2]
+        if type(m1) ~= "table" or idx.disp[k1] ~= m1.display
+            or type(m2) ~= "table" or idx.disp[k2] ~= m2.display then
+            idx = buildRosterIndex(roster)
+            amb = idx.ambig[low]
+        end
+        if amb then return nil, nil, true end
+    end
+    local k = idx.first[low]
+    if k then
+        local m = roster[k]
+        if type(m) ~= "table" or idx.disp[k] ~= m.display then
+            idx = buildRosterIndex(roster)
+            if idx.ambig[low] then return nil, nil, true end
+            k = idx.first[low]
+            m = k and roster[k]
+        end
+        if type(m) == "table" and (idx.exact[low] or not m.duplicate) then
+            return m, k, false
+        end
+    end
+    return nil, nil, false
+end
+
 -- env: send(prefix, text, target), now(), roster() -> {Name = {rank=, online=, full=}}, random(n)
 --      hasAddon(name), optional: true once that member's addon has said hello. A record waits for a member
 --      until then, so nothing goes out to guildmates who do not run the Black Ledger.
@@ -62,7 +231,11 @@ function ns.newCourier(db, env, onReceive)
             id = ("%x%04x%x"):format(env.now(), env.random(65535), db.courierSeq)
         end
         local to = {}
-        for name in pairs(recipients) do to[short(name)] = {done = false, last = 0} end
+        local roster = env.roster and env.roster()
+        for name in pairs(recipients) do
+            local _, key = ns.rosterEntry(roster, name)
+            to[key or short(name)] = {done = false, last = 0}
+        end
         db.outbox[id] = {json = json, to = to, created = env.now(), label = label, n = db.courierSeq}
         local hold = courier.holding
         if hold then
@@ -78,19 +251,23 @@ function ns.newCourier(db, env, onReceive)
     local function queueRecord(id, item, now, roster)
         local parts = math.max(1, math.ceil(#item.json / CHUNK))
         for name, state in pairs(item.to) do
-            local member = roster[name]
-            -- No new copy while the last one is still waiting to go out; the retry clock
-            -- starts when its final part is sent.
-            local ready = not env.hasAddon or courier.known[name] or env.hasAddon(name)
-            state.noAddon = not ready or nil
-            if not state.done and ready and (courier.pending[id .. "|" .. name] or 0) == 0 and member and member.online
-                and now - state.last >= ns.courierWait(state.attempts) then
-                state.attempts = (state.attempts or 0) + 1
-                courier.pending[id .. "|" .. name] = parts
-                for part = 1, parts do
-                    local text = item.json:sub((part - 1) * CHUNK + 1, part * CHUNK)
-                    courier.queue[#courier.queue+1] = {member.full or name,
-                        ("D:%s:%d:%d:%s"):format(id, part, parts, text), id .. "|" .. name, state, name}
+            if not state.done then
+                local member, resolved = ns.rosterEntry(roster, name)
+                local other = resolved and resolved ~= name and resolved or nil
+                -- No new copy while the last one is still waiting to go out; the retry clock
+                -- starts when its final part is sent.
+                local ready = not env.hasAddon or courier.known[name] or (other and courier.known[other])
+                    or env.hasAddon(name) or (other and env.hasAddon(other))
+                state.noAddon = not ready or nil
+                if ready and (courier.pending[id .. "|" .. name] or 0) == 0 and member and member.online
+                    and now - state.last >= ns.courierWait(state.attempts) then
+                    state.attempts = (state.attempts or 0) + 1
+                    courier.pending[id .. "|" .. name] = parts
+                    for part = 1, parts do
+                        local text = item.json:sub((part - 1) * CHUNK + 1, part * CHUNK)
+                        courier.queue[#courier.queue+1] = {member.full or resolved or name,
+                            ("D:%s:%d:%d:%s"):format(id, part, parts, text), id .. "|" .. name, state, name}
+                    end
                 end
             end
         end
@@ -152,7 +329,7 @@ function ns.newCourier(db, env, onReceive)
             if not message then return courier.whisperLow(count - sent) end
             local result
             local name = message[5]
-            local member = name and env.roster()[name]
+            local member = name and ns.rosterEntry(env.roster and env.roster(), name)
             if name and not (member and member.online) then
                 result = "offline"
             elseif message[1] == GUILD then
@@ -307,16 +484,19 @@ function ns.newCourier(db, env, onReceive)
 
     function courier.onMessage(prefix, text, sender)
         if prefix ~= ns.PREFIX or type(text) ~= "string" then return end
-        local from = short(sender)
+        local roster = env.roster and env.roster()
+        local _, resolved, ambiguous = ns.rosterEntry(roster, sender)
+        local raw = short(sender)
+        local from = resolved or raw
         -- Any Black Ledger message from a member shows their addon is running.
-        courier.known[from] = true
+        if not ambiguous then courier.known[from] = true end
         local kind = text:sub(1, 1)
         if kind == "B" then
             local id, part, parts, body = text:match("^B:(%x+):(%d+):(%d+):(.*)$")
             part, parts = tonumber(part), tonumber(parts)
             if not (id and part and parts) or part < 1 or parts < part or parts > MAX_PARTS then return end
             local key = "B:" .. from .. ":" .. id
-            if courier.heard[key] then return end
+            if courier.heard[key] or (resolved and raw ~= from and courier.heard["B:" .. raw .. ":" .. id]) then return end
             local partial = courier.partial[key]
             if not partial or partial.parts ~= parts then
                 partial = {parts = parts, got = {}, count = 0, started = env.now()}
@@ -334,7 +514,7 @@ function ns.newCourier(db, env, onReceive)
             part, parts = tonumber(part), tonumber(parts)
             if not (id and part and parts) or part < 1 or parts < part or parts > MAX_PARTS then return end
             local key = from .. ":" .. id
-            if db.seen[key] then
+            if db.seen[key] or (resolved and raw ~= from and db.seen[raw .. ":" .. id]) then
                 courier.queue[#courier.queue+1] = {sender, "A:" .. id}
                 return
             end
@@ -359,11 +539,21 @@ function ns.newCourier(db, env, onReceive)
                 courier.queue[#courier.queue+1] = {sender, "R:" .. id .. ":" .. tostring(reason):sub(1, 80)}
             end
         elseif kind == "A" or kind == "R" then
+            if ambiguous then return end
             local id, reason = text:match("^[AR]:(%x+):?(.*)$")
             local item = id and db.outbox[id]
-            local state = item and item.to[from]
+            if not item then return end
+            local target, state = from, item.to[from]
+            if not state and resolved then
+                for name, s in pairs(item.to) do
+                    if not s.done and select(2, ns.rosterEntry(roster, name)) == resolved then
+                        target, state = name, s
+                        break
+                    end
+                end
+            end
             if state then
-                local key = id .. "|" .. from
+                local key = id .. "|" .. target
                 if courier.pending[key] then removeParts(key) end
                 state.done = true
                 state.refused = kind == "R" and reason or nil
@@ -373,11 +563,23 @@ function ns.newCourier(db, env, onReceive)
 
     -- A member's addon said hello: what waits for them goes at the next pump, without the grown wait.
     function courier.hello(name)
-        name = short(name)
+        local roster = env.roster and env.roster()
+        local _, resolved, ambiguous = ns.rosterEntry(roster, name)
+        if ambiguous then return end
+        name = resolved or short(name)
+        if name == "" then return end
         courier.known[name] = true
         for _, item in pairs(db.outbox) do
             local state = item.to[name]
             if state and not state.done then state.attempts, state.last, state.noAddon = 0, 0, nil end
+            if resolved then
+                for k, s in pairs(item.to) do
+                    if k ~= name and not s.done and select(2, ns.rosterEntry(roster, k)) == resolved then
+                        courier.known[k] = true
+                        s.attempts, s.last, s.noAddon = 0, 0, nil
+                    end
+                end
+            end
         end
     end
 
@@ -451,15 +653,14 @@ function ns.readRoster(me)
     end
     -- The game calls this character by its first name alone: find its roster row by that, if only one matches.
     if me and not roster[me] then
-        local found, count = nil, 0
-        for k in pairs(roster) do
-            if ns.characterName(k):lower() == tostring(me):lower() then found, count = k, count + 1 end
-        end
-        if count == 1 then
+        local _, found = ns.rosterEntry(roster, me)
+        if found and found ~= me then
+            if duplicates[found:lower()] then duplicates[short(me):lower()] = true end
             roster[me] = roster[found]
             roster[found] = nil
             roster[me].self = true
         end
+        rosterIndex[roster] = nil
     end
     return roster, duplicates
 end

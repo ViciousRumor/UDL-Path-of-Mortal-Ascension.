@@ -584,7 +584,7 @@ local function newerBook(db, name, b)
 end
 ns.addPveRecord("udl.raid-relay", {feature = "raidloot", label = "Loot book", council = true, heard = "rlHeard", take = function(db, r, ctx)
     local name, b = r.name, whole(r.b, 0, 1e14)
-    if not (type(name) == "string" and #name <= 40 and name:find("^[^%s%c|%-]+$") and b and type(r.list) == "table") then return nil, "invalid loot lines" end
+    if not (ns.oneName(name) and b and type(r.list) == "table") then return nil, "invalid loot lines" end
     local mine, s = ns.sameName(name, ctx.me), ns.raidSession(db, ctx.now)
     if mine and ns.pve(db).myBook == b then
         if s.sure then return nil, "my own book" end
@@ -1114,8 +1114,8 @@ ns.addPveRecord("udl.raid-vote", {feature = "raidloot", council = true, heard = 
 end})
 -- "Vigil +10 came late": a name, points and a reason.
 function ns.dkpRead(text)
-    local who, pts, why = tostring(text or ""):match("^%s*(%S+)%s+([+-]?%d+)%s+(.-)%s*$")
-    if not who or why == "" then return nil end
+    local who, pts, why = tostring(text or ""):match("^%s*(%S.-)%s+([+-]?%d+)%s+(%S.-)%s*$")
+    if not (who and ns.oneName(who)) then return nil end
     return who, tonumber(pts), why
 end
 ns.PRACTICE_RAIDLOOT = {"rule", "reserve", "addon", "start", "item", "give", "council", "vote", "souls", "points", "fix"}

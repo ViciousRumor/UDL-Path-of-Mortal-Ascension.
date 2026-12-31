@@ -40,7 +40,8 @@ function ns.attendanceStanding(db, id, member, roster)
     if ns.sameName(ns.mainOf(db, a.by), ns.mainOf(db, member)) then
         return "taken by the member themselves. Not independent", false
     end
-    local rank = roster[a.by] and roster[a.by].rank
+    local m = ns.rosterEntry(roster, a.by)
+    local rank = m and m.rank
     if SENIOR[rank] then return "taken by " .. (rank == "Knight" and "Knight " or "Inner Council member ") .. a.by .. ". Independent", true end
     if CANDIDATE[rank] then return "taken by " .. a.by .. ", a fellow candidate (" .. rank .. "). Not independent", false end
     return "taken by " .. a.by .. ". Their rank is not known", false
@@ -111,7 +112,8 @@ function ns.integrityReport(db, entry, petitions, roster)
         for _, name in ipairs(item.with) do
             if not ns.sameName(name, member) then
                 needed = true
-                local rank = roster[name] and roster[name].rank
+                local m = ns.rosterEntry(roster, name)
+                local rank = m and m.rank
                 if answers[name] == true and SENIOR[rank] then met = true end
                 if not seen[key(name)] then
                     seen[key(name)] = true
@@ -166,7 +168,8 @@ function ns.receiveSeatList(db, json, record, sender, roster, sealed)
     if record.version ~= 1 or type(record.archLich) ~= "string" or type(record.officers) ~= "table"
         or type(record.recordedAt) ~= "string" then return nil, "invalid seat list" end
     if not sealed then
-        local seat = roster[sender] and roster[sender].seat
+        local m = ns.rosterEntry(roster, sender)
+        local seat = m and m.seat
         if seat ~= "Arch Lich" and seat ~= "Officer" then return nil, "sender is not the Arch Lich or an Officer" end
         if db.seatList and db.seatList.json == ns.minify(json) then return "council-seats", "older" end
         db.seatVotes = db.seatVotes or {}
@@ -191,8 +194,9 @@ function ns.seatsFromRoster(roster)
     local arch, officers = nil, {}
     for name, m in pairs(roster) do
         local seat = m.seat or m.unlisted
-        if seat == "Arch Lich" and (not arch or m.gm) then arch = name end
-        if seat == "Officer" then officers[#officers+1] = name end
+        local shown = type(m.display) == "string" and m.display ~= "" and m.display or name
+        if seat == "Arch Lich" and (not arch or m.gm) then arch = shown end
+        if seat == "Officer" then officers[#officers+1] = shown end
     end
     table.sort(officers)
     return arch, officers
@@ -201,16 +205,27 @@ end
 -- Inner Council standing, since the game's sender name could be either of them.
 function ns.applySeats(db, roster, duplicates)
     for name, m in pairs(roster) do
-        if duplicates and duplicates[key(name)] then
+        if duplicates and (duplicates[key(name)] or (type(m.display) == "string" and duplicates[key(m.display)])) then
             m.duplicate = true
             if m.seat then m.unlisted, m.seat = m.seat, nil end
             if m.rank == "Inner Council" then m.rank = nil end
-        elseif db.seatList and m.seat and not m.gm then
-            local listed = (m.seat == "Arch Lich" and ns.sameName(db.seatList.archLich, name))
-                or (m.seat == "Officer" and db.seatList.officers[key(name)] ~= nil)
-            if not listed then
-                m.unlisted, m.seat = m.seat, nil
-                if m.rank == "Inner Council" then m.rank = nil end
+        end
+    end
+    if db.seatList then
+        local _, archKey = ns.rosterEntry(roster, db.seatList.archLich)
+        local listedOfficers = {}
+        for k, officer in pairs(db.seatList.officers or {}) do
+            local _, okKey = ns.rosterEntry(roster, type(officer) == "string" and officer or k)
+            if okKey then listedOfficers[okKey] = true end
+        end
+        for name, m in pairs(roster) do
+            if not m.duplicate and m.seat and not m.gm then
+                local listed = (m.seat == "Arch Lich" and archKey == name)
+                    or (m.seat == "Officer" and listedOfficers[name] == true)
+                if not listed then
+                    m.unlisted, m.seat = m.seat, nil
+                    if m.rank == "Inner Council" then m.rank = nil end
+                end
             end
         end
     end

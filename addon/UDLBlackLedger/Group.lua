@@ -40,7 +40,7 @@ function ns.usualTime(db, place)
     place = ns.placeKey(place)
     local times, known = {}, ns.DUNGEON_BOSSES[place] ~= nil
     for _, g in ipairs(db.guildRuns or {}) do
-        if ns.placeKey(g.place) == place then
+        if ns.placeKey(g.place, g.bosses) == place then
             local over = not known and #(g.bosses or {}) > 0
             for _, b in ipairs(g.bosses or {}) do if ns.isFinalBoss(place, b) then over = true end end
             if over and (tonumber(g.minutes) or 0) > 0 then times[#times+1] = g.minutes end
@@ -104,7 +104,7 @@ ns.GROUP_ROLES = {"Tank", "Healer", "Damage"}
 local ROLE_LETTER = {Tank = "T", Healer = "H", Damage = "D"}
 local ROLE_OF = {T = "Tank", H = "Healer", D = "Damage"}
 local function low(name) return ns.shortName(name):lower() end
-function ns.placeKey(place) return ns.dungeonName(place) or tostring(place or "") end
+function ns.placeKey(place, bosses) return ns.dungeonName(place, bosses) or tostring(place or "") end
 
 -- 0.228.0: may this boss be marked by hand? A known dungeon takes only its own bosses. A place with no
 -- boss list takes at most RITE_HAND_BOSSES names, so marking can never run on without end.
@@ -112,7 +112,7 @@ ns.RITE_HAND_BOSSES = 12
 function ns.handBossOK(place, name, marked)
     name = tostring(name or "")
     if name == "" then return false end
-    local def = ns.DUNGEON_BOSSES[ns.placeKey(place)]
+    local def = ns.DUNGEON_BOSSES[ns.placeKey(place, name)]
     if not def then return (tonumber(marked) or 0) < ns.RITE_HAND_BOSSES end
     -- Some list entries name a fight, not a unit, so another dead target counts while marks are fewer than the bosses.
     local count = #(def.bosses or {})
@@ -125,7 +125,7 @@ function ns.handBossOK(place, name, marked)
 end
 -- The final boss of a dungeon, or of one of its wings.
 function ns.isFinalBoss(place, boss)
-    local def = ns.DUNGEON_BOSSES[ns.placeKey(place)]
+    local def = ns.DUNGEON_BOSSES[ns.placeKey(place, boss)]
     if not def or not boss then return false end
     if def.final == boss then return true end
     for _, w in ipairs(def.wings or {}) do if w.final == boss then return true end end
@@ -136,11 +136,11 @@ function ns.ranBefore(db, name, place, role, before, mine)
     place = ns.placeKey(place)
     if mine then
         for _, rc in ipairs(ns.runs(db).list) do
-            if ns.placeKey(rc.place) == place and #rc.bosses > 0 and (rc.start or 0) < before and (not role or rc.role == role) then return true end
+            if ns.placeKey(rc.place, rc.bosses) == place and #rc.bosses > 0 and (rc.start or 0) < before and (not role or rc.role == role) then return true end
         end
     end
     for _, g in ipairs(db.guildRuns or {}) do
-        if ns.placeKey(g.place) == place and #(g.bosses or {}) > 0 and (g.start or 0) < before then
+        if ns.placeKey(g.place, g.bosses) == place and #(g.bosses or {}) > 0 and (g.start or 0) < before then
             local there = ns.sameName(g.by, name)
             for _, n in ipairs(g.with or {}) do if ns.sameName(n, name) then there = true end end
             for n in pairs(g.reporters or {}) do if ns.sameName(n, name) then there = true end end

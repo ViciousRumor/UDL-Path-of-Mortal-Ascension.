@@ -331,14 +331,18 @@ function ns.dailyGroups(tasks, listings)
 end
 -- Decide 359. Never infer a departure from a partial roster or the synthetic self row.
 function ns.closeDeparted(db, roster, expected, me, now)
-    if not expected or expected < 2 or not roster[me] then return false end
-    local present, count = {}, 0
+    if not expected or expected < 2 or not ns.rosterEntry(roster, me) then return false end
+    local count = 0
     for name, member in pairs(roster) do
         if name == "" or not member.full or member.full == "" then return false end
-        present[ns.shortName(name):lower()], count = true, count + 1
+        count = count + 1
     end
     if count ~= expected then return false end
-    local function gone(name) return name and not present[ns.shortName(name):lower()] end
+    local function gone(name)
+        if not name then return false end
+        local member, _, ambiguous = ns.rosterEntry(roster, name)
+        return not member and not ambiguous
+    end
     for name in pairs(db.lfg or {}) do if gone(name) then db.lfg[name] = nil end end
     for name in pairs(db.duels and db.duels.asks or {}) do if gone(name) then db.duels.asks[name] = nil end end
     for _, w in pairs(db.warbands or {}) do if gone(w.leader) then w.open = false end end
