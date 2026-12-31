@@ -207,15 +207,17 @@ runCheck("rank_gates_recruitment_mentor_and_soul_flags", function()
     check(#c.ns.panelEnv.epicRows() == 0, "demoted Initiate sees no asMentor rows in epicRows")
     check(G.tallySeesAll() == false, "demoted Initiate cannot see private Favor via stale asMentor")
 
-    -- Left.lua rejects udl.newcomer for non-Knight/non-IC even if mentor names me
+    -- Left.lua rejects udl.newcomer for unrelated Squire and rejects unauthorized newcomer-take from Squire
     local ldb = {}
     local ro = {
         Rumor = {rank = "Inner Council", full = "Rumor-Forever", online = true},
         Vigil = {rank = "Squire", full = "Vigil-Forever", online = true},
         Bone = {rank = "Recruit", full = "Bone-Forever", online = true},
     }
-    local nj = ns.toJson({schema = "udl.newcomer", version = 1, by = "Bone", name = "Bone", mentor = "Vigil", days = 1, at = now})
-    check(ns.receiveNewcomer(ldb, ns.decode(nj), "Bone", "Vigil", ro, now) == nil, "Squire rejects udl.newcomer even when named as mentor")
+    local nj = ns.toJson({schema = "udl.newcomer", version = 1, by = "Bone", name = "Bone", mentor = "", days = 1, at = now})
+    check(ns.receiveNewcomer(ldb, ns.decode(nj), "Bone", "Vigil", ro, now) == nil, "unrelated Squire rejects udl.newcomer")
+    local tj = ns.buildLeftTake("Vigil", "Bone", now)
+    check(ns.receiveLeftTake(ldb, tj, ns.decode(tj), "Vigil", "Rumor", ro, now) == nil, "non-recruiter Squire cannot send newcomer-take")
 
     -- Unusual Souls jump flags and unproven Phylactery warnings hidden from non-Council
     local sv = newClient("Vigil")

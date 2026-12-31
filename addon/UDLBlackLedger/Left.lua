@@ -75,7 +75,7 @@ function ns.receiveNewcomer(db, record, sender, me, roster)
     local mentor = tostring(record.mentor or "")
     local mine = roster[me] and roster[me].rank
     local brought = db.talk and db.talk.people and db.talk.people[low(sender)]
-    if mine ~= "Knight" and mine ~= "Inner Council" and not (brought and ns.sameName(brought.recruiter, me)) then return nil, "not for you" end
+    if mine ~= "Knight" and mine ~= "Inner Council" and not (mentor ~= "" and ns.sameName(mentor, me)) and not (brought and ns.sameName(brought.recruiter, me)) then return nil, "not for you" end
     local list, k, at = ns.leftBook(db).members, low(sender), tonumber(record.at) or 0
     if list[k] and at < list[k].at then return nil, "older" end
     list[k] = {name = short(sender), days = tonumber(record.days) or 0, grouped = record.grouped ~= "" and record.grouped or nil, mentor = mentor ~= "" and mentor or nil, at = at,
