@@ -14,8 +14,12 @@ local short = ns.shortName
 local function low(name) return short(tostring(name or "")):lower() end
 -- Kept in memory only, one book for each character's records.
 local books = setmetatable({}, {__mode = "k"})
+local function riseKey(spot)
+    return spot.mapID and spot.mapID > 0 and ("m:" .. spot.mapID) or ("z:" .. tostring(spot.zone or ""))
+end
 function ns.riseBook(db)
-    books[db] = books[db] or {members = {}}
+    books[db] = books[db] or {members = {}, counts = {}}
+    books[db].counts = books[db].counts or {}
     return books[db]            -- count = {by, ends, zone, map, x, y}
 end
 
@@ -46,12 +50,21 @@ function ns.receiveRise(db, record, sender, roster, now)
         local ends = tonumber(record.ends) or 0
         if not b.members[k] then return nil, "only the dead count down" end
         if ends < now or ends > now + 200 then return nil, "wrong time" end
-        if b.count and b.count.ends > now and b.count.ends <= ends and not ns.sameName(b.count.by, sender) then return nil, "a countdown runs already" end
+        local zk = riseKey(spot)
+        local cur = b.counts[zk]
+        if cur and cur.ends > now and cur.ends <= ends and not ns.sameName(cur.by, sender) then return nil, "a countdown runs already" end
         spot.by, spot.ends = short(sender), ends
+        b.counts[zk] = spot
         b.count = spot
     elseif kind == "stop" then
-        if not (b.count and ns.sameName(b.count.by, sender)) then return nil, "nothing to stop" end
-        b.count = nil
+        local hit
+        for zk, c in pairs(b.counts) do if ns.sameName(c.by, sender) then hit = zk; break end end
+        if not hit and b.count and ns.sameName(b.count.by, sender) then b.count = nil
+        elseif hit then
+            local old = b.counts[hit]
+            b.counts[hit] = nil
+            if b.count == old then b.count = select(2, next(b.counts)) end
+        else return nil, "nothing to stop" end
     else return nil, "unknown kind" end
     return "rise", {kind = kind, by = short(sender), spot = spot}
 end

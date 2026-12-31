@@ -26,9 +26,8 @@ function ns.vowBook(db)
     b.done = type(b.done) == "table" and b.done or {}
     -- 0.191.0: Heavy Pot is gone with the bank. It leaves a hand or a draft of an older version.
     known(b.draft)
-    if b.hand then known(b.hand.cards or {}) end
-    if b.offer then known(b.offer.cards or {}) end
-    if b.hand and #b.hand.cards == 0 then b.hand = nil end
+    if type(b.hand) ~= "table" or type(b.hand.cards) ~= "table" then b.hand = nil else known(b.hand.cards); if #b.hand.cards == 0 then b.hand = nil end end
+    if type(b.offer) ~= "table" or type(b.offer.cards) ~= "table" then b.offer = nil else known(b.offer.cards) end
     return b                                     -- hand, offer = {by, cards, at}
 end
 function ns.vowHas(list, key) for _, k in ipairs(list or {}) do if k == key then return true end end return false end
@@ -103,7 +102,12 @@ function ns.vowEnd(db, now)
     local b = ns.vowBook(db)
     local h = assert(b.hand, "You hold no PvP cards")
     local rec = {at = now, cards = h.cards, kept = ns.vowKept(h, now), kills = h.kills, souls = ns.vowWorth(db, h, now), secs = now - h.at}
-    if rec.souls > 0 and not ns.soulTimes(ns.souls(db), "pvpcards", ns.pveNum(db, "cardsday"), now) then rec.souls, rec.late = 0, true end
+    local off = type(db.ui) == "table" and db.ui.soulsOff == true
+    if off then
+        rec.souls = 0
+    elseif rec.souls > 0 and not ns.soulTimes(ns.souls(db), "pvpcards", ns.pveNum(db, "cardsday"), now) then
+        rec.souls, rec.late = 0, true
+    end
     b.hand = nil
     table.insert(b.done, 1, rec)
     while #b.done > 10 do table.remove(b.done) end

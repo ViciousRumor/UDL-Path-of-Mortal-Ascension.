@@ -55,10 +55,15 @@ function H.worldEvent(ev,event,a,b)
         elseif known(UnitIsFriend("player",a)) and known(UnitIsUnit(a,"player"))==false
             and UnitIsInMyGuild and known(UnitIsInMyGuild(a))==false and known(UnitName(a))
             and known(UnitFactionGroup(a)) and known(UnitFactionGroup(a))==known(UnitFactionGroup("player"))
-            and (known(UnitAffectingCombat(a)) or known(UnitIsDeadOrGhost(a))) then ev.wFriend=time() end
+            and (known(UnitAffectingCombat(a)) or known(UnitIsDeadOrGhost(a))) then
+            local now=time()
+            ev.wFriend=ev.wFriend or now
+            ev.wFriendLast=now
+        end
     elseif event=="PARTY_KILL" then
         ev.wEvents=(ev.wEvents or 0)+1
-        if type(known(a))~="string" or type(known(b))~="string" or not b:match("^Player%-") then return end
+        if issecretvalue and (issecretvalue(a) or issecretvalue(b)) then ev.wSecret=true; return end
+        if type(a)~="string" or type(b)~="string" or not b:match("^Player%-") then return end
         if a==known(UnitGUID("player")) then
             ev.wMine=true
             ev.wNamed=victimNamed(b)
@@ -113,9 +118,10 @@ function H.worldProof(a,b,ev,ctx)
         end
         H.prove(346,card("wRange"),card("wBuff"))
     end
-    if ev.wFriend and a.wTests==1 and b.wTests==1 and a.wNoted and ev.wFriend-a.wNoted>=20 and change("wHidden")==0 then
+    local last=ev.wFriendLast or ev.wFriend
+    if ev.wFriend and a.wTests==1 and b.wTests==1 and a.wNoted and last-a.wNoted>=20 and change("wHidden")==0 then
         local seen=change("wHurt")
-        if seen==1 and b.wNoted==ev.wFriend then H.prove(355,1)
+        if seen==1 and b.wNoted>=ev.wFriend and b.wNoted<=last then H.prove(355,1)
         elseif seen==0 and change("wNoted")==0 then H.prove(355,2) end
     end
     if ev.wEvents~=1 then return end
@@ -126,6 +132,12 @@ function H.worldProof(a,b,ev,ctx)
             local mine,players=change("worldmine"),change("worldplayers")
             H.prove(306,mine and players and (mine==1 and players==1 and 1 or 2) or 3,expect(change("worldattacker"),1),expect(change("worldvictim"),1),
                 ev.wNamed and expect(change("worldname"),1) or 3)
+        end
+    elseif ev.wSecret and a.worldOn~=0 and b.worldOn~=0 then
+        local fired=change("worldfired")
+        if fired==1 then
+            local att,vic=change("worldattacker"),change("worldvictim")
+            if att==0 or vic==0 then H.prove(306,3,expect(att,1),expect(vic,1),3) end
         end
     end
     if change("kills")~=1 or (change("wKill") or 0)<=0 then return end

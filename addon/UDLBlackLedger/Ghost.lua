@@ -61,7 +61,7 @@ function ns.receiveGhost(db, record, sender, roster, now)
         if type(name) ~= "string" or name == "" or #name > 60 or not s or s ~= math.floor(s) or s < ns.GHOST_MIN or s > ns.GHOST_MAX then return nil, "invalid times" end
     end
     local g = ns.ghosts(db)
-    local who, at = short(sender), tonumber(record.at) or now
+    local who, at = short(sender), math.min(now + 600, tonumber(record.at) or now)
     local waiting = type(db.waitingGhosts) == "table" and db.waitingGhosts or {}
     db.waitingGhosts = waiting
     local mine, agreed, count = waiting[who:lower()] or {}, {}, 0
@@ -118,13 +118,18 @@ function ns.receiveGhost(db, record, sender, roster, now)
         end
     end
     -- 0.253.0: made-up boss names fill a place only so far.
-    local listed, rows = {}, {}
+    local listed = {}
     local def = ns.DUNGEON_BOSSES and ns.DUNGEON_BOSSES[ns.placeKey and ns.placeKey(record.place) or record.place]
     for _, b in ipairs(def and def.bosses or {}) do listed[b] = true end
-    for name, t in pairs(place) do
-        if t.by == credited and not listed[name] then rows[#rows+1] = {at = tonumber(t.at) or 0, key = name, drop = function() place[name] = nil end} end
+    local owners = {}
+    for _, t in pairs(place) do if t.by then owners[t.by] = true end end
+    for owner in pairs(owners) do
+        local rows = {}
+        for name, t in pairs(place) do
+            if t.by == owner and not listed[name] then rows[#rows+1] = {at = tonumber(t.at) or 0, key = name, drop = function() place[name] = nil end} end
+        end
+        ns.newestStay(rows, ns.GHOST_ODD)
     end
-    ns.newestStay(rows, ns.GHOST_ODD)
     return "ghost", {place = record.place, by = credited or who, new = new}
 end
 -- Inner Council clears a bad time (0.102.0). The addon cannot check a reported time, so a wrong one stays the

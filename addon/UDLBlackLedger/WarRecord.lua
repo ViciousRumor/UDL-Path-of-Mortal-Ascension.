@@ -179,6 +179,9 @@ function ns.noteWarEvent(db, record, sender, now)
     elseif record.kind == "kill" then
         e.weKilled = e.weKilled + 1
         e.week[week].weKilled = e.week[week].weKilled + 1
+        e.lastKillAt, e.lastKillBy = now, short(sender)
+        e.lastKillBg = tonumber(record.bg) == 1 or nil
+        e.lastKillDuel = tonumber(record.duel) == 1 or nil
     end
     e.lastSeen, e.lastZone, e.lastBy = now, record.zone, short(sender)
     e.lastBg = tonumber(record.bg) == 1 or nil   -- 0.255.0: for a war tag on this report (Wars.lua)
@@ -225,9 +228,29 @@ function ns.noteWarEvent(db, record, sender, now)
         local ok, hits = pcall(ns.warNoteEvent, db, record, sender, now)
         if ok and ns.warHitHook then for _, h in ipairs(hits) do pcall(ns.warHitHook, h) end end
     end
-    -- Forget the counted-event keys after two weeks.
-    for k, t in pairs(g.seen) do if t < now - 14 * 86400 then g.seen[k] = nil end end
+    -- Forget old counted-event keys periodically instead of scanning on every single event.
+    g._seenAdded = (g._seenAdded or 0) + 1
+    if g._seenAdded >= 200 then
+        g._seenAdded = 0
+        ns.warPruneSeen(g, now)
+    end
     return "war-event", name
+end
+
+ns.WAR_SEEN_MAX = 2000
+function ns.warPruneSeen(g, now)
+    if type(g) ~= "table" or type(g.seen) ~= "table" then return end
+    local cutoff, n = now - 14 * 86400, 0
+    for k, t in pairs(g.seen) do
+        if type(t) ~= "number" or t < cutoff then g.seen[k] = nil
+        else n = n + 1 end
+    end
+    if n > ns.WAR_SEEN_MAX then
+        local rows = {}
+        for k, t in pairs(g.seen) do rows[#rows+1] = {k = k, t = t} end
+        table.sort(rows, function(a, b) return a.t < b.t end)
+        for i = 1, n - ns.WAR_SEEN_MAX do g.seen[rows[i].k] = nil end
+    end
 end
 
 -- 0.255.0 (Decide 225): what one member brings to the guild's book of enemies. A name counts for the member whose report
@@ -235,12 +258,25 @@ end
 -- names first, the longest unseen first, so made-up names cannot push out the names others met.
 -- Names on Kill on Sight stay. A name written before this version says nothing about who brought it, and stays too.
 ns.ENEMIES_MEMBER = 500
+local function warMemberSort(a, b)
+    if a.at ~= b.at then return a.at > b.at end
+    return a.key < b.key
+end
 function ns.warMemberTrim(db, who)
-    local g, rows = guildWar(db), {}
+    local g, n = guildWar(db), 0
     for name, e in pairs(g.enemies) do
-        if e.from == who and not g.kos[name] then rows[#rows+1] = {at = tonumber(e.lastSeen) or 0, key = name, drop = function() g.enemies[name] = nil; ns.wantedChanged(db) end} end
+        if e.from == who and not g.kos[name] then n = n + 1 end
     end
-    if #rows > ns.ENEMIES_MEMBER then ns.newestStay(rows, ns.ENEMIES_MEMBER) end
+    if n <= ns.ENEMIES_MEMBER then return end
+    local rows = {}
+    for name, e in pairs(g.enemies) do
+        if e.from == who and not g.kos[name] then
+            rows[#rows + 1] = {at = tonumber(e.lastSeen) or 0, key = name}
+        end
+    end
+    table.sort(rows, warMemberSort)
+    for i = ns.ENEMIES_MEMBER + 1, #rows do g.enemies[rows[i].key] = nil end
+    ns.wantedChanged(db)
 end
 
 -- 0.253.0: both books of enemies grew with every name for as long as the guild plays. Over the limit, those met least
@@ -249,6 +285,7 @@ ns.ENEMIES_KEPT = 1000
 function ns.warTrim(db, now)
     ns.wantedChanged(db)
     local g, w = guildWar(db), ns.warRecord(db)
+    ns.warPruneSeen(g, now)
     local weeks = {[ns.weekKey(now - 7 * 86400)] = true, [ns.weekKey(now)] = true, [ns.weekKey(now + 7 * 86400)] = true}
     for _, e in pairs(g.enemies) do
         for week in pairs(e.week or {}) do if not weeks[week] then e.week[week] = nil end end
@@ -273,7 +310,7 @@ function ns.warTrim(db, now)
 end
 
 function ns.receiveWar(db, json, record, sender, me, roster, now)
-    now = now or time()
+    now = now or (GetServerTime and GetServerTime() or time())
     local member = roster[sender]
     if not member then return nil, "not a guild member" end
     if record.schema == "udl.war-event" then

@@ -57,8 +57,18 @@ function ns.tallyCheck(t, council) return council and t and t.check and "Check" 
 -- Decide 362. The report stays as given. Only Council compares it with the credits on file.
 function ns.favorCheck(db, t, rank, council)
     if not council or not t or not t.favor or t.favor <= 0 then return nil end
-    if rank ~= "Initiate" and rank ~= "Squire" then return "Check" end
-    if t.favor > ns.councilReadiness(db, t.name, rank).creditedFavor then return "Check" end
+    local eff = (ns.rankAhead and ns.rankAhead(db, t.name, rank)) or rank
+    if eff ~= "Initiate" and eff ~= "Squire" then
+        if (rank == "Initiate" or rank == "Squire") and t.favor <= ns.councilReadiness(db, t.name, rank).creditedFavor then
+            return nil
+        end
+        return "Check"
+    end
+    local allowed = ns.councilReadiness(db, t.name, eff).creditedFavor
+    if eff ~= rank and (rank == "Initiate" or rank == "Squire") then
+        allowed = math.max(allowed, ns.councilReadiness(db, t.name, rank).creditedFavor)
+    end
+    if t.favor > allowed then return "Check" end
 end
 -- Private Favor is dropped by everyone else's Black Ledger as it arrives.
 function ns.receiveTotals(db, record, sender, me, roster, now, seesAll)
@@ -72,14 +82,10 @@ function ns.receiveTotals(db, record, sender, me, roster, now, seesAll)
     local held = count(record.held or count(record.pot) + count(record.banked))
     local earned = record.earned and count(record.earned) or nil
     local old, private, favor = list[k], tonumber(record.private) == 1 or nil, tonumber(record.favor) or -1
-    local why = earned and ns.tallyJump(old, held, earned, at)
+    local why = ns.tallyJump(old, held, earned or held, at)
     local jump = why and {at = now, line = why} or old and old.jump and now - old.jump.at < ns.TALLY_JUMP_KEEP and old.jump or nil
-    -- 0.268.0 (Decide 291): marked on the first report, and for as long as the totals stay above the top.
     if private and not seesAll then favor = -1 end
-    -- The first Souls report may arrive before the member has a Path.
-    local firstFavor = favor >= 0 and old and old.favor == nil
-    local check = (not old or old.check) and ns.tallyAbove(favor >= 0 and count(favor) or 0, held, earned or held)
-        or firstFavor and ns.tallyAbove(count(favor), 0, 0) or nil
+    local check = ns.tallyAbove(favor >= 0 and count(favor) or 0, held, earned or held) or nil
     list[k] = {name = short(sender), favor = favor >= 0 and count(favor) or nil, target = favor >= 0 and count(record.target) or nil, held = held,
         earned = earned or held, private = private, at = at, jump = jump, check = check}
     return "totals", short(sender)
@@ -127,12 +133,14 @@ end
 -- Every member whose Black Ledger spoke, most Souls held first. A bonus no guildmate confirmed is left out.
 function ns.tallySoulBoard(db, me, roster, now)
     local out = {}
+    local unproven = ns.phylUnprovenAll and ns.phylUnprovenAll(db, now, roster) or nil
     for name in pairs(roster) do
         local t = ns.tallyOf(db, name, me, false)
         if t then
             local m = ns.tallyBook(db).members[low(name)]
-            local less = math.min(ns.phylUnproven(db, name, now), t.held)
-            out[#out+1] = {name = short(name), held = t.held - less, earned = math.max(0, t.earned - less), unproven = less,
+            local raw = unproven and (unproven[low(name)] or 0) or ns.phylUnproven(db, name, now, roster)
+            local less = math.min(raw, t.held)
+            out[#out+1] = {name = short(name), held = t.held - less, earned = math.max(0, t.earned - raw), unproven = raw,
                 jump = m and m.jump and now - m.jump.at < ns.TALLY_JUMP_KEEP and m.jump.line or nil, check = m and m.check or nil}
         end
     end

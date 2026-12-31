@@ -19,9 +19,14 @@ function ns.newEvidenceCode(random)
     end
     return "UDL-" .. table.concat(out)
 end
-function ns.evidenceCodeIn(evidence)
-    return tostring(evidence or ""):match("Evidence code: (UDL%-%w+)")
+function ns.evidenceCodesIn(evidence)
+    local out, seen = {}, {}
+    for code in tostring(evidence or ""):gmatch("Evidence code: (UDL%-%w+)") do
+        if not seen[code] then seen[code] = true; out[#out+1] = code end
+    end
+    return out
 end
+function ns.evidenceCodeIn(evidence) return ns.evidenceCodesIn(evidence)[1] end
 
 -- Attendance citations in evidence: the event references, in order.
 function ns.citedAttendance(evidence)
@@ -34,6 +39,9 @@ end
 function ns.attendanceStanding(db, id, member, roster)
     local a = db.attendance and db.attendance[id]
     if not a then return "not found in this addon. Ask the member or the organizer", false end
+    if type(a) ~= "table" or type(a.present) ~= "table" or type(a.by) ~= "string" or a.by == "" then
+        return "attendance record is damaged", false
+    end
     local inIt = false
     for k in pairs(a.present) do if ns.sameName(ns.mainOf(db, k), ns.mainOf(db, member)) then inIt = true end end
     if not inIt then return "the member is NOT in that attendance", false end
@@ -47,24 +55,41 @@ function ns.attendanceStanding(db, id, member, roster)
     return "taken by " .. a.by .. ". Their rank is not known", false
 end
 
--- Every place a piece of evidence is cited, across the petitions this addon holds.
-local function citations(entry)
-    local ok, p = pcall(ns.decode, entry.json or "")
+-- Cache decoded petition evidence and parsed citations per entry while its JSON is unchanged.
+local parsedCache = setmetatable({}, {__mode = "k"})
+local function parsedPetition(entry)
+    local raw = type(entry) == "table" and entry.json or ""
+    local cached = type(entry) == "table" and parsedCache[entry]
+    if cached and cached.json == raw then return cached end
+    local ok, p = pcall(ns.decode, raw or "")
     local evidence = ok and type(p) == "table" and p.evidence or ""
-    local out = {}
-    for _, item in ipairs(ns.parseLogLines(evidence)) do out[#out+1] = "log:" .. item.id end
-    for _, id in ipairs(ns.citedAttendance(evidence)) do out[#out+1] = "attendance:" .. id end
-    local code = ns.evidenceCodeIn(evidence)
-    if code then out[#out+1] = "code:" .. code end
-    return out, evidence
+    local logs = ns.parseLogLines(evidence)
+    local attIds = ns.citedAttendance(evidence)
+    local codes = ns.evidenceCodesIn(evidence)
+    local cited, citedSet = {}, {}
+    for _, item in ipairs(logs) do
+        local c = "log:" .. item.id
+        cited[#cited+1] = c; citedSet[c] = true
+    end
+    for _, id in ipairs(attIds) do
+        local c = "attendance:" .. id
+        cited[#cited+1] = c; citedSet[c] = true
+    end
+    for _, code in ipairs(codes) do
+        local c = "code:" .. code
+        cited[#cited+1] = c; citedSet[c] = true
+    end
+    cached = {json = raw, evidence = evidence, logs = logs, attIds = attIds, codes = codes, cited = cited, citedSet = citedSet}
+    if type(entry) == "table" then parsedCache[entry] = cached end
+    return cached
 end
 
 -- Who confirmed whom, across the petitions this addon holds: counts[witness][member] = n.
 local function witnessCounts(db, petitions)
     local counts = {}
     for _, entry in ipairs(petitions) do
-        local ok, p = pcall(ns.decode, entry.json or "")
-        for _, item in ipairs(ok and type(p) == "table" and ns.parseLogLines(p.evidence) or {}) do
+        local parsed = parsedPetition(entry)
+        for _, item in ipairs(parsed.logs) do
             local answers = db.witness and db.witness[key(entry.character) .. "|" .. item.id] or {}
             for name, yes in pairs(answers) do
                 if yes == true then
@@ -83,13 +108,12 @@ end
 function ns.integrityReport(db, entry, petitions, roster)
     local lines = {}
     local member = entry.character
-    local cited, evidence = citations(entry)
+    local parsed = parsedPetition(entry)
+    local cited, evidence = parsed.cited, parsed.evidence
     -- Duplicates: the same log entry, attendance or evidence code cited in another petition.
     for _, other in ipairs(petitions) do
         if other ~= entry and not (ns.sameName(other.character, member) and other.questId == entry.questId) then
-            local theirs = citations(other)
-            local set = {}
-            for _, c in ipairs(theirs) do set[c] = true end
+            local set = parsedPetition(other).citedSet
             for _, c in ipairs(cited) do
                 if set[c] then
                     lines[#lines+1] = ("DUPLICATE: %s is also cited for %s by %s"):format(c:gsub("^(%a+):", "%1 "),
@@ -99,26 +123,26 @@ function ns.integrityReport(db, entry, petitions, roster)
         end
     end
     -- The evidence code.
-    local code = ns.evidenceCodeIn(evidence)
-    lines[#lines+1] = code and ("Evidence code %s: check that it appears in the member's screenshots."):format(code)
+    local codes = parsed.codes
+    lines[#lines+1] = #codes > 0 and ("Evidence code %s: check that it appears in the member's screenshots."):format(table.concat(codes, ", "))
         or "No evidence code in this petition: screenshots cannot be tied to it."
     -- Witnesses.
     local needed, met = false, false
     local counts = witnessCounts(db, petitions)
-    local ok, p = pcall(ns.decode, entry.json or "")
     local seen = {}
-    for _, item in ipairs(ok and type(p) == "table" and ns.parseLogLines(p.evidence) or {}) do
+    for _, item in ipairs(parsed.logs) do
         local answers = db.witness and db.witness[key(member) .. "|" .. item.id] or {}
         for _, name in ipairs(item.with) do
             if not ns.sameName(name, member) then
                 needed = true
                 local m = ns.rosterEntry(roster, name)
                 local rank = m and m.rank
-                if answers[name] == true and SENIOR[rank] then met = true end
+                local samePerson = ns.sameName(ns.mainOf(db, name), ns.mainOf(db, member))
+                if answers[name] == true and SENIOR[rank] and not samePerson then met = true end
                 if not seen[key(name)] then
                     seen[key(name)] = true
                     local notes = {}
-                    if ns.sameName(ns.mainOf(db, name), ns.mainOf(db, member)) then notes[#notes+1] = "the member's own alt" end
+                    if samePerson then notes[#notes+1] = "the member's own alt" end
                     if CANDIDATE[rank] then notes[#notes+1] = "a fellow candidate (" .. rank .. ")" end
                     if not rank then notes[#notes+1] = "not a ranked guild member" end
                     local forMember = counts[key(name)] and counts[key(name)][key(member)] or 0
@@ -135,7 +159,7 @@ function ns.integrityReport(db, entry, petitions, roster)
         end
     end
     -- Attendance.
-    for _, id in ipairs(ns.citedAttendance(evidence)) do
+    for _, id in ipairs(parsed.attIds) do
         local standing, independent = ns.attendanceStanding(db, id, member, roster)
         needed = true
         if independent then met = true end
@@ -144,6 +168,22 @@ function ns.integrityReport(db, entry, petitions, roster)
     if needed then
         lines[#lines+1] = met and "Witness rule met: a Knight or Inner Council member confirms it."
             or "Witness rule NOT met: this evidence names guildmates, so a Knight or Inner Council member must confirm it (a witness answer, or attendance they took) before it can be verified."
+    end
+    -- Bone Tree check: warn if an Elective Oath was submitted while its row or chain is still locked.
+    local q = entry.questId and ns.catalog and ns.catalog[entry.questId]
+    if q and q.category == "Elective" and ns.treeOpenFor and entry.draftId then
+        local planEntry = db.received and db.received[entry.draftId]
+        local okPl, draft = pcall(ns.decode, planEntry and planEntry.plan or "")
+        if okPl and type(draft) == "table" then
+            local ver = {}
+            for _, other in ipairs(petitions or {}) do
+                if other.status == "Verified" and ns.deedCounts and ns.deedCounts(other, member, entry.rank, entry.draftId, draft) then
+                    ver[other.questId] = true
+                end
+            end
+            local open, why = ns.treeOpenFor(entry.rank, entry.questId, ver, draft.mandatoryQuestIds)
+            if not open then lines[#lines+1] = "Bone Tree: " .. tostring(why or "this Oath's row is not open yet.") end
+        end
     end
     return lines, needed, met
 end
@@ -164,25 +204,37 @@ function ns.buildSeatList(input)
 end
 -- Sealed among Inner Council, it applies at once. Each sealer's addon then announces it to the guild, and
 -- members adopt it once the Arch Lich and two Officers have each announced the very same list.
+ns.SEAT_VOTES_MAX = 40
 function ns.receiveSeatList(db, json, record, sender, roster, sealed)
     if record.version ~= 1 or type(record.archLich) ~= "string" or type(record.officers) ~= "table"
         or type(record.recordedAt) ~= "string" then return nil, "invalid seat list" end
     if not sealed then
-        local m = ns.rosterEntry(roster, sender)
+        local m, mKey = ns.rosterEntry(roster, sender)
         local seat = m and m.seat
         if seat ~= "Arch Lich" and seat ~= "Officer" then return nil, "sender is not the Arch Lich or an Officer" end
         if db.seatList and db.seatList.json == ns.minify(json) then return "council-seats", "older" end
         db.seatVotes = db.seatVotes or {}
+        local now = time and time() or 0
+        local rows = {}
+        for vk, v in pairs(db.seatVotes) do
+            if type(v) ~= "table" or (v.receivedAt and now - v.receivedAt > 30 * 86400) then
+                db.seatVotes[vk] = nil
+            else
+                rows[#rows + 1] = {at = v.receivedAt or 0, key = vk, drop = function() db.seatVotes[vk] = nil end}
+            end
+        end
+        ns.newestStay(rows, ns.SEAT_VOTES_MAX)
         local k = ns.fingerprint(ns.minify(json))
-        local vote = db.seatVotes[k] or {json = ns.minify(json), sealers = {}}
+        local vote = db.seatVotes[k] or {json = ns.minify(json), sealers = {}, receivedAt = now}
         if vote.json ~= ns.minify(json) then return nil, "conflicting record" end
-        vote.sealers[tostring(sender)] = seat
+        vote.receivedAt = vote.receivedAt or now
+        vote.sealers[mKey or tostring(sender)] = seat
         db.seatVotes[k] = vote
-        if not ns.sealsComplete(vote) then return "council-seats-vote", k end
+        if not ns.sealsComplete(vote, roster) then return "council-seats-vote", k end
         db.seatVotes[k] = nil
     end
     local old = db.seatList
-    if old and old.recordedAt >= record.recordedAt then return "council-seats", "older" end
+    if type(old) == "table" and type(old.recordedAt) == "string" and old.recordedAt >= record.recordedAt then return "council-seats", "older" end
     local officers = {}
     for _, n in ipairs(record.officers) do if type(n) == "string" then officers[key(n)] = n end end
     db.seatList = {json = ns.minify(json), archLich = record.archLich, officers = officers, reference = record.reference,
@@ -211,7 +263,7 @@ function ns.applySeats(db, roster, duplicates)
             if m.rank == "Inner Council" then m.rank = nil end
         end
     end
-    if db.seatList then
+    if type(db.seatList) == "table" and type(db.seatList.archLich) == "string" and type(db.seatList.officers) == "table" then
         local _, archKey = ns.rosterEntry(roster, db.seatList.archLich)
         local listedOfficers = {}
         for k, officer in pairs(db.seatList.officers or {}) do

@@ -37,12 +37,14 @@ function ns.searchActions(query)
 end
 
 -- Every Oath and Mandatory quest of a rank, or of every rank when none is given.
-function ns.searchOaths(rank)
+function ns.searchOaths(rank, picks)
+    if picks == nil then picks = true end
     local items = {}
     for id, q in pairs(ns.catalog or {}) do
         if (q.category == "Elective" or q.category == "Mandatory") and not q.retired and (not rank or q.rank == rank) then
+            local fav = ns.questFavor and ns.questFavor(id, picks) or (q.favor or 0)
             items[#items+1] = {text = q.name, kind = "Oath", key = id,
-                label = ("%s: %s, %d Favor"):format(q.name, q.category == "Elective" and "Sworn Oath" or "Mandatory", q.favor or 0)}
+                label = ("%s: %s, %d Favor"):format(q.name, q.category == "Elective" and "Sworn Oath" or "Mandatory", fav)}
         end
     end
     table.sort(items, function(a, b) return a.key < b.key end)
@@ -55,22 +57,22 @@ end
 ns.SEARCH_KINDS = {Do = "do it", Screen = "screen", Setting = "settings", Switch = "switch", Tracker = "tracker", Alert = "alert", Word = "meaning",
     Oath = "quest", Member = "member", Guide = "guide", Dungeon = "dungeon", Enemy = "enemy"}
 ns.SEARCH_TOGGLE = {Switch = true, Tracker = true, Alert = true}
-function ns.searchToggles(ui, trackers, shown)
+function ns.searchToggles(ui, trackers, shown, allow)
     local items = {}
     for _, f in ipairs(ns.FEATURES or {}) do
         local on = ns.featureOn(ui, f.key)
-        if not f.practice and not ns.switchHost(ui, f.key) then items[#items+1] = {text = f.name, kind = "Switch", key = f.key, on = on, rank = 60, section = f.head or "Feature switches",
+        if not f.practice and not ns.switchHost(ui, f.key) and (not allow or allow("Switch", f)) then items[#items+1] = {text = f.name, kind = "Switch", key = f.key, on = on, rank = 60, section = f.head or "Feature switches",
             label = f.name .. ": " .. (on and "On" or "Off")} end
     end
     for _, t in ipairs(trackers or {}) do
         local on = shown and shown[t.key] and true or false
-        if not ns.trackerHost(ui, t.key) then items[#items+1] = {text = tostring(t.title) .. " tracker", kind = "Tracker", key = t.key, on = on, rank = 61, section = "Trackers",
+        if not ns.trackerHost(ui, t.key) and (not allow or allow("Tracker", t)) then items[#items+1] = {text = tostring(t.title) .. " tracker", kind = "Tracker", key = t.key, on = on, rank = 61, section = "Trackers",
             label = tostring(t.title) .. ": " .. ns.trackerLevel(ui, ui.trackers and ui.trackers[t.key])} end
     end
     for _, a in ipairs(ns.ALERTS or {}) do
         local on = ns.alertConf(ui, a.key).on and true or false
-        items[#items+1] = {text = a.name, kind = "Alert", key = a.key, on = on, rank = 62, section = "Alert center",
-            label = a.name .. ": " .. ns.alertLevel(ui, a.key)}
+        if not allow or allow("Alert", a) then items[#items+1] = {text = a.name, kind = "Alert", key = a.key, on = on, rank = 62, section = "Alert center",
+            label = a.name .. ": " .. ns.alertLevel(ui, a.key)} end
     end
     return items
 end

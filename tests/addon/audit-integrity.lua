@@ -1050,22 +1050,14 @@ case("courier_roster_speed_matching", function()
     expectEntry(rr, "fenn brook-Forever", rr.Fenn, "Fenn", false, "readRoster rekeyed self lower realm")
     expectEntry(rr, "Hal", rr["Hal Stone"], "Hal Stone", false, "readRoster unique surname")
 
-    -- 500-member one-word speed check across post, flush, retry pump, idle pump, and direct lookup.
+    -- 500-member one-word speed check across post, flush, retry pump, idle pump, and direct lookup
+    -- (best of five readings so first-run setup or GC jitter does not skew the timing).
     local bigRoster, recipients = {}, {}
     for i = 1, 500 do
         local name = "Member" .. i
         bigRoster[name] = {full = name .. "-Forever", display = name, rank = "Squire", online = true}
         recipients[name] = true
     end
-    local now, sent = env.time(), 0
-    local cdb = {}
-    local wire = ns.newCourier(cdb, {
-        now = function() return now end,
-        random = function() return 1 end,
-        roster = function() return bigRoster end,
-        send = function() sent = sent + 1 end,
-    }, function() return true end)
-
     local function timedMs(fn)
         collectgarbage("collect")
         local t0 = os.clock()
@@ -1074,35 +1066,52 @@ case("courier_roster_speed_matching", function()
     end
 
     local payload = '{"schema":"udl.notice","version":1,"id":"n-bulk","text":"Muster."}'
-    local id
-    local postMs = timedMs(function()
-        id = wire.post(payload, recipients, "Bulk")
-    end)
-    check(id and #wire.queue == 500, "500-member post queued every online recipient")
+    local postMs, flushMs, pumpMs, idlePumpMs, lookupMs = math.huge, math.huge, math.huge, math.huge, math.huge
+    for _ = 1, 5 do
+        local now, sent = env.time(), 0
+        local cdb = {}
+        local wire = ns.newCourier(cdb, {
+            now = function() return now end,
+            random = function() return 1 end,
+            roster = function() return bigRoster end,
+            send = function() sent = sent + 1 end,
+        }, function() return true end)
 
-    local flushMs = timedMs(function()
-        wire.flush(500)
-    end)
-    check(sent == 500 and #wire.queue == 0 and not next(wire.pending), "500-member flush sent every queued part")
+        local id
+        local tPost = timedMs(function()
+            id = wire.post(payload, recipients, "Bulk")
+        end)
+        check(id and #wire.queue == 500, "500-member post queued every online recipient")
+        if tPost < postMs then postMs = tPost end
 
-    now = now + 120
-    local pumpMs = timedMs(function()
-        wire.pump()
-    end)
-    check(#wire.queue == 500, "500-member retry pump re-queued every unconfirmed recipient")
+        local tFlush = timedMs(function()
+            wire.flush(500)
+        end)
+        check(sent == 500 and #wire.queue == 0 and not next(wire.pending), "500-member flush sent every queued part")
+        if tFlush < flushMs then flushMs = tFlush end
 
-    local idlePumpMs = timedMs(function()
-        wire.pump()
-    end)
-    check(#wire.queue == 500, "500-member idle pump kept queued parts without duplicating")
+        now = now + 120
+        local tPump = timedMs(function()
+            wire.pump()
+        end)
+        check(#wire.queue == 500, "500-member retry pump re-queued every unconfirmed recipient")
+        if tPump < pumpMs then pumpMs = tPump end
 
-    local lookupMs = timedMs(function()
-        for i = 1, 500 do
-            local name = "Member" .. i
-            local m, k, ambig = ns.rosterEntry(bigRoster, name)
-            check(m == bigRoster[name] and k == name and ambig == false, "500-member direct lookup")
-        end
-    end)
+        local tIdle = timedMs(function()
+            wire.pump()
+        end)
+        check(#wire.queue == 500, "500-member idle pump kept queued parts without duplicating")
+        if tIdle < idlePumpMs then idlePumpMs = tIdle end
+
+        local tLookup = timedMs(function()
+            for i = 1, 500 do
+                local name = "Member" .. i
+                local m, k, ambig = ns.rosterEntry(bigRoster, name)
+                check(m == bigRoster[name] and k == name and ambig == false, "500-member direct lookup")
+            end
+        end)
+        if tLookup < lookupMs then lookupMs = tLookup end
+    end
 
     local summary = string.format(
         "post=%.1fms pump=%.1fms idlePump=%.1fms flush=%.1fms lookup=%.1fms",

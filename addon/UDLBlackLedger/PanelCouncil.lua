@@ -32,12 +32,16 @@ end
 
 function describePetition(entry)
     local ok, p = pcall(ns.decode, entry.json or "")
+    ok = ok and type(p) == "table"
     local quest = ns.catalog[entry.questId]
+    local favor = quest and ((entry.character and entry.rank and G.deedFavor(entry)) or quest.favor) or nil
     local rows = {}
     rows[#rows+1] = safeText(quest and quest.name or entry.questId) .. " - " .. safeText(entry.questId)
-        .. (quest and (" - " .. (quest.category == "Elective" and "Sworn Oath" or quest.category) .. " - " .. quest.favor .. " Favor") or "")
+        .. (quest and (" - " .. (quest.category == "Elective" and "Sworn Oath" or quest.category) .. " - " .. favor .. " Favor") or "")
     if G.featureOn("proofstrength") then rows[#rows+1] = G.proofStrengthLine(entry) end
-    rows[#rows+1] = entry.pathApproved and "Approved Path on file." or "This addon has no approved Path for it. Check the Black Ledger first."
+    if not entry.omitPathStatus then
+        rows[#rows+1] = entry.pathApproved and "Approved Path on file." or "This addon has no approved Path for it. Check the Black Ledger first."
+    end
     if quest then
         rows[#rows+1] = "Objectives:"
         for _, objective in ipairs(quest.objectives) do rows[#rows+1] = "  • " .. safeText(objective) end
@@ -53,13 +57,17 @@ function describePetition(entry)
         for _, item in ipairs(logged) do
             local answers = db.witness and db.witness[tostring(entry.character):lower() .. "|" .. item.id] or {}
             local parts = {}
+            local shared = not ns.witnessSharedDetail or ns.witnessSharedDetail(item.detail)
             for _, name in ipairs(item.with) do
                 if not ns.sameName(name, entry.character) then
                     local answer = answers[name]
-                    parts[#parts+1] = safeText(name) .. (answer == true and " confirmed" or answer == false and " did NOT log it" or " (not yet answered)")
+                    if answer ~= nil or shared then
+                        parts[#parts+1] = safeText(name) .. (answer == true and " confirmed" or answer == false and " did NOT log it" or " (not yet answered)")
+                    end
                 end
             end
-            rows[#rows+1] = "  • " .. safeText(item.detail) .. ": " .. (#parts > 0 and table.concat(parts, ", ") or "no UDL witness")
+            local statusText = #parts > 0 and table.concat(parts, ", ") or (not shared and "personal log" or "no UDL witness")
+            rows[#rows+1] = "  • " .. safeText(item.detail) .. ": " .. statusText
                 .. (matches[item.id] and (". Matched by " .. safeText(table.concat(matches[item.id], ", "))) or "")
         end
     end
@@ -69,9 +77,10 @@ function describePetition(entry)
     if #knights > 0 then rows[#rows+1] = "\nKnight examinations (advice, Inner Council judges):" end
     for _, name in ipairs(knights) do
         local okE, e = pcall(ns.decode, entry.examinations[name])
-        if okE then
-            rows[#rows+1] = "  • " .. safeText(e.examiner.knight) .. ": " .. safeText(e.recommendation) .. " - " .. safeText(e.observations)
-                .. " (" .. safeText(e.examiner.reference) .. ")"
+        if okE and type(e) == "table" then
+            local ex = type(e.examiner) == "table" and e.examiner or {}
+            rows[#rows+1] = "  • " .. safeText(ex.knight or name) .. ": " .. safeText(e.recommendation) .. " - " .. safeText(e.observations)
+                .. " (" .. safeText(ex.reference) .. ")"
         end
     end
     local checks = ns.integrityReport(db, entry, G.allPetitions(), roster)
@@ -159,7 +168,7 @@ function refreshReadiness()
     if room > 100 and (tonumber((readinessHeading:GetStringWidth())) or 0) > room then
         readinessHeading:SetText("Readiness - " .. (rank == "Initiate" and "Initiate to Squire" or "Squire to Knighthood"))
     end
-    G.readinessModern(ns.myReadiness(db, rank), rank, G.conductText(me))
+    G.readinessModern(ns.myReadiness(db, rank), rank, G.streaming() and nil or G.conductText(me))
 end
 
 function refreshRanks()
@@ -172,10 +181,12 @@ function refreshRanks()
     views.ranks.promote:SetShown(row and row.rank ~= "Recruit" or false)
     views.ranks.confirm:SetShown(row and row.rank ~= "Recruit" or false)
     views.ranks.confirm:SetText(rankConfirmed and "I checked this: yes" or "I checked this: no")
-    rankMentorLabel:SetShown(row and row.rank == "Initiate" or false)
-    rankMentor:SetShown(row and row.rank == "Initiate" or false)
-    G.ranksPlace(row and row.rank == "Initiate" or false)
     if not row then
+        rankRefLabel:SetShown(false)
+        rankReference:SetShown(false)
+        rankMentorLabel:SetShown(false)
+        rankMentor:SetShown(false)
+        G.ranksPlace(false, false)
         ranksHeading:SetText("No Recruits, Initiates or Squires")
         ranksDetails("Members with those guild ranks appear here.")
         return
@@ -201,6 +212,13 @@ function refreshRanks()
         end
         ranksDetails(entry .. describeReadiness(ns.councilReadiness(db, row.name, row.rank)))
     end
+    local showRef = views.ranks.admit:IsShown() or views.ranks.promote:IsShown()
+    local showMentor = views.ranks.promote:IsShown() and row.rank == "Initiate"
+    rankRefLabel:SetShown(showRef)
+    rankReference:SetShown(showRef)
+    rankMentorLabel:SetShown(showMentor)
+    rankMentor:SetShown(showMentor)
+    G.ranksPlace(showMentor, showRef)
 end
 
 function refreshTrials()
@@ -222,7 +240,7 @@ function refreshTrials()
     local text = describeEpic({draftId = row.draftId, own = false})
     if row.entry.petition then
         local okP, p = pcall(ns.decode, row.entry.petition)
-        if okP then text = text .. "\n\nFinal offering: " .. safeText(p.evidence) end
+        if okP and type(p) == "table" then text = text .. "\n\nFinal offering: " .. safeText(p.evidence) end
     end
     trialsDetails("Mentor: " .. safeText(row.entry.mentor) .. "\n" .. text .. G.undoLine(row.entry.status, row.entry.credit or row.entry.creditProposed))
 end
@@ -292,7 +310,7 @@ function refreshSeals()
         .. (ns.canWithdraw(row.entry, me) and "\nYou proposed it. Withdraw takes it back while a seal is missing." or ""))
         or ("Approvals and Favor take effect once the Arch Lich and two Officers seal the same record. Your seat: "
             .. tostring(seat or "none") .. "."))
-    views.seals.seal:SetShown(row ~= nil and not sealedByMe(row.entry))
+    views.seals.seal:SetShown(row ~= nil and G.hasSealSeat() and not sealedByMe(row.entry))
     views.seals.withdraw:SetShown(row ~= nil and ns.canWithdraw(row.entry, me) or false)
     views.seals.sealAll:SetShown(G.featureOn("sealall") and #G.sealsWaitingOnMe() > 1)
     if not row then sealDetails(("Approvals and Favor take effect once the Arch Lich and two Officers seal the same record. Your seat: %s.\n\n%s")
@@ -324,7 +342,7 @@ function G.sealRow(row)
     assert(seat == "Arch Lich" or seat == "Officer", "Only the Arch Lich and Officers seal")
     assert(not sealedByMe(row.entry), "You have already sealed this record")
     local okR, rec = pcall(ns.decode, row.entry.json)
-    if okR and rec.schema == "udl.deed-review" and rec.status == "Verified" and type(rec.petition) == "table" then
+    if okR and type(rec) == "table" and rec.schema == "udl.deed-review" and rec.status == "Verified" and type(rec.petition) == "table" then
         for _, p in pairs(db.petitions or {}) do
             if ns.sameName(p.character, rec.petition.character) and p.questId == rec.petition.questId then G.assertWitnessRule(p) end
         end
@@ -365,6 +383,7 @@ end
 -- Proof strength (0.128.0, owner, Decide row 153): one word for the judge. Witnessed, matched, log only, or picture only.
 function G.proofStrength(entry)
     local ok, p = pcall(ns.decode, entry.json or "")
+    ok = ok and type(p) == "table"
     local evidence = ok and type(p) == "table" and p.evidence or ""
     local logged = ns.parseLogLines(evidence)
     for _, item in ipairs(logged) do
@@ -605,11 +624,11 @@ end
 function G.addSelf(r)
     if not me or r[me] then return end
     local okG, guild, rankName, rankIndex = pcall(GetGuildInfo, "player")
-    if not (okG and guild) then return end
-    if issecretvalue and (issecretvalue(rankName) or issecretvalue(rankIndex)) then return end
-    if IsGuildLeader and IsGuildLeader() then rankIndex = 0 end
+    if not (okG and G.readable(guild) and guild) then return end
+    if not G.readable(rankName) or not G.readable(rankIndex) then return end
+    if G.safeBool(IsGuildLeader) then rankIndex = 0 end
     r[me] = {full = me, rank = ns.udlRank(rankName, rankIndex), online = true, rankName = rankName, index = rankIndex,
-        seat = ns.councilSeat(rankName, rankIndex), gm = rankIndex == 0, level = UnitLevel and UnitLevel("player"),
+        seat = ns.councilSeat(rankName, rankIndex), gm = rankIndex == 0, level = G.safeVal(UnitLevel, "player"),
         fromSelf = true}
     G.selfOnly = true
 end
@@ -709,6 +728,7 @@ function G.lnList()
     return ns.leanOn(db, roster, G.serverNow(), me, function(w) return s[w.key] end, G.kyGone)
 end
 function G.lnTick()
+    if G.streaming() then return end
     if not G.lnOn() or G.practice or (G.lnAt or 0) > time() - 300 then return end
     G.lnAt = time()
     local now = G.serverNow()
@@ -798,9 +818,10 @@ function G.lsSeals(key)
         local mine = sealedByMe(row.entry)
         local arch, officers = ns.sealCount(row.entry)
         local function open() return G.lsOpenPage(key, function() sealIndex = i end) end
+        local canSeal = G.hasSealSeat()
         out[i] = {name = (table.remove(lines, 1) or ""):gsub(" %- ", ": ", 1), sub = (table.concat(lines, ". "):gsub("%.%. ", ". "):gsub(" %- ", ", ")), open = open, done = mine,
             chip = ("%d of %d seals"):format(math.min(arch, ns.SEALS.archLich) + math.min(officers, ns.SEALS.officers), need), mark = mine and "check" or "ring",
-            acts = mine and {{"Open", open}} or {{"Seal it", function() local msg = G.sealRow(row); refresh(); return msg end, "Seal"}}}
+            acts = (mine or not canSeal) and {{"Open", open}} or {{"Seal it", function() local msg = G.sealRow(row); refresh(); return msg end, "Seal"}}}
         -- 0.254.0 (owner, Decide 198): what I proposed, I may take back while a seal is missing.
         if ns.canWithdraw(row.entry, me) then
             out[i].acts = {{"Withdraw proposal", function() local msg = G.sealWithdraw(row); refresh(); return msg end}, {"Open", open}}
@@ -821,9 +842,10 @@ function G.lsCouncil(key)
     for i, row in ipairs(entries("asCouncil")) do
         local e = row.entry
         local ok, draft = pcall(ns.decode, e.plan or "")
-        local n = ok and (#(draft.mandatoryQuestIds or {}) + #(draft.electiveQuestIds or {})) or 0
+        ok = ok and type(draft) == "table"
+        local n = ok and (#(type(draft.mandatoryQuestIds) == "table" and draft.mandatoryQuestIds or {}) + #(type(draft.electiveQuestIds) == "table" and draft.electiveQuestIds or {})) or 0
         local favor = 0
-        for _, id in ipairs(ok and draft.electiveQuestIds or {}) do favor = favor + (ns.catalog[id] and ns.catalog[id].favor or 0) end
+        for _, id in ipairs(ok and type(draft.electiveQuestIds) == "table" and draft.electiveQuestIds or {}) do favor = favor + (ns.catalog[id] and ns.catalog[id].favor or 0) end
         local _, seals = ns.pathSealLine(db, e.character)
         local function open(pick, box)
             return function() return G.lsOpenPage(key, function() councilIndex = i; if pick and not compact then outcomeIndex = pick end end, box) end
@@ -849,7 +871,7 @@ function G.lsDeeds(key)
             local said = {}
             for knight, json in pairs(e.examinations or {}) do
                 local ok, x = pcall(ns.decode, json)
-                if ok and x.recommendation then said[#said + 1] = safeText(x.examiner and x.examiner.knight or knight) .. ": " .. safeText(x.recommendation) end
+                if ok and type(x) == "table" and x.recommendation then said[#said + 1] = safeText(type(x.examiner) == "table" and x.examiner.knight or knight) .. ": " .. safeText(x.recommendation) end
             end
             table.sort(said)
             local function open(pick, box)
@@ -918,7 +940,7 @@ function G.lsRanks(key, ready)
         out[i] = {cells = {safeText(row.name), row.rank, ({Recruit = "Initiate", Initiate = "Squire", Squire = "Knight"})[row.rank], left}, tone = G.lsTone(row.name),
             open = open, acts = {{act, open}}}
     end
-    local spec = {rows = out, heads = {"Who", "Now", "Next", "What is left"}, cols = {0, .274, .397, .52}, foot = "A promotion needs three seals before the game rank changes.",
+    local spec = {rows = out, heads = {"Who", "Now", "Next", "What is left"}, cols = {0, .274, .384, .494}, foot = "A promotion needs three seals before the game rank changes.",
         empty = "No Recruits, Initiates or Squires. Members with those guild ranks appear here."}
     if ready then
         G.stageRows(views.ranks, #list, build, function() ready(spec) end)
@@ -932,6 +954,7 @@ function G.lsTrials(key)
     for i, row in ipairs(trialRows()) do
         local e = row.entry
         local ok, c = pcall(ns.decode, e.customization or "")
+        ok = ok and type(c) == "table"
         local done, offered = e.status == "Verified", e.status == "Offered"
         local waits = offered or not (done or e.status == "Approved" or e.status == "Rejected" or e.status == "Revision required")
         local function open() return G.lsOpenPage(key, function() trialIndex = i; if waits then trialOutcome = 1 end end) end

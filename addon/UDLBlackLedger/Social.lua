@@ -99,10 +99,25 @@ local function ownOff(now) return tonumber(ns.ownOffset and ns.ownOffset(now)) o
 local function dayName(d) return ns.dayKey(d * DAY) end
 -- The stretch of day d when none is kept: by UTC before this rule began, by the member's own time after, and
 -- clear of the kept days around it.
+local midCache, midCount, midFn, midDate, midOff = {}, 0, nil, nil, nil
+local function localMid(d, off)
+    local fn = ns.ownOffset
+    if fn ~= midFn or date ~= midDate or off ~= midOff then
+        midCache, midCount, midFn, midDate, midOff = {}, 0, fn, date, off
+    end
+    local hit = midCache[d]
+    if hit ~= nil then return hit end
+    local raw = fn ~= nil and ns.panel and fn == ns.panel.localOffset and ns.panel.rawOffset
+    local o = raw and (tonumber(raw(d * DAY - off)) or 0) or ownOff(d * DAY - off)
+    local v = d * DAY - o
+    if midCount >= 32 then midCache, midCount = {}, 0 end
+    midCache[d], midCount = v, midCount + 1
+    return v
+end
 local function looseWin(wins, d, off)
     local first
     for k in pairs(wins) do if not first or k < first then first = k end end
-    local from, till = d * DAY - off, (d + 1) * DAY - off
+    local from, till = localMid(d, off), localMid(d + 1, off)
     if first and d < first then from, till = d * DAY, math.min((d + 1) * DAY, wins[first].from) end
     for k, w in pairs(wins) do
         if k < d and w.till > from then from = w.till end
@@ -118,7 +133,7 @@ function ns.dailyDay(db, now)
     local own, utc = math.floor((now + off) / DAY), math.floor(now / DAY)
     if next(wins) == nil and off ~= 0 then
         -- The first day: the UTC day goes on. West of UTC it ends at the member's own midnight, east of it at UTC midnight.
-        wins[utc] = {from = utc * DAY, till = own <= utc and (utc + 1) * DAY - off or (utc + 1) * DAY}
+        wins[utc] = {from = utc * DAY, till = own <= utc and localMid(utc + 1, off) or (utc + 1) * DAY}
     end
     local at, last
     for d, w in pairs(wins) do
@@ -130,7 +145,7 @@ function ns.dailyDay(db, now)
     if not at and last and last >= own then
         -- The member's own date fell back behind a day that has begun. That day goes on to its own midnight.
         at = last
-        wins[at].till = (at + 1) * DAY - off
+        wins[at].till = localMid(at + 1, off)
         for d, w in pairs(wins) do if d > at and w.from < wins[at].till then wins[at].till = w.from end end
     end
     if not at then
@@ -430,7 +445,7 @@ local function forgetOldQuestions(db, now)
     for id, q in pairs(db.questions or {}) do if (q.seen or 0) < now - 14 * DAY then db.questions[id] = nil end end
 end
 
-ns.QUESTIONS_MOST, ns.THANKS_WEEKS = 50, 8
+ns.QUESTIONS_MOST, ns.THANKS_WEEKS = 50, 2
 -- Shared summaries, goals and thanks from other members.
 function ns.receiveSocial(db, json, record, sender, me, roster, now)
     now = now or time()
@@ -466,8 +481,23 @@ function ns.receiveSocial(db, json, record, sender, me, roster, now)
         if member.rank ~= "Inner Council" then return nil, "only Inner Council sets the guild goal" end
         local target = math.floor(tonumber(record.target) or 0)
         if not goalKind(record.kind) or not (target >= 1 and target <= 1000000) or type(record.week) ~= "string" then return nil, "invalid goal" end
+        local at = tonumber(record.at)
+        if at and at > now + 600 then return nil, "from the future" end
         db.goals = type(db.goals) == "table" and db.goals or {}
-        db.goals[record.week] = {kind = record.kind, target = target, setBy = sender}
+        local old = db.goals[record.week]
+        local oldAt = old and tonumber(old.at) or 0
+        if not at then
+            if oldAt > 0 then return nil, "older" end
+        elseif at < oldAt then
+            return nil, "older"
+        end
+        db.goals[record.week] = {kind = record.kind, target = target, setBy = sender, at = at or oldAt}
+        local weeks = {}
+        for w in pairs(db.goals) do weeks[#weeks+1] = w end
+        if #weeks > 12 then
+            table.sort(weeks, function(a, b) return tostring(a) < tostring(b) end)
+            for i = 1, #weeks - 12 do db.goals[weeks[i]] = nil end
+        end
         return "guild-goal", record.week
     elseif record.schema == "udl.lfg" then
         if not ns.sameName(record.character, sender) then return nil, "a member speaks only for themselves" end
@@ -480,7 +510,7 @@ function ns.receiveSocial(db, json, record, sender, me, roster, now)
         db.lfg[key] = {kind = kind, note = tostring(record.note or ""):sub(1, 80), expires = now + minutes * 60, at = now}
         return "lfg", key
     elseif record.schema == "udl.question" then
-        if not ns.sameName(record.from, sender) or type(record.id) ~= "string" or type(record.text) ~= "string" or record.text == "" then
+        if not ns.sameName(record.from, sender) or type(record.id) ~= "string" or record.id == "" or #record.id > 60 or type(record.text) ~= "string" or record.text == "" then
             return nil, "invalid question"
         end
         db.questions = type(db.questions) == "table" and db.questions or {}
@@ -488,7 +518,8 @@ function ns.receiveSocial(db, json, record, sender, me, roster, now)
         local q = db.questions[record.id] or {answers = {}}
         -- 0.253.0: a question stays with the member who asked it, and one member fills only so many.
         if q.from and not ns.sameName(q.from, sender) then return nil, "that question belongs to another member" end
-        q.from, q.text, q.at, q.seen = ns.shortName(sender), record.text:sub(1, 200), record.at, q.seen or now
+        local qAt = (type(record.at) == "string" or type(record.at) == "number") and tostring(record.at):sub(1, 40) or nil
+        q.from, q.text, q.at, q.seen = ns.shortName(sender), record.text:sub(1, 200), qAt, q.seen or now
         db.questions[record.id] = q
         local rows = {}
         for id, x in pairs(db.questions) do
@@ -497,7 +528,7 @@ function ns.receiveSocial(db, json, record, sender, me, roster, now)
         ns.newestStay(rows, ns.QUESTIONS_MOST)
         return "question", record.id
     elseif record.schema == "udl.answer" then
-        if not ns.sameName(record.from, sender) or type(record.id) ~= "string" or type(record.text) ~= "string" or record.text == "" then
+        if not ns.sameName(record.from, sender) or type(record.id) ~= "string" or record.id == "" or #record.id > 60 or type(record.text) ~= "string" or record.text == "" then
             return nil, "invalid answer"
         end
         db.questions = type(db.questions) == "table" and db.questions or {}
@@ -650,8 +681,10 @@ function ns.localMoment(at)
 end
 -- The Oath suggestion turns with the realm date, not with the daily Souls limit.
 function ns.nextOathTime(realm, now)
-    local h, m = realm:match(" (%d%d):(%d%d)")
-    return ns.localMoment(now - now % 60 + (1440 - h * 60 - m) * 60)
+    now = tonumber(now) or time()
+    local h, m = tostring(realm or ""):match(" (%d%d):(%d%d)")
+    if not h then return ns.localMoment((math.floor(now / DAY) + 1) * DAY) end
+    return ns.localMoment(now - now % 60 + (1440 - tonumber(h) * 60 - tonumber(m)) * 60)
 end
 function ns.dailyHint(text)
     if type(text) == "string" and text:find("once a day", 1, true) then

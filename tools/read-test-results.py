@@ -163,8 +163,10 @@ def verdict(evidence, version, number):
 
 def scan_version(details):
     # A saved scan can predate the helper that exported it.
-    scan = details.get(7, [])
-    return scan[14] if len(scan) >= 15 else details[1][1]
+    scan = details.get(7)
+    if scan is not None:
+        return scan[14] if len(scan) >= 15 else min(details[1][1], 2820)
+    return details[1][1]
 
 
 def control_name(code, version):

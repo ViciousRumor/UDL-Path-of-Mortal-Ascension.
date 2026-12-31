@@ -18,7 +18,7 @@ Don't know a word? Select it.
 
 - A kill counts when you have the enemy targeted.
 - Each kill gives Souls, 5 times a day at most for the same enemy. Rarer race and class pairs are worth more.
-- The usual daily limit is 50 Souls in all. Kills can give 25, kill bonuses 15 and dungeons 25. Your guild can change these limits and set a weekly limit.
+- The usual daily limit is 50 Souls in all. Kills can give 25, kill bonuses 15 and dungeons 25. Your guild can change these limits and set a weekly limit. A reward that meets a full daily or weekly Soul limit waits until there is room and pays once; rewards met while Souls are off are not used up.
 - Kills within a minute of each other build a Bloodrush. Six in a row reach the top step.
 - Outnumbered kills are worth more. It adds to your combo.
 - One kill pays only the largest of Shield of the Fallen, an automatic bounty and a vow.
@@ -32,7 +32,7 @@ Don't know a word? Select it.
 - Souls are the guild's currency, kept as one total. Dying takes none.
 - Kill combo: kills within 15 minutes of each other count up to 5 times. A death ends it.
 - The Leaderboard shows how many Souls each member has.
-- Tonight's haul: Souls, best moment and closest goal since you logged in. It shows as you log out, on this screen and with /bl haul.
+- Tonight's haul: Souls, best moment and closest goal since you logged in. It shows as you log out, on Souls of the Slain and with /bl haul.
 
 ## Fighting together
 
@@ -43,7 +43,7 @@ Don't know a word? Select it.
 - Warbands: guild battleground groups with role slots and a waiting list. For a quick one, sign up on Looking for group. Its leader invites everyone signed.
 - Debt of Mercy: spare an enemy player for 1 day. The guild sees who asked and why, and each member chooses.
 - Past the cap: at the weekly rank cap, see who still needs rank points, and earn bonus Souls for a battleground beside them.
-- When you help a stranger in the open world, one click on World PvP sends them a friendly line.
+- When you help a stranger in the open world, one click on the tracker offers them a friendly line.
 - Leader calls: Attack, Fall back, Regroup or Hide from your group's leader, large on your screen. Open world only.
 - The Banner: a Knight or Inner Council member raises it. You get an arrow and a distance to them for 30 minutes.
 - Same layer?: a guildmate beside you but not in sight is likely on another layer. Ask for an invite to join theirs.
@@ -52,12 +52,12 @@ Don't know a word? Select it.
 - Nearby enemies: each enemy shows race, guild, likely spec, stealth, rough range, targeting you and your guild's history with them. Hide any piece in Settings.
 - Nameplate mark: choose the icon, size, place, tint and glow for each kind of marked enemy in Settings, Nameplate marks.
 - A bounty enemy in sight raises an alert. With Big alerts on, it and Kill on Sight alerts flash mid-screen.
-- Myrkul speaks: alerts play his recorded line in place of their sound. Settings, Alert center has the volume. Choices on each alert has its sound, banner color and voice line.
+- Myrkul speaks: alerts play his recorded line in place of their sound. Settings, Myrkul speaks has the volume. Choices on each alert has its sound, banner color and voice line.
 - Streamer mode: one switch or one key hides member names, notes, evidence and Council screens while you stream.
 - The last word: stake 5 to 25 Souls on your killer, once a day. The guildmate who kills them in the open world takes the stake.
 - Proof strength: your game log marks a kill that guildmates' addons also recorded. Inner Council still judges.
 - Blood Moon: a 1 hour guild PvP event an Officer starts. Each open world kill pays 1 Soul more, up to 10.
-- Guild hunt: a Calendar event with a zone or anywhere, and an end. Open world kills by members who signed up count.
+- Guild hunt: a Calendar event with a zone or anywhere, and an end. Open world kills by members who signed up count. Only the hunt's maker or an Officer reports its final result.
 - War missions: pick Hold, Strike or Scout on the War Room each day. 10 Souls when it is done.
 - Trespass: walk into 3 enemy towns, flagged, and live 2 minutes in each. 2, 4 and 8 Souls, once a day.
 - Match goal: pick a goal on Battlegrounds before the match. 3 Souls when you meet it and stay to the end.
@@ -81,7 +81,7 @@ Don't know a word? Select it.
 - To claim a bounty kill, press Sacrifice to Myrkul on the Bounty kill tracker or type /bl sacrifice within two minutes.
 - Guild bounty: gold on a whole enemy guild, split over the kills the placer chose. Any open world kill of its members takes a share.
 - Quick bounty: a key puts a bounty on your target, with the gold you chose in Settings. /bl undo takes it back for a few seconds.
-- Camping card: one enemy kills you twice in 5 minutes, and a card offers a Call to arms or a pledge.
+- Camping card: one enemy kills you twice in 5 minutes, and a card offers a Call to Arms or a pledge.
 - Guild sightings: Enemy intelligence lists every enemy the guild saw in 30 minutes. Select one to track it with a map pin.
 - Go to that layer: Layer beside a fresh sighting asks who saw the enemy for an invite. A group may not always move you.
 - Last seen: World PvP says where, when and by whom each Kill on Sight name was seen, for 7 days.
@@ -114,7 +114,7 @@ Don't know a word? Select it.
 
 ## Wars, grounds and seasons
 
-- War: the Arch Lich and two Officers seal a war on an Alliance guild, with a goal. Kills on that guild move the score.
+- War: the Arch Lich and two Officers seal a war on an Alliance guild, with a goal. Kills on that guild move the score. A Black List war counts only Black List names known to be in that enemy guild when declared.
 - Claimed Grounds: 3 zones a week. UDL holds a ground by out-killing the enemy there.
 - Be on a ground flagged and active and you count as present. A ground held last week pays 25% of the soul's worth more.
 - Bring me there: at a guild event, ask those already there for an invite. Accept the group invite in the game. Joining may move you to their layer.

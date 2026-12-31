@@ -136,16 +136,16 @@ end
 function ns.kosStamp(db, name, now)
     local book = ns.kosBook(db)
     local e, at = book.names[low(name)], now
-    for _, f in ipairs({"add", "del"}) do if e and e[f] and e[f].at >= at then at = e[f].at + 1 end end
-    for _, d in ipairs(book.deaths) do if low(d.e) == low(name) and d.at >= at and d.at < now + ns.KOS_AHEAD then at = d.at + 1 end end
-    return at
+    for _, f in ipairs({"add", "del"}) do if e and e[f] and e[f].at >= at and e[f].at <= now + ns.KOS_AHEAD then at = e[f].at + 1 end end
+    for _, d in ipairs(book.deaths) do if low(d.e) == low(name) and d.at >= at and d.at <= now + ns.KOS_AHEAD then at = d.at + 1 end end
+    return math.min(at, now + ns.KOS_AHEAD + 1)
 end
 function ns.clearStamp(db, guild, now)
     local book, at = ns.kosBook(db), now
     local c = book.clears[guildLow(guild)]
-    if c and c.at >= at then at = c.at + 1 end
-    for _, d in ipairs(book.deaths) do if guildLow(d.g) == guildLow(guild) and d.at >= at and d.at < now + ns.KOS_AHEAD then at = d.at + 1 end end
-    return at
+    if c and c.at >= at and c.at <= now + ns.KOS_AHEAD then at = c.at + 1 end
+    for _, d in ipairs(book.deaths) do if guildLow(d.g) == guildLow(guild) and d.at >= at and d.at <= now + ns.KOS_AHEAD then at = d.at + 1 end end
+    return math.min(at, now + ns.KOS_AHEAD + 1)
 end
 
 -- One guild name out of two reports of the same death.
@@ -367,7 +367,7 @@ function ns.takePledge(db, b, by, gold, at, paid)
     if not (b and b.auto) then return nil, "only an automatic bounty takes pledges" end
     if type(gold) ~= "number" or gold ~= math.floor(gold) or gold < 0 or gold > ns.BOUNTY_MAX_GOLD then return nil, "pledge a whole number of gold" end
     local c = b.claim and b.claims[b.claim]
-    if c and at > (ns.stampTime(c.killedAt) or 0) then return nil, "the bounty is already claimed" end
+    if c and (gold == 0 or at > (ns.stampTime(c.killedAt) or 0)) then return nil, "the bounty is already claimed" end
     local key = low(by)
     local old = b.pledges[key]
     if not old or at > old.at then b.pledges[key] = {by = ns.shortName(by), gold = gold, at = at, paid = old and old.paid or nil}; old = b.pledges[key] end
@@ -474,7 +474,8 @@ end
 -- Returns "new" when it changed anything here, "same" when it was known, or nil and why it was refused.
 function ns.kosFact(db, f, now)
     now = now or ns.kosClock()
-    if type(f.at) ~= "number" or f.at > now + ns.KOS_AHEAD then return nil, "dated ahead" end
+    local ahead = (f.k == "del" or f.k == "clear") and (ns.KOS_AHEAD + 1) or ns.KOS_AHEAD
+    if type(f.at) ~= "number" or f.at > now + ahead then return nil, "dated ahead" end
     local book = ns.kosBook(db)
     if f.k == "death" then
         if low(f.e) == "" or low(f.v) == "" then return nil, "no enemy" end
@@ -610,13 +611,17 @@ end
 local function allowed(db, f, roster, sender, mine)
     local by = f.k == "death" and f.v or f.by
     if mine and f.k ~= "round" and not ns.sameName(by, sender) then return false end
-    if f.k == "round" then return not mine end
+    local teller = roster[sender] or roster[ns.shortName(sender or "")]
+    local isCouncilSender = teller and teller.rank == "Inner Council" or false
+    if f.k == "round" then return (not mine) and isCouncilSender end
+    if f.k == "claim" or f.k == "pledge" then
+        return isCouncilSender or ns.sameName(by, sender)
+    end
     local m = roster[ns.shortName(by or "")]
     local rank = m and m.rank
     -- 0.268.0 (owner, Decide 288): in a catch-up an Officer's fact counts only when an Officer sends the catch-up.
     -- A death comes from the member who died or from an Officer.
-    local teller = roster[sender] or roster[ns.shortName(sender or "")]
-    local council = mine or (teller and teller.rank == "Inner Council") or false
+    local council = mine or isCouncilSender
     if f.k == "death" then return council or ns.sameName(by, sender) end
     if (f.k == "clear" or f.k == "rule" or f.k == "del" or f.k == "add") and rank == "Inner Council" and not council then return false end
     if f.k == "clear" or f.k == "rule" or f.k == "del" then return rank == "Inner Council" end
@@ -653,14 +658,19 @@ function ns.kosTake(db, facts, sender, me, roster, now, mine)
         local key, round = tostring(f.id or ""):match("^KOS%-(.+)%-(%d+)$")
         if f.k == "round" then ns.kosFact(db, f, now)
         elseif key and f.at <= now + ns.KOS_AHEAD then
-            local e = entryFor(ns.kosBook(db), key)
-            local b = autoBounty(db, e, key, tonumber(round))
-            if f.k == "claim" then
-                if b.status == "Resting" then b.status = "Open" end
-                local kill = {target = b.target, zone = f.z, at = f.at, witnesses = {}, source = f.source}
-                local json = ns.buildBountyClaim(b, f.by, kill, f.at)
-                pcall(ns.receiveBounty, db, json, ns.decode(json), f.by, me, roster)
-            else pcall(ns.takePledge, db, b, f.by, f.gold, f.at, f.paid) end
+            local book = ns.kosBook(db)
+            local e = book.names[key]
+            local teller = roster[sender] or roster[ns.shortName(sender or "")]
+            if not e and teller and teller.rank == "Inner Council" then e = entryFor(book, key) end
+            if e then
+                local b = autoBounty(db, e, key, tonumber(round))
+                if f.k == "claim" then
+                    if b.status == "Resting" then b.status = "Open" end
+                    local kill = {target = b.target, zone = f.z, at = f.at, witnesses = {}, source = f.source}
+                    local json = ns.buildBountyClaim(b, f.by, kill, f.at)
+                    pcall(ns.receiveBounty, db, json, ns.decode(json), f.by, me, roster)
+                else pcall(ns.takePledge, db, b, f.by, f.gold, f.at, f.paid) end
+            end
         end
     end
     ns.kosSettle(db, now)
@@ -766,9 +776,10 @@ end
 
 function ns.surnameOf(db, name)
     local n = ns.shortName(tostring(name or ""))
-    local e = ns.warRecord(db).enemies[n]
+    local enemies = ns.warRecord(db).enemies
+    local e = enemies[n] or enemies[first(n)]
     if e and (e.sur or "") ~= "" then return e.sur end
-    local b = ns.kosBook(db).names[low(name)]
+    local b = ns.kosBook(db).names[low(name)] or ns.kosBook(db).names[first(n):lower()]
     return b and b.sur or nil
 end
 function ns.armoryUrl(name, surname, eu)

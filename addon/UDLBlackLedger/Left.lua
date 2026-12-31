@@ -5,6 +5,7 @@ local _, ns = ...
 -- a guildmate. Without it there is not enough information, and nobody calls them left out. The new member never sees any of this.
 ns.LEFT_RULE = {watch = 14, online = 3, after = 7}
 ns.LEFT_STEPS = {watch = {7, 14, 21, 28}, online = {2, 3, 4, 5}, after = {3, 5, 7, 10, 14}}
+ns.LEFT_MAX = 200
 
 local short = ns.shortName
 local function low(name) return short(tostring(name or "")):lower() end
@@ -55,6 +56,19 @@ function ns.buildNewcomer(me, m, mentor, now)
         .. ',"mentor":' .. ns.quote(mentor or "") .. (m.score and ',"score":' .. math.floor(m.score) or "") .. ',"at":' .. math.floor(now) .. "}"
 end
 -- Kept only by those who may be reminded: Knights, Inner Council and the Mentor named.
+local function trimLeft(list, at)
+    if at > 60 * 86400 then
+        local cutoff = at - 60 * 86400
+        for k, v in pairs(list) do
+            if type(v) ~= "table" or (tonumber(v.at) or 0) < cutoff then list[k] = nil end
+        end
+    end
+    local rows = {}
+    for k, v in pairs(list) do
+        rows[#rows + 1] = {at = tonumber(v.at) or 0, key = tostring(k), drop = function() list[k] = nil end}
+    end
+    ns.newestStay(rows, ns.LEFT_MAX)
+end
 function ns.receiveNewcomer(db, record, sender, me, roster)
     if not roster[sender] or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
     if ns.sameName(sender, me) then return nil, "your own" end
@@ -66,25 +80,37 @@ function ns.receiveNewcomer(db, record, sender, me, roster)
     if list[k] and at < list[k].at then return nil, "older" end
     list[k] = {name = short(sender), days = tonumber(record.days) or 0, grouped = record.grouped ~= "" and record.grouped or nil, mentor = mentor ~= "" and mentor or nil, at = at,
         score = tonumber(record.score) and math.max(0, math.min(3, math.floor(tonumber(record.score)))) or nil}
+    trimLeft(list, at)
     return "newcomer", short(sender)
 end
 -- One of those reminded takes it, and it clears for the others.
 function ns.buildLeftTake(me, name, now)
     return '{"schema":"udl.newcomer-take","version":1,"by":' .. ns.quote(me) .. ',"name":' .. ns.quote(name) .. ',"at":' .. math.floor(now) .. "}"
 end
-function ns.receiveLeftTake(db, json, record, sender, me, roster)
-    if not roster[sender] or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
+function ns.receiveLeftTake(db, json, record, sender, me, roster, now)
+    local senderMember = roster[sender]
+    if not senderMember or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
+    if ns.sameName(record.name, sender) then return nil, "nobody takes themselves" end
     if ns.sameName(record.name, me) then return nil, "not for you" end
-    local rank = roster[me] and roster[me].rank
     local b, k = ns.leftBook(db), low(record.name)
+    local brought = db.talk and db.talk.people and db.talk.people[k]
+    local senderRank = senderMember.rank
+    local isRecruiter = (brought and ns.sameName(brought.recruiter, sender))
+        or (ns.mayRecruit and ns.mayRecruit(db, sender, senderRank))
+    if senderRank ~= "Knight" and senderRank ~= "Inner Council" and not isRecruiter then return nil, "only Knights, Inner Council or their recruiter take newcomers" end
+    local rank = roster[me] and roster[me].rank
     if rank ~= "Knight" and rank ~= "Inner Council" and not b.members[k] then return nil, "not for you" end
     -- 0.253.0: only a member can be taken. Two who take at once: the first stands on every addon.
     local known = false
     for name in pairs(roster) do if low(name) == k then known = true end end
     if not known then return nil, "not a guild member" end
-    local old, at = b.taken[k], tonumber(record.at) or 0
-    if old and (old.at < at or old.at == at and low(old.by) <= low(sender)) then return nil, "taken already" end
+    local at = tonumber(record.at)
+    now = now or (GetServerTime and GetServerTime() or time())
+    if not at or at <= 0 or at > now + 600 then return nil, "invalid time" end
+    local old = b.taken[k]
+    if old and (old.at < at or old.at == at and low(old.by) <= low(sender) or (old.at - at) > 300) then return nil, "taken already" end
     b.taken[k] = {by = short(sender), name = short(record.name), at = at, json = json}
+    trimLeft(b.taken, at)
     return "newcomer-take", b.taken[k]
 end
 

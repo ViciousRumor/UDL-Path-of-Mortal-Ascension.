@@ -61,7 +61,7 @@ end
 
 function ns.buildBounty(input)
     local placer, target, reason = trim(input.placer), trim(input.target), trim(input.reason)
-    assert(target:match("^[^%s%d%p][^%s]*$") and #target <= 60, "Enter the enemy player's name")
+    assert(ns.validPlayerName(target, 60) == target, "Enter the enemy player's name")
     assert(not ns.sameName(target, placer), "You cannot put a bounty on yourself")
     local gold = tonumber(input.gold)
     assert(gold and gold == math.floor(gold) and gold >= 1 and gold <= ns.BOUNTY_MAX_GOLD, "Pledge a whole number of gold")
@@ -221,24 +221,33 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
     local s = record.schema
     if s == "udl.bounty-rule" then return receiveRule(db, json, record, sender, roster) end
     if s == "udl.bounty" then
-        if not (type(record.id) == "string" and type(record.target) == "string" and type(record.gold) == "number"
+        local target = type(record.target) == "string" and record.target:gsub("^%s+", ""):gsub("%s+$", "") or ""
+        if not (type(record.id) == "string" and target ~= "" and #target <= 60 and type(record.gold) == "number"
+            and record.gold == math.floor(record.gold)
             and record.gold >= 1 and record.gold <= ns.BOUNTY_MAX_GOLD and type(record.expiresOn) == "string"
             and type(record.placedAt) == "string" and type(record.updatedAt) == "string"
             and (record.status == "Open" or record.status == "Withdrawn" or record.status == "Removed")) then
             return nil, "invalid bounty"
         end
+        if ns.sameName(target, record.placer) then return nil, "nobody puts a bounty on themselves" end
         local byPlacer = ns.sameName(record.placer, sender) and record.status ~= "Removed"
         local byCouncil = record.status == "Removed" and type(record.closedBy) == "string" and ns.sameName(record.closedBy, sender)
             and member.rank == "Inner Council"
         if not (byPlacer or byCouncil) then return nil, "only the placer posts or withdraws a bounty" end
         local old = db.bounties[record.id]
         -- 0.253.0: real dates only.
-        if not record.placedAt:find("^%d%d%d%d%-%d%d%-%d%dT") or not record.expiresOn:find("^%d%d%d%d%-%d%d%-%d%d$") then return nil, "invalid bounty" end
+        if not record.placedAt:find("^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%d")
+            or not record.updatedAt:find("^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%d")
+            or not record.expiresOn:find("^%d%d%d%d%-%d%d%-%d%d$") then return nil, "invalid bounty" end
         if old and not ns.sameName(old.placer, record.placer) then return nil, "bounty belongs to someone else" end
         if not old and byPlacer and not ns.canPlaceBounty(db, member.rank, record.placedAt) then
             return nil, "only Knights and Inner Council place bounties"
         end
         if record.status ~= "Open" and record.updatedAt < (old and old.placedAt or record.placedAt) then return nil, "before the bounty" end
+        if old and old.status == "Open" and record.status == "Withdrawn" and old.claim and old.claims and old.claims[old.claim] then
+            local claimedAt = old.claims[old.claim].killedAt
+            if type(claimedAt) == "string" and record.updatedAt <= claimedAt then return nil, "bounty was already claimed" end
+        end
         if old and ((old.status ~= "Open" and record.status == "Open") or (old.status == "Removed" and record.status ~= "Removed")) then return nil, "bounty is closed" end
         if old and old.updatedAt >= record.updatedAt and not (record.status ~= "Open" and old.status == "Open") and not (record.status == "Removed" and old.status ~= "Removed") then return "bounty", record.id end
         -- 0.253.0: what was promised stays. A bounty sent again closes it and changes nothing else.

@@ -196,15 +196,15 @@ function ns.scribeNote(db, kind, x, sender, now)
             s.chain[short(n)] = c
         end
         if #(x.kept or {}) < 3 or not x.cleared then return nil end
-        local at = tonumber(x.at) or now
-        if #x.kept == #x.cards and (x.deaths or 0) == 0 then
-            return ns.sagaAdd(db, id, at, LINES.riteclean[1]:format(opening(id, at), x.place, #party), party, x.place)
+        local at, place = tonumber(x.at) or now, tostring(x.place or "the dungeon")
+        if type(x.cards) == "table" and #x.kept == #x.cards and (x.deaths or 0) == 0 then
+            return ns.sagaAdd(db, id, at, LINES.riteclean[1]:format(opening(id, at), place, #party), party, place)
         end
         local names = {}
         for _, k in ipairs(x.kept) do names[#names+1] = ns.riteCard(k) and ns.riteCard(k).name or k end
         local t = pick(LINES.rite, id)
-        local text = t:find("^%%s the Rite") and t:format(opening(id, at), x.place, #party, table.concat(names, ", ")) or t:format(opening(id, at), #party, x.place, table.concat(names, ", "))
-        return ns.sagaAdd(db, id, at, text, party, x.place)
+        local text = t:find("^%%s the Rite") and t:format(opening(id, at), place, #party, table.concat(names, ", ")) or t:format(opening(id, at), #party, place, table.concat(names, ", "))
+        return ns.sagaAdd(db, id, at, text, party, place)
     elseif kind == "run" then
         local seen = {}
         local function credit(n)

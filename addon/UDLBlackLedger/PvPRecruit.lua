@@ -53,6 +53,8 @@ end
 -- Interested uses short names. A duplicate short name or an unknown team cannot identify a teammate.
 function ns.pvpShortlist(rows, who, realm, policy, allowed)
     local mine, counts, out = nil, {}, {}
+    local normRealm = type(realm) == "string" and realm:gsub("[%s'%-]", ""):lower() or nil
+    if normRealm == "" then normRealm = nil end
     for _, r in ipairs(rows) do
         local key = r.name:lower()
         counts[key] = (counts[key] or 0) + 1
@@ -64,13 +66,15 @@ function ns.pvpShortlist(rows, who, realm, policy, allowed)
         if type(full) ~= "string" or full == "" then return false end
         if full == row.name then return true end
         local suffix = full:match("^[^%-]+%-(.+)$")
-        return suffix and realm and suffix:gsub("[%s']", ""):lower() == realm
+        return suffix and normRealm and suffix:gsub("[%s'%-]", ""):lower() == normRealm
     end
     if not localName(mine) then return out end
     for _, r in ipairs(rows) do
         local name = r.name
+        local okName = ns.validPlayerName and (ns.validPlayerName(name, 48) == name)
+            or (#name > 0 and #name <= 48 and (name:match("^[^%s%c%d%p]+$") ~= nil or name:match("^[^%s%c%d%p]+ [^%s%c%d%p]+$") ~= nil))
         if r ~= mine and r.faction == mine.faction and counts[name:lower()] == 1 and localName(r)
-            and #name > 0 and #name <= 24 and not name:find("[%c%s%d%p]")
+            and okName
             and score(r.kb, policy.pvpkb) and score(r.hk, policy.pvphk) and allowed(name) then
             out[#out+1] = {name = name, kb = r.kb, hk = r.hk}
         end

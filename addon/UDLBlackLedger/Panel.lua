@@ -5,6 +5,10 @@ setfenv(1, ns.panelEnv)
 -- 0.234.0: constants of the Modern Path screens. The screen files hold functions only.
 -- 0.252.0: a timer never acts for another character than the one that set it (G.later).
 if C_Timer and C_Timer.After then rawset(ns.panelEnv, "C_Timer", setmetatable({After = function(...) return G.later(...) end}, {__index = function(_, key) return _G.C_Timer[key] end})) end
+ns.ownOffset = G.localOffset
+G.groupNamesBase = G.groupNames
+G.PLATE_UNITS = {}
+for i = 1, 40 do G.PLATE_UNITS[i] = "nameplate" .. i end
 G.PLAN_MODERN = {tab = 36, strip = 24, band = 26, foot = 62, head = 15, cells = 23}
 G.PLAN_WIDTHS = {planSend = 190, prepare = 190, clear = 86, savePlan = 110, treeMode = 140, guide = 170, epicNext = 100}
 G.EPIC_STAGES = {"You and your Mentor choose and customize it", "Inner Council approves it", "You send your final offering", "Inner Council judges it"}
@@ -243,17 +247,18 @@ rankMentorLabel:SetPoint("TOPLEFT", 0, -196)
 rankMentorLabel:SetText("New Squire's Mentor")
 rankMentor = field(views.ranks, 170, -192, 200)
 -- 0.228.0: the reference rows stand just above the buttons, and the list takes all the room above them.
-function G.ranksPlace(withMentor)
+function G.ranksPlace(withMentor, withRef)
     local v, area = views.ranks, _G.UDLBlackLedgerRanksScroll
     local ref = withMentor and 66 or 40
     rankRefLabel:ClearAllPoints(); rankRefLabel:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 0, ref + 4)
     rankReference:ClearAllPoints(); rankReference:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 170, ref)
     rankMentorLabel:ClearAllPoints(); rankMentorLabel:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 0, 44)
     rankMentor:ClearAllPoints(); rankMentor:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 170, 40)
+    local bottom = (withRef == false and not withMentor) and 40 or (ref + 28)
     if area then
         area:ClearAllPoints()
         area:SetPoint("TOPLEFT", v, "TOPLEFT", 0, -26)
-        area:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, ref + 28)
+        area:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, bottom)
     end
 end
 G.ranksPlace(false)
@@ -579,6 +584,16 @@ function G.refreshCalendar()
     G.postHelp:SetText("A meeting or anything else: set Kind to Other and type a title. Other kinds need no title.\nDay and time are realm time.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
     views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
+    if G.placePick then
+        local place = UDLBlackLedgerEventPlace:GetText()
+        G.placePick:SetText(place ~= "" and place or G.PLACE_PROMPT)
+    end
+    if G.datePick then
+        if UDLBlackLedgerEventDate:GetText() == "" then UDLBlackLedgerEventDate:SetText(G.realmNow():sub(1, 10)) end
+        if UDLBlackLedgerEventTime:GetText() == "" then UDLBlackLedgerEventTime:SetText("20:00") end
+        G.datePick:SetText(G.dateLabel(UDLBlackLedgerEventDate:GetText()))
+        G.timePick:SetText(G.timeLabel(UDLBlackLedgerEventTime:GetText()))
+    end
     G.huntFormDraw()
     G.postModern()
     -- The grid is drawn only while the Calendar is on screen.
@@ -749,8 +764,6 @@ function G.refreshCalendar()
         segs[#segs+1] = {text = (" \n%d cancelled event%s hidden. Select Show cancelled to see %s."):format(G.hiddenCancelled,
             G.hiddenCancelled == 1 and "" or "s", G.hiddenCancelled == 1 and "it" or "them"), color = {.6, .56, .5}}
     end
-    G.calDetails(segs, G.calShownDay == d)
-    G.calShownDay = d
     views.calendar.attend:SetShown(G.canTakeAttendance(selected) and true or false)
     views.calendar.invite:SetShown(selected and not selected.cancelled and (ns.sameName(selected.organizer, me) or (roster[me] and roster[me].rank) == "Inner Council") or false)
     views.calendar.fill:SetShown(selected and not selected.cancelled and (selected.kind == "Raid" or selected.kind == "Dungeon" and ns.fillDungeon(selected.place) ~= nil) and ns.sameName(selected.organizer, me) and G.fillOn() or false)
@@ -781,22 +794,8 @@ function G.refreshCalendar()
     G.centerRow(cv, {cv.invite, cv.fill, cv.sermon, G.guestName, cv.guest, cv.bring, cv.here}, top)
     G.calArea:SetPoint("BOTTOMRIGHT", cv, "BOTTOMRIGHT", -26, 8 + 30 * G.calFootN)
     if guest then local _, _, _, gx = G.guestName:GetPoint(1); if type(gx) == "number" then G.guestName:SetPoint("BOTTOMLEFT", cv, "BOTTOMLEFT", gx + 6, top + 8) end end
-    G.postHeading:SetText("New event on the Calendar")
-    G.postHelp:SetText("A meeting or anything else: set Kind to Other and type a title. Other kinds need no title.\nDay and time are realm time.")
-    views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
-    views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
-    if G.placePick then
-        local place = UDLBlackLedgerEventPlace:GetText()
-        G.placePick:SetText(place ~= "" and place or G.PLACE_PROMPT)
-    end
-    if G.datePick then
-        if UDLBlackLedgerEventDate:GetText() == "" then UDLBlackLedgerEventDate:SetText(G.realmNow():sub(1, 10)) end
-        if UDLBlackLedgerEventTime:GetText() == "" then UDLBlackLedgerEventTime:SetText("20:00") end
-        G.datePick:SetText(G.dateLabel(UDLBlackLedgerEventDate:GetText()))
-        G.timePick:SetText(G.timeLabel(UDLBlackLedgerEventTime:GetText()))
-    end
-    G.huntFormDraw()
-    G.postModern()
+    G.calDetails(segs, G.calShownDay == d)
+    G.calShownDay = d
 end
 
 -- Bounty Hunter
@@ -840,6 +839,27 @@ G.strangerFrame:SetScript("OnEvent", function(_, event, unit)
     pcall(G.strangerSee, event == "PLAYER_TARGET_CHANGED" and "target" or event == "UPDATE_MOUSEOVER_UNIT" and "mouseover" or unit)
 end)
 for _, ev in ipairs({"PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED", "UNIT_FLAGS"}) do pcall(G.strangerFrame.RegisterEvent, G.strangerFrame, ev) end
+G.playerCastFrame = CreateFrame("Frame")
+G.playerCastFrame:SetScript("OnEvent", function(_, _, unit, a, b) if not G.practice then G.lastActive = time(); pcall(G.ntCast, unit, a, b) end end)
+G.enemyCastFrame = CreateFrame("Frame")
+G.enemyCastFrame:SetScript("OnEvent", function(_, _, unit, a, b) if not G.practice then pcall(G.onIntelCast, unit, a, b) end end)
+function G.syncUnitEvents()
+    local kind = G.instanceKind and G.instanceKind() or nil
+    local inPve = kind == "party" or kind == "raid"
+    if G.playerCastFrame then
+        if G.playerCastFrame.RegisterUnitEvent then pcall(G.playerCastFrame.RegisterUnitEvent, G.playerCastFrame, "UNIT_SPELLCAST_SUCCEEDED", "player")
+        else pcall(G.playerCastFrame.RegisterEvent, G.playerCastFrame, "UNIT_SPELLCAST_SUCCEEDED") end
+    end
+    if G.enemyCastFrame then
+        local wantEnemy = not (db and db.ui and db.ui.intelOff) and not inPve
+        if wantEnemy then pcall(G.enemyCastFrame.RegisterEvent, G.enemyCastFrame, "UNIT_SPELLCAST_SUCCEEDED")
+        elseif G.enemyCastFrame.UnregisterEvent then pcall(G.enemyCastFrame.UnregisterEvent, G.enemyCastFrame, "UNIT_SPELLCAST_SUCCEEDED") end
+    end
+    if G.strangerFrame then
+        if not kind then pcall(G.strangerFrame.RegisterEvent, G.strangerFrame, "UNIT_FLAGS")
+        elseif G.strangerFrame.UnregisterEvent then pcall(G.strangerFrame.UnregisterEvent, G.strangerFrame, "UNIT_FLAGS") end
+    end
+end
 -- Elite quest groups (0.146.0): public chat, looked at only while you gather and are short of players.
 G.gatherFrame = CreateFrame("Frame")
 G.gatherFrame:SetScript("OnEvent", function(_, _, text, sender) pcall(G.onQuestChat, text, sender) end)
@@ -857,7 +877,7 @@ G.killFrame = CreateFrame("Frame")
 G.killFrame:SetScript("OnEvent", function(_, event, attacker, victim) if event == "PARTY_KILL" then pcall(G.onKillTest, attacker, victim) end end)
 function G.onHonorKillGained(gain)
     local name, class, guild = G.enemyIn((G.killUnit or "target"))
-    local victim = name and UnitIsDeadOrGhost and UnitIsDeadOrGhost((G.killUnit or "target")) and name or nil
+    local victim = name and G.safeBool(UnitIsDeadOrGhost, G.killUnit or "target") and name or nil
     -- The same dead target counts once; a second kill credited soon after is someone else.
     if victim and G.lastVictim == victim and time() - (G.lastVictimAt or 0) < 30 then victim = nil end
     if victim then G.lastVictim, G.lastVictimAt = victim, time() end
@@ -865,16 +885,22 @@ function G.onHonorKillGained(gain)
     ns.soulsShut = victim and not ns.soulTimes(ns.souls(db), "foe|" .. victim, ns.SOUL_SAME, G.serverNow()) or nil
     local zone = G.zoneName()
     -- Giant slayer: the dead enemy in your target was 5 or more levels above you, by the levels the game shows.
-    local tags = victim and ns.killTags(UnitLevel and UnitLevel("player"), G.intelLevel((G.killUnit or "target"))) or {}
+    local myLvl = G.safeVal(UnitLevel, "player")
+    local tags = victim and ns.killTags(myLvl, G.intelLevel((G.killUnit or "target"))) or {}
     local streak, named
+    local now = time()
     for i = 1, math.max(1, gain or 1) do
-        streak, named = ns.warKill(db, time(), i == 1 and victim or nil, i == 1 and victim and class or nil, zone, i == 1 and victim and guild or nil,
+        streak, named = ns.warKill(db, now, i == 1 and victim or nil, i == 1 and victim and class or nil, zone, i == 1 and victim and guild or nil,
             i == 1 and tags or nil)
+    end
+    if G.playFacts and not G.practice and not G.measuring then
+        G.playFacts.killAt = now
+        G.playFacts.killUnit = victim and (G.killUnit or "target") or nil
     end
     -- The Hierarchy of the Hunted: the victim's tier before this kill sets the bonus Souls.
     local huTier = victim and G.featureOn("hunted") and G.huntedCounts() and ns.huntedTier(db, victim) or 0
     if victim then
-        local extra = {pack = G.huntedPack(), level = G.intelLevel((G.killUnit or "target")), mine = UnitLevel and UnitLevel("player")}
+        local extra = {pack = G.huntedPack(), level = G.intelLevel((G.killUnit or "target")), mine = myLvl}
         pcall(G.bondKillExtra, victim, extra)
         G.shareWar("kill", victim, class, zone, guild, nil, extra)
         pcall(G.bondOnKill, victim, zone)
@@ -914,7 +940,7 @@ function G.onDied()
     pcall(G.riteDied)
     pcall(G.soulDeath)
     local death = {at = time(), serverAt = G.serverNow(), guess = G.lastEnemy and time() - G.lastEnemy.at <= 20 and G.lastEnemy or nil, fight = G.fight,
-        myLevel = UnitLevel and UnitLevel("player"), zone = G.zoneName(), spot = {G.myMapSpot()}}
+        myLevel = G.safeVal(UnitLevel, "player"), zone = G.zoneName(), spot = {G.myMapSpot()}}
     G.lastEnemy = nil
     if death.fight then ns.fightDied(death.fight, death.guess and death.guess.name) end
     local function read()
@@ -946,7 +972,8 @@ function G.intelSee(unit, source)
     G.intelSeen = seen
     seen.name, seen.class, seen.level, seen.guild, seen.source = name, class, G.intelLevel(unit), guild, source
     local e, fresh = ns.noteEnemy(G.nearby, seen, time())
-    if e then e.classFile = token or e.classFile end
+    if not e then return nil end
+    e.classFile = token or e.classFile
     -- An enemy whose target is you: the sign a fight is yours, not a mob's.
     if UnitIsUnit and G.readableOr(select(2, pcall(UnitIsUnit, unit .. "target", "player"))) == true then e.targetingMe = time() end
     if G.fight then ns.fightSaw(G.fight, name) end
@@ -965,10 +992,11 @@ function G.intelSee(unit, source)
 end
 -- A stealth spell cast by an enemy the game shows: the loudest alert.
 function G.onIntelCast(unit, a, b)
-    if not (db and db.ui) or db.ui.intelOff or type(unit) ~= "string" then return end
+    if not (db and db.ui) or db.ui.intelOff or not G.readable(unit) or type(unit) ~= "string" then return end
     if not (unit == "target" or unit == "focus" or unit == "mouseover" or unit:find("^nameplate")) then return end
-    if not (UnitIsPlayer(unit) and UnitIsEnemy("player", unit)) then return end
-    local spellID = tonumber(b) or tonumber(a)
+    if not (G.safeBool(UnitIsPlayer, unit) and G.safeBool(UnitIsEnemy, "player", unit)) then return end
+    local rb, ra = G.readableOr(b), G.readableOr(a)
+    local spellID = (rb ~= nil and tonumber(rb)) or (ra ~= nil and tonumber(ra)) or nil
     local spellName
     if C_Spell and C_Spell.GetSpellName and spellID then spellName = select(2, pcall(C_Spell.GetSpellName, spellID)) end
     if not spellName and GetSpellInfo and spellID then spellName = select(2, pcall(GetSpellInfo, spellID)) end
@@ -1038,8 +1066,10 @@ function G.soulKill(victim)
             if db.ui.oddsSound ~= false then G.soulSound("rush") end
         end
     end
-    if not ns.soulsShut then gain = ns.soulRoom(s, "kills", gain, ns.soulMost("killsday"), G.serverNow()) end
-    gain = ns.earnSouls(s, gain, G.serverNow())   -- 0.230.1: what was paid is what is shown and counted
+    local sNow = G.serverNow()
+    local fit = not ns.soulsShut and (ns.soulRoomFit and ns.soulRoomFit(s, "kills", gain, ns.soulMost("killsday"), sNow) or gain) or gain
+    gain = ns.earnSouls(s, fit, sNow)   -- 0.230.1: what was paid is what is shown and counted
+    if not ns.soulsShut and gain > 0 then ns.soulRoom(s, "kills", gain, ns.soulMost("killsday"), sNow) end
     pcall(G.soulsDayCheck)
     if tier.key == "legendary" then G.markEarned(ns.earnMark(db, "soulreaper", now)) end
     table.insert(s.recent, 1, {at = now, enemy = victim and ns.shortName(victim) or nil, race = v.race, class = v.class, rank = v.rank,
@@ -1112,17 +1142,16 @@ G.HEART_FILES = {soft = "heartbeat-soft", medium = "heartbeat", loud = "heartbea
 -- Dungeon and raid runs (Runs.lua): started and ended by entering and leaving, filled in as you go.
 function G.trackRun()
     if not db then return end
-    local inside, kind = false, nil
-    if IsInInstance then inside, kind = IsInInstance() end
-    local place = GetInstanceInfo and GetInstanceInfo() or G.zoneName()
+    local kind = G.instanceKind()
+    local place = G.safeVal(GetInstanceInfo) or G.zoneName()
     local active = ns.runs(db).active
-    local inRun = inside and (kind == "party" or kind == "raid")
+    local inRun = kind == "party" or kind == "raid"
     -- 0.228.0: a death and the run back as a ghost do not end the run. It ends when you leave alive.
     -- 0.253.0: you logged out in there. After half an hour, or when you come back outside, the run ended as you left. It
     -- used to go on through the night, and the guild read of a run of 561 minutes.
     local out = active and tonumber(active.out)
     if out and time() - out > ns.RUN_AWAY then active.ended = out; G.finishRun(); active, out = nil, nil end
-    if active and not inRun and UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return end
+    if active and not inRun and G.safeBool(UnitIsDeadOrGhost, "player") then return end
     if active and (not inRun or active.place ~= place) then active.ended = out; G.finishRun()
     elseif active then active.out = nil end
     if inRun and not ns.runs(db).active then ns.runStart(db, time(), place, kind, G.groupGuildmates()) end
@@ -1225,7 +1254,9 @@ mentorNote = editor(views.mentor, "UDLBlackLedgerMentorNote", -232, 48)
 ns.docks.note(views.mentor, _G.UDLBlackLedgerMentorScroll, -200, _G.UDLBlackLedgerMentorNoteScroll, -232, {{mentorNoteLabel, 0, -212, true}})
 
 function current()
-    return db and db.path and db.path.quests[selected]
+    if not (db and db.path and type(db.path.quests) == "table" and #db.path.quests > 0) then return nil end
+    selected = G.clamp(selected or 1, 1, #db.path.quests)
+    return db.path.quests[selected]
 end
 
 -- The Path as a talent tree, like the game's talent calculator. Three panes group the quests by kind of
@@ -1359,14 +1390,16 @@ function G.cleanLine(text)
     if #text > 400 then text = text:sub(1, 400) end
     return text
 end
-function G.notice(kind, text)
+function G.notice(kind, text, private)
     if not G.guildOK() then return end
+    if G.streaming and G.streaming() and (kind == "seals" or private) then return end
     text = G.cleanLine(text)
     local ui = db and db.ui
     -- 0.256.0 (Decide 242): the answer to a command the member typed is always said.
     if not G.typed then
         if ui and ui.notices[kind] == false then return end
-        if ui and ui.quietInInstances and IsInInstance and IsInInstance() then return end
+        local inInst = (G.safeBool and G.safeBool(IsInInstance)) or (not G.safeBool and IsInInstance and IsInInstance())
+        if ui and ui.quietInInstances and inInst then return end
         if not G.floodOK(text, ns.URGENT_NOTICE[kind]) then return end
     end
     print(text)
@@ -1391,17 +1424,21 @@ function G.notice(kind, text)
 end
 
 -- 0.253.0: the screens only some ranks have. One that is open when the rank goes, or was kept from before a reload, closes.
-G.RANK_SCREENS = {examine = {Knight = true}}
+G.RANK_SCREENS = {examine = {Knight = true}, blooding = {["Inner Council"] = true, Knight = true, Squire = true},
+    epic = {["Inner Council"] = true, Knight = true, Squire = true}}
 for _, key in ipairs({"council", "deeds", "ranks", "trials", "operations", "cdeeds", "orderexams", "ordermentor", "seals", "watch", "membernotes", "rosterbook", "postnotice"}) do
     G.RANK_SCREENS[key] = {["Inner Council"] = true}
 end
-for _, key in ipairs({"chronicles", "activities", "decree", "memberrecord", "evaluation", "service"}) do
+for _, key in ipairs({"chronicles", "activities", "decree", "memberrecord", "evaluation", "service", "mentor", "witness"}) do
     G.RANK_SCREENS[key] = {["Inner Council"] = true, Knight = true}
 end
 
 G.RIGHT_SCREENS = {
     -- Recruitment is for Knights and above (owner decision, December 12, 2026), and for whom Inner Council gave the right.
-    recruitment = function() return G.featureOn("recruitrights") and (ns.mayRecruit(db, me, myRank()) or false) or myRank() == "Knight" or myRank() == "Inner Council" end,
+    recruitment = function()
+        if G.featureOn("recruitrights") then return ns.mayRecruit(db, me, myRank()) and true or false end
+        return myRank() == "Knight" or myRank() == "Inner Council"
+    end,
     placebounty = function() return ns.canPlaceBounty(db, myRank()) and true or false end,
 }
 
@@ -1477,6 +1514,7 @@ function G.shutWho(key)
     local title, may = G.titles[key] or "That screen", G.RANK_SCREENS[key]
     if G.RIGHT_WHO[key] then return title .. " is closed. It is for " .. G.RIGHT_WHO[key] end
     if not may then return title .. " is not for your guild rank" end
+    if may.Squire then return title .. " is for Squires, Knights and Inner Council" end
     return title .. " is for " .. (may.Knight and (may["Inner Council"] and "Knights and Inner Council" or "Knights") or "Inner Council")
 end
 
@@ -1560,13 +1598,13 @@ function refresh()
     cards.reviews:SetShown(myRank() ~= nil and G.featureOn("reviews"))
     cards.blooding:SetShown((myRank() == "Knight" or myRank() == "Inner Council" or myRank() == "Squire") and G.featureOn("blooding"))
     cards.cdeeds:SetShown(myRank() == "Inner Council")
-    cards.witness:SetShown(#deedRowsWhere(function(d) return ns.sameName(d.leader, me) end) > 0)
+    cards.witness:SetShown(G.reviewer() and #deedRowsWhere(function(d) return ns.sameName(d.leader, me) end) > 0)
     local hasCampaign = next(db.campaigns or {}) ~= nil
     cards.campaign:SetShown((rankNow == "Initiate" or rankNow == "Squire") and (hasCampaign or #deedRowsWhere(function(d) return ns.sameName(d.character, me) end) > 0))
     cards.epic:SetShown(#epicRows() > 0)
     local member = db.path ~= nil or not (rankNow == "Knight" or rankNow == "Inner Council" or rankNow == "Recruit")   -- 0.204.0: a Recruit has no Path yet
     for _, key in ipairs({"path", "quests", "evidence", "judgments", "favor", "readiness"}) do cards[key]:SetShown(member) end
-    cards.mentor:SetShown(#entries("asMentor") > 0)
+    cards.mentor:SetShown(G.reviewer() and #entries("asMentor") > 0)
     cards.plan:SetShown(rankNow ~= "Knight" and rankNow ~= "Inner Council")
     pcall(G.applyFeatureCards)
     local path = db and db.path
@@ -1683,9 +1721,35 @@ function G.findIndex()
     if ns.pveGuide and G.featureOn("pveguide") then items[#items+1] = {text = "Dungeon guide", label = "Dungeon guide: what to do in dungeons and raids", kind = "Guide", key = "pve"} end
     for _, s in ipairs(G.settingSections or {}) do if not (s.only and not s.only()) then items[#items+1] = {text = s.text, kind = "Setting", key = s.text} end end
     -- 0.105.0: a switch, a tracker or an alert is changed in the result. Oaths are found too.
-    for _, it in ipairs(ns.searchToggles(db.ui, G.TRACKERS or {}, G.shapeTrackersShown())) do items[#items+1] = it end
+    local rank = myRank() or ""
+    local isIC = rank == "Inner Council"
+    local isRev = isIC or rank == "Knight"
+    local icAlerts = {raidvote = true, onedeep = true, rankready = true, interested = true, goodstranger = true}
+    local revAlerts = {reviewask = true}
+    local icFeatures = {rosterbook = true, guildsetup = true, onedeep = true, sealall = true, councilqueue = true, deedqueue = true, rankready = true, interested = true, recruittalk = true, brought = true, rulings = true, recruitrights = true}
+    local function allowToggle(kind, def)
+        if kind == "Switch" then
+            if icFeatures[def.key] and not isIC then return false end
+            if def.cards and #def.cards > 0 then
+                local any = false
+                for _, c in ipairs(def.cards) do
+                    local gate = G.RANK_SCREENS and G.RANK_SCREENS[c]
+                    if not gate or gate[rank] then any = true; break end
+                end
+                if not any then return false end
+            end
+            return true
+        elseif kind == "Alert" then
+            if icAlerts[def.key] and not isIC then return false end
+            if revAlerts[def.key] and not isRev then return false end
+            return true
+        end
+        return true
+    end
+    for _, it in ipairs(ns.searchToggles(db.ui, G.TRACKERS or {}, G.shapeTrackersShown(), allowToggle)) do items[#items+1] = it end
     local rankNow = db.path and db.path.rank or ({Initiate = "Initiate", Squire = "Squire"})[G.pathRank() or ""]
-    for _, it in ipairs(ns.searchOaths(rankNow)) do items[#items+1] = it end
+    local picks = not db.path or db.path.picks == true
+    for _, it in ipairs(ns.searchOaths(rankNow, picks)) do items[#items+1] = it end
     for name in pairs(roster) do items[#items+1] = {text = name, kind = "Member", key = name} end
     for _, w in ipairs(ns.WORDS or {}) do if not ns.aboutPractice(w[3]) or G.practiceSeen() then items[#items+1] = {text = w[1], label = w[1] .. ": " .. w[2], kind = "Word", key = w[1]} end end
     for _, o in ipairs(ns.OLD_NAMES) do items[#items+1] = {text = o[1], label = o[1] .. ": now under " .. o[2], kind = "Word", key = o[2], rank = 55} end
@@ -1704,11 +1768,14 @@ function G.findGo(it)
     if it.kind == "Setting" then return G.settingsGoto(it.key) end
     if it.kind == "Word" then G.wordFocus = it.key; return showView("words") end
     if it.kind == "Member" then
-        if myRank() == "Inner Council" and G.featureOn("rosterbook") then showView("rosterbook"); G.bookName:SetText(it.key)
+        if myRank() == "Inner Council" and G.featureOn("rosterbook") then
+            showView("rosterbook")
+            if not G.streaming() then G.bookName:SetText(it.key) end
         else
             showView("roster")
             local m = roster[it.key]
-            if m then print(("|cffbb9a6eBlack Ledger:|r %s, %s, level %s%s."):format(it.key, tostring(m.rankName or "?"), tostring(m.level or "?"),
+            local shown = G.streaming() and (ns.streamName and ns.streamName(it.key) or ns.streamText(it.key)) or it.key
+            if m then print(("|cffbb9a6eBlack Ledger:|r %s, %s, level %s%s."):format(shown, tostring(m.rankName or "?"), tostring(m.level or "?"),
                 m.online and ", online" or (tonumber(m.daysAway) and (", away " .. ns.plural(tonumber(m.daysAway), "day")) or ""))) end
         end
     end
@@ -1724,6 +1791,7 @@ ns.addTest({key = "alerts", about = "Every alert, once, with sample text", run =
     return n .. " alerts shown" .. (off > 0 and ", " .. off .. " are Off" or "")
 end})
 ns.addTest({key = "find", about = "Search, looking for war", run = function()
+    if not G.featureOn("find") then return "Find a screen is off in Settings, Feature switches." end
     if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
     G.find:SetText("war")
     return #(G.findResults or {}) .. " results for war"
@@ -2011,7 +2079,7 @@ G.sayCodeButton = action(views.evidence, 466, 80, "Say code", function()
     assert(current(), "No approved Path yet. Plan yours, and Inner Council seals it")
     local code = db.evidenceCodes and db.evidenceCodes[db.path.id .. "/" .. current()]
     assert(code, "Open the quest's evidence first")
-    SendChatMessage("Black Ledger evidence code " .. code, "SAY")
+    assert(G.sendChat("Black Ledger evidence code " .. code, "SAY"), "Chat is not available right now")
     return "Code said in /say. Take your screenshot with it showing in chat."
 end)
 G.byHandButton = action(views.evidence, 0, 84, "By hand", function() return G.toggleByHand() end)
@@ -2099,7 +2167,8 @@ views.postnotice.withdraw = action(views.postnotice, 134, 170, "Withdraw my late
     for _, n in ipairs(ns.guildNotices(db, G.today())) do
         if ns.sameName(n.author, me) then
             local json = ns.withdrawGuildNotice(n)
-            ns.receiveHall(db, json, ns.decode(json), me, me, roster)
+            local kind, why = ns.receiveHall(db, json, ns.decode(json), me, me, roster)
+            assert(kind, why)
             courier.broadcast(json)
             refresh()
             return "Your notice of " .. safeText(n.postedAt) .. " is withdrawn."
@@ -2334,10 +2403,12 @@ views.polls.post = action(views.polls, 208, 100, "Post poll", function()
     return G.holdGuild() and ("The poll waits. " .. G.toldGuild() .. ".") or "Poll posted to the guild."
 end)
 views.polls.close = action(views.polls, 312, 100, "Close poll", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
     local p = ns.polls(db)[G.pollIndex]
     assert(p and ns.sameName(p.by, me) and not p.closed, "Only the asker closes their poll")
     local json = ns.closePoll(p)
-    ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
+    local kind, why = ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
+    assert(kind, why)
     courier.broadcast(json)
     refresh()
     return "Poll closed."
@@ -2351,6 +2422,8 @@ views.standings.toggle = action(views.standings, 0, 230, "Appear on the Leaderbo
     db.ui.standings = not db.ui.standings
     pcall(G.sendHello)
     pcall(G.shareWeek, true)
+    pcall(G.reapShare, G.serverNow(), true)
+    pcall(G.rsHelpSync)
     refresh()
     return db.ui.standings and "You now appear on the Leaderboard. Your Path progress is shared with the guild." or "You no longer appear on the Leaderboard."
 end)
@@ -2384,7 +2457,8 @@ G.goalSet = action(views.standings, 506, 120, "Set the goal", function()
     assert(target and target >= 1, "Enter the goal's number first.")
     assert(courier, "Not ready yet. Try again in a moment.")
     local json = ns.buildGoal(me, kind, target, time(), G.serverNow())
-    ns.receiveSocial(db, json, ns.decode(json), me, me, roster)
+    local rkind, why = ns.receiveSocial(db, json, ns.decode(json), me, me, roster)
+    assert(rkind, why)
     courier.broadcast(json)
     refresh()
     return G.holdGuild() and ("This week's guild goal is set. " .. G.toldGuild() .. ".") or "This week's guild goal is set and shared with the guild."
@@ -2460,6 +2534,7 @@ function G.refreshLfg()
             b.name = e.name
             b.lfgEntry, b.lfgLine = e, b.text:GetText()   -- 0.234.0: G.lfgModern draws the same facts in columns
             b:SetScript("OnClick", function(self)
+                if ns.stream and ns.stream.on then status:SetText("Whispering a member is off in Streamer mode."); return end
                 G.openChat("/w " .. self.name .. " ")
                 status:SetText("Whisper " .. self.name .. " in the chat box.")
             end)
@@ -2522,7 +2597,7 @@ G.RUNS_HEADS = {mine = {"PLACE", "WHEN", "TIME", "BOSSES", "DEATHS", "WITH"}, gu
     fastest = {"PLACE", "WHEN", "TIME", "BOSSES", "LED BY", "WITH"}}
 G.RUNS_COLS = {0, .26, .42, .53, .63, .81, 1}   -- where each column starts, as a share of the panel
 -- 0.257.0: My runs with its Proof column (switch runproof): the same six columns and the chip at the right.
-G.RUNS_PROOF_COLS = {0, .217, .377, .480, .587, .698, .885, 1}
+G.RUNS_PROOF_COLS = {0, .195, .375, .495, .585, .685, .875, 1}
 G.RUNS_PROOF_CHIPS = {Saved = {"gold", "gold"}, None = {"border", "muted"}}
 -- 0.240.0: the columns of Most Wanted on World PvP. Reward stands only while a bounty is open on a listed name.
 G.WORLDPVP_HEADS = {"MOST WANTED", "WHO", "LAST SEEN", "KILLED US", "WE KILLED", "REWARD"}
@@ -2740,7 +2815,8 @@ G.askIt = action(views.ask, 0, 140, "Ask", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local id = ("%s-%x"):format(tostring(me):lower(), time())
     local json = ns.buildQuestion(me, id, text, time())
-    ns.receiveSocial(db, json, ns.decode(json), me, me, roster)
+    local kind, why = ns.receiveSocial(db, json, ns.decode(json), me, me, roster)
+    assert(kind, why)
     courier.broadcast(json)
     G.askSelected = id
     G.askBox:SetText("")
@@ -2772,7 +2848,6 @@ G.wpDetails = scrollText(views.worldpvp, "UDLBlackLedgerWorldPvpScroll", -26, 72
 -- chooses with the Top buttons (one list at a time). Top 3 shows large posters; 5 and 10 show smaller ones,
 -- five to a row.
 G.WANTED_COUNTS = {3, 5, 10}
-G.ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"}
 -- Top 3 / Top 5 / Top 10, beside the heading.
 G.wantedButtons = {}
 for i, n in ipairs(G.WANTED_COUNTS) do
@@ -3080,11 +3155,25 @@ G.warCouncilButtons = {
     G.blName, G.blName.label, G.blReason, G.blReason.label,
     action(views.wars, 228, 100, "Declare war", function()
         if G.formNow.wars ~= "war" and G.warGuild:GetText() == "" then return G.formOpen("wars", "war") end
-        local json = ns.buildWarDeclare(me, G.warGuild:GetText(), G.warGrievance:GetText(), G.warGoal, G.warCount:GetText(), nil, time())
+        local gname = G.warGuild:GetText()
+        local targets = G.warGoal == "blacklist" and ns.blacklistInGuild(db, gname, time()) or nil
+        local json = ns.buildWarDeclare(me, gname, G.warGrievance:GetText(), G.warGoal, G.warCount:GetText(), nil, time(), targets)
         return G.proposeWar(json, "War on <" .. ns.decode(json).guild .. ">")
     end, 30),
     action(views.wars, 332, 150, "Goal: Kill count", function()
-        G.warGoal = ({kills = "blacklist", blacklist = "open", open = "kills"})[G.warGoal]
+        local nxt = ({kills = "blacklist", blacklist = "open", open = "kills"})[G.warGoal]
+        if nxt == "blacklist" then
+            local gname = (G.warGuild:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+            local has = gname ~= "" and #ns.blacklistInGuild(db, gname, time()) > 0
+            if not has then
+                G.warGoal = "open"
+                refresh()
+                return gname ~= ""
+                    and ("Black List names cannot be chosen: no Black List name is known to be in <" .. gname .. ">.")
+                    or "Black List names cannot be chosen until you name a guild with a Black List enemy."
+            end
+        end
+        G.warGoal = nxt
         refresh()
     end, 30),
     action(views.wars, 486, 70, "Truce", function()
@@ -3147,12 +3236,12 @@ G.blPostButton = action(views.wars, 490, 110, "Post in General", function()
     local text = ("<Undead Lords> Black List: %s. Myrkul waits."):format(table.concat(names, ", "))
     local channel = ns.findChannel("General", GetChannelName)
     assert(channel, "Join General first")
-    SendChatMessage(text:sub(1, 255), "CHANNEL", nil, channel)
+    assert(G.sendChat(text:sub(1, 255), "CHANNEL", nil, channel), "Chat is not available right now")
     return "Black List posted in General."
 end)
 G.blPostButton:Hide()
 ns.warHitHook = G.warHit
-ns.memberClass = function(name) local m = roster[ns.shortName(tostring(name or ""))]; return m and m.class end
+ns.memberClass = function(name) local m = ns.rosterEntry(roster, tostring(name or "")); return m and m.class end
 ns.kosRoster = function() return roster end   -- 0.255.0: Kill on Sight never lists a guildmate (Strikes.lua)
 function G.warReceived(kind, reason)
     if kind == "war-sealed" and courier then
@@ -3243,8 +3332,9 @@ G.groundCouncil = {G.groundPickField, G.groundPickField.label,
     end)}
 function G.groundsSend(zones)
         assert(courier and G.guildOK(), G.guildWhy())
-        local json = ns.buildGroundsPick(me, zones, G.serverNow())
-        local kind, why = ns.receiveGroundsPick(db, ns.decode(json), me, roster, time())
+        local now = G.serverNow()
+        local json = ns.buildGroundsPick(me, zones, now)
+        local kind, why = ns.receiveGroundsPick(db, ns.decode(json), me, roster, now)
         assert(kind, tostring(why))
         courier.broadcast(json)
         refresh()
@@ -3272,15 +3362,16 @@ end)
 G.seasonCouncil = {G.seasonName, G.seasonName.label, G.seasonCount, G.seasonCount.label, G.seasonGoalButton,
     action(views.season, 298, 110, "Set season", function()
         assert(courier and G.guildOK(), G.guildWhy())
-        local json = ns.buildSeasonSet(me, ns.season(time()).n, G.seasonName:GetText(), G.seasonGoal, G.seasonCount:GetText(), G.serverNow())
-        local kind, why = ns.receiveSeasonSet(db, ns.decode(json), me, roster, time())
+        local now = G.serverNow()
+        local json = ns.buildSeasonSet(me, ns.season(now).n, G.seasonName:GetText(), G.seasonGoal, G.seasonCount:GetText(), now)
+        local kind, why = ns.receiveSeasonSet(db, ns.decode(json), me, roster, now)
         assert(kind, tostring(why))
         courier.broadcast(json)
         refresh()
         return "The season is set."
     end)}
 G.ceremonyButton = action(views.season, 412, 150, "Season-end notice", function()
-    local last = db.seasons[ns.season(time()).n - 1]
+    local last = db.seasons[ns.season(G.serverNow()).n - 1]
     assert(last and last.ceremony, "No season has ended yet")
     last.posted = true
     G.openView("postnotice")
@@ -3325,7 +3416,7 @@ G.avengeThank = action(views.souls, 288, 130, "Thank avenger", function()
     assert(courier and G.guildOK(), G.guildWhy())
     a.thanked = true
     local json = ns.buildThanks(me, a.by, "Avenged me against " .. a.enemy, time())
-    ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
+    G.logDeed("thanks", "Thanked " .. a.by, {name = a.by})
     courier.post(json, {[ns.shortName(a.by)] = true}, "Thanks")
     refresh()
     return "Thanks sent to " .. a.by .. "."
@@ -3356,8 +3447,9 @@ G.rvAskWidgets = {G.rvReviewer, G.rvReviewer.label, G.rvQuestion, G.rvQuestion.l
         for _, d in ipairs(ns.warRecord(db).deaths) do if d.pvp and #deaths < 5 then deaths[#deaths+1] = d end end
         local d = deaths[G.rv.death]
         assert(d, "No death to review")
-        local to = ns.shortName(G.rvReviewer:GetText())
-        local m = roster[to]
+        local typed = tostring(G.rvReviewer:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        local m, key = ns.rosterEntry(roster, typed)
+        local to = key or ns.shortName(typed)
         assert(m and (m.rank == "Knight" or m.rank == "Inner Council" or ns.sameName(to, db.mentor or "")), "Pick your Mentor or a Knight")
         local json = ns.buildReviewAsk(me, to, d, G.rvQuestion:GetText(), time())
         local rec = ns.decode(json)
@@ -3534,13 +3626,20 @@ G.wbInvite = action(views.battlegrounds, 242, 90, "Invite all", function()
     local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
     assert(invite, "This game has no invite for addons. Whisper each member instead")
     local inGroup = {}
-    for _, n in ipairs(G.groupGuildmates()) do inGroup[n:lower()] = true end
+    for _, n in ipairs(G.groupGuildmates()) do
+        inGroup[n:lower()] = true
+        local _, rk = ns.rosterEntry(roster, n)
+        if rk then inGroup[rk:lower()] = true end
+    end
     local sent = 0
     for _, m in ipairs(w.members) do
-        if not ns.sameName(m.name, me) and not inGroup[m.name:lower()] then
+        local _, rk = ns.rosterEntry(roster, m.name)
+        local key = rk or m.name
+        if not ns.sameName(key, me) and not inGroup[m.name:lower()] and not inGroup[key:lower()] then
             -- One at a time when the game allows only one invite per click (Settings, Fights).
             if db.ui.inviteOne and sent >= 1 then break end
-            pcall(invite, (roster[m.name] and roster[m.name].full) or m.name); sent = sent + 1
+            local target = G.wowTarget(key)
+            if target then pcall(invite, target); sent = sent + 1 end
         end
     end
     return sent > 0 and ("Invited " .. sent .. ".") or "Everyone is in your group."
@@ -3582,7 +3681,7 @@ G.dgOrgWidgets = {G.dgName, G.dgName.label, G.dgRule, G.dgRule.label, G.dgPlace,
     end, 30),
     action(views.duels, 292, 84, "Start", function()
         local t = G.myTourney(true); assert(t, "You run no tournament")
-        assert(G.guildOK(), G.guildWhy())
+        assert(courier and G.guildOK(), G.guildWhy())
         local json = ns.buildTourneyMove(me, t.id, "start", {seed = time()})
         local k, why = ns.receiveTourney(db, ns.decode(json), me, roster, time())
         assert(k, tostring(why))
@@ -3598,6 +3697,7 @@ G.dgOrgWidgets = {G.dgName, G.dgName.label, G.dgRule, G.dgRule.label, G.dgPlace,
         local e, who = G.lastDrill()
         assert(e, "Run a drill from the Calendar first")
         assert(#who > 0, "Nobody attended your last drill")
+        assert(courier, "Not ready yet. Try again in a moment.")
         local to = {}
         for _, n in ipairs(who) do to[n] = true end
         courier.post(ns.buildFightNote(me, "Drill note: " .. note), to, "Drill note")
@@ -3639,8 +3739,18 @@ G.blShepherd.label:SetPoint("BOTTOMLEFT", views.blooding, "BOTTOMLEFT", 296, 48)
 G.blWidgets = {G.blRecruits, G.blRecruits.label, G.blShepherd, G.blShepherd.label,
     action(views.blooding, 0, 160, "Begin the Blooding", function()
         assert(courier and G.guildOK(), G.guildWhy())
+        local raw = tostring(G.blRecruits:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
         local list = {}
-        for part in tostring(G.blRecruits:GetText()):gmatch("[^,%s]+") do list[#list+1] = part end
+        if raw:find(",", 1, true) then
+            for part in raw:gmatch("[^,]+") do
+                local s = part:gsub("^%s+", ""):gsub("%s+$", "")
+                if s ~= "" then list[#list+1] = s end
+            end
+        elseif raw ~= "" then
+            local _, key = ns.rosterEntry(roster, raw)
+            if key then list[1] = key
+            else for part in raw:gmatch("%S+") do list[#list+1] = part end end
+        end
         local json = ns.buildBlooding(me, list, G.blShepherd:GetText(), time())
         local k, why = ns.receiveBlooding(db, ns.decode(json), me, roster, time())
         assert(k, tostring(why))
@@ -3681,13 +3791,13 @@ G.esTo = G.bottomField(views.lfg, "UDLBlackLedgerEscortTo", 224, 40, 110, "To")
 G.esTo.label:SetPoint("BOTTOMLEFT", views.lfg, "BOTTOMLEFT", 198, 44)
 G.esWidgets = {G.esList, G.esFrom, G.esFrom.label, G.esTo, G.esTo.label,
     action(views.lfg, 380, 110, "Escort needed", function()
-        G.esSend(ns.buildEscort(me, G.esFrom:GetText(), G.esTo:GetText(), G.esLevel(true), time()))
+        G.esSend(ns.buildEscort(me, G.esFrom:GetText(), G.esTo:GetText(), G.esLevel(true), G.serverNow()))
         G.esFrom:SetText(""); G.esTo:SetText("")
         return "Guildmates see you need an escort."
     end, 31),
     action(views.lfg, 494, 70, "Take", function()
         local low = false
-        for _, e in ipairs(ns.openEscorts(db, time())) do
+        for _, e in ipairs(ns.openEscorts(db, G.serverNow())) do
             -- 0.253.0: one you are too low for does not stand in the way of the next.
             local mine = not ns.sameName(e.by, me) and not e.escorts[ns.shortName(me)]
             local may = mine and ns.mayEscort(e, roster[me] and roster[me].level)
@@ -3706,7 +3816,7 @@ G.esWidgets = {G.esList, G.esFrom, G.esFrom.label, G.esTo, G.esTo.label,
         for name in pairs(e.escorts) do
             -- 0.268.0 (owner, Decide 293): the journey took time. An escort who took it under 3 minutes ago is not counted.
             if G.groupedWith(name) then   -- 0.261.0: or /bl practice group
-                if ns.escortWith(e, name, time()) < ns.ESCORT_MIN_SECONDS then soon = true
+                if ns.escortWith(e, name, G.serverNow()) < ns.ESCORT_MIN_SECONDS then soon = true
                 elseif not ns.escortMoved(e, name) then waiting = true
                 else list[#list+1] = name end
             end
@@ -3726,7 +3836,7 @@ function G.refreshLfg()
     for _, w in ipairs(G.esWidgets) do w:SetShown(on) end
     if not on then return end
     local lines = {}
-    for i, e in ipairs(ns.openEscorts(db, time())) do
+    for i, e in ipairs(ns.openEscorts(db, G.serverNow())) do
         if i > 3 then break end
         local n = 0
         for _ in pairs(e.escorts) do n = n + 1 end
@@ -3735,7 +3845,7 @@ function G.refreshLfg()
     G.esList:SetText(#lines > 0 and table.concat(lines, "\n") or "")
     -- 0.202.0: Take and Arrived show only when there is an escort to take, or one of yours to end.
     local take = false
-    for _, e in ipairs(ns.openEscorts(db, time())) do
+    for _, e in ipairs(ns.openEscorts(db, G.serverNow())) do
         if not ns.sameName(e.by, me) and not e.escorts[ns.shortName(me)] then take = true end
     end
     G.esWidgets[7]:SetShown(take)
@@ -3771,7 +3881,8 @@ action(views.warchronicle, 308, 140, "Recruitment line", function()
 end)
 G.wcSend = action(views.warchronicle, 452, 130, "Send to guild", function()
     assert(courier and G.guildOK(), G.guildWhy())
-    local json = ns.buildWarChronicle(me, ns.resetWeekStart(time()), G.wcVoice or "proclamation", G.wcHeadline:GetText(), G.serverNow())
+    local now = G.serverNow()
+    local json = ns.buildWarChronicle(me, ns.resetWeekStart(now), G.wcVoice or "proclamation", G.wcHeadline:GetText(), now)
     local k, why = ns.receiveWarChronicle(db, ns.decode(json), me, roster)
     assert(k, tostring(why))
     courier.broadcast(json)
@@ -4316,7 +4427,7 @@ ns.addTest({key = "oracle", about = "The Bone Games with a sample prophecy, a sa
     ns.gamesSample(G.gamesSampleDb, G.serverNow(), me)
     refresh()
     G.alert("oracle", "Sample: The Oracle of Bones asks: Will Kethrak fall this week? Stake Souls on the Bone Games screen", {force = true})
-    G.alert("oraclepaid", "Sample: The bones said Yes. Your 10 Souls return as 20", {force = true})
+    G.alert("oraclepaid", "Sample: The bones said Yes. Your 10 Souls return as 15", {force = true})
     G.alert("draft", "Sample: Morth drafted you. Drafted 2 times this week", {force = true})
     G.alert("draftchampion", "Sample: Draft Champion: Morth with 87 points", {force = true})
     return "Bone Games shown with samples"
@@ -4395,6 +4506,12 @@ G.once(function()
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item then
         pcall(TooltipDataProcessor.AddTooltipPostCall, Enum.TooltipDataType.Item, function(tt, data)
             if tt == GameTooltip then pcall(G.questItemTooltip, tt, type(data) == "table" and data.id or nil) end
+        end)
+    elseif GameTooltip and GameTooltip.HookScript then
+        pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetItem", function(tt)
+            local ok, _, link = pcall(tt.GetItem, tt)
+            local id = ok and type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
+            if id then pcall(G.questItemTooltip, tt, id) end
         end)
     end
 end)
@@ -4678,12 +4795,15 @@ G.once(function()
         if event == "QUEST_TURNED_IN" then
             local title = G.kyTitles and G.kyTitles[a]
             if not title and C_QuestLog and C_QuestLog.GetTitleForQuestID then local ok, t = pcall(C_QuestLog.GetTitleForQuestID, a); title = ok and t or nil end
-            if db and type(title) == "string" and ns.attuneTurnedIn(db, title) then G.kyDirty = true end
+            if db and type(title) == "string" and ns.attuneTurnedIn(db, title, a) then G.kyDirty = true end
         elseif event == "QUEST_LOG_UPDATE" then
             -- Titles by id, kept for the turn-in: the quest has left the log by then.
-            G.kyTitles = G.kyTitles or {}
-            for _, q in ipairs(G.questLog() or {}) do G.kyTitles[q.id] = q.title end
-            G.kyDirty = true
+            G.kyDirty, G.kyTitlesDirty = true, true
+            if not G.kyTitlesQueued then
+                G.kyTitlesQueued = true
+                if C_Timer and C_Timer.After then C_Timer.After(0.5, G.kySyncTitles)
+                else pcall(G.kySyncTitles) end
+            end
         elseif event == "READY_CHECK" then
             if G.playFacts and not G.practice then G.playFacts.readyBase=G.playFacts.readyRead or 0 end
             pcall(G.readyCheck); pcall(G.paceMaybe, "ready")
@@ -4748,6 +4868,7 @@ function G.refreshLfg()
             b.name = e.name
             b.lfgEntry, b.lfgLine = e, b.text:GetText()
             b:SetScript("OnClick", function(self)
+                if ns.stream and ns.stream.on then status:SetText("Whispering a member is off in Streamer mode."); return end
                 G.openChat("/w " .. self.name .. " ")
                 status:SetText("Whisper " .. self.name .. " in the chat box.")
             end)
@@ -4776,7 +4897,7 @@ function G.onCatchAsk(info, sender)
     local now = time()
     if (G.muReplied[sender] or 0) > now - 300 then return end
     G.muReplied[sender] = now
-    courier.post(ns.buildCatchup(db, me, sender, tonumber(info.since) or 0, G.serverNow()), {[sender] = true}, "Catch-up")
+    courier.post(ns.buildCatchup(db, me, sender, tonumber(info.since) or 0, G.serverNow(), G.locationPaused and G.locationPaused()), {[sender] = true}, "Catch-up")
 end
 G.warPanel({key = "bloodmoon", title = "Blood Moon", feature = "bloodmoon", lines = function(c, compact)
     return ns.bloodMoonLines(G.muSample or c.db, G.serverNow(), compact)
@@ -4785,9 +4906,9 @@ end})
 G.oldMuKill = G.onHonorKillGained
 function G.onHonorKillGained(gain)
     G.killUnit = nil
-    if G.featureOn("petkills") and not (G.enemyIn("target") and UnitIsDeadOrGhost and UnitIsDeadOrGhost("target")) then
-        if UnitExists and UnitExists("pettarget") then G.can.petTarget = true end
-        if G.enemyIn("pettarget") and UnitIsDeadOrGhost and UnitIsDeadOrGhost("pettarget") then
+    if G.featureOn("petkills") and not (G.enemyIn("target") and G.safeBool(UnitIsDeadOrGhost, "target")) then
+        if G.safeBool(UnitExists, "pettarget") then G.can.petTarget = true end
+        if G.enemyIn("pettarget") and G.safeBool(UnitIsDeadOrGhost, "pettarget") then
             G.killUnit = "pettarget"
             G.can.petKills = (G.can.petKills or 0) + 1
         end
@@ -4797,17 +4918,17 @@ function G.onHonorKillGained(gain)
     if not ok then error(err, 0) end
     local m = G.featureOn("bloodmoon") and not G.instanceKind() and ns.bloodMoonNow(db, G.serverNow())
     if m and (m.mine or 0) < ns.BLOODMOON_SOULS_MAX then
-        m.mine = (m.mine or 0) + ns.BLOODMOON_SOULS
-        G.addBonusSouls(ns.BLOODMOON_SOULS, true)
+        local got = G.addBonusSouls(ns.BLOODMOON_SOULS)
+        if got and got > 0 then m.mine = (m.mine or 0) + got end
     end
     if m and G.drawTracker then pcall(G.drawTracker, "bloodmoon") end
 end
 G.MARK_ICONS = {skull = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8", coin = "Interface\\Icons\\INV_Misc_Coin_01"}
 function G.muMarkFor(unit)
     if not (db and G.featureOn("platemarks")) then return nil end
-    if not (UnitExists and UnitExists(unit) and UnitIsPlayer(unit) and UnitIsEnemy("player", unit)) then return nil end
-    local name = UnitName(unit)
-    if not G.readable(name) then return nil end
+    if not (G.safeBool(UnitExists, unit) and G.safeBool(UnitIsPlayer, unit) and G.safeBool(UnitIsEnemy, "player", unit)) then return nil end
+    local name = G.safeVal(UnitName, unit)
+    if type(name) ~= "string" or name == "" then return nil end
     return ns.plateMark(db, name, time(), G.today())
 end
 function G.muPlate(unit, gone)
@@ -5238,12 +5359,14 @@ ns.addTest({key = "comfort", about = "Comfort: a sample Back from a break page, 
     return "The sample page is on your screen. Select any line to close it. It is private to you."
 end})
 ns.addTest({key = "people", about = "People: a sample ruling in the Handbook and a sample count on Recruitment, for 60 seconds", run = function()
+    if not G.featureOn("rulings") then return "Book of rulings is off in Settings, Feature switches." end
     local now, br, book = G.serverNow(), ns.pvePart(db, "brought"), ns.rulings(db)
+    local prevBr, prevBook = br["n:sample one"], book.sample1
     br["n:sample one"] = {name = "Sample one", source = "A guild event", at = now - 40 * 86400, joined = now - 40 * 86400}
     book.sample1 = {id = "sample1", title = "Sample: main characters roll first", text = "In guild raids a main character rolls before an alt.",
         reason = "Members asked for one clear rule.", discipline = false, at = now - 3 * 86400}
     G.sampleStands("people", 60, function()
-        br["n:sample one"], book.sample1 = nil, nil
+        br["n:sample one"], book.sample1 = prevBr, prevBook
         if frame and frame:IsShown() then pcall(refresh) end
     end)
     G.hbIndex = -4
@@ -5427,12 +5550,16 @@ G.ST_KINDS = {FontString = true, Button = true, CheckButton = true}
 G.stOldAlert = G.alert
 function G.alert(key, text, opt) return G.stOldAlert(key, ns.streamText(text), opt) end
 G.stOldNotice = G.notice
-function G.notice(kind, text) return G.stOldNotice(kind, ns.streamText(text)) end
+function G.notice(kind, text, private) return G.stOldNotice(kind, ns.streamText(text), private) end
 ns.addTest({key = "voice", about = "Myrkul speaks a sample line, and a sample of what Streamer mode shows", run = function()
     local spoke = G.vcSay("warhorn", true)
-    local alias = ns.streamNames(roster, me)
-    print("|cffbb9a6eBlack Ledger:|r Sample: with Streamer mode on, " .. tostring(me) .. " reads as " .. tostring(alias[me] or "Member 1") .. ".")
-    if not ns.stream.on then G.stBuilt = false end
+    if G.streaming() then
+        print("|cffbb9a6eBlack Ledger:|r Sample: Streamer mode is on. Member names read as Member numbers.")
+    else
+        local alias = ns.streamNames(roster, me)
+        print("|cffbb9a6eBlack Ledger:|r Sample: with Streamer mode on, " .. tostring(me) .. " reads as " .. tostring(alias[me] or "Member 1") .. ".")
+        if not ns.stream.on then G.stBuilt = false end
+    end
     return spoke and "Myrkul spoke: The war horn sounds. To war. /bl streamer turns Streamer mode on or off"
         or "The game did not play the voice file, so alerts keep their old sounds. /bl streamer turns Streamer mode on or off"
 end})
@@ -5449,6 +5576,20 @@ function G.soulKill(victim)
 end
 G.muMarkFor = G.mkKindFor
 G.MK_GLOW = "Interface\\Buttons\\UI-ActionButton-Border"
+function G.muPlateApply(plate, kind, class, strikes)
+    local tex = plate.udlMark
+    if not tex then
+        tex, plate.udlGlow = G.mkMake(plate)
+        plate.udlMark = tex
+    end
+    local c = G.mkPaint(tex, plate.udlGlow, kind, class, nil, strikes)
+    tex:ClearAllPoints()
+    if c.place == "left" then tex:SetPoint("RIGHT", plate, "LEFT", -2, 0)
+    elseif c.place == "right" then tex:SetPoint("LEFT", plate, "RIGHT", 2, 0)
+    else tex:SetPoint("BOTTOM", plate, "TOP", 0, 2) end
+    tex:Show()
+    G.mkCount(plate, tex, strikes)
+end
 function G.muPlate(unit, gone)
     local get = C_NamePlate and C_NamePlate.GetNamePlateForUnit
     local ok, plate = pcall(get or error, unit)
@@ -5465,19 +5606,7 @@ function G.muPlate(unit, gone)
         if plate.udlCount then plate.udlCount:Hide() end
         return
     end
-    local okTex = pcall(function()
-        if not tex then
-            tex, plate.udlGlow = G.mkMake(plate)
-            plate.udlMark = tex
-        end
-        local c = G.mkPaint(tex, plate.udlGlow, kind, class, nil, strikes)
-        tex:ClearAllPoints()
-        if c.place == "left" then tex:SetPoint("RIGHT", plate, "LEFT", -2, 0)
-        elseif c.place == "right" then tex:SetPoint("LEFT", plate, "RIGHT", 2, 0)
-        else tex:SetPoint("BOTTOM", plate, "TOP", 0, 2) end
-        tex:Show()
-        G.mkCount(plate, tex, strikes)
-    end)
+    local okTex = pcall(G.muPlateApply, plate, kind, class, strikes)
     G.can.plateMarks = okTex and "attached" or "blocked"
     return okTex and kind or nil
 end
@@ -5508,17 +5637,18 @@ end
 G.ecOldCast = G.onIntelCast
 function G.onIntelCast(unit, a, b)
     local r = G.ecOldCast(unit, a, b)
-    if not (db and db.ui) or db.ui.intelOff or type(unit) ~= "string" or not G.featureOn("enemycard") then return r end
+    if not (db and db.ui) or db.ui.intelOff or not G.readable(unit) or type(unit) ~= "string" or not G.featureOn("enemycard") then return r end
     if not (unit == "target" or unit == "focus" or unit == "mouseover" or unit:find("^nameplate")) then return r end
-    if not (UnitIsPlayer(unit) and UnitIsEnemy("player", unit)) then return r end
-    local spellID = tonumber(b) or tonumber(a)
+    if not (G.safeBool(UnitIsPlayer, unit) and G.safeBool(UnitIsEnemy, "player", unit)) then return r end
+    local rb, ra = G.readableOr(b), G.readableOr(a)
+    local spellID = (rb ~= nil and tonumber(rb)) or (ra ~= nil and tonumber(ra)) or nil
     local name
     if C_Spell and C_Spell.GetSpellName and spellID then name = select(2, pcall(C_Spell.GetSpellName, spellID)) end
     if not name and GetSpellInfo and spellID then name = select(2, pcall(GetSpellInfo, spellID)) end
     local spec = G.readable(name) and ns.specSign(name)
     if spec then
-        local who = UnitName(unit)
-        local e = G.readable(who) and G.nearby[ns.shortName(who)]
+        local who = G.safeVal(UnitName, unit)
+        local e = type(who) == "string" and who ~= "" and G.nearby[ns.shortName(who)]
         if e then e.spec = spec; G.can.enemySpecs = (G.can.enemySpecs or 0) + 1 end
     end
     return r
@@ -5733,14 +5863,14 @@ ns.addTest({key = "kos", about = "A sample kill on a member: the alert, and a gu
 end})
 ns.addTest({key = "marks", about = "Each nameplate mark beside your target frame in turn", run = function()
     local now = time()
-    G.mkSample, G.mkSampleUntil = "kos", now + 14
+    G.mkSample, G.mkSampleUntil = "kos", now + 16
     G.muTargetMark()
     if C_Timer and C_Timer.After then
-        for i, k in ipairs({"bounty", "blacklist", "wanted", "hunted", "crownthief", "strikes"}) do
+        for i, k in ipairs({"spared", "bounty", "blacklist", "wanted", "hunted", "crownthief", "strikes"}) do
             C_Timer.After(i * 2, function() if G.mkSample then G.mkSample = k; pcall(G.muTargetMark) end end)
         end
     end
-    return "Your seven nameplate marks show beside the target frame, one every 2 seconds, as you set them"
+    return "Your eight nameplate marks show beside the target frame, one every 2 seconds, as you set them"
 end})
 
 -- First Steps: a Recruit's first week, found from what the addon sees.
@@ -5820,6 +5950,7 @@ action(views.membernotes, 104, 150, "Propose warning", function()
     return sealMessage("A conduct warning for " .. safeText(name))
 end)
 action(views.membernotes, 258, 180, "Withdraw my last note", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
     local name = G.memberName()
     assert(name, "Type the member's name")
     local latest
@@ -5828,7 +5959,8 @@ action(views.membernotes, 258, 180, "Withdraw my last note", function()
     end
     assert(latest, "You have no note on " .. safeText(name))
     local json = ns.buildCouncilNote({id = latest.id, member = latest.member, author = me, text = latest.text, withdrawn = true})
-    ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
+    local kind, why = ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
+    assert(kind, why)
     courier.post(json, councilOthers(), "Member note")
     refresh()
     return "Your note is withdrawn."
@@ -5837,6 +5969,7 @@ end)
 G.CHAT_TAG_EVENTS = {"CHAT_MSG_GUILD", "CHAT_MSG_OFFICER", "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER", "CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER",
     "CHAT_MSG_WHISPER", "CHAT_MSG_INSTANCE_CHAT", "CHAT_MSG_INSTANCE_CHAT_LEADER"}
 function G.chatFilter(_, _, msg, author, ...)
+    if not G.guildOK() then return false end
     local ok, tag = pcall(G.altTag, author)
     if ok and tag and G.readable(msg) and type(msg) == "string" then return false, tag .. msg, author, ... end
     return false
@@ -5848,6 +5981,7 @@ G.bookName = field(views.rosterbook, 70, -28, 160, 40, "UDLBlackLedgerBookMember
 G.bookName:SetScript("OnTextChanged", function() if G.nav and G.nav.view == "rosterbook" then pcall(G.refreshRosterBook) end end)
 G.bookDetails = scrollText(views.rosterbook, "UDLBlackLedgerRosterBookScroll", -56, 72)
 G.bookReason = G.bottomField(views.rosterbook, "UDLBlackLedgerBanReason", 80, 38, 260, "Ban reason")
+G.bookReason:SetMaxLetters(200)
 G.bookMode = "log"
 G.BOOK_MODES = {log = "Guild log", inactive = "Inactive members", bans = "Ban list", birthdays = "Birthdays", deep = "One person deep"}
 G.bookButtons = {}
@@ -6066,6 +6200,9 @@ G.attachMemberPicker(mentorInput, "knights")
 G.attachMemberPicker(rankMentor, "knights")
 G.attachMemberPicker(UDLBlackLedgerOpLeader, "knights")
 G.attachMemberPicker(UDLBlackLedgerOpMember, "pathmembers")
+UDLBlackLedgerOpMember:HookScript("OnTextChanged", function()
+    if G.nav and G.nav.view == "operations" and refreshOperations then pcall(refreshOperations) end
+end)
 G.attachMemberPicker(UDLBlackLedgerActivityRecruit, "recruits")
 G.attachMemberPicker(G.noteMember, "anyone")
 G.attachDatePicker(UDLBlackLedgerOpStart)
@@ -6074,7 +6211,7 @@ G.attachDatePicker(UDLBlackLedgerOpEnd)
 action(views.judgments, 0, 136, "Import judgment", function()
     assert(current(), "No approved Path yet. Plan yours, and Inner Council seals it")
     local pasted = ns.decode(judgmentInput:GetText())
-    assert(ns.unsealedImportAllowed(pasted), ns.UNSEALED_IMPORT)
+    assert(ns.unsealedImportAllowed(pasted, db), ns.UNSEALED_IMPORT)
     local id, judgment = ns.judgment(db.path, pasted)
     assert(ns.storeJudgment(db, id, judgment), "This judgment or a newer one is already loaded")
     for index, questId in ipairs(db.path.quests) do
@@ -6093,6 +6230,7 @@ end)
 -- Plan actions
 G.planSend = action(views.plan, 0, 190, "Send to Inner Council", function()
     assert(courier, "Not ready yet. Try again in a moment.")
+    assert(not (G.planIsRecruit and G.planIsRecruit()), "Save your plan for now. Send it once Inner Council admits you as an Initiate.")
     local json = ns.buildPlan({rank = planRank, character = me, mentor = mentorInput:GetText(),
         epic = epicIds()[epicIndex], picks = (function()
             local ids = {}
@@ -6229,7 +6367,24 @@ action(views.deeds, 296, 130, "Send judgment", function()
     G.reviewCheck(deedNotes, "deeds", G.reviewOwner(row))
     G.reviewCheck(deedReference, "deedsRef", G.reviewOwner(row))
     G.undoCheck(row.entry.status, judgmentOutcomes[judgmentIndex], row.entry.credit or row.entry.creditProposed or db.creditsIssued and db.creditsIssued[row.key], "deed")
-    if judgmentOutcomes[judgmentIndex] == "Verified" then G.assertWitnessRule(row.entry) end
+    if judgmentOutcomes[judgmentIndex] == "Verified" then
+        G.assertWitnessRule(row.entry)
+        local q = row.entry.questId and ns.catalog and ns.catalog[row.entry.questId]
+        if q and q.category == "Elective" and ns.treeOpenFor and row.entry.draftId then
+            local planEntry = db.received and db.received[row.entry.draftId]
+            local okPl, draft = pcall(ns.decode, planEntry and planEntry.plan or "")
+            if okPl and type(draft) == "table" then
+                local ver = {}
+                for _, other in pairs(db.petitions or {}) do
+                    if other.status == "Verified" and ns.deedCounts and ns.deedCounts(other, row.entry.character, row.entry.rank, row.entry.draftId, draft) then
+                        ver[other.questId] = true
+                    end
+                end
+                local open, why = ns.treeOpenFor(row.entry.rank, row.entry.questId, ver, draft.mandatoryQuestIds)
+                assert(open, why or "This Sworn Oath is not open on the Bone Tree yet")
+            end
+        end
+    end
     local json = ns.buildJudgment(row.entry.json, {outcome = judgmentOutcomes[judgmentIndex],
         reference = G.refText(deedReference, row.entry.character), notes = deedNotes:GetText(), reviewer = me,
         picks = ns.pathPicked(db, ns.decode(row.entry.json).draftId)})
@@ -6254,11 +6409,15 @@ views.deeds.witnesses = action(views.deeds, 430, 140, "Ask witnesses", function(
     assert(row, "Select a deed in the list first")
     local okP, p = pcall(ns.decode, row.entry.json or "")
     local asked = 0
+    local _, charKey = ns.rosterEntry(roster, row.entry.character)
     for _, item in ipairs(okP and ns.parseLogLines(p.evidence) or {}) do
-        for _, name in ipairs(item.with) do
-            if not ns.sameName(name, row.entry.character) then
-                courier.post(ns.buildWitnessQuery(row.entry.character, item, me), {[name] = true}, "Witness question")
-                asked = asked + 1
+        if not ns.witnessSharedDetail or ns.witnessSharedDetail(item.detail) then
+            for _, name in ipairs(item.with) do
+                local _, nameKey = ns.rosterEntry(roster, name)
+                if not ns.sameName(name, row.entry.character) and not (charKey and nameKey and charKey == nameKey) then
+                    courier.post(ns.buildWitnessQuery(row.entry.character, item, me), {[name] = true}, "Witness question")
+                    asked = asked + 1
+                end
             end
         end
     end
@@ -6274,10 +6433,11 @@ views.deeds.credit = action(views.deeds, 430, 140, "Authorize Favor", function()
     db.creditsIssued = db.creditsIssued or {}
     assert(not db.creditsIssued[row.key] and not row.entry.credit, "Favor for this deed was already authorized")
     assert(not row.entry.creditProposed, "This Favor is already awaiting seals")
-    local json = ns.buildCredit(row.entry.judgment, {reference = G.refText(deedReference, row.entry.character), reviewer = me,
-        picks = ns.pathPicked(db, ns.decode(row.entry.judgment).petition.draftId)})
-    row.entry.creditProposed = true
+    local _, plan = ns.approvedPlan(db, row.entry.character, row.entry.rank)
+    local picked = plan and (plan.mandatoryPicks == true) or ns.pathPicked(db, ns.decode(row.entry.judgment).petition.draftId)
+    local json = ns.buildCredit(row.entry.judgment, {reference = G.refText(deedReference, row.entry.character), reviewer = me, picks = picked})
     propose(json, {[ns.shortName(row.entry.character)] = true}, "Favor")
+    if not row.entry.credit then row.entry.creditProposed = true end
     deedReference:SetText("")
     refresh()
     return sealMessage("Favor for " .. safeText(row.entry.character)) .. " It counts once."
@@ -6330,6 +6490,7 @@ views.epic.prev = action(views.epic, 0, 64, "Previous", function() epicIndexSel 
 views.epic.next = action(views.epic, 68, 52, "Next", function() epicIndexSel = epicIndexSel + 1; epicEditor:SetText(""); refresh() end)
 views.epic.send = action(views.epic, 124, 250, "Send chapters to Inner Council", function()
     assert(courier, "Not ready yet. Try again in a moment.")
+    assert(G.reviewer(), "Only Knights and Inner Council may send Mentor chapters")
     local row = epicRows()[epicIndexSel]
     assert(row and not row.own, "Choose a Squire you mentor")
     assert(not ns.chaptersStand(db.epics and db.epics[row.draftId]), "These chapters are approved. You send new ones only if Inner Council sends them back.")
@@ -6363,7 +6524,10 @@ views.epic.offer = action(views.epic, 378, 150, "Send offering", function()
     local epic = db.epics and db.epics[row.draftId]
     assert(epic and epic.review, "Inner Council has not approved your trial yet")
     local json = ns.buildEpicPetition(epic.review, {done = db.epicDone or {}, evidence = epicEditor:GetText()})
-    epic.petition = json
+    if epic.judgment then
+        ns.archiveEpicJudgment(epic, epic.judgment)
+    end
+    epic.petition, epic.status, epic.judgment = ns.minify(json), "Offered", nil
     courier.post(json, ns.recipientsFor({schema = "udl.epic-petition"}, roster), "Epic offering")
     refresh()
     return "Final offering sent to Inner Council."
@@ -6387,6 +6551,8 @@ action(views.trials, 296, 130, "Send to Squire", function()
     G.undoCheck(offered and row.entry.status or okKept and type(keptReview) == "table" and keptReview.status or row.entry.status, choices[trialOutcome],
         row.entry.credit or row.entry.creditProposed or db.creditsIssued and db.creditsIssued["epic|" .. row.draftId], "Epic Quest")
     local input = {outcome = choices[trialOutcome], reviewer = me, reference = G.refText(trialReference, row.entry.character), notes = trialNotes:GetText()}
+    if offered then assert(type(row.entry.petition) == "string", "The Squire's offering has not arrived here yet")
+    else assert(type(row.entry.customization) == "string", "The Mentor's chapters have not arrived here yet") end
     local json = offered and ns.buildEpicJudgment(row.entry.petition, input) or ns.buildEpicReview(row.entry.customization, input)
     local members = {[ns.shortName(row.entry.character)] = true}
     if row.entry.mentor then members[row.entry.mentor] = true end
@@ -6412,8 +6578,8 @@ views.trials.credit = action(views.trials, 430, 170, "Authorize 100 Favor", func
     assert(not row.entry.credit and not db.creditsIssued["epic|" .. row.draftId], "The Epic Quest's Favor was already authorized")
     assert(not row.entry.creditProposed, "This Favor is already awaiting seals")
     local json = ns.buildEpicCredit(row.entry.judgment, {reviewer = me, reference = G.refText(trialReference, row.entry.character)})
-    row.entry.creditProposed = true
     propose(json, {[ns.shortName(row.entry.character)] = true}, "Epic Favor")
+    if not row.entry.credit then row.entry.creditProposed = true end
     trialReference:SetText("")
     refresh()
     return sealMessage("100 Favor for " .. safeText(row.entry.character) .. "'s Epic Quest") .. " It counts once."
@@ -6422,6 +6588,7 @@ end)
 -- Chronicle actions (members)
 action(views.chronicle, 0, 150, "Add week's log", function()
     db.chronicleLog = ns.weekLogSummary(db)
+    G.chronicleLogManual = true
     refresh()
     return db.chronicleLog ~= "" and "This week's game log will be published with your Progress Report." or "Your game log has nothing this week yet."
 end)
@@ -6429,7 +6596,8 @@ action(views.chronicle, 154, 100, "Publish", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local rank = G.pathRank() or "Recruit"
     local week = ns.chronicleWeek()
-    if G.featureOn("autoreport") then db.chronicleLog = ns.weekLogSummary(db) end
+    if G.featureOn("autoreport") then db.chronicleLog = ns.weekLogSummary(db)
+    elseif not G.chronicleLogManual then db.chronicleLog = nil end
     local json = ns.buildChronicle({character = me, rank = rank, week = week, text = chronicleEditor:GetText(), log = db.chronicleLog})
     local readers = ns.chronicleReaders(roster, me)
     assert(next(readers), "No Knights or Inner Council members found in the guild roster")
@@ -6437,6 +6605,7 @@ action(views.chronicle, 154, 100, "Publish", function()
     c.text, c.rank, c.log, c.json = chronicleEditor:GetText(), rank, db.chronicleLog, json
     c.delivery = courier.post(json, readers, "Progress Report")
     db.chronicleLog = nil
+    G.chronicleLogManual = nil
     if db.chronicleDrafts then db.chronicleDrafts[week] = nil end
     refresh()
     return "Progress Report published for week " .. week .. ". Publishing again this week replaces it."
@@ -6527,7 +6696,8 @@ views.chronicles.comment = action(views.chronicles, 248, 130, "Add comment", fun
     local row = chronicleRows()[chronicleIndex]
     assert(row, "Select a report on the left first")
     local json = ns.buildChronicleComment({character = row.entry.character, week = row.entry.week, author = me, text = commentEditor:GetText()})
-    ns.receiveChronicle(db, json, ns.decode(json), me, me, roster)
+    local kind, why = ns.receiveChronicle(db, json, ns.decode(json), me, me, roster)
+    assert(kind, why)
     local to = ns.chronicleReaders(roster, me)
     if row.entry.shared then to[ns.shortName(row.entry.character)] = true end
     courier.post(json, to, "Comment")
@@ -6607,7 +6777,9 @@ views.operations.assign = action(views.operations, 488, 100, "Assign", function(
     local member = G.peopleName(UDLBlackLedgerOpMember:GetText()) or ""
     local rank = memberRank(member)
     assert(rank == "Initiate" or rank == "Squire", "Enter an Initiate or Squire in the guild")
-    local questId = ns.campaignQuests(row.op.campaign, rank)[campaignQuestIndex]
+    local quests = ns.campaignQuests(row.op.campaign, rank)
+    campaignQuestIndex = math.max(1, math.min(campaignQuestIndex, math.max(1, #quests)))
+    local questId = assert(quests[campaignQuestIndex], "No campaign quest for that rank")
     local json = ns.buildAssignment(row.op.json, {character = member, rank = rank, questId = questId, reviewer = me, reference = G.refText(UDLBlackLedgerOpReference, "Campaign")})
     local record = ns.decode(json)
     ns.receiveCampaign(db, json, record, me, me, roster)
@@ -6628,6 +6800,7 @@ action(views.cdeeds, 296, 200, "Send campaign judgment", function()
     assert(row, "Select a campaign deed first")
     local outcomes = {"Verified", "Revision required", "Rejected"}
     G.undoCheck(row.deed.status, outcomes[cdeedOutcome], row.deed.credit or row.deed.creditProposed or db.creditsIssued and db.creditsIssued["campaign|" .. row.key], "campaign deed")
+    assert(type(row.deed.petition) == "string", "The member's petition has not arrived here yet")
     local json = ns.buildCampaignJudgment(row.deed.petition, row.deed.testimony, {outcome = outcomes[cdeedOutcome], reviewer = me,
         reference = G.refText(UDLBlackLedgerCDeedReference, row.deed.character), notes = UDLBlackLedgerCDeedNotes:GetText()})
     local members = {[ns.shortName(row.deed.character)] = true, [row.deed.leader] = true}
@@ -6653,8 +6826,8 @@ views.cdeeds.credit = action(views.cdeeds, 500, 210, "Authorize Campaign Favor",
     assert(not row.deed.credit and not db.creditsIssued["campaign|" .. row.key], "This Campaign Favor was already authorized")
     assert(not row.deed.creditProposed, "This Campaign Favor is already awaiting seals")
     local json = ns.buildCampaignCredit(row.deed.judgment, {reviewer = me, reference = G.refText(UDLBlackLedgerCDeedReference, row.deed.character)})
-    row.deed.creditProposed = true
     propose(json, {[ns.shortName(row.deed.character)] = true}, "Campaign Favor")
+    if not row.deed.credit then row.deed.creditProposed = true end
     UDLBlackLedgerCDeedReference:SetText("")
     refresh()
     return sealMessage("Campaign Favor for " .. safeText(row.deed.character)) .. " It counts once."
@@ -6664,6 +6837,7 @@ action(views.witness, 68, 52, "Next", function() witnessIndex = witnessIndex + 1
 views.witness.outcome = action(views.witness, 124, 220, "Testimony", function() witnessOutcome = witnessOutcome % 3 + 1; refresh() end)
 action(views.witness, 348, 140, "Send testimony", function()
     assert(courier, "Not ready yet. Try again in a moment.")
+    assert(G.reviewer(), "Only Knights and Inner Council may send testimony")
     local row = witnessRow()
     assert(row, "Select a deed in the list first")
     local json = ns.buildCampaignWitness(row.deed.petition, {reviewer = me, outcome = ns.TESTIMONY[witnessOutcome],
@@ -6777,7 +6951,8 @@ function G.refreshGuildMap()
     end
     local t = G.theme()
     m.head:SetText("SHARING")
-    m.head:SetTextColor(t.accent[1], t.accent[2], t.accent[3])
+    local tc = t.accentText or t.accent
+    m.head:SetTextColor(tc[1], tc[2], tc[3])
     local headH, rowH = math.max(22, size + 10), math.max(26, size + 14)
     local card = G.lookCard(view, 1)
     card.at:ClearAllPoints()
@@ -6977,12 +7152,14 @@ action(views.placebounty, 472, 140, "Place bounty", function()
     end
     assert(ns.canPlaceBounty(db, myRank()), "Only Knights and Inner Council place bounties, unless Inner Council opens them to all members.")
     local target = (UDLBlackLedgerBountyTarget:GetText():gsub("^%s+", ""):gsub("%s+$", ""))
-    assert(not roster[ns.shortName(target)], "That is a guild member, not an enemy")
+    assert(not ns.rosterEntry(roster, target), "That is a guild member, not an enemy")
     -- A revenge bonus: extra gold if the chosen victim makes the kill. The victim defaults to the member the target killed most.
     local revenge = tonumber(G.revengeGold:GetText()) or 0
     local victim = (G.revengeVictim:GetText():gsub("^%s+", ""):gsub("%s+$", ""))
     if revenge > 0 and victim == "" then victim = ns.topVictim(db, target) or "" end
-    assert(revenge <= 0 or roster[ns.shortName(victim)], "Name the guildmate for the revenge bonus")
+    local vm, vkey = ns.rosterEntry(roster, victim)
+    assert(revenge <= 0 or vm, "Name the guildmate for the revenge bonus")
+    if vkey then victim = vkey end
     local json = ns.buildBounty({placer = me, target = target, gold = UDLBlackLedgerBountyGold:GetText(),
         clock = G.serverNow(), reason = UDLBlackLedgerBountyReason:GetText(), days = ns.BOUNTY_DAYS[G.days], today = G.today(),
         revenge = revenge > 0 and revenge or nil, victim = revenge > 0 and victim or nil})
@@ -7012,8 +7189,9 @@ action(views.activities, 328, 120, "Give activity", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Knight" or myRank() == "Inner Council", "Knights and Inner Council give Recruit activities")
     local recruit = (UDLBlackLedgerActivityRecruit:GetText():gsub("^%s+", ""):gsub("%s+$", ""))
-    local member = roster[ns.shortName(recruit)]
+    local member, rkey = ns.rosterEntry(roster, recruit)
     assert(member and member.rank == "Recruit", "Enter a Recruit in the guild")
+    recruit = rkey or recruit
     local text = UDLBlackLedgerActivityText:GetText()
     local title, objectives = text:match("^([^\n]+)\n(.+)$")
     local t = ns.RECRUIT_TEMPLATES[G.template]
@@ -7035,7 +7213,8 @@ views.activities.ack = action(views.activities, 452, 130, "Acknowledge", functio
     local row = G.activityRows()[G.activity]
     assert(row and row.a.report, "No report to acknowledge")
     local json = ns.buildRecruitAck(row.a.json, me, "")
-    ns.receiveRecruit(db, json, ns.decode(json), me, me, roster)
+    local kind, why = ns.receiveRecruit(db, json, ns.decode(json), me, me, roster)
+    assert(kind, why)
     courier.post(json, ns.recruitReaders(roster, me, row.a.recruit), "Acknowledgment")
     refresh()
     return "Acknowledged. " .. safeText(row.a.recruit) .. " sees it."
@@ -7146,8 +7325,8 @@ action(views.council, 466, 150, "Share Mentor note", function()
     local share = ns.noteShare(row.entry)
     assert(not share.approved and not share.proposed, "Sharing this note is already approved or awaiting seals")
     local json = ns.buildNoteApproval(row.entry.note, me, G.refText(referenceInput, row.entry.character))
-    share.proposed = true
     propose(json, {[ns.shortName(row.entry.character)] = true}, "Note sharing")
+    if not share.approved then share.proposed = true end
     referenceInput:SetText("")
     refresh()
     return sealMessage("Sharing the Mentor note with " .. safeText(row.entry.character)) .. " The Mentor must also allow it."
@@ -7158,6 +7337,7 @@ action(views.mentor, 0, 70, "Previous", function() mentorIndex = mentorIndex - 1
 action(views.mentor, 74, 70, "Next", function() mentorIndex = mentorIndex + 1; refresh() end)
 views.mentor.send = action(views.mentor, 148, 230, "Send note to Inner Council", function()
     assert(courier, "Not ready yet. Try again in a moment.")
+    assert(G.reviewer(), "Only Knights and Inner Council may send Mentor notes")
     local row = entries("asMentor")[mentorIndex]
     assert(row, "Select a Squire first")
     local json = ns.buildMentorNote(row.entry.plan, me, mentorNote:GetText())
@@ -7169,6 +7349,7 @@ views.mentor.send = action(views.mentor, 148, 230, "Send note to Inner Council",
 end)
 views.mentor.consent = action(views.mentor, 382, 180, "Let Squire read note", function()
     assert(courier, "Not ready yet. Try again in a moment.")
+    assert(G.reviewer(), "Only Knights and Inner Council may share Mentor notes")
     local row = entries("asMentor")[mentorIndex]
     assert(row and row.entry.myNote, "Send a note to Inner Council first")
     local json = ns.buildNoteConsent(row.entry.myNote, me)
@@ -7264,6 +7445,7 @@ refresh = function()
         if db and db.ui and G.nav then pcall(G.layout) end
     end
     G.netShow()
+    if ns.stream and ns.stream.on then pcall(G.stWalk, frame); pcall(G.stCover) end
 end
 
 -- The tab bar, the screen header with Back and Pin, and the settings screen.
@@ -7578,7 +7760,7 @@ views.settings:Hide()
 G.makeHelp("settings")
 G.titles.settings = "Settings"
 -- Buttons made while the window was closed get the ledger's look when it opens.
-frame:HookScript("OnShow", function() G.skinDone = false end)
+-- OnShow clears G.skinDone directly on frame's OnShow script below.
 -- The guild's fonts, or the game's.
 G.FONT_HEAD = "Interface\\AddOns\\UDLBlackLedger\\Fonts\\Metamorphous-Regular.ttf"
 G.FONT_TEXT = "Interface\\AddOns\\UDLBlackLedger\\Fonts\\AlegreyaSans-Medium.ttf"
@@ -7867,18 +8049,23 @@ end
 _G.BINDING_NAME_UDLBLACKLEDGER_PROOF = "Capture proof for your current Oath"
 _G.BINDING_NAME_UDLBLACKLEDGER_PHYLACTERY = "Open the Phylactery"
 function _G.UDLBlackLedger_CaptureProof(fromKey)
+    if not G.guildOK() then print("|cffbb9a6eBlack Ledger:|r " .. tostring(G.guildWhy())) return end
     local prior = G.playFacts and G.proof
     local ok, msg = pcall(function() return G.captureProof(db and db.path and current() or nil, "key") end)
     if G.playFacts and fromKey == true and ok and G.proof and G.proof ~= prior then pcall(G.actionSeen, "proofKey") end
     if type(msg) == "string" and msg ~= "" then print("|cffbb9a6eBlack Ledger:|r " .. (ok and msg or ns.plainError(msg))) end
 end
 function _G.UDLBlackLedger_Phylactery()
+    if not G.guildOK() then print("|cffbb9a6eBlack Ledger:|r " .. tostring(G.guildWhy())) return end
     G.slash.phylactery("")
     if G.playFacts then pcall(G.actionSeen, "box") end
 end
 -- 0.105.0: the one search has one key, and /bl search.
 _G.BINDING_NAME_UDLBLACKLEDGER_SEARCH = "Search the Black Ledger"
-function _G.UDLBlackLedger_Search() G.searchOpen("") end
+function _G.UDLBlackLedger_Search()
+    if not G.guildOK() then print("|cffbb9a6eBlack Ledger:|r " .. tostring(G.guildWhy())) return end
+    G.searchOpen("")
+end
 ns.addTest({key = "search", about = "Search for phylactery: the action, and a switch you can change in the result", run = function()
     G.searchOpen("phylactery")
     local n = #(G.findResults or {})
@@ -7890,7 +8077,7 @@ end})
 G.PRACTICE_UNIT = "nameplate40"
 G.oldPracticeAlert, G.oldPracticeNotice, G.oldPracticeBig = G.alert, G.notice, G.bigAlert
 function G.alert(key, text, opt) if G.practice and G.practice.acting then G.practiceCatch(text); return nil, "practice guildmate" end return G.oldPracticeAlert(key, text, opt) end
-function G.notice(kind, text) if G.practice and G.practice.acting then G.practiceCatch(text); return end return G.oldPracticeNotice(kind, text) end
+function G.notice(kind, text, private) if G.practice and G.practice.acting then G.practiceCatch(text); return end return G.oldPracticeNotice(kind, text, private) end
 function G.bigAlert(text, color) if G.practice and G.practice.acting then G.practiceCatch(text); return end return G.oldPracticeBig(text, color) end
 ns.addTest({key = "practice", about = "In practice: an enemy comes near, you kill it, the next kills you, and your practice guildmate avenges you", run = function()
     if not G.practice then return "Practice is off. Type /bl practice first. For Inner Council" end
@@ -8069,7 +8256,7 @@ ns.addTest({key = "sacrifice", about = "Sacrifice button: its three states said 
 end})
 ns.addTest({key = "counciltab", about = "Council tab: opens the Roster Book with its tabs, and says which screens are merged for you", run = function()
     local merged = {}
-    for _, key in ipairs({"postnotice", "watch", "membernotes", "mentornotes"}) do
+    for _, key in ipairs({"postnotice", "watch", "membernotes", "cdeeds"}) do
         if cards[key]:IsShown() and ns.mergeHost(db.ui, key) then merged[#merged+1] = G.titles[key] .. " in " .. G.titles[ns.MERGES[key]] end
     end
     if cards.rosterbook:IsShown() then showView("rosterbook") end
@@ -8184,7 +8371,7 @@ G.oldEzAlert = G.alert
 function G.alert(key, text, opt)
     local a, b = G.oldEzAlert(key, text, opt)
     if a and G.helperTrial and G.helperTrial.active then G.helperTrial.alerts=G.helperTrial.alerts+1 end
-    if a and G.featureOn("weakauras") then pcall(G.ezFire, "UDL_BLACKLEDGER_ALERT", key, text) end
+    if a and G.featureOn("weakauras") then pcall(G.ezFire, "UDL_BLACKLEDGER_ALERT", key, ns.streamText(text)) end
     return a, b
 end
 G.oldEzTreeLines = G.treeTooltipLines
@@ -8205,6 +8392,7 @@ function G.runExtra(out, max)
 end
 G.oldEzChatFilter = G.chatFilter
 function G.chatFilter(self, event, msg, author, ...)
+    if not G.guildOK() then return false end
     local changed
     if db and db.ui and G.readable(msg) and type(msg) == "string" and msg:find("[UDL ", 1, true) and G.featureOn("chatlinks") then
         local ok, new, n, runs = pcall(ns.linkify, msg, G.readable(author) and type(author) == "string" and author or nil)
@@ -8226,7 +8414,7 @@ ns.addTest({key = "ease", about = "What should I do now, the login line, the tou
     G.ezSample = {counts = {guildnotices = 2, bounties = 1}}
     G.openTab("home")
     G.loginLine(true)
-    print("|cffbb9a6eBlack Ledger:|r " .. (ns.linkify(ns.linkText("Run", "Morth", "Deadmines"))))
+    print("|cffbb9a6eBlack Ledger:|r " .. (ns.linkify(ns.linkText("Run", "Morth", "Deadmines"), "Morth")))
     for _, name in ipairs(G.shopList()) do print("|cffbb9a6eBlack Ledger:|r " .. name) end
     G.tour = {offer = true}
     G.tourDraw()
@@ -8251,7 +8439,7 @@ ns.panel = G
 G.cards = cards
 G.views = views
 
-frame:SetScript("OnShow", function() if not G.opening then G.layout() end; pcall(G.refreshMiniBar) end)
+frame:SetScript("OnShow", function() G.skinDone = false; if not G.opening then G.layout() end; pcall(G.refreshMiniBar); if ns.stream and ns.stream.on then pcall(G.stSync, true) end end)
 frame:HookScript("OnHide", function() pcall(G.refreshMiniBar); pcall(G.leavePlace) end)
 UIParent:HookScript("OnSizeChanged", function()
     if frame:IsShown() then G.layout() end
@@ -8290,6 +8478,34 @@ end
 -- You came online: what you made meanwhile goes to who is here already.
 -- A sealed war record that had to wait here is announced when it lands.
 function ns.warSealedLate(kind, json) G.warReceived(kind, json) end
+function ns.sealedLate(kind, reason)
+    if afterReceive then afterReceive(kind, reason)
+    elseif kind == "war-sealed" and ns.warSealedLate then ns.warSealedLate(kind, reason) end
+end
+function G.postInboxOutgoing()
+    if not (courier and db and G.inboxOutgoing and #G.inboxOutgoing > 0) or G.practice then return end
+    local left = {}
+    db.posted = db.posted or {}
+    for _, json in ipairs(G.inboxOutgoing) do
+        local record = ns.decode(json)
+        local key = (record.draftId or (record.draft and record.draft.draftId) or "") .. "/" .. record.schema
+        if not db.posted[key] then
+            local recipients = ns.recipientsFor(record, roster)
+            local council = false
+            for name in pairs(recipients) do
+                if roster[name] and roster[name].rank == "Inner Council" then council = true; break end
+            end
+            if council then
+                db.posted[key] = true
+                local delivery = courier.post(json, recipients, "Inbox")
+                if record.schema == "udl.ascension-plan" then db.myPlan = {json = json, draftId = record.draftId, delivery = delivery} end
+            else
+                left[#left + 1] = json
+            end
+        end
+    end
+    G.inboxOutgoing = #left > 0 and left or nil
+end
 function G.syncLogin()
     if not (courier and db and me) then return end
     G.syncReply()
@@ -8328,7 +8544,7 @@ function G.syncTell()
     for _, json in ipairs(ns.myPremades(db, me, G.serverNow())) do courier.broadcast(json) end
     if ns.bloodMoonNow(db, G.serverNow()) and ns.sameName(ns.bloodMoon(db).by, me) then courier.broadcast(ns.bloodMoon(db).json) end
     ns.keepOld(db, me, time())
-    for _, json in ipairs(ns.keptRecords(db, time(), myRank())) do courier.broadcast(json) end
+    for _, json in ipairs(ns.keptRecords(db, time(), myRank() or "")) do courier.broadcast(json) end
     for _, json in ipairs(ns.myTourneys(db, me, time())) do courier.broadcast(json) end
 end
 
@@ -8340,31 +8556,83 @@ afterReceive = function(kind, reason)
     if G.warReceived then pcall(G.warReceived, kind, reason) end
     if kind == "note-release" and courier then
         local note = ns.decode(reason)
-        courier.post(reason, {[ns.shortName(note.draft.character)] = true}, "Shared Mentor note")
-        G.notice("records", "Black Ledger: the Mentor note for " .. tostring(note.draft.character) .. " is shared with them.")
+        local who = ns.shortName(note.draft.character)
+        local id = courier.post(reason, {[who] = true}, "Shared Mentor note")
+        local entry = db.received and db.received[note.draft.draftId]
+        if entry and entry.share then entry.share.delivery = id end
+        G.notice("records", "Black Ledger: the Mentor note for " .. tostring(note.draft.character) .. " is shared with them.", true)
+    elseif kind == "note-share" and courier then
+        local sh = db.noteShares and db.noteShares[reason]
+        if sh and ns.noteShareReady(sh) and not (db.mentorNotes and db.mentorNotes[reason]) and myRank() ~= "Inner Council" then
+            pcall(G.askGuild)
+        end
     elseif kind == "share" and courier and roster[me] and roster[me].rank == "Inner Council" then
         -- Feedback now shown: forward the comments this addon holds. The member keeps each comment once.
         local c = db.chronicles and db.chronicles[reason]
         if c and c.shared then
             local member = ns.shortName(c.character)
+            c.shareDeliveries = type(c.shareDeliveries) == "table" and c.shareDeliveries or {}
             for id, comment in pairs(c.comments or {}) do
                 local forward = "{" .. table.concat({'"schema":"udl.chronicle-comment"', '"version":1',
                     '"character":' .. ns.quote(c.character), '"week":' .. ns.quote(c.week),
                     '"id":' .. ns.quote(id), '"author":' .. ns.quote(comment.author), '"text":' .. ns.quote(comment.text),
                     '"commentedAt":' .. ns.quote(comment.at or ns.timestamp())}, ",") .. "}"
-                courier.post(forward, {[member] = true}, "Shared comment")
+                c.shareDeliveries[id] = courier.post(forward, {[member] = true}, "Shared comment")
             end
         end
+    elseif kind == "share" and courier then
+        local c = db.chronicles and db.chronicles[reason]
+        if c and c.shared and ns.sameName(c.character, me) then pcall(G.askGuild) end
     elseif kind == "calendar-sync" and courier and reason and not ns.sameName(reason, me) then
+        G.lastGuildSync = time()
         -- Recruiters and Inner Council tell this one member what the others may not see.
         pcall(G.talkTell, reason)
         pcall(G.stayCatchUp, reason)
         pcall(G.pvePassOn, reason)
+        if roster[me] and roster[me].rank == "Inner Council" then
+            local function deliveredOrWaiting(jobId, who)
+                if not jobId or not courier.status then return false end
+                local ok, delivered, waiting = pcall(courier.status, jobId)
+                if not ok then return false end
+                for _, list in ipairs({delivered, waiting}) do
+                    if type(list) == "table" then
+                        for _, n in ipairs(list) do if ns.sameName(n, who) then return true end end
+                    end
+                end
+                return false
+            end
+            local target = ns.shortName(reason)
+            for _, entry in pairs(db.received or {}) do
+                if entry.note and entry.share and entry.share.released and ns.sameName(entry.character, reason)
+                    and not deliveredOrWaiting(entry.share.delivery, reason) then
+                    entry.share.delivery = courier.post(entry.note, {[target] = true}, "Shared Mentor note")
+                end
+            end
+            for _, c in pairs(db.chronicles or {}) do
+                if c.shared and ns.sameName(c.character, reason) then
+                    c.shareDeliveries = type(c.shareDeliveries) == "table" and c.shareDeliveries or {}
+                    for id, comment in pairs(c.comments or {}) do
+                        if not deliveredOrWaiting(c.shareDeliveries[id], reason) then
+                            local forward = "{" .. table.concat({'"schema":"udl.chronicle-comment"', '"version":1',
+                                '"character":' .. ns.quote(c.character), '"week":' .. ns.quote(c.week),
+                                '"id":' .. ns.quote(id), '"author":' .. ns.quote(comment.author), '"text":' .. ns.quote(comment.text),
+                                '"commentedAt":' .. ns.quote(comment.at or ns.timestamp())}, ",") .. "}"
+                            c.shareDeliveries[id] = courier.post(forward, {[target] = true}, "Shared comment")
+                        end
+                    end
+                end
+            end
+        end
         local setup = roster[reason] and not G.setupBusy() and ns.setupFor(db, me, reason)
         if setup then courier.post(setup, {[ns.shortName(reason)] = true}, "Guild setup") end
         -- Someone came online: re-send only what this character made, at most once a minute.
         pcall(G.syncReply)
-        G.untell(reason)
+        G.untoldAt = G.untoldAt or {}
+        local ukey = ns.shortName(reason):lower()
+        if time() - (G.untoldAt[ukey] or 0) >= 60 then
+            G.untoldAt[ukey] = time()
+            G.untell(reason)
+        end
     elseif kind == "event" and reason and not G.announced[reason] then
         G.announced[reason] = true
         local e = db.events and db.events[reason]
@@ -8373,10 +8641,13 @@ afterReceive = function(kind, reason)
                 .. " by " .. tostring(e.organizer) .. ". Open the Calendar in /blackledger.")
         end
     elseif kind == "bounty-claim" and courier and reason then
-        -- Named as a witness? Confirm only if this character's own combat log saw that killing blow.
+        -- Named as a witness? Confirm only if this character's own combat log saw that killing blow recently.
+        local claimId = tostring(reason):match("|([^|]+)$") or reason
         for _, b in pairs(db.bounties or {}) do
-            local c = b.claims and b.claims[reason]
-            if c and c.witnesses[ns.bountyName(me)] == false then
+            local c = b.claims and b.claims[claimId]
+            local kAt = c and ns.stampTime and ns.stampTime(c.killedAt)
+            local recent = not kAt or math.abs(G.serverNow() - kAt) <= 300
+            if c and recent and c.witnesses[ns.bountyName(me)] == false then
                 -- An honorable-kill claim: this character also got the honorable kill just now and saw the target.
                 local sawIt = G.seenTarget and G.seenTarget[ns.bountyName(b.target)] and time() - G.seenTarget[ns.bountyName(b.target)] < 300
                 local alsoHK = db.recentHK and time() - db.recentHK < 120
@@ -8391,7 +8662,9 @@ afterReceive = function(kind, reason)
                     end
                 end
             end
-            if c and not ns.sameName(c.hunter, me) then
+            local annKey = "bclaim:" .. tostring(b.id) .. ":" .. tostring(claimId)
+            if c and recent and not G.announced[annKey] and not ns.sameName(c.hunter, me) then
+                G.announced[annKey] = true
                 G.notice("bounties", "Black Ledger: " .. tostring(c.hunter) .. " claimed the bounty on " .. tostring(b.target) .. ".")
             end
         end
@@ -8419,17 +8692,17 @@ afterReceive = function(kind, reason)
         local p = db.polls and db.polls[reason]
         if p and not p.closed and not ns.sameName(p.by, me) then G.notice("guild", "Black Ledger: " .. tostring(p.by) .. " asks the guild: " .. tostring(p.question) .. " Vote under Guild, Polls.") end
     elseif kind == "conduct-warning" and reason and ns.sameName(reason, me) then
-        G.notice("records", "Black Ledger: Inner Council recorded a conduct warning for you. It is on your Readiness screen.")
+        G.notice("records", "Black Ledger: Inner Council recorded a conduct warning for you. It is on your Readiness screen.", true)
     elseif kind == "council-seats" and reason ~= "older" then
         -- Inner Council: announce the sealed list so every member's addon checks seals by it too.
         if courier and db.seatList and roster[me] and roster[me].seat then courier.broadcast(db.seatList.json) end
         if G.refreshRosterNow then G.refreshRosterNow() end
-        G.notice("seals", "Black Ledger: Inner Council's seat list is sealed. Only those on it hold seats.")
+        G.notice("seals", "Black Ledger: Inner Council's seat list is sealed. Only those on it hold seats.", true)
     elseif kind == "order-review" and reason then
         local rv = db.orderReviews and db.orderReviews[reason]
         if rv and ns.sameName(rv.knight, me) then
             G.notice("records", "Black Ledger: Inner Council reviewed your " .. (rv.kind == "mentor" and "work as Mentor to " or "examination of ")
-                .. tostring(rv.member) .. ": " .. (rv.verdict == "Approved" and "approved." or "a suggestion awaits under Order."))
+                .. tostring(rv.member) .. ": " .. (rv.verdict == "Approved" and "approved." or "a suggestion awaits under Order."), true)
         end
     elseif kind == "boss-rule" and reason then
         local m = db.bossRules and db.bossRules[reason]
@@ -8455,24 +8728,28 @@ afterReceive = function(kind, reason)
     elseif kind == "seal-withdrawn" then
         local e = db.seals and db.seals[reason]
         if e and e.withdrawn and e.json and not ns.sameName(e.withdrawn, me) then
-            G.notice("seals", "Black Ledger: " .. tostring(e.withdrawn) .. " withdrew a proposal about " .. tostring(e.subject) .. ". Nothing takes effect.")
+            G.notice("seals", "Black Ledger: " .. tostring(e.withdrawn) .. " withdrew a proposal about " .. tostring(e.subject) .. ". Nothing takes effect.", true)
         end
     elseif kind == "seal" and not (roster[me] and roster[me].seat) then
         return -- a copy an older version sent early: a member is told once the seals are complete
     elseif kind == "seal" then
         -- 0.260.0: one you have sealed already waits on the others, not on you.
         local e = db.seals and db.seals[reason]
-        if not (e and sealedByMe(e)) then G.notice("seals", "Black Ledger: an approval awaits your seal under Seals. Open /blackledger.") end
+        if not (e and sealedByMe(e)) then G.notice("seals", "Black Ledger: an approval awaits your seal under Seals. Open /blackledger.", true) end
     elseif kind == "note-shared" then
-        G.notice("records", "Black Ledger: your Mentor's note is shared with you under Mentor Notes.")
+        G.notice("records", "Black Ledger: your Mentor's note is shared with you under Mentor Notes.", true)
     end
 end
 
+G.NO_WARM_EVENTS = {GUILD_ROSTER_UPDATE = true, CHAT_MSG_ADDON = true, UNIT_HEALTH = true,
+    UNIT_SPELLCAST_SUCCEEDED = true, PLAYER_TARGET_CHANGED = true, UPDATE_MOUSEOVER_UNIT = true,
+    NAME_PLATE_UNIT_ADDED = true, LOOT_OPENED = true}
 frame:RegisterEvent("ADDON_LOADED")
 function G.bookEvent(self, event, loaded, text, channel, sender, ...)
-    if event ~= "GUILD_ROSTER_UPDATE" and event ~= "CHAT_MSG_ADDON" then G.warm = nil end
+    if not G.NO_WARM_EVENTS[event] then G.warm = nil end
     if event == "CHAT_MSG_ADDON" then
         if not G.guildOK() then return end
+        if not (G.readable(loaded) and G.readable(text) and G.readable(channel) and G.readable(sender)) then return end
         -- While practicing, real records wait and are read when practice ends.
         if G.practice then if loaded == ns.PREFIX then G.practiceHeard(loaded, text, channel, sender) end return end
         if G.realmAnswer(loaded, text, channel, sender) then return end
@@ -8492,22 +8769,39 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
         return
     end
     if event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_GUILD_UPDATE" then
+        if G.practice then return end
         G.applyGuildLock()
-        if G.guildOK() then refreshRoster(); pcall(G.checkReturns); pcall(G.huntedCatchUp) end
+        if G.guildOK() then refreshRoster(); pcall(G.postInboxOutgoing); pcall(G.checkReturns); pcall(G.huntedCatchUp) end
         return
     end
-    if G.HAUL_EVENTS[event] then pcall(G.haulEvent, event); return end
+    if G.HAUL_EVENTS[event] then if not G.practice then pcall(G.haulEvent, event) end return end
     if event == "PLAYER_LOGOUT" then G.cancelDrag(); if G.practice then pcall(G.endPractice) end pcall(G.sermonDraft); pcall(G.typedSave); pcall(G.saveShared); pcall(G.samplesBack); pcall(G.practiceRead, true); pcall(G.phylLogout); pcall(G.endSession); pcall(G.leaveNow); return end
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
     if event == "SCREENSHOT_SUCCEEDED" or event == "SCREENSHOT_FAILED" then pcall(G.proofDone, event == "SCREENSHOT_SUCCEEDED"); return end
-    if event == "UNIT_SPELLCAST_SUCCEEDED" then pcall(G.onIntelCast, loaded, text, channel); return end
+    if G.practice then
+        if observed[event] and observer then
+            if event == "UPDATE_BATTLEFIELD_SCORE" then
+                local winner = G.bgWinner()
+                pcall(observer.onEvent, event, winner)
+            else
+                pcall(observer.onEvent, event, loaded, text, channel, sender, ...)
+            end
+        end
+        return
+    end
+    if event == "UNIT_SPELLCAST_SUCCEEDED" then if G.readable(loaded) and loaded == "player" then G.lastActive = time() end; pcall(G.onIntelCast, loaded, text, channel); return end
     if event == "PLAYER_LEVEL_UP" then
         local lvl = tonumber(loaded)
-        C_Timer.After(1, function()
-            local id = lvl and G.pathQuest(function(q) return table.concat(q.objectives or {}, " "):find("level " .. lvl, 1, true) ~= nil end)
+        G.later(1, function()
+            local pat = lvl and ("level " .. lvl .. "%f[%D]") or nil
+            local id = pat and G.pathQuest(function(q)
+                local txt = table.concat(q.objectives or {}, " "):lower()
+                return txt:find("reach " .. pat) ~= nil or txt:find("to " .. pat) ~= nil
+            end)
             if id then G.autoProof(id, "level " .. lvl) end
         end)
     end
+    if event == "LOOT_OPENED" then pcall(G.ntLootOpen); return end
     if event == "CHAT_MSG_LOOT" then pcall(G.onGearLoot, loaded); pcall(G.rlLoot, loaded) end
     if event == "CHAT_MSG_SYSTEM" then pcall(G.onSystemLine, loaded); return end
     if G.runEvents[event] then pcall(G.onRunEvent, event, loaded, text, channel, sender, ...) end
@@ -8518,7 +8812,7 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
     if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then pcall(G.onZone) end
     if observed[event] and observer then
         if event == "UPDATE_BATTLEFIELD_SCORE" then
-            local winner = GetBattlefieldWinner and safely(GetBattlefieldWinner)
+            local winner = G.bgWinner()
             pcall(observer.onEvent, event, winner)
         else
             pcall(observer.onEvent, event, loaded, text, channel, sender, ...)
@@ -8528,6 +8822,8 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
     if event == "PLAYER_LOGIN" then
         me = UnitName("player")
         ns.me = me
+        G.lastActive = time()
+        pcall(G.stSync, true)
         -- Only the optional tester can request snapshots. Never return a book or a frame.
         if _G.UDLBlackLedgerTestReceiver and (C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded or function() end)("UDLBlackLedgerTest") then
             local ranks = {Recruit=1,Initiate=2,Squire=3,Knight=4,["Inner Council"]=5}
@@ -8597,18 +8893,32 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
                 if op == "counter" then
                     local can = G.can or {}
                     if i == 433 then return can.bossEvents or 0, 0 end
-                    if i == 503 then return can.mailbox and _G.SendMailNameEditBox and _G.SendMailMoneyGold and 1 or 0, 0 end
+                    if i == 503 then
+                        local okMail = _G.SendMailNameEditBox and _G.SendMailMoneyGold
+                        return okMail and (can.mailOpens or (can.mailbox and 1 or 0)) or 0, not okMail and (can.mailOpens or 0) or 0
+                    end
                     if i == 338 then return can.rareClass and 1 or 0, 0 end
                     if i == 302 then return can.enemyLevels or 0, 0, can.enemiesSeen or 0 end
                     if not keys[i] or not G.featureOn("gametests") then return end
                     local r = (db.gameTest or {})[keys[i]] or {}
-                    return tonumber(r.yes) or 0, tonumber(r.no) or 0, tonumber(r.last) or 0
+                    local yes, no, last = tonumber(r.yes) or 0, tonumber(r.no) or 0, tonumber(r.last) or 0
+                    if i == 215 then
+                        yes = yes + (can.whisperExtraYes or 0)
+                        no = no + (can.whisperExtraNo or 0)
+                    elseif i == 483 then
+                        yes = yes + (can.linksExtraYes or 0)
+                        no = no + (can.linksExtraNo or 0)
+                        if can.linksExtraLast then last = can.linksExtraLast end
+                    end
+                    return yes, no, last
                 end
                 if type(op) == "string" and (not i or type(i)=="number") and (not size or type(size)=="number") then
                     return G.helperRead(op,i,size)
                 end
             end)
         end
+        G.inCombat = (InCombatLockdown and InCombatLockdown() == true) or (UnitAffectingCombat and UnitAffectingCombat("player") == true) or false
+        ns.cityWith = function(who, d) if d ~= nil and d ~= db then return true end return G.cityWith(who) end
         pcall(G.phylLogin)
         startCourier()
         pcall(G.typedBack)
@@ -8616,7 +8926,8 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
         self:RegisterEvent("GUILD_ROSTER_UPDATE")
         pcall(self.RegisterEvent, self, "SCREENSHOT_SUCCEEDED")
         pcall(self.RegisterEvent, self, "SCREENSHOT_FAILED")
-        pcall(self.RegisterEvent, self, "UNIT_SPELLCAST_SUCCEEDED")
+        pcall(G.syncUnitEvents)
+        pcall(self.RegisterEvent, self, "LOOT_OPENED")
         pcall(self.RegisterEvent, self, "PLAYER_GUILD_UPDATE")
         self:RegisterEvent("PLAYER_REGEN_DISABLED")
         self:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -8625,8 +8936,6 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
         pcall(G.hookTooltip)
         pcall(G.hookRosterExtras)
         C_Timer.After(25, function() if G.trial() then G.notice("records", "Black Ledger: this is a trial account. The game may not let trial accounts send addon messages, so your records may not reach the guild until the account is upgraded.") end end)
-        G.account().characters = type(G.account().characters) == "table" and G.account().characters or {}
-        G.account().characters[me:lower()] = me
         C_Timer.NewTicker(30, function() pcall(G.remind); pcall(G.autoAttendance); pcall(G.retryPath) end)
         C_Timer.After(20, function() pcall(G.loginCheck) end)
         C_Timer.After(28, function() pcall(G.lateRemind) end)
@@ -8640,18 +8949,16 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
         local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
         if request then request() end
         pcall(refreshRoster)
+        if G.guildOK() then
+            local realm = GetRealmName and GetRealmName() or ""
+            local ckey = (realm ~= "" and (me .. "-" .. realm) or me):lower()
+            G.account().characters = type(G.account().characters) == "table" and G.account().characters or {}
+            G.account().characters[ckey] = me
+        end
         pcall(startObserver)
         local imported, unreadable, outgoing = ns.importInbox(db, UnitName("player"), ns.inbox)
-        for _, json in ipairs(outgoing or {}) do
-            local record = ns.decode(json)
-            db.posted = db.posted or {}
-            local key = (record.draftId or (record.draft and record.draft.draftId) or "") .. "/" .. record.schema
-            if not db.posted[key] then
-                db.posted[key] = true
-                local delivery = courier.post(json, ns.recipientsFor(record, roster), "Inbox")
-                if record.schema == "udl.ascension-plan" then db.myPlan = {json = json, draftId = record.draftId, delivery = delivery} end
-            end
-        end
+        G.inboxOutgoing = outgoing
+        G.postInboxOutgoing()
         -- 0.202.0: said only when something came in.
         if imported + unreadable > 0 then
             local message = ("%d new record%s came in%s."):format(imported, imported == 1 and "" or "s", unreadable > 0 and (", " .. unreadable .. " could not be read") or "")
@@ -8669,6 +8976,8 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
     db.judgments = db.judgments or {}
     G.defaults()
     G.loadShared()
+    pcall(G.fontObjects)
+    ns.stream.on = G.featureOn("streamer")
     if db.ui.point then
         frame:ClearAllPoints()
         frame:SetPoint(db.ui.point[1], UIParent, db.ui.point[2], db.ui.point[3], db.ui.point[4])
@@ -8705,12 +9014,13 @@ _G.SLASH_UDLBLACKLEDGER1 = "/blackledger"
 _G.SLASH_UDLBLACKLEDGER2 = "/bl"
 
 -- 0.190.2: words that take an item, a name or a job. What follows them stays as it was typed.
-G.SLASH_KEEPS = {want = true, raidloot = true, job = true, interested = true, coming = true, seat = true, premade = true}
+G.SLASH_KEEPS = {want = true, raidloot = true, job = true, interested = true, coming = true, seat = true, premade = true, layer = true, pact = true, wraith = true, call = true, spare = true, camp = true}
 -- 0.266.0: a command word of a feature that is switched off says so, as the menu and the screen's name do.
 G.SLASH_FEATURE = {warroom = "warroom", wars = "wars", grounds = "grounds", season = "season", duels = "duels", hunted = "hunted",
     crown = "crown", pact = "pacts", guide = "guide", skin = "skins", whispers = "whispers", saga = "scribe", bonedeck = "bonedeck",
-    rite = "bonedeck", rites = "bonedeck", whisper = "whispers", pvpcards = "pvpcards", oracle = "oracle", draft = "draft", omens = "omens", attunements = "attunements",
-    keys = "attunements", groupquests = "groupquests", premade = "premades", catchup = "catchup", lastword = "lastword",
+    rite = "bonedeck", rites = "bonedeck", whisper = "whispers", pvpcards = "pvpcards", oracle = "oracle", draft = "draft", omens = "omens",
+    omen = "omens", games = "oracle", card = "enemycard", attunements = "attunements",
+    keys = "attunements", groupquests = "groupquests", gq = "groupquests", premade = "premades", catchup = "catchup", lastword = "lastword",
     bloodmoon = "bloodmoon", banner = "banner"}
 function G.slashOff(word, rest)
     local key = G.SLASH_FEATURE[word]
@@ -8724,9 +9034,14 @@ SlashCmdList.UDLBLACKLEDGER = function(arg)
     local word, rest = tostring(arg or ""):match("^%s*(%S*)%s*(.-)%s*$")
     word = word:lower()
     if word == "practice" and not (G.canPractice and G.canPractice()) then word = "" end   -- to a member it is no command at all
+    if word == "" and frame:IsShown() then G.combatHidden = false; frame:Hide(); return end
+    if not db then return end
+    local state = G.guildState()
+    if state ~= "ok" then
+        print("|cffbb9a6eBlack Ledger:|r " .. (state == "pending" and "still reading your guild from the game. Try again in a moment." or G.LOCKED_TEXT))
+        return state
+    end
     if G.slash and G.slash[word] and word ~= "note" and word ~= "setup" and word ~= "shop" and word ~= "link" and word ~= "lastword" and word ~= "mark" and word ~= "oracle" and not G.SLASH_KEEPS[word] then rest = rest:lower() end
-    -- 0.253.0: outside the guild no command runs. Check still does.
-    if G.guildState() == "locked" then print("|cffbb9a6eBlack Ledger:|r " .. G.LOCKED_TEXT) return "locked" end
     -- 0.256.0 (Decide 242): a typed command always answers. While it runs, its notices are said whatever their switch.
     local off = word ~= "" and G.slash and G.slash[word] and G.slashOff(word, rest)
     if off then print("|cffbb9a6eBlack Ledger:|r " .. off) return nil end
@@ -8748,13 +9063,6 @@ SlashCmdList.UDLBLACKLEDGER = function(arg)
     if word ~= "" then
         print("|cffbb9a6eBlack Ledger:|r no command is called that. /bl help shows the main ones, /bl search " .. word:gsub("|", "") .. " looks for it.")
         return "unknown"
-    end
-    if frame:IsShown() then G.combatHidden = false; frame:Hide(); return end
-    if not db then return end
-    local state = G.guildState()
-    if state ~= "ok" then
-        print("|cffbb9a6eBlack Ledger:|r " .. (state == "pending" and "still reading your guild from the game. Try again in a moment." or G.LOCKED_TEXT))
-        return state
     end
     if not G.nav then
         -- Reopen where this character left off; otherwise Home if something waits, else their Path.

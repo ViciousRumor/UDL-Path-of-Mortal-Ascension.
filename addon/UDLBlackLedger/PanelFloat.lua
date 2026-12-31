@@ -5,8 +5,8 @@ setfenv(1, ns.panelEnv)
 -- Trackers.lua puts them to work at its end. Nothing here verifies anything, awards Favor or sends a message.
 
 -- A see-through panel of its own: control color fading to the ground, a bronze or gold line and round corners.
-function G.floatPanel(owner, layer)
-    local p = {back = ns.skinBox(owner, owner, layer or "BACKGROUND", 0, "Float", .1875, ns.MODERN_ART), edge = ns.skinBox(owner, owner, layer or "BACKGROUND", 1, "Edge"),
+function G.floatPanel(owner, layer, backArt, backCut, edgeArt, edgeCut, edgeDir)
+    local p = {back = ns.skinBox(owner, owner, layer or "BACKGROUND", 0, backArt or "Float", backCut or .1875, ns.MODERN_ART), edge = ns.skinBox(owner, owner, layer or "BACKGROUND", 1, edgeArt or "Edge", edgeCut, edgeDir),
         shadow = ns.skinBox(owner, owner, "BACKGROUND", -8, "Shadow", .375)}
     p.show = function(on) p.back:SetShown(on); p.edge:SetShown(on); p.shadow:SetShown(on and G.lookNow().shadow) end
     p.fit = function(alpha, line, radius)
@@ -524,7 +524,7 @@ ns.PAGE_RESET = {
     ["Screen messages"] = {"killAnnounce", "looks", "autoProof", "runAlerts", "bgAlerts", "wantedAlerts", "revengeAlerts", "welcomeBack", "sessionSummary", "callAlerts"},
     ["Myrkul speaks"] = {"features.myrkulvoice", "voiceVolume", "voiceCore"},
     ["Feature switches"] = {"features.*", "evOff"},
-    ["Floating pieces"] = {"minimapHidden", "pieces", "menuOff"},
+    ["Floating pieces"] = {"minimapHidden", "miniScale", "miniStyle", "pieces", "menuOff", "trackers.path.*"},
     ["Trackers"] = {"trackers.*.shown", "trackerLocked", "trackerScale", "trackerAlpha", "trackerText", "trackerWidth", "trackerCards", "trackerHideCombat", "trackerHideInstance", "trackersOff"},
     ["Pinned screens"] = {"pins"},
     ["The Path"] = {"tileClick", "sacrificeTarget", "tileFavor", "tileSize", "sacrificeSound", "trackers.path.shown", "trackers.path.opts", "pathLines", "pathGateAlert", "pathVerifiedAlert", "branchIcons"},
@@ -618,6 +618,8 @@ function G.stReset()
     G.defaults()
     G.iconSeen = false
     if G.drawTrackers then pcall(G.drawTrackers) end
+    pcall(G.piecesDraw)
+    pcall(G.refreshMiniBar)
     refresh(); G.apply()
     if n == 0 then return "Nothing on this page was changed" end
     return "Your choices on this page are back to the start"
@@ -901,9 +903,11 @@ function G.stPickRow(s, p, spec, name, room, at, y, wide)
 end
 -- Keys and pins ------------------------------------------------------------------------------------------------------
 function G.pinGo(i)
+    if not G.guildOK() then print("|cffbb9a6eBlack Ledger:|r " .. tostring(G.guildWhy())) return end
     local key = db and db.ui.pins[i]
     if not key then print("|cffbb9a6eBlack Ledger:|r No screen is pinned as number " .. i .. ". Pin one in Settings, Keys") return end
     if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+    if not frame:IsShown() then return end
     G.reach(key)
 end
 function G.pinMove(i)
@@ -1044,6 +1048,7 @@ function G.pieceFrame(key, wide, high, point, y)
     end)
     f:Hide()
     f.key = key
+    f.homePoint, f.homeY = point, y
     return f
 end
 -- Its size, see through and place, each time it is drawn.
@@ -1058,6 +1063,10 @@ function G.pieceLay(f, line, radius)
         f.placed = p
         f:ClearAllPoints()
         f:SetPoint(p[1] or "CENTER", UIParent, p[2] or "CENTER", tonumber(p[3]) or 0, tonumber(p[4]) or 0)
+    elseif type(p) ~= "table" and f.placed ~= nil then
+        f.placed = nil
+        f:ClearAllPoints()
+        f:SetPoint(f.homePoint or "TOP", UIParent, f.homePoint or "TOP", 0, f.homeY or -190)
     end
 end
 -- Pieces are put away for a proof's picture, and by Hide all pieces.
@@ -1078,10 +1087,8 @@ function G.pillBuild()
     if bar.pill then return bar.pill end
     local p = CreateFrame("Frame", nil, bar)
     p:SetAllPoints(bar)
-    p.panel = G.floatPanel(p)
+    p.panel = G.floatPanel(p, nil, "Round", .5, "RoundEdge", .5, ns.MODERN_ART)
     p.alone = false
-    p.panel.back = ns.skinBox(p, p, "BACKGROUND", 0, "Round", .5, ns.MODERN_ART)
-    p.panel.edge = ns.skinBox(p, p, "BACKGROUND", 1, "RoundEdge", .5, ns.MODERN_ART)
     p.ring = G.modernTex(p, "ARTWORK", 1, "Ring"); p.ring:SetSize(40, 40); p.ring:SetPoint("LEFT", p, "LEFT", 5, 0)   -- the ring has its dark plate in it
     p.emblem = G.modernTex(p, "ARTWORK", 2, "Emblem128"); p.emblem:SetSize(29, 29); p.emblem:SetPoint("CENTER", p.ring, "CENTER", 0, 0)
     p.track = G.modernTex(p, "ARTWORK", 1, "Arc"); p.track:SetSize(36, 36); p.track:SetPoint("LEFT", p, "LEFT", 53, 0)
@@ -1106,6 +1113,7 @@ end
 -- Tonight's event as one short line, or nil. Only an event of this same day counts as tonight.
 function G.pillTonight()
     if G.pillSample then return G.pillSample end
+    if (cards.calendar and not cards.calendar:IsShown()) or (db and db.ui and db.ui.hidden and db.ui.hidden.calendar) or (G.featureOn and not G.featureOn("calendar")) then return nil end
     local now = G.realmNow()
     local e = ns.nextEvent(db, now)
     if not e or tostring(e.startsAt):sub(1, 10) ~= tostring(now):sub(1, 10) then return nil end
@@ -1116,14 +1124,15 @@ function ns.pillWords(text, most)
     text = tostring(text or ""):gsub("^First step: ", ""):gsub("^Daily task: ", "")
     return ns.goFact(text, function(s) return #s <= most end)
 end
-function G.pillDraw()
+function G.pillDraw(counts)
     local bar = G.miniBar
     if not (db and db.ui) then return end
     local p, C = G.pillBuild(), ns.MODERN_COLORS
     for _, x in ipairs({bar.bg, bar.edge, bar.text, bar.waiting, bar.emblem, bar.count}) do x:Hide() end
     p:Show()
     local alone, big = db.ui.miniStyle == "emblem", tonumber(G.pieceGet("pill", "text")) or 12
-    local fav = db.path and ns.favorSummary(db)
+    local path = G.walkedPath()
+    local fav = path and ns.favorSummary(db)
     local total = fav and fav.target and tonumber(fav.target.total) or 0
     local ring = total > 0 and not alone
     p.track:SetShown(ring); p.arc:SetShown(ring); p.favor:SetShown(ring)
@@ -1137,8 +1146,9 @@ function G.pillDraw()
         p.favor:SetText(tostring(fav.total))
         G.face(p.favor, 10, true)
     end
-    local pick, waits = G.whatNow(), 0
-    for _, n in pairs(G.badgeCounts()) do waits = waits + n end
+    local c = counts or G.badgeCounts()
+    local pick, waits = G.whatNow(c), 0
+    for _, n in pairs(c) do waits = waits + n end
     p.view = pick and pick.view or nil
     local step = pick and ns.pillWords(pick.text, 34) or ""
     if step == "" then step = pick and G.titles[pick.view] or waits > 0 and waits .. " waiting for you" or "Nothing waits" end
@@ -1147,6 +1157,7 @@ function G.pillDraw()
     local x = ring and 100 or 53
     for _, w in ipairs({{p.kick1, not alone}, {p.next, not alone}, {p.go, not alone}, {p.kick2, has}, {p.tonight, has}, {p.line, has}}) do w[1]:SetShown(w[2] and true or false) end
     p.count:SetShown(alone and waits > 0)
+    local pillH = 48
     if alone then
         if waits > 0 then p.count.say(tostring(waits), C.crimson, C.text) end
         bar:SetSize(48, 48)
@@ -1165,9 +1176,13 @@ function G.pillDraw()
             x = x + 24
             put(p.kick2, p.tonight)
         end
+        local nextH = math.ceil(tonumber((p.next:GetStringHeight())) or (big + 1))
+        local kickH = math.ceil(tonumber((p.kick1:GetStringHeight())) or 9)
+        pillH = math.max(48, 22 + nextH + kickH)
+        p.line:SetSize(1, math.max(24, pillH - 24))
         p.go:ClearAllPoints(); p.go:SetPoint("LEFT", p, "LEFT", x + 16, 0)
         pcall(G.skin, p.go); pcall(G.paintSkin, p.go)
-        bar:SetSize(x + 16 + (tonumber((p.go:GetWidth())) or 60) + 12, 48)
+        bar:SetSize(x + 16 + (tonumber((p.go:GetWidth())) or 60) + 12, pillH)
     end
     local clear = tonumber(G.pieceGet("pill", "alpha")) or .8
     -- Emblem128 holds the entire shield. Keep its square texture uncut
@@ -1184,7 +1199,7 @@ function G.pillDraw()
     if alone then
         p.emblem:SetAlpha(clear)
     else
-        p.panel.fit(clear, C.border, 24)
+        p.panel.fit(clear, C.border, math.floor(pillH / 2))
         p.panel.back:SetColor(C.panel[1], C.panel[2], C.panel[3], clear)
     end
     p.panel.show(not alone)
@@ -1193,6 +1208,7 @@ function G.pillDraw()
     if frame:IsShown() then G.miniRequested = nil end
     local visible = not G.trackerUi().trackersOff or G.miniRequested
     bar:SetShown(visible and (on or not frame:IsShown()) and not G.proofHiding and not G.guildGone)
+    if ns.stream and ns.stream.on and bar:IsShown() then pcall(G.stWalk, bar) end
 end
 
 -- An enemy worth knowing about: who, how strong, and what is on their head. The game tells an addon no distance.
@@ -1410,6 +1426,7 @@ function G.floatTracker(f, alpha)
             local s = G.trackerUi() and G.trackerUi().trackers[f.udlKey]
             local show = f.mOver or G.layoutOn or s and s.minimized
             for _, b in ipairs(f.mButtons) do b:SetAlpha(show and 1 or 0) end
+            if f.mCount then f.mCount:SetAlpha(show and 0 or 1) end
         end
         f.mLook = look
         local function enter() if not f.mOver then f.mOver = true; look() end end
@@ -1426,7 +1443,8 @@ end
 function G.floatPath()
     local f = G.trackerFrames and G.trackerFrames.path
     if not f then return end
-    local on = f:IsShown() and not G.layoutOn and db.path ~= nil
+    local path = G.walkedPath() or db.path
+    local on = f:IsShown() and not G.layoutOn and path ~= nil
     local s = G.trackerUi().trackers.path
     if not on or s.minimized then
         if f.mMarks then for _, m in ipairs(f.mMarks) do m:Hide() end f.mCount:Hide(); f.mWell:Hide(); f.mFill:Hide() end
@@ -1443,7 +1461,7 @@ function G.floatPath()
         f.mFill:SetPoint("LEFT", f.mWell, "LEFT", 0, 0)
     end
     local done, all = 0, 0
-    for _, id in ipairs(db.path.quests or {}) do
+    for _, id in ipairs(path.quests or {}) do
         if ns.catalog[id] then
             all = all + 1
             local st = G.pathMark(id)
@@ -1451,7 +1469,9 @@ function G.floatPath()
         end
     end
     local wide = (tonumber((f:GetWidth())) or 230) - 16
-    f.mCount:SetText(f.mOver and "" or ("%d of %d"):format(done, all)); f.mCount:Show()
+    f.mCount:SetText(("%d of %d"):format(done, all))
+    f.mCount:SetAlpha(f.mOver and 0 or 1)
+    f.mCount:Show()
     f.mWell:Hide(); f.mFill:Hide()
     for i, fs in ipairs(f.lines) do
         local lb, m = f.lineButtons and f.lineButtons[i], f.mMarks[i]
@@ -1464,7 +1484,7 @@ function G.floatPath()
             G.modernMark(m, mark, color)
             m:ClearAllPoints(); m:SetPoint("TOPLEFT", rel or f, at or "TOPLEFT", 9, y or 0)
             fs:ClearAllPoints(); fs:SetPoint(p or "TOPLEFT", rel or f, at or "TOPLEFT", 28, y or 0)
-            fs:SetWidth(math.max(60, (tonumber((fs:GetWidth())) or wide) - 20))
+            fs:SetWidth(math.max(60, wide - ((lb and lb:IsShown()) and ((G.TRACKER_BY.path.lineWide or 44) + 4) or 0) - 20))
             fs:SetText(safeText(q.name) .. (words and ", " .. words or ""))
             local ink = mark == "check" and C.muted or C.text
             fs:SetTextColor(ink[1], ink[2], ink[3])
@@ -1472,7 +1492,7 @@ function G.floatPath()
         else
             if m then m:Hide() end
             -- The first line, "Favor a / b", gives its place to the bar.
-            if i == 1 and fs:IsShown() and all > 0 then
+            if i == 1 and all > 0 and (fs:IsShown() or (f.allRows and f.allRows[1] ~= nil)) then
                 fs:Hide()
                 f.mWell:ClearAllPoints(); f.mWell:SetPoint("TOPLEFT", f, "TOPLEFT", 9, -31)
                 f.mWell:SetWidth(wide - 2)
@@ -1485,11 +1505,11 @@ end
 -- A quest's mark on the tracker, its color, and a word where the mark alone does not say it.
 function G.pathMark(id)
     local C = ns.MODERN_COLORS
-    local j, credit = db.judgments and db.judgments[id], db.credits and db.credits[id]
-    if credit or j and j.status == "Verified" then return "check", C.gold end
-    if j and (j.status == "Revision required" or j.status == "Rejected") then return "ring", C.gold, "fix it" end
-    if db.sentPetitions and db.sentPetitions[id] then return "ring", C.muted, "sent" end
-    if G.gateFor and not G.gateFor(id) then return "lock", C.muted, "locked" end
+    local st = ns.deedState(db, id, G.gateFor and G.gateFor(id))
+    if st == "Favor authorized" or st == "Verified" then return "check", C.gold end
+    if st == "Revision asked" or st == "Rejected" then return "ring", C.gold, "fix it" end
+    if st == "Sent" then return "ring", C.muted, "sent" end
+    if st == "Closed" then return "lock", C.muted, "locked" end
     return "ring", C.gold
 end
 

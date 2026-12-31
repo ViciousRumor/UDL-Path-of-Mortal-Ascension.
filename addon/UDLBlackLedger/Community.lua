@@ -18,7 +18,7 @@ function ns.addNews(db, item)
     for _, n in ipairs(db.news) do if n.key == item.key then return false end end
     table.insert(db.news, 1, {key = item.key, kind = item.kind, text = item.text, at = item.at or ns.timestamp(), subject = item.subject,
         class = item.class})
-    table.sort(db.news, function(a, b) return a.at > b.at end)
+    table.sort(db.news, function(a, b) return tostring(a.at or "") > tostring(b.at or "") end)
     while #db.news > ns.NEWS_KEEP do table.remove(db.news) end
     return true
 end
@@ -120,16 +120,17 @@ function ns.buildPoll(input)
         if t ~= "" then options[#options+1] = ns.quote(t) end
     end
     assert(#options >= 2 and #options <= 6, "Give two to six choices, separated by commas")
-    local at = ns.timestamp(input.clock)
+    local at = type(input.postedAt) == "string" and input.postedAt or ns.timestamp(input.clock)
+    local closedAt = input.closed and ns.timestamp(input.clock) or nil
     local id = input.id or ("PL-%s-%s"):format(key(input.by), at:gsub("[^%d]", ""))
     return "{" .. table.concat({'"schema":"udl.poll"', '"version":1', '"id":' .. ns.quote(id), '"question":' .. ns.quote(q),
         '"options":[' .. table.concat(options, ",") .. "]", '"by":' .. ns.quote(input.by), '"postedAt":' .. ns.quote(at),
-        '"closed":' .. (input.closed and "true" or "false")}, ",") .. "}"
+        '"closed":' .. (input.closed and "true" or "false") .. (closedAt and (',"closedAt":' .. ns.quote(closedAt)) or "")}, ",") .. "}"
 end
 function ns.closePoll(p, clock)
     local opts = {}
     for _, o in ipairs(p.options) do opts[#opts+1] = o end
-    return ns.buildPoll({id = p.id, question = p.question, options = table.concat(opts, ","), by = p.by, closed = true, clock = clock})
+    return ns.buildPoll({id = p.id, question = p.question, options = table.concat(opts, ","), by = p.by, postedAt = p.postedAt, closed = true, clock = clock})
 end
 function ns.buildVote(pollId, voter, choice, clock, previous)
     local stamp = ns.timestamp(clock)
@@ -146,9 +147,12 @@ end
 function ns.pollResults(db, poll)
     local counts, byPerson = {}, {}
     for i = 1, #poll.options do counts[i] = 0 end
+    local cutoff = poll.closed and type(poll.closedAt) == "string" and poll.closedAt or nil
     for voter, v in pairs(db.votes and db.votes[poll.id] or {}) do
-        local person = key(ns.mainOf(db, voter))
-        if not byPerson[person] or byPerson[person].votedAt < v.votedAt then byPerson[person] = v end
+        if not cutoff or tostring(v.votedAt or "") <= cutoff then
+            local person = key(ns.mainOf(db, voter))
+            if not byPerson[person] or byPerson[person].votedAt < v.votedAt then byPerson[person] = v end
+        end
     end
     local total = 0
     for _, v in pairs(byPerson) do
@@ -243,12 +247,14 @@ end
 -- Who needs looking after (Inner Council) -----------------------------------------------------------
 -- Members away for two weeks, Paths with nothing new for three, and weekly reports overdue.
 function ns.watchList(db, roster, nowSeconds, today)
+    nowSeconds = tonumber(nowSeconds) or time()
     local away, stalled, overdue = {}, {}, {}
     for name, m in pairs(roster) do
         if m.daysAway and m.daysAway >= 14 then away[#away+1] = {name = name, days = m.daysAway, rank = m.rank} end
     end
-    local lastWeek = ns.chronicleWeek((nowSeconds or time()) - 7 * 86400)
-    local todayDays = today and math.floor(ns.whenToMinutes(today .. " 00:00") / 1440) or nil
+    local lastWeek = ns.chronicleWeek(ns.weekStart(nowSeconds) - 43200)
+    local todayMin = today and ns.whenToMinutes(today .. " 00:00") or 0
+    local todayDays = todayMin > 0 and math.floor(todayMin / 1440) or nil
     for name, m in pairs(roster) do
         if m.rank == "Initiate" or m.rank == "Squire" or m.rank == "Recruit" then
             local latest
@@ -261,14 +267,15 @@ function ns.watchList(db, roster, nowSeconds, today)
             -- Days since their latest deed evidence reached Inner Council, or since they entered the rank.
             local days
             for _, p in pairs(db.petitions or {}) do
-                if ns.sameName(p.character, name) and p.receivedAt then
-                    local d = math.floor((nowSeconds - p.receivedAt) / 86400)
+                if ns.sameName(p.character, name) and tonumber(p.receivedAt) then
+                    local d = math.floor((nowSeconds - tonumber(p.receivedAt)) / 86400)
                     if not days or d < days then days = d end
                 end
             end
             local member = db.members and db.members[name:lower()]
-            if not days and member and type(member.entry) == "string" and todayDays then
-                days = todayDays - math.floor(ns.whenToMinutes(member.entry:sub(1, 10) .. " 00:00") / 1440)
+            if not days and type(member) == "table" and type(member.entry) == "string" and todayDays then
+                local entryMin = ns.whenToMinutes(member.entry:sub(1, 10) .. " 00:00")
+                if entryMin > 0 then days = todayDays - math.floor(entryMin / 1440) end
             end
             if days and days >= 21 then stalled[#stalled+1] = {name = name, days = days, rank = m.rank} end
         end
@@ -318,16 +325,25 @@ function ns.receiveCommunity(db, json, record, sender, me, roster)
         db.newsJson[record.key] = ns.minify(json)
         return "news", added and record.key or nil
     elseif record.schema == "udl.poll" then
-        if not (type(record.id) == "string" and type(record.question) == "string" and type(record.options) == "table"
-            and #record.options >= 2 and #record.options <= 6 and type(record.postedAt) == "string") then return nil, "invalid poll" end
-        for _, o in ipairs(record.options) do if type(o) ~= "string" then return nil, "invalid poll" end end
+        if not (type(record.id) == "string" and #record.id <= 80 and type(record.question) == "string" and #record.question <= 300
+            and type(record.options) == "table" and #record.options >= 2 and #record.options <= 6 and type(record.postedAt) == "string") then return nil, "invalid poll" end
+        for _, o in ipairs(record.options) do if type(o) ~= "string" or #o > 120 then return nil, "invalid poll" end end
         if not (ns.sameName(record.by, sender) and council) then return nil, "only Inner Council asks the guild" end
         db.polls = db.polls or {}
         local old = db.polls[record.id]
         if old and not ns.sameName(old.by, record.by) then return nil, "poll belongs to someone else" end
         if old and (old.closed or not record.closed) then return "poll", record.id end
         db.polls[record.id] = {json = ns.minify(json), id = record.id, question = record.question, options = record.options,
-            by = record.by, postedAt = record.postedAt, closed = record.closed == true}
+            by = record.by, postedAt = old and old.postedAt or record.postedAt,
+            closedAt = record.closed == true and (type(record.closedAt) == "string" and record.closedAt or record.postedAt) or nil,
+            closed = record.closed == true}
+        local closedRows = {}
+        for id, p in pairs(db.polls) do
+            if p.closed then
+                closedRows[#closedRows + 1] = {at = tostring(p.closedAt or p.postedAt or ""), key = id, drop = function() db.polls[id] = nil end}
+            end
+        end
+        ns.newestStay(closedRows, ns.POLLS_MOST or 100)
         return "poll", record.id
     elseif record.schema == "udl.vote" then
         if not (type(record.pollId) == "string" and type(record.choice) == "number" and type(record.votedAt) == "string") then
@@ -364,14 +380,30 @@ function ns.receiveCommunity(db, json, record, sender, me, roster)
     elseif record.schema == "udl.council-note" then
         if not (ns.sameName(record.author, sender) and council) then return nil, "only Inner Council writes member notes" end
         if not (roster[me] and roster[me].rank == "Inner Council") then return nil, "not for this character" end
-        if not (type(record.id) == "string" and type(record.member) == "string" and type(record.text) == "string") then return nil, "invalid note" end
+        if not (type(record.id) == "string" and #record.id <= 80 and type(record.member) == "string" and #record.member <= 48
+            and type(record.text) == "string" and #record.text <= 1000) then return nil, "invalid note" end
         db.councilNotes = db.councilNotes or {}
-        local list = db.councilNotes[key(record.member)] or {}
+        local mk = key(record.member)
+        local list = db.councilNotes[mk] or {}
         local old = list[record.id]
         if old and not ns.sameName(old.author, record.author) then return nil, "note belongs to someone else" end
         list[record.id] = {json = ns.minify(json), id = record.id, member = record.member, author = record.author, text = record.text,
             at = record.at, withdrawn = record.withdrawn == true}
-        db.councilNotes[key(record.member)] = list
+        db.councilNotes[mk] = list
+        local rows = {}
+        for mkey, notes in pairs(db.councilNotes) do
+            if type(notes) == "table" then
+                for nid, note in pairs(notes) do
+                    if type(note) == "table" and ns.sameName(note.author, sender) then
+                        rows[#rows + 1] = {at = tostring(note.at or ""), key = mkey .. "|" .. nid, drop = function()
+                            notes[nid] = nil
+                            if not next(notes) then db.councilNotes[mkey] = nil end
+                        end}
+                    end
+                end
+            end
+        end
+        ns.newestStay(rows, ns.COUNCIL_NOTES_MOST or 200)
         return "council-note", record.member
     elseif record.schema == "udl.conduct-warning" then
         -- Arrives only sealed (the Arch Lich and two Officers); kept by Inner Council and by the member it concerns.
@@ -396,7 +428,7 @@ function ns.myCommunityRecords(db, me)
     -- votes on open polls, and news of the last 7 days that is still on the list. Older news is dropped here.
     local monthAgo, weekAgo = ns.timestamp(time() - 30 * 86400), ns.timestamp(time() - 7 * 86400)
     for _, p in pairs(db.polls or {}) do
-        if ns.sameName(p.by, me) and (not p.closed or tostring(p.postedAt or "") >= monthAgo) then out[#out+1] = p.json end
+        if ns.sameName(p.by, me) and (not p.closed or tostring(p.closedAt or p.postedAt or "") >= monthAgo) then out[#out+1] = p.json end
     end
     for id, votes in pairs(db.votes or {}) do
         local v = votes[key(me)]

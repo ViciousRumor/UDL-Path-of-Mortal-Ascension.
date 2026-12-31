@@ -208,7 +208,7 @@ start()
 db.runs.active.with={"Friend"}
 nextSample({GROUP_ROSTER_UPDATE=true})
 finish()
-db.runs.list[1].minutes=1
+db.runs.list[1].minutes=0.5
 facts.riteMatched=100
 db.rites={records={{place="Example",start=100,bosses=1}}}
 nextSample({boundary=true},1)

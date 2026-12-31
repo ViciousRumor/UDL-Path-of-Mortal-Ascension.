@@ -134,6 +134,50 @@ local function epicEntry(db, draftId, c)
     return entry
 end
 ns.epicEntry = epicEntry
+ns.EPIC_PRIOR_MAX = 10
+
+function ns.archiveEpicJudgment(entry, json)
+    if type(entry) ~= "table" or type(json) ~= "string" or json == "" then return end
+    local minified = ns.minify(json)
+    local list = {}
+    if type(entry.priorJudgments) == "table" then
+        for _, pj in ipairs(entry.priorJudgments) do
+            if type(pj) == "string" and pj ~= "" then
+                local m = ns.minify(pj)
+                local dup = false
+                for _, kept in ipairs(list) do if kept == m then dup = true; break end end
+                if not dup then list[#list + 1] = m end
+            end
+        end
+    end
+    local seen = false
+    for _, kept in ipairs(list) do if kept == minified then seen = true; break end end
+    if not seen then list[#list + 1] = minified end
+    while #list > ns.EPIC_PRIOR_MAX do table.remove(list, 1) end
+    entry.priorJudgments = list
+end
+
+local function isPriorJudgment(entry, minified)
+    if type(entry) ~= "table" or type(entry.priorJudgments) ~= "table" then return false end
+    for _, pj in ipairs(entry.priorJudgments) do
+        if type(pj) == "string" and ns.minify(pj) == minified then return true end
+    end
+    return false
+end
+
+local function isPriorPacket(entry, offering)
+    if type(entry) ~= "table" or type(entry.priorJudgments) ~= "table" then return false end
+    for _, pj in ipairs(entry.priorJudgments) do
+        if type(pj) == "string" and ns.jsonPart(ns.minify(pj), "packet") == offering then return true end
+    end
+    return false
+end
+
+local function packetCreatedAt(pktJson)
+    if type(pktJson) ~= "string" or pktJson == "" then return nil end
+    local ok, d = pcall(ns.decode, pktJson)
+    return ok and type(d) == "table" and type(d.createdAt) == "string" and d.createdAt or nil
+end
 
 -- 0.254.0 (owner, Decide 205): approved chapters stand. The Mentor sends new ones only after Inner Council sent them back.
 function ns.chaptersStand(entry)
@@ -152,9 +196,21 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
         if not (type(record.chapters) == "table" and #record.chapters == 6 and ns.sameName(record.mentor, sender)) then
             return nil, "not from the assigned Mentor"
         end
+        if senderRank ~= "Knight" and senderRank ~= "Inner Council" then return nil, "only a Knight or Inner Council customizes an Epic Quest" end
+        local eq = record.questId and ns.catalog and ns.catalog[record.questId]
+        if not (eq and eq.category == "Epic") then return nil, "invalid Epic Quest" end
+        for i = 1, 6 do
+            local ch = record.chapters[i]
+            if type(ch) ~= "table" or type(ch.objective) ~= "string" or ch.objective:match("^%s*$") then return nil, "incomplete chapters" end
+        end
+        if type(record.benefit) ~= "string" or record.benefit:match("^%s*$")
+            or type(record.evidence) ~= "string" or record.evidence:match("^%s*$") then
+            return nil, "incomplete customization"
+        end
         local plan = db.received and db.received[record.draftId]
         if myRank ~= "Inner Council" then return nil, "not for this character" end
-        if not (plan and plan.status == "Approved") then return nil, "no approved Squire Path on file" end
+        if not (plan and plan.status == "Approved" and plan.rank == "Squire") then return nil, "no approved Squire Path on file" end
+        if not ns.sameName(plan.character, record.character) then return nil, "does not match the Squire on that Path" end
         -- 0.228.0: only the Mentor named in the approved Path, and never over a verified Epic Quest.
         local okPlan, held = pcall(ns.decode, plan.plan or "")
         if okPlan and type(held) == "table" and held.mentor and not ns.sameName(held.mentor, sender) then return nil, "not from the assigned Mentor" end
@@ -177,14 +233,17 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
     if record.schema == "udl.epic-review" then
         local c = record.customization
         if not (type(c) == "table" and type(c.draftId) == "string" and type(c.character) == "string" and OUTCOMES[record.status]) then return nil, "invalid decision" end
-        if not (ns.sameName(c.character, me) or ns.sameName(c.mentor, me) or myRank == "Inner Council") then
+        if not (ns.sameName(c.character, me) or ((myRank == "Knight" or myRank == "Inner Council") and ns.sameName(c.mentor, me)) or myRank == "Inner Council") then
             return nil, "not for this character"
         end
         -- 0.253.0: a decision heard again, or after a newer one or its own judgment, changes nothing.
         local on = db.epics and db.epics[c.draftId]
         -- The judgment may come first. The Squire needs the approval beside it to offer again.
-        if on and not on.review and on.judgment and ns.jsonPart(ns.jsonPart(on.judgment, "packet") or "", "review") == minified then on.review = minified end
-        if on and (on.status == "Verified" or on.review == minified or ns.keptIsNewer(on.review, record)
+        if on and not on.review and on.judgment and ns.jsonPart(ns.jsonPart(on.judgment, "packet") or "", "review") == minified then
+            on.review = minified
+            if not on.customization then on.customization = ns.jsonPart(minified, "customization") end
+        end
+        if on and (on.status == "Verified" or on.review == minified or ns.keptIsNewer(on.review, record, roster)
             or on.judgment and ns.jsonPart(ns.jsonPart(on.judgment, "packet") or "", "review") == minified) then return "epic", c.draftId end
         local okKept, keptReview = pcall(ns.decode, on and on.review or "")
         local why = ns.undoRefused(okKept and type(keptReview) == "table" and keptReview.status or nil, record, sender, roster)
@@ -201,24 +260,47 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
     elseif record.schema == "udl.epic-judgment" then
         local c = record.packet and record.packet.review and record.packet.review.customization
         if not (type(c) == "table" and type(c.draftId) == "string" and type(c.character) == "string" and JUDGMENTS[record.status] and record.favorAwarded == false) then return nil, "invalid judgment" end
-        if not (ns.sameName(c.character, me) or ns.sameName(c.mentor, me) or myRank == "Inner Council") then
+        if not (ns.sameName(c.character, me) or ((myRank == "Knight" or myRank == "Inner Council") and ns.sameName(c.mentor, me)) or myRank == "Inner Council") then
             return nil, "not for this character"
         end
         local entry = epicEntry(db, c.draftId, c)
-        if ns.keptIsNewer(entry.judgment, record) then return "epic", c.draftId end
+        if entry.judgment == minified or isPriorJudgment(entry, minified) then return "epic", c.draftId end
+        local pkt = ns.jsonPart(minified, "packet")
+        local rev = pkt and ns.jsonPart(pkt, "review")
+        local onPet = type(entry.petition) == "string" and ns.minify(entry.petition)
+            or (type(entry.judgment) == "string" and ns.jsonPart(ns.minify(entry.judgment), "packet") or nil)
+        if record.status ~= "Verified" and onPet and pkt and pkt ~= onPet then
+            local pktAt = type(record.packet) == "table" and type(record.packet.createdAt) == "string" and record.packet.createdAt or nil
+            local onAt = packetCreatedAt(onPet)
+            if (pktAt and onAt and pktAt < onAt) or (entry.status == "Offered" and not (pktAt and onAt and pktAt > onAt)) then
+                ns.archiveEpicJudgment(entry, minified)
+                return "epic", c.draftId
+            end
+        end
+        if ns.keptIsNewer(entry.judgment, record, roster) then return "epic", c.draftId end
         local credited = entry.credit or db.creditsIssued and db.creditsIssued["epic|" .. c.draftId] or ns.sameName(c.character, me) and db.epicCredit
-        local why = ns.undoRefused(entry.status, record, sender, roster, credited)
+        local judgStatus = entry.status == "Verified" and "Verified" or nil
+        local why = ns.undoRefused(judgStatus, record, sender, roster, credited)
         if why then return nil, why end
-        local undone = ns.isUndo(entry.status, record.status)
+        local undone = ns.isUndo(judgStatus, record.status)
+        if entry.judgment and entry.judgment ~= minified then
+            ns.archiveEpicJudgment(entry, entry.judgment)
+        end
         entry.judgment, entry.status = minified, record.status
+        if pkt then entry.petition = pkt end
+        if not entry.customization and rev then entry.customization = ns.jsonPart(rev, "customization") end
         if undone then
             -- 0.254.0: the Arch Lich took the verification back.
-            if ns.sameName(c.character, me) and db.path and db.path.id == c.draftId then db.epicVerified = nil end
+            local any = false
+            for _, e in pairs(db.epics or {}) do
+                if type(e) == "table" and e.status == "Verified" and ns.sameName(e.character, c.character) then any = true; break end
+            end
+            if ns.sameName(c.character, me) and db.path and db.path.rank == "Squire" and not any then db.epicVerified = nil end
             local m = db.members and db.members[c.character:lower()]
-            if m then m.epicVerified = nil end
+            if m and not any then m.epicVerified = nil end
         end
         if record.status == "Verified" then
-            if ns.sameName(c.character, me) and db.path and db.path.id == c.draftId then db.epicVerified = true end
+            if ns.sameName(c.character, me) and db.path and db.path.rank == "Squire" then db.epicVerified = true end
             db.members = db.members or {}
             local key = c.character:lower()
             db.members[key] = db.members[key] or {}
@@ -241,10 +323,29 @@ function ns.receiveEpicPetition(db, json, record, sender, me, roster)
     -- 0.228.0: only an Epic Quest whose sealed approval this addon holds can be offered.
     local on = db.epics and db.epics[c.draftId]
     if not (on and on.review) then return nil, "no approved Epic Quest on file here" end
-    -- It is the Squire's own, and chapters that were sent back are not offered. An offering that was sent back may come again (0.253.0).
-    if not ns.sameName(on.character, sender) or on.status == "Revision required" and not on.judgment or on.status == "Rejected" then return nil, "no approved Epic Quest on file here" end
+    -- It is the Squire's own, and chapters that were sent back or rejected are not offered. An offering that was sent back or rejected may come again.
+    if not ns.sameName(on.character, sender) or (on.status == "Revision required" or on.status == "Rejected") and not on.judgment then return nil, "no approved Epic Quest on file here" end
+    local okRev, keptRev = pcall(ns.decode, on.review)
+    if not (okRev and type(keptRev) == "table" and ns.sameRecord and ns.sameRecord(r, keptRev)) then
+        return nil, "offering does not match the approved Epic Quest"
+    end
     local entry, offering = on, ns.minify(json)
-    if entry.status == "Verified" or entry.judgment and ns.jsonPart(entry.judgment, "packet") == offering then return "epic", c.draftId end
+    if entry.status == "Verified"
+        or (type(entry.petition) == "string" and ns.minify(entry.petition) == offering)
+        or (entry.judgment and ns.jsonPart(entry.judgment, "packet") == offering)
+        or isPriorPacket(entry, offering) then
+        return "epic", c.draftId
+    end
+    if type(record.createdAt) == "string" then
+        local onPetAt = packetCreatedAt(entry.petition)
+        local onJudgAt = packetCreatedAt(entry.judgment and ns.jsonPart(entry.judgment, "packet"))
+        if (onPetAt and onPetAt > record.createdAt) or (onJudgAt and onJudgAt > record.createdAt) then
+            return "epic", c.draftId
+        end
+    end
+    if entry.judgment then
+        ns.archiveEpicJudgment(entry, entry.judgment)
+    end
     entry.petition, entry.status, entry.judgment = offering, "Offered", nil
     return "epic", c.draftId
 end

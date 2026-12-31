@@ -1,5 +1,5 @@
 local _, H = ...
-H.version = 2860
+H.version = 2870
 local meta=C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
 local function version(name)
     local v=meta and meta(name,"Version")
@@ -144,12 +144,16 @@ function H.add(ctx,line,target)
     local c=target or H.samples[ctx]
     if not c then c={bytes=0}; H.samples[ctx]=c end
     local cap=H.captureLimit
-    if target and line:sub(1,1)=="L" then
+    local kind=line:sub(1,1)
+    if target and kind=="L" then
         -- Raw geometry is supplemental. The per-screen findings are separate.
         -- Reserve a quarter of this buffer for events after the scan.
         cap=cap*.75
-    elseif target and H.samples[ctx] and H.samples[ctx].bytes>cap and line:match("^[EBX]") then
+    elseif target and H.samples[ctx] and H.samples[ctx].bytes>cap and (kind=="E" or kind=="B" or kind=="X") then
         cap=254000
+    elseif kind=="E" then
+        -- Reserve room inside the capture ceiling for blocked actions and Lua errors.
+        cap=cap-8000
     end
     if c.bytes+#line+1 > cap then c.full=true; return false end
     -- Pack small rows so long sessions do not accumulate a table per event.
@@ -190,7 +194,17 @@ function H.export()
         assert(whole(k,1,99999999) and type(v)=="string" and v:match("^[%d,%-]+$"))
         t[#t+1]="D"..k..":"..v
     end
+    local prevN=#t
+    if H.history.backing then t[#t+1]=H.history.backing:sub(H.history.first,H.history.last) end
     for _,s in ipairs(H.history) do t[#t+1]=s end
+    local hf,hl
+    if #t>prevN then
+        local before=0
+        for i=1,prevN do before=before+#t[i]+1 end
+        local after=before
+        for i=prevN+1,#t do after=after+#t[i]+1 end
+        hf,hl=before+1,after-1
+    end
     for id,latest in pairs(H.steps) do
         if not next(latest) then
             -- A reload during a retest must not revive a previous success.
@@ -204,13 +218,15 @@ function H.export()
     for id,r in pairs(H.results) do
         t[#t+1]="R"..H.nums(H.version,id,r[1],r[2],r[3])..":"..(r[4] or "")..":"..(r[5] or "")..":"..(r[6] or "")
     end
-    if #table.concat(t,"~")>510000 then return nil,"Results full. Keep the previous file." end
+    local sz=#t-1
+    for i=1,#t do sz=sz+#t[i] end
+    if sz>510000 then return nil,"Results full. Keep the previous file." end
     for i=1,4 do
         local c=H.samples[i]
         if c then t[#t+1]="C"..i..":"..(c.full and "1" or "0")..":"..H.contents(c) end
     end
     local payload=table.concat(t,"~")
-    return payload.."~"..check(payload)
+    return payload.."~"..check(payload),hf,hl
 end
 
 local function unpackStep(item)
@@ -310,14 +326,15 @@ function H.restore(s)
     H.previousVersion=tonumber(notes[1]:match("^(%d+)"))
 end
 function H.save()
-    -- Keep only one copy of captures after Finish, including on a long session.
-    local ok,s,packed=pcall(function()
-        local data=H.export()
-        if data then return data,slices(data) end
+    -- Keep only one copy of captures and history after Finish, including on a long session.
+    local ok,s,packed,hist=pcall(function()
+        local data,hf,hl=H.export()
+        if data then return data,slices(data),hf and {backing=data,first=hf,last=hl} or {} end
     end)
     if ok and s then
         UDLBlackLedgerTestDB=s
         H.samples=packed
+        H.history=hist
         return s
     end
     UDLBlackLedgerTestSaveFailed=1

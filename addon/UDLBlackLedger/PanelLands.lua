@@ -123,8 +123,8 @@ function G.ldChartTell()
     if G.practice or not G.ldOn("chartworld") or not G.ldScanned or G.ldScanning or G.ldBusy() then return end
     local c, now = ns.chartOf(db, me), G.serverNow()
     if not c or now - c.at < 1800 or not (G.ldUnsent or not G.ldTold and now - c.at >= 6 * 3600) then return end
-    G.ldTold, G.ldUnsent = true, nil
     G.pvePost("udl.chart", {z = c.z, done = c.done})
+    G.ldTold, G.ldUnsent = true, nil
     return true
 end
 function G.ldChartHeard(info)
@@ -148,8 +148,8 @@ function G.ldFinish(map)
     assert(c and z.can, "The guild knows pieces of this zone that you have not uncovered")
     local done, now = {[map] = G.serverNow()}, G.serverNow()
     for k, at in pairs(c.done) do done[k] = at end
-    G.ldUnsent = nil
     G.pvePost("udl.chart", {z = c.z, done = done, at = math.max(now, c.at + 1)})
+    G.ldUnsent = nil
     local first = ns.chartAll(db)[map]
     return first and ns.sameName(first.first or "", me) and "You finished " .. G.ldZoneNamed(map) .. " first" or "You finished " .. G.ldZoneNamed(map)
 end
@@ -231,11 +231,14 @@ function G.ldQuest(id, map, zone)
     local w = G.ldMyWeek()
     if not (w and (w.map and map == w.map or tostring(zone):lower() == w.name:lower())) then return 0 end
     local now = G.serverNow()
-    local n = ns.pvePay(db, ns.ZONE_PAY, now, "q" .. tostring(id))
-    if n > 0 then
-        n = G.addSouls(n) or 0
-        if n <= 0 then return 0 end   -- the day is full, and that has its own alert
-        G.alert("zonequest", ("%s for a quest in %s, the Zone of the week. %d of %d today"):format(ns.plural(n, "Soul"), w.name, ns.pvePaid(db, ns.ZONE_PAY, now), ns.pveNum(db, "zoneQuests")), {subject = "q" .. tostring(id)})
+    local want = ns.pvePay(db, ns.ZONE_PAY, now, "q" .. tostring(id))
+    local n = 0
+    if want > 0 then
+        n = G.addSouls(want) or 0
+        local waits = G.soulsWait("zoneq|" .. tostring(id), want, n, "Zone of the week", "all")
+        if n > 0 or waits ~= "" then
+            G.alert("zonequest", ("%s for a quest in %s, the Zone of the week. %d of %d today%s"):format(n > 0 and ns.plural(n, "Soul") or "Quest", w.name, ns.pvePaid(db, ns.ZONE_PAY, now), ns.pveNum(db, "zoneQuests"), waits), {subject = "q" .. tostring(id)})
+        end
     end
     return n
 end
@@ -299,6 +302,7 @@ function G.ldCampTick()
     G.ldCampAt = time()
     local c = not G.practice and G.ldCampHere() or nil
     if not c then G.ldSit = nil return end
+    if db.shareLocation == false and not ns.sameName(c.name, me) then G.ldSit = nil return end
     local s, now = G.ldSit, G.serverNow()
     if not s or s.key ~= c.key then s = {key = c.key, told = 0}; G.ldSit = s end
     if now - s.told >= ns.CAMP_TELL then s.told = now; G.pvePost("udl.camp-sit", {of = c.name}) end
@@ -309,11 +313,14 @@ function G.ldCampTick()
 end
 function G.ldCampPay(with)
     if not G.soulsOn() then return 0 end
-    local n = ns.pvePay(db, ns.CAMP_PAY, G.serverNow(), "day")
-    if n > 0 then
-        n = G.addSouls(n) or 0
-        local pay = n > 0 and ": " .. ns.plural(n, "Soul") .. ". " .. ns.backAt(G.serverNow()) or ""
-        G.alert("guildcamp", "You sat at a campfire with " .. with .. pay, {subject = "paid"})
+    local now = G.serverNow()
+    local want = ns.pvePay(db, ns.CAMP_PAY, now, "day")
+    local n = 0
+    if want > 0 then
+        n = G.addSouls(want) or 0
+        local waits = G.soulsWait("camp|" .. ns.dayKey(now), want, n, "Guild campfire", "all")
+        local pay = n > 0 and ": " .. ns.plural(n, "Soul") .. ". " .. ns.backAt(now) or ""
+        G.alert("guildcamp", "You sat at a campfire with " .. with .. pay .. waits, {subject = "paid"})
         G.ldCampDraw()
     end
     return n
@@ -488,6 +495,8 @@ end
 function G.ldJoin()
     local a = assert(G.ldAskNow(), "That invitation is over")
     assert(#(ns.boundIn(db, a.group)) < ns.BOUND_MOST, "Their Bound five is full")
+    local mine = ns.pvePart(db, "bound")[ns.lowName(me)]
+    if mine and mine.on and mine.group ~= a.group then G.ldBoundPost(mine.group, false) end
     ns.pve(db).boundask = nil
     G.ldBoundPost(a.group, true)
     return "You level together with " .. a.name
@@ -500,7 +509,7 @@ function G.ldLeave()
 end
 function G.ldBoundHeard(info)
     local b, mine = ns.pvePart(db, "bound")[info.key], ns.pvePart(db, "bound")[ns.lowName(me)]
-    if b and mine and mine.on and b.group == mine.group and not G.practice then
+    if b and mine and mine.on and b.group == mine.group and not G.practice and G.serverNow() - (mine.at or 0) <= 60 then
         -- Two may join at the same moment. Whoever came sixth steps out.
         local _, late = ns.boundIn(db, mine.group)
         for _, x in ipairs(late) do

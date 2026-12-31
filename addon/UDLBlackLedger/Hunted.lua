@@ -150,9 +150,23 @@ function ns.huntedNoteEvent(db, record, sender, now)
     local out = {}
     if kind == "death" then
         if not f then
-            local n = 0
-            for _, foe in pairs(h.foes) do if foe.from == by then n = n + 1 end end
+            local n, total = 0, 0
+            for _, foe in pairs(h.foes) do
+                total = total + 1
+                if foe.from == by then n = n + 1 end
+            end
             if n >= ns.ENEMIES_MEMBER then return out end
+            local maxFoes = ns.HUNTED_MAX or 1000
+            if total >= maxFoes then
+                local dropKey, dropFoe
+                for fk, foe in pairs(h.foes) do
+                    if not dropFoe or (foe.might or 0) < (dropFoe.might or 0)
+                        or ((foe.might or 0) == (dropFoe.might or 0) and (foe.since or 0) < (dropFoe.since or 0)) then
+                        dropKey, dropFoe = fk, foe
+                    end
+                end
+                if dropKey then h.foes[dropKey] = nil end
+            end
             f = newFoe(name, now)
             f.from = by
         end
@@ -209,7 +223,12 @@ function ns.huntedNoteEvent(db, record, sender, now)
         while #f.scars > 10 do table.remove(f.scars) end
         -- A Bane killed 3 times in one week is cast down to Marked.
         if wasTier == 5 then
-            local week = type(record.week) == "string" and record.week or ns.weekKey(now)
+            local curWeek = ns.weekKey(now)
+            local week = curWeek
+            if type(record.week) == "string" and (record.week == curWeek or record.week == ns.weekKey(now - 86400) or record.week == ns.weekKey(now + 86400)) then
+                week = record.week
+            end
+            for wk in pairs(f.baneFalls) do if wk ~= week then f.baneFalls[wk] = nil end end
             f.baneFalls[week] = (f.baneFalls[week] or 0) + 1
             if f.baneFalls[week] >= ns.HUNTED_BROKEN then
                 f.might, f.broken, f.baneFalls = 1, true, {}
@@ -425,7 +444,8 @@ function ns.receiveHunted(db, record, sender, me, roster, now)
         local name = type(s) == "table" and str(s.name)
         if name and not have[name .. "|" .. tostring(num(s.at))] then
             h.skulls[#h.skulls+1] = {name = short(name), class = str(s.class), guild = str(s.guild), peak = num(s.peak), kills = num(s.kills),
-                falls = num(s.falls), final = str(s.final), zone = str(s.zone), at = num(s.at), glow = s.glow == true or nil,
+                falls = num(s.falls), final = str(s.final), tierAtEnd = s.tierAtEnd ~= nil and math.max(0, math.min(5, num(s.tierAtEnd))) or nil,
+                zone = str(s.zone), at = num(s.at), glow = s.glow == true or nil,
                 rise = lines(s.rise, {tier = "n", at = "n", member = "s"}), scars = lines(s.scars, {by = "s", zone = "s", at = "n"})}
         end
     end
@@ -437,7 +457,7 @@ function ns.receiveHunted(db, record, sender, me, roster, now)
         local c = ns.crown(db)
         c.holder, c.thief = str(cr.holder) and short(str(cr.holder)) or nil, str(cr.thief) and short(str(cr.thief)) or nil
         c.since, c.stolen = c.holder and num(cr.since) or nil, c.thief and num(cr.stolen) or nil
-        if c.holder then c.thief, c.stolen = nil, nil end
+        if c.holder then c.thief, c.stolen = nil, nil else c.status, c.lost = nil, nil end
     end
     return "hunted-ladder", short(sender)
 end

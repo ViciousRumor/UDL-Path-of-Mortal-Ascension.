@@ -130,9 +130,9 @@ ns.addPveRecord("udl.wanted", {feature = "wantedgear", keep = ns.WANTS_KEEP, hea
     return ctx.who, "new"
 end})
 -- Everyone's lists: {{name, list}}. Yours comes from your own book, so it is right even when you keep it private.
-function ns.wantedAll(db, now)
+function ns.wantedAll(db, now, force)
     local out, me = {}, ns.me and low(ns.me)
-    if not on(db, "wantedgear") then return out end
+    if not force and not on(db, "wantedgear") then return out end
     if me and #ns.wants(db) > 0 then out[1] = {name = short(ns.me), list = ns.wants(db), own = true} end
     for name, m in pairs(ns.pvePart(db, "wanted")) do
         if low(name) ~= me and #(m.list or {}) > 0 and (not now or m.at > now - ns.WANTS_KEEP) then out[#out+1] = {name = name, list = m.list} end
@@ -141,10 +141,10 @@ function ns.wantedAll(db, now)
     return out
 end
 -- Who wants something from this place: {{name, item, id, boss, runs}}, the longest wait first.
-function ns.wantedBy(db, place, now)
+function ns.wantedBy(db, place, now, force)
     local out = {}
     place = ns.placeKey(place)
-    for _, m in ipairs(ns.wantedAll(db, now)) do
+    for _, m in ipairs(ns.wantedAll(db, now, force)) do
         for _, w in ipairs(m.list) do if w.place == place then out[#out+1] = {name = m.name, item = w.name, id = w.id, boss = w.boss, runs = w.runs or 0, own = m.own} end end
     end
     table.sort(out, function(a, b)
@@ -209,7 +209,7 @@ function ns.dungeonReasons(db, name, place, all)
     if not (all or on(db, "wantedgear")) then return out end
     if own and ns.ownReasons then for _, r in ipairs(ns.ownReasons(place) or {}) do reason(out, r.key, r.text, r.n) end end
     local n, first = 0, nil
-    for _, w in ipairs(ns.wantedBy(db, place)) do if ns.sameName(w.name, name) then n = n + 1; first = first or w end end
+    for _, w in ipairs(ns.wantedBy(db, place, nil, all)) do if ns.sameName(w.name, name) then n = n + 1; first = first or w end end
     if n == 1 then reason(out, "wanted", first.item .. (first.runs > 0 and " (" .. ns.plural(first.runs, "run") .. " without it)" or ""), 1)
     elseif n > 1 then reason(out, "wanted", n .. (own and " items you want" or " wanted items"), n) end
     local left
@@ -266,6 +266,16 @@ end
 ns.addPveRecord("udl.helped", {feature = "helpinghand", keep = 8 * 86400, heard = "rsHelpHeard", id = function(r) return tostring(r.start) end, take = function(db, r, ctx)
     local start = tonumber(r.start)
     if type(r.who) ~= "table" or #r.who == 0 or #r.who > 4 or type(r.place) ~= "string" or not start then return nil, "not a run" end
+    if ns.DUNGEON_BOSSES and ns.dungeonName and not ns.dungeonName(r.place) then return nil, "not a listed dungeon" end
+    if start <= 0 or start > r.at + 3600 or r.at - start > 12 * 3600 then return nil, "invalid run time" end
+    local validMate = false
+    for _, w in ipairs(r.who) do
+        if type(w) ~= "string" or ns.sameName(w, ctx.who) or not (ctx.roster and (ns.rosterEntry and ns.rosterEntry(ctx.roster, w) or ctx.roster[w])) then
+            return nil, "invalid guildmate"
+        end
+        validMate = true
+    end
+    if not validMate then return nil, "invalid guildmate" end
     local week = ns.resetWeekStart(r.at)
     if week < ns.resetWeekStart(ctx.now) - ns.WEEK then return nil, "too old" end
     local b = ns.helpWeek(db, week)
@@ -274,8 +284,9 @@ ns.addPveRecord("udl.helped", {feature = "helpinghand", keep = 8 * 86400, heard 
     b[low(ctx.who)] = m
     local day, id = ns.dayKey(r.at), tostring(math.floor(start))
     if m.runs[id] then return ctx.who, "known" end
-    -- No more in one day than anyone can earn.
-    if (m.days[day] or 0) >= 3 then return ctx.who, "enough" end
+    -- No more in one day than the configured daily limit allows.
+    local cap = math.max(1, math.min(3, ns.pveNum and tonumber(ns.pveNum(db, "helpday")) or 3))
+    if (m.days[day] or 0) >= cap then return nil, "enough" end
     m.runs[id], m.days[day], m.n = true, (m.days[day] or 0) + 1, m.n + 1
     return ctx.who, "new"
 end})
@@ -298,6 +309,7 @@ end
 -- Dungeon mastery ------------------------------------------------------------------------------------------------------
 -- A clear: a guild run with at least two members whose last boss fell. One run counts once, however many report it.
 ns.MASTERY_STEP = 10
+ns.MASTERY_STARTS = 300
 ns.MASTERY = {{name = "Bone", at = 1}, {name = "Skull", at = 5}, {name = "Grave", at = 15}, {name = "Wraith", at = 30}, {name = "Soul", at = 60}}
 function ns.masteryRank(n)
     local rank, nextOne = nil, ns.MASTERY[1]
@@ -310,6 +322,7 @@ local function cleared(place, bosses)
     return false
 end
 local function starts(m, start)
+    m.starts = type(m.starts) == "table" and m.starts or {}
     for _, s in ipairs(m.starts) do if math.abs(s - start) < 600 then return true end end
     return false
 end
@@ -333,39 +346,18 @@ function ns.masteryAdd(db, place, bosses, with, start)
     list[place] = m
     local was = ns.masteryRank(m.n)
     m.n = m.n + 1
-    table.insert(m.starts, 1, start)
-    while #m.starts > 12 do table.remove(m.starts) end
+    local at = 1
+    while m.starts[at] and m.starts[at] > start do at = at + 1 end
+    table.insert(m.starts, at, start)
+    while #m.starts > ns.MASTERY_STARTS do table.remove(m.starts) end
     local rank = ns.masteryRank(m.n)
     return place, rank ~= was and rank or nil
 end
+-- Mastery grows only from confirmed guildmate runs. Older peers' udl.mastery reports are ignored cleanly.
 ns.addPveRecord("udl.mastery", {feature = "mastery", heard = "rsMasteryHeard", take = function(db, r, ctx)
     if type(r.list) ~= "table" then return nil, "no list" end
-    local list, more = ns.masteryBook(db), false
-    local covers = true
-    local theirs = {}
-    for i, text in ipairs(r.list) do
-        local place, n, last = unpack(split(text))
-        n = math.floor(tonumber(n) or 0)
-        if i <= 40 and ns.DUNGEON_BOSSES[place or ""] and n > 0 and n <= 9999 then
-            theirs[place] = n
-            local m = list[place] or {n = 0, starts = {}}
-            -- 0.229.0: one member raises a place once a day, so the same wrong number sent again does nothing.
-            local day, who = math.floor((tonumber(ctx.now) or 0) / 86400), tostring(ctx.who or ""):lower()
-            if n > m.n and not (m.by and m.by[who] == day) then
-                m.by = m.by or {}
-                for k, d in pairs(m.by) do if d ~= day then m.by[k] = nil end end
-                m.by[who] = day
-                list[place], more = m, true
-                -- 0.228.0: one report raises a count by ten at most, so one wrong number cannot crown the guild.
-                m.n = math.min(n, m.n + ns.MASTERY_STEP)
-                for s in tostring(last or ""):gmatch("%d+") do if #s < 13 and #m.starts < 15 and not starts(m, tonumber(s)) then m.starts[#m.starts+1] = tonumber(s) end end
-            end
-        end
-    end
-    for place, m in pairs(list) do if m.n > (theirs[place] or 0) then covers = false end end
-    -- An addon that knows as much has spoken: this one need not today.
-    if covers then ns.pvePart(db, "mastery").told = ctx.now end
-    return "mastery", more and "new" or "known"
+    ns.masteryBook(db)
+    return "mastery", "known"
 end})
 function ns.masteryText(db)
     local out = {}
@@ -386,9 +378,7 @@ function ns.receiveRun(db, record, sender, roster, now)
     ns.masteryBook(db)   -- counts the runs known before this one, once
     local kind, what, known, confirmed = receiveRun(db, record, sender, roster, now)
     record = confirmed or record
-    -- 0.253.0: a clear already counted is not counted again for who came late.
-    if kind == "run" and not known and type(record.with) == "table" and now - (tonumber(record.start) or now) < 86400 then
-        -- An older run comes again for who was away. The shared count has it already.
+    if kind == "run" and not known and type(record.with) == "table" then
         local place, rank = ns.masteryAdd(db, record.place, record.bosses, #record.with, record.start)
         if rank and ns.masteryRose then pcall(ns.masteryRose, db, place, rank) end
     end

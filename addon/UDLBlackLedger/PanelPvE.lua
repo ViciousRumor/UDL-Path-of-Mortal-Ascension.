@@ -7,9 +7,9 @@ function G.onRunEvent(event, a, b, c, d, e)
     if event == "ENCOUNTER_END" then pcall(G.rrPullEnd, b, e) end
     if not db or not ns.runs(db).active then return end
     if (event == "ENCOUNTER_END" and (e == 1 or e == true)) or event == "BOSS_KILL" then
-        if ns.runBoss(db, tostring(b), time()) then
+        if G.readable(b) and type(b) == "string" and b ~= "" and ns.runBoss(db, b, time()) then
             G.can.bossEvents = (G.can.bossEvents or 0) + 1   -- the game may tell one kill twice
-            pcall(G.onDungeonBoss, tostring(b)); pcall(G.phylBoss, tostring(b)); pcall(G.whisperEvent, "boss", {})
+            pcall(G.onDungeonBoss, b); pcall(G.phylBoss, b); pcall(G.whisperEvent, "boss", {})
         end
     elseif event == "CHAT_MSG_LOOT" then
         local item, quality = ns.lootFromMessage(a)
@@ -23,15 +23,15 @@ end
 -- The party as the game shows it now: place, size, races, levels and the guild record here.
 function G.riteCtx()
     local a = ns.runs(db).active
-    local ctx = {place = a and ns.dungeonName(a.place, a.bosses) or nil, size = math.max(1, GetNumGroupMembers and GetNumGroupMembers() or 1), races = {}, levels = {}}
+    local ctx = {place = a and ns.dungeonName(a.place, a.bosses) or nil, size = math.max(1, tonumber(G.safeVal(GetNumGroupMembers)) or 1), races = {}, levels = {}}
     local units = {"player"}
-    local raid = IsInRaid and IsInRaid()
+    local raid = G.safeBool(IsInRaid)
     for i = 1, raid and 40 or 4 do units[#units+1] = (raid and "raid" or "party") .. i end
     for _, unit in ipairs(units) do
-        if unit == "player" or (UnitExists and UnitExists(unit) and not (UnitIsUnit and G.readableOr(UnitIsUnit(unit, "player")))) then
-            local race = UnitRace and select(2, UnitRace(unit))
-            if G.readable(race) and race then ctx.races[#ctx.races+1] = race end
-            local level = UnitLevel and UnitLevel(unit)
+        if unit == "player" or (G.safeBool(UnitExists, unit) and not G.safeBool(UnitIsUnit, unit, "player")) then
+            local okR, _, race = pcall(UnitRace or function() end, unit)
+            if okR and G.readable(race) and race then ctx.races[#ctx.races+1] = race end
+            local level = tonumber(G.safeVal(UnitLevel, unit))
             if level and level > 0 then ctx.levels[#ctx.levels+1] = level end
         end
     end
@@ -68,7 +68,7 @@ end
 -- Forever fallback (0.90.0 review): where whispers are held inside instances, the hand locks at the door.
 function G.riteDoor() return db.ui.riteAtDoor == true end
 
-function G.riteInside() return IsInInstance and select(1, IsInInstance()) == true end
+function G.riteInside() return G.instanceKind() ~= nil end
 
 function G.riteFlasksWitnessed(hand) return db.ui.riteFlasksWitnessed == true or hand.potions == nil end
 
@@ -124,7 +124,7 @@ function G.riteLock()
         assert(#a.bosses == 0, "The hand locks before the first boss")
         assert(G.chatLocked() ~= true, "Messages are held in here. Leave, choose At the door in Settings, Bone Deck, and lock before you go in")
     end
-    assert(not (IsInGroup and IsInGroup()) or not UnitIsGroupLeader or UnitIsGroupLeader("player"), "Only the party leader locks the hand")
+    assert(not G.safeBool(IsInGroup) or not UnitIsGroupLeader or G.safeBool(UnitIsGroupLeader, "player"), "Only the party leader locks the hand")
     local mates = G.groupGuildmates()
     assert(ctx.size - 1 <= #mates, "Everyone in the party must be a guild member with the Black Ledger")
     local d = r.draft
@@ -181,16 +181,16 @@ end
 function G.riteUnpaid(rec)
     if #(rec.with or {}) < 2 then return "No Souls alone" end
     if not ns.medalWorth(rec.place, G.mdLevel()) then return "No Souls this far below your level" end
+    if not G.soulsOn() then return "Souls are off" end
     if not ns.soulTimes(ns.souls(db), "bonedeck", ns.pveNum(db, "deckday"), G.serverNow()) then return "Today's hands are paid" end
-    local most = ns.soulMost("runsday")
-    if most > 0 and ns.soulRoomUsed(ns.souls(db), "runs", G.serverNow()) >= most then return "Today's run Souls are used up" end
 end
 function G.riteReward(rec)
     local why = rec.souls > 0 and G.riteUnpaid(rec) or nil
-    if why then rec.souls = 0 end
-    rec.souls = G.addRunSouls(rec.souls)
+    local want = why and 0 or rec.souls
+    rec.souls = G.addRunSouls(want)
+    local waits = G.soulsWait("rite|" .. tostring(rec.id), want, rec.souls, "Bone Deck", "runs")
     pcall(G.whisperEvent, "rite", {place = rec.place, kept = rec.kept})
-    G.alert("riterecord", "Rite Record: " .. ns.riteRecordLine(rec) .. (why and ". " .. why or ""), {subject = rec.id})
+    G.alert("riterecord", "Rite Record: " .. ns.riteRecordLine(rec) .. (why and ". " .. why or waits), {subject = rec.id})
     if ns.riteMarkWorthy(rec) then G.markEarned(ns.earnMark(db, "chain", time())) end
     G.riteDraw()
 end
@@ -210,15 +210,27 @@ function G.riteClose(recap)
     local record
     for _, g in ipairs(ns.guildRecords(db)) do if g.place == hand.place then record = {minutes = g.minutes, bosses = #g.bosses} end end
     local rec = ns.riteClose(hand, run, record, now)
+    if ns.riteBossesHeard then
+        local okBosses, whyBosses = ns.riteBossesHeard(rec.place, rec.bosses, rec.minutes, hand.liveAt or hand.lockedAt, now)
+        if not okBosses then
+            G.riteSay("drop", {id = hand.id})
+            r.hand = nil
+            if G.riteDraw then G.riteDraw() end
+            return "Rite Record not kept: " .. tostring(whyBosses)
+        end
+        rec.bosses = okBosses
+        if okBosses == 0 then rec.cleared = nil end
+        if ns.riteSouls then rec.souls = ns.riteSouls(rec) end
+    end
     local json = ns.buildBoneRite(me, "record", ns.riteRecordFields(rec), now)
     local to = {}
     for _, n in ipairs(hand.party) do if not ns.sameName(n, me) then to[n] = true end end
-    if next(to) then courier.post(json, to, "Rite Record") end
+    if next(to) and courier then courier.post(json, to, "Rite Record") end
     r.hand = nil
     ns.riteKeep(db, rec, now)
     ns.riteMine(db, rec)
     if G.playFacts and not G.practice and hand.live and hand.id==rec.id then G.playFacts.riteMatched=rec.start end
-    if G.guildOK() then pcall(courier.broadcast, json) end
+    if courier and G.guildOK() then pcall(courier.broadcast, json) end
     G.riteReward(rec)
     return "Rite Record kept: " .. ns.riteRecordLine(rec)
 end
@@ -237,6 +249,14 @@ function G.riteReport(key)
     local hand = ns.rites(db).hand
     assert(ns.riteLive(hand), "No Rite is running")
     local open = G.riteWitnessed(hand)
+    if key == "" and #open > 1 then
+        local names = {}
+        for i, k in ipairs(open) do names[i] = ns.riteCard(k).name end
+        G.pickList("Report broken card", "Which witnessed card was broken?", names, nil, function(_, idx)
+            if open[idx] then G.pveDo(G.riteReport, open[idx]) end
+        end)
+        return "Choose which witnessed card was broken"
+    end
     key = key ~= "" and key or open[1]
     assert(key and ns.riteHas(open, key), "No witnessed card to report")
     G.riteBroke(key, ns.shortName(me) .. " reported it broken")
@@ -250,9 +270,9 @@ function G.riteBoss()
     assert(db.ui.riteBossByHand, "Set Boss kills to Leader marks in Settings first")
     local a = ns.runs(db).active
     assert(a, "You are not in a run")
-    local target = G.readableOr(UnitName and UnitName("target"))
+    local target = G.safeVal(UnitName, "target")
     -- 0.228.0: the boss must lie dead in your target, and be one of this dungeon's bosses.
-    assert(not (target and UnitIsDead) or UnitIsDead("target") == true, "That boss is still alive. Mark it when it is dead")
+    assert(not (target and UnitIsDead) or G.safeBool(UnitIsDead, "target"), "That boss is still alive. Mark it when it is dead")
     local name = target or ("Boss " .. (#a.bosses + 1))
     assert(ns.handBossOK(a.place, name, #a.bosses), target and (name .. " is not a boss of this dungeon") or "Target the dead boss, then mark it")
     assert(ns.runBoss(db, name, time()), "That boss is already down")
@@ -304,7 +324,14 @@ function G.onRiteHeard(kind, info, sender)
         if info.mine then G.alert("riterecord", "Rite Record not counted: " .. tostring(info.why), {subject = info.rec.id}) end
     elseif kind == "rite-record" then
         local rec = info.rec
-        if info.mine then G.riteReward(rec)
+        if info.mine then
+            if G.playFacts and not G.practice and type(rec) == "table" then
+                local runs = ns.runs(db)
+                local r = (runs.active and runs.active.place == rec.place and runs.active)
+                    or (runs.list and runs.list[1] and runs.list[1].place == rec.place and runs.list[1])
+                G.playFacts.riteMatched = (r and r.start) or rec.start
+            end
+            G.riteReward(rec)
         elseif info.new and rec.week == ns.riteWeek(time()) and not rec.replay and G.featureOn("weeklyrite") then
             G.alert("weeklyrite", ("Weekly Rite: %s finished. %d of %d cards kept, %d min"):format(ns.riteParty(rec), #rec.kept, #rec.cards, rec.minutes), {subject = rec.id})
         end
@@ -539,7 +566,8 @@ function G.refreshBoneDeck()
     G.bdWeek:SetText(G.bd.back == 0 and "This week" or G.bd.back == 1 and "Last week" or ("%d weeks ago"):format(G.bd.back))
     local open = live and G.riteWitnessed(r.hand) or {}
     G.bdReport:SetShown(#open > 0)
-    if #open > 0 then G.bdReport:SetText("Broken: " .. ns.riteCard(open[1]).name) end
+    if #open == 1 then G.bdReport:SetText("Broken: " .. ns.riteCard(open[1]).name)
+    elseif #open > 1 then G.bdReport:SetText(("Broken (%d)"):format(#open)) end
 end
 
 function G.riteCmd(rest)
@@ -635,25 +663,42 @@ end
 
 function G.kyGone(name)
     if G.kySample then return false end
-    for rname in pairs(roster) do if ns.shortName(rname) == name then return false end end
-    return true
+    local m, _, amb = ns.rosterEntry(roster, name)
+    return not m and not amb
 end
 
 -- Tell the guild your keys, attunements and lockouts when they changed. Held inside instances.
 function G.kyTell(force)
     if not (db and me and courier and roster[me]) or G.kySample then return end
-    if not (G.featureOn("attuneroster") or G.featureOn("keyholders") or G.featureOn("lockouts")) then return end
-    local now = time()
-    local locks = {}
-    for i, l in ipairs(G.featureOn("lockouts") and G.kyLocks() or {}) do locks[i] = {place = l.place, reset = l.reset, id = G.featureOn("fillins") and l.id or nil} end
-    local json = ns.buildKeys(me, G.kyStates(), locks, G.serverNow())
-    local key = json:gsub('"at":%d+', "")
+    local onAttune, onKeys, onLocks = G.featureOn("attuneroster"), G.featureOn("keyholders"), G.featureOn("lockouts")
     local book = ns.keyBook(db)
-    if not force and key == book.toldKey and now - (G.kyToldAt or 0) < 6 * 3600 then return end
-    if now - (G.kyToldAt or 0) < (force and 60 or ns.KEYS_GAP) then return end
+    local now = time()
+    local states, locks = {}, {}
+    if onAttune or onKeys then
+        local raw = G.kyStates() or {}
+        for _, w in ipairs(ns.ATTUNEMENTS) do
+            if (w.kind == "Attunement" and onAttune) or (w.kind ~= "Attunement" and onKeys) then
+                states[w.key] = raw[w.key]
+            end
+        end
+    end
+    if onLocks then
+        for i, l in ipairs(G.kyLocks() or {}) do locks[i] = {place = l.place, reset = l.reset, id = G.featureOn("fillins") and l.id or nil} end
+    end
+    local old = book.members[ns.shortName(me)]
+    local sentAt = math.max(G.serverNow(), (old and (old.reportAt or old.at) or 0) + 1)
+    local json = ns.buildKeys(me, states, locks, sentAt)
+    local key = json:gsub('"at":%d+', "")
+    local clearing = not (onAttune or onKeys or onLocks)
+    if clearing then
+        if not book.toldKey or book.toldKey == key then return end
+    else
+        if not force and key == book.toldKey and now - (G.kyToldAt or 0) < 6 * 3600 then return end
+        if now - (G.kyToldAt or 0) < (force and 60 or ns.KEYS_GAP) then return end
+    end
     if not G.guildOK() or G.holdGuild() then return end
     G.kyToldAt, book.toldKey = now, key
-    ns.receiveKeys(db, ns.decode(json), me, roster, G.serverNow())
+    ns.receiveKeys(db, ns.decode(json), me, roster, sentAt)
     courier.broadcast(json)
 end
 
@@ -725,9 +770,9 @@ function G.kyReach(name)
 end
 
 function G.kyUnit(unit)
-    if not (UnitExists and UnitExists(unit)) or (UnitIsPlayer and UnitIsPlayer(unit)) then return end
-    local ok, name = pcall(UnitName, unit)
-    if ok then pcall(G.rrReach, name); return G.kyReach(name) end
+    if not G.safeBool(UnitExists, unit) or G.safeBool(UnitIsPlayer, unit) then return end
+    local name = G.safeVal(UnitName, unit)
+    if type(name) == "string" and name ~= "" then pcall(G.rrReach, name); return G.kyReach(name) end
 end
 
 -- Summon line: who in the group is not here, and the warlocks who are.
@@ -745,20 +790,22 @@ function G.summonState()
     local now = time()
     if G.kySummonAt == now then return G.kySummonNeed, G.kySummonLocks end
     local units = {}
-    local n = GetNumGroupMembers and GetNumGroupMembers() or 0
-    local raid = IsInRaid and IsInRaid()
+    local n = tonumber(G.safeVal(GetNumGroupMembers)) or 0
+    local raid = G.safeBool(IsInRaid)
     local mine = G.kyMapKind("player")
     for i = 1, raid and n or math.max(0, n - 1) do
         local unit = (raid and "raid" or "party") .. i
-        if UnitExists(unit) and not (UnitIsUnit and G.readableOr(UnitIsUnit(unit, "player"))) then
-            local name = UnitName(unit)
+        if G.safeBool(UnitExists, unit) and not G.safeBool(UnitIsUnit, unit, "player") then
+            local name = G.safeVal(UnitName, unit)
             local id, kind = G.kyMapKind(unit)
             if id then G.can.groupMaps = true end
             -- Here: in sight, on your map, or on another floor of a dungeon. Unknown counts as here.
-            local here = (UnitIsVisible and UnitIsVisible(unit)) or id == nil or id == mine or (kind or 0) >= 4
-            if G.readable(name) and name then
-                units[#units+1] = {name = name, here = here and true or false, online = not UnitIsConnected or UnitIsConnected(unit),
-                    class = G.readableOr(UnitClass and select(2, UnitClass(unit)))}
+            local here = G.safeBool(UnitIsVisible, unit) or id == nil or id == mine or (kind or 0) >= 4
+            if type(name) == "string" and name ~= "" then
+                local okC, _, cls = pcall(UnitClass or function() end, unit)
+                local online = not UnitIsConnected or G.safeBool(UnitIsConnected, unit)
+                units[#units+1] = {name = name, here = here and true or false, online = online,
+                    class = okC and G.readableOr(cls) or nil}
             end
         end
     end
@@ -772,7 +819,7 @@ function G.summonAsk()
     local need, locks = G.summonState()
     assert(#need > 0, "Everyone is here")
     assert(#locks > 0, "No warlock in the group is here")
-    SendChatMessage(("%s, please summon %s."):format(locks[1], table.concat(need, ", ")), (IsInRaid and IsInRaid()) and "RAID" or "PARTY")
+    assert(G.sendChat(("%s, please summon %s."):format(locks[1], table.concat(need, ", ")), (IsInRaid and IsInRaid()) and "RAID" or "PARTY"), "Chat is not available right now")
     return "Asked " .. locks[1]
 end
 
@@ -856,7 +903,8 @@ end
 -- A pull timer started: DBM, BigWigs or the game's own countdown.
 function G.kyPull(source, seconds)
     if not (db and G.featureOn("pulltimer")) then return end
-    if tonumber(seconds) and tonumber(seconds) <= 0 then return end
+    local sec = G.readable(seconds) and tonumber(seconds) or nil
+    if sec and sec <= 0 then return end
     G.can.pullTimer = source
     if time() - (G.kyPullAt or 0) < 5 then return end
     G.kyPullAt = time()
@@ -866,7 +914,9 @@ end
 function G.kyHookTimers()
     if not G.kyDbm and type(DBM) == "table" and type(DBM.RegisterCallback) == "function" then
         G.kyDbm = ns.otherCall("dbm", DBM.RegisterCallback, DBM, "DBM_TimerStart", function(_, id, msg, duration)
-            if tostring(id):lower():find("pull", 1, true) or tostring(msg):lower():find("pull", 1, true) then pcall(G.kyPull, "DBM", duration) end
+            local sid = G.readable(id) and tostring(id):lower() or ""
+            local smsg = G.readable(msg) and tostring(msg):lower() or ""
+            if sid:find("pull", 1, true) or smsg:find("pull", 1, true) then pcall(G.kyPull, "DBM", duration) end
         end)
     end
     if not G.kyBigWigs and type(BigWigsLoader) == "table" and type(BigWigsLoader.RegisterMessage) == "function" then
@@ -1000,11 +1050,27 @@ function G.kyCheckLines(out)
     end
 end
 
+function G.kySyncTitles()
+    G.kyTitlesDirty, G.kyTitlesQueued = nil, nil
+    local q = C_QuestLog
+    if not (q and q.GetNumQuestLogEntries and q.GetInfo) then return end
+    local ok, n = pcall(q.GetNumQuestLogEntries)
+    if not ok then return end
+    G.kyTitles = G.kyTitles or {}
+    for i = 1, tonumber(n) or 0 do
+        local okInfo, info = pcall(q.GetInfo, i)
+        if okInfo and type(info) == "table" and not info.isHeader and not info.isHidden and tonumber(info.questID) and info.title then
+            G.kyTitles[info.questID] = tostring(info.title)
+        end
+    end
+end
+
 function G.kyTick()
     if not (db and db.ui and me) then return end
     local now = time()
     if (G.kyTickAt or 0) > now - 5 then return end
     G.kyTickAt = now
+    if G.kyTitlesDirty then pcall(G.kySyncTitles) end
     if not G.kyHooked or now - G.kyHooked > 60 then G.kyHooked = now; pcall(G.kyHookTimers) end
     if not G.kyAsked then G.kyAsked = true; if RequestRaidInfo then pcall(RequestRaidInfo) end end
     if G.kyDirty then
@@ -1013,6 +1079,8 @@ function G.kyTick()
         pcall(G.kySteps)
         pcall(G.kyTell)
         G.kyDraw()
+    elseif not (G.featureOn("attuneroster") or G.featureOn("keyholders") or G.featureOn("lockouts")) then
+        pcall(G.kyTell)
     end
     if (G.kyTrimAt or 0) < now - 600 then G.kyTrimAt = now; ns.keysTrim(db, G.serverNow()); G.kyDirty = true end
 end
@@ -1148,8 +1216,19 @@ function G.rpDraw()
     if G.nav and G.nav.view == "guildmap" and frame:IsShown() then pcall(refresh) end
 end
 
+function G.rpCancel()
+    local t = G.rp and G.rp.ticker
+    if type(t) == "table" and t.Cancel then pcall(t.Cancel, t) end
+    if G.rp then G.rp.ticker = nil end
+end
+
+function G.rpStart()
+    G.rpCancel()
+    if C_Timer and C_Timer.NewTicker then G.rp.ticker = C_Timer.NewTicker(0.25, function() pcall(G.rpStep) end) or true end
+end
+
 function G.rpStop()
-    if G.rp.ticker and G.rp.ticker.Cancel then pcall(G.rp.ticker.Cancel, G.rp.ticker) end
+    G.rpCancel()
     G.rp = {}
     G.gtSample = nil
     G.rpDraw()
@@ -1159,9 +1238,11 @@ end
 function G.rpStep()
     local rec = G.rpNow()
     if not rec then return G.rpStop() end
-    if G.rp.playing then
-        G.rp.t = (G.rp.t or 0) + ns.REPLAY_SPEED / 4
-        if G.rp.t >= rec.length then G.rp.t, G.rp.playing = rec.length, false end
+    if not G.rp.playing then G.rpCancel(); return end
+    G.rp.t = (G.rp.t or 0) + ns.REPLAY_SPEED / 4
+    if G.rp.t >= rec.length then
+        G.rp.t, G.rp.playing = rec.length, false
+        G.rpCancel()
     end
     G.rpDraw()
 end
@@ -1172,9 +1253,9 @@ function G.rpPlay(i)
     assert(#list > 0, "No fight is kept yet. A fight is two or more guild kills or deaths in one zone of the open world")
     i = math.max(1, math.min(#list, math.floor(tonumber(i) or 1)))
     local rec = list[i]
-    if G.rp.ticker and G.rp.ticker.Cancel then pcall(G.rp.ticker.Cancel, G.rp.ticker) end
+    G.rpCancel()
     G.rp = {sel = i, t = 0, playing = true}
-    if C_Timer and C_Timer.NewTicker then G.rp.ticker = C_Timer.NewTicker(0.25, function() pcall(G.rpStep) end) end
+    G.rpStart()
     -- The world map opens on the fight's zone. If the game refuses, the Guild Map screen still lists the fight.
     if rec.mapID and WorldMapFrame then
         if not InCombatLockdown or not InCombatLockdown() then
@@ -1192,6 +1273,7 @@ function G.rpToggle()
     if not rec then return G.rpPlay(1) end
     if not G.rp.playing and (G.rp.t or 0) >= rec.length then G.rp.t = 0 end
     G.rp.playing = not G.rp.playing
+    if G.rp.playing then G.rpStart() else G.rpCancel() end
     G.rpDraw()
     return G.rp.playing and "The replay plays" or "The replay is paused"
 end
@@ -1290,11 +1372,11 @@ end
 -- 0.252.0: oldest first. An item that goes up waits until the end of every item before it was sent.
 function G.groupPump()
     local b = G.gp
-    if not b or G.practice then return end
+    if not b or G.practice or not next(b.out) then return end
     local now = time()
     local list, open = {}, false
     for _, m in pairs(b.out) do list[#list+1] = m end
-    table.sort(list, function(x, y) return x.n < y.n end)
+    if #list > 1 then table.sort(list, function(x, y) return x.n < y.n end) end
     for _, m in ipairs(list) do
         local ends = m.kind:find("^raidend") ~= nil
         local inside = G.instanceKind() ~= nil
@@ -1367,6 +1449,8 @@ function G.firstTick(kind)
     local was = b.myFirst and b.myFirst.kind
     local tick = {kind = was == kind and "none" or kind, role = G.firstRole(), place = ns.placeKey(a.place, a.bosses)}
     if tick.kind ~= "none" then
+        assert(#(G.practice and G.practice.party or G.groupGuildmates()) > 0, "Join a guildmate first")
+        assert(ns.medalWorth(tick.place, G.mdLevel()), "No Souls this far below your level")
         assert(ns.firstOK(db, me, tick, ns.runBegan(db, a.place, a.start, a.bosses) - 60, true), tick.kind == "here" and "Your records show an earlier run here" or ("Your records show an earlier run here as " .. tick.role))
         db.firstRuns = type(db.firstRuns) == "table" and db.firstRuns or {}
         assert(not db.firstRuns[ns.shortName(me):lower() .. "|" .. tick.place .. "|" .. tick.role], "This bonus was paid before")
@@ -1388,6 +1472,7 @@ function G.firstPayAll()
     local b = G.gp
     if not (b and b.done and G.featureOn("firstrun")) then return 0 end
     local d, n = b.done, 0
+    if not next(d.with or {}) or not ns.medalWorth(d.place, G.mdLevel()) then return 0 end
     local began = d.began or d.start   -- 0.253.0: a run left and entered again is one run, not an earlier one
     local function pay(name, tick, mine)
         local active = ns.runs(db).active
@@ -1396,10 +1481,10 @@ function G.firstPayAll()
         local checkTick = {kind = tick.kind, role = tick.role, place = d.place}
         if not ns.firstOK(db, name, checkTick, began - 60, mine) or not ns.firstPay(db, name, d.place, tick.role, time()) then return end
         -- 0.230.0: the bonus pays in two runs a day.
-        if d.paid == nil and not ns.soulTimes(ns.souls(db), "firstrun", ns.FIRST_RUNS_DAY, G.serverNow()) then d.unpaid = true end
+        if d.paid == nil and (not G.soulsOn() or not ns.soulTimes(ns.souls(db), "firstrun", ns.FIRST_RUNS_DAY, G.serverNow())) then d.unpaid = true end
         d.paid = (d.paid or 0) + 1
         n = n + 1
-        local want = G.soulsOn() and ns.runBest(db, d.start, "first", d.paid == 1 and ns.FIRST_SOULS or ns.RUN_FIRST_MORE) or 0
+        local want = ns.runBest(db, d.start, "first", d.paid == 1 and ns.FIRST_SOULS or ns.RUN_FIRST_MORE) or 0
         local souls = d.unpaid and 0 or G.addRunSouls(want)
         -- 0.254.0 (owner, Decide 210): on a full day the bonus waits for the next day. Past the day's bonus runs it takes one of tomorrow's.
         local waits = G.soulsWait("first|" .. name:lower() .. "|" .. tostring(d.place) .. "|" .. tostring(tick.role), want, souls, "First run bonus", d.unpaid and "firstrun" or "runs", d.start)
@@ -1493,11 +1578,13 @@ function G.groupFrameMake()
     f.bg:SetVertexColor(.051, .047, .043, .96)
     f.title = f:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     f.title:SetPoint("TOP", 0, -10)
+    f.title:SetWidth(262)
+    f.title:SetJustifyH("CENTER")
     f.line = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     f.line:SetPoint("TOP", f.title, "BOTTOM", 0, -5)
     f.line:SetWidth(300)
     f.buttons = {}
-    for i = 1, 18 do
+    f.makeButton = function()
         local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
         b:SetHeight(20)
         b:SetScript("OnClick", function(self)
@@ -1506,8 +1593,9 @@ function G.groupFrameMake()
             print("|cffbb9a6eBlack Ledger:|r " .. line .. (line:find("[.!?]$") and "" or "."))
             if ok and (self.closes == true or self.closes and self.closes()) then f:Hide() elseif f:IsShown() then G.groupFill() end
         end)
-        f.buttons[i] = b
+        return b
     end
+    for i = 1, 18 do f.buttons[i] = f.makeButton() end
     f.close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
     f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
     f.close:SetScript("OnClick", function() f:Hide() end)
@@ -1519,13 +1607,19 @@ function G.groupFill()
     local f = G.groupFrame
     if not (f and f.kind) then return end
     for _, h in ipairs(f.heads or {}) do h:Hide() end
-    local n, more = 0, 0   -- more: a question longer than two lines moves its buttons down
+    local n, more, titleMore = 0, 0, 0   -- more: a question longer than two lines moves its buttons down
+    local function titleShift() return math.max(0, math.ceil((tonumber((f.title:GetStringHeight())) or 0) - 18)) end
     local function put(row, col, cols, text, act, closes, on)
+        if n == 0 then
+            titleMore = titleShift()
+            if f.kind ~= "ask" then more = math.max(0, math.ceil((tonumber((f.line:GetStringHeight())) or 0) - 16)) end
+        end
         n = n + 1
+        f.buttons[n] = f.buttons[n] or f.makeButton()
         local b, w = f.buttons[n], math.floor((330 - 20 - (cols - 1) * 4) / cols)
         b:SetWidth(w)
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", f, "TOPLEFT", 10 + (col - 1) * (w + 4), (f.kind == "ask" and -54 - more or -44) - (row - 1) * 24)
+        b:SetPoint("TOPLEFT", f, "TOPLEFT", 10 + (col - 1) * (w + 4), (f.kind == "ask" and -54 or -44) - more - titleMore - (row - 1) * 24)
         b:SetText(text)
         b.udlPick, b.udlFirst = on and true or false, false
         b.act, b.closes = act, closes
@@ -1578,9 +1672,11 @@ function G.groupFill()
         if rows > before and (pace or stay) then f.title:SetText("Pace, time and loot rule") end
     end
     for i = n + 1, #f.buttons do f.buttons[i]:Hide() end
-    f:SetHeight(50 + rows * 24 + more)
+    titleMore = math.max(titleMore, titleShift())
+    f:SetHeight(50 + rows * 24 + more + titleMore)
     pcall(G.lookPanel, f, f.bg)
     for i = 1, n do G.boxLook(f.buttons[i], f.buttons[i].udlPick, f.buttons[i].udlFirst) end
+    if ns.stream and ns.stream.on and f:IsShown() then pcall(G.stWalk, f) end
 end
 -- Show the box, unless the member wants the questions on the tracker only.
 function G.groupAsk(kind, force)
@@ -1596,6 +1692,7 @@ function G.groupAsk(kind, force)
     G.groupFill()
     if type(at) == "table" then f:ClearAllPoints(); f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2]) else G.askPlace(f, f:IsShown()) end
     f:Show()
+    if ns.stream and ns.stream.on then pcall(G.stWalk, f) end
     return f
 end
 
@@ -1629,24 +1726,48 @@ function G.groupRunEnd()
     b.left = time()
     for _, m in pairs(b.out) do m.tries, m.next = 0, 0 end
     if G.featureOn("whatwrong") then G.wipeReport(b) end
-    G.handsDrop("pace")
+    G.handsDrop("pace"); G.handsDrop("firsttime")
     if G.groupFrame and G.groupFrame.kind == "pace" then G.groupFrame:Hide() end
     G.groupDraw()
+end
+
+function G.groupOrderSame(order, n)
+    if type(order) ~= "table" or #order ~= n or G.groupNames ~= G.groupNamesBase then return false end
+    if IsInRaid and IsInRaid() then
+        for i = 1, n do
+            local name = UnitName("raid" .. i)
+            if not (G.readable(name) and name) or order[i] ~= name then return false end
+        end
+    else
+        if order[1] ~= me then return false end
+        for i = 1, n - 1 do
+            local name = UnitName("party" .. i)
+            if not (G.readable(name) and name) or order[i + 1] ~= name then return false end
+        end
+    end
+    return true
 end
 
 function G.groupTick()
     if not (db and db.ui and me) or G.practice or not G.groupOn() then return end
     local now, n = time(), G.groupSize()
-    if n < 2 then if G.gp then G.groupReset(); G.groupDraw(); G.handsDrop("pace"); G.handsDrop("wipe") end return end
+    if n < 2 then if G.gp then G.groupReset(); G.groupDraw(); G.handsDrop("pace"); G.handsDrop("wipe"); G.handsDrop("firsttime") end return end
     local b = G.groupBook()
     -- Someone joined or left: every pick is told again, so a member who left no longer counts.
-    local names = G.groupNames()
     local changed = false
-    if #names == n then
-        table.sort(names)
-        local members = table.concat(names, "|")
-        changed = b.members ~= nil and b.members ~= members
-        b.members = members
+    if not G.groupOrderSame(b.memberOrder, n) then
+        local names = G.groupNames()
+        if #names == n then
+            local order = {}
+            for i = 1, n do order[i] = names[i] end
+            b.memberOrder = order
+            table.sort(names)
+            local members = table.concat(names, "|")
+            changed = b.members ~= nil and b.members ~= members
+            b.members = members
+        else
+            b.memberOrder = nil
+        end
     end
     if b.size ~= n or changed then
         if b.size > 0 then b.picks, b.stays = {[b.token] = b.mine}, {[b.token] = b.stay} end
@@ -1950,6 +2071,7 @@ function G.practiceDungeon()
     else
         -- 0.268.0 (Decide 293): a record's bosses need 30 seconds each since the hand was locked. The practice run began
         -- ten minutes ago, so the hands of the others count from then.
+        if r.hand then r.hand.lockedAt, r.hand.liveAt = d.run.start, d.run.start end
         for _, name in ipairs(d.all) do   -- one who left the group still holds the hand
             if name ~= me then G.practiceAs(name, function()
                 local h = ns.rites(db).hand
@@ -2022,7 +2144,7 @@ function G.gather(id)
     local quest
     for _, e in ipairs(G.gatherNeeds()) do if e.id == tonumber(id) then quest = e end end
     assert(quest, "Nobody online needs that quest now")
-    local g, now, group = ns.gatherBook(db), time(), G.gatherGroup()
+    local g, now, group = ns.gatherBook(db), G.serverNow(), G.gatherGroup()
     assert(not (g.mine and g.mine.id == quest.id and now - g.mine.at < ns.GATHER_GAP), "You asked a moment ago")
     if g.mine and g.mine.id ~= quest.id then G.gatherStop() end
     local to, asked, n = {}, {}, 0
@@ -2030,6 +2152,7 @@ function G.gather(id)
         if not group[name:lower()] then to[name] = true; asked[name:lower()] = name; n = n + 1 end
     end
     assert(n > 0, "Everyone who needs it is in your group")
+    assert(courier, "Not ready yet. Try again in a moment.")
     g.mine = {id = quest.id, title = quest.title, size = quest.size, at = now, asked = asked, yes = {}, strangers = {}}
     courier.post(ns.buildGather(me, "ask", quest.id, quest.title, now), to, "Group quest ask")
     G.gatherDraw()
@@ -2041,15 +2164,16 @@ function G.gatherStop()
     g.mine = nil
     local to = {}
     for _, name in pairs(m.asked) do to[name] = true end
-    courier.post(ns.buildGather(me, "stop", m.id, m.title, time()), to, "Group quest ask")
+    if courier then courier.post(ns.buildGather(me, "stop", m.id, m.title, G.serverNow()), to, "Group quest ask") end
     G.gatherDraw()
     return "You stopped gathering for " .. m.title
 end
 function G.gatherJoin(name)
     local a = assert(ns.gatherBook(db).asks[tostring(name or ""):lower()], "That ask is over")
     assert(not a.joined, "You said yes already. Wait for the invite")
+    assert(courier, "Not ready yet. Try again in a moment.")
     a.joined = true
-    courier.post(ns.buildGather(me, "yes", a.id, a.title, time()), {[a.by] = true}, "Group quest answer")
+    courier.post(ns.buildGather(me, "yes", a.id, a.title, G.serverNow()), {[a.by] = true}, "Group quest answer")
     G.gatherDraw()
     return "You said yes to " .. a.by .. ". Wait for the invite"
 end
@@ -2066,7 +2190,7 @@ function G.gatherSay(name)
     for _, s in ipairs(m.strangers) do
         if ns.sameName(s.name, name) then
             assert(not s.said, "You whispered them already")
-            if not G.practice then SendChatMessage(ns.gatherWhisper(m.title), "WHISPER", nil, s.name) end
+            if not G.practice then assert(G.sendChat(ns.gatherWhisper(m.title), "WHISPER", nil, s.name), "Chat is not available right now") end
             s.said = true
             G.gatherDraw()
             return (G.practice and "In the real game this whispers " or "Whispered ") .. s.name
@@ -2125,7 +2249,7 @@ end
 function G.gatherTick()
     if not (db and me) or not G.featureOn("elitequests") or (G.gatherAt or 0) > time() - 5 then return end
     G.gatherAt = time()
-    ns.gatherTrim(db, time())
+    ns.gatherTrim(db, G.serverNow())
     if G.practice then return end
     local g, quest = ns.gatherBook(db), nil
     if g.mine then quest = g.mine.title end
@@ -2140,7 +2264,7 @@ function G.gatherTick()
         end
     end
     for k, m in pairs(g.met) do
-        if group[k] then m.left = nil elseif not m.left then m.left = time(); changed = true end
+        if group[k] then m.left = nil elseif not m.left then m.left = G.serverNow(); changed = true end
     end
     if changed then G.gatherDraw() end
 end
@@ -2222,7 +2346,7 @@ function G.practiceGather()
     if not G.featureOn("elitequests") then return false, "Elite quest groups is off in Settings, Feature switches." end
     if P.gatherWho ~= P.as.name then P.gatherWho, P.gatherStep = P.as.name, 0 end
     P.gatherStep = (P.gatherStep or 0) % #ns.PRACTICE_GATHER + 1
-    local step, mate, now = ns.PRACTICE_GATHER[P.gatherStep], ns.practiceMate(P.as.name), time()
+    local step, mate, now = ns.PRACTICE_GATHER[P.gatherStep], ns.practiceMate(P.as.name), G.serverNow()
     local g, title, line = ns.gatherBook(db), "Hogger's Head", nil
     if step == "asked" then
         db.gather = nil
@@ -2334,7 +2458,7 @@ function G.fillOpen(place, role)
     assert(G.fillOn(), "Raid fill-ins is off in Settings, Feature switches")
     assert(G.fillMay(), "Only the raid leader, or a raid assistant with the Invites job, looks for fill-ins")
     place = assert(place or G.fillPlace(), "Go into the raid first, or choose a raid on the Calendar")
-    ns.fillBook(db).mine = {place = place, gone = {{role = role or "Any"}}, at = time(), asked = {}, yes = {}, invited = {}}
+    ns.fillBook(db).mine = {place = place, gone = {{role = role or "Any"}}, at = G.serverNow(), asked = {}, yes = {}, invited = {}}
     G.fillDraw()
     local offer = G.fillOffer(G.fillWho(), ns.fillBook(db).mine)
     return place .. ": " .. offer .. ". See Dungeons and raids"
@@ -2349,10 +2473,11 @@ end
 function G.fillAsk()
     assert(not G.fillSample, "This is a sample")
     assert(G.fillMay(), "Only the raid leader, or a raid assistant with the Invites job, asks")
-    local m, now = assert(ns.fillBook(db).mine, "You are not looking for a fill-in"), time()
+    local m, now = assert(ns.fillBook(db).mine, "You are not looking for a fill-in"), G.serverNow()
     assert(now - (m.askedAt or 0) >= ns.FILL_GAP, "You asked a moment ago")
     assert(G.practice or G.chatLocked() ~= true, "Messages wait during this fight. Whisper them, or ask again after it")
-    local lock, n = ns.lockFor(G.fillLocks(), m.place, G.serverNow()), 0
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local lock, n = ns.lockFor(G.fillLocks(), m.place, now), 0
     for _, r in ipairs(G.fillWho()) do
         if ns.fillAskable(r) and not m.yes[r.name:lower()] then
             m.asked[r.name:lower()] = r.name
@@ -2369,7 +2494,7 @@ function G.fillWhisperTo(name)
     local m = assert(ns.fillBook(db).mine, "You are not looking for a fill-in")
     for _, r in ipairs(G.fillWho()) do
         if ns.sameName(r.name, name) then
-            if not G.practice then SendChatMessage(ns.fillWhisper(m.place, r.role, r.state), "WHISPER", nil, roster[r.name] and roster[r.name].full or r.name) end
+            if not G.practice then assert(G.sendChat(ns.fillWhisper(m.place, r.role, r.state), "WHISPER", nil, G.wowTarget(r.name) or ns.characterName(r.name)), "Chat is not available right now") end
             m.asked[r.name:lower()] = r.name
             m.told = m.told or {}; m.told[r.name:lower()] = true
             G.fillDraw()
@@ -2392,16 +2517,17 @@ function G.fillStop()
     g.mine = nil
     local to = {}
     for _, name in pairs(m.asked) do to[name] = true end
-    if next(to) then courier.post(ns.buildFill(me, "stop", m.place, nil, nil, time()), to, "Raid fill-in ask") end
+    if next(to) and courier then courier.post(ns.buildFill(me, "stop", m.place, nil, nil, G.serverNow()), to, "Raid fill-in ask") end
     G.fillDraw()
     return "You stopped looking for a fill-in"
 end
 function G.fillAccept(by)
     local a = assert(ns.fillBook(db).asks[tostring(by or ""):lower()], "That ask is over")
     assert(not a.joined, "You said yes already. Wait for the invite")
+    assert(courier, "Not ready yet. Try again in a moment.")
     a.joined = true
     G.askDone("fill")
-    courier.post(ns.buildFill(me, "yes", a.place, a.role, a.id, time()), {[a.by] = true}, "Raid fill-in answer")
+    courier.post(ns.buildFill(me, "yes", a.place, a.role, a.id, G.serverNow()), {[a.by] = true}, "Raid fill-in answer")
     G.fillDraw()
     return "You said yes to " .. a.by .. ". Wait for the invite"
 end
@@ -2443,10 +2569,10 @@ end
 function G.fillLeft(gone, place)
     local g = ns.fillBook(db)
     local m = g.mine
-    if not (m and ns.samePlace(m.place, place)) then m = {place = place, gone = {}, at = time(), asked = {}, yes = {}, invited = {}}; g.mine = m end
+    if not (m and ns.samePlace(m.place, place)) then m = {place = place, gone = {}, at = G.serverNow(), asked = {}, yes = {}, invited = {}}; g.mine = m end
     if m.gone[1] and not m.gone[1].name then m.gone = {} end
     for _, x in ipairs(gone) do m.gone[#m.gone+1] = {name = x.name, role = G.fillRoleOf(x, place)} end
-    m.at = time()
+    m.at = G.serverNow()
     local list = G.fillWho()
     local n = #list
     local offer, sure = G.fillOffer(list, m)
@@ -2462,7 +2588,7 @@ end
 function G.fillTick()
     if not G.fillOn() or (G.fillAt or 0) > time() - 3 then return end
     G.fillAt = time()
-    ns.fillTrim(db, time())
+    ns.fillTrim(db, G.serverNow())
     if G.practice then return end
     G.fillPlace()
     local now, n = G.fillRaid()
@@ -2607,7 +2733,7 @@ function G.practiceFill()
     if not G.featureOn("fillins") then return false, "Raid fill-ins is off in Settings, Feature switches." end
     if P.fillWho ~= P.as.name then P.fillWho, P.fillStep = P.as.name, 0 end
     P.fillStep = (P.fillStep or 0) % #ns.PRACTICE_FILL + 1
-    local step, mate, now = ns.PRACTICE_FILL[P.fillStep], ns.practiceMate(P.as.name), time()
+    local step, mate, now = ns.PRACTICE_FILL[P.fillStep], ns.practiceMate(P.as.name), G.serverNow()
     local place, reset, line = "Molten Core", G.serverNow() + 3 * 86400, nil
     local function record(name, id) ns.keyBook(db).members[name] = {at = G.serverNow() - 1200, done = {}, near = {}, locks = id and {{place = place, reset = reset, id = id}} or {}} end
     if step == "left" then
@@ -2708,17 +2834,18 @@ function G.unOnline(name) return G.gatherOnline(name) end
 function G.unList(all) return ns.unfinList(db, G.practiceSends() and not G.unSampleLevel and G.mdLevel() or G.unLevel(), all) end
 -- Tell the guild your list when it changed. Private, or hidden entries, are never sent.
 function G.unTell(force)
-    if not G.unOn() or G.unSample or G.practice and not G.practiceSends() or not (courier and roster[me]) then return end
+    if not G.unOn() or G.unSample or G.practice and not G.practiceSends() or not (courier and roster[me]) then return false end
     local b, now = ns.unfinBook(db), time()
     local list = b.private and {} or G.unList()
     local json = ns.buildUnfinished(me, list, G.serverNow())
     local key = json:gsub('"at":%d+', "")
-    if not force and key == b.toldKey and now - (G.unToldAt or 0) < 12 * 3600 then return end
-    if not force and #list == 0 and b.toldKey == nil then return end
-    if now - (G.unToldAt or 0) < (force and 5 or 120) then return end
-    if not G.guildOK() or G.holdGuild() then return end
+    if not force and key == b.toldKey and now - (G.unToldAt or 0) < 12 * 3600 then return false end
+    if not force and #list == 0 and b.toldKey == nil then return false end
+    if not (force and b.private) and now - (G.unToldAt or 0) < (force and 5 or 120) then return false end
+    if not G.guildOK() or G.holdGuild() then return false end
     G.unToldAt, b.toldKey = now, key
     courier.broadcast(json)
+    return true
 end
 function G.unAsk(place)
     assert(G.unOn(), "Unfinished business is off in Settings, Feature switches")
@@ -2734,6 +2861,7 @@ function G.unAsk(place)
         if not group[name:lower()] then to[name] = true; asked[name:lower()] = name; n = n + 1 end
     end
     assert(n > 0, "Nobody else online needs it now")
+    assert(courier, "Not ready yet. Try again in a moment.")
     b.mine = {place = place, asked = asked, yes = {}, invited = {}, at = now}
     courier.post(ns.buildUnfinAsk(me, "ask", place, now), to, "Unfinished business ask")
     G.unDraw()
@@ -2745,13 +2873,14 @@ function G.unStop()
     b.mine = nil
     local to = {}
     for _, name in pairs(m.asked) do to[name] = true end
-    courier.post(ns.buildUnfinAsk(me, "stop", m.place, time()), to, "Unfinished business ask")
+    if courier then courier.post(ns.buildUnfinAsk(me, "stop", m.place, time()), to, "Unfinished business ask") end
     G.unDraw()
     return "You stopped asking for " .. m.place
 end
 function G.unYes(by)
     local a = assert(ns.unfinBook(db).asks[tostring(by or ""):lower()], "That ask is over")
     assert(not a.joined, "You said yes already. Wait for the invite")
+    assert(courier, "Not ready yet. Try again in a moment.")
     a.joined = true
     G.askDone("unfin")
     courier.post(ns.buildUnfinAsk(me, "yes", a.place, time()), {[a.by] = true}, "Unfinished business answer")
@@ -2791,9 +2920,15 @@ end
 function G.unPrivate()
     local b = ns.unfinBook(db)
     b.private = not b.private or nil
-    pcall(G.unTell, true)
+    local ok, sent = pcall(G.unTell, true)
     G.unDraw()
-    return b.private and "Your list is private. Guildmates no longer see what you need" or "Guildmates can see which dungeons you still need"
+    if b.private then
+        if not (ok and sent) and G.holdGuild() then
+            return "Your list is private. The guild is told when you leave this instance"
+        end
+        return "Your list is private. Guildmates no longer see what you need"
+    end
+    return "Guildmates can see which dungeons you still need"
 end
 function G.unOpenPlace(place) G.unOpenAt = G.unOpenAt ~= place and place or nil; G.unDraw(); return place end
 function G.unShowHidden() G.unAll = not G.unAll or nil; G.unDraw(); return G.unAll and "Hidden entries are shown" or "Hidden entries are off the list" end
@@ -3012,15 +3147,15 @@ function G.capTell(force)
     local flip = b.saidCapped ~= capped or (b.said == "off") ~= (key == "off")
     if not force and (key == b.said or (not flip and time() - (b.saidAt or 0) < 300)) then return end
     b.said, b.saidCapped, b.saidAt = key, capped, time()
-    courier.broadcast(ns.buildCap(me, {off = b.private, capped = capped, have = b.private and 0 or have, cap = b.private and 0 or cap, ends = G.capEnds()}, G.serverNow()))
+    courier.broadcast(ns.buildCap(me, {off = b.private, capped = not b.private and capped, have = b.private and 0 or have, cap = b.private and 0 or cap, ends = b.private and 0 or G.capEnds()}, G.serverNow()))
 end
 function G.capTickNow()
     if not G.capOn() then return end
     -- The match is over once: the scoreboard and the game's own event both say so.
     if G.capPaid and G.instanceKind() ~= "pvp" then G.capPaid = nil end
-    local have, cap = G.capRead()
     if (G.capAt or 0) > time() - 10 then return end
     G.capAt = time()
+    local have, cap = G.capRead()
     ns.capTrim(db, G.serverNow())
     local b, capped = ns.capBook(db), ns.capMine(db, have, cap, G.serverNow())
     if capped and b.toldEnds ~= G.capEnds() then
@@ -3058,6 +3193,7 @@ function G.capAsk(name)
     assert(found.online, found.name .. " is offline")
     local b, k, now = ns.capBook(db), found.name:lower(), G.serverNow()
     assert(not (b.asked[k] and now - b.asked[k].at < ns.CAP_ASK_GAP), "You asked a moment ago")
+    assert(courier, "Not ready yet. Try again in a moment.")
     b.asked[k] = {name = found.name, at = now}
     courier.post(ns.buildCapAsk(me, "ask", now), {[found.name] = true}, "Ask to queue")
     G.capDraw()
@@ -3066,6 +3202,7 @@ end
 function G.capYes(name)
     local b, k = ns.capBook(db), tostring(name):lower()
     local a = assert(b.asks[k], "That ask is over")
+    assert(courier, "Not ready yet. Try again in a moment.")
     b.asks[k] = nil
     G.askDone("queue")
     courier.post(ns.buildCapAsk(me, "yes", G.serverNow()), {[a.by] = true}, "Ask to queue")
@@ -3105,8 +3242,9 @@ function G.capMatch(names)
     local who, left = ns.capBonus(db, (G.capMe()), names or G.groupGuildmates(), G.today(), G.serverNow())
     if not who then return nil end
     local souls = ns.pveNum(db, "capsouls")
-    local got = G.addSouls(souls) or 0
-    G.alert("capbonus", ("You are capped and helped %s%s. %d more today"):format(who, got > 0 and ": " .. ns.plural(got, "bonus Soul") or "", left))
+    local got = G.addSoulsOnce(souls) or 0
+    local waits = G.soulsWait("cap|" .. tostring(now), souls, got, "Past the cap", "all")
+    G.alert("capbonus", ("You are capped and helped %s%s%s. %d more today"):format(who, got > 0 and ": " .. ns.plural(got, "bonus Soul") or "", waits, left))
     return who
 end
 -- Rows for the tracker and the screen: {text, color, id, button}.
@@ -3143,7 +3281,7 @@ function G.capScreen()
     local rows = G.capRows(5)
     for _, r in ipairs(G.qpRows(4)) do rows[#rows+1] = r end
     rows[#rows+1] = G.qpOwnRow()
-    local capped, byHand
+    local capped, byHand, _
     if G.capOn() then capped, _, _, byHand = G.capMe() end
     if byHand and G.capPlays() then rows[#rows+1] = {capped and "You ticked I am capped. Select to take it back" or "Reached the weekly rank cap? Select to tick I am capped", nil, "caphand:"} end
     while #rows > #G.lfgRows do table.remove(rows) end
@@ -3289,7 +3427,18 @@ function G.leftTake(name, how)
     end
     local json = ns.buildLeftTake(me, name, G.serverNow())
     ns.receiveLeftTake(db, json, ns.decode(json), me, me, roster)
-    courier.broadcast(json)
+    local to = {}
+    local m = ns.leftBook(db).members[ns.shortName(name):lower()]
+    local rec = ns.talkBook and ns.talkBook(db).people[ns.shortName(name):lower()]
+    for rname, r in pairs(roster) do
+        if not ns.sameName(rname, me) and not ns.sameName(rname, name) then
+            local isRole = r.rank == "Knight" or r.rank == "Inner Council"
+            local isMentor = m and m.mentor and ns.sameName(m.mentor, rname)
+            local isRec = rec and rec.recruiter and rec.recruiter ~= "" and ns.sameName(rec.recruiter, rname)
+            if isRole or isMentor or isRec then to[ns.shortName(rname)] = true end
+        end
+    end
+    if next(to) then courier.post(json, to, "Nobody left out") end
     G.askDone("left:" .. ns.shortName(name):lower())
     G.leftDraw()
     return msg
@@ -3306,8 +3455,7 @@ function G.leftCatchUp()
     G.leftSent = nil
     local old = G.serverNow() - ns.leftRule(db).watch * 86400
     for k, t in pairs(b.taken) do
-        if t.at < old then b.taken[k], b.told[k], b.members[k] = nil, nil, nil
-        elseif ns.sameName(t.by, me) and t.json then courier.broadcast(t.json) end
+        if t.at < old then b.taken[k], b.told[k], b.members[k] = nil, nil, nil end
     end
     if b.rule and b.rule.json and ns.sameName(b.rule.by, me) and roster[me] and roster[me].rank == "Inner Council" then courier.broadcast(b.rule.json) end
 end
@@ -3324,13 +3472,13 @@ function G.leftSetRule(key)
     return n[key]
 end
 -- The Roster: Invite and Whisper on an open line that waits.
-function G.leftRowButtons(row, name)
-    if not (name and G.leftWaits(name)) then if row.leftA then row.leftA:Hide(); row.leftB:Hide() end return end
+function G.leftRowButtons(row, name, btnY)
+    if not (name and G.leftWaits(name)) then if row.leftA then row.leftA:Hide(); row.leftB:Hide() end return false end
     if not row.leftA then
         for i, b in ipairs({{"leftA", "Invite", "invite", -4}, {"leftB", "Whisper", "whisper", -80}}) do
             local w = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
             w:SetSize(72, 18)
-            w:SetPoint("TOPRIGHT", row, "TOPRIGHT", b[4], -21)
+            w:SetPoint("TOPRIGHT", row, "TOPRIGHT", b[4], btnY or -21)
             w:SetText(b[2])
             w:SetScript("OnClick", function(self)
                 local ok, msg = pcall(G.leftTake, self.member, b[3])
@@ -3340,7 +3488,11 @@ function G.leftRowButtons(row, name)
             row[b[1]] = w
         end
     end
+    local y = btnY or -21
+    row.leftA:ClearAllPoints(); row.leftA:SetPoint("TOPRIGHT", row, "TOPRIGHT", -4, y)
+    row.leftB:ClearAllPoints(); row.leftB:SetPoint("TOPRIGHT", row, "TOPRIGHT", -80, y)
     for _, w in ipairs({row.leftA, row.leftB}) do w.member = name; w:Show() end
+    return true
 end
 function G.leftSettings()
     local function days(key, text)
@@ -3482,6 +3634,7 @@ function G.companyMake()
     f.reason:SetAutoFocus(false)
     f.reason:SetMaxLetters(ns.AVOID_MAX)
     f.reason:SetScript("OnEscapePressed", f.reason.ClearFocus)
+    if G.skinInput then pcall(G.skinInput, f.reason) end
     f.keep = G.companyButton(f, "Keep private", 173)
     f.share = G.companyButton(f, "Share with the guild", 173)
     f.more = G.companyButton(f, "More", 114)
@@ -3513,12 +3666,12 @@ function G.companyDraw(open)
     c.page = (c.page - 1) % pages + 1
     f.title:SetText(c.mode == "run" and "Who was in your group?" or "Names to avoid")
     f.line:SetText(safeText(c.mode == "run" and (c.place or "Your last run") .. ". Skipping is fine. Nobody you mark is told" or #list == 0 and "No names. Only you see your own marks" or "Shared names leave after 90 days"))
-    local y, rank = -46, myRank()
+    local lineMore = math.max(0, math.ceil((tonumber((f.line:GetStringHeight())) or 0) - 16))
+    local y, rank = -46 - lineMore, myRank()
     for i, r in ipairs(f.rows) do
         local m = list[(c.page - 1) * #f.rows + i]
         r.text:SetShown(m ~= nil); r.one:SetShown(m ~= nil); r.two:SetShown(m ~= nil)
         if m then
-            r.text:ClearAllPoints(); r.text:SetPoint("TOPLEFT", f, "TOPLEFT", 10, y - 4)
             r.one:ClearAllPoints(); r.one:SetPoint("TOPRIGHT", f, "TOPRIGHT", -110, y)
             r.two:ClearAllPoints(); r.two:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, y)
             if c.mode == "run" then
@@ -3536,6 +3689,15 @@ function G.companyDraw(open)
                 r.two:SetShown((rank == "Knight" or rank == "Inner Council") and #ns.avoidReports(db, m.name, G.serverNow()) > 0)
                 r.one.act = function() return G.avoidBack(m.name) end
                 r.two.act = function() return G.avoidRemove(m.name) end
+            end
+            r.text:ClearAllPoints()
+            r.text:SetPoint("TOPLEFT", f, "TOPLEFT", 10, y - 4)
+            if r.one:IsShown() then
+                r.text:SetPoint("RIGHT", r.one, "LEFT", -6, 0)
+            elseif r.two:IsShown() then
+                r.text:SetPoint("RIGHT", r.two, "LEFT", -6, 0)
+            else
+                r.text:SetPoint("RIGHT", f, "RIGHT", -10, 0)
             end
             y = y - 23
         end
@@ -3562,6 +3724,7 @@ function G.companyDraw(open)
     pcall(G.lookPanel, f, f.bg)
     for _, b in ipairs(f.all) do pcall(G.skin, b) end
     if open then f:Show() end
+    if ns.stream and ns.stream.on and f:IsShown() then pcall(G.stWalk, f) end
 end
 -- Good company goes to the recruiters, with your name and nothing else.
 function G.companySend(m, place)
@@ -3577,7 +3740,10 @@ function G.companySend(m, place)
         if kind == "company" then G.onCompany(e) end
     end
     assert(n > 0 or mine, "No recruiter is known yet")
-    if n > 0 then courier.post(json, to, "Good stranger") end
+    if n > 0 then
+        assert(courier, "Not ready yet. Try again in a moment.")
+        courier.post(json, to, "Good stranger")
+    end
 end
 function G.companyGood(m)
     G.companySend(m, G.companyNow and G.companyNow.place or "")
@@ -3631,8 +3797,10 @@ function G.avoidRemove(name)
 end
 function G.avoidCmd(rest)
     assert(G.playOn(), "Play with new players is off in Settings, Feature switches")
-    local name = ns.adTrim(rest):match("^%S+")
-    if name then
+    local raw = ns.adTrim(rest):gsub("%s+", " ")
+    local name = raw ~= "" and ns.validPlayerName(raw, 48) or nil
+    if raw ~= "" then
+        assert(name, "Write a valid player name")
         assert(not G.inGuild(name), "Not for guildmates")
         local m = {name = name:sub(1, 1):upper() .. name:sub(2)}
         G.companyNow = {mode = "run", place = "By hand", list = {m}, page = 1, avoid = m}
@@ -3671,8 +3839,8 @@ function G.guestMay(e) return e and not e.cancelled and G.playOn() and ns.isRecr
 function G.guestAdd(name, off)
     local e = assert(G.selectedEvent(), "Choose an event first")
     assert(G.guestMay(e), "Only recruiters add guests")
-    name = ns.shortName(ns.adTrim(name)):sub(1, 24)
-    assert(name ~= "" and not name:find("%s"), "Write the guest's name first")
+    name = ns.validPlayerName(ns.adTrim(name), 48)
+    assert(name, "Write the guest's name first")
     assert(not G.inGuild(name), name .. " is in the guild. Members sign up themselves")
     local old = db.guests and db.guests[e.id] and db.guests[e.id][name:lower()]
     assert(not off or old and not old.off, name .. " is not a guest here")
@@ -3708,7 +3876,7 @@ function G.guestTick()
         local function say(text, status)
             local contact = G.talkGet(g.name)
             if contact and contact.status == "Do not contact" then G.askDone("guest"); return "Do not contact. Nothing was sent" end
-            if G.practice then G.practiceSay("you whisper " .. g.name .. ": " .. text) else SendChatMessage(text, "WHISPER", nil, g.name) end
+            if G.practice then G.practiceSay("you whisper " .. g.name .. ": " .. text) else assert(G.sendChat(text, "WHISPER", nil, G.wowTarget(g.name) or ns.characterName(g.name)), "Chat is not available right now") end
             local t = G.talkOn() and G.talkGet(g.name)
             if t and t.status ~= "Joined" and t.status ~= "Do not contact" then pcall(G.talkPut, t, {status = status}) end
             G.askDone("guest")
@@ -3897,7 +4065,8 @@ end
 function G.stayCatchUp(who)
     if G.practice or not courier or not G.leftOn() then return end
     if G.stayTold then G.stayTold[ns.shortName(who)] = nil end
-    if G.helpNewOn() then courier.post(ns.buildHelper(me, true, ns.leftBook(db).helpers[ns.shortName(me):lower()].at), {[ns.shortName(who)] = true}, "First week") end
+    local h = ns.leftBook(db).helpers[ns.lowName(me)]
+    if h and h.at then courier.post(ns.buildHelper(me, h.on == true, h.at), {[ns.shortName(who)] = true}, "First week") end
 end
 function G.staySettings()
     G.settingChoice("Happy to help new members", "Off", function() G.helpNewSet(not G.helpNewOn()) end,
@@ -4241,7 +4410,7 @@ function G.runsPartRows(part)
     if part == "mine" then
         for i, rc in ipairs(ns.runs(db).list) do
             if i > 10 then break end
-            out[#out + 1] = {safeText(rc.place), ns.displayDate(rc.start), (tonumber(rc.minutes) or 0) .. " min", tostring(#rc.bosses), tostring(rc.deaths or 0), G.runsWith(rc.with)}
+            out[#out + 1] = {safeText(rc.place), ns.displayDate(rc.start), (tonumber(rc.minutes) or 0) .. " min", tostring(type(rc.bosses) == "table" and #rc.bosses or 0), tostring(rc.deaths or 0), G.runsWith(rc.with)}
             if G.runProofOn() then
                 local proof = ns.runProofOf(db, rc)
                 out[#out].proof, out[#out].file = proof and "Saved" or "None", proof and proof.file or nil
@@ -4252,7 +4421,8 @@ function G.runsPartRows(part)
     local list = part == "fastest" and ns.guildRecords(db) or ns.recentGuildRuns(db)
     for i, g in ipairs(list) do
         if part == "guild" and i > 10 then break end
-        out[#out + 1] = {safeText(g.place), ns.displayDate(g.start > 0 and g.start or g.seen), g.minutes .. " min", tostring(#g.bosses), safeText(g.by), g.waiting and "Waiting" or G.runsWith(g.with)}
+        local st = tonumber(g.start) or 0
+        out[#out + 1] = {safeText(g.place), ns.displayDate(st > 0 and st or g.seen), (tonumber(g.minutes) or 0) .. " min", tostring(type(g.bosses) == "table" and #g.bosses or 0), safeText(g.by), g.waiting and "Waiting" or G.runsWith(g.with)}
     end
     return out
 end
@@ -4463,33 +4633,24 @@ function G.runsLook()
     -- 0.257.0: the row stands for the pills, or for Start a run alone while no run is recorded.
     local start = G.startRunOn()
     local bar = pills or start
-    if bar and p then
-        R.set = base - 28
-        area:SetPoint(p, rel, rp, x, R.set)
-    else
-        if held and p then area:SetPoint(p, rel, rp, x, base) end
-        R.set = nil
-    end
-    R.bar:SetShown(bar)
     local info = start and G.startRunStatus()
-    R.startInfo:SetShown(info and true or false)
-    if info then R.startInfo:SetText(info) end
-    R.start:SetShown(bar and start and not info)
-    if bar then
-        R.bar:ClearAllPoints()
-        R.bar:SetPoint("TOPLEFT", view, "TOPLEFT", 0, base)
-        R.bar:SetPoint("RIGHT", view, "RIGHT", part ~= "all" and 0 or -32, 0)   -- it ends where the table ends, or the cards of the list
-    end
+    local viewW = (view.GetLeft and view:GetLeft() and view:GetRight() and (view:GetRight() - view:GetLeft())) or tonumber((view:GetWidth())) or 552
+    if viewW < 300 then viewW = 552 end
+    local barW = viewW - (part ~= "all" and 0 or 32)
+    local startW = 0
     if bar and start and not info then
         G.lsFit(R.start, "Start a run", G.startRunClick)
-        R.start:ClearAllPoints()
-        -- With no pills it stands where the first one would, as a lone button does on every screen.
-        local side = pills and "TOPRIGHT" or "TOPLEFT"
-        R.start:SetPoint(side, R.bar, side, 0, 0)
+        startW = math.ceil(tonumber((R.start:GetWidth())) or 92)
+    elseif bar and info then
+        R.startInfo:SetText(info)
+        startW = math.ceil(tonumber((R.startInfo:GetStringWidth())) or (#info * 7))
     end
+    local barH = 20
+    local pillRowY = 0
+    local startWrap = false
     for _, b in ipairs(R.pills) do if not pills then b:Hide() end end
     if pills then
-        local at = 0
+        local at, rowY = 0, 0
         for i, b in ipairs(R.pills) do
             local shown = have[b.key] == true
             b:SetShown(shown)
@@ -4498,9 +4659,10 @@ function G.runsLook()
                 local w = label and tonumber((label:GetStringWidth())) or 0
                 if w <= 0 then w = #G.RUNS_PARTS[i][2] * 6.5 end
                 w = math.ceil(w) + 24
+                if at > 0 and at + w > barW then at, rowY = 0, rowY - 24 end
                 b:SetWidth(w)
                 b:ClearAllPoints()
-                b:SetPoint("TOPLEFT", R.bar, "TOPLEFT", at, 0)
+                b:SetPoint("TOPLEFT", R.bar, "TOPLEFT", at, rowY)
                 at = at + w + 6
                 -- The chosen pill: the soft red face and a gold line. The others keep the dark face.
                 local chosen = b.key == part
@@ -4511,6 +4673,42 @@ function G.runsLook()
                     b.udlDarkEdge:SetColor(line[1], line[2], line[3], 1)
                 end
             end
+        end
+        pillRowY = rowY
+        if start and startW > 0 and at + startW > barW then startWrap = true end
+        barH = (startWrap and (20 - pillRowY + 24)) or (20 - pillRowY)
+    end
+    R.bar:SetHeight(barH)
+    if bar and p then
+        R.set = base - (barH + 8)
+        area:SetPoint(p, rel, rp, x, R.set)
+    else
+        if held and p then area:SetPoint(p, rel, rp, x, base) end
+        R.set = nil
+    end
+    R.bar:SetShown(bar)
+    R.startInfo:SetShown(info and true or false)
+    R.start:SetShown(bar and start and not info)
+    if bar then
+        R.bar:ClearAllPoints()
+        R.bar:SetPoint("TOPLEFT", view, "TOPLEFT", 0, base)
+        R.bar:SetPoint("TOPRIGHT", view, "TOPRIGHT", part ~= "all" and 0 or -32, base)   -- it ends where the table ends, or the cards of the list
+    end
+    if bar and start and not info then
+        R.start:ClearAllPoints()
+        if not pills then
+            R.start:SetPoint("TOPLEFT", R.bar, "TOPLEFT", 0, 0)
+        elseif startWrap then
+            R.start:SetPoint("TOPLEFT", R.bar, "TOPLEFT", 0, pillRowY - 24)
+        else
+            R.start:SetPoint("TOPRIGHT", R.bar, "TOPRIGHT", 0, pillRowY)
+        end
+    elseif bar and info then
+        R.startInfo:ClearAllPoints()
+        if startWrap then
+            R.startInfo:SetPoint("TOPLEFT", R.bar, "TOPLEFT", 0, pillRowY - 27)
+        else
+            R.startInfo:SetPoint("TOPRIGHT", R.bar, "TOPRIGHT", 0, pillRowY - 3)
         end
     end
     -- The first pill shows the page as it always was. Another one shows its table in the list's place.
@@ -4578,12 +4776,27 @@ function G.runsLook()
         row:SetPoint("TOPLEFT", R.content, "TOPLEFT", 0, -rowY)
         row:SetWidth(W - 2)
         for c, t in ipairs(row.cols) do
+            local colW = math.max(16, math.floor(inner * (cols[c + 1] - cols[c])) - 6)
+            if c >= 2 then
+                t:SetWidth(0)
+                if G.face then
+                    local baseSz = tonumber(db and db.ui and db.ui.textSize) or 12
+                    G.face(t, baseSz, false)
+                end
+            end
             t:SetText(cells[c])
+            if c >= 2 and G.face then
+                local baseSz = tonumber(db and db.ui and db.ui.textSize) or 12
+                local wNow = tonumber(t.GetUnboundedStringWidth and t:GetUnboundedStringWidth() or (G.modernWide and G.modernWide(t)) or t:GetStringWidth()) or 0
+                if wNow > colW and baseSz > 9 then
+                    G.face(t, math.max(9, math.floor(baseSz * colW / wNow)), false)
+                end
+            end
             local tone = c == 1 and C.text or C.muted
             t:SetTextColor(tone[1], tone[2], tone[3])
             t:ClearAllPoints()
             t:SetPoint("LEFT", row, "LEFT", 11 + math.floor(inner * cols[c]), 0)
-            t:SetWidth(math.floor(inner * (cols[c + 1] - cols[c])) - 6)
+            t:SetWidth(colW)
         end
         local height = math.max(24, math.ceil(tonumber((row.cols[1]:GetStringHeight())) or 0) + 6)
         row:SetHeight(height)

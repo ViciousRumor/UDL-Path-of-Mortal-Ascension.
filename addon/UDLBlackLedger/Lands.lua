@@ -36,12 +36,15 @@ ns.addPveRecord("udl.chart", {feature = "chartworld", heard = "ldChartHeard", ta
         if n > 150 or not (tostring(map):match("^%d+$") and type(text) == "string" and #text <= 240 and #text % 2 == 0 and not text:find("[^%w]")) then return nil, "invalid record" end
         z[tostring(map)] = text
     end
-    for map, at in pairs(type(r.done) == "table" and r.done or {}) do
-        if z[tostring(map)] and tonumber(at) and tonumber(at) <= ctx.now + 600 then done[tostring(map)] = tonumber(at) end
-    end
     local all, key = ns.pvePart(db, "charts"), low(ctx.who)
     local old = all[key]
     if old and old.at >= r.at then return key, "known" end
+    for map, at in pairs(type(r.done) == "table" and r.done or {}) do
+        local m = tostring(map)
+        if z[m] and tonumber(at) and tonumber(at) <= ctx.now + 600 then
+            done[m] = old and old.done and old.done[m] or ctx.now
+        end
+    end
     local fresh = {}
     for map in pairs(done) do if not (old and old.done[map]) then fresh[#fresh+1] = map end end
     all[key] = {name = ctx.who, at = r.at, z = z, done = done}
@@ -131,7 +134,7 @@ ns.CAMP_LAST, ns.CAMP_NEAR, ns.CAMP_BUFF_NEAR = 3600, 20, 60   -- seconds a mark
 ns.CAMP_SIT, ns.CAMP_TELL, ns.CAMP_FRESH = 60, 120, 150        -- seconds together before it pays, between two words, and until one is old
 ns.CAMP_BUFFS = {"Campfire Nearby"}                            -- the game's own buff beside a campfire
 ns.CAMP_PAY = {key = "guildcamp", souls = "campSouls", per = "day"}
-ns.addPveRecord("udl.camp", {feature = "guildcamp", keep = ns.CAMP_LAST, heard = "ldCampHeard", id = function() return "" end, take = function(db, r, ctx)
+ns.addPveRecord("udl.camp", {feature = "guildcamp", keep = ns.CAMP_LAST, heard = "ldCampHeard", id = function(r) return r.out and r.of and low(r.of) ~= low(r.by) and low(r.of) or "" end, take = function(db, r, ctx)
     local all = ns.pvePart(db, "camps")
     if r.out == true then
         local key = low(r.of or ctx.who)
@@ -178,7 +181,15 @@ ns.addPveRecord("udl.bound", {feature = "boundfive", keep = 365 * 86400, heard =
     local all, key = ns.pvePart(db, "bound"), low(ctx.who)
     if all[key] and all[key].at >= r.at then return key, "known" end
     local was = all[key]
-    all[key] = {name = ctx.who, group = r.group, on = r.on == true, since = tonumber(r.since) or r.at, at = r.at}
+    local since = tonumber(r.since) or r.at
+    if was and was.on and was.group == r.group and r.on == true then
+        since = was.since
+    else
+        local floor = ctx.now - 300
+        if since < floor then since = math.max(floor, math.min(r.at, ctx.now)) end
+        if since > ctx.now + 600 then since = ctx.now end
+    end
+    all[key] = {name = ctx.who, group = r.group, on = r.on == true, since = since, at = r.at}
     return key, (was and was.on or false) ~= (r.on == true) and "new" or "same"
 end})
 function ns.boundIn(db, group)   -- who is in, the longest first, five at most, and whoever came too late

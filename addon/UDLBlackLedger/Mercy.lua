@@ -94,19 +94,26 @@ function ns.receiveMercy(db, json, record, sender, roster, now, today)
     local blocked = ns.mercyBlocked(db, name, now, today)
     if blocked then return nil, name .. " " .. blocked end
     local m = b.marks[k]
-    if m and ns.mercyOn(db, name, now, today) and (m.at > at or m.at == at and low(m.by) <= low(by)) then return nil, "spared already" end
+    if m and ns.mercyOn(db, name, now, today) then
+        if not ns.sameName(m.by, by) or m.at > at or (m.at == at and low(m.by) <= low(by)) then
+            return nil, "spared already"
+        end
+    end
     if ns.mercyCount(db, by, now, k) >= ns.MERCY_EACH then return nil, "3 at a time" end
     b.marks[k] = {name = name, by = by, why = why, class = record.class ~= "" and record.class or nil, at = at, json = ns.minify(json)}
     return "mercy", b.marks[k]
 end
 -- A death of a member that everyone hears of (WarRecord.lua). In the open world, and with the killer known, it ends the mark.
 function ns.mercyEvent(db, record, victim, now)
-    if record.kind ~= "death" or tonumber(record.guess) ~= 0 or tonumber(record.bg) == 1 or tonumber(record.inst) == 1 or tonumber(record.duel) == 1 then return nil end
+    if record.kind ~= "death" or tonumber(record.guess) ~= 0 or tonumber(record.bg) == 1 or tonumber(record.inst) == 1
+        or tonumber(record.duel) == 1 or tonumber(record.battle) == 1 then return nil end
     local b, k = ns.mercyBook(db), low(record.enemy)
     local m = b.marks[k]
-    if not m or now >= m.at + ns.MERCY_SECONDS or (tonumber(record.stamp) or now) < m.at then return nil end
+    local stamp = tonumber(record.stamp) or now
+    if stamp > now + 300 then return nil end
+    if not m or now >= m.at + ns.MERCY_SECONDS or stamp < m.at then return nil end
     b.marks[k] = nil
-    b.ends[k] = {at = math.max(m.at, tonumber(record.stamp) or now), by = m.by, name = m.name}
+    b.ends[k] = {at = math.min(now, math.max(m.at, stamp)), by = m.by, name = m.name}
     if ns.mercyHook then pcall(ns.mercyHook, {db = db, name = m.name, victim = short(victim), giver = m.by}) end
     return m
 end

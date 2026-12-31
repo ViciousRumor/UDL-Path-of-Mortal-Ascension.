@@ -11,6 +11,7 @@ ns.NEED_DAYS = 7
 ns.NEED_OPEN = 3          -- open asks one member may have
 ns.NEED_TEXT = 60
 ns.NEED_RELAY = 3         -- asks of offline owners one addon passes on at a time
+ns.NEED_CLOSED_MAX = 20
 ns.addFeature({key = "needs", name = "Ask the guild for anything", line = "A tab on Looking for group: ask for an item, a craft or a hand. Stays 7 days", group = "Guild"})
 
 local function kindOf(k)
@@ -23,16 +24,25 @@ local function cleanText(t)
     if t == "" or #t > ns.NEED_TEXT then return nil end
     return t
 end
-local function openOf(all, owner, now, but)
+local function openOf(all, owner, now, but, directOnly)
     local n = 0
     for id, e in pairs(all) do
-        if id ~= but and low(e.owner) == low(owner) and not e.closed and (e.at or 0) + ns.NEED_DAYS * DAY > now then n = n + 1 end
+        if id ~= but and (not directOnly or not e.relayed) and low(e.owner) == low(owner) and not e.closed and (e.at or 0) + ns.NEED_DAYS * DAY > now then n = n + 1 end
     end
     return n
 end
 local function prune(all, now)
     -- 0.252.0: an ask saved without a real date goes too.
     for id, e in pairs(all) do if not (e.at and e.at + (ns.NEED_DAYS + 7) * DAY >= now) then all[id] = nil end end
+end
+local function trimClosed(all, owner)
+    local who, rows = low(owner), {}
+    for id, e in pairs(all) do
+        if type(e) == "table" and e.closed and low(e.owner) == who then
+            rows[#rows + 1] = {at = tonumber(e.closed) or tonumber(e.at) or 0, key = id, drop = function() all[id] = nil end}
+        end
+    end
+    ns.newestStay(rows, ns.NEED_CLOSED_MAX)
 end
 
 -- An ask. id: the owner's own short id. The owner's name is the sender's, never a field.
@@ -45,9 +55,10 @@ ns.addPveRecord("udl.need", {feature = "needs", keep = ns.NEED_DAYS * DAY, heard
     local old = all[id]
     if old and not old.relayed then return id, "known" end
     if r.at + ns.NEED_DAYS * DAY <= ctx.now then return nil, "too old" end
-    if openOf(all, ctx.who, ctx.now, id) >= ns.NEED_OPEN then return nil, "three open asks at most" end
+    if openOf(all, ctx.who, ctx.now, id, true) >= ns.NEED_OPEN then return nil, "three open asks at most" end
     prune(all, ctx.now)
     all[id] = {owner = ctx.who, kind = kind, text = text, at = math.min(r.at, ctx.now), closed = old and old.closed, helper = old and old.helper}
+    trimClosed(all, ctx.who)
     return id, "ask"
 end})
 
@@ -63,6 +74,8 @@ ns.addPveRecord("udl.need-close", {feature = "needs", keep = ns.NEED_DAYS * DAY,
     if e.closed then return id, "known" end
     local helper = type(r.helper) == "string" and r.helper ~= "" and #r.helper <= 40 and ctx.roster[r.helper] and r.helper or nil
     e.closed, e.helper = math.min(r.at, ctx.now), helper
+    prune(all, ctx.now)
+    trimClosed(all, ctx.who)
     return id, "closed"
 end})
 
@@ -75,6 +88,7 @@ ns.addPveRecord("udl.need-heard", {feature = "needs", heard = "needHeard", label
     local madeAt = tonumber(r.madeAt)
     if type(owner) ~= "string" or not ctx.roster[owner] or type(r.id) ~= "string" or not r.id:match("^[%w]+$") or #r.id > 24
         or not kind or not text or not madeAt then return nil, "invalid ask" end
+    if ctx.roster[owner].online then return nil, "owner is online" end
     if low(owner) == low(ctx.me) then return nil, "your own ask" end
     if madeAt > ctx.now + 600 or madeAt + ns.NEED_DAYS * DAY <= ctx.now then return nil, "too old" end
     local id = low(ns.shortName(owner)) .. "#" .. r.id
@@ -108,7 +122,7 @@ function ns.needRelay(db, now, me, roster)
     local out = {}
     for _, e in ipairs(ns.needList(db, now)) do
         local m = roster[e.owner]
-        if m and not m.online and low(e.owner) ~= low(me) and #out < ns.NEED_RELAY then
+        if not e.relayed and m and not m.online and low(e.owner) ~= low(me) and #out < ns.NEED_RELAY then
             out[#out + 1] = {owner = e.owner, id = e.id:match("#(.+)$"), kind = e.kind, text = e.text, madeAt = e.at}
         end
     end

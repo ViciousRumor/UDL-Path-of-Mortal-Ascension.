@@ -135,10 +135,17 @@ function ns.receiveInterested(db, record, sender, me, roster, now, localEdit)
     local e = clean(record)
     if not e then return nil, "no name" end
     if e.changed <= 0 or e.changed > now + 600 then return nil, "from the future" end
+    if e.claimed > 0 and (e.claimed > e.changed or e.claimed < e.added
+        or (e.status ~= "Do not contact" and e.status ~= "Joined" and e.claimed < now - ns.TALK_KEEP)) then
+        return nil, "invalid claim time"
+    end
     if e.status ~= "Do not contact" and now - e.changed > ns.TALK_KEEP then return nil, "too old" end
     local b, k = ns.talkBook(db), low(e.name)
     local old = b.people[k]
-    if old and old.status == "Do not contact" and e.status == "Joined" then return nil, "Do not contact" end
+    if old and old.status == "Do not contact" and e.status ~= "Do not contact" then
+        local senderRank = roster[sender] and roster[sender].rank
+        if senderRank ~= "Inner Council" or e.status == "Joined" then return nil, "Do not contact" end
+    end
     e = resolve(old, e, localEdit)
     if not e then return nil, "already newer" end
     b.people[k] = e
@@ -162,19 +169,42 @@ function ns.talkMost(db, via)
 end
 -- The roster marks Joined by itself, the same on every recruiter's addon.
 function ns.talkJoin(db, roster, now)
-    local seen, out = {}, {}
-    for _, e in pairs(ns.talkBook(db).people) do if e.status ~= "Joined" and e.status ~= "Do not contact" then seen[low(e.name)] = e end end
-    if not next(seen) then return out end
-    for name in pairs(roster) do
-        local e = seen[low(name)]
-        if e then e.status, e.changed = "Joined", math.min(now, e.changed + 1); out[#out+1] = e end
+    local out = {}
+    for _, e in pairs(ns.talkBook(db).people) do
+        if e.status ~= "Joined" and e.status ~= "Do not contact" then
+            local m = ns.rosterEntry and ns.rosterEntry(roster, e.name) or roster[e.name]
+            if not m then
+                for name in pairs(roster) do if low(name) == low(e.name) then m = roster[name]; break end end
+            end
+            if m then e.status, e.changed = "Joined", math.min(now, e.changed + 1); out[#out+1] = e end
+        end
     end
     return out
+end
+local function pastTrim(db, now)
+    local past = ns.talkBook(db).past
+    local active, off = {}, {}
+    for k, e in pairs(past) do
+        if type(e) ~= "table" then
+            past[k] = nil
+        elseif e.status == "Off" then
+            if now - (tonumber(e.at) or 0) > ns.TALK_KEEP then
+                past[k] = nil
+            else
+                off[#off + 1] = {at = tonumber(e.at) or 0, key = k, drop = function() past[k] = nil end}
+            end
+        else
+            active[#active + 1] = {at = tonumber(e.at) or 0, key = k, drop = function() past[k] = nil end}
+        end
+    end
+    ns.newestStay(active, ns.PAST_MAX)
+    ns.newestStay(off, ns.PAST_MAX)
 end
 function ns.talkTrim(db, now)
     local b = ns.talkBook(db)
     for k, e in pairs(b.people) do if e.status ~= "Do not contact" and now - e.changed > ns.TALK_KEEP then b.people[k] = nil end end
     for k, at in pairs(b.asked) do if now - at > ns.TALK_KEEP then b.asked[k] = nil end end
+    pastTrim(db, now)
 end
 local RANK = {New = 1, Talking = 2, Guest = 3, Joined = 4, ["Not now"] = 5, ["Do not contact"] = 6}
 function ns.talkList(db)
@@ -267,10 +297,13 @@ function ns.receivePast(db, record, sender, me, roster, now)
     local e = {at = tonumber(record.at) or 0, status = tostring(record.status)}
     for k, max in pairs({by = 40, name = 40, rank = 30, era = 60}) do e[k] = trim(record[k]):sub(1, max) end
     if e.name == "" or e.at > now + 600 or not (has(ns.PAST_STATUS, e.status) or e.status == "Off") then return nil, "not a past member" end
+    if e.status == "Off" and now - e.at > ns.TALK_KEEP then return nil, "too old" end
     local past, k = ns.talkBook(db).past, e.name:lower()
     local old = past[k]
     if old and (e.at < old.at or e.at == old.at and e.by <= old.by) then return nil, "already newer" end
     past[k] = e
+    pastTrim(db, now)
+    if not past[k] then return nil, "list is full" end
     return "past-member"
 end
 -- One name on each line: Name, old rank, era or game.

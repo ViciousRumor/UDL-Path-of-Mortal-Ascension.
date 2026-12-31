@@ -65,10 +65,13 @@ function ns.roleRanges(db, roster, now)
     for _, r in pairs(by) do
         if r.online >= ns.RANGE_ONLINE then
             local groups = math.max(1, math.floor(r.online / 5))
-            r.tank, r.heal = math.max(0, groups - r.tanks), math.max(0, groups - r.heals)
             -- One member can only do one of the two.
-            local people = r.tanks + r.heals - (r.both or 0)
-            if r.tank == 0 and r.heal == 0 and people < 2 * groups then r.heal = 2 * groups - people end
+            local both = r.both or 0
+            local remT = math.max(0, groups - (r.tanks - both))
+            local remH = math.max(0, groups - (r.heals - both))
+            local useT = math.min(both, remT)
+            local useH = math.min(both - useT, remH)
+            r.tank, r.heal = remT - useT, remH - useH
             r.short = r.tank + r.heal
             out[#out+1] = r
         end
@@ -98,7 +101,7 @@ ns.PAIR_RUNS = 3
 ns.PAIR_KEEP = 90 * DAY
 -- Finished runs with one tank and one healer: counted from the runs members report, so the count outlives that list.
 function ns.pairScan(db, me)
-    local book, n = ns.pvePart(db, "pairruns"), 0
+    local book, live, n = ns.pvePart(db, "pairruns"), {}, 0
     for _, g in ipairs(db.guildRuns or {}) do
         local mine = (g.roles or {})[low(me)]
         local want = mine == "Tank" and "Healer" or mine == "Healer" and "Tank" or nil
@@ -111,12 +114,22 @@ function ns.pairScan(db, me)
                     book[who] = x
                     local began = g.first or g.start
                     local key = ns.placeKey(g.place, g.bosses) .. math.floor((began or 0) / 600)
+                    live[who] = live[who] or {}
+                    live[who][key] = true
                     if not (x.keys[key] or x.last and x.last == began) then
-                        x.keys[key], x.last, x.n, x.role, n = true, began, x.n + 1, mine, n + 1
+                        x.keys[key], x.last, x.n, x.role, n = began or true, began, x.n + 1, mine, n + 1
                         if ns.sameName(g.by, who) then x.name = g.by end
                         for w in pairs(g.reporters or {}) do if low(w) == who then x.name = w end end
                     end
                 end
+            end
+        end
+    end
+    for who, x in pairs(book) do
+        if type(x) == "table" and type(x.keys) == "table" then
+            local keep = live[who]
+            for k in pairs(x.keys) do
+                if not (keep and keep[k]) then x.keys[k] = nil end
             end
         end
     end
@@ -130,7 +143,7 @@ ns.addPveRecord("udl.good-pair", {feature = "rolecall", keep = 90 * DAY, heard =
     local key = low(ctx.who) .. "|" .. low(r.with)
     if not newer(said[key], r) then return key, "known" end
     local stop = r.yes ~= true and r.at or said[key] and said[key].stop or nil
-    said[key] = {stop = stop, who = ctx.who, with = ns.shortName(clean(r.with, 40)), role = r.role, yes = r.yes == true, runs = math.min(9999, math.floor(tonumber(r.runs) or 0)), at = r.at}
+    said[key] = {stop = stop, who = ctx.who, with = ns.shortName(clean(r.with, 40)), role = r.role, yes = r.yes == true, runs = math.max(0, math.min(9999, math.floor(tonumber(r.runs) or 0))), at = r.at}
     local rows = {}
     for k, x in pairs(said) do if low(x.who) == low(ctx.who) then rows[#rows+1] = {at = x.at, key = k, drop = function() said[k] = nil end} end end
     ns.newestStay(rows, ns.PAIR_MOST)
@@ -190,7 +203,7 @@ ns.addPveRecord("udl.learn-run", {feature = "learnrun", keep = 14 * DAY, heard =
     list[key] = {who = ctx.who, role = r.role, place = clean(r.place), event = r.event, starts = r.starts, ends = ends, at = r.at, helpers = {}}
     return key, "new"
 end})
-ns.addPveRecord("udl.learn-join", {feature = "learnrun", keep = DAY, heard = "cwLearnHeard", id = function(r) return low(r.to) end, take = function(db, r, ctx)
+ns.addPveRecord("udl.learn-join", {feature = "learnrun", keep = 14 * DAY, heard = "cwLearnHeard", id = function(r) return low(r.to) end, take = function(db, r, ctx)
     local x = type(r.to) == "string" and fresh(ns.pvePart(db, "learn"), ctx.now)[low(r.to)]
     if not x or x.at ~= r.of then return nil, "no such run" end
     if ns.sameName(ctx.who, x.who) or r.how ~= "teach" and r.how ~= "join" and r.how ~= "out" then return nil, "invalid record" end
@@ -291,7 +304,14 @@ function ns.receiveFill(db, record, sender, roster, now)
     -- The one who steps outside asks. The yes goes to them and to the group's leader, who invites.
     local m = ns.fillBook(db).mine
     if record.kind == "yes" and record.lead == true and m and ns.fillDungeon(m.place) and ns.samePlace(m.place, record.place) and roster[sender] then
-        m.asked[low(sender)] = m.asked[low(sender)] or ns.shortName(sender)
+        local from, to = ns.fillRange(m.place)
+        local lvl = tonumber(roster[sender].level) or 0
+        local roleWanted = false
+        for _, g in ipairs(m.gone or {}) do if type(g) == "table" and g.role == record.role then roleWanted = true; break end end
+        for _, r in ipairs(m.needs or {}) do if r == record.role then roleWanted = true; break end end
+        if roleWanted and (not from or lvl <= 0 or (lvl >= from and (not to or lvl <= to + 5))) then
+            m.asked[low(sender)] = m.asked[low(sender)] or ns.shortName(sender)
+        end
     end
     local kind, what = receiveFill(db, record, sender, roster, now)
     if kind and type(what) == "table" and what.kind == "ask" and ns.fillDungeon(what.place) then

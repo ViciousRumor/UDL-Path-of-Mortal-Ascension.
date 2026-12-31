@@ -163,7 +163,10 @@ function G.tpHere()
     local map, x, y = G.myMapSpot()
     if not map then return nil end
     local k, reach = G.tpTowns(map), ns.pveNum(db, "trespassyards")
-    for _, n in ipairs(k.list) do if ns.yardsApart(k.w, k.h, x, y, n.x, n.y) <= reach then return n.name end end
+    for _, n in ipairs(k.list) do
+        local d = ns.yardsApart(k.w, k.h, x, y, n.x, n.y)
+        if d and d <= reach then return n.name end
+    end
     return nil
 end
 -- What holds the clock, as words, or nil. A step is about 3 yards or more on the map.
@@ -173,7 +176,13 @@ function G.tpWhy(now)
     local moved = not p or p.map ~= map
     if map and not moved then
         local ok, w, h = pcall(G.battleSize, map)
-        moved = (ok and w and h and ns.yardsApart(w, h, p.x, p.y, x, y) or 0) >= 3
+        local d = ok and w and h and ns.yardsApart(w, h, p.x, p.y, x, y)
+        if d then
+            moved = d >= 3
+        elseif GetUnitSpeed then
+            local okS, sp = pcall(GetUnitSpeed, "player")
+            moved = okS and (tonumber(G.readableOr(sp)) or 0) > 0
+        end
     end
     if moved or G.inCombat then G.tpStep = {map = map, x = x, y = y, at = now} end
     if not G.miPlayer(UnitIsPVP) then return "You are not flagged for PvP" end
@@ -274,7 +283,7 @@ function G.mgRow()
     if mine and mine.kb and mine.hk and mine.deaths then return mine end
 end
 function G.mgIsOver()
-    local winner = GetBattlefieldWinner and G.readableOr(GetBattlefieldWinner())
+    local winner = G.bgWinner()
     return winner ~= nil or G.matchOver == true
 end
 function G.mgTell(souls, line)

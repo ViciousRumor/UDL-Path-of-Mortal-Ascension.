@@ -18,6 +18,7 @@ ns.OMEN_KILL_SOULS = 2           -- bonus Souls for a kill inside a forecast Blo
 ns.OMEN_STREAK_MARK = 10         -- nights for Reader of Omens
 ns.OMEN_CALM = 900               -- seconds before a Bloodtide that a marked zone is warned
 ns.OMEN_FOE_NEED = 5             -- sightings before a ladder enemy gets their own omen
+ns.OMEN_FOES_MOST = 100
 
 function ns.omens(db)
     db.omens = type(db.omens) == "table" and db.omens or {}
@@ -60,7 +61,7 @@ function ns.omenNote(db, record, now)
     if ns.huntedTier and (ns.huntedTier(db, enemy) or 0) > 0 then
         local f = o.foes[enemy] or {n = 0, at = {}}
         local spot = zone .. "|" .. (h % 24)
-        f.n, f.at[spot] = f.n + 1, (f.at[spot] or 0) + 1
+        f.n, f.at[spot], f.last = f.n + 1, (f.at[spot] or 0) + 1, now
         o.foes[enemy] = f
     end
     return true
@@ -76,6 +77,22 @@ function ns.omenTrim(db, now)
             if not next(weeks) then hours[h] = nil end
         end
         if not next(hours) then o.cells[zone] = nil; o.classes[zone] = nil end
+    end
+    local keep, foes = ns.OMEN_WEEKS * 604800, {}
+    for enemy, f in pairs(o.foes) do
+        if type(f) ~= "table" or (type(f.last) == "number" and now - f.last > keep) then
+            o.foes[enemy] = nil
+        else
+            foes[#foes + 1] = {name = enemy, last = type(f.last) == "number" and f.last or 0, n = tonumber(f.n) or 0}
+        end
+    end
+    if #foes > ns.OMEN_FOES_MOST then
+        table.sort(foes, function(a, b)
+            if a.last ~= b.last then return a.last > b.last end
+            if a.n ~= b.n then return a.n > b.n end
+            return a.name < b.name
+        end)
+        for i = ns.OMEN_FOES_MOST + 1, #foes do o.foes[foes[i].name] = nil end
     end
 end
 
@@ -278,7 +295,7 @@ function ns.streakMiss(s, first, missed)
         s.pauseDay = first
         return "paused"
     end
-    s.streak, s.resetDay, s.resetFrom = 0, first + missed - 1, s.bestStreak
+    s.streak, s.resetDay, s.resetFrom, s.seventhFor = 0, first + missed - 1, s.bestStreak, nil
     return "reset"
 end
 -- Days until the next pause is ready. 0: it is ready now.
@@ -342,6 +359,7 @@ function ns.whisperGaps(db, now)
         g.dungeons = places
         g.anyRite = #ns.rites(db).records > 0
     end
+    g.omensOn = not ns.featureOn or ns.featureOn(db.ui, "omens")
     return g
 end
 
@@ -379,7 +397,7 @@ local MAKERS = {
         function(g) return {on = "chain", text = "Fell a dungeon boss, then win a world fight within 15 minutes of leaving."} end,
         function(g) return {on = "kill", pack = 2, text = "Slay an enemy who has 2 or more others at their side."} end,
         function(g) return {on = "call", text = "Answer a guildmate's Call to Arms with a kill."} end,
-        function(g) return {on = "omen", text = "Stand in a zone during its Bloodtide."} end,
+        function(g) return g.omensOn ~= false and {on = "omen", text = "Stand in a zone during its Bloodtide."} or nil end,
         function(g) return g.dungeons and not g.anyRite and {on = "rite", text = "Run any dungeon with a Bone Card and keep it."} or nil end,
         function(g) return {on = "kill", need = 2, zones = 2, text = "Slay enemies in 2 different zones today."} end,
     },
@@ -387,11 +405,15 @@ local MAKERS = {
 -- One whisper for a slot. avoid: an "on" kind already dealt today, where another can be had.
 function ns.whisperMake(slot, gaps, roll, avoidText)
     local makers = MAKERS[slot == "seventh" and "hard" or slot]
-    local picks = {}
+    local picks, all = {}, {}
     for i = 1, #makers do
         local wsp = makers[i](gaps, roll)
-        if wsp and wsp.text ~= avoidText then picks[#picks+1] = wsp end
+        if wsp then
+            all[#all+1] = wsp
+            if wsp.text ~= avoidText then picks[#picks+1] = wsp end
+        end
     end
+    if #picks == 0 then picks = all end
     local wsp = picks[roll(#picks)]
     wsp.slot, wsp.have = slot, 0
     return wsp
@@ -438,6 +460,7 @@ function ns.whisperDeal(db, day, now, roll, dayStart)
         wsp.slot = slot
         w.list[#w.list+1] = wsp
     end
+    if w.seventhFor and w.streak < w.seventhFor then w.seventhFor = nil end
     if w.streak > 0 and w.streak % ns.WHISPER_SEVENTH == 0 and w.seventhFor ~= w.streak then
         w.seventhFor = w.streak
         w.list[#w.list+1] = {slot = "seventh", on = "kill", need = 5, zones = 2, have = 0, text = "Seven days you listened. Now slay 5 enemies across 2 zones before midnight."}
@@ -516,10 +539,12 @@ function ns.whisperEvent(db, kind, info, now)
     return out
 end
 function ns.whisperLine(wsp)
-    local need = wsp.need or 1
+    if type(wsp) ~= "table" then return "" end
+    local need, have = tonumber(wsp.need) or 1, tonumber(wsp.have) or 0
+    local slot = ns.WHISPER_SLOT_NAMES[wsp.slot] or tostring(wsp.slot or "")
     -- 0.228.0: the count stands before the text, so a narrow tracker never cuts it off.
-    return ("%s %s%s: %s"):format(wsp.done and "[x]" or "[  ]", ns.WHISPER_SLOT_NAMES[wsp.slot] or wsp.slot,
-        (not wsp.done and need > 1) and (", %d of %d"):format(math.min(wsp.have or 0, need), need) or "", wsp.text)
+    return ("%s %s%s: %s"):format(wsp.done and "[x]" or "[  ]", slot,
+        (not wsp.done and need > 1) and (", %d of %d"):format(math.min(have, need), need) or "", tostring(wsp.text or ""))
 end
 function ns.whisperCount(db)
     local done, all = 0, 0

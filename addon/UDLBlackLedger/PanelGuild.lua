@@ -58,7 +58,10 @@ function G.drawRoster(rows, viewerRank)
         row:Show()
         y = y + h
     end
-    local function fontFor(fs) if type(font) == "string" then fs:SetFont(font, math.max(9, (size or 12) - 1), flags) end end
+    local cellSize = math.max(9, (size or 12) - 1)
+    local cellH = math.max(16, cellSize + 2)
+    local baseH = math.max(20 - G.near(3), cellH + 4)
+    local function fontFor(fs) if type(font) == "string" then fs:SetFont(font, cellSize, flags) end end
     for _, g in ipairs(order) do
         local list = groups[g]
         table.sort(list, function(a, b)
@@ -109,7 +112,7 @@ function G.drawRoster(rows, viewerRank)
                     local at = layout[col[1]]
                     fs:SetPoint("TOPLEFT", row, "TOPLEFT", 2 + math.floor(at.x * width), G.near(1) - 3)
                     fs:SetWidth(math.max(8, math.floor(at.w * width) - 8))
-                    fs:SetHeight(14)
+                    fs:SetHeight(cellH)
                 end
                 local cc = G.classColor(r)
                 c.name:SetText(safeText(r.display or r.name) .. (r.main and "  (alt)" or ""))
@@ -141,35 +144,47 @@ function G.drawRoster(rows, viewerRank)
                 end
                 if tally then G.tallyCells(c, r.name) end
                 local more = ns.rosterDetail(r)
-                local h = 20 - G.near(3)
-                if G.rosterOpen[r.name] then
+                local openRow = G.rosterOpen[r.name]
+                G.leftRowButtons(row, openRow and r.name)
+                G.tallyRowButton(row, openRow and r.name)
+                local h = baseH
+                if openRow then
                     if #more == 0 then more = {"Nothing more on record."} end
                     fontFor(row.detail)
                     row.detail:ClearAllPoints()
                     local pic = G.frameRow(row, r)
-                    row.detail:SetPoint("TOPLEFT", row, "TOPLEFT", 18 + pic, -20)
+                    row.detail:SetPoint("TOPLEFT", row, "TOPLEFT", 18 + pic, -baseH)
                     row.detail:SetWidth(width - 24 - pic)
                     row.detail:SetText(safeText(table.concat(more, "\n")))
                     row.detail:SetTextColor(.80, .76, .70)
                     row.detail:Show()
-                    h = math.max(pic > 0 and 72 or 0, 24 + (tonumber((row.detail:GetStringHeight())) or 14))
+                    local detailH = math.max(cellH, math.ceil(tonumber((row.detail:GetStringHeight())) or cellH))
+                    local hasBtn = (row.leftA and row.leftA:IsShown()) or (row.leftB and row.leftB:IsShown()) or (row.tallyB and row.tallyB:IsShown())
+                    if hasBtn then
+                        local btnY = -(baseH + detailH + 4)
+                        if row.leftA and row.leftA:IsShown() then row.leftA:ClearAllPoints(); row.leftA:SetPoint("TOPRIGHT", row, "TOPRIGHT", -4, btnY) end
+                        if row.leftB and row.leftB:IsShown() then row.leftB:ClearAllPoints(); row.leftB:SetPoint("TOPRIGHT", row, "TOPRIGHT", -80, btnY) end
+                        if row.tallyB and row.tallyB:IsShown() then
+                            row.tallyB:ClearAllPoints()
+                            row.tallyB:SetPoint("TOPRIGHT", row, "TOPRIGHT", row.leftA and row.leftA:IsShown() and -156 or -4, btnY)
+                        end
+                    end
+                    h = math.max(pic > 0 and 72 or 0, baseH + detailH + 4 + (hasBtn and 22 or 0))
                 else
                     row.detail:Hide()
+                    G.frameRow(row)
                 end
-                G.leftRowButtons(row, G.rosterOpen[r.name] and r.name)
-                G.tallyRowButton(row, G.rosterOpen[r.name] and r.name)
-                if not G.rosterOpen[r.name] then G.frameRow(row) end
                 row.band:SetVertexColor(1, 1, 1, light and .035 or 0)
                 if not there then place(row, h) return end
                 y = there; place(row, h)
                 row:EnableMouse(true)
                 end
                 -- 0.170.3: in a big guild only the rows in view are written, and the rest as the list is scrolled to them.
-                if not G.pagesWait or G.rosterOpen[r.name] or (y + 20 >= at0 - 200 and y <= at0 + high + 200) then write()
+                if not G.pagesWait or G.rosterOpen[r.name] or (y + baseH >= at0 - 200 and y <= at0 + high + 200) then write()
                 else
                     waiting[#waiting+1] = {y = top, i = used, write = write}
                     if G.rosterRows[used] then G.rosterRows[used]:Hide() end
-                    y = y + 20 - G.near(3)
+                    y = y + baseH
                 end
             end
         end
@@ -262,7 +277,8 @@ function G.calDetails(segments, keepScroll)
         row.text:SetTextColor(c[1], c[2], c[3])
         row.eventIndex, row.where = seg.event, seg.where
         row:EnableMouse(seg.event ~= nil)
-        local h = math.max(14, (tonumber((row.text:GetStringHeight())) or 14) + (seg.band and 6 or 2))
+        local btnH = (seg.buttons and #seg.buttons > 0) and math.max(15, math.ceil((size or 12) + 5)) or 0
+        local h = math.max(14, btnH, (tonumber((row.text:GetStringHeight())) or 14) + (seg.band and 6 or 2))
         h = G.calModernRow(row, seg, h, width, i)
         row:SetHeight(h)
         row:Show()
@@ -647,7 +663,8 @@ function G.blizzardOn(y, m, d)
     local offset = (y - base.year) * 12 + (m - base.month)
     local out, seen = {}, {}
     local ok, n = pcall(C_Calendar.GetNumDayEvents, offset, d)
-    for i = 1, (ok and n or 0) do
+    n = ok and G.readable(n) and tonumber(n) or 0
+    for i = 1, n do
         -- 0.228.0: inside dungeons and raids the game may hide these values. A hidden one is skipped.
         local got, e = pcall(C_Calendar.GetDayEvent, offset, d, i)
         if got and type(e) == "table" and G.readable(e.title) and type(e.title) == "string" and G.readable(e.calendarType)
@@ -1023,13 +1040,13 @@ end
 function G.newsLocal(at)
     local y, mo, d, h, mi = tostring(at):match("^(%d+)%-(%d+)%-(%d+)T(%d+):(%d+)")
     if not y then return tostring(at):sub(1, 10), "" end
-    local ok, t = pcall(function()
-        local now = time()
-        local offset = now - time(date("!*t", now))
-        return time({year = tonumber(y), month = tonumber(mo), day = tonumber(d), hour = tonumber(h), min = tonumber(mi), sec = 0}) + offset
-    end)
-    if not ok or type(t) ~= "number" then return tostring(at):sub(1, 10), h .. ":" .. mi end
-    return date("%Y-%m-%d", t), date("%H:%M", t)
+    local mins = ns.whenToMinutes(("%s-%s-%s %s:%s"):format(y, mo, d, h, mi))
+    if not mins then return tostring(at):sub(1, 10), h .. ":" .. mi end
+    local t = mins * 60
+    if t < 86400 then return tostring(at):sub(1, 10), h .. ":" .. mi end
+    local ok, day, hm = pcall(function() return date("%Y-%m-%d", t), date("%H:%M", t) end)
+    if not ok or type(day) ~= "string" then return tostring(at):sub(1, 10), h .. ":" .. mi end
+    return day, hm
 end
 
 -- 0.234.0: Guild News as one panel of rows, newest first. Each row has the icon of its kind, the news,
@@ -1046,6 +1063,8 @@ function G.modernNews(list)
         L.font = label(L.content, 0)
         detailTexts[#detailTexts+1] = L.font
         L.font:Hide()
+        G.appliedText = nil
+        if G.applyFonts then G.applyFonts() end
         L.probe = L.content:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")   -- measures one line of news
         L.probe:Hide()
         G.newsList = L
@@ -1175,7 +1194,9 @@ function G.refreshNews()
 end
 
 function G.sectionNumber(n)
-    for i, s in ipairs(ns.handbook or {}) do if s.title:sub(1, #G.ROMAN[n] + 1) == G.ROMAN[n] .. "." then return i end end
+    local r = G.ROMAN[n]
+    if not r then return 0 end
+    for i, s in ipairs(ns.handbook or {}) do if s.title:sub(1, #r + 1) == r .. "." then return i end end
     return 0
 end
 
@@ -1271,6 +1292,13 @@ function G.refreshHandbook()
         if G.HANDBOOK_LAYOUT[s.id] then body = G.HANDBOOK_LAYOUT[s.id](body) end
         -- A Black Ledger note may introduce a section; it is shown apart from the handbook's own words.
         local note = G.HANDBOOK_NOTES[s.id]
+        if note then
+            local openCard = (s.id == "path-11" and cards.decree) or (s.id == "path-13" and cards.memberrecord)
+                or (s.id == "path-15" and cards.evaluation) or (s.id == "path-20" and cards.readiness)
+            if openCard and not openCard:IsShown() then
+                note = note:gsub("%s*//%s*Select this note to open it%.?", ""):gsub("%s*Select this note to open it%.?", "")
+            end
+        end
         if note and note:sub(1, 1) == ">" then body = body .. "\n\n@@note " .. note:sub(2)
         elseif note then body = "@@note " .. note .. "\n" .. body end
         G.hbDetails(body, function(text)
@@ -1367,7 +1395,7 @@ end
 function G.refreshHandbookPage(page)
     if G.guideAllButton then G.guideAllButton:Hide() end
     G.hbContents:SetShown(true)
-    G.hbBack:SetShown(true)
+    G.hbBack:SetShown(false)
     G.hbNext:SetShown(false)
     local area = UDLBlackLedgerHandbookScroll
     area:ClearAllPoints()
@@ -1465,18 +1493,46 @@ function G.pollsModern(list, p, council, area)
                 widest = math.max(widest, tonumber((b.text:GetStringWidth())) or 0)
             end
         end
-        -- Five or six answers stand in two columns, where the longest fits in one.
-        local two = #p.options > 4 and 34 + widest + 8 <= viewW / 2 - 2 - 52
+        -- Five or six answers stand in two columns, where the longest fits in one or when one column would crowd the bottom form.
+        local maxOptH = math.max(24, (viewH - foot - 6) + y - 6)
+        local two = (#p.options > 4 and 34 + widest + 8 <= viewW / 2 - 2 - 52) or (n > 2 and n * rowH > maxOptH)
+        local rows = two and math.ceil(n / 2) or n
+        if rows * rowH > maxOptH and rows > 0 then
+            rowH = math.max(18, math.floor(maxOptH / rows))
+        end
         local rowW = two and (viewW / 2 - 2) or viewW
         -- The bar starts after the longest answer. Where no bar fits, the answer has the whole row.
         local barX = math.max(math.floor(rowW * .34), 34 + widest + 12)
         local bar = barX <= rowW - 52 - 40
+        if not m.optScroll then
+            m.optScroll = CreateFrame("ScrollFrame", nil, view)
+            if m.optScroll.SetClipsChildren then m.optScroll:SetClipsChildren(true) end
+            m.optChild = CreateFrame("Frame", nil, m.optScroll)
+            m.optChild:SetSize(viewW, 1)
+            m.optScroll:SetScrollChild(m.optChild)
+            if m.optScroll.EnableMouseWheel then
+                m.optScroll:EnableMouseWheel(true)
+                m.optScroll:SetScript("OnMouseWheel", function(self, delta)
+                    local cur = tonumber((self:GetVerticalScroll())) or 0
+                    local maxV = math.max(0, tonumber((self:GetVerticalScrollRange())) or 0)
+                    self:SetVerticalScroll(G.clamp(cur - delta * 18, 0, maxV))
+                end)
+            end
+        end
+        local needH = rows * rowH
+        local clipH = math.min(needH, maxOptH)
+        m.optScroll:ClearAllPoints()
+        m.optScroll:SetPoint("TOPLEFT", view, "TOPLEFT", 0, y)
+        m.optScroll:SetSize(viewW, math.max(1, clipH))
+        m.optChild:SetSize(viewW, math.max(1, needH))
+        m.optScroll:Show()
         for i, b in ipairs(G.pollRows) do
             if p.options[i] then
+                if b.SetParent then b:SetParent(m.optChild) end
                 local right = two and i % 2 == 0
                 b:ClearAllPoints()
-                b:SetPoint("TOPLEFT", view, right and "TOP" or "TOPLEFT", right and 2 or 0, y - (two and math.ceil(i / 2) - 1 or i - 1) * rowH)
-                b:SetPoint("RIGHT", view, two and not right and "CENTER" or "RIGHT", two and not right and -2 or 0, 0)
+                b:SetPoint("TOPLEFT", m.optChild, right and "TOP" or "TOPLEFT", right and 2 or 0, -(two and math.ceil(i / 2) - 1 or i - 1) * rowH)
+                b:SetPoint("RIGHT", m.optChild, two and not right and "CENTER" or "RIGHT", two and not right and -2 or 0, 0)
                 b:SetHeight(rowH)
                 G.modernMark(b.mMark, mine == i and "check" or "ring")
                 b.text:ClearAllPoints()
@@ -1494,7 +1550,9 @@ function G.pollsModern(list, p, council, area)
                 b.mTrack:SetShown(bar); b.mFill:SetShown(bar and share > 0)
             end
         end
-        bottom = y - (two and math.ceil(n / 2) or n) * rowH - 6
+        m.optScroll:UpdateScrollChildRect()
+        if m.optPoll ~= p.id then m.optPoll = p.id; m.optScroll:SetVerticalScroll(0) end
+        bottom = y - clipH - 6
         m.card:ClearAllPoints()
         m.card:SetPoint("TOPLEFT", view, "TOPLEFT", 0, top)
         m.card:SetPoint("BOTTOMRIGHT", view, "TOPRIGHT", 0, bottom)
@@ -1596,7 +1654,7 @@ function G.standGoalBar(g)
     t.fill:SetShown(g.total > 0)
     local y = 2 + lineH + (beside and 4 or 16)
     t.note:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -y)
-    t.note:SetPoint("RIGHT", view, "TOPLEFT", width, 0)
+    t.note:SetPoint("TOPRIGHT", view, "TOPLEFT", width, -y)
     t.note:SetJustifyH("LEFT")
     return -(y + math.max(11, tonumber((t.note:GetStringHeight())) or 11) + 8)
 end
@@ -1780,7 +1838,8 @@ function G.dailyModern(st)
         end
     end
     local t = G.theme()
-    m.head:SetTextColor(t.accent[1], t.accent[2], t.accent[3])
+    local tc = t.accentText or t.accent
+    m.head:SetTextColor(tc[1], tc[2], tc[3])
     m.head:SetText("THANK A GUILDMATE")
     local labelH = math.ceil(tonumber((G.thankWhoLabel:GetStringHeight())) or 10)
     local pad, foot, buttonW = 10, 8, 96
@@ -2237,13 +2296,14 @@ function G.draftPayout(week)
     local pay = ns.draftPay(db, week, me)
     if not pay then return end
     local champion, points = ns.draftChampion(db, week)
-    local got = G.addSouls(pay.souls)
+    local got = G.addSoulsOnce(pay.souls) or 0
+    local waits = G.soulsWait("draft|" .. tostring(week), pay.souls, got, "Myrkul's Draft", "all")
     if pay.champion then
         G.markEarned(ns.earnMark(db, "draftchampion", G.serverNow(), "week" .. week))
-        G.alert("draftchampion", ("You are Draft Champion with %s%s"):format(ns.plural(points, "point"), G.soulsSaid(got)), {subject = "champ" .. week})
+        G.alert("draftchampion", ("You are Draft Champion with %s%s%s"):format(ns.plural(points, "point"), G.soulsSaid(got), waits), {subject = "champ" .. week})
     else
-        G.alert("draftchampion", ("Draft Champion: %s with %s%s"):format(champion, ns.plural(points, "point"),
-            pay.drafted > 0 and (". You were drafted %d time%s%s"):format(pay.drafted, pay.drafted == 1 and "" or "s", (tonumber(got) or 0) > 0 and ": " .. ns.plural(got, "Soul") or "") or ""), {subject = "champ" .. week})
+        G.alert("draftchampion", ("Draft Champion: %s with %s%s%s"):format(champion, ns.plural(points, "point"),
+            pay.drafted > 0 and (". You were drafted %d time%s%s"):format(pay.drafted, pay.drafted == 1 and "" or "s", got > 0 and ": " .. ns.plural(got, "Soul") or "") or "", waits), {subject = "champ" .. week})
     end
 end
 
@@ -2260,8 +2320,12 @@ function G.onGameHeard(kind, r, own)
             local on = G.featureOn("oracle")
             if r.won then
                 G.returnSouls(r.staked)
-                local got = G.addSouls(r.souls - r.staked) or 0
-                if on then G.alert("oraclepaid", ("The bones said %s. Your %d Souls return as %d"):format(r.p.result == "yes" and "Yes" or "No", r.staked, r.staked + got), {subject = r.p.id}) end
+                local win, got, waits = math.max(0, (r.souls or 0) - (r.staked or 0)), 0, ""
+                if win > 0 then
+                    got = ns.unrested(G.addSoulsOnce, win) or 0
+                    waits = G.soulsWait("oracle|" .. tostring(r.p.id), win, got, "Oracle of Bones", "unrested")
+                end
+                if on then G.alert("oraclepaid", ("The bones said %s. Your %d Souls return as %d%s"):format(r.p.result == "yes" and "Yes" or "No", r.staked, r.staked + got, waits), {subject = r.p.id}) end
                 local rec = ns.games(db).seer[mine]
                 if rec and rec.right >= ns.SEER_MARK then G.markEarned(ns.earnMark(db, "seer", G.serverNow())) end
             elseif on then
@@ -2306,6 +2370,12 @@ function G.gamesTick()
     G.gamesFrom = G.gamesFrom or now
     for _, p in pairs(g.oracle) do
         local s = p.stakes[ns.shortName(me)]
+        if s and s.unpaidWin and s.unpaidWin > 0 and G.soulsOn() then
+            local win = s.unpaidWin
+            s.unpaidWin = nil
+            local got = ns.unrested(G.addSoulsOnce, win) or 0
+            G.soulsWait("oracle|" .. tostring(p.id), win, got, "Oracle of Bones", "unrested")
+        end
         if s and not s.paid and not p.result and now - G.gamesFrom >= 300 and now > p.closes + ns.ORACLE_REFUND_DAYS * 86400 then
             s.paid = true
             G.returnSouls(s.souls)
@@ -2589,12 +2659,24 @@ end
 
 -- Tell the guild your quest log when it changed. Held inside instances like every guild message.
 function G.questTell(force)
-    if not (db and me and courier and (G.featureOn("groupquests") or G.featureOn("questmatches") or G.featureOn("elitequests"))) then return end
+    if not (db and me and courier) then return end
+    local onGroup = G.featureOn("groupquests")
+    local onSolo = G.featureOn("questmatches") or G.featureOn("elitequests")
+    if not (onGroup or onSolo) then
+        if G.questToldKey and G.questToldKey ~= "" and G.guildOK() and not G.holdGuild() then
+            local now = time()
+            G.questToldKey, G.questToldAt = "", now
+            courier.broadcast(ns.buildQuestLog(me, {}, now))
+        end
+        return
+    end
+    local inGroup = #G.questGroup() > 1
+    if not inGroup and not onSolo then return end
     local list = G.questLog()
     if not list then return end
     local now = time()
     local key = ns.questLogKey(list)
-    local gap = #G.questGroup() > 1 and ns.QUESTLOG_GAP or ns.QUESTLOG_GAP_SOLO
+    local gap = inGroup and ns.QUESTLOG_GAP or ns.QUESTLOG_GAP_SOLO
     if not force and (key == G.questToldKey or now - (G.questToldAt or 0) < gap) then return end
     if not G.guildOK() or G.holdGuild() then return end
     G.questToldKey, G.questToldAt = key, now
@@ -2619,7 +2701,8 @@ function G.questLines()
     if G.featureOn("questmatches") then
         matches = ns.questMatches(qdb, me, names, mine, now, function(name)
             if G.questSample then return true end
-            for rname, m in pairs(roster) do if ns.shortName(rname) == name then return m.online end end
+            local m = ns.rosterEntry(roster, name)
+            return m and m.online
         end)
     end
     return lines, matches, pushable
@@ -2655,7 +2738,9 @@ end
 function G.questInvite(name)
     local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
     assert(invite and name and name ~= "", "Nobody to invite")
-    invite(name)
+    local target = G.wowTarget(name) or ns.characterName(name)
+    local ok = pcall(invite, target)
+    if not ok then return "Could not invite " .. name end
     return "Invited " .. name
 end
 
@@ -2704,7 +2789,10 @@ function G.questTick()
     local now = time()
     if (G.questTickAt or 0) > now - 5 then return end
     G.questTickAt = now
-    if G.questDirty then G.questDirty = nil; pcall(G.questTell); G.questDraw() end
+    if G.questDirty then G.questDirty = nil; pcall(G.questTell); G.questDraw()
+    elseif G.questToldKey and G.questToldKey ~= "" and not (G.featureOn("groupquests") or G.featureOn("questmatches") or G.featureOn("elitequests")) then
+        pcall(G.questTell, true)
+    end
     if G.questBagDirty then G.questBagDirty = nil; pcall(G.questStarterScan) end
     if (G.questTrimAt or 0) < now - 600 then G.questTrimAt = now; ns.questTrim(db, now) end
 end
@@ -2712,13 +2800,13 @@ end
 -- A rare or a world boss in front of you, outside instances: told to the guild once in 10 minutes.
 function G.muRareUnit(unit)
     if not (db and me and G.featureOn("rarecalls")) or G.instanceKind() then return end
-    if not (UnitExists and UnitExists(unit) and UnitClassification) or (UnitIsPlayer and UnitIsPlayer(unit)) then return end
+    if not (G.safeBool(UnitExists, unit) and UnitClassification) or G.safeBool(UnitIsPlayer, unit) then return end
     local ok, class = pcall(UnitClassification, unit)
     if not ok or not G.readable(class) then return end
     G.can.rareClass = true
-    if not ns.RARE_KINDS[class] or (UnitIsDead and UnitIsDead(unit)) then return end
-    local name = UnitName(unit)
-    if not (G.readable(name) and type(name) == "string") then return end
+    if not ns.RARE_KINDS[class] or G.safeBool(UnitIsDead, unit) then return end
+    local name = G.safeVal(UnitName, unit)
+    if type(name) ~= "string" or name == "" then return end
     local now = G.serverNow()
     if ns.rareFresh(db, name, now) then return end
     local map, x, y = G.myMapSpot()
@@ -2833,14 +2921,15 @@ end
 
 -- The enemy tooltip line and the nameplate marks.
 function G.enemyTooltip(tt, unit)
-    if not (UnitIsEnemy and UnitIsEnemy("player", unit)) then return end
+    if not G.safeBool(UnitIsEnemy, "player", unit) then return end
     local name = G.enemyIn(unit)
     if not name then return end
     local mercy = G.mercyGet(name)
-    if mercy then tt:AddLine(ns.mercyLine(mercy, G.serverNow()), .86, .79, .69, true) end
+    if mercy then tt:AddLine(ns.streamText(ns.mercyLine(mercy, G.serverNow())), .86, .79, .69, true) end
     for i, line in ipairs(ns.enemyTipLines(db, name, time(), G.today(), G.plateGuild(unit))) do
         local r, g, b = ns.hue("bad", 1, .25, .25)
-        if i == 1 then tt:AddLine(line, r, g, b, true) else tt:AddLine(line, .85, .65, .45, true) end
+        local shown = ns.streamText(line)
+        if i == 1 then tt:AddLine(shown, r, g, b, true) else tt:AddLine(shown, .85, .65, .45, true) end
     end
 end
 
@@ -2862,7 +2951,7 @@ end
 
 function G.welcomeAlert(force)
     if not (db and (force or (myRank() == "Recruit" and not db.welcomeTold and G.featureOn("welcome")))) then return end
-    db.welcomeTold = true
+    if not force then db.welcomeTold = true end
     G.alert("welcome", "Welcome to Undead Lords. Type /bl and open Path, First Steps: Where things are and a preview of Initiate quests", {force = force})
     return true
 end
@@ -3061,7 +3150,7 @@ end
 
 -- A Recruit opening the Black Ledger for the first time is welcomed on First Steps.
 function G.welcome()
-    if not (db and myRank() == "Recruit") or db.welcomed then return end
+    if not (db and myRank() == "Recruit") or db.welcomed == true then return end
     db.welcomed = true
     G.notice("guild", "Black Ledger: welcome to <Undead Lords>! Your first steps are under Path, First Steps.")
     if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
@@ -3306,6 +3395,8 @@ function G.newTable(opts)
                 local r = t.row(used, sheet)
                 r.group, r.member = false, tostring(g.title) .. "|" .. tostring(item.id)
                 r.itemId = item.id
+                local cellH = math.max(16, math.max(9, (size or 12) - 1) + 2)
+                local baseH = math.max(20 - G.near(3), cellH + 4)
                 for _, col in ipairs(opts.columns) do
                     local fs, at, cell = r.cells[col[1]], layout[col[1]], item.cells[col[1]] or {}
                     if opts.store == "watch" then fs.udlFullOnHover = true end
@@ -3314,16 +3405,16 @@ function G.newTable(opts)
                     fs:ClearAllPoints()
                     fs:SetPoint("TOPLEFT", r, "TOPLEFT", 2 + math.floor(at.x * width), G.near(1) - 3)
                     fs:SetWidth(math.max(8, math.floor(at.w * width) - 8))
-                    fs:SetHeight(14)
+                    fs:SetHeight(cellH)
                     fs:SetText(cell[1] or "")
                     local c = cell[2] or {.92, .88, .82}
                     fs:SetTextColor(c[1], c[2], c[3])
                 end
-                local h = 20 - G.near(3)
+                local h = baseH
                 if t.open and t.open[r.member] and item.detail then
                     fontFor(r.detail)
                     r.detail:ClearAllPoints()
-                    r.detail:SetPoint("TOPLEFT", r, "TOPLEFT", 18, -20)
+                    r.detail:SetPoint("TOPLEFT", r, "TOPLEFT", 18, -baseH)
                     -- 0.257.0: an open row may carry one small button at the right of its details (item.act = {words, run}).
                     local actW = 0
                     if item.act then
@@ -3848,7 +3939,7 @@ function G.buildRecruitRights()
     c.head:SetTextColor(ns.UDL.gold[1], ns.UDL.gold[2], ns.UDL.gold[3])
     c.line = c:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     c.line:SetPoint("TOPLEFT", 8, -22)
-    c.line:SetPoint("RIGHT", c, "RIGHT", -8, 0)
+    c.line:SetPoint("TOPRIGHT", c, "TOPRIGHT", -8, -22)
     c.line:SetJustifyH("LEFT")
     c.knights = G.recruitButton(c, "Knights: all recruit", 170, function() return G.recruitRightsSet("knights") end)
     c.knights:SetPoint("TOPLEFT", 8, -40)
@@ -3934,12 +4025,15 @@ function G.refreshRecruitRights(rank, width, top)
     c:SetPoint("TOPLEFT", G.recruitContent, "TOPLEFT", 0, -top)
     G.paint(c, false)
     local may, why = ns.mayRecruit(db, me, rank)
+    c.line:SetWidth(math.max(80, width - 16))
     c.line:SetText(council and safeText(ns.recruitRightsLine(db)) or ((may and "You may recruit. " or "You may not recruit. ") .. why))
     c.knights:SetShown(council)
     c.name:SetShown(council)
     c.member:SetShown(council)
     c.knights:SetText(ns.recruitRights(db).knights == false and "Knights: none recruit" or "Knights: all recruit")
-    local h = council and 43 + G.cardLine(c, {c.knights, {fill = c.name}, c.member}, 8, -40, width - 16) or 40
+    local lh = math.max(14, math.ceil(tonumber((c.line:GetStringHeight())) or 14))
+    local ctrlY = 22 + lh + 6
+    local h = council and (ctrlY + G.cardLine(c, {c.knights, {fill = c.name}, c.member}, 8, -ctrlY, width - 16) + 4) or (22 + lh + 10)
     c:SetSize(width, h)
     return h + 6 + G.goodStrangers(width, top + h + 6, may)
 end
@@ -3952,7 +4046,7 @@ function G.recruitModernTop(count, council)
     if not line then
         line = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
         line:SetPoint("TOPLEFT", view, "TOPLEFT", 2, -1)
-        line:SetPoint("RIGHT", view, "RIGHT", -4, 0)
+        line:SetPoint("TOPRIGHT", view, "TOPRIGHT", -4, -1)
         line:SetJustifyH("LEFT")
         view.mLine = line
     end
@@ -3961,6 +4055,14 @@ function G.recruitModernTop(count, council)
     local top = -26
     if not tabs then
         local C = ns.MODERN_COLORS
+        local broughtOn = (G.featureOn("brought") and ns.BROUGHT_RANKS[myRank() or ""]) or (G.broughtButton and G.broughtButton:IsShown())
+        local rightInset = broughtOn and -80 or -4
+        local viewW = tonumber((view:GetWidth())) or 552
+        if viewW < 200 then viewW = 552 end
+        line:ClearAllPoints()
+        line:SetPoint("TOPLEFT", view, "TOPLEFT", 2, -1)
+        line:SetPoint("TOPRIGHT", view, "TOPRIGHT", rightInset, -1)
+        line:SetWidth(math.max(80, viewW + rightInset - 2))
         G.recruitHeading:SetText("")
         line:SetText(ns.plural(count, "message") .. ". Select a channel under one to post it. Nothing is posted by itself."
             .. (db.recruitLinesAt and (" Guild wording set " .. ns.displayDate(db.recruitLinesAt) .. ".") or ""))
@@ -4188,6 +4290,7 @@ function G.openDailyGroups()
                 for _, current in ipairs(matches()) do
                     local e = current.entry
                     if e.name == entry.name and e.kind == entry.kind and e.at == entry.at then
+                        assert(not (ns.stream and ns.stream.on), "Whispering a member is off in Streamer mode.")
                         G.openChat("/w " .. e.name .. " ")
                         return "Whisper " .. safeText(e.name) .. " in the chat box."
                     end
@@ -4439,6 +4542,7 @@ end
 
 function G.updateMinimapButton()
     if G.ldbIcon and db and db.ui then
+        db.ui.ldbIcon = type(db.ui.ldbIcon) == "table" and db.ui.ldbIcon or {}
         db.ui.ldbIcon.hide = db.ui.minimapHidden and true or false
         db.ui.ldbIcon.lock = G.pieceGet("menu", "locked") and true or nil
         -- A collector can stop working after registration. Keep the native button usable.
@@ -4451,6 +4555,11 @@ function G.updateMinimapButton()
             G.ldbIcon = nil
             pcall(function() icon:Hide("UDLBlackLedger") end)
             return G.makeMinimapButton()
+        end
+        if db.ui.ldbIcon.lock then
+            if type(icon.Lock) == "function" then pcall(icon.Lock, icon, "UDLBlackLedger") end
+        else
+            if type(icon.Unlock) == "function" then pcall(icon.Unlock, icon, "UDLBlackLedger") end
         end
         local total = 0
         for _, n in pairs(G.counts or G.badgeCounts()) do total = total + n end
@@ -4496,6 +4605,7 @@ function refreshRoster()
         pcall(ns.closeDeparted, db, roster, GetNumGuildMembers(), me, G.serverNow())
     end
     G.addSelf(roster)
+    if db and G.featureOn("streamer") then pcall(G.stSync, true) end
     if db then
         -- 0.228.0: a roster the game has not filled yet is not compared, so the first full one never reads as everyone joining.
         local ch = G.rosterRead > 0 and G.guildOK() and ns.rosterChanges(db, roster, time()) or {joined = {}, left = {}, promoted = {}, demoted = {}, leveled = {}}
@@ -4730,15 +4840,14 @@ function startCourier()
     G.startPacing()
     C_Timer.NewTicker(2, function() if G.drag or not G.queueWork("map") then G.timed("map", G.mapTick) end end)
     C_Timer.NewTicker(1, function() if G.drag or not G.queueWork("scans") then G.timed("scans", G.scanTick) end end)
-    C_Timer.NewTicker(0.1, function() G.timed("heartbeat", G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then pcall(C_Calendar.OpenCalendar) end
-    C_Timer.After(15, function() pcall(G.sendHello); G.askGuild() end)
-    C_Timer.After(40, function() pcall(G.battleCatchUp) end)
-    C_Timer.After(45, function() pcall(G.syncLogin) end)
-    C_Timer.After(50, function() pcall(G.rlAsk) end)
-    C_Timer.After(60, function() pcall(G.shareWeek, true) end)
-    C_Timer.After(75, function() pcall(G.titleDaily) end)
+    C_Timer.After(15 + G.syncJitter(15, 1), function() pcall(G.sendHello); G.askGuild() end)
+    C_Timer.After(40 + G.syncJitter(15, 2), function() pcall(G.battleCatchUp) end)
+    C_Timer.After(45 + G.syncJitter(15, 3), function() pcall(G.syncLogin) end)
+    C_Timer.After(50 + G.syncJitter(15, 4), function() pcall(G.rlAsk) end)
+    C_Timer.After(60 + G.syncJitter(15, 5), function() pcall(G.shareWeek, true) end)
+    C_Timer.After(75 + G.syncJitter(15, 6), function() pcall(G.titleDaily) end)
     C_Timer.NewTicker(600, function() pcall(G.shareWeek) end)
     C_Timer.NewTicker(30, function()
         local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
@@ -4834,11 +4943,12 @@ function G.checkReturns()
     db.awayMemo = type(db.awayMemo) == "table" and db.awayMemo or {}
     local back = ns.returningMembers(db.awayMemo, roster, me, 7)
     if db.ui.welcomeBack ~= true then return end   -- off unless the member turns it on
-    db.welcomed = type(db.welcomed) == "table" and db.welcomed or {}
+    db.welcomedBack = type(db.welcomedBack) == "table" and db.welcomedBack or (type(db.welcomed) == "table" and db.welcomed or {})
+    if type(db.welcomed) == "table" then db.welcomed = nil end
     for _, b in ipairs(back) do
         local key = b.name:lower()
-        if (db.welcomed[key] or 0) < time() - 86400 then
-            db.welcomed[key] = time()
+        if (db.welcomedBack[key] or 0) < time() - 86400 then
+            db.welcomedBack[key] = time()
             G.notice("guild", ("Black Ledger: %s is back after %d days away. Say welcome back!"):format(b.name, b.days))
         end
     end
@@ -4846,14 +4956,22 @@ end
 
 -- Leaving an instance: messages may have been missed there, so ask the guild again, and add to attendance.
 function G.onZone()
+    if G.practice then return end
     G.recapDone = nil
     if G.lastHK == nil then G.lastHK = G.honorKills() end
     pcall(G.trackRun)
     local inside = IsInInstance()
+    pcall(G.syncUnitEvents)
+    if G.crownPlated then pcall(G.crownPlates) end
+    if G.instanceKind and G.instanceKind() ~= "pvp" then
+        G.likelyAt = nil
+        local book = db and db.battles
+        if type(book) == "table" and type(book.now) == "table" and book.now.over then book.now = nil end
+    end
     if G.wasInside and not inside and courier then
-        C_Timer.After(8, function()
+        (G.later or C_Timer.After)(8 + G.syncJitter(20, 7), function()
             pcall(G.sendHello)
-            G.askGuild()
+            if time() - (G.lastGuildSync or 0) >= 30 then G.askGuild() end
             pcall(G.rlLeft)
             G.lastAuto = {}
             pcall(G.autoAttendance)
@@ -4861,6 +4979,14 @@ function G.onZone()
     end
     G.wasInside = inside and true or false
     pcall(G.dangerEnter)
+end
+
+function G.syncJitter(span, salt)
+    G.jitterStep = ((G.jitterStep or 0) + 1) % 997
+    local h = G.jitterStep * 31 + (salt or 0) * 17 + ((time and time() or 0) % 97)
+    local name = tostring(me or "")
+    for i = 1, #name do h = (h * 33 + name:byte(i)) % 65521 end
+    return h % (span + 1)
 end
 
 function G.pendingAlts()
@@ -4875,28 +5001,52 @@ function G.altsText()
     local alts = ns.altsOf(db, me)
     local claims = G.pendingAlts()
     local mine = G.account().characters or {}
-    for i, c in ipairs(claims) do if mine[c:lower()] then claims[i] = c .. " (your account)" end end
+    local realm = GetRealmName and GetRealmName() or ""
+    local suffix = realm ~= "" and ("-" .. realm:lower()) or ""
+    for i, c in ipairs(claims) do
+        local low = c:lower()
+        if (suffix ~= "" and mine[low .. suffix]) or mine[low] then claims[i] = c .. " (your account)" end
+    end
     return "Alts: " .. (#alts > 0 and table.concat(alts, ", ") or "none") .. (#claims > 0 and (" - waiting: " .. table.concat(claims, ", ")) or "")
+end
+
+-- Whether a unit is a member of this guild (not an enemy or other-realm player sharing a name).
+function G.isGuildUnit(unit)
+    if not (G.readable(unit) and G.safeBool(UnitIsPlayer, unit)) then return nil end
+    local okN, name, realm = pcall(UnitName, unit)
+    if not okN or not G.readable(name) or type(name) ~= "string" or name == "" then return nil end
+    if realm ~= nil and not G.readable(realm) then return nil end
+    local full = (type(realm) == "string" and realm ~= "") and (name .. "-" .. realm) or name
+    local m, key = ns.rosterEntry(roster, full)
+    if not m then return nil end
+    if type(realm) == "string" and realm ~= "" and G.otherRealm(full, "WHISPER") then return nil end
+    if UnitIsFriend and not G.safeBool(UnitIsFriend, "player", unit) then return nil end
+    if GetGuildInfo then
+        local okP, myG = pcall(GetGuildInfo, "player")
+        local okU, theirG = pcall(GetGuildInfo, unit)
+        if okP and G.readable(myG) and type(myG) == "string" and myG ~= "" then
+            if not (okU and G.readable(theirG) and theirG == myG) then return nil end
+        end
+    end
+    return key or name, m
 end
 
 -- Guildmates' tooltips: their guild rank, their main, and their Black Ledger.
 function G.tooltipLines(tt, unit)
     if not (db and db.ui and db.ui.tooltips ~= false and unit) then return end
-    if not (G.readable(unit) and UnitIsPlayer and UnitIsPlayer(unit)) then return end
+    if not (G.readable(unit) and G.safeBool(UnitIsPlayer, unit)) then return end
     if G.featureOn("matchups") and db.ui.tipLine ~= "off" then pcall(G.tipTooltip, tt, unit) end
     if G.featureOn("enemytooltip") then pcall(G.enemyTooltip, tt, unit) end
     if G.featureOn("hunted") then pcall(G.huntedTooltip, tt, unit) end
     if G.featureOn("crown") then pcall(G.crownTooltip, tt, unit) end
     if G.featureOn("pacts") then pcall(G.pactTooltip, tt, unit) end
-    local name = UnitName(unit)
-    if not (G.readable(name) and name) then return end
-    local m = roster[name]
-    if not m then return end
+    local name, m = G.isGuildUnit(unit)
+    if not (name and m) then return end
     tt:AddLine("Undead Lords - " .. tostring(m.rankName or m.rank), .73, .64, .57)
     local main = ns.mainOf(db, name)
-    if not ns.sameName(main, name) then tt:AddLine("Alt of " .. main, .73, .64, .57) end
+    if not ns.sameName(main, name) then tt:AddLine(ns.streamText("Alt of " .. main), .73, .64, .57) end
     local alts = ns.altsOf(db, name)
-    if #alts > 0 then tt:AddLine("Alts: " .. table.concat(alts, ", "), .62, .55, .48) end
+    if #alts > 0 then tt:AddLine(ns.streamText("Alts: " .. table.concat(alts, ", ")), .62, .55, .48) end
     local st = ns.addonStatus(db, name, G.myVersion)
     if st then tt:AddLine("Black Ledger " .. st, .62, .55, .48) end
     pcall(G.rosterTooltip, tt, name)
@@ -4907,8 +5057,15 @@ function G.tallyOn() return db and me and G.featureOn("tally") or false end
 -- Inner Council, and a member who mentors someone now.
 function G.tallySeesAll()
     if ns.tallySeesAll(myRank()) then return true end
-    if #entries("asMentor") > 0 then return true end
-    for _, m in pairs(ns.leftBook(db).members) do if m.mentor and ns.sameName(m.mentor, me) then return true end end
+    if G.reviewer() then
+        for _, row in ipairs(entries("asMentor")) do
+            local m = row.entry and row.entry.character and ns.rosterEntry(roster, row.entry.character)
+            if m and m.rank == "Squire" then return true end
+        end
+    end
+    for _, m in pairs(ns.leftBook(db).members) do
+        if m.mentor and ns.sameName(m.mentor, me) and m.name and ns.rosterEntry(roster, m.name) then return true end
+    end
     return false
 end
 function G.tallyDraw()
@@ -4941,7 +5098,8 @@ end
 -- 0.268.0 (owner, Decide 291): a first report above a sane top reads "Check" for Inner Council alone.
 function G.favorCheck(t)
     if not t or not t.name or ns.sameName(t.name, me) then return nil end
-    return ns.favorCheck(db, t, roster[t.name] and roster[t.name].rank, myRank() == "Inner Council")
+    local m = ns.rosterEntry(roster, t.name)
+    return ns.favorCheck(db, t, m and m.rank, myRank() == "Inner Council")
 end
 function G.tallyLine(t)
     local word = ns.tallyCheck(t, myRank() == "Inner Council") or G.favorCheck(t)
@@ -5031,11 +5189,12 @@ function G.soulStand(rows)
     if not (G.soulsOn() and G.featureOn("soulboard")) then return end
     local list, now = ns.tallySoulBoard(db, me, roster, G.serverNow()), G.serverNow()
     rows[#rows+1] = "Souls of the guild (held now, earned in all):"
+    local ic = myRank() == "Inner Council"
     for i, x in ipairs(list) do
         local line = ("  %d. %s: %d held, %d earned"):format(i, safeText(x.name), x.held, x.earned)
-        if x.unproven > 0 then line = line .. (". %d from an unconfirmed Phylactery not counted"):format(x.unproven) end
-        if x.jump then line = ns.hueText("warn", "ffb840") .. line .. ". " .. x.jump .. "|r" end
-        if ns.tallyCheck(x, myRank() == "Inner Council") then line = line .. ". Check" end   -- 0.268.0 (Decide 291)
+        if ic and x.unproven > 0 then line = line .. (". %d from an unconfirmed Phylactery not counted"):format(x.unproven) end
+        if ic and x.jump then line = ns.hueText("warn", "ffb840") .. line .. ". " .. x.jump .. "|r" end
+        if ns.tallyCheck(x, ic) then line = line .. ". Check" end   -- 0.268.0 (Decide 291)
         rows[#rows+1] = line
     end
     rows[#rows+1] = "  Members without the Black Ledger are not listed."
@@ -5130,7 +5289,7 @@ function G.adPost(text, key)
     else
         local id = ns.findChannel(spec.channel, GetChannelName)
         assert(id, "You are not in the " .. spec.label .. " channel here")
-        SendChatMessage(text, "CHANNEL", nil, id)
+        assert(G.sendChat(text, "CHANNEL", nil, id), "Chat is not available right now")
     end
     G.lastPost[key] = time()
     if ns.AD_SHARED[key] then
@@ -5196,6 +5355,8 @@ function G.adCardMake()
     c:EnableMouse(false)
     c.head = c:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     c.head:SetPoint("TOPLEFT", 8, -6)
+    c.head:SetPoint("RIGHT", c, "RIGHT", -8, 0)
+    c.head:SetJustifyH("LEFT")
     c.head:SetTextColor(ns.UDL.gold[1], ns.UDL.gold[2], ns.UDL.gold[3])
     c.line = c:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     c.line:SetPoint("TOPLEFT", 8, -22)
@@ -5239,11 +5400,18 @@ function G.adCardDraw(rank, width)
     G.paint(c, false)
     local nights = ns.nightsOn(db)
     c.head:SetText(council and "GUILD NIGHTS, AND THE WAIT BETWEEN ADS" or ("GUILD NIGHTS: %s   WAIT: %d MIN"):format(nights and safeText(nights) or "OFF", ns.adWait(db)))
+    c.head:SetWidth(math.max(80, width - 16))
+    local headH = math.max(14, math.ceil(tonumber((c.head:GetStringHeight())) or 14))
+    local lineY = -(8 + headH)
+    c.line:ClearAllPoints()
+    c.line:SetPoint("TOPLEFT", 8, lineY)
+    c.line:SetPoint("RIGHT", c, "RIGHT", -8, 0)
+    local rowY = lineY - 18
     for _, w in ipairs({c.switch, c.text, c.save, c.wait}) do w:SetShown(council) end
     c.switch:SetText("Guild nights: " .. (b.nights.on and "on" or "off"))
     c.wait:SetText(("Wait: %d min"):format(ns.adWait(db)))
     if not c.text:HasFocus() and c.shown ~= b.nights.at then c.text:SetText(b.nights.text); c.shown = b.nights.at end
-    local h = council and 43 + G.cardLine(c, {c.switch, {fill = c.text}, c.save, c.wait}, 8, -40, width - 16) or 40
+    local h = council and (-rowY + 3) + G.cardLine(c, {c.switch, {fill = c.text}, c.save, c.wait}, 8, rowY, width - 16) or (-rowY + 2)
     c:SetSize(width, h)
     return h + 6
 end
@@ -5372,7 +5540,7 @@ function G.sermonSay()
     assert(l, "You have no more lines")
     assert(turn, "It is not your turn yet")
     if G.practice then G.practiceSay((l.emote and "you emote: " or "you say: ") .. l.text)
-    else SendChatMessage(l.text, l.emote and "EMOTE" or "SAY") end
+    else assert(G.sendChat(l.text, l.emote and "EMOTE" or "SAY"), "Chat is not available right now") end
     G.sermonCue(l.n)
     return "Said. The next speaker is told"
 end
@@ -5519,7 +5687,10 @@ function G.sermonOpen(e)
     if p.event ~= e.id then
         p.event = e.id
         local coming = ns.eventRoster(db, e).coming
-        for i, b in ipairs(p.names) do b:SetText(coming[i] and ns.shortName(coming[i].character) or "") end
+        for i, b in ipairs(p.names) do
+            local n = coming[i] and ns.shortName(coming[i].character) or ""
+            b:SetText((ns.stream and ns.stream.on) and ns.streamMask(n) or n)
+        end
     end
     G.sermonScene(0)
     G.sermonShow()
@@ -5567,14 +5738,16 @@ function G.talkGet(name) return ns.talkBook(db).people[ns.shortName(tostring(nam
 function G.talkAdd(name, how, class, level)
     assert(G.talkOn(), "Only recruiters keep the Interested list")
     name = ns.shortName(ns.adTrim(name))
-    assert(name ~= "" and not name:find("%s"), "Write the player's name first")
-    assert(not name:find("[%d%p]"), "A player's name has letters only")
+    assert(name ~= "", "Write the player's name first")
+    assert(ns.validPlayerName(name, 48) == name, "A player's name has letters only")
     assert(not G.inGuild(name), name .. " is already in the guild")
     local old = G.talkGet(name)
     assert(not old, old and name .. " is already on the list: " .. old.status or "")
-    if not class and UnitExists and UnitExists("target") and UnitIsPlayer("target") and G.readable(UnitName("target")) and ns.sameName(ns.shortName(UnitName("target") or ""), name) then
-        local _, file = UnitClass("target")
-        class, level = G.readableOr(file), G.readableOr(UnitLevel("target"))
+    local tName = not class and G.safeBool(UnitExists, "target") and G.safeBool(UnitIsPlayer, "target") and G.safeVal(UnitName, "target") or nil
+    if type(tName) == "string" and ns.sameName(ns.shortName(tName), name) then
+        local okC, _, file = pcall(UnitClass, "target")
+        class = okC and G.readableOr(file) or nil
+        level = G.safeVal(UnitLevel, "target")
     end
     class = tostring(class or ""):lower():gsub("^%l", string.upper)
     local now = G.serverNow()
@@ -5611,7 +5784,7 @@ function G.talkTry()
     local queue = G.talkWait
     if not queue then return end
     if not G.talkOn() then G.talkWait = nil; return end
-    if G.inCombat then
+    if G.inCombat or (ns.stream and ns.stream.on) then
         for _, caller in ipairs(queue) do caller.waitingForPeace = true end
         return
     end
@@ -5694,7 +5867,7 @@ function G.talkSend(e, text)
     if last and last.name == e.name and last.text == text and now >= last.at and now - last.at < .5 then
         return "Already sent to " .. e.name
     end
-    if G.practice then G.practiceSay("you whisper " .. e.name .. ": " .. text) else SendChatMessage(text, "WHISPER", nil, e.name) end
+    if G.practice then G.practiceSay("you whisper " .. e.name .. ": " .. text) else assert(G.sendChat(text, "WHISPER", nil, e.name), "Chat is not available right now") end
     G.talkLastSend = {name = e.name, text = text, at = now}
     if e.status == "New" then G.talkPut(e, {status = "Talking"}) end
     return "Sent to " .. e.name
@@ -5809,7 +5982,7 @@ function G.talkBuild()
     p.name:SetPoint("TOPLEFT", 8, -2)
     p.add = G.recruitButton(p, "Add player", 90, function()
         local name = ns.adTrim(p.name:GetText())
-        if name == "" and UnitIsPlayer and UnitIsPlayer("target") then name = G.readableOr(UnitName("target")) or "" end
+        if name == "" and G.safeBool(UnitIsPlayer, "target") then name = G.safeVal(UnitName, "target") or "" end
         local e = G.talkAdd(name, "by hand")
         p.name:SetText("")
         return e.name .. " is on Interested"
@@ -5878,9 +6051,30 @@ function G.talkBuild()
         local s = G.recruitButton(p, "Save reply", 84, function() return G.replySave(r.key, b:GetText()) end)
         p.replies[i] = {label = l, box = b, save = s, reply = r}
     end
-    p.pastBox = G.talkBox("UDLBlackLedgerPastNames", 300, 4000)
+    p.pastScroll = CreateFrame("ScrollFrame", nil, p)
+    if p.pastScroll.SetClipsChildren then p.pastScroll:SetClipsChildren(true) end
+    p.pastScroll:EnableMouse(true)
+    p.pastBox = G.talkBox("UDLBlackLedgerPastNames", 300, 4000, p.pastScroll)
     p.pastBox:SetMultiLine(true)
     p.pastBox:SetFontObject(UDLFontChat)
+    p.pastScroll:SetScrollChild(p.pastBox)
+    p.pastScroll:SetScript("OnMouseDown", function() p.pastBox:SetFocus() end)
+    if p.pastScroll.EnableMouseWheel then
+        p.pastScroll:EnableMouseWheel(true)
+        p.pastScroll:SetScript("OnMouseWheel", function(self, delta)
+            local cur = tonumber((self:GetVerticalScroll())) or 0
+            local maxV = math.max(0, tonumber((self:GetVerticalScrollRange())) or 0)
+            self:SetVerticalScroll(G.clamp(cur - delta * 18, 0, maxV))
+        end)
+    end
+    p.pastBox:SetScript("OnCursorChanged", function(_, _, cy, _, ch)
+        local top = -(tonumber(cy) or 0)
+        local h = tonumber(ch) or 14
+        local viewH = tonumber((p.pastScroll:GetHeight())) or 44
+        local cur = tonumber((p.pastScroll:GetVerticalScroll())) or 0
+        if top < cur then p.pastScroll:SetVerticalScroll(top)
+        elseif top + h > cur + viewH then p.pastScroll:SetVerticalScroll(top + h - viewH) end
+    end)
     p.pastAdd = G.recruitButton(p, "Add past members", 140, function() return G.pastAdd(p.pastBox:GetText()) end)
     p.pastNote = p:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     p.pastNote:SetText("One on each line: Name, old rank, era or game")
@@ -5983,19 +6177,24 @@ function G.talkPlace(d)
     local col = math.floor((width - 20) / 6)
     for n, list in ipairs(lines) do
         if n == 4 then
-            local half, no = math.floor((width - 44) / 12), table.remove(list)
-            for i, b in ipairs(list) do b:ClearAllPoints(); b:SetPoint("TOPLEFT", 8 + (i - 1) * (half + 4), y); b:SetWidth(half) end
-            no:ClearAllPoints(); no:SetPoint("TOPRIGHT", -8, y); no:SetWidth(4 * half + 12)
+            local no = table.remove(list)
+            local noW = math.max(106, math.min(132, math.ceil(G.wordsWidth(no)) + 16))
+            local dayW = math.max(38, math.floor((width - noW - 28) / 7))
+            for i, b in ipairs(list) do b:ClearAllPoints(); b:SetPoint("TOPLEFT", 8 + (i - 1) * (dayW + 4), y); b:SetWidth(dayW) end
+            no:ClearAllPoints(); no:SetPoint("TOPRIGHT", -8, y); no:SetWidth(math.max(90, width - 7 * (dayW + 4)))
             y = y - 25
         else y = y - (G.cardLine(d, list, 8, y, width)) end
     end
     d.eventLine:ClearAllPoints()
     d.eventLine:SetPoint("TOPLEFT", d.event, "TOPRIGHT", 8, -5)
     d.eventLine:SetWidth(width - d.event:GetWidth() - 8)
-    d.info:ClearAllPoints(); d.info:SetPoint("TOPLEFT", 8, y - 5)
+    local invW = 2 * col + 4
     d.invite:ClearAllPoints(); d.invite:SetPoint("TOPRIGHT", -8, y)
-    d.invite:SetWidth(2 * col + 4)
-    d.high = 26 - y
+    d.invite:SetWidth(invW)
+    d.info:ClearAllPoints(); d.info:SetPoint("TOPLEFT", 8, y - 5)
+    d.info:SetWidth(d.invite:IsShown() and math.max(60, width - invW - 12) or width)
+    local infoH = math.max(20, math.ceil(tonumber((d.info:GetStringHeight())) or 14) + 6)
+    d.high = infoH + 6 - y
     d:SetHeight(d.high)
 end
 function G.adWhen(e)
@@ -6069,11 +6268,18 @@ function G.pastClick(name)
 end
 function G.pastShow(p, on, y, width)
     local list = on and ns.pastList(db) or {}
+    if p.pastScroll then p.pastScroll:SetShown(on) end
     p.pastBox:SetShown(on); p.pastAdd:SetShown(on); p.pastNote:SetShown(on)
     if on then
         p.pastNote:ClearAllPoints(); p.pastNote:SetPoint("TOPLEFT", 8, -y - 4)
-        p.pastBox:SetSize(width - 160, 44)
-        p.pastBox:ClearAllPoints(); p.pastBox:SetPoint("TOPLEFT", 8, -y - 18)
+        if p.pastScroll then
+            p.pastScroll:SetSize(width - 160, 44)
+            p.pastScroll:ClearAllPoints(); p.pastScroll:SetPoint("TOPLEFT", 8, -y - 18)
+            p.pastBox:SetWidth(math.max(40, width - 164))
+        else
+            p.pastBox:SetSize(width - 160, 44)
+            p.pastBox:ClearAllPoints(); p.pastBox:SetPoint("TOPLEFT", 8, -y - 18)
+        end
         p.pastAdd:ClearAllPoints(); p.pastAdd:SetPoint("TOPRIGHT", -8, -y - 18)
         y = y + 68
     end
@@ -6093,14 +6299,14 @@ function G.pastShow(p, on, y, width)
 end
 -- A past member is in the roster again: one offer to welcome them in guild chat. It gives no rank and no Favor.
 function G.pastBack()
-    if not G.talkOn() then return end
+    if not G.talkOn() or (ns.stream and ns.stream.on) then return end
     for name in pairs(roster) do
         local e = ns.talkBook(db).past[ns.shortName(name):lower()]
         if e and e.status ~= "Back" and e.status ~= "Off" and not (db.pastAsked or {})[e.name:lower()] and not G.inCombat then
             local box = G.askOne({key = "pastback", title = e.name .. " is back", line = ns.pastWelcome(e),
                 buttons = {{"Send to guild chat", function()
+                    if G.practice then G.practiceSay("in guild chat: " .. ns.pastWelcome(e)) else assert(G.sendChat(ns.pastWelcome(e), "GUILD"), "Chat is not available right now") end
                     G.askDone("pastback")
-                    if G.practice then G.practiceSay("in guild chat: " .. ns.pastWelcome(e)) else SendChatMessage(ns.pastWelcome(e), "GUILD") end
                     G.pastPut(e, {status = "Back"})
                     return "Welcome sent"
                 end}, {"Not now", function() G.askDone("pastback"); G.pastPut(e, {status = "Back"}); return e.name .. " is marked Back" end}}})
@@ -6111,7 +6317,7 @@ function G.pastBack()
 end
 function G.talkCmd(rest)
     rest = ns.adTrim(rest)
-    if rest ~= "" then return G.talkAdd(rest:match("^%S+"), "by hand").name .. " is on Interested" end
+    if rest ~= "" then return G.talkAdd(rest, "by hand").name .. " is on Interested" end
     assert(G.talkOn(), "Only recruiters keep the Interested list")
     G.recruitTab = "interested"
     G.openView("recruitment")

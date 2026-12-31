@@ -361,7 +361,7 @@ home=function(message)
         card("Keep your file","Your previous results are safe. Give the file to the owner before testing again.")
         return
     end
-    if not live() then return warning("Load The Black Ledger 0.286.0 and leave practice before testing.") end
+    if not live() then return warning("Load The Black Ledger 0.287.0 and leave practice before testing.") end
     local summary=H.scanSummary()
     local scanned=summary and summary.interrupted==0 and summary.attempts>0
     local current=not H.code and 1 or H.recording and 4 or not scanned and 2 or 3
@@ -434,7 +434,7 @@ question=function(id,feedback,roundIDs)
             local width=568/cols
             button(40+((i-1)%cols)*width,251+math.floor((i-1)/cols)*51,width-9,42,reason,function() answer(2,i) end)
         end
-        line(405,{{"Back",function() question(id,nil,roundIDs) end},{"Try the step again",function() question(id,nil,roundIDs) end}})
+        line(405,{{"Back",function() question(id,nil,roundIDs) end},{"Try the step again",function() if next(H.steps[id] or {}) then H.retry(id) end; question(id,nil,roundIDs) end}})
     end
     local subtitle=page("question",here.."   /   "..#ready.." waiting here",232)
     questionID=id

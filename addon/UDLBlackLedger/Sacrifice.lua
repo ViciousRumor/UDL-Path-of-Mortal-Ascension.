@@ -70,7 +70,7 @@ ns.DUNGEON_BOSSES = {
 
 -- The game may name an instance a little differently from the list: "The Deadmines", "Blackrock Spire".
 ns.DUNGEON_ALIASES = {["Blackrock Spire"] = "Lower Blackrock Spire", ["The Temple of Atal'Hakkar"] = "Sunken Temple",
-    ["Temple of Atal'Hakkar"] = "Sunken Temple"}
+    ["Temple of Atal'Hakkar"] = "Sunken Temple", ["Excavation Site"] = "Excavation Site: Wetlands"}
 local function plain(name) return (tostring(name or ""):gsub("^The ", "")):lower() end
 local UBRS_BOSSES = {}
 for _, b in ipairs(ns.DUNGEON_BOSSES["Upper Blackrock Spire"].bosses) do UBRS_BOSSES[b:lower()] = true end
@@ -161,9 +161,10 @@ function ns.dungeonProgress(db)
     if def.wings then
         -- The wing boss to offer now: one that fell on this run and is not yet offered.
         for _, w in ipairs(def.wings) do
-            local offered = saved.offered[w.final] ~= nil
+            local offered = saved.offered[w.final] ~= nil or (type(a.offered) == "table" and a.offered[w.final] ~= nil)
             p.wings[#p.wings+1] = {name = w.name, final = w.final, down = down[w.final] == true, offered = offered}
             if now[w.final] and not offered and not p.final then p.final, p.wing = w.final, w.name end
+            if now[w.final] and offered then p.wingSacrificed = true end
         end
         p.finalDown = p.final ~= nil
         p.sacrificed = false
@@ -215,7 +216,7 @@ end
 function ns.sacrificeButton(db, target, needTarget, hotkey)
     local p = ns.dungeonProgress(db)
     if not p then return nil end
-    if p.sacrificed and not p.wings then
+    if (p.sacrificed and not p.wings) or (p.wings and not p.final and p.wingSacrificed) then
         return {state = "done", label = "Add your screenshot", enabled = true, hint = "Last step. Then it goes to Inner Council"}
     end
     local ok, why = ns.canSacrifice(db)
@@ -525,8 +526,30 @@ function ns.recordHuntSacrifice(db, now, line)
     table.insert(h.kills, 1, k)
     if k.race and ns.huntCounts(k) then
         local since = db.path and db.path.storedAt or 0
-        if type(h.tally) ~= "table" or h.tally.since ~= since then h.tally = {since = since} end
-        h.tally[k.race] = (h.tally[k.race] or 0) + 1
+        if type(h.tally) ~= "table" or h.tally.since ~= since then
+            h.tally = {since = since}
+            for _, old in ipairs(h.kills) do
+                if old ~= k and old.race and ns.huntCounts(old) and (old.sacrificed or 0) >= since then
+                    h.tally[old.race] = (h.tally[old.race] or 0) + 1
+                end
+            end
+        end
+        if (k.sacrificed or 0) >= since then h.tally[k.race] = (h.tally[k.race] or 0) + 1 end
+        if k.class then
+            if type(h.classTally) ~= "table" or h.classTally.since ~= since then
+                h.classTally = {since = since}
+                for _, old in ipairs(h.kills) do
+                    if old ~= k and old.race and old.class and ns.huntCounts(old) and (old.sacrificed or 0) >= since then
+                        local ck = old.race .. "|" .. old.class
+                        h.classTally[ck] = (h.classTally[ck] or 0) + 1
+                    end
+                end
+            end
+            if (k.sacrificed or 0) >= since then
+                local ck = k.race .. "|" .. k.class
+                h.classTally[ck] = (h.classTally[ck] or 0) + 1
+            end
+        end
     end
     while #h.kills > 300 do table.remove(h.kills) end
     return k
@@ -536,14 +559,20 @@ end
 function ns.huntCounts(k) return k.sacrificed ~= nil and k.enoughGuild and k.hasMarker end
 
 -- A race's progress for a rank: for each class, kills that count against kills needed, classes marked Not needed aside.
-function ns.huntProgress(db, race, rank)
+function ns.huntProgress(db, race, rank, since)
     local r = ns.huntRace(race)
     if not r then return nil end
     local need = ns.HUNT_NEED[rank] or 1
     local p = {race = race, need = need, classes = {}, done = 0, total = 0, waived = {}}
-    local counts = {}
-    for _, k in ipairs(hunt(db).kills) do
-        if k.race == race and ns.huntCounts(k) then counts[k.class] = (counts[k.class] or 0) + 1 end
+    local h = hunt(db)
+    since = since ~= nil and since or (db.path and db.path.storedAt or 0)
+    local counts, ct = {}, h.classTally
+    if type(ct) == "table" and ct.since == since then
+        for _, c in ipairs(r.classes) do counts[c] = ct[race .. "|" .. c] or 0 end
+    else
+        for _, k in ipairs(h.kills) do
+            if k.race == race and ns.huntCounts(k) and (k.sacrificed or 0) >= since then counts[k.class] = (counts[k.class] or 0) + 1 end
+        end
     end
     for _, c in ipairs(r.classes) do
         if not ns.bossNeeded(db, ns.HUNT_PREFIX .. race, c) then p.waived[#p.waived+1] = c

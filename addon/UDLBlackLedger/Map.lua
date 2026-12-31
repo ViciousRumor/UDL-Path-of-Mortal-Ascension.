@@ -103,6 +103,7 @@ function ns.newGuildMap(api)
 
     -- Keep a guild member's message. Only guild members; never this character.
     function gm.receive(text, sender, me, roster, now)
+        if issecretvalue and (issecretvalue(text) or issecretvalue(sender)) then return false end
         local m, name = ns.rosterEntry(roster, sender)
         if not m or m.self or ns.sameName(name, me) or ns.sameName(ns.shortName(sender), me) then return false end
         local p = ns.decodePosition(text)
@@ -321,10 +322,45 @@ function ns.newMapPainter(gm, api)
         local mapID = mapFrame:GetMapID()
         local set = dotSet(key, canvas, size)
         local width, height = canvas:GetWidth(), canvas:GetHeight()
+        local list = marks or {}
+        local listLen = #list
+        local pal = ns.paletteNow or false
+        local stream = (ns.stream and ns.stream.on) or false
+        local snap = set.mSnap
+        if not snap then snap = {}; set.mSnap = snap end
+        local same = set.valid and snap[1] == canvas and snap[2] == mapID and snap[3] == size
+            and snap[4] == width and snap[5] == height and snap[6] == pal
+            and snap[7] == stream and snap[8] == listLen
+        snap[1], snap[2], snap[3], snap[4], snap[5], snap[6], snap[7], snap[8] =
+            canvas, mapID, size, width, height, pal, stream, listLen
+        local idx = 8
+        for i = 1, listLen do
+            local m = list[i]
+            local c = m.color
+            local c1, c2, c3 = c and c[1] or false, c and c[2] or false, c and c[3] or false
+            local v1, v2, v3, v4 = m.mapID or false, m.x or false, m.y or false, m.kind or false
+            local v5, v6, v7 = m.label or false, m.tag or false, m.tagAlways or false
+            local v8, v9 = m.enemy or false, m.at or false
+            if same then
+                if snap[idx + 1] ~= v1 or snap[idx + 2] ~= v2 or snap[idx + 3] ~= v3 or snap[idx + 4] ~= v4
+                    or snap[idx + 5] ~= v5 or snap[idx + 6] ~= v6 or snap[idx + 7] ~= v7
+                    or snap[idx + 8] ~= c1 or snap[idx + 9] ~= c2 or snap[idx + 10] ~= c3
+                    or snap[idx + 11] ~= v8 or snap[idx + 12] ~= v9 then
+                    same = false
+                end
+            end
+            snap[idx + 1], snap[idx + 2], snap[idx + 3], snap[idx + 4] = v1, v2, v3, v4
+            snap[idx + 5], snap[idx + 6], snap[idx + 7] = v5, v6, v7
+            snap[idx + 8], snap[idx + 9], snap[idx + 10] = c1, c2, c3
+            snap[idx + 11], snap[idx + 12] = v8, v9
+            idx = idx + 12
+        end
+        if same then return set.used end
         local used = 0
-        for _, m in ipairs(marks or {}) do
+        for _, m in ipairs(list) do
+            if used >= 200 then break end
             local x, y = gm.onMap(m, mapID)
-            if x and used < 200 then
+            if x then
                 used = used + 1
                 local d = dot(set, used)
                 d:ClearAllPoints()
@@ -334,7 +370,13 @@ function ns.newMapPainter(gm, api)
                 if m.color then d.texture:SetVertexColor(m.color[1], m.color[2], m.color[3])
                 elseif m.kind == "killed" then d.texture:SetVertexColor(ns.hue("bad", 0.85, 0.08, 0.06))
                 elseif m.kind == "wraith" then d.texture:SetVertexColor(0.72, 0.84, 1) else d.texture:SetVertexColor(ns.hue("warn", 1, 0.55, 0.1)) end
-                d.pin = m.color and {name = m.label, mapID = m.mapID, x = m.x, y = m.y} or nil
+                if m.color then
+                    local t = d.pinBuf or {}
+                    t.name, t.mapID, t.x, t.y = m.label, m.mapID, m.x, m.y
+                    d.pinBuf, d.pin = t, t
+                else
+                    d.pin = nil
+                end
                 d.label = m.label or (ns.gankLabel and ns.gankLabel(m)) or ""
                 -- A short word beside the mark: always where a color was the only sign, else with a color blind palette.
                 local tag = m.tag or m.kind and ns.MARK_WORDS[m.kind]
@@ -343,6 +385,7 @@ function ns.newMapPainter(gm, api)
             end
         end
         finish(set, used)
+        set.valid, set.used = true, used
         return used
     end
 
@@ -393,8 +436,10 @@ function ns.newMapPainter(gm, api)
     end
     function painter.hbd(pins, show, size, skipMinimap)
         if not pins.AddWorldMapIconMap or not (skipMinimap or pins.AddMinimapIconMap) then return false end
+        local showFlag = show and true or false
+        if not showFlag and painter.valid and painter[1] == pins and painter[2] == false then return 0 end
         local labels = api.showNames and api.showNames()
-        if unchanged(painter, pins, show, size, skipMinimap, labels,
+        if unchanged(painter, pins, showFlag, size, skipMinimap, labels,
             pins.AddWorldMapIconMap, pins.AddMinimapIconMap,
             pins.RemoveAllWorldMapIcons, pins.RemoveAllMinimapIcons) then return painter.used end
         if pins:RemoveAllWorldMapIcons(painter) == false then return false end
@@ -402,13 +447,13 @@ function ns.newMapPainter(gm, api)
         local world = dotSet("hbd-world", api.UIParent, size)
         local mini = dotSet("hbd-minimap", api.UIParent, math.max(6, size - 2))
         world.size, mini.size = size, math.max(6, size - 2)
-        if not show then finish(world, 0); finish(mini, 0); return 0 end
+        if not showFlag then finish(world, 0); finish(mini, 0); painter.valid, painter.used = true, 0; return 0 end
         local names = api.showNames and api.showNames()
         local used = 0
         for name, p in pairs(gm.members) do
             if p.mapID and p.x and p.y then
-                used = used + 1
-                local d, m = dot(world, used), dot(mini, used)
+                local slot = used + 1
+                local d, m = dot(world, slot), dot(mini, slot)
                 for j = 1, 2 do
                     local f = j == 1 and d or m
                     f:SetSize(f == d and world.size or mini.size, f == d and world.size or mini.size)
@@ -418,8 +463,10 @@ function ns.newMapPainter(gm, api)
                 end
                 d.nameText:SetText(names and (ns.streamText and ns.streamText(name) or name) or "")
                 m.nameText:SetText("")
-                if pins:AddWorldMapIconMap(painter, d, p.mapID, p.x, p.y, api.HBD_SHOW_WORLD or 3) == false then return false end
-                if not skipMinimap and pins:AddMinimapIconMap(painter, m, p.mapID, p.x, p.y, false, false) == false then return false end
+                if pins:AddWorldMapIconMap(painter, d, p.mapID, p.x, p.y, api.HBD_SHOW_WORLD or 3) ~= false then
+                    if not skipMinimap and pins:AddMinimapIconMap(painter, m, p.mapID, p.x, p.y, false, false) == false then return false end
+                    used = slot
+                end
             end
         end
         finish(world, used)

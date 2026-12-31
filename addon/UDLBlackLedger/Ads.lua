@@ -6,6 +6,9 @@ local _, ns = ...
 ns.AD_WAIT = 15                                  -- minutes before anyone posts to the same channel in the same zone again
 ns.AD_WAITS = {10, 15, 20, 30, 45, 60}           -- what Inner Council may choose
 ns.AD_SHARED = {General = true, Trade = true, LFG = true, Yell = true}
+ns.AD_ZONE_MAX = 60
+ns.AD_POSTS_MEMBER = 8
+ns.AD_POSTS_MAX = 80
 ns.NIGHTS_MAX = 40
 ns.NIGHTS_IN = {[8] = true, [9] = true}          -- the messages that carry the guild nights
 ns.HELP_KEEP = 60                                -- seconds a stranger's fight still counts as the one you ended
@@ -62,11 +65,30 @@ function ns.receiveAds(db, json, record, sender, me, roster, now)
     if record.schema == "udl.ad-post" then
         if not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
         if not ns.AD_SHARED[record.channel] then return nil, "no such channel" end
+        local mayPost = ns.isRecruiter and ns.isRecruiter(db, sender, member)
+            or (member.rank == "Knight" or member.rank == "Inner Council")
+        if record.channel == "LFG" then
+            if not (mayPost or member.rank == "Squire") then return nil, "recruiters or Squires only" end
+        elseif not mayPost then
+            return nil, "recruiters only"
+        end
+        if type(record.zone) ~= "string" then return nil, "invalid zone" end
+        local zone = trim(record.zone)
+        if zone == "" or #zone > ns.AD_ZONE_MAX then return nil, "invalid zone" end
         if at < now - 3600 then return nil, "older" end
-        local k = adKey(record.channel, record.zone)
+        local k = adKey(record.channel, zone)
         if b.posts[k] and b.posts[k].at >= at then return nil, "older" end
         for key, p in pairs(b.posts) do if p.at < now - 3600 then b.posts[key] = nil end end
-        b.posts[k] = {by = short(sender), at = at, channel = record.channel, zone = tostring(record.zone)}
+        local who = short(sender)
+        b.posts[k] = {by = who, at = at, channel = record.channel, zone = zone}
+        local mine, allRows = {}, {}
+        for key, p in pairs(b.posts) do
+            local row = {at = p.at or 0, key = key, drop = function() b.posts[key] = nil end}
+            allRows[#allRows + 1] = row
+            if ns.sameName(p.by, who) then mine[#mine + 1] = row end
+        end
+        ns.newestStay(mine, ns.AD_POSTS_MEMBER)
+        ns.newestStay(allRows, ns.AD_POSTS_MAX)
         return "ad-post", record.channel
     end
     -- Any one Inner Council member may change these, and passes on the newest change to those who log in later.
@@ -152,6 +174,11 @@ function ns.zoneWord(realmNow, utc)
     local mar, nov = 14 - (ns.weekday(y, 3, 7) + 7) % 7, 7 - (ns.weekday(y, 11, 7) + 7) % 7
     -- The clocks change at 2 in the night, so the hours before it still belong to the old time.
     local h = tonumber(tostring(realmNow):match(" (%d+):")) or 12
+    if m == 11 and d == nov and h == 1 then
+        if hours == -4 then return "ET" end
+        if hours == -8 then return "PT" end
+        return "realm time"
+    end
     local summer = (m > 3 and m < 11) or (m == 3 and (d > mar or d == mar and h >= 3)) or (m == 11 and (d < nov or d == nov and h < 2))
     return ({[-5] = "ET", [-6] = "CT", [-7] = "MT", [-8] = "PT"})[hours - (summer and 1 or 0)] or "realm time"
 end

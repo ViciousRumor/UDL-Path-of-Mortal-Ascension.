@@ -18,7 +18,7 @@ local function verify(id,fact)
     local ok=yes>0 and no==0
     if id==433 then ok=ok and yes==1 end
     if id==354 or id==483 then ok=ok and r[3]==fact end
-    if (id==338 or id==503) and old[1]>0 then return end
+    if id==338 and old[1]>0 then return end
     if id==338 then
         -- Classification alone says nothing about a guildmate receiving the alert.
         H.mark(id,2,3,fact,old[1],r[1],no)
@@ -68,8 +68,12 @@ local function observe(_,event,...)
     if not H.started then return end
     local ctx=H.context()
     local a,b=...
-    if issecretvalue and (issecretvalue(a) or issecretvalue(b)) then return end
-    if event=="CHAT_MSG_ADDON" and H.pairHeard then H.pairHeard(...) end
+    local secA=issecretvalue and issecretvalue(a)
+    local secB=issecretvalue and issecretvalue(b)
+    if event=="CHAT_MSG_ADDON" and H.pairHeard and not secA and not secB then
+        local ch=select(3,...)
+        if not (issecretvalue and issecretvalue(ch)) then H.pairHeard(...) end
+    end
     if event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then reset() end
     if event=="START_LOOT_ROLL" and H.rollEvidence then H.rollEvidence()
     elseif H.resetEvidence and (event=="CANCEL_LOOT_ROLL" or event=="CANCEL_ALL_LOOT_ROLLS"
@@ -77,28 +81,42 @@ local function observe(_,event,...)
     if H.guildEvent then pcall(H.guildEvent,event,ctx,...) end
     if H.watch then H.watch(event,...) end
     if event=="ADDON_ACTION_BLOCKED" or event=="ADDON_ACTION_FORBIDDEN" then
-        if a~="UDLBlackLedger" and a~="UDLBlackLedgerTest" then return end
-        H.add(ctx,"B"..H.nums(ids[event],H.functionIndex(b),time()-H.started))
+        if secA or a~="UDLBlackLedger" and a~="UDLBlackLedgerTest" then return end
+        H.add(ctx,"B"..H.nums(ids[event],secB and 0 or H.functionIndex(b),time()-H.started))
     end
     H.add(ctx,"E"..H.nums(ids[event],(GetTime()-H.tick)*1000)..":"..H.eventShape(...))
-    if event=="CHAT_MSG_WHISPER" and ctx==1 and (not last[215] or last[215][1]<3) then later(215)
-    elseif event=="CHAT_MSG_CHANNEL" and inCity() and type(a)=="string" and (not last[483] or last[483][1]<3) then
-        local quest=a:match("|Hquest:(%d+)[^|]*|h.-|h")
-        if quest then later(483,tonumber(quest)) end
+    if event=="CHAT_MSG_WHISPER" and ctx==1 then later(215)
+    elseif event=="CHAT_MSG_CHANNEL" and inCity() then
+        if secA then later(483,0)
+        elseif type(a)=="string" then
+            local quest=a:match("|Hquest:(%d+)[^|]*|h.-|h")
+            if quest then later(483,tonumber(quest)) end
+        end
     elseif event=="MAIL_SHOW" then later(503)
-    elseif ctx==2 and (event=="BOSS_KILL" or event=="ENCOUNTER_END" and (select(5,...)==1 or select(5,...)==true)) then
+    elseif ctx==2 and not secA and (event=="BOSS_KILL" or event=="ENCOUNTER_END"
+        and not (issecretvalue and issecretvalue(select(5,...)))
+        and (select(5,...)==1 or select(5,...)==true)) then
         if not stage.bossAt or stage.boss~=a or time()-stage.bossAt>10 then
             stage.boss,stage.bossAt=a,time()
             later(433,tonumber(a))
         end
     elseif event=="PLAYER_TARGET_CHANGED" and ctx==1 and UnitExists("target") then
-        if not UnitIsPlayer("target") then later(338)
-        elseif UnitIsEnemy("player","target") then
-            local lvl=UnitLevel("target")
-            if not lvl or (issecretvalue and issecretvalue(lvl)) or lvl<1 then return end
-            if lvl>=UnitLevel("player")+10 then later(354,lvl) end
+        local isPlayer=UnitIsPlayer("target")
+        if issecretvalue and issecretvalue(isPlayer) then return end
+        if not isPlayer then later(338)
+        else
+            local isEnemy=UnitIsEnemy("player","target")
+            if issecretvalue and issecretvalue(isEnemy) or not isEnemy then return end
+            local lvl,mine=UnitLevel("target"),UnitLevel("player")
+            if not lvl or (issecretvalue and issecretvalue(lvl)) or lvl<1 then
+                later(354,-1)
+            elseif type(mine)=="number" and not (issecretvalue and issecretvalue(mine)) and lvl>=mine+10 then
+                later(354,lvl)
+            end
             local guid=UnitGUID("target")
-            if guid and guid~=targets[1] and #targets<2 then targets[#targets+1]=guid; later(302) end
+            if guid and not (issecretvalue and issecretvalue(guid)) and guid~=targets[1] and #targets<2 then
+                targets[#targets+1]=guid; later(302)
+            end
         end
     elseif event=="PVP_MATCH_ACTIVE" or event=="PLAYER_ENTERING_WORLD" then
         stage[478],stage[1478],stage.done=nil,nil,false
@@ -115,6 +133,7 @@ reset=function()
     if H.resetEvidence then H.resetEvidence() end
     for _,id in ipairs(counters) do last[id]=read(id) end
 end
+local skipEvents={UNIT_HEALTH=true,SWING_DAMAGE=true}
 function H.record(on)
     H.recording=on and true or false
     if H.startPairing then H.startPairing(on) end
@@ -123,7 +142,9 @@ function H.record(on)
         if H.read then pcall(H.read,"watch",1) end
         if H.watchStart then H.watchStart() end
         reset()
-        for _,event in ipairs(H.events) do pcall(watch.RegisterEvent,watch,event) end
+        for _,event in ipairs(H.events) do
+            if not skipEvents[event] then pcall(watch.RegisterEvent,watch,event) end
+        end
         if geterrorhandler and seterrorhandler then
             local previous=geterrorhandler()
             local function errors(msg,...)

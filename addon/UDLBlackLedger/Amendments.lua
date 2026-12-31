@@ -107,6 +107,14 @@ ns.MILESTONE_WORDING = {
         "Complete or help others complete a Legacy Challenge in each of six areas (classes, professions, PvP, adventure, dungeons, raids)."},
     {"Complete or facilitate a challenge in each of six categories (Mortality, Creation, Blood, Discovery, Conquest, Dominion);",
         "Complete or help others complete a Legacy Challenge in each of six areas (classes, professions, PvP, adventure, dungeons, raids);"},
+    {"Complete or help with a Legacy Challenge in each of six categories: Mortality, Creation, Blood, Discovery, Conquest and Dominion.",
+        "Complete or help with a Legacy Challenge in each of six areas: classes, professions, PvP, adventure, dungeons and raids."},
+    -- Quest evidence wording aligned with current rules and Inner Council judgment of Epic Quests
+    {"final judgment by Mentor plus two independent Knights (proposed)", "final judgment by Inner Council"},
+    {"Legacy baseline, three points, two categories and talent interview", "Level 25, profession skill 150, Legacy Challenges in two areas and progression interview"},
+    {"Five account points, three categories and expedition record", "Level 45, Legacy Challenges in three areas and expedition record"},
+    {"Account baseline, current challenge categories and new point evidence", "Level 60, Legacy Challenges in four areas and three new Legacy Challenges"},
+    {"Spending cap or approved equivalent, plan and Mentor review", "Level 60 and profession skill 300 (or approved equivalent), plan and Mentor review"},
     {"Complete two new personal challenges.", "Complete two new Legacy Challenges of your own."},
     {"complete two new personal challenges;", "complete two new Legacy Challenges of your own;"},
     {"Facilitate ten collective points.", "Help members complete ten new Legacy Challenges."},
@@ -193,4 +201,5 @@ for _, q in pairs(ns.catalog or {}) do
         if changed ~= "" then kept[#kept+1] = changed end
     end
     q.objectives = kept
+    if type(q.evidence) == "string" then q.evidence = amend(q.evidence) end
 end

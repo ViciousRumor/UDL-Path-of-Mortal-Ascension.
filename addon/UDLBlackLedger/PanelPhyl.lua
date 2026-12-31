@@ -61,15 +61,13 @@ function G.phylSpot()
     local a, state, last = ns.runs(db).active, kind == "pvp" and G.phylMatch() or nil, nil
     -- Your last visit here, if a boss fell in it: a run left unfinished is not picked up again.
     for _, rc in ipairs(ns.runs(db).list) do
-        if rc.place == place then
-            if #rc.bosses > 0 then
-                last = {place = place, at = (rc.start or 0) + (rc.minutes or 0) * 60, finished = false}
-                for _, b in ipairs(rc.bosses) do if ns.isFinalBoss(place, b) then last.finished = true end end
-            end
+        if rc.place == place and #rc.bosses > 0 then
+            last = {place = place, at = (rc.start or 0) + (rc.minutes or 0) * 60, finished = false}
+            for _, b in ipairs(rc.bosses) do if ns.isFinalBoss(place, b) then last.finished = true end end
             break
         end
     end
-    return {kind = kind, place = place, level = UnitLevel and UnitLevel("player") or 0, state = state, started = state ~= nil and state >= 3,
+    return {kind = kind, place = place, level = tonumber(G.safeVal(UnitLevel, "player")) or 0, state = state, started = state ~= nil and state >= 3,
         bosses = a and a.place == place and #a.bosses or 0, lastRun = last}
 end
 
@@ -122,7 +120,8 @@ function G.phylTick()
         return
     end
     local spot = G.phylSpot()
-    if spot then G.phylWatch(spot, now) end
+    if spot then G.phylWatch(spot, now)
+    elseif not G.phylDead("player") then G.phylOut = true end
     if not n then return end
     if n.state == "ready" then
         if spot then
@@ -137,7 +136,9 @@ function G.phylTick()
 end
 -- What your own addon notes about its group, for a guildmate's Phylactery.
 function G.phylWatch(spot, now)
-    local r = ns.phylLog(db, spot.place, spot.kind, now, spot.state ~= nil and spot.state < 3)
+    local fresh = (spot.state ~= nil and spot.state < 3) or G.phylOut
+    G.phylOut = nil
+    local r = ns.phylLog(db, spot.place, spot.kind, now, fresh)
     if (G.phylWatchAt or 0) <= now - 2 or (G.phylWatchAt or 0) > now then
         G.phylWatchAt = now
         local people, _, blind = G.phylGroup()
@@ -188,7 +189,9 @@ function G.phylBoss(name)
     if not (db and me) or G.practice or not G.phylOn() then return end
     local spot, now = G.phylSpot(), G.serverNow()
     if not spot or spot.kind == "pvp" then return end
-    ns.phylLog(db, spot.place, spot.kind, now).bosses[name] = now
+    local r = ns.phylLog(db, spot.place, spot.kind, now)
+    r.bosses[name] = now
+    if spot.kind == "raid" or ns.isFinalBoss(spot.place, name) then r.over = now end
     local n = G.phylNow()
     if not (n and n.state == "in" and n.place == spot.place) then return end
     n.bosses, n.pulled = n.bosses + 1, true
@@ -224,10 +227,29 @@ end
 function G.phylHeard(info)
     local r = info.record
     if info.what == "ask" and not info.own and G.phylOn() then
+        local whoKey = ns.lowName(info.who)
+        local mine = ns.shortName(me):lower()
         local w = ns.phylactery(db).words[tostring(r.id)]
-        local said = w and w.by[ns.shortName(me):lower()]
-        if said then return pcall(G.pvePost, "udl.phyl", {what = "word", id = r.id, to = info.who, word = said}, {[info.who] = true}) end
-        pcall(G.pvePost, "udl.phyl", {what = "word", id = r.id, to = info.who, word = ns.phylWitness(db, r, info.who, ns.mainOf(db, info.who), G.serverNow())})   -- to the whole guild, so every addon can check the payout
+        local said = w and w.by[mine]
+        local saidTo = w and (w.tos and w.tos[mine] or w.to)
+        if said and saidTo == whoKey then
+            return pcall(G.pvePost, "udl.phyl", {what = "word", id = r.id, to = info.who, word = said}, {[info.who] = true})
+        end
+        local word = ns.phylWitness(db, r, info.who, ns.mainOf(db, info.who), G.serverNow())
+        if word == "ok" then
+            pcall(G.pvePost, "udl.phyl", {what = "word", id = r.id, to = info.who, word = word})   -- to the whole guild, so every addon can check the payout
+        elseif word == "died" then
+            pcall(G.pvePost, "udl.phyl", {what = "word", id = r.id, to = info.who, word = word}, {[info.who] = true})
+        elseif word == "no" then
+            local seen = ns.phylactery(db).seen or {}
+            local involved = false
+            for _, s in ipairs(seen) do
+                if type(s) == "table" and type(s.with) == "table" and s.with[whoKey] then involved = true; break end
+            end
+            if involved then
+                pcall(G.pvePost, "udl.phyl", {what = "word", id = r.id, to = info.who, word = word}, {[info.who] = true})
+            end
+        end
     elseif info.what == "word" then G.phylDraw() end
 end
 -- Logging out in a fight loses it, a reload does not. A disconnect is fine if you come back inside in time.

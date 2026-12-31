@@ -6365,6 +6365,7 @@
    "evidenceGuidance": "Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.",
    "lore": "The dead do not sleep. Someone keeps the watch.",
    "status": "Approved",
+   "after": "UDL-SE-0379",
    "note": "War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.89.0 (owner decision: add The Warden's Watch). Favor follows the owner's tiers."
   },
   {
@@ -6383,6 +6384,7 @@
    "evidenceGuidance": "Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.",
    "lore": "The dead do not sleep. Someone keeps the watch.",
    "status": "Approved",
+   "after": "UDL-SE-0380",
    "note": "War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.89.0 (owner decision: add The Warden's Watch). Favor follows the owner's tiers."
   },
   {
@@ -6401,6 +6403,7 @@
    "evidenceGuidance": "Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.",
    "lore": "The dead do not sleep. Someone keeps the watch.",
    "status": "Approved",
+   "after": "UDL-SE-0381",
    "note": "War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.89.0 (owner decision: add The Warden's Watch). Favor follows the owner's tiers."
   },
   {
@@ -6419,6 +6422,7 @@
    "evidenceGuidance": "Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.",
    "lore": "The dead do not sleep. Someone keeps the watch.",
    "status": "Approved",
+   "after": "UDL-SE-0382",
    "note": "War Oath chain, proposed and approved by the owner December 19, 2026 with addon 0.89.0 (owner decision: add The Warden's Watch). Favor follows the owner's tiers. Last tier lowered by the owner December 24, 2026."
   }
  ],

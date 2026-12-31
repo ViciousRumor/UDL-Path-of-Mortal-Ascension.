@@ -90,6 +90,8 @@ ns.PVE_MOST = {
     ["udl.resist-mine"] = {part = "resisttold", under = "who", most = 200}, ["udl.boss-deaths"] = {part = "bossdeaths", under = "who", hide = true, most = 400},
     ["udl.buddy-ask"] = {part = "pupils", who = true, most = 200},
     ["udl.quest-help"] = {part = "helpasks", who = true, most = 50}, ["udl.day-ready"] = {part = "dayready", under = "", most = 100},
+    ["udl.raid-rule"] = {part = "rules", by = true, most = 200}, ["udl.zone-rares"] = {part = "rarelist", by = true, most = 200},
+    ["udl.unlock"] = {part = "unlocks", by = true, most = 300}, ["udl.day-one"] = {part = "dayone", by = true, most = 200},
 }
 function ns.pveTrim(db, schema, who)
     local def, rows, me = ns.PVE_MOST[schema], {}, ns.lowName(who)
@@ -110,11 +112,11 @@ function ns.receivePve(db, json, record, sender, me, roster, now)
     local def = ns.PVE_RECORDS[record.schema]
     if record.version ~= 1 or not ns.sameName(record.by, sender) then return nil, "not the sender's own record" end
     local at, member = tonumber(record.at), roster[sender]
-    if not at or at > now + 600 then return nil, "invalid time" end
+    if not at or at <= 0 or at > now + 600 then return nil, "invalid time" end
     if not member then return nil, "not a guild member" end
     if def.council and member.rank ~= "Inner Council" then return nil, "only Inner Council does this" end
     local who = ns.shortName(sender)
-    local key, what, reply = def.take(db, record, {who = who, me = me, roster = roster, now = now, rank = member.rank, own = ns.sameName(who, me)})
+    local key, what, reply = def.take(db, record, {who = who, me = me, roster = roster, now = now, rank = member.rank, own = ns.sameName(who, me), json = json})
     if not key then return nil, what or "not kept", reply end
     if what ~= "known" then ns.pveTrim(db, record.schema, who) end
     return "pve", {schema = record.schema, key = key, what = what, who = who, own = ns.sameName(who, me), record = record, heard = def.heard}
@@ -133,12 +135,16 @@ function ns.myPve(db, now, on, member)
     if ns.trimReserveReports then ns.trimReserveReports(db, now) end
     local mine, out = ns.pvePart(db, "mine"), {}
     for id, m in pairs(mine) do
-        local def = ns.PVE_RECORDS[id:match("^[^|]+")]
-        if m.to < now then mine[id] = nil
-        elseif not (member and def and def.council) and (not (on and m.feature) or on(m.feature, id))
-            and (not def or not def.resend or def.resend(m.json)) then out[#out+1] = m end
+        if type(id) ~= "string" or type(m) ~= "table" or type(m.to) ~= "number" or type(m.json) ~= "string" then
+            mine[id] = nil
+        else
+            local def = ns.PVE_RECORDS[id:match("^[^|]+")]
+            if m.to < now then mine[id] = nil
+            elseif not (member and def and def.council) and (not (on and m.feature) or on(m.feature, id))
+                and (not def or not def.resend or def.resend(m.json)) then out[#out+1] = m end
+        end
     end
-    table.sort(out, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.json < b.json end)
+    table.sort(out, function(a, b) local aa, ba = tonumber(a.at) or 0, tonumber(b.at) or 0; if aa ~= ba then return aa < ba end return a.json < b.json end)
     for i, m in ipairs(out) do out[i] = m.json end
     return out
 end

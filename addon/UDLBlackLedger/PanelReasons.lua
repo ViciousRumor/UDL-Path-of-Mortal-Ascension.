@@ -337,7 +337,7 @@ end
 function G.rsShare()
     G.rsDirty = nil
     local old = ns.pvePart(db, "wanted")[ns.shortName(me)]
-    local items = db.ui.rsPrivate and {} or ns.wantsText(ns.wants(db))
+    local items = (db.ui.rsPrivate or not G.rsOn("wantedgear")) and {} or ns.wantsText(ns.wants(db))
     if #items == 0 and not (old and #old.list > 0) then return end
     G.pvePost("udl.wanted", {items = items, at = math.max(G.rsNow(), old and old.at + 1 or 0)})
 end
@@ -438,12 +438,13 @@ function G.rsBoss(name)
     if not h or h.paid then return nil end
     h.paid = true
     local place, now = ns.placeKey(a.place, a.bosses), G.rsNow()
-    local souls = 0
+    local want = 0
     if G.soulsOn() and ns.runBest(db, a.start, "help", ns.pveNum(db, "helpsouls"), true) > 0 then
-        souls = ns.runBest(db, a.start, "help", ns.pvePay(db, ns.HELP_PAY, now, place .. a.start))
+        want = ns.runBest(db, a.start, "help", ns.pvePay(db, ns.HELP_PAY, now, place .. a.start))
     end
-    souls = G.addRunSouls(souls)
-    G.alert("helping", ("You helped %s finish %s%s"):format(table.concat(h.who, " and "), place, souls > 0 and ". " .. ns.plural(souls, "Soul") or ""), {subject = place .. a.start})
+    local souls = G.addRunSouls(want)
+    local waits = G.soulsWait("help|" .. tostring(place) .. "|" .. tostring(a.start), want, souls, "Helping hand", "runs")
+    G.alert("helping", ("You helped %s finish %s%s%s"):format(table.concat(h.who, " and "), place, souls > 0 and ". " .. ns.plural(souls, "Soul") or "", waits), {subject = place .. a.start})
     local wait = ns.pvePart(db, "helpout")
     wait[#wait+1] = {place = place, who = h.who, start = math.floor(a.start), at = now}
     G.rsDraw()
@@ -454,7 +455,23 @@ function G.rsHelpSend()
     local wait = ns.pvePart(db, "helpout")
     if #wait == 0 then return end
     local w = table.remove(wait, 1)
+    ns.pvePart(db, "helplast")[ns.resetWeekStart(w.at)] = {place = w.place, who = w.who, start = w.start, at = w.at}
     G.pvePost("udl.helped", {place = w.place, who = w.who, start = w.start, at = w.at, show = db.ui.standings and 1 or 0})
+end
+function G.rsHelpSync()
+    if not (db and db.ui and me and courier) or G.practice then return end
+    if G.instanceKind() then ns.pvePart(db, "helpsync").due = true; return end
+    ns.pvePart(db, "helpsync").due = nil
+    local show = db.ui.standings and true or false
+    local curWeek = ns.resetWeekStart(G.rsNow())
+    local lastMap = ns.pvePart(db, "helplast")
+    for _, wk in ipairs({curWeek, curWeek - ns.WEEK}) do
+        local m = ns.helpWeek(db, wk)[ns.lowName(me)]
+        local w = lastMap[wk]
+        if m and w and m.show ~= show then
+            G.pvePost("udl.helped", {place = w.place, who = w.who, start = w.start, at = w.at, show = show and 1 or 0})
+        end
+    end
 end
 function G.rsHelpHeard(info)
     if info.what ~= "new" or not G.rsOn("helpinghand") then return end
@@ -543,9 +560,12 @@ function G.rsWhisper(item, p)
     G.rsTold = G.rsTold or {}
     assert(not G.rsTold[item.name .. p.name], p.name .. " has been whispered about " .. item.name)
     local text = ("I found %s and cannot use it. Do you want it?"):format(item.link or "[" .. item.name .. "]")
+    if G.practice then
+        G.rsTold[item.name .. p.name] = true
+        return "In the real game this whispers " .. p.name .. ": " .. text
+    end
+    assert(G.sendChat(text, "WHISPER", nil, G.wowTarget(p.full or p.name) or ns.characterName(p.full or p.name)), "Chat is not available right now")
     G.rsTold[item.name .. p.name] = true
-    if G.practice then return "In the real game this whispers " .. p.name .. ": " .. text end
-    SendChatMessage(text, "WHISPER", nil, p.full or p.name)
     return "Whispered " .. p.name .. " about " .. item.name
 end
 
@@ -599,7 +619,12 @@ function G.rsTick()
         if G.rsOn("wantedgear") then G.rsBagLook() end
     end
     if G.instanceKind() or not courier then return end
-    if G.rsDirty and now - G.rsDirty >= 3 then G.rsShare() end
+    if G.rsDirty and now - G.rsDirty >= 3 then G.rsShare()
+    elseif not G.rsOn("wantedgear") then
+        local old = ns.pvePart(db, "wanted")[ns.shortName(me)]
+        if old and #old.list > 0 then G.rsShare() end
+    end
+    if ns.pvePart(db, "helpsync").due then pcall(G.rsHelpSync) end
     if G.rsOn("helpinghand") then
         G.rsHelpSend()
         if now - G.rsBorn >= 120 then G.rsThanks() end

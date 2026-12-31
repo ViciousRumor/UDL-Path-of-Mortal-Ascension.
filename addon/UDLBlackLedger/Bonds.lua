@@ -56,6 +56,7 @@ function ns.bonds(db)
     tbl(b, "saves")       -- arrivals still inside the save window: {caller, warden, at, secs}
     tbl(b, "lures")       -- [id] = the Lure
     tbl(b, "spots")       -- [zone|spot] = {zone, spot, lures, caught}
+    tbl(b, "cleanCounts") -- [memberLower] = Clean Lures taken part in
     local a = tbl(b, "answered")
     a.total = tonumber(a.total) or 0
     tbl(a, "log")         -- {by, callAt, zone, enemy, at}, newest first
@@ -142,12 +143,13 @@ local function receivePact(b, db, record, by, now, me)
     local mine = ns.pactOf(db, by)
     if mine and not (same(mine.a, to) or same(mine.b, to)) then
         -- They tell of a newer pact that stands: the break before it was missed here.
-        if (tonumber(record.since) or 0) > (tonumber(mine.since) or 0) then
+        local recSince = tonumber(record.since) or 0
+        if recSince > (tonumber(mine.since) or 0) + ns.PACT_WAIT and now >= (tonumber(mine.since) or 0) + ns.PACT_WAIT then
             local partner = same(mine.a, by) and mine.b or mine.a
             b.pairs[pairKey(mine.a, mine.b)] = nil
             b.claims[short(partner):lower()] = nil
             if not (me and same(to, me)) then
-                b.claims[by:lower()] = {by = by, to = to, since = math.min(now, tonumber(record.since)), at = now}
+                b.claims[by:lower()] = {by = by, to = to, since = math.min(now, recSince), at = now}
                 return "bond-unpact", {by = by, partner = partner}
             end
             mine = nil   -- they ask you: the offer goes on below
@@ -155,7 +157,7 @@ local function receivePact(b, db, record, by, now, me)
     end
     if not mine and ns.pactWait(db, by, now) then return nil, "a broken pact waits 7 days" end
     local since = tonumber(record.since)
-    since = since and since > 0 and since <= now and math.floor(since) or now
+    since = since and since >= now - ns.PACT_OFFER and since <= now and math.floor(since) or now
     if (b.broke[to:lower()] or 0) >= since then return nil, "that pact ended" end
     b.claims[by:lower()] = {by = by, to = to, since = since, at = now}
     local other = b.claims[to:lower()]
@@ -182,6 +184,7 @@ local function receiveUnpact(b, db, by, now)
     if not p then return nil, "no pact to break" end
     -- A break told again, from before the pact that stands now: 7 days lie between them.
     if (p.since or 0) - now > 86400 then return nil, "a newer pact stands" end
+    if ns.syncEarnedTitles then ns.syncEarnedTitles(db, now) end
     b.pairs[pairKey(p.a, p.b)] = nil
     b.claims[short(partner):lower()] = nil
     b.broke[by:lower()] = now
@@ -431,6 +434,7 @@ end
 -- When a Snap ends, the Lure writes its report and is set again.
 function ns.lureTick(db, now)
     local b, out = ns.bonds(db), {}
+    if not next(b.lures) then return out end
     for _, l in pairs(b.lures) do
         if l.bite and now >= l.bite.at + ns.LURE_SNAP then
             local bit, fell, first = 0, 0, nil
@@ -444,6 +448,13 @@ function ns.lureTick(db, now)
             local s = b.spots[key] or {zone = l.zone, spot = l.spot, lures = 0, caught = 0}
             s.lures, s.caught = s.lures + 1, s.caught + fell
             b.spots[key] = s
+            if r.grade == "Clean" then
+                local seen = {}
+                for _, n in ipairs(r.members) do
+                    local mk = short(n):lower()
+                    if mk ~= "" and not seen[mk] then seen[mk] = true; b.cleanCounts[mk] = (b.cleanCounts[mk] or 0) + 1 end
+                end
+            end
             l.reports = l.reports or {}
             table.insert(l.reports, 1, r)
             keep(l.reports, 10)
@@ -455,16 +466,28 @@ function ns.lureTick(db, now)
     return out
 end
 
+ns.LURES_MEMBER = 5
 local function receiveLure(b, db, record, by, now)
     local kind = record.kind
     if kind == "lure-open" then
-        for _, l in pairs(b.lures) do if same(l.leader, by) and lureOpen(l, now) then l.closed = now end end
+        for lid, l in pairs(b.lures) do
+            if same(l.leader, by) and lureOpen(l, now) then l.closed = now end
+            if not lureOpen(l, now) and not l.bite and now - (l.at or 0) > ns.LURE_LASTS + 3600 then b.lures[lid] = nil end
+        end
         if ns.lureOf(db, by, now) then return nil, "already in a Lure" end
         -- 0.190.2: the id is from the record's own time, so it is the same on every addon.
         local id = by:lower() .. ":" .. math.floor(tonumber(record.at) or now)
         local map, x, y = tonumber(record.map), tonumber(record.x), tonumber(record.y)
         b.lures[id] = {id = id, leader = by, zone = clean(record.zone) or "", spot = clean(record.spot) or "", at = now, baitType = ns.lureBait(record.bait).key,
             map = map and map > 0 and math.floor(map) or nil, x = x and x / 10000 or nil, y = y and y / 10000 or nil, snares = {by}}
+        local mine, allRows = {}, {}
+        for lid, l in pairs(b.lures) do
+            local row = {at = l.at or 0, key = lid, drop = function() b.lures[lid] = nil end}
+            allRows[#allRows + 1] = row
+            if same(l.leader, by) then mine[#mine + 1] = row end
+        end
+        ns.newestStay(mine, ns.LURES_MEMBER)
+        ns.newestStay(allRows, 50)
         return "bond-lure-open", b.lures[id]
     end
     local l = type(record.id) == "string" and b.lures[record.id]
@@ -485,15 +508,16 @@ local function receiveLure(b, db, record, by, now)
         return "bond-lure-leave", {lure = l, by = by}
     elseif kind == "lure-bite" then
         if not same(l.bait, by) then return nil, "only the Bait is bitten" end
+        local enemy = clean(record.enemy, 40)
+        if not enemy or enemy == "" then return nil, "no enemy named" end
         local fresh = not l.bite
         if fresh then
             local x, y = tonumber(record.x), tonumber(record.y)
             l.bite = {at = now, biters = {}, fell = {}, map = tonumber(record.map), x = x and x / 10000 or nil, y = y and y / 10000 or nil}
         end
-        local enemy = clean(record.enemy, 40)
         local n = 0
         for _ in pairs(l.bite.biters) do n = n + 1 end
-        if enemy and enemy ~= "" and n < 10 then l.bite.biters[short(enemy)] = true end
+        if n < 10 then l.bite.biters[short(enemy)] = true end
         return "bond-lure-bite", {lure = l, by = by, enemy = enemy, fresh = fresh}
     elseif kind == "lure-close" then
         if not same(l.leader, by) then return nil, "only the leader closes the Lure" end
@@ -515,17 +539,21 @@ function ns.receiveBond(db, record, sender, roster, now, me)
     if kind:find("^lure%-") then return receiveLure(b, db, record, by, now) end
     local seat = ns.huntedSeat and ns.huntedSeat(roster, by)
     if kind == "warden-ask" then
+        local rawAt = tonumber(record.at)
+        if rawAt and rawAt > now + 600 then return nil, "dated ahead" end
         if b.wardens[by:lower()] then return nil, "already a Warden" end
-        local at = math.min(now, tonumber(record.at) or now)
+        local at = math.min(now, rawAt or now)
         if (b.gone[by:lower()] or 0) >= at then return nil, "answered already" end
         b.asks[by:lower()] = {name = by, at = at}
         return "bond-warden-ask", {by = by}
     elseif kind == "warden-seal" then
         if not seat then return nil, "only the Arch Lich and Officers approve Wardens" end
+        local rawAt = tonumber(record.at)
+        if rawAt and rawAt > now + 600 then return nil, "dated ahead" end
         local member = clean(record.member, 40)
         if not (member and roster[short(member)]) then return nil, "not a guild member" end
         member = short(member)
-        local at, ask = math.min(now, tonumber(record.at) or now), b.asks[member:lower()]
+        local at, ask = math.min(now, rawAt or now), b.asks[member:lower()]
         if ask and (ask.at or 0) <= at then b.asks[member:lower()] = nil end
         if tonumber(record.ok) == 1 then
             b.wardens[member:lower()] = b.wardens[member:lower()] or {name = member, since = now, by = by, saves = 0, answers = 0}
@@ -546,7 +574,9 @@ function ns.receiveBond(db, record, sender, roster, now, me)
     end
     local w = b.wardens[by:lower()]
     if kind == "warden-leave" then
-        local at, ask = math.min(now, tonumber(record.at) or now), b.asks[by:lower()]
+        local rawAt = tonumber(record.at)
+        if rawAt and rawAt > now + 600 then return nil, "dated ahead" end
+        local at, ask = math.min(now, rawAt or now), b.asks[by:lower()]
         if ask and (ask.at or 0) <= at then b.asks[by:lower()] = nil end
         b.wardens[by:lower()] = nil
         b.gone[by:lower()] = math.max(b.gone[by:lower()] or 0, at)
@@ -557,9 +587,10 @@ function ns.receiveBond(db, record, sender, roster, now, me)
         if type(record.hours) == "string" and #record.hours == 42 and not record.hours:find("[^0-9a-f]") then w.hours = record.hours end
         local till = tonumber(record.till)
         w.till = till and till > now and math.min(till, now + ns.WARDEN_STAND) or nil
-        -- A Warden's own counts only grow.
-        w.saves = math.max(w.saves or 0, math.min(99999, math.floor(tonumber(record.saves) or 0)))
-        w.answers = math.max(w.answers or 0, math.min(99999, math.floor(tonumber(record.answers) or 0)))
+        -- A Warden's own counts only grow, and answers cannot trail saves.
+        local saves = math.max(w.saves or 0, math.min(99999, math.floor(tonumber(record.saves) or 0)))
+        local answers = math.max(w.answers or 0, saves, math.min(99999, math.floor(tonumber(record.answers) or 0)))
+        w.saves, w.answers = saves, answers
         return "bond-watch", {by = by}
     elseif kind == "arrive" then
         local c = lastCall(b, record.to, now, ns.WARDEN_ANSWER)
@@ -641,9 +672,10 @@ function ns.bondNoteEvent(db, record, sender, now, me)
     -- The Lure: kills by its members inside the Snap are catches. The Bait dying is noted.
     for _, l in pairs(b.lures) do
         if l.bite and now <= l.bite.at + ns.LURE_SNAP and lureIn(l, by) then
-            if record.kind == "kill" and enemy ~= "" and not l.bite.fell[enemy] then
+            local sameZone = not l.zone or l.zone == "" or not record.zone or record.zone == "" or l.zone:lower() == tostring(record.zone):lower()
+            local isBiter = l.bite.biters and l.bite.biters[enemy] == true
+            if record.kind == "kill" and enemy ~= "" and sameZone and isBiter and not l.bite.fell[enemy] then
                 l.bite.fell[enemy] = now
-                l.bite.biters[enemy] = true
                 out[#out+1] = {kind = "catch", lure = l, by = by, enemy = enemy, bait = l.bait}
             elseif record.kind == "death" and same(l.bait, by) then
                 l.bite.baitDied = true
@@ -695,14 +727,17 @@ function ns.bondLogLines(db, questId, since)
             end
         end
     elseif q.name:find("^The Warden's Watch") then
-        local log = ns.bonds(db).mine.saveLog
+        local log, total = ns.bonds(db).mine.saveLog, 0
         for i = #log, 1, -1 do
             local s = log[i]
-            if s.at >= (since or 0) and #lines < 30 then
-                lines[#lines+1] = ("[BL-SAVE] Saved %s at %s: %s"):format(s.caller, date("!%Y-%m-%d %H:%M", s.at), s.how == "fled" and "the attacker fled" or "the attacker died")
+            if (tonumber(s.at) or 0) >= (since or 0) then
+                total = total + 1
+                if #lines < 30 then
+                    lines[#lines+1] = ("[BL-SAVE] Saved %s at %s: %s"):format(s.caller, date("!%Y-%m-%d %H:%M", s.at), s.how == "fled" and "the attacker fled" or "the attacker died")
+                end
             end
         end
-        table.insert(lines, 1, ("[BL-SAVES] Saves as a Warden since this Path was approved: %d"):format(#lines))
+        table.insert(lines, 1, ("[BL-SAVES] Saves as a Warden since this Path was approved: %d"):format(total))
     end
     return lines
 end

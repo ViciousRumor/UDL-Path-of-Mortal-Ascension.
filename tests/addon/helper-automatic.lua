@@ -96,14 +96,14 @@ for _,line in pairs(H.notes) do assert(not line:find("private")) end
 for _,v in ipairs({{-1,282,0},{0,-1,0},{0,282,-1},{0,282}}) do
     nextScan()
     H.note(20001,3,16001,unpack(v))
-    H.note(20137,3,24,-1)
+    H.note(20137,3,29,-1)
     H.scanChecks(s)
     assert(H.verdict(1)==3 and H.steps[1][2].reason==404,"unreadable version")
     assert(H.verdict(137)==3 and H.steps[137][1].reason==404,"missing panel status")
 end
 nextScan()
 H.note(20001,3,16001,0,281,0)
-H.note(20137,3,24,0)
+H.note(20137,3,29,0)
 H.scanChecks(s)
 assert(H.verdict(1)==2 and H.verdict(137)==2,"positive evidence of mismatch")
 nextScan()

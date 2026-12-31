@@ -15,22 +15,32 @@ function G.itemAsk(x)
 end
 -- Its link with name and color as the game writes it, and its picture. nil until the game has read the item.
 function G.itemLink(x)
-    local ask, info = G.itemAsk(x), C_Item and C_Item.GetItemInfo
+    local ask = G.itemAsk(x)
+    local info = (C_Item and C_Item.GetItemInfo) or _G.GetItemInfo
     if not (ask and info) then return nil end
     local ok, name, link = pcall(info, ask)
     if not (ok and G.readable(name) and G.readable(link) and type(link) == "string" and link:find("|Hitem:", 1, true)) then return nil end
-    local fine, _, _, _, _, icon = pcall(C_Item.GetItemInfoInstant or error, link)
+    local instant = (C_Item and C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant
+    local fine, _, _, _, _, icon
+    if instant then fine, _, _, _, _, icon = pcall(instant, link) end
     return link, fine and G.readable(icon) and icon or nil
 end
 -- What kind of thing it is, such as INVTYPE_HEAD.
 function G.itemKind(ask)
-    local ok, _, _, _, kind = pcall(C_Item and C_Item.GetItemInfoInstant or error, ask)
+    local instant = (C_Item and C_Item.GetItemInfoInstant) or _G.GetItemInfoInstant
+    if not instant then return nil end
+    local ok, _, _, _, kind = pcall(instant, ask)
     return ok and G.readable(kind) and type(kind) == "string" and kind ~= "" and kind or nil
 end
 function G.itemWorn(slot)
-    local data = ns.gameObject(C_TooltipInfo and C_TooltipInfo.GetInventoryItem, "player", slot)
     local id = nil
-    if type(data) == "table" then id = G.readableOr(data.id) end
+    if C_TooltipInfo and C_TooltipInfo.GetInventoryItem then
+        local data = ns.gameObject(C_TooltipInfo.GetInventoryItem, "player", slot)
+        if type(data) == "table" then id = G.readableOr(data.id) end
+    elseif _G.GetInventoryItemID then
+        local ok, raw = pcall(_G.GetInventoryItemID, "player", slot)
+        if ok then id = G.readableOr(raw) end
+    end
     if not id then return nil end
     return G.itemKind(id) or "worn"
 end
@@ -159,7 +169,10 @@ function G.itemOff() G.itemPin, G.itemOver = nil, nil; G.itemHide() end
 function G.itemClick(x)
     if IsShiftKeyDown and IsShiftKeyDown() then
         local link, util = G.itemLink(x), _G.ChatFrameUtil
-        if link and type(util) == "table" and util.InsertLink then pcall(util.InsertLink, link) end
+        if link then
+            if type(util) == "table" and util.InsertLink then pcall(util.InsertLink, link)
+            elseif _G.ChatEdit_InsertLink then pcall(_G.ChatEdit_InsertLink, link) end
+        end
         return
     end
     if G.itemSame(G.itemPin, x) then return G.itemOff() end

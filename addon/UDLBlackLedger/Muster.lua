@@ -94,6 +94,7 @@ function ns.premadeGround(text)
     end
     return nil
 end
+ns.PREMADES_MEMBER = 10
 -- kind: post {id, bg, start}, join {id}, leave {id}, cancel {id}.
 function ns.buildPremade(kind, me, t, now)
     return '{"schema":"udl.premade","version":1,"kind":' .. ns.quote(kind) .. ',"by":' .. ns.quote(me) .. ',"id":' .. ns.quote(t.id)
@@ -102,7 +103,7 @@ function ns.buildPremade(kind, me, t, now)
 end
 function ns.receivePremade(db, json, record, sender, roster, now)
     if not roster[sender] then return nil, "not a guild member" end
-    if not ns.sameName(record.by, sender) or type(record.id) ~= "string" or record.id == "" then return nil, "invalid premade" end
+    if not ns.sameName(record.by, sender) or type(record.id) ~= "string" or record.id == "" or #record.id > 80 then return nil, "invalid premade" end
     local list = ns.premades(db)
     local who = short(sender)
     if record.kind == "post" then
@@ -115,6 +116,14 @@ function ns.receivePremade(db, json, record, sender, roster, now)
         local bg = #record.bg <= 40 and ns.premadeGround(record.bg)
         if not bg then return nil, "not a battleground the addon knows" end
         list[record.id] = {id = record.id, by = who, bg = bg, start = start, signed = {[who] = true}, json = ns.minify(json)}
+        for id, p in pairs(list) do
+            if (tonumber(p.start) or 0) < now - ns.PREMADE_KEEP - 86400 then list[id] = nil end
+        end
+        local rows = {}
+        for id, p in pairs(list) do
+            if p.by == who then rows[#rows + 1] = {at = tonumber(p.start) or 0, key = id, drop = function() list[id] = nil end} end
+        end
+        ns.newestStay(rows, ns.PREMADES_MEMBER)
         return "premade-post", record.id
     end
     local p = list[record.id]
@@ -171,7 +180,7 @@ end
 function ns.buildCatchAsk(me, since)
     return '{"schema":"udl.catchup-ask","version":1,"by":' .. ns.quote(me) .. ',"since":' .. math.floor(tonumber(since) or 0) .. "}"
 end
-function ns.buildCatchup(db, me, to, since, now)
+function ns.buildCatchup(db, me, to, since, now, paused)
     ns.kosSettle(db)
     local kos, marks = {}, {}
     local list = {}
@@ -183,7 +192,7 @@ function ns.buildCatchup(db, me, to, since, now)
     end
     for _, g in ipairs(ns.intel(db).ganks) do
         if #marks >= ns.CATCHUP_MARKS then break end
-        if g.at >= since and g.kind ~= "wraith" and g.mapID and not g.private and not (db.shareLocation == false and ns.sameName(g.by, ns.shortName(me))) then
+        if g.at >= since and g.kind ~= "wraith" and g.mapID and not g.private and not ((db.shareLocation == false or paused) and ns.sameName(g.by, ns.shortName(me))) then
             marks[#marks+1] = ("%s~%s~%s~%d~%d~%d~%s~%d"):format(clean(g.by), g.kind, clean(g.enemy or ""), g.mapID, math.floor(g.x * 10000 + 0.5), math.floor(g.y * 10000 + 0.5), clean(g.zone or ""), g.at)
         end
     end
@@ -215,9 +224,10 @@ function ns.receiveCatchup(db, record, sender, me, roster, now, asked)
         end
         ns.kosSettle(db)
     end
+    local isCouncil = roster[sender] and roster[sender].rank == "Inner Council"
     for part in tostring(record.marks or ""):gmatch("[^;]+") do
         local by, kind, enemy, map, x, y, zone, at = part:match("^(.-)~(%a+)~(.-)~(%d+)~(%d+)~(%d+)~(.-)~(%d+)$")
-        if by and by ~= "" and marked < ns.CATCHUP_MARKS then
+        if by and by ~= "" and (isCouncil or ns.sameName(by, sender)) and marked < ns.CATCHUP_MARKS then
             local i = ns.intel(db)
             local key = by:lower() .. "|" .. kind .. "|" .. at
             local known = i.seenGank[key]
@@ -250,6 +260,7 @@ function ns.receiveBloodMoon(db, json, record, sender, roster, now)
     if old and old.at == at then return "bloodmoon-old", at end
     if old and math.floor(old.at / 86400) == math.floor(at / 86400) then return nil, "a Blood Moon rises at most once a day. " .. ns.backAt(now) end
     if old and old.at > at then return nil, "a newer Blood Moon is known" end
+    if old and (at < old.at + ns.BLOODMOON_SECONDS or now < old.at + ns.BLOODMOON_SECONDS) then return nil, "a Blood Moon is already up" end
     db.bloodMoon = {by = short(sender), at = at, kills = {}, seen = {}, json = ns.minify(json)}
     return "bloodmoon", at
 end
@@ -288,7 +299,8 @@ end
 local oldNote = ns.noteWarEvent
 function ns.noteWarEvent(db, record, sender, now)
     local a, b = oldNote(db, record, sender, now)
-    if a and record.kind == "kill" then
+    if a and record.kind == "kill" and tonumber(record.bg) ~= 1 and tonumber(record.inst) ~= 1
+        and not (ns.instanceZone and ns.instanceZone(record.zone)) then
         ns.bloodMoonKill(db, sender, now, tostring(sender):lower() .. "|" .. tostring(record.enemy):lower() .. "|" .. tostring(record.at))
     end
     return a, b

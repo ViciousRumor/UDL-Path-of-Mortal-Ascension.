@@ -93,7 +93,10 @@ local function head(schema, h, me, now)
 end
 function ns.buildHuntList(h, me, now)
     local out = {}
-    for _, k in ipairs(mine(h, me).kills) do out[#out+1] = k.e:gsub("[^%w'%-\128-\255]", ""):sub(1, 30) .. ":" .. (k.t - h.from) end
+    for _, k in ipairs(mine(h, me).kills) do
+        local en = k.e:gsub("[^%w'%- \128-\255]", ""):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", ""):sub(1, 30)
+        out[#out+1] = en .. ":" .. (k.t - h.from)
+    end
     return head("udl.hunt-list", h, me, now) .. ',"list":' .. ns.quote(table.concat(out, ";")) .. "}"
 end
 function ns.buildHuntResult(h, me, now)
@@ -103,9 +106,66 @@ function ns.buildHuntResult(h, me, now)
     return head("udl.hunt-result", h, me, now) .. ',"kills":' .. kills .. ',"hunters":' .. hunters .. ',"top":' .. ns.quote(table.concat(top, ";")) .. "}"
 end
 ns.HUNT_SCHEMAS = {["udl.hunt-list"] = true, ["udl.hunt-result"] = true}
+local HUNT_WAIT_DAYS, HUNT_WAIT_MOST, HUNT_WAIT_PER_SENDER, HUNT_WAIT_MAX_BYTES = 14, 40, 5, 16000
+local function isHuntAuthority(e, h, sender, roster)
+    local maker = (e and e.organizer) or (h and h.by)
+    if maker and ns.sameName(maker, sender) then return true end
+    local m = roster and (ns.rosterEntry and ns.rosterEntry(roster, sender) or roster[sender])
+    return m ~= nil and m.rank == "Inner Council"
+end
+local function pruneWaitingHuntResults(db, now)
+    local waiting = db.waitingHuntResults
+    if type(waiting) ~= "table" then return end
+    local cutoff = (tonumber(now) or time()) - HUNT_WAIT_DAYS * 86400
+    for k, w in pairs(waiting) do
+        if type(w) ~= "table" or type(w.r) ~= "table" or type(w.sender) ~= "string" or (tonumber(w.at) or 0) < cutoff then
+            waiting[k] = nil
+        end
+    end
+end
+local function keepWaitingHuntResult(db, r, sender, now)
+    if #(tostring(r.top or "")) + #(tostring(r.title or "")) + #(tostring(r.place or "")) > HUNT_WAIT_MAX_BYTES then return false end
+    db.waitingHuntResults = type(db.waitingHuntResults) == "table" and db.waitingHuntResults or {}
+    pruneWaitingHuntResults(db, now)
+    local wkey = tostring(r.id) .. "|" .. low(sender)
+    local existing = db.waitingHuntResults[wkey]
+    if existing and (tonumber(existing.r and existing.r.hunters) or 0) >= (tonumber(r.hunters) or 0) then return true end
+    db.waitingHuntResults[wkey] = {id = r.id, sender = sender, at = now, r = {
+        schema = "udl.hunt-result", version = 1, id = r.id, by = r.by, place = r.place, title = r.title,
+        from = r.from, to = r.to, at = r.at, kills = r.kills, hunters = r.hunters, top = r.top,
+    }}
+    local perSender, total = {}, {}
+    local whoLow = low(sender)
+    for k, w in pairs(db.waitingHuntResults) do
+        local row = {at = tonumber(w.at) or 0, key = k, drop = function() db.waitingHuntResults[k] = nil end}
+        total[#total + 1] = row
+        if low(w.sender) == whoLow then perSender[#perSender + 1] = row end
+    end
+    ns.newestStay(perSender, HUNT_WAIT_PER_SENDER)
+    ns.newestStay(total, HUNT_WAIT_MOST)
+    return db.waitingHuntResults[wkey] ~= nil
+end
+function ns.drainWaitingHuntResults(db, id, roster, now)
+    local waiting = db.waitingHuntResults
+    if type(waiting) ~= "table" then return end
+    local todo = {}
+    for k, w in pairs(waiting) do
+        if type(w) == "table" and w.id == id then todo[#todo + 1] = {k = k, w = w} end
+    end
+    table.sort(todo, function(a, b) return (tonumber(a.w.at) or 0) < (tonumber(b.w.at) or 0) end)
+    local cutoff = (tonumber(now) or time()) - HUNT_WAIT_DAYS * 86400
+    for _, item in ipairs(todo) do
+        waiting[item.k] = nil
+        local w = item.w
+        if type(w.r) == "table" and type(w.sender) == "string" and (tonumber(w.at) or 0) >= cutoff then
+            local effNow = math.max(tonumber(now) or 0, tonumber(w.at) or 0)
+            ns.receiveHunt(db, w.r, w.sender, roster or {}, effNow)
+        end
+    end
+end
 -- Returns "hunt" and its id.
 function ns.receiveHunt(db, r, sender, roster, now)
-    if not roster[sender] then return nil, "not a guild member" end
+    if not (roster and (ns.rosterEntry and ns.rosterEntry(roster, sender) or roster[sender])) then return nil, "not a guild member" end
     if not ns.sameName(r.by, sender) then return nil, "a member speaks only for themselves" end
     if type(r.id) ~= "string" or #r.id > 80 or type(r.place) ~= "string" or r.place == "" or not ns.huntSpan(r.from, r.to) then return nil, "invalid hunt" end
     if r.from > now + 300 or r.to < now - ns.HUNT_KEEP then return nil, "invalid time" end
@@ -113,6 +173,21 @@ function ns.receiveHunt(db, r, sender, roster, now)
     if e and (e.cancelled or e.from ~= r.from or e.to ~= r.to) then return nil, "not the hunt on the Calendar" end
     local h = ns.hunts(db)[r.id]
     if h and (h.from ~= r.from or h.to ~= r.to) then return nil, "not the hunt that is known" end
+    if r.schema == "udl.hunt-result" then
+        local kills, hunters, top = tonumber(r.kills), tonumber(r.hunters), {}
+        if now < r.to or not kills or not hunters or kills < 0 or hunters < 0 or kills > 9999 or hunters > 500 then return nil, "invalid result" end
+        local onFile = (e ~= nil and e.kind == ns.HUNT_KIND and not e.cancelled) or (h ~= nil and h.by ~= nil)
+        if not onFile then
+            if keepWaitingHuntResult(db, r, sender, now) then return "hunt-waiting", r.id end
+            return nil, "invalid result"
+        end
+        if not isHuntAuthority(e, h, sender, roster) then return nil, "only the hunt maker or an Officer reports a hunt result" end
+        if not h then h = entry(db, e or r); h.by = e and e.organizer or nil end
+        if h.res and h.res.hunters >= hunters then return "hunt-known", h.id end
+        for name, n in tostring(r.top or ""):gmatch("([^:;]+):(%d+)") do if #top < 5 then top[#top+1] = {name = name:sub(1, 48), kills = tonumber(n)} end end
+        h.res = {kills = kills, hunters = hunters, top = top}
+        return "hunt", h.id
+    end
     if not h then
         h = entry(db, r)
         if not e then
@@ -125,21 +200,13 @@ function ns.receiveHunt(db, r, sender, roster, now)
             if not ns.hunts(db)[r.id] then return nil, "too many hunts" end
         end
     end
-    if r.schema == "udl.hunt-list" then
-        local l, at, list = mine(h, sender), tonumber(r.at) or 0, {}
-        if l.done and l.at >= at then return "hunt-known", h.id end
-        for enemy, t in tostring(r.list or ""):gmatch("([^:;]+):(%d+)") do
-            t = h.from + tonumber(t)
-            if #list < ns.HUNT_MOST and t <= h.to then list[#list+1] = {e = enemy:lower():sub(1, 30), t = t} end
-        end
-        l.kills, l.at, l.done = list, at, true
-    else
-        local kills, hunters, top = tonumber(r.kills), tonumber(r.hunters), {}
-        if now < h.to or not kills or not hunters or kills > 9999 or hunters > 500 then return nil, "invalid result" end
-        if h.res and h.res.hunters >= hunters then return "hunt-known", h.id end
-        for name, n in tostring(r.top or ""):gmatch("([^:;]+):(%d+)") do if #top < 5 then top[#top+1] = {name = name:sub(1, 48), kills = tonumber(n)} end end
-        h.res = {kills = kills, hunters = hunters, top = top}
+    local l, at, list = mine(h, sender), tonumber(r.at) or 0, {}
+    if l.done and l.at >= at then return "hunt-known", h.id end
+    for enemy, t in tostring(r.list or ""):gmatch("([^:;]+):(%d+)") do
+        t = h.from + tonumber(t)
+        if #list < ns.HUNT_MOST and t <= h.to then list[#list+1] = {e = enemy:lower():sub(1, 30), t = t} end
     end
+    l.kills, l.at, l.done = list, at, true
     return "hunt", h.id
 end
 
@@ -188,10 +255,17 @@ function ns.huntChronicle(db, from, to, now, hidden)
     for i, h in ipairs(list) do out[i] = ns.huntResult(h, hidden) .. "." end
     return out
 end
--- Who tells a member that comes online of a hunt they missed: the first by name of its hunters that are online.
-function ns.huntSpeaker(h, me, online)
+-- Who tells a member that comes online of a hunt they missed: the hunt's maker when online, or the first online Officer.
+function ns.huntSpeaker(h, me, online, roster)
+    if h.by and online(h.by) then return ns.sameName(h.by, me) end
+    if type(roster) ~= "table" then return false end
     local first
-    for key, l in pairs(h.lists or {}) do if #l.kills > 0 and online(l.by) and (not first or key < first) then first = key end end
+    for name, m in pairs(roster) do
+        if type(m) == "table" and m.rank == "Inner Council" and online(name) then
+            local key = low(name)
+            if not first or key < first then first = key end
+        end
+    end
     return first == low(me)
 end
 -- How long it lasts, in words: "30 min", "2 hours", "2 days".

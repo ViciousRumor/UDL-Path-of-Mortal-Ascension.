@@ -95,7 +95,10 @@ function ns.warfrontChanges(prev, sites, guild)
         local p = prev and prev[s.key]
         local ours = sameGuild(s.holder, guild)
         if prev then
-            if s.status == "held" and ours and not (p and p.status == "held" and sameGuild(p.holder, guild)) then
+            local wasHeld = p and p.status == "held" and sameGuild(p.holder, guild)
+            local wasDefending = p and p.status == "in_progress" and sameGuild(p.holder, guild)
+                and (str(s.capturer) == "" or str(s.capturer) == str(p.capturer))
+            if s.status == "held" and ours and not wasHeld and not wasDefending then
                 events[#events+1] = {kind = "captured", site = s}
             elseif s.status == "in_progress" and ours and not (p and p.status == "in_progress") then
                 events[#events+1] = {kind = "attacked", site = s}
@@ -130,14 +133,29 @@ function ns.buildWarfront(me, s, now)
         .. ',"x":' .. string.format("%.4f", tonumber(s.x) or 0) .. ',"y":' .. string.format("%.4f", tonumber(s.y) or 0)
         .. ',"at":' .. math.floor(tonumber(now) or 0) .. "}"
 end
+ns.WARFRONT_ALERTS_MAX = 40
 ns.warfrontAlerts = ns.warfrontAlerts or {}
 function ns.noteWarfront(alerts, record, now)
     local key, name, mapID, x, y = str(record.key), str(record.name), tonumber(record.mapID), tonumber(record.x), tonumber(record.y)
-    if key == "" or name == "" or not (mapID and x and y) or x < 0 or x > 1 or y < 0 or y > 1 then return nil, "invalid war front alert" end
+    if key == "" or name == "" or #key > 60 or #name > 80 or not (mapID and x and y) or x < 0 or x > 1 or y < 0 or y > 1 then return nil, "invalid war front alert" end
     local old = alerts[key]
     if old and now - old.at < ns.WARFRONT_REALERT then return "warfront", nil end
     alerts[key] = {key = key, name = name, kind = record.site == "keep" and "keep" or "outpost", mapID = mapID, x = x, y = y, at = now,
         by = ns.shortName(record.by or "?")}
+    local n = 0
+    for k, a in pairs(alerts) do
+        if type(a) ~= "table" or now - (tonumber(a.at) or 0) > ns.WARFRONT_ALERT_FRESH then
+            alerts[k] = nil
+        else
+            n = n + 1
+        end
+    end
+    if n > ns.WARFRONT_ALERTS_MAX then
+        local rows = {}
+        for k, a in pairs(alerts) do rows[#rows + 1] = {k = k, at = tonumber(a.at) or 0} end
+        table.sort(rows, function(a, b) if a.at ~= b.at then return a.at > b.at end return a.k < b.k end)
+        for i = ns.WARFRONT_ALERTS_MAX + 1, #rows do alerts[rows[i].k] = nil end
+    end
     return "warfront", alerts[key]
 end
 function ns.receiveWarfront(record, sender, roster, now)

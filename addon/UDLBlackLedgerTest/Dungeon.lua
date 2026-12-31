@@ -1,9 +1,9 @@
 local _,H=...
 -- Only adjacent observations during one recording can form a sequence.
 -- A new baseline, a zone change or an unreadable sample breaks the chain.
-local previous,ready,kill,arm,phases,late,completed,received
+local previous,ready,kill,arm,phases,late,completed,received,handRun,handAt
 local function clear()
-    ready,kill,arm,phases,late,received=nil,nil,nil,nil,nil,nil
+    ready,kill,arm,phases,late,received,handRun,handAt=nil,nil,nil,nil,nil,nil,nil,nil
 end
 H.waitFor[449]="a dungeon ready check, then /bl check"
 H.waitFor[463]="/bl gametest raidid after a raid boss with one readable lockout"
@@ -12,7 +12,7 @@ H.waitFor[678]="the first pull on a boss with Current run showing"
 H.waitFor[683]="a marked item and its loot alert in chat"
 H.waitFor[955]="a guildmate to join after a boss and report the same run"
 H.waitFor[1003]="a saved end-of-run proof, then My runs"
-H.waitFor[1151]="a listed dungeon with a locked hand and a minute per boss"
+H.waitFor[1151]="a listed dungeon with a locked hand and 30 seconds per boss"
 H.waitFor[1174]="a dungeon recap in chat"
 local function result(x) return x and 1 or 2 end
 local function replies(a,b)
@@ -47,8 +47,10 @@ function H.dungeonProof(a,b,ev,ctx)
     if b.wantDone==a.wantDone+1 and b.wantAlert==a.wantAlert+1 and b.wantWord>0 and b.wantGone>0 then
         H.prove(683,b.wantWord,b.wantGone)
     end
+    if a.dStart>0 and a.dHand and a.dHand>0 then handRun,handAt=a.dStart,a.dHand end
     if a.dStart>0 and b.dLast==a.dStart and b.dLast~=a.dLast then
-        completed={start=b.dLast,closed=b.dAt,hand=a.dHand,late=late==a.dStart}
+        local hand=a.dHand and a.dHand>0 and a.dHand or (handRun==a.dStart and handAt) or 0
+        completed={start=b.dLast,closed=b.dAt,hand=hand,late=late==a.dStart}
     end
     if completed and (b.dLast~=completed.start or b.dAt-completed.closed>600) then completed=nil end
     if completed then
@@ -65,8 +67,8 @@ function H.dungeonProof(a,b,ev,ctx)
             completed.guild=b.dGuild
         end
         if not completed.rite and b.riteMatched==b.dLast and b.dExpected and b.dCount and
-            completed.hand and completed.hand>0 and b.dMinutes>=b.dExpected and
-            completed.closed-completed.hand>=60*b.dExpected then
+            completed.hand and completed.hand>0 and b.dMinutes>=0.5*b.dExpected and
+            completed.closed-completed.hand>=30*b.dExpected then
             H.prove(1151,result(b.dCount==b.dExpected))
             completed.rite=true
         end

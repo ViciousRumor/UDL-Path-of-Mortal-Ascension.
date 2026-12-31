@@ -4,6 +4,7 @@ local _, ns = ...
 -- already takes no notice, and an older record never undoes a newer one.
 local DAY = 86400
 ns.KEPT_MAX = 60
+ns.KEPT_KNOWN_MAX = 500
 local function low(name) return ns.shortName(tostring(name or "")):lower() end
 local function on(kind) return function(r) return kind .. ":" .. low(r.by) .. ":" .. tostring(r.id or r.week or "") end end
 
@@ -109,7 +110,21 @@ local function print1(json) return ns.fingerprint(ns.minify(json)) end
 -- The newest record known about each thing: its fingerprint, its own time, and when this may be forgotten.
 local function note(db, def, key, r, json, now)
     if def.votes then return end
-    book(db, "keptKnown")[key] = {f = print1(json), at = tonumber(r.at), till = now + (def.days + 10) * DAY}
+    local known = book(db, "keptKnown")
+    local rawAt = tonumber(r.at)
+    local stamp = rawAt and math.min(rawAt, now) or nil
+    known[key] = {f = print1(json), at = stamp, till = now + (def.days + 10) * DAY}
+    local n = 0
+    for k, v in pairs(known) do
+        if type(v) ~= "table" or now > (tonumber(v.till) or 0) then known[k] = nil
+        else n = n + 1 end
+    end
+    if n > ns.KEPT_KNOWN_MAX then
+        local rows = {}
+        for k, v in pairs(known) do rows[#rows + 1] = {k = k, till = tonumber(v.till) or 0} end
+        table.sort(rows, function(a, b) if a.till ~= b.till then return a.till > b.till end return a.k < b.k end)
+        for i = ns.KEPT_KNOWN_MAX + 1, #rows do known[rows[i].k] = nil end
+    end
 end
 
 -- You sent a guild message: keep it when it counts for longer than today.
@@ -143,7 +158,7 @@ function ns.keptRecords(db, now, rank)
     for _, v in ipairs(list) do
         local def, _, r = rule(v.json)
         local ok, still = true, def ~= nil
-        if def and def.council and rank and rank ~= "Inner Council" then still = false
+        if def and def.council and rank ~= nil and rank ~= "Inner Council" then still = false
         elseif def and def.still then ok, still = pcall(def.still, db, r, now) end
         if ok and still then out[#out+1] = v.json end
     end
@@ -155,21 +170,25 @@ end
 function ns.keepOld(db, me, now)
     if db.keptOld then return end
     db.keptOld = true
-    if db.ui and db.ui.chronicleOut then ns.keep(db, ns.buildOptOut(me, true), now) end
-    local b = db.birthdays and db.birthdays[low(me)]
-    if b then ns.keep(db, ns.buildBirthday(me, b.month or 0, b.day or 0, b.at), now) end
+    if db.ui and db.ui.chronicleOut then ns.keep(db, ns.buildOptOut(me, true, now), now) end
+    local b = type(db.birthdays) == "table" and db.birthdays[low(me)]
+    if type(b) == "table" then ns.keep(db, ns.buildBirthday(me, b.month or 0, b.day or 0, b.at), now) end
     for class, list in pairs(ns.tips(db)) do
-        for id, t in pairs(list) do
-            if ns.sameName(t.by, me) and now - (tonumber(t.at) or 0) < 90 * DAY then
-                ns.keep(db, '{"schema":"udl.tip","version":1,"id":' .. ns.quote(id) .. ',"by":' .. ns.quote(me) .. ',"class":' .. ns.quote(class)
-                    .. ',"text":' .. ns.quote(t.text) .. ',"at":' .. math.floor(tonumber(t.at) or now) .. "}", now)
+        if type(class) == "string" and type(list) == "table" then
+            for id, t in pairs(list) do
+                if type(id) == "string" and type(t) == "table" and type(t.text) == "string" and ns.sameName(t.by, me) and now - (tonumber(t.at) or 0) < 90 * DAY then
+                    ns.keep(db, '{"schema":"udl.tip","version":1,"id":' .. ns.quote(id) .. ',"by":' .. ns.quote(me) .. ',"class":' .. ns.quote(class)
+                        .. ',"text":' .. ns.quote(t.text) .. ',"at":' .. math.floor(tonumber(t.at) or now) .. "}", now)
+                end
             end
         end
     end
     local votes = {}
-    for _, v in pairs(db.councilVotes or {}) do if v.done and v.json then votes[#votes+1] = v end end
-    table.sort(votes, function(a, b) return (a.at or 0) < (b.at or 0) end)
-    for _, v in ipairs(votes) do ns.keep(db, v.json, v.at or now) end
+    for _, v in pairs(type(db.councilVotes) == "table" and db.councilVotes or {}) do
+        if type(v) == "table" and v.done and type(v.json) == "string" then votes[#votes+1] = v end
+    end
+    table.sort(votes, function(a, b) return (tonumber(a.at) or 0) < (tonumber(b.at) or 0) end)
+    for _, v in ipairs(votes) do ns.keep(db, v.json, tonumber(v.at) or now) end
 end
 
 -- A record heard again changes nothing, and one older than what you know is left alone.
@@ -182,11 +201,11 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if have then
         -- An empty Unfinished business list heard again still takes off a list shared in between.
         if have.f == print1(json) and r.schema ~= "udl.tourney-move" and r.schema ~= "udl.unfinished" then return "kept-known", key end
-        if tonumber(r.at) and have.at and tonumber(r.at) < have.at and r.auto ~= true then return "kept-known", key end
+        if have.at and (not tonumber(r.at) or tonumber(r.at) < have.at) and r.auto ~= true then return "kept-known", key end
     end
     local kind, reason, reply = ns.keptReceive(db, json, sender, me, roster, sealed)
     if kind and kind ~= "game-none" then
-        note(db, def, key, r, json, time())
+        note(db, def, key, r, json, GetServerTime and GetServerTime() or time())
         -- Another member changed what you once set: yours is not told again.
         local mine = book(db, "kept")[key]
         if mine and mine.f ~= print1(json) and not ns.sameName(sender, me) then db.kept[key] = nil end
@@ -209,10 +228,16 @@ function ns.untold(db, me, who, roster, now)
     local out, m = {}, roster[who]
     if not m or ns.sameName(who, me) then return out end
     local told = book(db, "keptTold")
+    if type(roster) == "table" and next(roster) ~= nil then
+        local live = {}
+        for name in pairs(roster) do live[low(name)] = true end
+        for k in pairs(told) do if not live[k] then told[k] = nil end end
+    end
     local mine = type(told[low(who)]) == "table" and told[low(who)] or {}
     told[low(who)] = mine
+    local fresh = {}
     local function add(id, json, label)
-        if #out < 40 and not mine[id] then mine[id] = true; out[#out+1] = {json = json, label = label} end
+        if #out < 40 and not mine[id] then mine[id] = true; fresh[id] = true; out[#out+1] = {json = json, label = label} end
     end
     for id, c in pairs(db.campaigns or {}) do
         local ok, r = pcall(ns.decode, c.json or "")
@@ -230,6 +255,20 @@ function ns.untold(db, me, who, roster, now)
             for id, n in pairs(list) do
                 if ns.sameName(n.author, me) and n.json then add("note " .. id .. " " .. tostring(n.at), n.json, "Member note") end
             end
+        end
+    end
+    local n = 0
+    for _ in pairs(mine) do n = n + 1 end
+    if n > 200 then
+        local drop = {}
+        for k in pairs(mine) do if not fresh[k] then drop[#drop + 1] = k end end
+        table.sort(drop)
+        for i = 1, math.min(#drop, n - 200) do mine[drop[i]] = nil; n = n - 1 end
+        if n > 200 then
+            local rest = {}
+            for k in pairs(mine) do rest[#rest + 1] = k end
+            table.sort(rest)
+            for i = 1, n - 200 do mine[rest[i]] = nil end
         end
     end
     return out

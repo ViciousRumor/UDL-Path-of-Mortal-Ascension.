@@ -400,7 +400,7 @@ ns.ATTUNEMENTS = {
         {text="Find Rexxar. He walks the road through Desolace.", quest="The Champion of the Horde", where="Desolace"},
         {text="Take his testament to Myranda the Hag.", quest="The Testament of Rexxar", where="Western Plaguelands, by Uther's Tomb"},
         {text="Loot 20 Black Dragonspawn Eyes in Upper Blackrock Spire. Return to Myranda.", quest="Oculus Illusions", where="Upper Blackrock Spire"},
-        {text="Wearing the Amulet of Draconic Subversion, speak with Emberstrand.", quest="Emberstrand", where="Upper Blackrock Spire, in Rend's arena room"},
+        {text="Wearing the Amulet of Draconic Subversion, speak with Emberstrife.", quest="Emberstrife", where="Upper Blackrock Spire, in Rend's arena room"},
         {text="Kill Scryer and bring his skull.", quest="The Test of Skulls, Scryer", where="Winterspring, the blue dragon cave"},
         {text="Kill Somnus and bring his skull.", quest="The Test of Skulls, Somnus", where="Swamp of Sorrows, near the Temple"},
         {text="Kill Chronalis and bring his skull.", quest="The Test of Skulls, Chronalis", where="Tanaris, by the Caverns of Time"},
@@ -414,7 +414,7 @@ ns.ATTUNEMENTS = {
         {text="Loot the Gemstone of Spirestone from Highlord Omokk.", quest="Seal of Ascension", where="Lower Blackrock Spire"},
         {text="Loot the Gemstone of Smolderthorn from War Master Voone.", quest="Seal of Ascension", where="Lower Blackrock Spire"},
         {text="Loot the Gemstone of Bloodaxe from Overlord Wyrmthalak. Return to Vaelan.", quest="Seal of Ascension", where="Lower Blackrock Spire"},
-        {text="Bring Emberstrasz low, use the Orb of Draconic Energy on him, and have him forge the seal.", quest="Seal of Ascension", where="Dustwallow Marsh, Wyrmbog"},
+        {text="Bring Emberstrife low, use the Orb of Draconic Energy on him, and have him forge the seal.", quest="Seal of Ascension", where="Dustwallow Marsh, Wyrmbog"},
         {text="Return to Vaelan with the Forged Seal of Ascension.", quest="Seal of Ascension", where="Lower Blackrock Spire"},
     }},
     {key="brd", name="Blackrock Depths", kind="Key", opens="Opens the locked doors of Blackrock Depths, and the shortcut to the Lyceum.", level=48, item="Shadowforge Key", itemId=11000, steps = {

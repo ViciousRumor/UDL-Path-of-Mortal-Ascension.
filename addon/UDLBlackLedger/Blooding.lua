@@ -21,9 +21,13 @@ function ns.bloodings(db)
     return db.bloodings
 end
 function ns.buildBlooding(me, recruits, shepherd, now)
-    assert(type(recruits) == "table" and #recruits >= 1 and #recruits <= 3, "Name 1 to 3 Recruits")
-    local q = {}
-    for _, r in ipairs(recruits) do q[#q+1] = ns.quote(short(r)) end
+    assert(type(recruits) == "table", "Name 1 to 3 Recruits")
+    local q, seen = {}, {}
+    for _, r in ipairs(recruits) do
+        local name = short(r)
+        if name ~= "" and not seen[name:lower()] then seen[name:lower()] = true; q[#q+1] = ns.quote(name) end
+    end
+    assert(#q >= 1 and #q <= 3, "Name 1 to 3 Recruits")
     return '{"schema":"udl.blooding","version":1,"id":' .. ns.quote(("BL-%s-%d"):format(short(me):lower(), now)) .. ',"by":' .. ns.quote(me)
         .. ',"recruits":[' .. table.concat(q, ",") .. '],"shepherd":' .. ns.quote(short(shepherd or "")) .. ',"at":' .. math.floor(now) .. "}"
 end
@@ -33,26 +37,47 @@ function ns.buildRite(me, id, recruit, rite, kind, now)
         .. ',"rite":' .. ns.quote(rite) .. ',"kind":' .. ns.quote(kind) .. ',"at":' .. math.floor(now) .. "}"
 end
 function ns.receiveBlooding(db, record, sender, roster, now)
-    local member = roster[sender]
+    local member = ns.rosterEntry and ns.rosterEntry(roster, sender) or roster[sender]
     if not member or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
     local all = ns.bloodings(db)
     if record.schema == "udl.blooding" then
         if type(record.id) ~= "string" then return nil, "invalid record" end
         if member.rank ~= "Knight" and member.rank ~= "Inner Council" then return nil, "a Knight leads the Blooding" end
+        if all[record.id] then return "blooding", record.id end
         if type(record.recruits) ~= "table" or #record.recruits < 1 or #record.recruits > 3 then return nil, "1 to 3 Recruits" end
-        local b = {id = record.id, knight = short(sender), shepherd = record.shepherd ~= "" and short(record.shepherd) or nil, at = tonumber(record.at) or now,
+        local at = tonumber(record.at) or now
+        local catchup = now - at > 300 and now - at <= ns.BLOODING_DAYS * 86400
+        local b = {id = record.id, knight = short(sender), shepherd = record.shepherd ~= "" and short(record.shepherd) or nil, at = at,
             recruits = {}, rites = {}, claims = {}}
+        local seen, hasRecruit = {}, false
         for _, r in ipairs(record.recruits) do
-            local m = roster[short(r)]
-            if not m or m.rank ~= "Recruit" then return nil, tostring(r) .. " is not a Recruit" end
-            b.recruits[#b.recruits+1] = short(r); b.rites[short(r)] = {}; b.claims[short(r)] = {}
+            local name = short(r)
+            if name ~= "" and not seen[name:lower()] then
+                local m, resolved
+                if ns.rosterEntry then
+                    m, resolved = ns.rosterEntry(roster, name)
+                else
+                    m = roster[name]
+                end
+                local key = resolved or name
+                seen[name:lower()] = true
+                seen[key:lower()] = true
+                if m and m.rank == "Recruit" then hasRecruit = true
+                elseif not catchup then return nil, tostring(r) .. " is not a Recruit" end
+                b.recruits[#b.recruits+1] = key; b.rites[key] = {}; b.claims[key] = {}
+            end
         end
-        all[record.id] = all[record.id] or b
+        if #b.recruits == 0 or (catchup and not hasRecruit) then return nil, "1 to 3 Recruits" end
+        all[record.id] = b
         return "blooding", record.id
     end
     local b = all[record.id]
     if not b or not ns.RITE_BY[record.rite] then return nil, "no such rite" end
     local recruit = short(record.recruit)
+    if not b.rites[recruit] and ns.rosterEntry then
+        local _, resolved = ns.rosterEntry(roster, recruit)
+        if resolved and b.rites[resolved] then recruit = resolved end
+    end
     if not b.rites[recruit] then return nil, "not in this Blooding" end
     if record.kind == "claim" then
         if not ns.sameName(recruit, sender) then return nil, "a Recruit claims only their own rite" end
@@ -174,8 +199,10 @@ function ns.receiveEscort(db, record, sender, roster, me, now, groupedWith)
     local all = ns.escorts(db)
     if record.schema == "udl.escort" then
         if type(record.id) ~= "string" then return nil, "invalid record" end
+        local practice = ns.panel and ns.panel.practiceSends and ns.panel.practiceSends()
+        local lvl = (not practice and tonumber(member.level) and tonumber(member.level) > 0) and tonumber(member.level) or (tonumber(record.level) or 0)
         all[record.id] = all[record.id] or {id = record.id, by = short(sender), from = tostring(record.from):sub(1, 60), to = tostring(record.to):sub(1, 60),
-            level = tonumber(record.level) or 0, at = tonumber(record.at) or now, escorts = {}, state = "Open"}
+            level = lvl, at = tonumber(record.at) or now, escorts = {}, state = "Open"}
         for k, e in pairs(all) do if (e.at or 0) < now - 86400 then all[k] = nil end end
         -- 0.253.0: one traveller asks only so often.
         local rows = {}
@@ -206,6 +233,11 @@ function ns.receiveEscort(db, record, sender, roster, me, now, groupedWith)
         local credited = {}
         if record.kind == "arrived" then
             local day = date("%Y-%m-%d", now)
+            local cutoff = date("%Y-%m-%d", now - 2 * 86400)
+            for k in pairs(db.escortPairs) do
+                local d = type(k) == "string" and k:match("|(%d%d%d%d%-%d%d%-%d%d)$")
+                if d and d < cutoff then db.escortPairs[k] = nil end
+            end
             for _, name in ipairs(type(record.escorts) == "table" and record.escorts or {}) do
                 local key = short(name):lower() .. "|" .. e.by:lower() .. "|" .. day
                 if ns.escortCounts(e, name, now) and not db.escortPairs[key] then
@@ -252,11 +284,15 @@ function ns.chronicleFacts(db, week, now, optedOut)
     f.wanted = {}
     for i, e in ipairs(ns.mostWanted and ns.mostWanted(db, now, false, 5) or {}) do if i <= 5 then f.wanted[#f.wanted+1] = e.name end end
     f.blooded = {}
+    local seenBlooded = {}
     for _, b in pairs(ns.bloodings(db)) do
         for _, r in ipairs(b.recruits) do
             local last = 0
             for _, t in pairs(b.rites[r]) do last = math.max(last, t) end
-            if ns.blooded(b, r) and last >= week then f.blooded[#f.blooded+1] = named(r) end
+            if ns.blooded(b, r) and last >= week and not seenBlooded[r:lower()] then
+                seenBlooded[r:lower()] = true
+                f.blooded[#f.blooded+1] = named(r)
+            end
         end
     end
     f.champions = {}
@@ -314,20 +350,58 @@ function ns.buildWarChronicle(me, week, voice, headline, now)
     return '{"schema":"udl.war-chronicle","version":1,"by":' .. ns.quote(me) .. ',"week":' .. math.floor(week) .. ',"voice":' .. ns.quote(voice == "plain" and "plain" or "proclamation")
         .. ',"headline":' .. ns.quote(trim(headline):sub(1, 80)) .. (now and ',"at":' .. math.floor(now) or "") .. "}"
 end
-function ns.receiveWarChronicle(db, record, sender, roster)
-    local m = roster[sender]
+function ns.receiveWarChronicle(db, record, sender, roster, now)
+    local m = ns.rosterEntry and ns.rosterEntry(roster, sender) or roster[sender]
     if not m or m.rank ~= "Inner Council" or not ns.sameName(record.by, sender) then return nil, "Inner Council sends the Chronicle" end
+    local week = tonumber(record.week)
+    if not week or week ~= week or week <= 0 then return nil, "invalid week" end
+    now = now or (GetServerTime and GetServerTime() or time())
+    local at = tonumber(record.at)
+    if at and at > now + 600 then return nil, "from the future" end
     db.warChronicle = type(db.warChronicle) == "table" and db.warChronicle or {}
-    db.warChronicle[tostring(record.week)] = {voice = record.voice == "plain" and "plain" or "proclamation", headline = tostring(record.headline or ""), by = short(sender)}
+    local wk = tostring(math.floor(week))
+    local old = db.warChronicle[wk]
+    local oldAt = old and tonumber(old.at) or 0
+    if not at then
+        if oldAt > 0 then return nil, "older" end
+    elseif at < oldAt then
+        return nil, "older"
+    end
+    db.warChronicle[wk] = {voice = record.voice == "plain" and "plain" or "proclamation",
+        headline = tostring(record.headline or ""), by = short(sender), at = at or oldAt}
+    local keys = {}
+    for k in pairs(db.warChronicle) do keys[#keys+1] = k end
+    if #keys > 12 then
+        table.sort(keys, function(a, b)
+            local na, nb = tonumber(a) or 0, tonumber(b) or 0
+            if na ~= nb then return na > nb end
+            return a > b
+        end)
+        for i = 13, #keys do db.warChronicle[keys[i]] = nil end
+    end
     return "war-chronicle", record.week
 end
 function ns.buildOptOut(me, out, at)
     return '{"schema":"udl.chronicle-optout","version":1,"by":' .. ns.quote(me) .. ',"out":' .. (out and "true" or "false") .. (at and (',"at":' .. math.floor(at)) or "") .. "}"
 end
-function ns.receiveOptOut(db, record, sender, roster)
-    if not roster[sender] or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
+function ns.receiveOptOut(db, record, sender, roster, now)
+    local m = ns.rosterEntry and ns.rosterEntry(roster, sender) or roster[sender]
+    if not m or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
+    now = now or (GetServerTime and GetServerTime() or time())
+    local at = tonumber(record.at)
+    if at and at > now + 600 then return nil, "from the future" end
     db.chronicleOptOut = type(db.chronicleOptOut) == "table" and db.chronicleOptOut or {}
-    db.chronicleOptOut[short(sender):lower()] = record.out == true or nil
+    db.chronicleOptOutAt = type(db.chronicleOptOutAt) == "table" and db.chronicleOptOutAt or {}
+    local k = short(sender):lower()
+    local prev = tonumber(db.chronicleOptOutAt[k]) or 0
+    if not at then
+        if prev > 0 then return nil, "older" end
+    else
+        if at < prev then return nil, "older" end
+        if at == prev and db.chronicleOptOut[k] == true and record.out ~= true then return nil, "older" end
+        db.chronicleOptOutAt[k] = at
+    end
+    db.chronicleOptOut[k] = record.out == true or nil
     return "optout", short(sender)
 end
 

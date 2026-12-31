@@ -73,7 +73,7 @@ function ns.journalUndo(changes)
         if same then
             for k in next, c.after do if c.before[k] == nil then t[k] = nil end end
             for k, v in next, c.before do t[k] = v end
-        elseif isList(t) and isList(c.before) and isList(c.after) and #t > 0 then
+        elseif isList(t) and isList(c.before) and isList(c.after) and (#t > 0 or #c.before > 0) then
             mendList(c)
         else
             -- Only the keys this action changed, and only while they still hold what it wrote.
@@ -111,13 +111,27 @@ ns.UNDO_NOW = {
     ["Draw 3"] = "random", ["Refuse this whisper"] = "random",
     -- Only asks other addons for news.
     ["Ask the guild"] = "asks",
+    ["Restore this part"] = "own undo", ["Undo restore"] = "undo",
 }
 ns.UNDO_NOW_SLASH = {hold = "live", quickbounty = "undo", track = "live", loot = "live", rally = "live", wraith = "live", lure = "live", ready = "live", layer = "live", rare = "live", now = "live", sacrifice = "live",
-    rite = "random", whispers = "random", practice = "test", test = "test", killtest = "test", gametest = "test", coming = "live", pace = "live", gather = "live", fill = "live", unfinished = "live", stay = "live", bringme = "live", pvpcards = "live", queue = "live", blind = "live", rise = "live", strike = "live", runswith = "live", call = "live", capped = "live", spare = "live", totals = "live", seat = "live", sermon = "live", helped = "live", interested = "live", avoid = "live", job = "live", jobs = "live", battle = "live", likely = "live", first = "live", wipe = "live", eight = "test", speed = "test", layout = "own undo", undo = "undo"}
+    rite = "random", rites = "random", bonedeck = "random", whispers = "random", whisper = "random", practice = "test", test = "test", killtest = "test", gametest = "test", coming = "live", pace = "live", gather = "live", fill = "live", unfinished = "live", stay = "live", bringme = "live", pvpcards = "live", queue = "live", blind = "live", rise = "live", strike = "live", runswith = "live", call = "live", capped = "live", spare = "live", totals = "live", seat = "live", sermon = "live", helped = "live", interested = "live", avoid = "live", job = "live", jobs = "live", battle = "live", likely = "live", first = "live", wipe = "live", eight = "test", speed = "test", layout = "own undo", undo = "undo"}
 -- In Settings only these can be undone: the rest is a choice the same button changes back.
 function ns.undoSetting(name)
     name = tostring(name or "")
-    return name == "A to Z" or name:find("^Reset") ~= nil or name:find("^Clear") ~= nil or name:find("^Undo restore") ~= nil
+    return name == "A to Z" or name:find("^Reset") ~= nil or name:find("^Clear") ~= nil
+end
+ns.UNDO_VIEW = {
+    ["Previous"] = true, ["Next"] = true, ["Preview"] = true, ["Open"] = true,
+    ["Open Overlord"] = true, ["Close form"] = true, ["Search"] = true, ["Search rulings"] = true,
+    ["Next battle"] = true, ["Next title"] = true, ["Next death"] = true, ["Next request"] = true, ["Next warband"] = true,
+    ["Back to Settings"] = true,
+}
+function ns.undoReadOnly(name)
+    if type(name) ~= "string" or name == "" then return false end
+    if ns.UNDO_VIEW[name] then return true end
+    return name:find("^< ") ~= nil or name:find(" >$") ~= nil
+        or name:find("^Show: ") ~= nil or name:find("^Copy") ~= nil
+        or name:find("^Back to ") ~= nil
 end
 ns.UNDO_TIMES = {5, 10, 20, 30}
 function ns.undoSeconds(ui)

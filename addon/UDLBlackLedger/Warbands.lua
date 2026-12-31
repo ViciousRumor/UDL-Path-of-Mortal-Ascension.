@@ -63,6 +63,7 @@ function ns.receiveWarband(db, record, sender, roster, now)
     local name = short(sender)
     local function drop(list) for i = #list, 1, -1 do if ns.sameName(list[i].name, name) then table.remove(list, i) end end end
     if record.kind == "join" then
+        if not ns.warbandLive(w, now) then return nil, "that warband is closed" end
         drop(w.members); drop(w.waiting)
         local role = "Damage"   -- 0.228.0: only a role a warband has
         for _, r in ipairs(ns.WARBAND_ROLES) do if r == record.role then role = r end end
@@ -70,6 +71,7 @@ function ns.receiveWarband(db, record, sender, roster, now)
         if members < w.size then w.members[#w.members+1] = {name = name, role = role} else w.waiting[#w.waiting+1] = {name = name, role = role} end
         return "warband-move", record.id
     elseif record.kind == "leave" then
+        if not ns.warbandLive(w, now) then return nil, "that warband is closed" end
         drop(w.members); drop(w.waiting)
         -- The first on the waiting list moves up.
         if #w.members < w.size and #w.waiting > 0 then table.insert(w.members, table.remove(w.waiting, 1)) end

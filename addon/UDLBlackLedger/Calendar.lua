@@ -147,6 +147,9 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
             updatedAt = record.updatedAt, ends = hunt and record.ends or nil, from = hunt and record.from or nil, to = hunt and record.to or nil, count = hunt and type(record.count) == "string" and #record.count <= 90 and record.count or nil}
         if record.cancelled and ns.raidCalledOff then ns.raidCalledOff(db, db.events[record.id]) end
         if record.cancelled and ns.nightOff then ns.nightOff(db, db.events[record.id]) end
+        if record.kind == ns.HUNT_KIND and ns.drainWaitingHuntResults then
+            ns.drainWaitingHuntResults(db, record.id, roster, GetServerTime and GetServerTime() or time())
+        end
         local rows = {}
         for id, e in pairs(db.events) do
             if ns.sameName(e.organizer, record.organizer) then rows[#rows+1] = {at = tostring(e.updatedAt), key = id, drop = function() db.events[id] = nil end} end
@@ -160,18 +163,26 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
         end
         if not ns.sameName(record.character, sender) then return nil, "not the sender's own sign-up" end
         local list = db.signups[record.eventId] or {}
-        local key = tostring(record.character):lower()
+        local key = trim(record.character):lower()
+        if key == "" then return nil, "invalid sign-up" end
         local old = list[key]
         if old and old.signedAt >= record.signedAt then return "signup", record.eventId end
+        local ev = db.events and db.events[record.eventId]
+        if ev and (ev.kind == ns.RACE_KIND or ev.kind == ns.CONTEST_KIND) and ev.from
+            and old and old.status == "Coming" and record.status ~= "Coming"
+            and record.signedAt >= ns.timestamp(ev.from) then
+            return nil, "cannot withdraw once the race or contest has started"
+        end
         local since
         if record.status == "Coming" then
             -- 0.228.0: a place already held in the line is kept, whatever the new record says.
             if old and old.status == "Coming" then since = old.since or old.signedAt
-            elseif type(record.comingSince) == "string" and #record.comingSince <= 30 and record.comingSince <= record.signedAt then
+            elseif type(record.comingSince) == "string" and #record.comingSince <= 30
+                and record.comingSince:find("^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%d") and record.comingSince <= record.signedAt then
                 since = record.comingSince
             end
         end
-        list[key] = {json = ns.minify(json), character = record.character, role = record.role, status = record.status,
+        list[key] = {json = ns.minify(json), character = trim(record.character), role = record.role, status = record.status,
             note = type(record.note) == "string" and record.note or nil, signedAt = record.signedAt, since = since}
         db.signups[record.eventId] = list
         local rows = {}
@@ -233,6 +244,13 @@ function ns.whenToMinutes(when)
     return toDays(tonumber(y), tonumber(mo), tonumber(d)) * 1440 + tonumber(h) * 60 + tonumber(mi)
 end
 
+-- ISO UTC timestamp ("YYYY-MM-DDTHH:MM:SS...") as seconds since 1970.
+function ns.isoToTime(when)
+    local y, mo, d, h, mi, s = tostring(when or ""):match("^(%d%d%d%d)%-(%d%d)%-(%d%d)T(%d%d):(%d%d):(%d%d)")
+    if not y then return nil end
+    return toDays(tonumber(y), tonumber(mo), tonumber(d)) * 86400 + tonumber(h) * 3600 + tonumber(mi) * 60 + tonumber(s)
+end
+
 -- "YYYY-MM-DD HH:MM" moved by whole days.
 function ns.shiftDay(when, days)
     local y, mo, d, rest = tostring(when):match("^(%d+)%-(%d+)%-(%d+)(.*)$")
@@ -268,7 +286,7 @@ function ns.myCalendarRecords(db, me, now)
     local out = {}
     for _, e in ipairs(ns.upcomingEvents(db, now)) do
         if ns.sameName(e.organizer, me) or (e.cancelledBy and ns.sameName(e.cancelledBy, me)) then out[#out+1] = e.json end
-        local s = db.signups and db.signups[e.id] and db.signups[e.id][tostring(me):lower()]
+        local s = db.signups and db.signups[e.id] and db.signups[e.id][trim(me):lower()]
         if s then out[#out+1] = s.json end
     end
     return out

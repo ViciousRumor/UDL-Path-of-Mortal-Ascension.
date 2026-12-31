@@ -94,7 +94,12 @@ function ns.receiveGroundsPick(db, record, sender, roster, now)
     if not ns.sameName(record.by, sender) then return nil, "a seat picks only for themselves" end
     if tonumber(record.week) ~= ns.resetWeekStart(now) then return nil, "not this week" end
     if type(record.zones) ~= "table" or #record.zones ~= ns.GROUND_COUNT then return nil, "pick 3 grounds" end
-    for _, z in ipairs(record.zones) do if not ns.isGround(z) then return nil, "not a ground: " .. tostring(z) end end
+    local seen = {}
+    for _, z in ipairs(record.zones) do
+        if not ns.isGround(z) then return nil, "not a ground: " .. tostring(z) end
+        if seen[z] then return nil, tostring(z) .. " is picked twice" end
+        seen[z] = true
+    end
     local g = ns.grounds(db)
     local old = g.picks[tostring(record.week)]
     if record.auto == true and old and not old.auto then return nil, "a picked ground stands" end
@@ -108,6 +113,7 @@ end
 
 -- Kills and deaths on a ground, from the guild's reports (called once per report by noteWarEvent).
 function ns.groundNoteEvent(db, record, sender, now)
+    if tonumber(record.duel) == 1 or tonumber(record.bg) == 1 or tonumber(record.inst) == 1 then return nil end
     local zone = tostring(record.zone or "")
     local zones, week = ns.groundsFor(db, now)
     local on = false
@@ -164,18 +170,19 @@ end
 
 -- Holding, Contested or Slipping, with the score.
 function ns.groundStatus(z, now)
-    local net = z.kills - z.deaths
+    local kills, deaths = tonumber(z.kills) or 0, tonumber(z.deaths) or 0
+    local net = kills - deaths
     local members = {}
-    for name in pairs(z.fighters) do members[name] = true end
-    for name, m in pairs(z.presence) do if m > 0 then members[name] = true end end
+    for name in pairs(type(z.fighters) == "table" and z.fighters or {}) do members[name] = true end
+    for name, m in pairs(type(z.presence) == "table" and z.presence or {}) do if (tonumber(m) or 0) > 0 then members[name] = true end end
     local n = 0
     for _ in pairs(members) do n = n + 1 end
     local drop = 0
-    for _, l in ipairs(z.log) do if l.t >= now - ns.SLIP_WINDOW then drop = drop + l.d end end
+    for _, l in ipairs(type(z.log) == "table" and z.log or {}) do if l.t >= now - ns.SLIP_WINDOW then drop = drop + l.d end end
     local status = "Contested"
     if net < 0 or drop <= -ns.SLIP_DROP then status = "Slipping"
     elseif net >= ns.GROUND_HOLD.kills and n >= ns.GROUND_HOLD.members then status = "Holding" end
-    return {net = net, members = n, status = status, kills = z.kills, deaths = z.deaths}
+    return {net = net, members = n, status = status, kills = kills, deaths = deaths}
 end
 function ns.groundsNow(db, now)
     local zones, week = ns.groundsFor(db, now)

@@ -298,11 +298,9 @@ function H.inspect(copy,update)
         update(blocked==1 and "Leave combat before scanning." or "Check the Ledger is loaded and leave practice. Then scan again.")
         return
     end
-    for id,group in pairs(H.groups or {}) do
-        if group=="C" and H.steps[id] and not H.retry(id) then
-            update("Results full. Finish and send your file.")
-            return
-        end
+    if H.notes[14]=="1" then
+        update("Results full. Finish and send your file.")
+        return
     end
     for k in pairs(H.notes) do
         if k==3 or k==4 or k==5 or k==60000 or k>1100 and k<1600 or k>=20000 and k<30000 or k>60000 and k<62000 then

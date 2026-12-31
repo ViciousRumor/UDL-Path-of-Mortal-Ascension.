@@ -11,6 +11,7 @@ local _, ns = ...
 
 ns.PREFIX = "UDLBL1"
 local CHUNK = 200          -- characters of record per message, under the 255-character limit
+local MAX_ID = 32          -- maximum hex message id length accepted or framed
 local MAX_PARTS = 160      -- about 32 KB per record; Epic Quest records carry the earlier ones
 local RETRY = 120          -- seconds before sending again to a recipient who has not confirmed
 local RETRY_MAX = 3600     -- after a few tries with no answer, the wait doubles up to an hour
@@ -19,6 +20,11 @@ local EXPIRE = 14 * 86400  -- give up after two weeks
 local LEFT = 3600           -- a guild message that a reload stopped goes within an hour
 local LEFT_MAX = 200        -- of these at most
 local PARTIAL = 600        -- forget an incomplete record after ten minutes
+local PARTIAL_MAX = 200
+local PARTIAL_MEMBER = 20
+local REPLY_MAX = 60
+local REPLY_MEMBER = 10
+local SEEN_MAX = 4000
 
 local function short(name)
     return (tostring(name or ""):gsub("%-.*$", ""))
@@ -31,6 +37,13 @@ function ns.characterName(name)
     base = base or name
     base = base:match("^%s*(%S+)") or base
     return realm and (base .. "-" .. realm) or base
+end
+-- A valid player name (1 or 2 letter/UTF-8 words, no digits, punctuation, or control bytes).
+function ns.validPlayerName(raw, maxLen)
+    local name = short(tostring(raw or "")):gsub("[%c|]", ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if name == "" or #name > (maxLen or 48) then return nil end
+    if name:match("^[^%s%c%d%p]+$") or name:match("^[^%s%c%d%p]+ [^%s%c%d%p]+$") then return name end
+    return nil
 end
 
 local rosterIndex = setmetatable({}, {__mode = "k"})
@@ -206,6 +219,19 @@ end
 --      hasAddon(name), optional: true once that member's addon has said hello. A record waits for a member
 --      until then, so nothing goes out to guildmates who do not run the Black Ledger.
 local GUILD = "\0GUILD"
+local COUNCIL_ONLY = {
+    ["udl.council-note"] = true, ["udl.roster-ban"] = true, ["udl.roster-log"] = true,
+    ["udl.council-withdraw"] = true, ["udl.seal-withdraw"] = true, ["udl.past-member"] = true,
+}
+local function isCouncilOnly(item, state)
+    if type(item) ~= "table" or type(item.json) ~= "string" then return false end
+    local schema = item.json:match('"schema"%s*:%s*"([^"]+)"')
+    if COUNCIL_ONLY[schema] then return true end
+    if schema == "udl.council-seal" and item.label ~= "Sealed record" then
+        return not (type(state) == "table" and state.councilOnly == false)
+    end
+    return false
+end
 
 -- How long to wait before trying a recipient again, after `tries` unanswered tries.
 function ns.courierWait(tries)
@@ -217,26 +243,81 @@ end
 function ns.newCourier(db, env, onReceive)
     -- held: outbox ids that wait out the undo time (0.138.0), kept in memory only, so a reload lets them go.
     local courier = {queue = {}, partial = {}, pending = {}, heard = {}, known = {}, held = {}, slow = {}}
-    db.outbox = db.outbox or {}
-    db.seen = db.seen or {}
+    local whisperSeq, heldOnlySeq = 0, nil
+    local function outbox() if type(db.outbox) ~= "table" then db.outbox = {} end return db.outbox end
+    local function seen() if type(db.seen) ~= "table" then db.seen = {} end return db.seen end
+    outbox(); seen()
+
+    local function trimSeen(sn, now)
+        local keys = {}
+        for k, at in pairs(sn) do
+            if type(at) ~= "number" or now - at > EXPIRE then sn[k] = nil
+            else keys[#keys + 1] = k end
+        end
+        if #keys > SEEN_MAX then
+            table.sort(keys, function(a, b)
+                if sn[a] ~= sn[b] then return sn[a] < sn[b] end
+                return tostring(a) < tostring(b)
+            end)
+            for j = 1, #keys - SEEN_MAX do sn[keys[j]] = nil end
+        end
+    end
+
+    local function addPartial(key, from, parts, now)
+        local cur = courier.partial[key]
+        if cur and cur.parts == parts then return cur end
+        local total, mine = 0, 0
+        for pk, p in pairs(courier.partial) do
+            if now - (p.started or 0) > PARTIAL then
+                courier.partial[pk] = nil
+            elseif pk ~= key then
+                total = total + 1
+                if p.from == from then mine = mine + 1 end
+            end
+        end
+        if mine >= PARTIAL_MEMBER or total >= PARTIAL_MAX then return nil end
+        local partial = {parts = parts, got = {}, count = 0, started = now, from = from}
+        courier.partial[key] = partial
+        return partial
+    end
+
+    local function queueReply(sender, frame, from, resolved, roster)
+        if resolved and roster and roster[resolved] and not roster[resolved].online then return end
+        local total, mine = 0, 0
+        for _, part in ipairs(courier.queue) do
+            if part.reply then
+                if part[1] == sender and part[2] == frame then return end
+                total = total + 1
+                if part.from == from then mine = mine + 1 end
+            end
+        end
+        if mine >= REPLY_MEMBER or total >= REPLY_MAX then return end
+        whisperSeq = whisperSeq + 1
+        courier.queue[#courier.queue + 1] = {sender, frame, reply = true, from = from}
+    end
 
     -- Send a record to a set of recipients ({Name = true}). Returns its delivery id.
     function courier.post(json, recipients, label)
         assert(#json <= CHUNK * MAX_PARTS, "Record is too large to send in game")
+        local ob = outbox()
         -- A counter that never repeats keeps two messages from the same second apart.
         db.courierSeq = ((db.courierSeq or 0) + 1) % 4294967296
         local id = ("%x%04x%x"):format(env.now(), env.random(65535), db.courierSeq)
-        while db.outbox[id] do
+        while ob[id] do
             db.courierSeq = db.courierSeq + 1
             id = ("%x%04x%x"):format(env.now(), env.random(65535), db.courierSeq)
         end
         local to = {}
         local roster = env.roster and env.roster()
+        local isSealProposal = type(json) == "string" and label ~= "Sealed record"
+            and json:match('"schema"%s*:%s*"([^"]+)"') == "udl.council-seal"
         for name in pairs(recipients) do
-            local _, key = ns.rosterEntry(roster, name)
-            to[key or short(name)] = {done = false, last = 0}
+            local m, key = ns.rosterEntry(roster, name)
+            local st = {done = false, last = 0}
+            if isSealProposal and m and m.rank ~= "Inner Council" then st.councilOnly = false end
+            to[key or short(name)] = st
         end
-        db.outbox[id] = {json = json, to = to, created = env.now(), label = label, n = db.courierSeq}
+        ob[id] = {json = json, to = to, created = env.now(), label = label, n = db.courierSeq}
         local hold = courier.holding
         if hold then
             courier.held[id] = hold
@@ -247,26 +328,36 @@ function ns.newCourier(db, env, onReceive)
         return id
     end
 
+    local removeParts
     -- Queue one record's parts for every online recipient who has not confirmed.
     local function queueRecord(id, item, now, roster)
-        local parts = math.max(1, math.ceil(#item.json / CHUNK))
+        local chunk = math.min(CHUNK, math.max(1, 255 - #tostring(id) - 11))
+        local parts = math.max(1, math.ceil(#item.json / chunk))
         for name, state in pairs(item.to) do
             if not state.done then
                 local member, resolved = ns.rosterEntry(roster, name)
-                local other = resolved and resolved ~= name and resolved or nil
-                -- No new copy while the last one is still waiting to go out; the retry clock
-                -- starts when its final part is sent.
-                local ready = not env.hasAddon or courier.known[name] or (other and courier.known[other])
-                    or env.hasAddon(name) or (other and env.hasAddon(other))
-                state.noAddon = not ready or nil
-                if ready and (courier.pending[id .. "|" .. name] or 0) == 0 and member and member.online
-                    and now - state.last >= ns.courierWait(state.attempts) then
-                    state.attempts = (state.attempts or 0) + 1
-                    courier.pending[id .. "|" .. name] = parts
-                    for part = 1, parts do
-                        local text = item.json:sub((part - 1) * CHUNK + 1, part * CHUNK)
-                        courier.queue[#courier.queue+1] = {member.full or resolved or name,
-                            ("D:%s:%d:%d:%s"):format(id, part, parts, text), id .. "|" .. name, state, name}
+                if isCouncilOnly(item, state) and member and member.rank ~= "Inner Council" then
+                    local key = id .. "|" .. name
+                    if courier.pending[key] then removeParts(key) end
+                    state.done = true
+                    state.refused = "rank changed"
+                else
+                    local other = resolved and resolved ~= name and resolved or nil
+                    -- No new copy while the last one is still waiting to go out; the retry clock
+                    -- starts when its final part is sent.
+                    local ready = not env.hasAddon or courier.known[name] or (other and courier.known[other])
+                        or env.hasAddon(name) or (other and env.hasAddon(other))
+                    state.noAddon = not ready or nil
+                    if ready and (courier.pending[id .. "|" .. name] or 0) == 0 and member and member.online
+                        and now - state.last >= ns.courierWait(state.attempts) then
+                        state.attempts = (state.attempts or 0) + 1
+                        courier.pending[id .. "|" .. name] = parts
+                        whisperSeq = whisperSeq + 1
+                        for part = 1, parts do
+                            local text = item.json:sub((part - 1) * chunk + 1, part * chunk)
+                            courier.queue[#courier.queue+1] = {member.full or resolved or name,
+                                ("D:%s:%d:%d:%s"):format(id, part, parts, text), id .. "|" .. name, state, name}
+                        end
                     end
                 end
             end
@@ -276,18 +367,18 @@ function ns.newCourier(db, env, onReceive)
     -- Queue what waits, oldest first: a record can depend on the one sent before it, as a shared comment does on
     -- its seal. Call on a timer and when the guild roster changes.
     function courier.pump()
-        local now, roster, ids = env.now(), env.roster(), {}
-        for id, item in pairs(db.outbox) do
-            if now - item.created > EXPIRE then db.outbox[id] = nil
+        local now, roster, ids, ob, sn = env.now(), env.roster(), {}, outbox(), seen()
+        for id, item in pairs(ob) do
+            if now - item.created > EXPIRE then ob[id] = nil
             elseif not courier.held[id] then ids[#ids+1] = id end
         end
         table.sort(ids, function(a, b)
-            local x, y = db.outbox[a], db.outbox[b]
+            local x, y = ob[a], ob[b]
             if x.created ~= y.created then return x.created < y.created end
             if (x.n or 0) ~= (y.n or 0) then return (x.n or 0) < (y.n or 0) end
             return a < b
         end)
-        for _, id in ipairs(ids) do queueRecord(id, db.outbox[id], now, roster) end
+        for _, id in ipairs(ids) do queueRecord(id, ob[id], now, roster) end
         for key, partial in pairs(courier.partial) do
             if now - partial.started > PARTIAL then courier.partial[key] = nil end
         end
@@ -295,21 +386,19 @@ function ns.newCourier(db, env, onReceive)
         for key, at in pairs(courier.heard) do
             if now - at > 3600 then courier.heard[key] = nil end
         end
-        for key, at in pairs(db.seen) do
-            if now - at > EXPIRE then db.seen[key] = nil end
-        end
+        trimSeen(sn, now)
     end
 
     -- Compact in place, preserving unrelated recipients and queued work.
     -- A confirmed record is done. An interrupted recipient instead needs
     -- fresh copies from the start, in outbox order, on the next online pump.
-    local function removeParts(doneKey, offlineName)
+    removeParts = function(doneKey, offlineName)
         local q, keep = courier.queue, 0
         for _, part in ipairs(q) do
             local key, state = part[3], part[4]
-            if key and (key == doneKey or (offlineName and part[5] == offlineName)) then
-                courier.pending[key] = nil
-                if offlineName then state.last, state.attempts = 0, 0 end
+            if (doneKey and key == doneKey) or (offlineName and part[5] == offlineName) then
+                if key then courier.pending[key] = nil end
+                if offlineName and state then state.last, state.attempts = 0, 0 end
             else
                 keep = keep + 1
                 q[keep] = part
@@ -322,40 +411,62 @@ function ns.newCourier(db, env, onReceive)
     -- then one a second, so the addon sends one a second. If the game still reports throttling, the
     -- message waits at the front of the queue for the next turn.
     function courier.flush(count)
-        local i, sent = 1, 0
+        local i, sent, guildHeld, sawGuild, sawWhisper = 1, 0, false, false, false
         while sent < count do
             if not courier.queue[1] and courier.slow[1] then courier.queue[1] = table.remove(courier.slow, 1) end
             local message = courier.queue[i]
-            if not message then return courier.whisperLow(count - sent) end
+            if not message then
+                if guildHeld and sawGuild and not sawWhisper then heldOnlySeq = whisperSeq end
+                return courier.whisperLow(count - sent)
+            end
             local result
             local name = message[5]
+            local key, state = message[3], message[4]
             local member = name and ns.rosterEntry(env.roster and env.roster(), name)
-            if name and not (member and member.online) then
-                result = "offline"
-            elseif message[1] == GUILD then
-                result = env.sendGuild and env.sendGuild(ns.PREFIX, message[2])
+            local itemId = key and key:match("^([^|]+)|")
+            local item = itemId and outbox()[itemId]
+            if name and item and isCouncilOnly(item, state) and member and member.rank ~= "Inner Council" then
+                removeParts(key)
+                if state then state.done = true; state.refused = "rank changed" end
             else
-                result = env.send(ns.PREFIX, message[2], message[1])
-            end
-            if result == "throttled" then return end
-            if result == "offline" and name then
-                removeParts(nil, name)
-            elseif courier.queue[i] ~= message then
-                -- A synchronous receipt already removed these parts.
-                sent = sent + 1
-            elseif result == "held" then
-                -- The game blocks guild messages here (inside an instance): keep this one, in order,
-                -- and let the whispers behind it go. Whispers are confirmed and retried anyway.
-                i = i + 1
-            else
-                table.remove(courier.queue, i)
-                sent = sent + 1
-                local key, state = message[3], message[4]
-                if key then
-                    courier.pending[key] = (courier.pending[key] or 1) - 1
-                    if courier.pending[key] <= 0 then
-                        courier.pending[key] = nil
-                        if state then state.last = env.now() end
+                if name and not (member and member.online) then
+                    result = "offline"
+                elseif message[1] == GUILD then
+                    sawGuild = true
+                    if guildHeld then
+                        result = "held"
+                    else
+                        result = env.sendGuild and env.sendGuild(ns.PREFIX, message[2])
+                        if result == "held" then
+                            guildHeld = true
+                            if heldOnlySeq == whisperSeq then return courier.whisperLow(count - sent) end
+                        elseif result ~= "throttled" then
+                            heldOnlySeq = nil
+                        end
+                    end
+                else
+                    sawWhisper = true
+                    result = env.send(ns.PREFIX, message[2], message[1])
+                end
+                if result == "throttled" then return end
+                if result == "offline" and name then
+                    removeParts(nil, name)
+                elseif courier.queue[i] ~= message then
+                    -- A synchronous receipt already removed these parts.
+                    sent = sent + 1
+                elseif result == "held" then
+                    -- The game blocks guild messages here (inside an instance): keep this one, in order,
+                    -- and let the whispers behind it go. Whispers are confirmed and retried anyway.
+                    i = i + 1
+                else
+                    table.remove(courier.queue, i)
+                    sent = sent + 1
+                    if key then
+                        courier.pending[key] = (courier.pending[key] or 1) - 1
+                        if courier.pending[key] <= 0 then
+                            courier.pending[key] = nil
+                            if state then state.last = env.now() end
+                        end
                     end
                 end
             end
@@ -380,7 +491,8 @@ function ns.newCourier(db, env, onReceive)
         if ns.keep then pcall(ns.keep, db, json, env.now()) end   -- Kept.lua: for who is away
         db.courierSeq = ((db.courierSeq or 0) + 1) % 4294967296
         local id = ("%x%04x%x"):format(env.now(), env.random(65535), db.courierSeq)
-        local parts = math.max(1, math.ceil(#json / CHUNK))
+        local chunk = math.min(CHUNK, math.max(1, 255 - #id - 11))
+        local parts = math.max(1, math.ceil(#json / chunk))
         local hold = courier.holding
         -- later: catch-ups for who comes online. They leave when nothing else waits, so a Call to Arms never waits for them.
         local into = hold and {} or courier.later and courier.slow or courier.queue
@@ -391,7 +503,7 @@ function ns.newCourier(db, env, onReceive)
         local whole = {at = env.now(), undo = hold and true or nil}
         for part = 1, parts do
             -- A Call to Arms goes to the front.
-            whole[part] = ("B:%s:%d:%d:%s"):format(id, part, parts, json:sub((part - 1) * CHUNK + 1, part * CHUNK))
+            whole[part] = ("B:%s:%d:%d:%s"):format(id, part, parts, json:sub((part - 1) * chunk + 1, part * chunk))
             table.insert(into, into == courier.queue and about == "call" and part or #into + 1, {about = about, whole = whole, GUILD, whole[part]})
         end
         if hold then
@@ -463,26 +575,28 @@ function ns.newCourier(db, env, onReceive)
     -- Undo (0.138.0): while courier.holding is set ({sent = 0, order = {}}), what is sent waits in it. Then it is
     -- let go, in the order it was sent, or dropped unsent.
     function courier.release(hold)
-        local now, roster = env.now(), env.roster()
+        local now, roster, ob = env.now(), env.roster(), outbox()
         for _, what in ipairs(hold.order) do
             if type(what) == "table" then
                 before(what[1] and what[1].about)
                 for _, message in ipairs(what) do courier.queue[#courier.queue+1] = message end
             else
                 courier.held[what] = nil
-                if db.outbox[what] then queueRecord(what, db.outbox[what], now, roster) end
+                if ob[what] then queueRecord(what, ob[what], now, roster) end
             end
         end
         hold.order = {}
     end
     function courier.drop(hold)
+        local ob = outbox()
         for _, what in ipairs(hold.order) do
-            if type(what) ~= "table" then courier.held[what] = nil; db.outbox[what] = nil end
+            if type(what) ~= "table" then courier.held[what] = nil; ob[what] = nil end
         end
         hold.order = {}
     end
 
     function courier.onMessage(prefix, text, sender)
+        if issecretvalue and (issecretvalue(prefix) or issecretvalue(text) or issecretvalue(sender)) then return end
         if prefix ~= ns.PREFIX or type(text) ~= "string" then return end
         local roster = env.roster and env.roster()
         local _, resolved, ambiguous = ns.rosterEntry(roster, sender)
@@ -494,14 +608,11 @@ function ns.newCourier(db, env, onReceive)
         if kind == "B" then
             local id, part, parts, body = text:match("^B:(%x+):(%d+):(%d+):(.*)$")
             part, parts = tonumber(part), tonumber(parts)
-            if not (id and part and parts) or part < 1 or parts < part or parts > MAX_PARTS then return end
+            if not (id and #id <= MAX_ID and part and parts) or part < 1 or parts < part or parts > MAX_PARTS then return end
             local key = "B:" .. from .. ":" .. id
             if courier.heard[key] or (resolved and raw ~= from and courier.heard["B:" .. raw .. ":" .. id]) then return end
-            local partial = courier.partial[key]
-            if not partial or partial.parts ~= parts then
-                partial = {parts = parts, got = {}, count = 0, started = env.now()}
-                courier.partial[key] = partial
-            end
+            local partial = addPartial(key, from, parts, env.now())
+            if not partial then return end
             if not partial.got[part] then partial.got[part] = body; partial.count = partial.count + 1 end
             if partial.count < parts then return end
             courier.partial[key] = nil
@@ -512,17 +623,14 @@ function ns.newCourier(db, env, onReceive)
         if kind == "D" then
             local id, part, parts, body = text:match("^D:(%x+):(%d+):(%d+):(.*)$")
             part, parts = tonumber(part), tonumber(parts)
-            if not (id and part and parts) or part < 1 or parts < part or parts > MAX_PARTS then return end
-            local key = from .. ":" .. id
-            if db.seen[key] or (resolved and raw ~= from and db.seen[raw .. ":" .. id]) then
-                courier.queue[#courier.queue+1] = {sender, "A:" .. id}
+            if not (id and #id <= MAX_ID and part and parts) or part < 1 or parts < part or parts > MAX_PARTS then return end
+            local key, sn = from .. ":" .. id, seen()
+            if sn[key] or (resolved and raw ~= from and sn[raw .. ":" .. id]) then
+                queueReply(sender, "A:" .. id, from, resolved, roster)
                 return
             end
-            local partial = courier.partial[key]
-            if not partial or partial.parts ~= parts then
-                partial = {parts = parts, got = {}, count = 0, started = env.now()}
-                courier.partial[key] = partial
-            end
+            local partial = addPartial(key, from, parts, env.now())
+            if not partial then return end
             if not partial.got[part] then
                 partial.got[part] = body
                 partial.count = partial.count + 1
@@ -532,16 +640,18 @@ function ns.newCourier(db, env, onReceive)
             local json = table.concat(partial.got, "", 1, parts)
             local ok, kept, reason = pcall(onReceive, json, from)
             if ok and kept then
-                db.seen[key] = env.now()
-                courier.queue[#courier.queue+1] = {sender, "A:" .. id}
+                local now = env.now()
+                sn[key] = now
+                queueReply(sender, "A:" .. id, from, resolved, roster)
             else
                 reason = ok and reason or "error"
-                courier.queue[#courier.queue+1] = {sender, "R:" .. id .. ":" .. tostring(reason):sub(1, 80)}
+                queueReply(sender, "R:" .. id .. ":" .. tostring(reason):sub(1, 80), from, resolved, roster)
             end
         elseif kind == "A" or kind == "R" then
             if ambiguous then return end
             local id, reason = text:match("^[AR]:(%x+):?(.*)$")
-            local item = id and db.outbox[id]
+            if not (id and #id <= MAX_ID) then return end
+            local item = outbox()[id]
             if not item then return end
             local target, state = from, item.to[from]
             if not state and resolved then
@@ -569,7 +679,7 @@ function ns.newCourier(db, env, onReceive)
         name = resolved or short(name)
         if name == "" then return end
         courier.known[name] = true
-        for _, item in pairs(db.outbox) do
+        for _, item in pairs(outbox()) do
             local state = item.to[name]
             if state and not state.done then state.attempts, state.last, state.noAddon = 0, 0, nil end
             if resolved then
@@ -585,7 +695,7 @@ function ns.newCourier(db, env, onReceive)
 
     -- Who has and has not confirmed a record.
     function courier.status(id)
-        local item = db.outbox[id]
+        local item = outbox()[id]
         if not item then return nil end
         local delivered, waiting, refused = {}, {}, {}
         for name, state in pairs(item.to) do

@@ -258,7 +258,7 @@ function refreshExamine()
     examHeading:SetText(row and (safeText(row.entry.character) .. " - " .. safeText(row.entry.rank)
         .. G.ofCount(examIndex, #rows)) or "No deeds to examine")
     local text = row and describePetition({json = row.entry.json, questId = row.entry.questId, character = row.entry.character,
-        pathApproved = true}):gsub("^([^\n]*)\nApproved Path on file%.", "%1") or
+        rank = row.entry.rank, omitPathStatus = true}) or
         "Deed evidence from Initiates and Squires arrives here. Examine it and recommend. Inner Council alone judges."
     if row and row.entry.sent then text = text .. "\n\nYou recommended: " .. safeText(row.entry.recommendation) end
     local rv = row and ns.orderReview(db, "examination", row.key, me)
@@ -532,7 +532,7 @@ function G.esLevel(asking)
 end
 function G.esSend(json)
     assert(courier and G.guildOK(), G.guildWhy())
-    local k, why = ns.receiveEscort(db, ns.decode(json), me, roster, me, time())
+    local k, why = ns.receiveEscort(db, ns.decode(json), me, roster, me, G.serverNow())
     assert(k, tostring(why))
     courier.broadcast(json)
     refresh()
@@ -540,7 +540,7 @@ function G.esSend(json)
 end
 
 function G.chronicleNow()
-    local now = time()
+    local now = G.serverNow()
     local week = ns.resetWeekStart(now)
     local sent = type(db.warChronicle) == "table" and db.warChronicle[tostring(week)] or {}
     local voice = G.wcVoice or sent.voice or "proclamation"
@@ -573,6 +573,7 @@ end
 function G.rosterNotice(e)
     if type(e) ~= "table" then return end
     if e.kind == "banned" then
+        if G.streaming() then return end
         G.soulSound("revenant")
         pcall(G.bigAlert, "BANNED player rejoined the guild: " .. tostring(e.name))
         G.notice("guild", "Black Ledger: " .. ns.bookLine(e))
@@ -603,7 +604,7 @@ function G.rosterTooltip(tt, name)
     if bd and bd.month == tonumber(today:sub(6, 7)) and bd.day == tonumber(today:sub(9, 10)) then tt:AddLine("Birthday today", .95, .78, .35) end
     local title = type(db.titles) == "table" and db.titles[ns.shortName(name)]
     if title and (ns.sameName(name, me) or ns.titleConfirmed(db, name, title, time())) then tt:AddLine(title, ns.goldText()) end
-    if myRank() ~= "Inner Council" then return end
+    if myRank() ~= "Inner Council" or (ns.stream and ns.stream.on) then return end
     local book = ns.rosterBook(db)
     local ban = ns.banOf(book, name)
     if ban then tt:AddLine("BANNED: " .. (ban.reason ~= "" and ban.reason or "no reason given"), ns.hue("bad", 1, .25, .2)) end
@@ -746,9 +747,9 @@ function G.buildDecree()
         return "Added " .. pick .. ". Add again for the next objective."
     end)
     for _, key in ipairs({"name", "issuedBy", "sacred", "start", "finish", "initiateFavor", "squireFavor", "verify", "benefit"}) do ui[key] = G.decreeBox(c, key) end
-    ui.intro = G.decreeBox(c, "intro", true, 54)
-    ui.objectives = G.decreeBox(c, "objectives", true, 84)
-    ui.squireObjectives = G.decreeBox(c, "squireObjectives", true, 54)
+    ui.intro = G.wrapMultiEdit(c, G.decreeBox(c, "intro", true, 54))
+    ui.objectives = G.wrapMultiEdit(c, G.decreeBox(c, "objectives", true, 84))
+    ui.squireObjectives = G.wrapMultiEdit(c, G.decreeBox(c, "squireObjectives", true, 54))
     G.boxHint(ui.name, "Such as Raid on Tarren Mill")
     G.boxHint(ui.sacred, "Add puts in the next one")
     G.boxHint(ui.verify, "How the guild checks it was done")
@@ -799,7 +800,9 @@ function G.refreshDecree()
     ui.ranks:SetText(G.DECREE_RANKS[d.ranks or 1])
     for _, key in ipairs(G.DECREE_FIELDS) do
         local box = ui[key]
-        if box and not box:HasFocus() and box:GetText() ~= (d[key] or "") then box:SetText(d[key] or "") end
+        local val = d[key] or ""
+        local shown = (ns.stream and ns.stream.on) and ns.streamMask(val) or val
+        if box and not box:HasFocus() and box:GetText() ~= shown then box:SetText(shown) end
     end
     local width = math.max(300, (tonumber(G.decreeArea:GetWidth()) or 600) - 4)
     G.decreeContent:SetWidth(width)
@@ -823,8 +826,11 @@ function G.refreshDecree()
                     w.bg:SetPoint("TOPLEFT", G.decreeContent, "TOPLEFT", x, -y)
                     w.bg:SetSize(each, w.boxHeight)
                     G.modernBox(w.bg, 1, G.decreeContent)
-                    w:SetPoint("TOPLEFT", w.bg, "TOPLEFT", 4, -4)
-                    w:SetPoint("BOTTOMRIGHT", w.bg, "BOTTOMRIGHT", -4, 4)
+                    local sc = G.wrapMultiEdit(G.decreeContent, w).scroll
+                    sc:ClearAllPoints()
+                    sc:SetPoint("TOPLEFT", w.bg, "TOPLEFT", 4, -4)
+                    sc:SetPoint("BOTTOMRIGHT", w.bg, "BOTTOMRIGHT", -4, 4)
+                    w:SetWidth(math.max(40, each - 8))
                 else
                     w:SetPoint("TOPLEFT", G.decreeContent, "TOPLEFT", x + 6, -y)
                     w:SetWidth(each - 6)
@@ -838,6 +844,36 @@ function G.refreshDecree()
     end
     G.decreeContent:SetHeight(y + 8)
     G.decreeArea:UpdateScrollChildRect()
+end
+
+function G.wrapMultiEdit(parent, w)
+    if not (w and w.multi) then return w end
+    if not w.scroll then
+        local sc = CreateFrame("ScrollFrame", nil, parent)
+        if sc.SetClipsChildren then sc:SetClipsChildren(true) end
+        sc:EnableMouse(true)
+        if sc.EnableMouseWheel then
+            sc:EnableMouseWheel(true)
+            sc:SetScript("OnMouseWheel", function(self, delta)
+                local cur = tonumber((self:GetVerticalScroll())) or 0
+                local maxV = math.max(0, tonumber((self:GetVerticalScrollRange())) or 0)
+                self:SetVerticalScroll(G.clamp(cur - delta * 18, 0, maxV))
+            end)
+        end
+        sc:SetScript("OnMouseDown", function() w:SetFocus() end)
+        if w.SetParent then w:SetParent(sc) end
+        sc:SetScrollChild(w)
+        w:SetScript("OnCursorChanged", function(_, _, cy, _, ch)
+            local top = -(tonumber(cy) or 0)
+            local h = tonumber(ch) or 14
+            local viewH = tonumber((sc:GetHeight())) or w.boxHeight or 40
+            local cur = tonumber((sc:GetVerticalScroll())) or 0
+            if top < cur then sc:SetVerticalScroll(top)
+            elseif top + h > cur + viewH then sc:SetVerticalScroll(top + h - viewH) end
+        end)
+        w.scroll = sc
+    end
+    return w
 end
 
 function G.formDraft(key)
@@ -972,7 +1008,7 @@ function G.buildForm(key)
                 if key == "evaluation" and ns.EVAL_KEYS[field] then w.score = G.scoreSlider(c, w, key, field) end   -- 0.257.0
                 if kind == "member" then w:SetMaxLetters(ns.ENTRY_NAME_MAX); G.attachMemberPicker(w, extra) end
                 if kind == "date" then G.attachDatePicker(w) end
-                if multi then height = (extra or 46) + 8 end
+                if multi then height = (extra or 46) + 8; G.wrapMultiEdit(c, w) end
                 f.widgets[field] = w
             end
             built[#built+1] = w
@@ -1075,8 +1111,11 @@ function G.refreshForm(key)
                     w.bg:SetPoint("TOPLEFT", f.content, "TOPLEFT", x, -y)
                     w.bg:SetSize(each, w.boxHeight)
                     G.modernBox(w.bg, 1, f.content)
-                    w:SetPoint("TOPLEFT", w.bg, "TOPLEFT", 4, -4)
-                    w:SetPoint("BOTTOMRIGHT", w.bg, "BOTTOMRIGHT", -4, 4)
+                    local sc = G.wrapMultiEdit(f.content, w).scroll
+                    sc:ClearAllPoints()
+                    sc:SetPoint("TOPLEFT", w.bg, "TOPLEFT", 4, -4)
+                    sc:SetPoint("BOTTOMRIGHT", w.bg, "BOTTOMRIGHT", -4, 4)
+                    w:SetWidth(math.max(40, each - 8))
                 else
                     w:SetPoint("TOPLEFT", f.content, "TOPLEFT", x + 6, -y)
                     w:SetWidth(boxW - 6)
@@ -1178,7 +1217,7 @@ function G.decreeNotice()
     rest = rest:gsub("\nRecorded in the Black Ledger$", "")
     if #title > ns.NOTICE_TITLE_MOST then rest = title .. "\n" .. rest; title = "A Decree" end
     assert(#rest <= 600, ("A notice holds 600 letters and this Decree has %d. Shorten it, or use Copy to post"):format(#rest))
-    local last = tostring(d.finish or "")
+    local last = tostring(d.finish or ""):gsub("^%s+", ""):gsub("%s+$", "")
     if not (ns.dayOk(last) and last <= ns.shiftDay(G.today(), ns.HALL_KEEP_DAYS)) then last = "" end
     assert(last == "" or last >= G.today(), "This Decree's last day is past. Pick another")
     return ns.buildGuildNotice({author = me, title = title, text = rest, showUntil = last})
@@ -1190,7 +1229,8 @@ function G.decreePost()
     local json = G.decreeNotice()
     G.pveBox({key = "decreepost", title = "Post this Decree", line = "The whole guild reads it on Guild Notices", rows = function()
         return {{buttons = {{"Post it", function()
-            ns.receiveHall(db, json, ns.decode(json), me, me, roster)
+            local ok, why = ns.receiveHall(db, json, ns.decode(json), me, me, roster)
+            assert(ok, why or "Could not post this Decree")
             courier.broadcast(json)
             refresh()
             return G.noticeSentLine("Decree posted. It stands on Guild Notices.")
@@ -1210,12 +1250,17 @@ end
 function G.orderExamRows()
     local rows = {}
     for key, entry in pairs(db.petitions or {}) do
-        for knight, ejson in pairs(entry.examinations or {}) do
-            local ok, e = pcall(ns.decode, ejson)
-            if ok then rows[#rows+1] = {key = key, entry = entry, exam = e, knight = e.examiner.knight, member = entry.character} end
+        if type(entry) == "table" then
+            for knight, ejson in pairs(type(entry.examinations) == "table" and entry.examinations or {}) do
+                local ok, e = pcall(ns.decode, ejson)
+                if ok and type(e) == "table" then
+                    local who = type(e.examiner) == "table" and e.examiner.knight or tostring(knight)
+                    rows[#rows+1] = {key = key, entry = entry, exam = e, knight = tostring(who or ""), member = entry.character}
+                end
+            end
         end
     end
-    table.sort(rows, function(a, b) if a.key ~= b.key then return a.key < b.key end return a.knight < b.knight end)
+    table.sort(rows, function(a, b) if a.key ~= b.key then return tostring(a.key) < tostring(b.key) end return tostring(a.knight) < tostring(b.knight) end)
     return rows
 end
 
@@ -1255,11 +1300,11 @@ function G.refreshOrderReview(view)
         v.heading:SetText(safeText(row.knight) .. " examined " .. safeText(row.member) .. G.ofCount(st.index, n))
         lines[#lines+1] = safeText(row.member) .. " - " .. safeText(row.entry.rank) .. (quest and (" - " .. safeText(quest.name)) or "")
         lines[#lines+1] = "Recommendation: " .. safeText(e.recommendation)
-        local c = e.checks or {}
+        local c = type(e.checks) == "table" and e.checks or {}
         lines[#lines+1] = ("Checks: Path confirmed %s - objectives met %s - no duplicate %s"):format(c.pathConfirmed and "yes" or "no",
             c.objectivesVerified and "yes" or "no", c.duplicateCheckClear and "yes" or "no")
         lines[#lines+1] = "Observations: " .. safeText(e.observations)
-        lines[#lines+1] = "Reference: " .. safeText(e.examiner.reference)
+        lines[#lines+1] = "Reference: " .. safeText(type(e.examiner) == "table" and e.examiner.reference or "")
         if row.entry.status then lines[#lines+1] = "Deed judgment: " .. safeText(row.entry.status) end
     else
         v.heading:SetText(safeText(row.member) .. " - Mentor " .. safeText(row.knight) .. G.ofCount(st.index, n))
@@ -1327,6 +1372,7 @@ function G.buildSettings()
     G.settingButton(rRestore, 300, 150, "Restore", function() G.openRestore() end)
     local _, rUndo = G.settingRow("Undo the last restore")
     G.undoButton = G.settingButton(rUndo, 300, 150, "Undo restore", function()
+        G.undoSettle()
         local ok, why = ns.undoRestore(db, ns.timestamp())
         status:SetText(ok and "Your records are as they were before the last restore." or why)
         refresh()
@@ -1450,7 +1496,7 @@ function G.buildSettings()
     G.settingRow("Seen only as far as the game shows: nameplates, target, mouseover, focus, group targets")
     G.likelySettings()
     G.sightSettings()
-    G.settingChoice("Enemy alerts", "On", function() ui().intelOff = not ui().intelOff end,
+    G.settingChoice("Enemy alerts", "On", function() ui().intelOff = not ui().intelOff; if G.syncUnitEvents then pcall(G.syncUnitEvents) end end,
         function() return "Nearby enemies, threat and alerts", G.switchWord(ui().intelOff ~= true) end)
     G.settingChoice("Nearby enemies", "Off", function()
         local u = ui()
@@ -1579,9 +1625,9 @@ function G.buildSettings()
     G.settingChoice("Icons", "Icons: drawn", function() ui().skinIcons = not (ui().skinIcons ~= false); G.lookRedraw() end,
         function() return "Small buttons: icons from one set, or letters", "Icons: " .. (G.lookNow().icons and "drawn" or "letters") end)
     G.settingChoice("Hidden screens", "Show hidden screens", function()
-            local had = next(ui().hidden) ~= nil
-            ui().hidden = {}; ui().order = {}
-            return had and "Every screen is shown again, in its first order." or "No screen is hidden. Every screen is in its first order."
+            local had = next(ui().hidden) ~= nil or next(ui().folded or {}) ~= nil
+            ui().hidden = {}; ui().folded = {}
+            return had and "Every screen is shown again." or "No screen is hidden."
         end,
         function()
             local n = 0
@@ -1937,6 +1983,32 @@ function G.lsRow(P, i)
     r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
     r.hl:SetVertexColor(.83, .72, .55, .08)
     r:SetScript("OnClick", function(self) if type(self.go) == "function" then self.go() end end)
+    r:SetScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        local cut
+        for _, fs in ipairs(self.cols or {}) do
+            if fs:IsShown() then
+                local w = tonumber((fs:GetWidth())) or 0
+                local full = tonumber((fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth())) or 0
+                local clipped = (fs.IsTruncated and fs:IsTruncated() == true) or (w > 0 and full > w + 1)
+                if clipped then
+                    cut = cut or {}
+                    cut[#cut + 1] = tostring(fs:GetText() or "")
+                end
+            end
+        end
+        if not cut then return end
+        local head = self.cols and self.cols[1] and tostring(self.cols[1]:GetText() or "") or ""
+        local U = ns.UDL
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(head, ns.goldText())
+        for _, line in ipairs(cut) do
+            if line ~= "" and line ~= head then GameTooltip:AddLine(line, U.text[1], U.text[2], U.text[3], true) end
+        end
+        GameTooltip:Show()
+        self.lsTip = true
+    end)
+    r:SetScript("OnLeave", function(self) if self.lsTip then self.lsTip = nil; if GameTooltip then GameTooltip:Hide() end end end)
     r.acts = {G.lsButton(r, 20), G.lsButton(r, 20)}
     P.rows[i] = r
     return r
@@ -2003,7 +2075,7 @@ function G.lsDrawRow(r, e, W, cols, wides)
         r.mark:ClearAllPoints(); r.mark:SetPoint("TOPLEFT", r, "TOPLEFT", 10, near - 7)
     end
     r.name:SetShown(not cols); r.sub:SetShown(not cols and (e.sub or "") ~= "")
-    for c, fs in ipairs(r.cols) do
+    for c, fs in ipairs(r.cols or {}) do
         local cell = cols and e.cells[c]
         fs:SetShown(cell and true or false)
         if cell then
@@ -2017,24 +2089,41 @@ function G.lsDrawRow(r, e, W, cols, wides)
     end
     if cols then return 28 - near * 2 end
     local left = e.mark and 30 or 10
+    if r.name.SetWordWrap then r.name:SetWordWrap(false) end
+    r.name:SetWidth(0)
     r.name:SetText(e.name); r.sub:SetText(e.sub or "")
     G.lsInk(r.name, e.tone or C.text); G.lsInk(r.sub, C.muted)
     r.name:ClearAllPoints(); r.name:SetPoint("TOPLEFT", r, "TOPLEFT", left, near - 7)
     r.sub:ClearAllPoints()
+    local room = math.max(40, W - left - right - 4)
+    local nameW = G.modernWide(r.name)
+    if nameW > room then
+        if r.name.SetWordWrap then r.name:SetWordWrap(true) end
+        r.name:SetWidth(room)
+        local nameH = math.max(15, math.ceil(tonumber((r.name.GetStringHeight and r.name:GetStringHeight())) or 0), math.ceil(nameW / math.max(40, room * .92)) * 14)
+        if not r.sub:IsShown() then return math.max(28 - near * 2, nameH + 14 - near * 2) end
+        local wide = math.max(40, W - left - 14)
+        r.sub:SetWidth(0)
+        local subW = G.modernWide(r.sub)
+        r.sub:SetPoint("TOPLEFT", r, "TOPLEFT", left, near - 7 - nameH - 4)
+        r.sub:SetWidth(wide)
+        local lines = math.max(1, math.ceil(subW / (wide * .94)))
+        return nameH + 18 - near * 2 + math.max(tonumber((r.sub.GetStringHeight and r.sub:GetStringHeight())) or 0, lines * 13)
+    end
+    r.name:SetWidth(math.min(room, nameW + 4))
     if not r.sub:IsShown() then return 28 - near * 2 end
-    local room, nameW, subW = W - left - right - 4, G.modernWide(r.name), nil
     r.sub:SetWidth(0)
-    subW = G.modernWide(r.sub)
+    local subW = G.modernWide(r.sub)
     if nameW + 10 + subW <= room then
         r.sub:SetPoint("LEFT", r.name, "RIGHT", 10, -1)
         return 28 - near * 2
     end
     -- Too long for one line: the words stand under the name, on as many lines as they need. Nothing is cut.
-    local wide = W - left - 14
+    local wide = math.max(40, W - left - 14)
     r.sub:SetPoint("TOPLEFT", r, "TOPLEFT", left, near * 2 - 27)
     r.sub:SetWidth(wide)
     local lines = math.max(1, math.ceil(subW / (wide * .94)))
-    return 32 - near * 3 + math.max(tonumber((r.sub:GetStringHeight())) or 0, lines * 13)
+    return 32 - near * 3 + math.max(tonumber((r.sub.GetStringHeight and r.sub:GetStringHeight())) or 0, lines * 13)
 end
 function G.lsDrawPane(key, spec)
     local view, P, C = views[key], G.lsPane(key), ns.MODERN_COLORS
@@ -2049,8 +2138,9 @@ function G.lsDrawPane(key, spec)
     P.line:SetShown(spec.line and true or false)
     if spec.line then
         P.line:SetText(spec.line); G.lsInk(P.line, C.text)
+        P.line:SetWidth(W)
         P.line:ClearAllPoints(); P.line:SetPoint("TOPLEFT", P, "TOPLEFT", 0, 0)
-        y = 22
+        y = math.max(22, math.ceil((tonumber((P.line:GetStringHeight())) or 14) + 6))
     end
     y = G.lsPills(P, spec, y)
     -- Under the panel: the screen's other buttons, and one plain line beside them.
@@ -2078,14 +2168,16 @@ function G.lsDrawPane(key, spec)
     P.fill:SetColor(C.panel[1], C.panel[2], C.panel[3], 1); P.edge:SetColor(C.divider[1], C.divider[2], C.divider[3], 1)
     local cols = spec.heads and #spec.rows > 0 and spec.cols or nil
     P.rule:SetShown(cols and true or false)
-    for i = 1, math.max(#P.heads, #(spec.heads or {})) do
-        local h = P.heads[i]
-        if not h then h = P:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall"); P.heads[i] = h end
-        local words = cols and spec.heads[i]
-        h:SetShown(words and true or false)
-        if words then
-            h:SetText(words); G.lsInk(h, C.muted)
-            h:ClearAllPoints(); h:SetPoint("TOPLEFT", P, "TOPLEFT", 10 + math.floor((W - 20) * cols[i]), -y - 9)
+    local function placeHeads(rowWide)
+        for i = 1, math.max(#P.heads, #(spec.heads or {})) do
+            local h = P.heads[i]
+            if not h then h = P:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall"); P.heads[i] = h end
+            local words = cols and spec.heads[i]
+            h:SetShown(words and true or false)
+            if words then
+                h:SetText(words); G.lsInk(h, C.muted)
+                h:ClearAllPoints(); h:SetPoint("TOPLEFT", P, "TOPLEFT", 11 + math.floor((rowWide - 20) * cols[i]), -y - 9)
+            end
         end
     end
     P.rule:SetVertexColor(C.divider[1], C.divider[2], C.divider[3], 1)
@@ -2094,6 +2186,7 @@ function G.lsDrawPane(key, spec)
     local top = y + (cols and 28 or 5)
     P.empty:SetShown(#spec.rows == 0)
     if #spec.rows == 0 then
+        placeHeads(W - 2)
         P.empty:SetText(spec.empty or "Nothing here yet."); G.lsInk(P.empty, C.muted)
         P.empty:SetWidth(W - 28)
         P.empty:ClearAllPoints(); P.empty:SetPoint("TOPLEFT", P, "TOPLEFT", 14, -y - 12)
@@ -2111,7 +2204,7 @@ function G.lsDrawPane(key, spec)
                 if not G.sameFields(row.cells,old.cells) or not G.sameFields(row.tone,old.tone)
                     or row.acts[1][1] ~= old.acts[1][1] then same = false break end
             end
-            if same then return end
+            if same then placeHeads(W - (P.rankBar and 27 or 2)); return end
         end
         P.rankStyle, P.rankRows = stamp, spec.rows
     end
@@ -2142,10 +2235,13 @@ function G.lsDrawPane(key, spec)
     local function finish()
         for i = #spec.rows + 1, #sheet.rows do sheet.rows[i]:Hide() end
         G.publishRows(P, sheet)
+        if key == "ranks" then P.rankBar = bar end
         if key == "ranks" and sheet ~= P and G.nav.view == key and G.lsOpen ~= key then
             G.modernMainOf(key)
         end
-        P.content:SetSize(W - (bar and 27 or 2), math.max(1, tall))
+        local rowWide = W - (bar and 27 or 2)
+        placeHeads(rowWide)
+        P.content:SetSize(rowWide, math.max(1, tall))
         P.area:ClearAllPoints()
         P.area:SetPoint("TOPLEFT", P, "TOPLEFT", 1, -top)
         P.area:SetPoint("BOTTOMRIGHT", P, "BOTTOMRIGHT", bar and -26 or -1, low + 5)
@@ -2195,6 +2291,23 @@ function G.lsDraw()
     if back then
         back:SetShown(not spec and G.lsOpen == key)
         if back:IsShown() then G.lsFit(back, "Back to the list", G.lsBackToList) end
+    end
+    -- Keep detail page headings clear of the Back to the list button.
+    local viewW = tonumber((view:GetWidth())) or 552
+    if viewW < 200 then viewW = 552 end
+    local backW = (back and back:IsShown()) and (tonumber((back:GetWidth())) or 110) or 0
+    for _, reg in ipairs({view:GetRegions()}) do
+        if reg.GetObjectType and reg:GetObjectType() == "FontString" and reg:IsShown() and reg.GetPoint then
+            local p, _, _, rx, ry = reg:GetPoint(1)
+            if p == "TOPLEFT" and (tonumber(rx) or 99) <= 10 and (tonumber(ry) or -99) >= -6 then
+                reg.lsOrigW = reg.lsOrigW or (tonumber((reg:GetWidth())) or 580)
+                if backW > 0 then
+                    reg:SetWidth(math.max(80, viewW - backW - 10))
+                else
+                    reg:SetWidth(reg.lsOrigW)
+                end
+            end
+        end
     end
     -- The panel behind an open line's page.
     local area = def[2] and _G[def[2]]

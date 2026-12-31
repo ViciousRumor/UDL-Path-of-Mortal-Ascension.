@@ -30,6 +30,7 @@ function G.readsPane()
     if fresh then
         P.page = scrollText(P, "UDLBlackLedgerReadsScroll", -24, 36)
         P.back = action(P, 0, 130, "Back to Settings", function() G.readsOpen = nil; refresh() end)
+        if G.skin then pcall(G.skin, P.back) end
     end
     P.head:SetText("What the Black Ledger reads, never reads and shares")
     local lines = {}
@@ -117,7 +118,10 @@ function G.breakAfter()
     if G.practice or not G.featureOn("backbreak") then return end
     local days = ns.breakDays(G.breakSince, time())
     -- This page takes the place of the splash, so the last haul waits for the next one.
-    if days >= ns.BREAK_DAYS then ns.haul(db).last = G.haulHeld; G.breakShow(G.breakInfo(days, G.breakSince)) end
+    if days >= ns.BREAK_DAYS then
+        if G.haulHeld ~= nil then ns.haul(db).last = G.haulHeld; G.haulHeld = nil end
+        G.breakShow(G.breakInfo(days, G.breakSince))
+    end
 end
 
 -- 248 After the fight ------------------------------------------------------------------------------------------------
@@ -125,7 +129,7 @@ end
 function G.afterFight()
     local now, best = G.serverNow(), nil
     local last = G.practice and G.practice.afterLast or (not G.practice and db.afterLast) or nil
-    if type(last) == "table" and last.ended + ns.AFTER_WINDOW >= now then best = last end
+    if type(last) == "table" and type(last.ended) == "number" and type(last.place) == "string" and last.ended + ns.AFTER_WINDOW >= now then best = last end
     if not G.practice and ns.battleList then
         for _, b in ipairs(ns.battleList(db)) do
             local ok, ends = pcall(ns.battleEnds, b)
@@ -150,8 +154,12 @@ function G.afterFlush()
         if C_Timer and C_Timer.After then C_Timer.After(20, function() pcall(G.afterFlush) end) end
         return "Held until you leave the match"
     end
+    local ok, err = pcall(G.pvePost, "udl.after", held)
+    if not ok then
+        if C_Timer and C_Timer.After then C_Timer.After(20, function() pcall(G.afterFlush) end) end
+        return "Held until the guild channel is ready"
+    end
     db.afterHeld = nil
-    G.pvePost("udl.after", held)
     return "Answers sent. The group sees top answers only, never names"
 end
 function G.afterSend()
@@ -173,18 +181,25 @@ function G.afterPane(view)
     if G.practice and not G.practice.afterLast then
         G.practice.afterLast = {place = "Warsong Gulch", ended = now - 120}
         local all = ns.afterPart(db)
-        all["n:sample one|Warsong Gulch|" .. (now - 120)] = {pid = "n:sample one", place = "Warsong Gulch", ended = now - 120, well = 1, wrong = 2}
-        all["n:sample two|Warsong Gulch|" .. (now - 100)] = {pid = "n:sample two", place = "Warsong Gulch", ended = now - 100, well = 1, wrong = 4}
+        all["Warsong Gulch|" .. tostring(math.floor((now - 120) / ns.AFTER_SAME))] = {place = "Warsong Gulch", ended = now - 120, n = 2, well = {[1] = 2}, wrong = {[2] = 1, [4] = 1}}
     end
     local fight = G.afterFight()
     G.afterPick = G.afterPick or {}
     local pick = G.afterPick
-    if fight and pick.fight ~= fight.place .. fight.ended then
+    if fight and pick.fight ~= tostring(fight.place) .. tostring(fight.ended) then
         local mine = ns.afterMine(db, G.myPid(), fight.place, fight.ended)
-        pick.fight, pick.well, pick.wrong = fight.place .. fight.ended, mine and mine.well, mine and mine.wrong
+        pick.fight, pick.well, pick.wrong = tostring(fight.place) .. tostring(fight.ended), mine and mine.well, mine and mine.wrong
     end
     P.head:SetText(fight and ("After " .. safeText(fight.place) .. ": tap one of each, then send. No names")
         or "No fight in the last 2 hours. Answers open after a match or guild fight")
+    local scroll = _G["UDLBlackLedgerAfter" .. view .. "Scroll"]
+    if scroll and P.head then
+        local hh = tonumber((P.head:GetStringHeight())) or 0
+        local topY = -math.max(24, math.ceil(hh) + 10)
+        scroll:ClearAllPoints()
+        scroll:SetPoint("TOPLEFT", P, "TOPLEFT", 0, topY)
+        scroll:SetPoint("BOTTOMRIGHT", P, "BOTTOMRIGHT", -26, 36)
+    end
     -- One card a side. The top two answers of the group show their count at the right. No third card, so nothing scrolls.
     local t = fight and ns.afterTally(db, fight.place, fight.ended) or ns.afterWeek(db, now, 7)
     local lines, at = {}, {}

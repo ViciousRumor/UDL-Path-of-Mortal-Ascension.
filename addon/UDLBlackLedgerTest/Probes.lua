@@ -114,18 +114,9 @@ player player player player player player player player player player player pla
 player player player pair pair pair slot slot slot slot one one one one one one one one one one one one
 zero zero zero bag bag bag quest quest quest quest quest quest quest quest quest spell spell spell spell
 item item item item map map map map map map map map map map map meta meta addon binding channel cvar
-position distance atlas skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip
-skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip
-skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip
-skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip
-skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip
-skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip
-skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip
-skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip
-skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip
-skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip skip
-skip skip skip skip skip skip addon addon
+position distance atlas
 ]])
+groups[#H.apiNames - 1], groups[#H.apiNames] = "addon", "addon"
 local arguments = {
     none = {}, player = {"player"}, pair = {"player", "target"}, slot = {"player", 1},
     one = {1}, zero = {0}, bag = {0,1}, quest = {783}, spell = {6603}, item = {118},
@@ -135,7 +126,7 @@ local arguments = {
 }
 
 function H.functionIndex(name)
-    if type(name) ~= "string" or #name > 128 then return 0 end
+    if (issecretvalue and issecretvalue(name)) or type(name) ~= "string" or #name > 128 then return 0 end
     local clean = name:gsub("%(%)$", "")
     local method = clean:match("[:.]([%a_][%w_]*)$") or clean
     for i, key in ipairs(H.apiNames) do if key == clean then return i end end

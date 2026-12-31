@@ -60,16 +60,21 @@ end)
 -- What a member has, for the raid's leader alone.
 ns.addPveRecord("udl.resist-mine", {feature = "resist", heard = "rrHeard", take = function(db, r, ctx)
     if not (type(r.event) == "string" and #r.event <= 90 and type(r.list) == "table") then return nil, "invalid record" end
+    if ctx.now - r.at > 14 * 86400 then return nil, "too old" end
     local list = {}
     for _, x in ipairs(ns.RESISTS) do local n = tonumber(r.list[x.key]); if n and n >= 0 and n < 1000 then list[x.key] = math.floor(n) end end
-    ns.resistKeep(db, r.event, ctx.who, list, r.at)
+    ns.resistKeep(db, r.event, ctx.who, list, r.at, ctx.now)
     return r.event, "new"
 end})
-function ns.resistKeep(db, event, name, list, at)
+function ns.resistKeep(db, event, name, list, at, now)
     local all = ns.pvePart(db, "resisttold")
-    for k, x in pairs(all) do if at - (x.at or 0) > 14 * 86400 then all[k] = nil end end
+    local cut = now or at
+    for k, x in pairs(all) do if cut - (x.at or 0) > 14 * 86400 then all[k] = nil end end
     all[event] = all[event] or {who = {}}
-    all[event].at, all[event].who[low(name)] = at, {name = ns.shortName(name), list = list, at = at}
+    local prev = all[event].who[low(name)]
+    if prev and (prev.at or 0) > at then return end
+    all[event].at = math.max(all[event].at or 0, at)
+    all[event].who[low(name)] = {name = ns.shortName(name), list = list, at = at}
 end
 function ns.resistTold(db, event) return (ns.pvePart(db, "resisttold")[event] or {}).who or {} end
 -- One boss's jobs, written as Battleground jobs are: name~job;name~job.

@@ -278,16 +278,18 @@ end
 function G.bpFill(f, b, put, w)
     local r = G.bpRoundNow()
     if not r or r.off then
-        for i, c in ipairs(ns.WIPE_CAUSES) do put(math.ceil(i / 3), (i - 1) % 3 + 1, 3, c, function() return G.wipeVote(i) end, true, w and w.mine == i) end
-        return 2
+        for i, c in ipairs(ns.WIPE_CAUSES) do put(math.ceil(i / 2), (i - 1) % 2 + 1, 2, c, function() return G.wipeVote(i) end, true, w and w.mine == i) end
+        return math.ceil(#ns.WIPE_CAUSES / 2)
     end
     f.heads = f.heads or {}
     local row, n = 0, 0
     local function head(text)
+        local titleMore = math.max(0, math.ceil((tonumber((f.title:GetStringHeight())) or 0) - 18))
+        local lineMore = math.max(0, math.ceil((tonumber((f.line:GetStringHeight())) or 0) - 16))
         n = n + 1
         f.heads[n] = f.heads[n] or f:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
         f.heads[n]:ClearAllPoints()
-        f.heads[n]:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -46 - row * 24)
+        f.heads[n]:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -46 - titleMore - lineMore - row * 24)
         f.heads[n]:SetText(text)
         f.heads[n]:Show()
         row = row + .75
@@ -322,7 +324,7 @@ function G.bpGroupHeard(text, sender)
     local g = G.groupBook()
     if mine then
         for k, m in pairs(g.out) do if m.text == text then g.out[k] = nil end end
-    elseif G.bpOn("breather") then
+    elseif G.bpOn("breather") and G.inGuild(ns.shortName(sender)) and ns.runs(db).active then
         -- Someone counted the last wipe before you did: the vote is yours too.
         local boss = not G.bpRoundNow() and (G.rrNext()) or nil
         local r = G.bpRoundNow()

@@ -20,13 +20,16 @@ setfenv(1, ns.panelEnv)
 G = {pickWait = {}, filter = 1, activity = 1, template = 1, myActivity = 1, message = 1, lastPost = {}}
 -- The panel files, in load order.
 ns.PANEL_FILES = {"PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGuild.lua", "PanelPvP.lua", "PanelPvPRecruit.lua", "PanelPvE.lua", "PanelRaid.lua", "PanelHands.lua", "PanelOwnTime.lua", "PanelMissions.lua", "PanelMedals.lua", "PanelPhyl.lua", "PanelNights.lua", "PanelLands.lua", "PanelUnlocks.lua", "PanelCrew.lua", "PanelReasons.lua", "PanelPulls.lua", "PanelBoss.lua",
-    "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua"}
+    "PanelOrder.lua", "PanelCouncil.lua", "PanelFrame.lua", "Panel.lua", "PanelItem.lua", "PanelPeople.lua", "PanelComfort.lua", "PanelModern.lua", "PanelFloat.lua"}
 
 -- 0.256.0: every text box is known here, so words not sent yet come back after a reload. What the addon put in a box
 -- is not the member's own: a box is kept only while it says something else. G.typedSave and G.typedBack in PanelShared.lua.
 G.typedBoxes = {}
+G.stRoots = setmetatable({}, {__mode = "k"})
 rawset(ns.panelEnv, "CreateFrame", function(kind, ...)
+    local _, parent = ...
     local x = _G.CreateFrame(kind, ...)
+    if parent and parent == _G.UIParent then G.stRoots[x] = true end
     if kind == "EditBox" then
         local set = x.SetText
         x.udlSet = set
@@ -36,4 +39,17 @@ rawset(ns.panelEnv, "CreateFrame", function(kind, ...)
         if db and G.typedOne and C_Timer and C_Timer.After then _G.C_Timer.After(0, function() pcall(G.typedOne, x) end) end
     end
     return x
+end)
+rawset(ns.panelEnv, "print", function(...)
+    if ns.stream and ns.stream.on then
+        local n = select("#", ...)
+        if n == 1 then
+            local v = ...
+            return _G.print(type(v) == "string" and ns.streamMask(v) or v)
+        end
+        local out = {...}
+        for i = 1, n do if type(out[i]) == "string" then out[i] = ns.streamMask(out[i]) end end
+        return _G.print(unpack(out, 1, n))
+    end
+    return _G.print(...)
 end)

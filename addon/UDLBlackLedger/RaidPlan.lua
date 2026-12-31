@@ -30,9 +30,9 @@ function ns.raidOrg(db, event)
     return e and e.organizer or r and r.org or nil
 end
 -- Who may lead a raid's plan: its organizer or Inner Council.
-function ns.raidLeadOf(db, event, who, rank, org)
+function ns.raidLeadOf(db, event, who, rank)
     if rank == "Inner Council" then return true end
-    org = ns.raidOrg(db, event) or org
+    local org = ns.raidOrg(db, event)
     return org ~= nil and ns.sameName(org, who)
 end
 local function newer(old, r, ctx) return not old or r.at > old.at or r.at == old.at and ctx.who:lower() < tostring(old.by):lower() end
@@ -143,9 +143,13 @@ function ns.planWill(p, name) return has(p.will, name) ~= nil end   -- who offer
 -- Fair bench: how often this member signed up and got no place since they last had one, before a day. A dungeon group counts
 -- one, sitting out counts two, and choosing to sit out counts nothing.
 function ns.benchOwed(db, name, before)
+    if type(before) ~= "string" then return 0 end
     local list, owed = {}, 0
-    for _, p in pairs(ns.pvePart(db, "plans")) do if p.starts < before and not ns.raidWasOff(db, p.event) then list[#list+1] = p end end
-    table.sort(list, function(a, b) return a.starts > b.starts end)
+    for _, p in pairs(ns.pvePart(db, "plans")) do if type(p) == "table" and type(p.starts) == "string" and p.starts < before and not ns.raidWasOff(db, p.event) then list[#list+1] = p end end
+    table.sort(list, function(a, b)
+        if a.starts ~= b.starts then return a.starts > b.starts end
+        return tostring(a.event or "") > tostring(b.event or "")
+    end)
     for _, p in ipairs(list) do
         local at = ns.planPlace(p, name)
         if at == "raid" then break end
@@ -200,7 +204,9 @@ end
 -- Shared lead ------------------------------------------------------------------------------------------------------------
 ns.addPveRecord("udl.raid-jobs", {feature = "raidplan", keep = 14 * 86400, heard = "rpJobsHeard", id = function(r) return r.event end, take = function(db, r, ctx)
     if not (base(r) and type(r.jobs) == "table") then return nil, "invalid raid jobs" end
-    if not ns.raidLeadOf(db, r.event, ctx.who, ctx.rank, r.org) then return nil, "only the raid's organizer or Inner Council hands out jobs" end
+    local knownOrg = ns.raidOrg(db, r.event)
+    local mayLead = ns.raidLeadOf(db, r.event, ctx.who, ctx.rank) or (not knownOrg and r.org ~= nil and ns.sameName(r.org, ctx.who))
+    if not mayLead then return nil, "only the raid's organizer or Inner Council hands out jobs" end
     local all = ns.pvePart(db, "jobs")
     trim(all, ctx.now)
     -- 0.252.0: while nobody knows who the organizer is, a member's word is kept as a claim, five raids for each member. It

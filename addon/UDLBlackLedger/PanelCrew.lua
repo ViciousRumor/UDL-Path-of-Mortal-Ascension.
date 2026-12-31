@@ -26,6 +26,7 @@ function G.cwAt(old) return math.max(G.serverNow(), old and old.at + 1 or 0) end
 function G.cwOnline(name) local m = ns.rosterMember(roster, name); return m ~= nil and m.online == true end
 function G.cwSay(name)
     if G.practice then return "In the real game this opens a whisper to " .. safeText(name) end
+    assert(not (ns.stream and ns.stream.on), "Whispering a member is off in Streamer mode.")
     assert(G.openChat("/w " .. name .. " "), "This game client cannot open a whisper from an addon")
     return "Whisper " .. safeText(name) .. " in the chat box"
 end
@@ -59,8 +60,10 @@ function G.cwPickStart()
     assert(G.practice or G.groupSize() < 2 or G.fillLeads(), "Only the group leader invites")
     assert(not G.instanceKind(), "Leave the dungeon first")
     local n, room = 0, 4 - math.max(0, (G.practice and 1 or G.groupSize()) - 1)
+    local grouped = {}
+    for _, mate in ipairs(G.groupMates() or {}) do grouped[ns.lowName(mate)] = true end
     for _, who in ipairs(x.who) do
-        if not ns.sameName(who, me) and G.cwOnline(who) and n < room then
+        if not ns.sameName(who, me) and not grouped[ns.lowName(who)] and G.cwOnline(who) and n < room then
             n = n + 1
             if not G.practice then pcall(G.questInvite, who) end
         end
@@ -210,6 +213,7 @@ end
 function G.cwLearnPost(role, place, e)
     G.cwNeed("learnrun")
     assert(place, "No dungeon suits your level yet")
+    assert(ns.medalWorth(place, G.cwLevel or G.mdLevel()), "No Souls this far below your level")
     local now, old = G.serverNow(), ns.learnOf(db, me, G.serverNow())
     local ends = now + (e and math.max(0, ns.whenToMinutes(e.startsAt) - ns.whenToMinutes(G.realmNow())) * 60 + 4 * 3600 or ns.LEARN_HOURS * 3600)
     G.pvePost("udl.learn-run", {role = role, place = place, event = e and e.id, starts = e and e.startsAt, ends = ends, at = G.cwAt(old)})
@@ -264,14 +268,18 @@ function G.cwLearnDone(name)
     if not (a and b and G.cwOn("learnrun") and ns.isFinalBoss(a.place, name)) then return 0 end
     local x, h = G.cwLearnNow()
     local n, need = G.cwAgreed()
-    if not x or not b.slowMine or n < need then return 0 end
-    local souls = 0
-    if ns.runBest(db, a.start, "learn", ns.pveNum(db, "learnSouls"), true) > 0 then
-        souls = ns.runBest(db, a.start, "learn", ns.pvePay(db, {key = "learnrun", souls = "learnSouls", per = "day"}, G.serverNow(), "day"))
+    local hasMate = #(G.practice and G.practice.party or G.groupGuildmates()) > 0 or #(G.groupMates and G.groupMates() or {}) > 0
+    if not x or not h or ns.sameName(x.who, h.who) or not hasMate or not ns.medalWorth(a.place, G.mdLevel()) or not b.slowMine or n < need then return 0 end
+    local want, souls, waits = 0, 0, ""
+    if G.soulsOn() and ns.runBest(db, a.start, "learn", ns.pveNum(db, "learnSouls"), true) > 0 then
+        want = ns.runBest(db, a.start, "learn", ns.pvePay(db, {key = "learnrun", souls = "learnSouls", per = "day"}, G.serverNow(), "day"))
     end
-    if souls > 0 then souls = G.addRunSouls(souls) end
+    if want > 0 then
+        souls = G.addRunSouls(want)
+        waits = G.soulsWait("learn|" .. tostring(a.start), want, souls, "Learning run", "runs")
+    end
     local pay = souls > 0 and (": %d Souls. "):format(souls) .. ns.backAt(G.serverNow()) or ""
-    G.alert("learnrun", ("%s learned %s with %s%s"):format(safeText(x.who), ns.CREW_WORD[x.role], safeText(h.who), pay), {subject = "done" .. x.at})
+    G.alert("learnrun", ("%s learned %s with %s%s%s"):format(safeText(x.who), ns.CREW_WORD[x.role], safeText(h.who), pay, waits), {subject = "done" .. x.at})
     return souls
 end
 function G.cwHelperText(h, x)
@@ -393,7 +401,7 @@ function G.cwGoBox()
             return out
         end
         out[1] = {stay = true, buttons = {{"Stay to the end", function() return G.cwGoStay(true) end, false, go and go.stay}, {"Leave after my boss", function() return G.cwGoStay(false) end, false, go and not go.stay}}}
-        for _, x in ipairs(G.cwGoes()) do if x ~= go then out[#out+1] = {stay = true, text = safeText(x.name) .. " " .. safeText(ns.goWords(x)), color = x.stay and {.56, .88, .60} or {.88, .62, .50}} end end
+        for _, x in ipairs(G.cwGoes()) do if x ~= go then out[#out+1] = {text = safeText(x.name) .. " " .. safeText(ns.goWords(x)), color = x.stay and {.56, .88, .60} or {.88, .62, .50}} end end
         out[#out+1] = {text = place .. ":", color = {.847, .773, .655}, buttons = not inside and {{"Elsewhere", function() G.groupBook().cwPlace = nil; G.seatPlace = nil; return "Pick the dungeon" end}} or nil}
         for _, boss in ipairs(ns.DUNGEON_BOSSES[place].bosses) do
             out[#out+1] = {text = "   " .. boss, buttons = {{"I came for it", function() return G.cwGoPick(boss) end, G.cwBack, go and go.boss == boss}}}
@@ -915,7 +923,8 @@ function G.practiceDungeonFill()
     elseif step == "yes" then
         if not G.cwFillIsDungeon() then left() end
         ns.fillBook(db).mine.asked[mate:lower()] = mate
-        G.onFill(select(2, ns.receiveFill(db, ns.decode(ns.buildFill(mate, "yes", place, "Healer", nil, time())), mate, roster, time())))
+        local now = G.serverNow()
+        G.onFill(select(2, ns.receiveFill(db, ns.decode(ns.buildFill(mate, "yes", place, "Healer", nil, now)), mate, roster, now)))
         line = mate .. " said yes. Press Invite"
     elseif step == "inside" then
         left()
@@ -924,9 +933,10 @@ function G.practiceDungeonFill()
     else
         ns.fillBook(db).mine, P.fillRaid = nil, nil
         G.cwRunLeft()
-        local r = ns.decode(ns.buildFill(mate, "ask", place, "Healer", nil, time()))
+        local now = G.serverNow()
+        local r = ns.decode(ns.buildFill(mate, "ask", place, "Healer", nil, now))
         r.next, r.from, r.to, r.lead = "Malor the Zealous", 58, 60, mate
-        G.onFill(select(2, ns.receiveFill(db, r, mate, roster, time())))
+        G.onFill(select(2, ns.receiveFill(db, r, mate, roster, now)))
         line = mate .. " asks you. You read the role, the next boss and the level. Press Accept or Not now"
     end
     G.fillDraw()
@@ -1072,6 +1082,7 @@ function G.needDraw()
         P.whisper = action(P, 268, 90, "Whisper", function()
             local e = P.picked and ns.pvePart(db, "needs")[P.picked]
             assert(e, "Select an ask first.")
+            assert(not (ns.stream and ns.stream.on), "Whispering a member is off in Streamer mode.")
             G.openChat("/w " .. e.owner .. " ")
             return "Whisper " .. e.owner .. " in the chat box."
         end)

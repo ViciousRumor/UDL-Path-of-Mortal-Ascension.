@@ -28,7 +28,8 @@ end
 -- p: {questId, questName, branch, character, rank, source} ; at: the time of the shot.
 function ns.newProof(db, p, at, format)
     local list = ns.proofs(db)
-    local rec = {id = ("P%d-%d"):format(at, #list + 1), questId = p.questId, questName = p.questName, branch = p.branch,
+    db.proofSeq = math.max(tonumber(db.proofSeq) or 0, #list) + 1
+    local rec = {id = ("P%d-%d"):format(at, db.proofSeq), questId = p.questId, questName = p.questName, branch = p.branch,
         character = p.character, rank = p.rank, code = p.code, source = p.source or "button", at = at, file = ns.proofFileName(at, format),
         state = "Pending", run = p.run, place = p.place}
     table.insert(list, 1, rec)
@@ -52,7 +53,7 @@ function ns.proofStatus(db, r)
     if r.state ~= "Captured" then return r.state == "Pending" and "Waiting" or "Failed" end
     local id = r.questId
     local j = id and db.judgments and db.judgments[id]
-    if j and j.status == "Verified" then return "Verified" end
+    if (j and j.status == "Verified") or (id and db.credits and db.credits[id]) then return "Verified" end
     local sent = id and db.sentPetitions and db.sentPetitions[id]
     if sent then
         local at = db.sentAt and tonumber(db.sentAt[id])
@@ -63,7 +64,7 @@ end
 
 function ns.proofsFor(db, questId)
     local out = {}
-    for _, r in ipairs(ns.proofs(db)) do if r.questId == questId then out[#out+1] = r end end
+    for _, r in ipairs(ns.proofs(db)) do if type(r) == "table" and r.questId == questId then out[#out+1] = r end end
     return out
 end
 
@@ -71,8 +72,8 @@ end
 function ns.proofLogLines(db, questId, since)
     local lines = {}
     for _, r in ipairs(ns.proofsFor(db, questId)) do
-        if r.state == "Captured" and r.at >= (since or 0) then
-            lines[#lines+1] = ("[BL-PROOF] %s - %s, %s, %s"):format(date("!%Y-%m-%d %H:%M:%S", r.at), r.file,
+        if r.state == "Captured" and type(r.at) == "number" and r.at >= (since or 0) then
+            lines[#lines+1] = ("[BL-PROOF] %s - %s, %s, %s"):format(date("!%Y-%m-%d %H:%M:%S", r.at), tostring(r.file or ""),
                 tostring(r.character), tostring(r.rank))
         end
     end
@@ -88,10 +89,13 @@ function ns.runProofOf(db, rc)
     local start = tonumber(rc.start) or 0
     local last = start + ns.saneCount(rc.minutes) * 60 + 60
     for _, r in ipairs(ns.proofs(db)) do
-        if r.state == "Captured" then
+        if type(r) == "table" and r.state == "Captured" then
             if r.run then
                 if r.run == start and r.place == rc.place then return r end
-            elseif start > 0 and (tonumber(r.at) or 0) >= start and r.at <= last then return r end
+            else
+                local at = tonumber(r.at)
+                if start > 0 and at and at >= start and at <= last then return r end
+            end
         end
     end
     return nil
@@ -140,7 +144,11 @@ function ns.deedState(db, id, gateOpen)
     if j and j.status == "Rejected" and not resent then return "Rejected" end
     if sent then return "Sent" end
     if gateOpen == false then return "Closed" end
-    for _, r in ipairs(ns.proofsFor(db, id)) do if r.state == "Captured" then return "Proof taken" end end
+    local since = tonumber(db.path and db.path.storedAt) or 0
+    for _, r in ipairs(ns.proofsFor(db, id)) do
+        local at = tonumber(r.at) or 0
+        if r.state == "Captured" and (since <= 0 or at < 1000000000 or at >= since) then return "Proof taken" end
+    end
     return "Open"
 end
 
@@ -170,18 +178,29 @@ end
 
 -- How many seals this member's Favor credit for the deed has so far, and how many it needs. nil when none arrived.
 function ns.proofSeals(db, id, me)
+    local needArch = ns.SEALS.archLich or 1
+    local needOff = ns.SEALS.officers or 2
+    local need = needArch + needOff
     local most
     for _, entry in pairs(db.seals or {}) do
-        if entry.schema == "udl.favor-credit" and not entry.done then
+        if type(entry) == "table" and (entry.schema == "udl.favor-credit" or (entry.schema == nil and type(entry.json) == "string")) and not entry.done then
             local ok, inner = pcall(ns.decode, entry.json)
-            if ok and type(inner) == "table" and inner.questId == id and ns.sameName(tostring(inner.character), me or "") then
-                local n = 0
-                for _ in pairs(entry.sealers or {}) do n = n + 1 end
-                most = math.max(most or 0, n)
+            if ok and type(inner) == "table" and inner.schema == "udl.favor-credit" and inner.questId == id and ns.sameName(tostring(inner.character), me or "") then
+                local arch, off = 0, 0
+                if ns.sealCount then arch, off = ns.sealCount(entry) end
+                if arch == 0 and off == 0 then
+                    for _, seat in pairs(entry.sealers or {}) do
+                        if seat == "Arch Lich" or seat == "archLich" then arch = arch + 1
+                        elseif seat == "Officer" or seat == "officer" then off = off + 1 end
+                    end
+                end
+                local have = math.min(arch, needArch) + math.min(off, needOff)
+                if have >= need then have = need - 1 end
+                most = math.max(most or 0, have)
             end
         end
     end
-    return most, (ns.SEALS.archLich or 1) + (ns.SEALS.officers or 2)
+    return most, need
 end
 
 function ns.proofSpan(seconds)

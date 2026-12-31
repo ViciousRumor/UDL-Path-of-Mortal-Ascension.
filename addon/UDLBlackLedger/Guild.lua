@@ -11,8 +11,46 @@ local ORDER = {["Inner Council"] = 1, Knight = 2, Squire = 3, Initiate = 4, Recr
 -- time in rank, Mentor and Path progress from the records it holds; a Knight sees the Squires they mentor.
 function ns.rosterRows(db, roster, viewerRank, filter, me)
     local mentees = {}
-    for _, entry in pairs(db.received or {}) do
-        if entry.asMentor and entry.character then mentees[tostring(entry.character):lower()] = entry.status or "Awaiting Inner Council" end
+    if viewerRank == "Knight" or viewerRank == "Inner Council" then
+        for _, entry in pairs(db.received or {}) do
+            if entry.asMentor and entry.character then mentees[tostring(entry.character):lower()] = entry.status or "Awaiting Inner Council" end
+        end
+    end
+    local mainCache, altsByMain, attendedCounts
+    if ns.addonStatus then
+        mainCache, altsByMain, attendedCounts = {}, {}, {}
+        local function cachedMain(n)
+            local k = tostring(n or ""):gsub("%-.*$", ""):lower()
+            local m = mainCache[k]
+            if m == nil then m = ns.mainOf(db, n); mainCache[k] = m end
+            return m
+        end
+        for _, h in pairs(db.hellos or {}) do
+            if type(h) == "table" and type(h.character) == "string" and h.main then
+                local m = cachedMain(h.character)
+                if not ns.sameName(m, h.character) then
+                    local mk = m:gsub("%-.*$", ""):lower()
+                    altsByMain[mk] = altsByMain[mk] or {}
+                    altsByMain[mk][#altsByMain[mk] + 1] = h.character
+                end
+            end
+        end
+        for _, list in pairs(altsByMain) do table.sort(list) end
+        local today = ns.timestamp and ns.timestamp():sub(1, 10) or nil
+        local cutoff = today and ns.shiftDay and ns.HALL_KEEP_DAYS and ns.shiftDay(today, -ns.HALL_KEEP_DAYS) or ""
+        for id, a in pairs(db.attendance or {}) do
+            if type(a) ~= "table" or type(a.startsAt) ~= "string" or a.startsAt:sub(1, 10) < cutoff then
+                db.attendance[id] = nil
+            elseif type(a.names) == "table" then
+                local counted = {}
+                for _, n in pairs(a.names) do
+                    local mk = cachedMain(n):gsub("%-.*$", ""):lower()
+                    if not counted[mk] then counted[mk] = true; attendedCounts[mk] = (attendedCounts[mk] or 0) + 1 end
+                    local nk = tostring(n):gsub("%-.*$", ""):lower()
+                    if not counted[nk] then counted[nk] = true; attendedCounts[nk] = (attendedCounts[nk] or 0) + 1 end
+                end
+            end
+        end
     end
     local rows = {}
     for name, m in pairs(roster) do
@@ -42,11 +80,13 @@ function ns.rosterRows(db, roster, viewerRank, filter, me)
             -- Their Black Ledger, their main or alts, and the guild events the game recorded them at.
             if ns.addonStatus then
                 row.addon = ns.addonStatus(db, name, ns.ADDON_VERSION) or false
-                local main = ns.mainOf(db, name)
+                local nk = name:gsub("%-.*$", ""):lower()
+                local main = mainCache[nk]
+                if main == nil then main = ns.mainOf(db, name); mainCache[nk] = main end
                 if not ns.sameName(main, name) then row.main = main end
-                local alts = ns.altsOf(db, name)
-                if #alts > 0 then row.alts = alts end
-                if not row.main then row.attended = #ns.attendedBy(db, name) end
+                local alts = altsByMain[nk]
+                if alts and #alts > 0 then row.alts = alts end
+                if not row.main then row.attended = attendedCounts[nk] or 0 end
             end
             rows[#rows+1] = row
         end
@@ -145,10 +185,11 @@ function ns.recruitReaders(roster, me, recruit)
     return to
 end
 
+ns.ACTIVITIES_MOST = 200
 function ns.receiveRecruit(db, json, record, sender, me, roster)
     local senderRank = roster[sender] and roster[sender].rank
     local myRank = roster[me] and roster[me].rank
-    if record.version ~= 1 or type(record.id) ~= "string" or type(record.recruit) ~= "string" then return nil, "invalid record" end
+    if record.version ~= 1 or type(record.id) ~= "string" or record.id == "" or #record.id > 80 or type(record.recruit) ~= "string" then return nil, "invalid record" end
     db.activities = db.activities or {}
     local mine = ns.sameName(record.recruit, me)
     if not (mine or GIVERS[myRank]) then return nil, "not for this character" end
@@ -156,6 +197,11 @@ function ns.receiveRecruit(db, json, record, sender, me, roster)
     if record.schema == "udl.recruit-activity" then
         if not (GIVERS[senderRank] and ns.sameName(record.knight, sender)) then return nil, "only Knights and Inner Council give activities" end
         if record.favor ~= 0 then return nil, "Recruit activities carry no Favor" end
+        if type(record.title) ~= "string" or #record.title > 200
+            or (record.objectives ~= nil and (type(record.objectives) ~= "string" or #record.objectives > 2000))
+            or (record.proof ~= nil and (type(record.proof) ~= "string" or #record.proof > 1000)) then
+            return nil, "invalid record"
+        end
         local recruitRank = roster[ns.shortName(record.recruit)] and roster[ns.shortName(record.recruit)].rank
         if recruitRank and recruitRank ~= "Recruit" then return nil, "only Recruits receive Recruit activities" end
         -- 0.257.0: a day that is no day, or far from the day it was given, is refused with its activity.
@@ -163,11 +209,18 @@ function ns.receiveRecruit(db, json, record, sender, me, roster)
         if entry then return "activity", record.id end
         db.activities[record.id] = {json = ns.minify(json), recruit = record.recruit, knight = record.knight,
             title = record.title, objectives = record.objectives, proof = record.proof, assignedAt = record.assignedAt, due = record.due}
+        local rows = {}
+        for id, a in pairs(db.activities) do
+            if type(a) == "table" and ns.sameName(a.knight, sender) then
+                rows[#rows + 1] = {at = tostring(a.assignedAt or ""), key = id, drop = function() db.activities[id] = nil end}
+            end
+        end
+        ns.newestStay(rows, ns.ACTIVITIES_MOST)
         return "activity", record.id
     end
     if not entry then return nil, "no such activity here" end
     if record.schema == "udl.recruit-report" then
-        if not ns.sameName(record.recruit, sender) then return nil, "not the Recruit's own report" end
+        if not (ns.sameName(record.recruit, sender) and ns.sameName(entry.recruit, sender)) then return nil, "not the Recruit's own report" end
         entry.report, entry.reportedAt = record.report, record.reportedAt
         return "activity-report", record.id
     elseif record.schema == "udl.recruit-ack" then
@@ -246,7 +299,7 @@ function ns.receiveRecruitmentLines(db, json, record, sender, me, roster, sealed
     if vote.json ~= ns.minify(json) then return nil, "conflicting record" end
     vote.sealers[tostring(sender)] = seat
     db.linesVotes[key] = vote
-    if not ns.sealsComplete(vote) then return "recruitment-lines-vote", key end
+    if not ns.sealsComplete(vote, roster) then return "recruitment-lines-vote", key end
     db.linesVotes[key] = nil
     local kind, reason = adoptLines(db, json, record)
     return kind == "recruitment-lines" and "recruitment-lines-adopted" or kind, reason

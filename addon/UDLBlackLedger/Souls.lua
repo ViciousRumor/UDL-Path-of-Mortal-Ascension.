@@ -222,6 +222,14 @@ local function room(s)
     if type(s.room) ~= "table" or type(s.room.n) ~= "table" or type(s.room.day) ~= "string" or day > s.room.day then s.room = {day = day, n = {}} end
     return s.room
 end
+function ns.soulRoomFit(s, key, n, most, now)
+    n = math.floor(tonumber(n) or 0)
+    if n <= 0 then return 0 end
+    most = math.floor(tonumber(most) or 0)
+    if most <= 0 then return n end
+    local used = ns.soulRoomUsed(s, key, now)
+    return math.max(0, math.min(n, most - used))
+end
 function ns.soulRoom(s, key, n, most, now)
     n = math.floor(tonumber(n) or 0)
     if n <= 0 then return 0 end
@@ -238,7 +246,7 @@ function ns.soulRoomUsed(s, key, now)
 end
 -- Times a daily key was used today, without counting one more.
 function ns.soulTimesUsed(s, key, now)
-    return type(s.times) == "table" and s.times.day == ns.dayKey(now) and s.times.n[tostring(key):lower()] or 0
+    return type(s.times) == "table" and type(s.times.n) == "table" and type(s.times.day) == "string" and ns.dayKey(now) <= s.times.day and s.times.n[tostring(key):lower()] or 0
 end
 -- The guild's number for a limit. Outside the panel there is no ledger, so no limit.
 function ns.soulMost(key)
@@ -254,6 +262,11 @@ function ns.earnSouls(s, n, now)
     n = ns.soulRoom(s, "all", n, ns.soulMost("soulsday"), now)
     if n <= 0 then return 0 end
     s.held, s.earned, s.untold = s.held + n, s.earned + n, (tonumber(s.untold) or 0) + n
+    local wk = ns.mondayWeek(now)
+    s.untoldWeeks = type(s.untoldWeeks) == "table" and s.untoldWeeks or {}
+    local ub = type(s.untoldWeeks[wk]) == "table" and s.untoldWeeks[wk] or {n = 0, at = now}
+    ub.n, ub.at = (tonumber(ub.n) or 0) + n, math.max(tonumber(ub.at) or 0, now)
+    s.untoldWeeks[wk] = ub
     local hour = now - now % 3600
     if s.log[1] and s.log[1].at == hour then s.log[1].amount = s.log[1].amount + n
     else
@@ -320,7 +333,7 @@ ns.SOUL_SAME = 5        -- times a day the same enemy pays you
 ns.SOUL_PAIR = 3        -- times a day one caller pays the same Warden, each way
 function ns.soulTimes(s, key, max, now)
     local day = ns.dayKey(now)
-    if type(s.times) ~= "table" or s.times.day ~= day then s.times = {day = day, n = {}} end
+    if type(s.times) ~= "table" or type(s.times.n) ~= "table" or type(s.times.day) ~= "string" or day > s.times.day then s.times = {day = day, n = {}} end
     key = tostring(key):lower()
     local n = (s.times.n[key] or 0) + 1
     if n > max then return false end
@@ -456,6 +469,7 @@ function ns.noteSoul(db, record, sender, now)
     if g.seen[key] then return "soul", record end
     g.seen[key] = at
     for k, t in pairs(g.seen) do if t < (now or at) - 14 * 86400 then g.seen[k] = nil end end
+    for id, h in pairs(g.hunger) do if (h.at or 0) < (now or at) - 14 * 86400 then g.hunger[id] = nil end end
     if kind == "bank" then
         local amount = math.max(0, math.min(ns.SOUL_REPORT, math.floor(tonumber(record.amount) or 0)))
         local wk = weekKey(at)
@@ -471,6 +485,7 @@ function ns.noteSoul(db, record, sender, now)
         local window = ns.hungerNow(at)
         if not window or window.id ~= id then return nil, "invalid Hunger" end
         local w = g.hunger[id]
+        if w and now and at < now - 60 then return "soul", record end
         if not w or at < w.at or (at == w.at and name < w.by) then g.hunger[id] = {by = name, at = at} end
     end
     table.insert(g.feed, 1, {by = name, kind = kind, enemy = record.enemy, zone = record.zone, tier = record.tier,

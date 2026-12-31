@@ -19,8 +19,6 @@ local fixed={
     [478]={"gametest"}, [483]={"gametest"}
 }
 -- /blackledger check is handled by Read it now, without printing local chat.
-H.shows={}
-for id in pairs(fixed) do H.shows[id]=true end
 local steps={}
 local function run(id)
     local list=fixed[id]

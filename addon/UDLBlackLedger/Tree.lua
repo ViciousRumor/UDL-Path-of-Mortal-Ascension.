@@ -55,9 +55,11 @@ end
 -- The Favor of the counted Oaths below a row (counted: a set of quest ids).
 function ns.treeBelow(rank, branch, favor, counted)
     local sum = 0
-    for _, id in ipairs(oaths(rank, branch)) do
-        local q = ns.catalog[id]
-        if q.favor < favor and counted[id] then sum = sum + q.favor end
+    for id, ok in pairs(counted) do
+        local q = ok and ns.catalog[id]
+        if q and q.rank == rank and q.category == "Elective" and ns.branchOf(q.activity) == branch and q.favor < favor then
+            sum = sum + q.favor
+        end
     end
     return sum
 end
@@ -231,7 +233,7 @@ function ns.readyCheck(rank, picked, chosen, mentor)
     local total, legacy, branches = 0, 0, {0, 0, 0}
     for id in pairs(picked or {}) do
         local q = ns.catalog[id]
-        if q and q.rank == rank and q.category == "Mandatory" and not q.finalStep then
+        if q and q.rank == rank and q.category == "Mandatory" and not q.retired and not q.finalStep then
             total = total + 1
             branches[ns.branchOf(q.activity)] = branches[ns.branchOf(q.activity)] + 1
             if q.activity == "Legacy" then legacy = legacy + 1 end
@@ -241,13 +243,13 @@ function ns.readyCheck(rank, picked, chosen, mentor)
     local oath = 0
     for id in pairs(chosen or {}) do
         local q = ns.catalog[id]
-        if q and q.rank == rank and q.category == "Elective" then oath = oath + q.favor end
+        if q and q.rank == rank and q.category == "Elective" and not q.retired then oath = oath + q.favor end
     end
     lines[#lines+1] = {("%d of %d Mandatory quests picked"):format(total, r.picks), total == r.picks}
     lines[#lines+1] = {("At least %d from each branch"):format(r.perBranch), low >= r.perBranch}
     lines[#lines+1] = {("%d of %d Legacy quests among them"):format(math.min(legacy, r.legacy), r.legacy), legacy >= r.legacy}
     lines[#lines+1] = {("%d of %d Favor in Sworn Oaths"):format(oath, target.oath), oath >= target.oath}
-    if rank == "Squire" then lines[#lines+1] = {"A Knight Mentor named", type(mentor) == "string" and mentor ~= ""} end
+    if rank == "Squire" then lines[#lines+1] = {"A Knight Mentor named", type(mentor) == "string" and mentor:gsub("^%s+", ""):gsub("%s+$", "") ~= ""} end
     local ready = true
     for _, l in ipairs(lines) do if not l[2] then ready = false end end
     return lines, ready

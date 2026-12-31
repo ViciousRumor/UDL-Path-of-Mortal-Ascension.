@@ -145,12 +145,77 @@ local function titleMark(title)
         end
     end
 end
+-- Five earned titles kept durably once confirmed by the same proof as today.
+local DURABLE_TITLES = {
+    ["Draft Champion"] = true, ["Unbroken Chain"] = true, ["Rite Champion"] = true,
+    ["Unbroken"] = true, ["Crownbearer"] = true,
+}
+function ns.noteEarnedTitle(db, name, plain)
+    if not (type(db) == "table" and type(name) == "string" and name ~= "" and DURABLE_TITLES[plain]) then return end
+    local key = ns.shortName(name):lower()
+    db.earnedTitles = type(db.earnedTitles) == "table" and db.earnedTitles or {}
+    db.earnedTitles[key] = type(db.earnedTitles[key]) == "table" and db.earnedTitles[key] or {}
+    db.earnedTitles[key][plain] = true
+end
+function ns.hasEarnedTitle(db, name, plain)
+    local t = type(db) == "table" and type(db.earnedTitles) == "table" and db.earnedTitles[ns.shortName(name):lower()]
+    return type(t) == "table" and t[plain] == true
+end
+-- Snapshot any currently confirmed holders of the five durable titles before rolling caches prune.
+function ns.syncEarnedTitles(db, now)
+    if type(db) ~= "table" then return end
+    now = now or time()
+    for _, d in pairs(db.games and db.games.draft or {}) do
+        if type(d) == "table" and d.final and d.final.champion then ns.noteEarnedTitle(db, d.final.champion, "Draft Champion") end
+    end
+    local seenWeek, curWeek = {}, ns.riteWeek and ns.riteWeek(now) or 0
+    for _, rec in ipairs(db.rites and db.rites.guild or {}) do
+        if rec.cards and rec.kept and ns.riteMarkWorthy and ns.riteMarkWorthy(rec) then
+            if rec.leader then ns.noteEarnedTitle(db, rec.leader, "Unbroken Chain") end
+            for _, member in ipairs(rec.with or {}) do ns.noteEarnedTitle(db, member, "Unbroken Chain") end
+        end
+        if rec.week and rec.week < curWeek and not seenWeek[rec.week] and ns.riteChampion then
+            seenWeek[rec.week] = true
+            local best = ns.riteChampion(db, rec.week)
+            if best then
+                if best.leader then ns.noteEarnedTitle(db, best.leader, "Rite Champion") end
+                for _, member in ipairs(best.with or {}) do ns.noteEarnedTitle(db, member, "Rite Champion") end
+            end
+        end
+    end
+    for _, p in pairs(db.bonds and db.bonds.pairs or {}) do
+        if type(p) == "table" and ns.pactLevel and ns.PACT_LEVELS and ns.pactLevel(p, now) >= #ns.PACT_LEVELS then
+            if p.a then ns.noteEarnedTitle(db, p.a, "Unbroken") end
+            if p.b then ns.noteEarnedTitle(db, p.b, "Unbroken") end
+        end
+    end
+    local c = db.crown
+    if type(c) == "table" and ns.CROWN_MARK then
+        local secs = {}
+        for _, r in ipairs(c.reigns or {}) do
+            if r.name then
+                local k = ns.shortName(r.name):lower()
+                secs[k] = (secs[k] or 0) + math.max(0, (r.to or 0) - (r.from or 0))
+            end
+        end
+        if c.holder and c.since then
+            local k = ns.shortName(c.holder):lower()
+            secs[k] = (secs[k] or 0) + math.max(0, now - c.since)
+        end
+        for k, s in pairs(secs) do if s >= ns.CROWN_MARK * 60 then ns.noteEarnedTitle(db, k, "Crownbearer") end end
+    end
+end
 -- A late record can confirm it without another message from the member.
 function ns.titleConfirmed(db, name, title, now)
     local function mine(n) return n and ns.sameName(n, name) end
     local def, tier, season = titleMark(title)
     if not def then return false end
     local plain, who = def.name, ns.shortName(name)
+    if DURABLE_TITLES[plain] and ns.hasEarnedTitle(db, who, plain) then return true end
+    local function keep(ok)
+        if ok and DURABLE_TITLES[plain] then ns.noteEarnedTitle(db, who, plain) end
+        return ok
+    end
     if plain == "Executioner" then
         for _, s in pairs(db.seasons or {}) do
             if type(s) == "table" and s.executioners and s.executioners[who] then return true end
@@ -163,19 +228,19 @@ function ns.titleConfirmed(db, name, title, now)
         return r and (r.right or 0) >= ns.SEER_MARK or false
     elseif plain == "Unbroken" then
         local p = db.bonds and ns.pactOf(db, who)
-        return p and ns.pactLevel(p, now) >= #ns.PACT_LEVELS or false
+        return keep(p and ns.pactLevel(p, now) >= #ns.PACT_LEVELS or false)
     elseif plain == "Unbroken Chain" then
         for _, rec in ipairs(db.rites and db.rites.guild or {}) do
             if rec.cards and rec.kept and ns.riteMarkWorthy(rec) then
-                if mine(rec.leader) then return true end
-                for _, member in ipairs(rec.with or {}) do if mine(member) then return true end end
+                if mine(rec.leader) then return keep(true) end
+                for _, member in ipairs(rec.with or {}) do if mine(member) then return keep(true) end end
             end
         end
     elseif plain == "Landholder" then
         local g, count = db.grounds or {}, 0
         for key, held in pairs(g.held or {}) do
             local week = g.weeks and g.weeks[key]
-            local info = season and db.seasons and tonumber(key) and db.seasons[ns.season(tonumber(key) + ns.WEEK).n]
+            local info = season and db.seasons and tonumber(key) and db.seasons[ns.season(tonumber(key)).n]
             if week and (not season or info and info.name == season) then
                 for _, zone in ipairs(held) do
                     local z = week.zones[zone]
@@ -185,8 +250,11 @@ function ns.titleConfirmed(db, name, title, now)
         end
         return count >= def.tiers[tier or 1]
     elseif plain == "Spider of the Dead" then
+        local b = db.bonds
+        local saved = b and type(b.cleanCounts) == "table" and tonumber(b.cleanCounts[who:lower()]) or 0
+        if saved >= ns.LURE_MARK then return true end
         local count = 0
-        for _, lure in pairs(db.bonds and db.bonds.lures or {}) do
+        for _, lure in pairs(b and b.lures or {}) do
             for _, r in ipairs(lure.reports or {}) do
                 if r.grade == "Clean" then
                     for _, n in ipairs(r.members or {}) do if mine(n) then count = count + 1; break end end
@@ -200,7 +268,7 @@ function ns.titleConfirmed(db, name, title, now)
             if mine(r.name) then seconds = seconds + math.max(0, r.to - r.from) end
         end
         if mine(c.holder) and c.since then seconds = seconds + math.max(0, now - c.since) end
-        return seconds >= ns.CROWN_MARK * 60
+        return keep(seconds >= ns.CROWN_MARK * 60)
     elseif plain == "Raiser of the Court" then
         for _, p in ipairs(ns.courtPlaces()) do if ns.courtMine(db, p, name) then return true end end
     elseif plain == "Warbringer" then
@@ -210,7 +278,7 @@ function ns.titleConfirmed(db, name, title, now)
     elseif plain == "Champion" then
         for _, t in pairs(db.tourneys or {}) do if t.state == "Done" and mine(t.champion) then return true end end
     elseif plain == "Draft Champion" then
-        for _, d in pairs(db.games and db.games.draft or {}) do if d.final and mine(d.final.champion) then return true end end
+        for _, d in pairs(db.games and db.games.draft or {}) do if d.final and mine(d.final.champion) then return keep(true) end end
     elseif plain == "Rite Champion" then
         local seen, week = {}, ns.riteWeek(now)
         for _, rec in ipairs(db.rites and db.rites.guild or {}) do
@@ -218,8 +286,8 @@ function ns.titleConfirmed(db, name, title, now)
                 seen[rec.week] = true
                 local best = ns.riteChampion(db, rec.week)
                 if best then
-                    if mine(best.leader) then return true end
-                    for _, n in ipairs(best.with or {}) do if mine(n) then return true end end
+                    if mine(best.leader) then return keep(true) end
+                    for _, n in ipairs(best.with or {}) do if mine(n) then return keep(true) end end
                 end
             end
         end

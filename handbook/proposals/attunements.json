@@ -102,8 +102,8 @@
      "where": "Upper Blackrock Spire"
     },
     {
-     "text": "Wearing the Amulet of Draconic Subversion, speak with Emberstrand.",
-     "quest": "Emberstrand",
+     "text": "Wearing the Amulet of Draconic Subversion, speak with Emberstrife.",
+     "quest": "Emberstrife",
      "where": "Upper Blackrock Spire, in Rend's arena room"
     },
     {
@@ -173,7 +173,7 @@
      "where": "Lower Blackrock Spire"
     },
     {
-     "text": "Bring Emberstrasz low, use the Orb of Draconic Energy on him, and have him forge the seal.",
+     "text": "Bring Emberstrife low, use the Orb of Draconic Energy on him, and have him forge the seal.",
      "quest": "Seal of Ascension",
      "where": "Dustwallow Marsh, Wyrmbog"
     },

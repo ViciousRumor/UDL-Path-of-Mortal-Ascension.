@@ -18,7 +18,6 @@ H.waitFor={
     [705]="a battleground", [1398]="the Interested list",
 }
 H.activeRead={}
-for _,id in ipairs({216,300,303,304,305,306,346,355,360,434,449,463,504,677}) do H.activeRead[id]=true end
 
 -- Each observation belongs to one event window. Never fill in a missing
 -- step with a result from another window, even after a reload.
@@ -32,7 +31,6 @@ local required={
 H.required=H.required or {}
 for id,count in pairs(required) do
     H.required[id]=count
-    H.activeRead[id]=nil
 end
 function H.prove(id,...)
     local count=required[id]

@@ -20,7 +20,7 @@ end
 -- open: a function that shows the box, and gives back nothing when it could not.
 function G.handsAdd(key, title, open, keep)
     if G.practice and G.practice.catch then G.practiceCatch("A question waits: " .. tostring(title)); return nil end   -- 0.261.0: read for a practice guildmate, not asked
-    if key == "wipe" or key == "pace" then G.handsDrop(key) else G.handsDrop(key, title) end
+    if key == "wipe" or key == "pace" or key == "firsttime" then G.handsDrop(key) else G.handsDrop(key, title) end
     local list = G.handsNow()
     if #list == 0 and (G.handsTold or 0) < time() - 600 then G.handsTold = nil end
     G.handsCount = (G.handsCount or 0) + 1
@@ -71,8 +71,13 @@ function G.handsFirst()
     local place, no = ns.placeKey(a.place), ns.pvePart(db, "firstno")
     if no[place] or not ns.firstOK(db, me, {kind = "here", place = place}, ns.runBegan(db, a.place, a.start, a.bosses) - 60, true) then return end
     b.handsFirst = a.start
+    local runStart = a.start
     G.askOne({key = "firsttime", title = "First time in " .. place .. "?", line = "Yes earns your group Souls at the last boss", buttons = {
-        {"Yes", function() local said = b.myFirst and "Ticked already" or G.firstTick("here"); G.askDone("firsttime"); return said end},
+        {"Yes", function()
+            local cur = ns.runs(db).active
+            if not (cur and cur.start == runStart and ns.placeKey(cur.place) == place) then G.askDone("firsttime"); return "That run has ended" end
+            local said = b.myFirst and "Ticked already" or G.firstTick("here"); G.askDone("firsttime"); return said
+        end},
         {"No", function() no[place] = true; G.askDone("firsttime"); return "Not asked here again" end}}})
 end
 
@@ -132,9 +137,10 @@ end
 -- all: every open event has its own line, so the Calendar needs no count.
 function G.waitCounts(all, polls)
     local out = {}
+    local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
     for key, n in pairs(G.counts or {}) do
         local c = cards[key]
-        if c and c:IsShown() and not (all and key == "calendar" or polls and key == "polls") then
+        if c and c:IsShown() and not (hide and hide[key]) and not (all and key == "calendar" or polls and key == "polls") then
             local title = c.titleText and c.titleText:GetText() or key
             out[#out+1] = {("%s: %d"):format(title, n), nil, "view:" .. key, "Open", tip = "Opens the screen", card = {name = title, chip = tostring(n)}}
         end
@@ -144,6 +150,7 @@ function G.waitCounts(all, polls)
 end
 -- Oaths on your Path with proof saved this week and not sent, or with more proof asked for.
 function G.waitProofs(out)
+    if ns.stream and ns.stream.on and ns.STREAM_HIDDEN and ns.STREAM_HIDDEN.evidence then return end
     if not (db.path and G.featureOn("prooflines")) then return end
     local rank = G.pathRank()
     if rank == "Recruit" then return end
@@ -164,6 +171,7 @@ function G.waitProofs(out)
     end
 end
 function G.waitWhen(at)
+    if type(at) ~= "string" then return "" end
     return at:sub(1, 10) == G.today() and ("Today " .. at:sub(12, 16)) or ns.displayDate(at, true)
 end
 -- Gives back true when every event you have not answered is listed.
@@ -173,7 +181,7 @@ function G.waitEvents(out)
     local again = {}
     for _, x in ipairs(G.handsNow()) do if x.event then again[x.event] = true end end
     for _, e in ipairs(ns.upcomingEvents(db, now)) do
-        if not e.cancelled and e.startsAt >= now and not again[e.id] and not ns.sameName(e.organizer, me) and not (db.signups and db.signups[e.id] and db.signups[e.id][mine]) then
+        if not e.cancelled and type(e.startsAt) == "string" and e.startsAt >= now and not again[e.id] and not ns.sameName(e.organizer, me) and not (db.signups and db.signups[e.id] and db.signups[e.id][mine]) then
             n = n + 1
             if n <= ns.WAIT_LINES then out[#out+1] = {G.waitWhen(e.startsAt) .. ": " .. safeText(e.title), "gold", "event:" .. e.id, "Open", tip = "Asks Coming, Tentative or Decline"}
             else more = true end
@@ -410,6 +418,7 @@ function G.waitActs(out)
     end
 end
 function G.waitReport(out)
+    if ns.stream and ns.stream.on and ns.STREAM_HIDDEN and ns.STREAM_HIDDEN.chronicle then return end
     if not (G.featureOn("reportline") and G.pathRank() == "Squire") or not (G.reportNow or ns.reportDue(time())) then return end
     local c = db.chronicles and db.chronicles[ns.chronicleKey(me, ns.chronicleWeek())]
     if not (c and c.delivery) then out[#out+1] = {"Progress Report: not sent", "gold", "view:chronicle", "Open", tip = "Add one line and publish"} end

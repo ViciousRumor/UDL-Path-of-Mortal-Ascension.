@@ -37,6 +37,7 @@ function H.pair(id,answer)
     pcall(send,prefix,H.nums(id,token,now),"GUILD")
 end
 function H.pairHeard(tag,msg,channel)
+    if issecretvalue and (issecretvalue(tag) or issecretvalue(msg) or issecretvalue(channel)) then return end
     if not H.started or tag~=prefix or channel~="GUILD" or type(msg)~="string" or #msg>32 then return end
     local id,token,at=msg:match("^(%d+),(%d+),(%d+)$")
     id,token,at=tonumber(id),tonumber(token),tonumber(at)

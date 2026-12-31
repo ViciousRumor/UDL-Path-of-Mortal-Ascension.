@@ -342,13 +342,18 @@ end
 -- stays: it is about an event that stays until it is over (0.252.0), so only the feature's switch is passed over.
 function ns.alertGate(ui, key, now, hour, last, subject, stays)
     local def = ns.ALERT_BY[key]
-    if def and def.feature and not (stays and ns.EV_STAY[def.feature]) and not ns.featureOn(ui, def.feature) then return nil, "feature off" end
+    if def and def.feature and not (stays and ns.EV_STAY[def.feature]) then
+        local on = ns.featureOn(ui, def.feature) or (def.altFeature and ns.featureOn(ui, def.altFeature))
+        if not on then return nil, "feature off" end
+    end
     local c = ns.alertConf(ui, key)
     if not c.on then return nil, "alert off" end
     if ns.quietNow(ui, now, hour) then return nil, "quiet" end
-    local id = key .. "|" .. tostring(subject or "")
-    if last[id] and now - last[id] < (tonumber(c.cd) or 0) then return nil, "cooldown" end
-    last[id] = now
+    if last then
+        local id = key .. "|" .. tostring(subject or "")
+        if last[id] and now - last[id] < (tonumber(c.cd) or 0) then return nil, "cooldown" end
+        last[id] = now
+    end
     return c
 end
 
@@ -427,7 +432,7 @@ ns.SETUP_FOCUS = {
     {key = "pvp", name = "PvP", groups = {PvP = true}, profile = "hunter"},
     {key = "dungeons", name = "Dungeons and raids", groups = {PvE = true}, profile = "dungeon"},
     {key = "roleplay", name = "Roleplay", groups = {Guild = true, ["Guild life"] = true}, profile = "quiet"},
-    {key = "all", name = "All of it", groups = {PvP = true, PvE = true, Guild = true, ["Guild life"] = true}, profile = "hunter"},
+    {key = "all", name = "All of it", groups = {PvP = true, PvE = true, Guild = true, ["Guild life"] = true, ["Other addons"] = true}, profile = "hunter"},
 }
 ns.SETUP_AMOUNT = {
     {key = "quiet", name = "Quiet", line = "Simple mode, and one tracker: what waits for you"},
@@ -516,8 +521,8 @@ end
 function ns.foldAwayTrackers(ui, keys, now)
     ui.foldedTrackers = type(ui.foldedTrackers) == "table" and ui.foldedTrackers or {}
     for _, key in ipairs(keys) do
-        if ui.trackers[key] then ui.trackers[key].shown = false; ui.foldedTrackers[key] = true end
-        if ui.trackerUse then ui.trackerUse[key] = nil end
+        if type(ui.trackers) == "table" and type(ui.trackers[key]) == "table" then ui.trackers[key].shown = false; ui.foldedTrackers[key] = true end
+        if type(ui.trackerUse) == "table" then ui.trackerUse[key] = nil end
     end
     ui.foldAskedAt = now
 end
@@ -623,8 +628,18 @@ function ns.restoreSettings(db, index, now)
     local ui = copyTable(b.ui)
     ns.backupSettings(db, now)
     ui.tracked, ui.trackedAt, ui.trackPin = db.ui.tracked, db.ui.trackedAt, db.ui.trackPin   -- the map as it is now
-    for k in pairs(db.ui) do db.ui[k] = nil end
+    local ldb = type(db.ui.ldbIcon) == "table" and db.ui.ldbIcon or nil
+    local savedLdb = type(ui.ldbIcon) == "table" and ui.ldbIcon or nil
+    ui.ldbIcon = nil
+    for k in pairs(db.ui) do if k ~= "ldbIcon" then db.ui[k] = nil end end
     for k, v in pairs(ui) do db.ui[k] = v end
+    if ldb then
+        for k in pairs(ldb) do ldb[k] = nil end
+        if savedLdb then for k, v in pairs(savedLdb) do ldb[k] = v end end
+        db.ui.ldbIcon = ldb
+    elseif savedLdb then
+        db.ui.ldbIcon = savedLdb
+    end
     return b.at
 end
 
@@ -673,7 +688,7 @@ ns.HELP = {
     quests = {"Every quest on your approved Path.", "Capture Proof takes a stamped screenshot.", "Pick a quest to see its objectives and evidence."},
     evidence = {"Describe what you did and attach the game log.", "Show your evidence code in screenshots.", "Inner Council judges. A Knight may examine."},
     judgments = {"Inner Council's answer on each quest.", "Revision required means try again with more evidence.", "Verified quests count toward your rank."},
-    favor = {"Favor Inner Council authorized, by quest.", "Initiates need 350, Squires 500, or 600 with the Epic Quest.", "No evidence. No verification. No Favor."},
+    favor = {"Favor Inner Council authorized, by quest.", "Initiates need 350; Squires need 500 from quests and Oaths plus 100 from the Epic Quest.", "No evidence. No verification. No Favor."},
     readiness = {"What still stands between you and the next rank.", "Minimum time is the earliest possible date.", "Inner Council decides each promotion."},
     epic = {"The Squire's capstone quest.", "Your Mentor shapes it, Inner Council approves it.", "Worth 100 Favor when judged."},
     chronicle = {"Your weekly Progress Report.", "Knights read it and may comment.", "Write a few lines on what you did."},
@@ -698,7 +713,7 @@ ns.HELP = {
     activities = {"Give Recruits activities and review them.", "Activities earn no Favor.", "Recruits report back here."},
     myactivities = {"Activities your Knights gave you.", "Report back when done.", "They earn no Favor."},
     recruitment = {"Recruiting ads for each channel.", "Select a channel to post one.", "Everyone then waits before posting there again."},
-    decree = {"Write a decree for the Board of Unfinished Deaths.", "Fill in what to do, its Favor and its dates.", "Copy to post gives you the text to paste. Nothing is sent."},
+    decree = {"Write a decree for the Board of Unfinished Deaths.", "Fill in what to do, its Favor and its dates.", "Copy to post gives text to paste, or Post to the Board shares it when enabled."},
     memberrecord = {"An Initiate or Squire's Black Ledger record.", "Paths, judgments and Favor.", "For Knights and Inner Council."},
     evaluation = {"Score a Squire or Initiate as their Mentor.", "Scores advise Inner Council.", "They never award Favor."},
     mentornotes = {"Notes your Mentor shared with you.", "They advise.", "Inner Council decides."},
@@ -737,7 +752,7 @@ ns.HELP = {
     warroom = {"Everything in PvP at a glance.", "Select a panel name to open its screen.", "Choose panels and their order in Settings, War Room."},
     worldpvp = {"Your kills and deaths, Most Wanted and Kill on Sight.", "Your K/D is shown only to you.", "Ask a Knight or your Mentor about a death."},
     intel = {"Enemies the game shows near you.", "Threat, the gank map and after-action reports.", "Class matchup notes live here."},
-    souls = {"Every honorable kill takes a soul.", "One total, 50 a day at most. Dying takes nothing.", "Souls never count as Favor."},
+    souls = {"Every honorable kill takes a soul.", "One total, capped daily by Inner Council (50 by default). Dying takes nothing.", "Souls never count as Favor."},
     warfront = {"Fronts, keeps and outposts from the Overlord addon.", "Read from Overlord while both run.", "Defend alerts reach the whole guild."},
     battlegrounds = {"Your recap after every match.", "Warbands fill a group by role.", "Guild group wins feed the guild group Oaths."},
     runs = {"Your dungeon and raid runs.", "The guild's fastest clears.", "Boss kills come from the game.", "Keys, attunements, lockouts and boss cards are at the top."},
@@ -1017,7 +1032,7 @@ ns.addAlert({key = "fillyes", name = "A guildmate will fill in", feature = "fill
 ns.addAlert({key = "fillsign", name = "A sign-up is locked to another raid", feature = "fillins", group = "PvE", sound = "rush", cooldown = 0})
 ns.addAlert({key = "gatherask", name = "A guildmate gathers for a quest", feature = "elitequests", group = "PvE", sound = "rush", cooldown = 0})
 ns.addAlert({key = "gatheryes", name = "A guildmate will join your quest", feature = "elitequests", group = "PvE", sound = "rush", cooldown = 0})
-ns.addAlert({key = "goodstranger", name = "A good stranger for recruiters", feature = "elitequests", group = "Guild life", sound = "rush", cooldown = 0})
+ns.addAlert({key = "goodstranger", name = "A good stranger for recruiters", feature = "elitequests", altFeature = "recruitplay", group = "Guild life", sound = "rush", cooldown = 0})
 ns.addAlert({key = "firstrun", name = "First run bonus paid", feature = "firstrun", group = "PvE", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "callcoming", name = "A guildmate is coming", feature = "rescuer", group = "PvP", sound = "horn", cooldown = 0})
 ns.addAlert({key = "callanswered", name = "Call to Arms answered", feature = "calls", group = "PvP", sound = "rush", cooldown = 0})

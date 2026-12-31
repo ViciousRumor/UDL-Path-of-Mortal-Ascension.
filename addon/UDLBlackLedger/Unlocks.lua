@@ -70,9 +70,9 @@ ns.LEGACY_DUNGEONS = {
         {place = "Shadowfang Keep", boss = "Archmage Arugal"}, {place = "Excavation Site", boss = "Relic Guardian"}}},
     {name = "Experienced Spelunker", places = {
         {place = "City of Dalaran", boss = "Shade of the Archmage"}, {place = "Blackfathom Deeps", boss = "Aku'mai"}, {place = "Gnomeregan", boss = "Mekgineer Thermaplugg"},
-        {place = "The Drowned City", boss = "Min'oth the Serpent"}, {place = "Scarlet Monastery: Graveyard", boss = "Bloodmage Thalnos"},
+        {place = "The Drowned City", boss = "Min'loth the Serpent"}, {place = "Scarlet Monastery: Graveyard", boss = "Bloodmage Thalnos"},
         {place = "Scarlet Monastery: Library", boss = "Arcanist Doan"}, {place = "Scarlet Monastery: Armory", boss = "Herod"},
-        {place = "Scarlet Monastery: Cathedral", boss = "Scarlet Commander Mograine"}, {place = "Razorfen Kraul", boss = "Charlga Razorflank"}, {place = "Krol'dok Stronghold", boss = "Overlord Mugg"}}},
+        {place = "Scarlet Monastery: Cathedral", boss = "High Inquisitor Whitemane"}, {place = "Razorfen Kraul", boss = "Charlga Razorflank"}, {place = "Krol'dok Stronghold", boss = "Overseer Mugg"}}},
     {name = "Master Spelunker", places = {
         {place = "Razorfen Downs", boss = "Amnennar the Coldbringer"}, {place = "Uldaman", boss = "Archaedas"}, {place = "Zul'Farrak", boss = "Chief Ukorz Sandscalp"},
         {place = "Maraudon", boss = "Princess Theradras"}, {place = "Alcaz Prison", boss = "Blazeroar"}, {place = "Sunken Temple", boss = "Shade of Eranikus"},
@@ -194,7 +194,7 @@ function ns.tierState(db, log)
         if now[key(s.name)] then have, on = math.max(have, i - 1), true end
     end
     local own = tonumber(ns.pvePart(db, "tierown").at)
-    if own then have, on = math.max(have, math.min(#steps, own - 1)), true end
+    if own then have, on = math.max(have, math.max(0, math.min(#steps, own - 1))), true end
     return {have = have, total = #steps, step = steps[have + 1], on = on, done = #steps > 0 and have >= #steps}, steps
 end
 ns.addPveRecord("udl.tier-step", {feature = "tiercrew", keep = 30 * 86400, heard = "ulHeard", id = function() return "me" end, take = function(db, r, ctx)
@@ -499,12 +499,15 @@ ns.addPveRecord("udl.day-one", {feature = "raidplan", council = true, keep = 200
     if not (text(r.name, 60) and key(r.name) ~= "" and ns.validWhen(r.when) and size and size >= 2 and size <= 40) then return nil, "invalid day" end
     local all, id = ns.pvePart(db, "dayone"), key(r.name)
     if all[id] and all[id].at >= r.at then return id, "known" end
-    all[id] = {key = id, name = clean(r.name), when = r.when, size = size, off = r.off == true or nil, by = clean(r.by), at = r.at, told = all[id] and all[id].when == r.when and all[id].told or nil}
+    all[id] = {key = id, name = clean(r.name), when = r.when, size = size, off = r.off == true or nil, by = clean(r.by), at = r.at,
+        firstAt = all[id] and all[id].firstAt or r.at, told = all[id] and all[id].when == r.when and all[id].told or nil}
     return id, "new"
 end})
 local ROLES = {Tank = true, Healer = true, Damage = true}
 ns.addPveRecord("udl.day-ready", {feature = "raidplan", keep = 200 * 86400, heard = "ulHeard", id = function(r) return r.day end, take = function(db, r, ctx)
     if not (text(r.day, 60) and (r.yes ~= true or ROLES[r.role or ""])) then return nil, "invalid record" end
+    local day = ns.pvePart(db, "dayone")[r.day]
+    if day and r.at < (day.firstAt or day.at or 0) - 300 then return nil, "before day announcement" end
     local all = ns.pvePart(db, "dayready")
     all[r.day] = all[r.day] or {}
     local old = all[r.day][low(ctx.who)]
@@ -540,8 +543,8 @@ end
 
 -- A quest of these lists is remembered when it is turned in, as an attunement's is.
 local turned0 = ns.attuneTurnedIn
-function ns.attuneTurnedIn(db, title)
-    local known = turned0(db, title)
+function ns.attuneTurnedIn(db, title, questId)
+    local known = turned0(db, title, questId)
     for _, kind in ipairs({"step", "quest"}) do for _, x in ipairs(ns.unlocks(db, kind)) do if key(x.name) == key(title) then ns.keyBook(db).turned[title] = true; known = true end end end
     return known
 end

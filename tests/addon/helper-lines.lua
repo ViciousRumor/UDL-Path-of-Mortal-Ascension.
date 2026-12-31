@@ -24,7 +24,7 @@ for i in pairs(H.lines) do
     assert(H.notes[20000+i],"missing diagnostic "..i)
     count=count+1
 end
-assert(count>=60 and H.notes[20137][2]==24 and not outcomes[137])
+assert(count>=60 and H.notes[20137][2]==29 and not outcomes[137])
 local original=G.check
 local function simulate(ok)
     G.check=function() return {

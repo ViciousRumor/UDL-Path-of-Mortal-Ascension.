@@ -1,5 +1,15 @@
 # The Black Ledger: changes
 
+## 0.287.0
+
+- Record delivery, backup recovery and everyday tracking are more reliable: early-login outbox messages wait for the guild roster, restored saves are validated before opening, Practice mode stays isolated from live records, Soft Reserve with Bonus and passed rolls resolve cleanly, and event, duel, dungeon and battleground timers align on server time across daylight saving changes.
+- Guild records, ranks and state transitions apply stricter checks across seals, Path and deed reviews, carried-over deed recovery, raid plans, raid loot, Calendar sign-ups, bounties, campaigns, War Camps and guild-lock guards.
+- Two-word character names now work consistently across slash commands, outbound whispers and invites, witness matching, duel tracking, recaps, lookups and bounded guild messages.
+- Privacy toggles, Streamer Mode and protected client value guards cover more screens, popups, tooltips and startup paths so hidden information stays private and protected values do not interrupt tracking.
+- Background scans, JSON handling, map updates, raid checks and redraws do less work, and growing saved lists keep steady size limits within the memory budget.
+- Screens, trackers, popups, scroll bars, contrast, button states and slash aliases have been tidied up across Home, Path, Guild, Order, Council and Settings.
+- The optional Test Helper handles reloads, protected values, server-time checks and older saved scans more reliably while staying within its memory budget.
+
 ## 0.286.0
 
 - Older approved Paths stay kept across logins and reloads while damaged saves are still cleared.

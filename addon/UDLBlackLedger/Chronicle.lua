@@ -21,12 +21,15 @@ end
 
 -- Start of the week (Monday 00:00 local time) containing a moment.
 function ns.weekStart(seconds)
-    seconds = seconds or time()
+    seconds = tonumber(seconds) or time()
+    if seconds ~= seconds or seconds < 86400 then seconds = time() end
     local t = date("*t", seconds)
+    if type(t) ~= "table" then return seconds - seconds % 604800 end
     local sinceMonday = (t.wday + 5) % 7
     local start = seconds - sinceMonday * 86400 - t.hour * 3600 - t.min * 60 - t.sec
     -- In a week when the clocks change, that lands an hour before or after midnight. Back to midnight.
-    local s = date("*t", start)
+    local s = start >= 86400 and date("*t", start) or nil
+    if type(s) ~= "table" then return start end
     local past = s.hour * 3600 + s.min * 60 + s.sec
     if past > 43200 then start = start + 86400 - past elseif past > 0 then start = start - past end
     return start
@@ -132,15 +135,20 @@ function ns.chronicleReaders(roster, except)
     return names
 end
 
-function ns.receiveChronicle(db, json, record, sender, me, roster)
+function ns.receiveChronicle(db, json, record, sender, me, roster, now)
     local senderRank = roster[sender] and roster[sender].rank
     local myRank = roster[me] and roster[me].rank
-    if type(record.week) ~= "string" or not record.week:match("^%d%d%d%d%-W%d%d$") or type(record.character) ~= "string" then
+    if type(record.week) ~= "string" or type(record.character) ~= "string" then
+        return nil, "not a Progress Report's week"
+    end
+    local wy, ww = record.week:match("^(%d%d%d%d)%-W(%d%d)$")
+    ww = tonumber(ww)
+    local curNow = now or (GetServerTime and GetServerTime() or time())
+    if not (wy and ww and ww >= 0 and ww <= 53 and record.week <= ns.chronicleWeek(curNow + 400 * 86400)) then
         return nil, "not a Progress Report's week"
     end
     if record.schema == "udl.chronicle" then
-        if not (ns.sameName(record.character, sender) and AUTHORS[record.rank] and type(record.text) == "string"
-            and type(record.week) == "string" and record.week:match("^%d%d%d%d%-W%d%d$")) then
+        if not (ns.sameName(record.character, sender) and AUTHORS[senderRank] and AUTHORS[record.rank] and type(record.text) == "string") then
             return nil, "not the member's own Progress Report"
         end
         if not READERS[myRank] then return nil, "not for this character" end
@@ -172,8 +180,15 @@ function ns.receiveChronicle(db, json, record, sender, me, roster)
         end
         local mine = ns.sameName(record.character, me)
         if not (READERS[myRank] or mine) then return nil, "not for this character" end
+        local at = type(record.at) == "string" and record.at or ""
         local c, key = entryFor(db, record.character, record.week)
+        if type(c.sharedAt) == "string" and c.sharedAt ~= "" then
+            if at < c.sharedAt or (at == c.sharedAt and c.shared == false and record.shared == true) then
+                return "share-old", key
+            end
+        end
         c.shared = record.shared
+        if at ~= "" then c.sharedAt = at end
         return "share", key
     end
     return nil, "unsupported record"
@@ -183,7 +198,9 @@ end
 function ns.myChronicles(db, me)
     local rows = {}
     for key, c in pairs(db.chronicles or {}) do
-        if ns.sameName(c.character, me) then rows[#rows+1] = {key = key, entry = c} end
+        if ns.sameName(c.character, me) and (c.text ~= nil or (c.shared and next(c.comments or {}) ~= nil)) then
+            rows[#rows+1] = {key = key, entry = c}
+        end
     end
     table.sort(rows, function(a, b) return a.entry.week > b.entry.week end)
     return rows

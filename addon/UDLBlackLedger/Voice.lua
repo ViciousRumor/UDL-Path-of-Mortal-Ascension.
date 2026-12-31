@@ -58,13 +58,19 @@ function ns.voiceFiles(ui, line)
 end
 
 -- Streamer mode --------------------------------------------------------------------------------------------------
-ns.stream = ns.stream or {on = false, alias = {}, count = 0}
+ns.stream = ns.stream or {on = false, alias = {}, exact = {}, fold = {}, multi = {}, multiFirst = {}, count = 0, rev = 0}
 -- Screens covered while streaming: Council work, notes about members and evidence.
 ns.STREAM_HIDDEN = {seals = true, watch = true, membernotes = true, rosterbook = true, postnotice = true, council = true,
     deeds = true, ranks = true, trials = true, operations = true, cdeeds = true, mentornotes = true, memberrecord = true,
     evaluation = true, evidence = true, judgments = true, witness = true, examine = true, orderexams = true, myrecord = true,
     mentor = true, ordermentor = true, reviews = true,
-    chronicle = true, chronicles = true, recruitment = true}   -- 0.250.0: comments on a member, and what people told a recruiter
+    chronicle = true, chronicles = true, recruitment = true,
+    readiness = true, epic = true, campaign = true, activities = true, myactivities = true, service = true, decree = true}
+local function utf8Upper(s)
+    return (tostring(s or ""):upper():gsub("\195([\160-\182\184-\190])", function(b)
+        return "\195" .. string.char(b:byte(1) - 32)
+    end))
+end
 -- Words the addon uses itself are never masked, so a member called Bone does not turn Bone Deck into Member 4 Deck.
 function ns.streamSafeWords()
     if ns.stream.safe then return ns.stream.safe end
@@ -82,22 +88,102 @@ end
 function ns.streamNames(names, me)
     local list, seen = {}, {}
     local function add(n)
-        n = ns.shortName and ns.shortName(n) or tostring(n)
-        if type(n) == "string" and n ~= "" and not seen[n] then seen[n] = true; list[#list+1] = n end
+        if type(n) ~= "string" then return end
+        n = ns.shortName and ns.shortName(n) or n
+        if n ~= "" and not seen[n] then seen[n] = true; list[#list+1] = n end
     end
-    for k, v in pairs(names or {}) do add(type(k) == "string" and k or v) end
+    for k, v in pairs(names or {}) do
+        if type(k) == "string" then
+            add(k)
+            if type(v) == "table" and type(v.display) == "string" then add(v.display) end
+        elseif type(v) == "string" then
+            add(v)
+        elseif type(v) == "table" and type(v.display) == "string" then
+            add(v.display)
+        end
+    end
     if me then add(me) end
     table.sort(list)
-    local safe, alias = ns.streamSafeWords(), {}
-    for i, n in ipairs(list) do if not safe[n] then alias[n] = "Member " .. i end end
-    ns.stream.alias, ns.stream.count = alias, #list
+    local safe = ns.streamSafeWords()
+    local alias, exact, fold, multi, multiFirst = {}, {}, {}, {}, {}
+    for i, n in ipairs(list) do
+        local label = "Member " .. i
+        local up = utf8Upper(n)
+        exact[n] = label
+        if up ~= n then exact[up] = label end
+        if n:find(" ", 1, true) then
+            if not safe[n] then alias[n] = label end
+            multi[n] = label
+            if up ~= n then multi[up] = label end
+            local first = n:match("^([^%s]+)")
+            if first then
+                local fup = utf8Upper(first)
+                multiFirst[first] = true
+                multiFirst[fup] = true
+                if not safe[first] and not fold[first] then
+                    fold[first] = label
+                    if fup ~= first and not safe[fup] and not fold[fup] then fold[fup] = label end
+                end
+            end
+        elseif not safe[n] then
+            alias[n] = label
+            fold[n] = label
+            if up ~= n and not safe[up] then fold[up] = label end
+        end
+    end
+    ns.stream.alias, ns.stream.exact, ns.stream.fold = alias, exact, fold
+    ns.stream.multi, ns.stream.multiFirst = multi, multiFirst
+    ns.stream.count, ns.stream.rev = #list, (ns.stream.rev or 0) + 1
     return alias
+end
+function ns.streamName(name)
+    if not ns.stream.on or type(name) ~= "string" or name == "" then return name end
+    local s = ns.shortName and ns.shortName(name) or name
+    local exact = ns.stream.exact
+    local ex = exact and (exact[s] or exact[name] or exact[utf8Upper(s)])
+    if ex then return ex end
+    return ns.streamMask(name)
 end
 -- Mask every member name in a text. Color codes sit right against names, so they are set apart first.
 function ns.streamMask(text)
-    if type(text) ~= "string" or text == "" or not next(ns.stream.alias) then return text end
+    if type(text) ~= "string" or text == "" then return text end
+    local exact, fold, multi, multiFirst = ns.stream.exact, ns.stream.fold or ns.stream.alias, ns.stream.multi, ns.stream.multiFirst
+    if not (exact and next(exact)) and not (fold and next(fold)) then return text end
+    if exact then
+        if exact[text] then return exact[text] end
+        local lead, body, tail = text:match("^(%s*|c%x%x%x%x%x%x%x%x%s*)(.-)(%s*|r%s*)$")
+        if lead and exact[body] then return lead .. exact[body] .. tail end
+        local l2, b2, t2 = text:match("^(%s*)(.-)(%s*)$")
+        if exact[b2] then return l2 .. exact[b2] .. t2 end
+    end
     local s = text:gsub("(|c%x%x%x%x%x%x%x%x)", "%1\001"):gsub("(|r)", "%1\001")
-    s = s:gsub("[%a\128-\255][%a\128-\255]*", ns.stream.alias)
+    if multi and next(multi) then
+        local out, pos, len = {}, 1, #s
+        while pos <= len do
+            local a, b = s:find("[%a\128-\255]+", pos)
+            if not a then out[#out+1] = s:sub(pos); break end
+            local w1 = s:sub(a, b)
+            if multiFirst[w1] and s:sub(b + 1, b + 1) == " " then
+                local a2, b2 = s:find("^[%a\128-\255]+", b + 2)
+                local pair = a2 and multi[w1 .. " " .. s:sub(b + 2, b2)]
+                if pair then
+                    out[#out+1] = s:sub(pos, a - 1)
+                    out[#out+1] = pair
+                    pos = b2 + 1
+                else
+                    out[#out+1] = s:sub(pos, b)
+                    pos = b + 1
+                end
+            else
+                out[#out+1] = s:sub(pos, b)
+                pos = b + 1
+            end
+        end
+        s = table.concat(out)
+    end
+    if fold and next(fold) then
+        s = s:gsub("[%a\128-\255][%a\128-\255]*", fold)
+    end
     return (s:gsub("\001", ""))
 end
 function ns.streamText(text)

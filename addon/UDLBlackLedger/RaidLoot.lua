@@ -191,7 +191,9 @@ local REFUSAL = "udl.reserve-refusal"
 ns.PVE_MOST[REFUSAL] = {part = "reserveRefusals", under = "", most = 400}
 local function refused(db, event, rule, who, at)
     local row = (ns.pvePart(db, "reserveRefusals")[event] or {})[low(who)]
-    if not (row and rule and row.starts == rule.starts and row.at == at) then return false end
+    if not (row and rule and row.starts == rule.starts) then return false end
+    local matched = row.at == at or (type(row.ats) == "table" and row.ats[at] ~= nil)
+    if not matched then return false end
     local original = (ns.pvePart(db, "reserves")[event] or {})[low(who)]
     if original and original.at == at and original.seenAt and original.seen then
         return (ns.whenToMinutes(original.seen) - ns.whenToMinutes(rule.starts)) * 60 > ns.lateGrace()
@@ -246,19 +248,26 @@ local function rememberRefusal(db, r, ctx)
     local rule = ns.raidRule(db, r.event)
     if rule and rule.starts ~= r.starts then return nil, "different raid start" end
     local all, key = ns.pvePart(db, "reserveRefusals"), low(r.subject)
+    local wKey = key .. ":" .. tostring(r.reservedAt)
     local row = all[r.event]
-    local prior = row and row._witnesses and row._witnesses[key]
-    if prior and (prior.at or 0) < ctx.now - REFUSAL_KEEP then removeWitness(all, r.event, row, key) end
+    local prior = row and row._witnesses and row._witnesses[wKey]
+    if prior and (prior.at or 0) < ctx.now - REFUSAL_KEEP then removeWitness(all, r.event, row, wKey) end
     all[r.event] = all[r.event] or {}
     local old = all[r.event][key]
-    if old and old.starts == r.starts and old.at >= r.reservedAt then return r.event, "known" end
-    if not ns.refusalAgreed(all[r.event], key, r.starts .. ":" .. r.reservedAt, ctx.who, ctx.roster, ctx.direct) then
-        all[r.event]._witnesses[key].at = r.at
+    if old and old.starts == r.starts and (old.at == r.reservedAt or (type(old.ats) == "table" and old.ats[r.reservedAt] ~= nil)) then
+        return r.event, "known"
+    end
+    if not ns.refusalAgreed(all[r.event], wKey, r.starts .. ":" .. r.reservedAt, ctx.who, ctx.roster, ctx.direct) then
+        all[r.event]._witnesses[wKey].at = r.at
         ns.trimReserveReports(db, ctx.now)
         return r.event, "pending"
     end
-    all[r.event][key] = {at = r.reservedAt, starts = r.starts, reported = r.at}
-    removeWitness(all, r.event, all[r.event], key)
+    local ats = old and old.starts == r.starts and type(old.ats) == "table" and old.ats or {}
+    if old and old.starts == r.starts and old.at then ats[old.at] = ats[old.at] or old.reported or old.at end
+    ats[r.reservedAt] = r.at
+    local topAt = old and old.starts == r.starts and old.at and old.at > r.reservedAt and old.at or r.reservedAt
+    all[r.event][key] = {at = topAt, ats = ats, starts = r.starts, reported = r.at}
+    removeWitness(all, r.event, all[r.event], wKey)
     ns.trimReserveReports(db, ctx.now)
     ns.pveTrim(db, REFUSAL, r.subject)
     return r.event, "new"
@@ -291,8 +300,9 @@ ns.addPveRecord("udl.raid-reserve", {feature = "raidloot", keep = 45 * 86400, he
     local rule = ns.raidRule(db, r.event)
     if rule and r.when >= rule.starts then return nil, "The raid has started, so reserves are closed" end
     -- 0.254.0 (owner, Decide 216): the time a reserve names is not enough. seen: when it arrived, by this addon's own clock.
-    local seen = not ctx.own and ns.realmWhen and ns.realmWhen() or nil
-    if seen and not ns.validWhen(seen) then seen = nil end
+    local realm = ns.realmWhen and ns.realmWhen() or nil
+    if realm and not ns.validWhen(realm) then realm = nil end
+    local seen = (not ctx.own or (realm and (not rule or realm < rule.starts))) and realm or nil
     local kept = (ns.pvePart(db, "reserves")[r.event] or {})[low(ctx.who)]
     if kept and kept.at >= r.at then return r.event, "known" end
     if refused(db, r.event, rule, ctx.who, r.at) then return nil, ns.LATE_RESERVE end
@@ -422,8 +432,10 @@ local function councilLine(r, key)
 end
 -- A writer outside Inner Council: only what a Soft Reserve gave out, as its organizer or with its loot job. The rule kept
 -- here decides, never what the line says of itself. Gives back why not, or "gap" for a correction ahead of its line.
+ns.MEMBER_BOOK_MAX = 500
 local function memberMay(db, r, ctx, key, n)
     if councilLine(r, key) then return "only Inner Council writes this" end
+    if n > ns.MEMBER_BOOK_MAX then return "too many loot lines" end
     local rule = ns.raidRule(db, r.event)
     if not (rule and isRule(rule.rule) and (ns.sameName(rule.org, ctx.who) or ns.raidJob(db, r.event, ctx.who, "loot"))) then
         miss(ctx.who, r.event)
@@ -524,7 +536,7 @@ local function takeLine(db, r, ctx, relay)
     local books = ns.raidBooks(db)
     local book = books[key]
     local line = readLine(r)
-    if not line and not (council or book) then return nil, "invalid loot line" end
+    if not line and not council then return nil, "invalid loot line" end
     local via = relay or r.via ~= nil and ctx.who or nil
     local old = book and (book.lines[n] or book.wait[n])
     if old and (via or not old.via and (old.k ~= EMPTY or not line)) then
@@ -900,24 +912,32 @@ end
 -- Soft Reserve with bonus: past raids in which this member reserved the item, was there, and did not get it.
 -- Winning the item starts the count again.
 -- 0.254.0 (owner, Decide 214): only a raid with the member on its attendance list counts. One with no list counted before.
-function ns.missedReserves(db, who, item, id, starts)
-    local won, there = "", {}
+local function missedContext(db, item, id)
+    local won, there = {}, {}
     for _, x in ipairs(ns.raidLines(db)) do
         local l = x.l
         if not x.void then
-            if l.k == "item" and l.to and ns.sameName(l.to, who) and ns.sameItem(l.item, l.id, item, id) then
+            if l.k == "item" and l.to and ns.sameItem(l.item, l.id, item, id) then
                 local r = ns.raidRule(db, l.event)
                 local when = r and r.starts or l.day .. " 23:59"
-                if when > won then won = when end
+                local k = low(l.to)
+                if not won[k] or when > won[k] then won[k] = when end
             elseif l.k == "come" then
                 there[l.event] = there[l.event] or {}
                 for _, n in ipairs(l.who or {}) do there[l.event][low(n)] = true end
             end
         end
     end
-    local n = 0
+    return {won = won, there = there}
+end
+function ns.missedReserves(db, who, item, id, starts, ctx)
+    ctx = ctx or missedContext(db, item, id)
+    local whoLow = low(who)
+    local won, there, n = ctx.won[whoLow] or "", ctx.there, 0
     for event, r in pairs(ns.pvePart(db, "rules")) do
-        if r.rule == "srb" and r.starts < starts and r.starts > won and there[event] and there[event][low(who)] and not ns.raidWasOff(db, event) then
+        local att = db.attendance and db.attendance[event]
+        local present = (there[event] and there[event][whoLow]) or (att and type(att.present) == "table" and att.present[whoLow])
+        if r.rule == "srb" and r.starts < starts and r.starts > won and present and not ns.raidWasOff(db, event) then
             for _, x in ipairs(ns.reservesOf(db, event, who)) do if ns.sameItem(x.item, x.id, item, id) then n = n + 1 break end end
         end
     end
@@ -947,11 +967,12 @@ function ns.raidRank(db, up, there, rankOf)
     end
     local votes = {}
     for _, v in pairs(up.votes) do votes[low(v)] = (votes[low(v)] or 0) + 1 end
+    local missCtx = up.rule == "srb" and not open and missedContext(db, up.item, up.id) or nil
     for _, n in ipairs(names) do
         local k, row = low(n), {who = n}
         if isRule(up.rule) then
             local roll = up.rolls[k]
-            local missed = up.rule == "srb" and not open and ns.missedReserves(db, n, up.item, up.id, rule and rule.starts or "9999") or 0
+            local missed = up.rule == "srb" and not open and ns.missedReserves(db, n, up.item, up.id, rule and rule.starts or "9999", missCtx) or 0
             local bonus = missed * (rule and rule.bonus or 0)
             row.score = roll and roll + bonus or nil
             row.note = roll and (bonus > 0 and ("rolled %d and %d bonus"):format(roll, bonus) or ("rolled %d"):format(roll)) or bonus > 0 and ("no roll yet, %d bonus"):format(bonus) or "no roll yet"
@@ -979,6 +1000,7 @@ function ns.raidRank(db, up, there, rankOf)
     local edge = rankOf and rule and rule.edge or 0
     if edge > 0 then ns.raidEdge(rows, edge, up.rule, rankOf) end
     table.sort(rows, function(a, b)
+        if (a.passes or false) ~= (b.passes or false) then return not a.passes end
         if (a.score ~= nil) ~= (b.score ~= nil) then return a.score ~= nil end
         if (a.guest or false) ~= (b.guest or false) and a.score then return not a.guest end
         if a.score ~= b.score then return a.score > b.score end
@@ -991,17 +1013,23 @@ end
 function ns.raidEdge(rows, edge, key, rankOf)
     local function at(row) local r = rankOf(row.who); return r and (RANK_AT[r] or .5) or 0 end
     for _, a in ipairs(rows) do
-        if edge == 2 and key ~= "lc" then a.guest = at(a) == 0 or nil
-        elseif edge == 1 and a.score and not (key == "lc" and a.score == 0) then a.rank = at(a) end
+        if not a.passes then
+            if edge == 2 and key ~= "lc" then a.guest = at(a) == 0 or nil
+            elseif edge == 1 and a.score and not (key == "lc" and a.score == 0) then a.rank = at(a) end
+        end
     end
     for _, a in ipairs(rows) do
-        local beats, top, over = false, true, false
-        for _, b in ipairs(rows) do
-            if a.rank and b ~= a and b.score == a.score then beats, top = beats or a.rank > b.rank, top and a.rank > b.rank end
-            over = over or b.guest and not a.guest and a.score and b.score and b.score >= a.score
+        if not a.passes then
+            local beats, top, over = false, true, false
+            for _, b in ipairs(rows) do
+                if not b.passes then
+                    if a.rank and b ~= a and b.score == a.score then beats, top = beats or a.rank > b.rank, top and a.rank > b.rank end
+                    over = over or b.guest and not a.guest and a.score and b.score and b.score >= a.score
+                end
+            end
+            if beats and top then a.tag = "higher rank at a tie" elseif over then a.tag = "members before guests" elseif a.guest then a.note = a.note .. ", guest" end
+            if over and key == "dkp" then a.why = "Has " .. a.note end   -- a guest here holds as many points or more
         end
-        if beats and top then a.tag = "higher rank at a tie" elseif over then a.tag = "members before guests" elseif a.guest then a.note = a.note .. ", guest" end
-        if over and key == "dkp" then a.why = "Has " .. a.note end   -- a guest here holds as many points or more
     end
     for _, a in ipairs(rows) do if a.tag then a.note = a.note .. ", " .. a.tag; if a.why ~= "" then a.why = a.why .. ", " .. a.tag end end end
 end
@@ -1013,8 +1041,8 @@ end
 -- rows: best first. Sets ties (the tie rolls made) and again (must roll now) on a row. Returns whether it is still even.
 function ns.raidTie(rows, up)
     local a, group, off = rows[1], {}, up.rule == "dkp" and 0 or 1
-    if not (a and a.score) then return false end
-    for _, b in ipairs(rows) do if b.score == a.score and b.rank == a.rank and b.guest == a.guest then group[#group+1] = b end end
+    if not (a and a.score) or a.passes then return false end
+    for _, b in ipairs(rows) do if not b.passes and b.score == a.score and b.rank == a.rank and b.guest == a.guest then group[#group+1] = b end end
     if up.rule == "lc" or #group < 2 then return #group > 1 end
     -- Who passes gives way, while another is left.
     local stay = {}
