@@ -268,8 +268,9 @@ function ns.receiveLastWord(db, record, sender, roster, now, me)
         if at > now + 300 then return nil, "dated in the future" end
         -- An ended word takes no claim, but for one: the owner's addon paid the stake back and then hears of a
         -- kill from before that. The owner's addon alone holds back and endedAt.
-        if rec.ended and not rec.claim and not (rec.back and rec.endedAt and at < rec.endedAt) then return "lastword-old", rec end
-        if rec.settled or rec.paid then return "lastword-old", rec end
+        local lateBack = rec.back and rec.endedAt and at < rec.endedAt
+        if rec.ended and not rec.claim and not lateBack then return "lastword-old", rec end
+        if (rec.settled and not lateBack) or rec.paid then return "lastword-old", rec end
         if at < rec.at or at > rec.at + ns.LASTWORD_SECONDS then return nil, "outside its day" end
         if rec.claim then
             if rec.claim.at < at or (rec.claim.at == at and rec.claim.by <= by) then return "lastword-old", rec end
