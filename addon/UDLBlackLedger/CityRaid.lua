@@ -36,7 +36,7 @@ function ns.cityHear(db, record, sender, now)
     local mates, zone = tonumber(record.city), record.zone
     if record.kind ~= "kill" or record.bg or record.inst or tonumber(record.duel) == 1
         or not mates or mates < ns.CITY_MATES or mates > 40 or not ns.leaderCity(zone) then return nil end
-    if sender and ns.cityWith and not ns.cityWith(sender) then return nil end
+    if sender and ns.cityWith and not ns.cityWith(sender, db) then return nil end
     local b = ns.cityBook(db)
     for key, k in pairs(b.kills) do if now - k.at >= ns.CITY_WINDOW or k.at > now + 600 then b.kills[key] = nil end end
     local key = zone .. "|" .. ns.shortName(tostring(record.enemy or "")):lower()

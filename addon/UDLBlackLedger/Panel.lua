@@ -8890,7 +8890,7 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
             end)
         end
         G.inCombat = (InCombatLockdown and InCombatLockdown() == true) or (UnitAffectingCombat and UnitAffectingCombat("player") == true) or false
-        ns.cityWith = G.cityWith
+        ns.cityWith = function(who, d) if d ~= nil and d ~= db then return true end return G.cityWith(who) end
         pcall(G.phylLogin)
         startCourier()
         pcall(G.typedBack)
