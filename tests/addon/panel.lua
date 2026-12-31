@@ -22617,13 +22617,13 @@ do
     local s = left(4)
     local had = s.held
     G.onGameHeard("game-seal", {souls = 30, staked = 20, won = true, p = {id = "full", result = "yes"}})
-    check(s.held == had + 24 and said.oraclepaid == "The bones said Yes. Your 20 Souls return as 24", "the Oracle: " .. tostring(said.oraclepaid) .. " " .. (s.held - had))
+    check(s.held == had + 24 and ns.soulsOwed(s) == 6 and said.oraclepaid:find("The bones said Yes. Your 20 Souls return as 24. 6 Souls wait", 1, true), "the Oracle: " .. tostring(said.oraclepaid) .. " " .. (s.held - had))
     -- The cap bonus: a reload on the final scoreboard is the same match.
     db.cap, G.capPaid, G.capAsked = nil, nil, nil
     G.capMe = function() return true, 1000, 1000 end
     G.zoneName = function() return "Warsong Gulch" end
     ns.capBonus = function() return "Morth", 2 end
-    left(3); check(G.capMatch({"Morth"}) == "Morth" and said.capbonus == "You are capped and helped Morth: 3 bonus Souls. 2 more today", "paid, and what was paid is said: " .. tostring(said.capbonus))
+    left(3); check(G.capMatch({"Morth"}) == "Morth" and ns.soulsOwed(ns.souls(db)) == 2 and said.capbonus:find("You are capped and helped Morth: 3 bonus Souls. 2 Souls wait", 1, true), "paid, and what waits is queued: " .. tostring(said.capbonus))
     left(40); G.capPaid, G.capAsked = nil, nil
     local was = ns.souls(db).held
     check(G.capMatch({"Morth"}) == nil and ns.souls(db).held == was, "a reload does not pay the same match again")
