@@ -231,7 +231,11 @@ function G.ntRaceTick(now)
             if left <= 60 and left > 5 then G.ntOnce("racenight", e.id .. "soon", ("Race in 1 minute: %s. Stand at the door"):format(safeText(e.place)))
             elseif left <= 0 and left > -60 then G.ntOnce("racenight", e.id .. "go", ("Go! The race in %s has begun"):format(safeText(e.place))) end
         end
-        if left <= 0 then G.ntSayHeld(e, G.ntRace(e) or ns.raceBook(db, e), "udl.race-held", now) end
+        if left <= 0 then
+            local b = G.ntRace(e)
+            if not b or b.from ~= e.from or b.to ~= e.to then b = ns.raceBook(db, e) end
+            G.ntSayHeld(e, b, "udl.race-held", now)
+        end
     end
     for id, b in pairs(ns.pvePart(db, "races")) do
         G.ntSayOff(b, "udl.race-held", now)
@@ -308,7 +312,8 @@ function G.ntContestHeard() G.groupDraw() end
 function G.ntContestTick(now)
     for _, e in ipairs(G.ntEvents(ns.CONTEST_KIND)) do
         if now >= e.from then
-            local b = G.ntContest(e) or ns.contestBook(db, e)
+            local b = G.ntContest(e)
+            if not b or b.from ~= e.from or b.to ~= e.to then b = ns.contestBook(db, e) end
             if now < e.from + 60 and G.ntComing(e) then G.ntOnce("contest", e.id .. "go", ("The contest has begun: %s until %s"):format(safeText(ns.contestName(e.count)), G.ntClock(e, true))) end
             -- Your count goes out once a minute while it grows, and once more at the end.
             local over = now > e.to + (#ns.shortName(me) * 5) % 30
