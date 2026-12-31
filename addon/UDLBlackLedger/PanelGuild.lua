@@ -4830,12 +4830,12 @@ function startCourier()
     C_Timer.NewTicker(1, function() if G.drag or not G.queueWork("scans") then G.timed("scans", G.scanTick) end end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then pcall(C_Calendar.OpenCalendar) end
-    C_Timer.After(15 + math.random(0, 15), function() pcall(G.sendHello); G.askGuild() end)
-    C_Timer.After(40 + math.random(0, 15), function() pcall(G.battleCatchUp) end)
-    C_Timer.After(45 + math.random(0, 15), function() pcall(G.syncLogin) end)
-    C_Timer.After(50 + math.random(0, 15), function() pcall(G.rlAsk) end)
-    C_Timer.After(60 + math.random(0, 15), function() pcall(G.shareWeek, true) end)
-    C_Timer.After(75 + math.random(0, 15), function() pcall(G.titleDaily) end)
+    C_Timer.After(15 + G.syncJitter(15, 1), function() pcall(G.sendHello); G.askGuild() end)
+    C_Timer.After(40 + G.syncJitter(15, 2), function() pcall(G.battleCatchUp) end)
+    C_Timer.After(45 + G.syncJitter(15, 3), function() pcall(G.syncLogin) end)
+    C_Timer.After(50 + G.syncJitter(15, 4), function() pcall(G.rlAsk) end)
+    C_Timer.After(60 + G.syncJitter(15, 5), function() pcall(G.shareWeek, true) end)
+    C_Timer.After(75 + G.syncJitter(15, 6), function() pcall(G.titleDaily) end)
     C_Timer.NewTicker(600, function() pcall(G.shareWeek) end)
     C_Timer.NewTicker(30, function()
         local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
@@ -4957,7 +4957,7 @@ function G.onZone()
         if type(book) == "table" and type(book.now) == "table" and book.now.over then book.now = nil end
     end
     if G.wasInside and not inside and courier then
-        (G.later or C_Timer.After)(8 + math.random(0, 20), function()
+        (G.later or C_Timer.After)(8 + G.syncJitter(20, 7), function()
             pcall(G.sendHello)
             if time() - (G.lastGuildSync or 0) >= 30 then G.askGuild() end
             pcall(G.rlLeft)
@@ -4967,6 +4967,14 @@ function G.onZone()
     end
     G.wasInside = inside and true or false
     pcall(G.dangerEnter)
+end
+
+function G.syncJitter(span, salt)
+    G.jitterStep = ((G.jitterStep or 0) + 1) % 997
+    local h = G.jitterStep * 31 + (salt or 0) * 17 + ((time and time() or 0) % 97)
+    local name = tostring(me or "")
+    for i = 1, #name do h = (h * 33 + name:byte(i)) % 65521 end
+    return h % (span + 1)
 end
 
 function G.pendingAlts()
