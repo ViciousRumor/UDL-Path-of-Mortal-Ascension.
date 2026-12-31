@@ -213,6 +213,7 @@ end
 function G.cwLearnPost(role, place, e)
     G.cwNeed("learnrun")
     assert(place, "No dungeon suits your level yet")
+    assert(ns.medalWorth(place, G.cwLevel or G.mdLevel()), "No Souls this far below your level")
     local now, old = G.serverNow(), ns.learnOf(db, me, G.serverNow())
     local ends = now + (e and math.max(0, ns.whenToMinutes(e.startsAt) - ns.whenToMinutes(G.realmNow())) * 60 + 4 * 3600 or ns.LEARN_HOURS * 3600)
     G.pvePost("udl.learn-run", {role = role, place = place, event = e and e.id, starts = e and e.startsAt, ends = ends, at = G.cwAt(old)})
@@ -267,7 +268,8 @@ function G.cwLearnDone(name)
     if not (a and b and G.cwOn("learnrun") and ns.isFinalBoss(a.place, name)) then return 0 end
     local x, h = G.cwLearnNow()
     local n, need = G.cwAgreed()
-    if not x or not b.slowMine or n < need then return 0 end
+    local hasMate = #(G.practice and G.practice.party or G.groupGuildmates()) > 0 or #(G.groupMates and G.groupMates() or {}) > 0
+    if not x or not h or ns.sameName(x.who, h.who) or not hasMate or not ns.medalWorth(a.place, G.mdLevel()) or not b.slowMine or n < need then return 0 end
     local want, souls, waits = 0, 0, ""
     if G.soulsOn() and ns.runBest(db, a.start, "learn", ns.pveNum(db, "learnSouls"), true) > 0 then
         want = ns.runBest(db, a.start, "learn", ns.pvePay(db, {key = "learnrun", souls = "learnSouls", per = "day"}, G.serverNow(), "day"))

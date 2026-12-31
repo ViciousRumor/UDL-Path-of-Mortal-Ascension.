@@ -147,6 +147,9 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
             updatedAt = record.updatedAt, ends = hunt and record.ends or nil, from = hunt and record.from or nil, to = hunt and record.to or nil, count = hunt and type(record.count) == "string" and #record.count <= 90 and record.count or nil}
         if record.cancelled and ns.raidCalledOff then ns.raidCalledOff(db, db.events[record.id]) end
         if record.cancelled and ns.nightOff then ns.nightOff(db, db.events[record.id]) end
+        if record.kind == ns.HUNT_KIND and ns.drainWaitingHuntResults then
+            ns.drainWaitingHuntResults(db, record.id, roster, GetServerTime and GetServerTime() or time())
+        end
         local rows = {}
         for id, e in pairs(db.events) do
             if ns.sameName(e.organizer, record.organizer) then rows[#rows+1] = {at = tostring(e.updatedAt), key = id, drop = function() db.events[id] = nil end} end
@@ -164,6 +167,12 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
         if key == "" then return nil, "invalid sign-up" end
         local old = list[key]
         if old and old.signedAt >= record.signedAt then return "signup", record.eventId end
+        local ev = db.events and db.events[record.eventId]
+        if ev and (ev.kind == ns.RACE_KIND or ev.kind == ns.CONTEST_KIND) and ev.from
+            and old and old.status == "Coming" and record.status ~= "Coming"
+            and record.signedAt >= ns.timestamp(ev.from) then
+            return nil, "cannot withdraw once the race or contest has started"
+        end
         local since
         if record.status == "Coming" then
             -- 0.228.0: a place already held in the line is kept, whatever the new record says.

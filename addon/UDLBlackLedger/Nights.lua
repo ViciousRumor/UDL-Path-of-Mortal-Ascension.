@@ -106,6 +106,11 @@ ns.addPveRecord(x[1], {feature = key, keep = ns.NIGHT_WAIT, id = function(r) ret
     if not (who and type(vals) == "table" and #vals == #who and r.at >= e.to and type(r.since) == "number" and r.since >= 0 and r.since <= r.at) then return nil, "invalid list" end
     if not coming(db, e, ctx.who) then return nil, "not signed up" end
     local b = book(db, x[3], e)
+    if off then
+        local senderEntry = ctx.roster and (ns.rosterEntry and ns.rosterEntry(ctx.roster, ctx.who) or ctx.roster[ctx.who])
+        local isCouncil = senderEntry and senderEntry.rank == "Inner Council"
+        if not (b.off or ns.sameName(e.organizer, ctx.who) or isCouncil) then return nil, "cannot withdraw once the race or contest has started" end
+    end
     b.held = b.held or {}
     local old = b.held[low(ctx.who)]
     if old and old.at >= r.at then return e.id, "known" end
@@ -312,7 +317,15 @@ function ns.raceTeams(b)
             t.from[#t.from+1] = r
         else teams[#teams+1] = {who = join({}, r.who, 40), from = {r}} end
     end
-    for _, t in ipairs(teams) do t.n, t.clear, t.secs = together(t.from, b.from); table.sort(t.who) end
+    local valid = {}
+    for _, t in ipairs(teams) do
+        if #t.from >= 2 then
+            t.n, t.clear, t.secs = together(t.from, b.from)
+            table.sort(t.who)
+            valid[#valid + 1] = t
+        end
+    end
+    teams = valid
     table.sort(teams, function(x, y)
         if x.clear ~= y.clear then return x.clear end
         if not x.clear and x.n ~= y.n then return x.n > y.n end

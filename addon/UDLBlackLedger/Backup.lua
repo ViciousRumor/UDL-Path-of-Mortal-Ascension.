@@ -32,7 +32,7 @@ for name in ([[sceneDrafts typed ads after askSeen avengers avoid awayMemo backu
     wraith]]):gmatch("%a+") do ns.SAVED_BOOKS[#ns.SAVED_BOOKS+1] = name end
 for name in ([[activities attendance bloodings bossRules bounties calls campaignDeeds campaigns chronicles councilNotes councilVotes credits decisions epics
     events examinations guildBattles guildBounties guildHunts guildNotices guildRuns hellos history judgments log members memberState mentorNotes news noteShares
-    orderReviews outbox petitions polls premades proofs received seals sightings sights signups tourneys waitingCampaignDeeds waitingNotes warbands warHistory wars
+    orderReviews outbox petitions polls premades proofs received seals sightings sights signups tourneys waitingCampaignDeeds waitingHuntResults waitingNotes warbands warHistory wars
     witness]]):gmatch("%a+") do ns.SAVED_ROWS[#ns.SAVED_ROWS+1] = name end
 -- The parts of ui that are tables, and those that are not.
 ns.SAVED_UI = {alerts = "table", features = "table", hidden = "table", notices = "table", opened = "table", order = "table", pins = "table", recent = "table",

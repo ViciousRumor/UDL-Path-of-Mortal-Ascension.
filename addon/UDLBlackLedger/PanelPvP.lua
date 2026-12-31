@@ -10481,7 +10481,7 @@ function G.huntCatchUp()
     local now = G.serverNow()
     local function online(name) for n, m in pairs(roster) do if ns.sameName(n, name) then return m.online end end return false end
     for _, h in pairs(ns.hunts(db)) do
-        if now >= h.to + ns.HUNT_SETTLE and now < h.to + 7 * 86400 and ns.huntSpeaker(h, me, online) then courier.broadcast(ns.buildHuntResult(h, me, now)) end
+        if now >= h.to + ns.HUNT_SETTLE and now < h.to + 7 * 86400 and ns.huntSpeaker(h, me, online, roster) then courier.broadcast(ns.buildHuntResult(h, me, now)) end
     end
 end
 

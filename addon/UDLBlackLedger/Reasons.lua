@@ -349,34 +349,11 @@ function ns.masteryAdd(db, place, bosses, with, start)
     local rank = ns.masteryRank(m.n)
     return place, rank ~= was and rank or nil
 end
+-- Mastery grows only from confirmed guildmate runs. Older peers' udl.mastery reports are ignored cleanly.
 ns.addPveRecord("udl.mastery", {feature = "mastery", heard = "rsMasteryHeard", take = function(db, r, ctx)
     if type(r.list) ~= "table" then return nil, "no list" end
-    local list, more = ns.masteryBook(db), false
-    local covers = true
-    local theirs = {}
-    for i, text in ipairs(r.list) do
-        local place, n, last = unpack(split(text))
-        n = math.floor(tonumber(n) or 0)
-        if i <= 40 and ns.DUNGEON_BOSSES[place or ""] and n > 0 and n <= 9999 then
-            theirs[place] = n
-            local m = list[place] or {n = 0, starts = {}}
-            -- 0.229.0: one member raises a place once a day, so the same wrong number sent again does nothing.
-            local day, who = math.floor((tonumber(ctx.now) or 0) / 86400), tostring(ctx.who or ""):lower()
-            if n > m.n and not (m.by and m.by[who] == day) then
-                m.by = m.by or {}
-                for k, d in pairs(m.by) do if d ~= day then m.by[k] = nil end end
-                m.by[who] = day
-                list[place], more = m, true
-                -- 0.228.0: one report raises a count by ten at most, so one wrong number cannot crown the guild.
-                m.n = math.min(n, m.n + ns.MASTERY_STEP)
-                for s in tostring(last or ""):gmatch("%d+") do if #s < 13 and #m.starts < 15 and not starts(m, tonumber(s)) then m.starts[#m.starts+1] = tonumber(s) end end
-            end
-        end
-    end
-    for place, m in pairs(list) do if m.n > (theirs[place] or 0) then covers = false end end
-    -- An addon that knows as much has spoken: this one need not today.
-    if covers then ns.pvePart(db, "mastery").told = ctx.now end
-    return "mastery", more and "new" or "known"
+    ns.masteryBook(db)
+    return "mastery", "known"
 end})
 function ns.masteryText(db)
     local out = {}

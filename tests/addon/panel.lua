@@ -13711,7 +13711,8 @@ do
     env.game.party = spare.Vigil
     go()
     -- Into the dungeon: the box comes with the ticks.
-    each(function(G, c) c.env.game.kind, c.env.game.inInstance, c.env.game.instanceName = "party", true, "The Deadmines"; c.env.game.instance = "The Deadmines"; G.trackRun(); G.gp.mine = nil; G.groupTick() end)
+    local savedLvls = {}
+    each(function(G, c) savedLvls[c] = c.env.UnitLevel; c.env.UnitLevel = function() return 20 end; c.env.game.kind, c.env.game.inInstance, c.env.game.instanceName = "party", true, "The Deadmines"; c.env.game.instance = "The Deadmines"; G.trackRun(); G.gp.mine = nil; G.groupTick() end)
     check(VP.groupFrame.shown and VP.groupFrame.buttons[4].text == "First time here" and VP.groupFrame.buttons[5].text:find("First time as ", 1, true), "at the door the box also has the first time ticks")
     do
         local d = VP.mergedRunDef()
@@ -13757,6 +13758,7 @@ do
     check(ns.souls(vdb).held == vs + 20, "a tick that was held inside still pays after the final boss")
     VP.groupHeard(ns.firstText({kind = "role", role = "Healer", place = "Deadmines"}), "Hollow-Forever")
     check(ns.souls(vdb).held == vs + 20, "a member who was not there pays nothing")
+    each(function(_, c) if savedLvls[c] then c.env.UnitLevel = savedLvls[c] end end)
     -- A wipe: everyone dead at once.
     each(function(G) G.groupFrame:Hide() end)
     env.UnitIsDeadOrGhost = function(u) return u ~= "party2" end
@@ -18556,10 +18558,13 @@ do
     check((ns.huntScore(other.guildHunts["EV-h"])) == 2, "a member who never had the event counts it from the lists")
     hear(other, his, "Morth"); check((ns.huntScore(other.guildHunts["EV-h"])) == 3 and ns.huntResult(other.guildHunts["EV-h"]) == ns.huntResult(g), "a late list corrects the score, and all agree")
     check(ns.huntResult(g) == "Guild hunt in Ashenvale: 3 kills. Vigil 2, Morth 1", ns.huntResult(g))
-    local away, res = {}, ns.buildHuntResult(g, "Vigil", T0 + 7400)
-    check(hear(away, res, "Vigil", T0 + 7000) == nil and hear(away, res, "Vigil") == "hunt" and ns.huntResult(away.guildHunts["EV-h"]) == ns.huntResult(g), "the result reaches those who were away, and not before the end")
+    local away, res = {}, ns.buildHuntResult(g, "Morth", T0 + 7400)
+    local resVigil = ns.buildHuntResult(g, "Vigil", T0 + 7400)
+    check(hear(away, res, "Morth", T0 + 7000) == nil and hear(away, res, "Morth") == "hunt-waiting", "an early hunt result waits until the hunt event arrives")
+    cal(hunt(), "Morth", away); ns.huntSync(away, T0 + 7400)
+    check(ns.huntResult(away.guildHunts["EV-h"]) == ns.huntResult(g) and hear(away, resVigil, "Vigil") == nil, "the result reaches those who were away once the hunt is on file, from the maker or an Officer only")
     check(#mine <= 480 and #res <= 480, "one or two messages: " .. #mine .. ", " .. #res)
-    check(ns.huntSpeaker(g, "Vigil", function() return true end) == false and ns.huntSpeaker(g, "Morth", function() return true end) and ns.huntSpeaker(g, "Vigil", function(n) return n ~= "Morth" end), "one hunter tells it, not all")
+    check(ns.huntSpeaker(g, "Vigil", function() return true end, crew) == false and ns.huntSpeaker(g, "Morth", function() return true end, crew) and ns.huntSpeaker(g, "Rumor", function(n) return n ~= "Morth" end, crew), "the maker or an online Officer tells it, not all")
     -- The War Chronicle.
     local told = ns.huntChronicle(h, T0, T0 + 86400, T0 + 7400, {morth = true})
     check(#told == 1 and told[1] == "Guild hunt in Ashenvale: 3 kills. Vigil 2, a member 1.", "in the War Chronicle, and who asked not to be named is not: " .. tostring(told[1]))
@@ -20911,8 +20916,7 @@ do
     run("Bone", T0 + 20000, {"Cookie"}); run("Bone", T0 + 30000, nil, {}); check(ns.masteryBook(d).Deadmines.n == 4, "no last boss or no guildmate is no clear")
     run("Bone", T0 + 40000); run("Vigil", T0 + 40000, nil, {"Bone"}); check(rose == "Deadmines Skull", "the fifth is a new rank: " .. tostring(rose)); ns.masteryRose = keepRose
     local list = ns.masteryText(d); check(#list == 1 and list[1]:find("^Deadmines~5~" .. (T0 + 40000)), "as text: " .. tostring(list[1]))
-    local far = {ui = {}}; local kind, info = ns.receivePve(far, "", ns.decode(ns.toJson({schema = "udl.mastery", version = 1, by = "Bone", at = T0, list = list})), "Bone", "Vigil", crew, T0); check(kind == "pve" and info.what == "new" and ns.masteryBook(far).Deadmines.n == 5 and ns.pvePart(far, "mastery").told == T0, "the higher count wins")
-    ns.receiveRun(far, {by = "Bone", place = "Deadmines", minutes = 50, bosses = {"Edwin VanCleef"}, with = {"Vigil"}, start = T0 + 40010}, "Bone", crew, T0); check(ns.masteryBook(far).Deadmines.n == 5, "a run in that count is not counted again")
+    local far = {ui = {}}; local kind, info = ns.receivePve(far, "", ns.decode(ns.toJson({schema = "udl.mastery", version = 1, by = "Bone", at = T0, list = list})), "Bone", "Vigil", crew, T0); check(kind == "pve" and info.what == "known" and ns.masteryBook(far).Deadmines == nil, "udl.mastery alone does not raise mastery")
     hear("Bone", "udl.mastery", {list = {"Deadmines~2~5", "Nowhere~9~5", "Scholomance~x~"}}); check(ns.masteryBook(d).Deadmines.n == 5 and not ns.masteryBook(d).Nowhere and not d.pve.mastery.told, "a lower count and an unknown place change nothing")
     check(ns.masteryList(d)[1].next.name == "Grave" and ns.masteryList(d)[1].next.at == 15, "the next rank")
     -- Who can use this.
@@ -21501,13 +21505,15 @@ do
     check(hear("Grim", "udl.race-run", {event = "R1", secs = 800, at = T0 + 1000, n = 2, clear = 1, who = {"Vigil"}}, T0 + 1000) == nil and hear("Grim", "udl.race-run", {event = "R9", secs = 800, n = 2, who = {"Grim"}}) == nil, "only your own group, only a race on the Calendar")
     check(#ns.raceTeams(ns.raceBook(d, race)) == 1, "one group")
     hear("Grim", "udl.race-run", {event = "R1", secs = 700, at = T0 + 1000, n = 1, clear = 0, who = {"Grim", "Hollow"}}, T0 + 1000)
+    check(#ns.raceTeams(ns.raceBook(d, race)) == 1, "one report alone does not count")
+    hear("Hollow", "udl.race-run", {event = "R1", secs = 700, at = T0 + 1005, n = 1, clear = 0, who = {"Hollow", "Grim"}}, T0 + 1005)
     local teams = ns.raceTeams(ns.raceBook(d, race)); check(#teams == 2 and teams[1].secs == 902 and ns.raceLine(teams[1]) == "Ash, Bone, Vigil: cleared in 15:02" and ns.raceLine(teams[2]) == "Grim, Hollow: 1 boss in 11:40", ns.raceLine(teams[1]) .. " / " .. ns.raceLine(teams[2]))
     -- 0.252.0: only who signed up, never before the run can have ended, and one who ran twice does not join two groups.
     check(hear("Grim", "udl.race-run", {event = "R1", secs = 1500, n = 2, clear = 1, who = {"Grim"}, at = T0 + 1200}, T0 + 1200) == nil, "too early to be true")
     check(hear("Morth", "udl.race-run", {event = "R1", secs = 60, n = 2, clear = 1, who = {"Morth"}, at = T0 + 1200}, T0 + 1200) == nil, "not signed up")
     local function run(by, secs, at, who) return {by = by, secs = secs, n = 2, clear = true, who = who, at = at} end
     local tw = ns.raceTeams({list = {a = run("Morth", 1500, 1, {"Morth", "Bone"}), b = run("Bone", 1200, 2, {"Bone", "Grim"}), c = run("Grim", 1201, 3, {"Bone", "Grim"})}})
-    check(#tw == 2 and ns.raceLine(tw[1]) == "Bone, Grim: cleared in 20:01" and ns.raceLine(tw[2]) == "Bone, Morth: cleared in 25:00", ns.raceLine(tw[1]))
+    check(#tw == 1 and ns.raceLine(tw[1]) == "Bone, Grim: cleared in 20:01", ns.raceLine(tw[1]))
     -- Contest: what counts, and how many.
     local function loot(item, id, n) return "You receive loot: |cffffffff|Hitem:" .. id .. "::::::::20:::::|h[" .. item .. "]|h|r" .. (n and "x" .. n or "") .. "." end
     check(ns.contestHit("ore", loot("Tin Ore", 2771, 4)) == 4 and ns.contestHit("ore", loot("Ore Cart", 1, 4)) == 0 and ns.contestHit("fish", loot("Raw Fish", 1, 2), false) == 0 and ns.contestHit("fish", loot("Raw Fish", 1, 2), true) == 2, "ore and fish")
@@ -21586,7 +21592,8 @@ do
             for i, y in ipairs({...}) do b.list[names2[i]:lower()] = {by = names2[i], secs = y[1], n = y[2], clear = y[3] == true, at = T0 + (y[4] or y[1] + 60), who = who} end
             local g = ns.raceTeams(b); check(#g == 1, "one group"); return (ns.raceLine(g[1]):gsub("^.-: ", ""))
         end
-        same(group({2400, 5, true}), "cleared in 40:00", "one report"); same(group({2400, 5, true}, {2403, 5, true}, {2401, 5, true}), "cleared in 40:03", "a few seconds")
+        check(#ns.raceTeams({from = T0, list = {ash = {by = "Ash", secs = 2400, n = 5, clear = true, at = T0 + 2460, who = {"Ash"}}}}) == 0, "one report alone does not count")
+        same(group({2400, 5, true}, {2403, 5, true}, {2401, 5, true}), "cleared in 40:03", "a few seconds")
         same(group({2400, 5, true}, {2403, 5, true}, {60, 5, true}), "cleared in 40:03", "one says a minute"); same(group({2400, 5, true}, {60, 5, true}), "cleared in 40:00", "also of two")
         same(group({2400, 3}, {2403, 3}, {60, 5, true}), "3 bosses in 40:03", "one says it was cleared"); same(group({2400, 3}, {60, 5, true}), "3 bosses in 40:00", "also of two"); same(group({2400, 3}, {2403, 3}, {60, 9}), "3 bosses in 40:03", "or more bosses")
         same(group({2400, 5, true}, {2403, 5, true}, {300, 1}), "cleared in 40:03", "one who left early takes nothing away"); same(group({2400, 5, true}, {2400, 4, true}, {60, 4, true}), "cleared in 40:00", "cleared is cleared, whatever was counted")
@@ -21613,11 +21620,11 @@ do
             local y, b2 = begun(); check(call(y, "Bone") == nil and not b2.off, "not from anyone"); check(call(y, "Morth") == "event" and b2.off, id .. " is off")
             y, b2 = begun(); b2.told, b2.won = true, true; call(y, "Morth"); check(not b2.off, "one already told stays")
             y, b2 = begun(); y.events = {}; check(call(y, "Morth") == "event" and b2.off, "heard after the event has left"); y, b2 = begun(); y.events = {}; call(y, "Bone", "Bone"); check(not b2.off, "from its own organizer only")
-            -- Those who know it say so, and one who has not heard of it names nobody.
+            -- Those who know it say so, and one who has not heard of it names nobody. A non-organizer cannot cancel after start.
             y, b2 = begun(); local ended = ev2.to
-            check(send(y, "Bone", schema, {event = id, off = 1, since = ended}, ended + 1750) == "pve" and b2.held.bone.off == true and next(b2.held.bone.list) == nil, "it is off")
+            check(send(y, "Bone", schema, {event = id, off = 1, since = ended}, ended + 1750) == nil, "a participant cannot send off=1 after start")
             check(send(y, "Morth", schema, {event = id, off = 1, since = ended}, ended + 1750) == (id == "C1" and "pve" or nil), "only who signed up")
-            check(ns.nightReady(b2, "Vigil", ended + 1800, ended) == false and select(2, ns.nightReady(b2, "Vigil", ended + ns.NIGHT_WAIT, ended)) == false, "nobody is named")
+            if id == "C1" then check(ns.nightReady(b2, "Vigil", ended + 1800, ended) == false and select(2, ns.nightReady(b2, "Vigil", ended + ns.NIGHT_WAIT, ended)) == false, "nobody is named") end
             y = begun(); call(y, "Morth"); check(send(y, "Vigil", schema, {event = id, off = 1, since = ended}, ended + 1750) == "pve", "your own word goes out"); check(send(y, "Vigil", schema, {event = id, who = {}, v = {}, since = ended}, ended + 1750) == nil, "and no list")
         end
         -- Told without a winner: one more result in time is looked at, as the others had it.
@@ -24235,13 +24242,10 @@ end
         clock = clock + ns.ARMS_GAP
         check(call("Bone", now + 40) == "Bone", "and after that time it is heard again")
         clock = now
-        -- Dungeon mastery rises ten at a time.
+        -- Dungeon mastery does not grow from unconfirmed udl.mastery reports.
         local far = {ui = {}}
         local function mastery(n, who, at) who, at = who or "Bone", at or now; return ns.receivePve(far, "", ns.decode(ns.toJson({schema = "udl.mastery", version = 1, by = who, at = at, list = {"Deadmines~" .. n .. "~5"}})), who, "Rumor", crew, at) end
-        mastery(9999); check(ns.masteryBook(far).Deadmines.n == ns.MASTERY_STEP, "one report raises a mastery count by " .. ns.MASTERY_STEP .. " at most: " .. ns.masteryBook(far).Deadmines.n)
-        mastery(9999); check(ns.masteryBook(far).Deadmines.n == ns.MASTERY_STEP, "the same member raises a place once a day")
-        mastery(12, "Ghoul"); check(ns.masteryBook(far).Deadmines.n == 12, "a true count close by from another member is taken whole")
-        mastery(13, "Bone", now + 86400); check(ns.masteryBook(far).Deadmines.n == 13, "and the first member is heard again the next day")
+        mastery(9999); check(ns.masteryBook(far).Deadmines == nil, "udl.mastery alone does not raise mastery")
         -- A warband takes only its own roles.
         local wd = {}
         local wj = ns.buildWarband("Morth", "Wolves", "Any", 10, now + 3600, now)
