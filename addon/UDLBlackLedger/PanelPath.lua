@@ -684,7 +684,6 @@ end
 function G.verifiedSet()
     local set = {}
     for id, j in pairs(db.judgments or {}) do if j.status == "Verified" then set[id] = true end end
-    for id in pairs(db.credits or {}) do set[id] = true end
     return set
 end
 
