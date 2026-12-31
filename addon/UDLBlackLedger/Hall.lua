@@ -245,16 +245,17 @@ function ns.unreadNotices(db, me, today)
 end
 -- Who has read a notice, and which guild members have not, by their mains.
 function ns.noticeReaders(db, notice, roster)
-    local read, notYet, seenMain = {}, {}, {}
+    local read, notYet, seenMain, readMain = {}, {}, {}, {}
     local reads = db.noticeReads and db.noticeReads[notice.id] or {}
+    for r in pairs(reads) do readMain[key(ns.mainOf(db, r))] = true end
+    readMain[key(ns.mainOf(db, notice.author))] = true
+    readMain[key(notice.author)] = true
     for name in pairs(roster or {}) do
         local main = ns.mainOf(db, name)
-        if not seenMain[key(main)] then
-            local done = false
-            for r in pairs(reads) do if ns.sameName(ns.mainOf(db, r), main) then done = true end end
-            if ns.sameName(main, notice.author) then done = true end
-            seenMain[key(main)] = true
-            if done then read[#read+1] = main else notYet[#notYet+1] = main end
+        local mk = key(main)
+        if not seenMain[mk] then
+            seenMain[mk] = true
+            if readMain[mk] or ns.sameName(main, notice.author) then read[#read+1] = main else notYet[#notYet+1] = main end
         end
     end
     table.sort(read); table.sort(notYet)
@@ -369,19 +370,30 @@ function ns.recruitRightsLine(db)
 end
 
 -- Receiving ----------------------------------------------------------------------------------------
+ns.HELLO_ALTS_MAX = 30
+ns.ATTENDANCE_MOST = 100
 function ns.receiveHall(db, json, record, sender, me, roster)
     if record.version ~= 1 then return nil, "invalid record" end
     if record.schema == "udl.hello" then
-        if not (type(record.character) == "string" and type(record.addon) == "string" and type(record.sentAt) == "string") then
+        if not (type(record.character) == "string" and type(record.addon) == "string"
+            and type(record.sentAt) == "string" and #record.sentAt <= 40) then
+            return nil, "invalid hello"
+        end
+        if type(record.main) == "string" and #record.main > 48 then return nil, "invalid hello" end
+        if record.main ~= nil and type(record.main) ~= "string" and not (type(record.main) == "table" and next(record.main) == nil) then
             return nil, "invalid hello"
         end
         if not ns.sameName(record.character, sender) then return nil, "not the sender's own hello" end
         db.hellos = db.hellos or {}
         local old = db.hellos[key(sender)]
         if old and old.sentAt > record.sentAt then return "hello", sender end
-        local alts = {}
+        local alts, an = {}, 0
         for _, a in ipairs(type(record.alts) == "table" and record.alts or {}) do
-            if type(a) == "string" and key(a) ~= key(sender) then alts[key(a)] = true end
+            if type(a) == "string" and #a <= 48 and key(a) ~= key(sender) and not alts[key(a)] then
+                an = an + 1
+                if an > ns.HELLO_ALTS_MAX then break end
+                alts[key(a)] = true
+            end
         end
         db.hellos[key(sender)] = {json = ns.minify(json), character = record.character, addon = record.addon:sub(1, 20),
             main = type(record.main) == "string" and key(record.main) ~= key(sender) and record.main or nil,
@@ -454,14 +466,21 @@ function ns.receiveHall(db, json, record, sender, me, roster)
         ns.newestStay(rows, ns.READS_MOST)
         return "notice-read", record.noticeId
     elseif record.schema == "udl.attendance" then
-        if not (type(record.eventId) == "string" and type(record.present) == "table" and type(record.takenAt) == "string"
-            and type(record.startsAt) == "string" and ns.validWhen(record.startsAt) and type(record.title) == "string") then
+        if not (type(record.eventId) == "string" and record.eventId ~= "" and #record.eventId <= 80
+            and type(record.present) == "table" and type(record.takenAt) == "string"
+            and type(record.startsAt) == "string" and ns.validWhen(record.startsAt)
+            and type(record.title) == "string" and #record.title <= 100) then
             return nil, "invalid attendance"
         end
         if not ns.sameName(record.by, sender) then return nil, "not the sender's own attendance" end
         local byOrganizer = ns.sameName(record.organizer, sender)
         local event = db.events and db.events[record.eventId]
+        if event and event.cancelled then return nil, "event was cancelled" end
         if event and not ns.sameName(event.organizer, record.organizer) then return nil, "wrong organizer" end
+        local maxDay = ns.timestamp((GetServerTime and GetServerTime() or time()) + 86400):sub(1, 10)
+        if record.startsAt:sub(1, 10) > maxDay and not (event and event.startsAt == record.startsAt) then
+            return nil, "invalid attendance"
+        end
         local byCouncil = roster[sender] and roster[sender].rank == "Inner Council"
         if not (byOrganizer or byCouncil) then return nil, "only the organizer or Inner Council takes attendance" end
         db.attendance = db.attendance or {}
@@ -469,13 +488,27 @@ function ns.receiveHall(db, json, record, sender, me, roster)
         -- 0.253.0: once the event left the Calendar, the list on file says whose event it was.
         if old and not event and not ns.sameName(old.organizer, record.organizer) then return nil, "wrong organizer" end
         if old and old.takenAt >= record.takenAt then return "attendance", record.eventId end
-        local present, names = {}, {}
+        local present, names, pn = {}, {}, 0
         for _, n in ipairs(record.present) do
-            if type(n) == "string" and #n <= 40 then present[key(n)] = true; names[key(n)] = n end
+            if type(n) == "string" and #n <= 40 then
+                local nk = key(n)
+                if not present[nk] then
+                    pn = pn + 1
+                    if pn > 40 then break end
+                    present[nk] = true; names[nk] = n
+                end
+            end
         end
         db.attendance[record.eventId] = {json = ns.minify(json), eventId = record.eventId, title = record.title,
             startsAt = record.startsAt, organizer = record.organizer, by = record.by, present = present, names = names,
             takenAt = record.takenAt}
+        local rows = {}
+        for id, a in pairs(db.attendance) do
+            if type(a) == "table" and ns.sameName(a.organizer, record.organizer) then
+                rows[#rows + 1] = {at = tostring(a.takenAt or ""), key = id, drop = function() db.attendance[id] = nil end}
+            end
+        end
+        ns.newestStay(rows, ns.ATTENDANCE_MOST)
         return "attendance", record.eventId
     end
     return nil, "unsupported record"

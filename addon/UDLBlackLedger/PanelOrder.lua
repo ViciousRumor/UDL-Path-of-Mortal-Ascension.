@@ -1460,7 +1460,7 @@ function G.buildSettings()
     G.settingRow("Seen only as far as the game shows: nameplates, target, mouseover, focus, group targets")
     G.likelySettings()
     G.sightSettings()
-    G.settingChoice("Enemy alerts", "On", function() ui().intelOff = not ui().intelOff end,
+    G.settingChoice("Enemy alerts", "On", function() ui().intelOff = not ui().intelOff; if G.syncUnitEvents then pcall(G.syncUnitEvents) end end,
         function() return "Nearby enemies, threat and alerts", G.switchWord(ui().intelOff ~= true) end)
     G.settingChoice("Nearby enemies", "Off", function()
         local u = ui()

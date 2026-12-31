@@ -91,6 +91,15 @@ function ns.prefillRecord(db, character, roster)
             end
         end
     end
+    for _, p in pairs(db.pendingCredits or {}) do
+        if type(p) == "table" and not p.campaign and ns.deedCounts(p, character, rank, draftId, quests, member.resetAt) then
+            local quest = ns.catalog[p.questId]
+            if quest and not paid[p.questId] then
+                paid[p.questId] = true
+                if quest.category == "Mandatory" then mandatory = mandatory + ns.questFavor(p.questId, quests and quests.mandatoryPicks == true) else elective = elective + quest.favor end
+            end
+        end
+    end
     table.sort(done)
     if quests then
         out.mandatoryDone = table.concat(done, ", ")

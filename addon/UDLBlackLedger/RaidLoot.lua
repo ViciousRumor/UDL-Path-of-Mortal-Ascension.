@@ -432,8 +432,10 @@ local function councilLine(r, key)
 end
 -- A writer outside Inner Council: only what a Soft Reserve gave out, as its organizer or with its loot job. The rule kept
 -- here decides, never what the line says of itself. Gives back why not, or "gap" for a correction ahead of its line.
+ns.MEMBER_BOOK_MAX = 500
 local function memberMay(db, r, ctx, key, n)
     if councilLine(r, key) then return "only Inner Council writes this" end
+    if n > ns.MEMBER_BOOK_MAX then return "too many loot lines" end
     local rule = ns.raidRule(db, r.event)
     if not (rule and isRule(rule.rule) and (ns.sameName(rule.org, ctx.who) or ns.raidJob(db, r.event, ctx.who, "loot"))) then
         miss(ctx.who, r.event)
@@ -534,7 +536,7 @@ local function takeLine(db, r, ctx, relay)
     local books = ns.raidBooks(db)
     local book = books[key]
     local line = readLine(r)
-    if not line and not (council or book) then return nil, "invalid loot line" end
+    if not line and not council then return nil, "invalid loot line" end
     local via = relay or r.via ~= nil and ctx.who or nil
     local old = book and (book.lines[n] or book.wait[n])
     if old and (via or not old.via and (old.k ~= EMPTY or not line)) then
@@ -910,22 +912,28 @@ end
 -- Soft Reserve with bonus: past raids in which this member reserved the item, was there, and did not get it.
 -- Winning the item starts the count again.
 -- 0.254.0 (owner, Decide 214): only a raid with the member on its attendance list counts. One with no list counted before.
-function ns.missedReserves(db, who, item, id, starts)
-    local won, there = "", {}
+local function missedContext(db, item, id)
+    local won, there = {}, {}
     for _, x in ipairs(ns.raidLines(db)) do
         local l = x.l
         if not x.void then
-            if l.k == "item" and l.to and ns.sameName(l.to, who) and ns.sameItem(l.item, l.id, item, id) then
+            if l.k == "item" and l.to and ns.sameItem(l.item, l.id, item, id) then
                 local r = ns.raidRule(db, l.event)
                 local when = r and r.starts or l.day .. " 23:59"
-                if when > won then won = when end
+                local k = low(l.to)
+                if not won[k] or when > won[k] then won[k] = when end
             elseif l.k == "come" then
                 there[l.event] = there[l.event] or {}
                 for _, n in ipairs(l.who or {}) do there[l.event][low(n)] = true end
             end
         end
     end
-    local n, whoLow = 0, low(who)
+    return {won = won, there = there}
+end
+function ns.missedReserves(db, who, item, id, starts, ctx)
+    ctx = ctx or missedContext(db, item, id)
+    local whoLow = low(who)
+    local won, there, n = ctx.won[whoLow] or "", ctx.there, 0
     for event, r in pairs(ns.pvePart(db, "rules")) do
         local att = db.attendance and db.attendance[event]
         local present = (there[event] and there[event][whoLow]) or (att and type(att.present) == "table" and att.present[whoLow])
@@ -959,11 +967,12 @@ function ns.raidRank(db, up, there, rankOf)
     end
     local votes = {}
     for _, v in pairs(up.votes) do votes[low(v)] = (votes[low(v)] or 0) + 1 end
+    local missCtx = up.rule == "srb" and not open and missedContext(db, up.item, up.id) or nil
     for _, n in ipairs(names) do
         local k, row = low(n), {who = n}
         if isRule(up.rule) then
             local roll = up.rolls[k]
-            local missed = up.rule == "srb" and not open and ns.missedReserves(db, n, up.item, up.id, rule and rule.starts or "9999") or 0
+            local missed = up.rule == "srb" and not open and ns.missedReserves(db, n, up.item, up.id, rule and rule.starts or "9999", missCtx) or 0
             local bonus = missed * (rule and rule.bonus or 0)
             row.score = roll and roll + bonus or nil
             row.note = roll and (bonus > 0 and ("rolled %d and %d bonus"):format(roll, bonus) or ("rolled %d"):format(roll)) or bonus > 0 and ("no roll yet, %d bonus"):format(bonus) or "no roll yet"

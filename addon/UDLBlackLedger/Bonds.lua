@@ -433,6 +433,7 @@ end
 -- When a Snap ends, the Lure writes its report and is set again.
 function ns.lureTick(db, now)
     local b, out = ns.bonds(db), {}
+    if not next(b.lures) then return out end
     for _, l in pairs(b.lures) do
         if l.bite and now >= l.bite.at + ns.LURE_SNAP then
             local bit, fell, first = 0, 0, nil
@@ -464,16 +465,28 @@ function ns.lureTick(db, now)
     return out
 end
 
+ns.LURES_MEMBER = 5
 local function receiveLure(b, db, record, by, now)
     local kind = record.kind
     if kind == "lure-open" then
-        for _, l in pairs(b.lures) do if same(l.leader, by) and lureOpen(l, now) then l.closed = now end end
+        for lid, l in pairs(b.lures) do
+            if same(l.leader, by) and lureOpen(l, now) then l.closed = now end
+            if not lureOpen(l, now) and not l.bite and now - (l.at or 0) > ns.LURE_LASTS + 3600 then b.lures[lid] = nil end
+        end
         if ns.lureOf(db, by, now) then return nil, "already in a Lure" end
         -- 0.190.2: the id is from the record's own time, so it is the same on every addon.
         local id = by:lower() .. ":" .. math.floor(tonumber(record.at) or now)
         local map, x, y = tonumber(record.map), tonumber(record.x), tonumber(record.y)
         b.lures[id] = {id = id, leader = by, zone = clean(record.zone) or "", spot = clean(record.spot) or "", at = now, baitType = ns.lureBait(record.bait).key,
             map = map and map > 0 and math.floor(map) or nil, x = x and x / 10000 or nil, y = y and y / 10000 or nil, snares = {by}}
+        local mine, allRows = {}, {}
+        for lid, l in pairs(b.lures) do
+            local row = {at = l.at or 0, key = lid, drop = function() b.lures[lid] = nil end}
+            allRows[#allRows + 1] = row
+            if same(l.leader, by) then mine[#mine + 1] = row end
+        end
+        ns.newestStay(mine, ns.LURES_MEMBER)
+        ns.newestStay(allRows, 50)
         return "bond-lure-open", b.lures[id]
     end
     local l = type(record.id) == "string" and b.lures[record.id]
@@ -525,17 +538,21 @@ function ns.receiveBond(db, record, sender, roster, now, me)
     if kind:find("^lure%-") then return receiveLure(b, db, record, by, now) end
     local seat = ns.huntedSeat and ns.huntedSeat(roster, by)
     if kind == "warden-ask" then
+        local rawAt = tonumber(record.at)
+        if rawAt and rawAt > now + 600 then return nil, "dated ahead" end
         if b.wardens[by:lower()] then return nil, "already a Warden" end
-        local at = math.min(now, tonumber(record.at) or now)
+        local at = math.min(now, rawAt or now)
         if (b.gone[by:lower()] or 0) >= at then return nil, "answered already" end
         b.asks[by:lower()] = {name = by, at = at}
         return "bond-warden-ask", {by = by}
     elseif kind == "warden-seal" then
         if not seat then return nil, "only the Arch Lich and Officers approve Wardens" end
+        local rawAt = tonumber(record.at)
+        if rawAt and rawAt > now + 600 then return nil, "dated ahead" end
         local member = clean(record.member, 40)
         if not (member and roster[short(member)]) then return nil, "not a guild member" end
         member = short(member)
-        local at, ask = math.min(now, tonumber(record.at) or now), b.asks[member:lower()]
+        local at, ask = math.min(now, rawAt or now), b.asks[member:lower()]
         if ask and (ask.at or 0) <= at then b.asks[member:lower()] = nil end
         if tonumber(record.ok) == 1 then
             b.wardens[member:lower()] = b.wardens[member:lower()] or {name = member, since = now, by = by, saves = 0, answers = 0}
@@ -556,7 +573,9 @@ function ns.receiveBond(db, record, sender, roster, now, me)
     end
     local w = b.wardens[by:lower()]
     if kind == "warden-leave" then
-        local at, ask = math.min(now, tonumber(record.at) or now), b.asks[by:lower()]
+        local rawAt = tonumber(record.at)
+        if rawAt and rawAt > now + 600 then return nil, "dated ahead" end
+        local at, ask = math.min(now, rawAt or now), b.asks[by:lower()]
         if ask and (ask.at or 0) <= at then b.asks[by:lower()] = nil end
         b.wardens[by:lower()] = nil
         b.gone[by:lower()] = math.max(b.gone[by:lower()] or 0, at)

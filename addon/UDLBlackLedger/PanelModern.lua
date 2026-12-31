@@ -378,7 +378,7 @@ function G.modernHero(parent, top)
     end
     -- With What should I do now off the card has nothing to say, and must not say that nothing waits.
     if not G.featureOn("whatnow") then h:Hide() return top, 0 end
-    local pick = G.whatNow()
+    local pick = G.whatNow(G.counts)
     local path = G.walkedPath()
     local fav = path and ns.favorSummary(db)
     local ring = fav and fav.target and true or false

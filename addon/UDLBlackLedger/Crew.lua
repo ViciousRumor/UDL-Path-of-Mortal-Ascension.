@@ -98,7 +98,7 @@ ns.PAIR_RUNS = 3
 ns.PAIR_KEEP = 90 * DAY
 -- Finished runs with one tank and one healer: counted from the runs members report, so the count outlives that list.
 function ns.pairScan(db, me)
-    local book, n = ns.pvePart(db, "pairruns"), 0
+    local book, live, n = ns.pvePart(db, "pairruns"), {}, 0
     for _, g in ipairs(db.guildRuns or {}) do
         local mine = (g.roles or {})[low(me)]
         local want = mine == "Tank" and "Healer" or mine == "Healer" and "Tank" or nil
@@ -111,12 +111,22 @@ function ns.pairScan(db, me)
                     book[who] = x
                     local began = g.first or g.start
                     local key = ns.placeKey(g.place, g.bosses) .. math.floor((began or 0) / 600)
+                    live[who] = live[who] or {}
+                    live[who][key] = true
                     if not (x.keys[key] or x.last and x.last == began) then
-                        x.keys[key], x.last, x.n, x.role, n = true, began, x.n + 1, mine, n + 1
+                        x.keys[key], x.last, x.n, x.role, n = began or true, began, x.n + 1, mine, n + 1
                         if ns.sameName(g.by, who) then x.name = g.by end
                         for w in pairs(g.reporters or {}) do if low(w) == who then x.name = w end end
                     end
                 end
+            end
+        end
+    end
+    for who, x in pairs(book) do
+        if type(x) == "table" and type(x.keys) == "table" then
+            local keep = live[who]
+            for k in pairs(x.keys) do
+                if not (keep and keep[k]) then x.keys[k] = nil end
             end
         end
     end
@@ -130,7 +140,7 @@ ns.addPveRecord("udl.good-pair", {feature = "rolecall", keep = 90 * DAY, heard =
     local key = low(ctx.who) .. "|" .. low(r.with)
     if not newer(said[key], r) then return key, "known" end
     local stop = r.yes ~= true and r.at or said[key] and said[key].stop or nil
-    said[key] = {stop = stop, who = ctx.who, with = ns.shortName(clean(r.with, 40)), role = r.role, yes = r.yes == true, runs = math.min(9999, math.floor(tonumber(r.runs) or 0)), at = r.at}
+    said[key] = {stop = stop, who = ctx.who, with = ns.shortName(clean(r.with, 40)), role = r.role, yes = r.yes == true, runs = math.max(0, math.min(9999, math.floor(tonumber(r.runs) or 0))), at = r.at}
     local rows = {}
     for k, x in pairs(said) do if low(x.who) == low(ctx.who) then rows[#rows+1] = {at = x.at, key = k, drop = function() said[k] = nil end} end end
     ns.newestStay(rows, ns.PAIR_MOST)

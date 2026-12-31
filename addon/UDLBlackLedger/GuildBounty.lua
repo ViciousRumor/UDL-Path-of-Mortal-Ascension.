@@ -172,18 +172,30 @@ function ns.gbShort(b)
 end
 
 -- What arrives -----------------------------------------------------------------------------------------------------------
+ns.GB_WAIT_MOST = 10
+ns.GB_MOST = 50
 local function wait(db, id, json, sender)
+    if type(id) ~= "string" or id == "" or #id > 120 then return nil, "invalid record" end
     db.guildBountyWait = type(db.guildBountyWait) == "table" and db.guildBountyWait or {}
     local w = db.guildBountyWait
-    local n = 0
+    local mine, min = 0, ns.minify(json)
     -- 0.228.0: a claim waits an hour for its bounty, then makes room.
     local clock = time and time() or 0
     for k, list in pairs(w) do
-        if type(list) ~= "table" or not list.at or clock - list.at > 3600 then w[k] = nil else n = n + 1 end
+        if type(list) ~= "table" or not list.at or clock - list.at > 3600 then
+            w[k] = nil
+        else
+            for _, h in ipairs(list) do
+                if type(h) == "table" and ns.sameName(h.sender, sender) then mine = mine + 1 end
+            end
+        end
     end
-    if not w[id] and n >= 10 then return nil, "too many wait" end
+    if mine >= ns.GB_WAIT_MOST then return nil, "too many wait" end
     w[id] = w[id] or {at = clock}
-    if #w[id] < 40 then w[id][#w[id]+1] = {json = ns.minify(json), sender = sender} end
+    for _, h in ipairs(w[id]) do
+        if type(h) == "table" and h.json == min and ns.sameName(h.sender, sender) then return "guild-bounty-waiting", id end
+    end
+    if #w[id] < 40 then w[id][#w[id]+1] = {json = min, sender = sender} end
     return "guild-bounty-waiting", id
 end
 -- Returns the kind and what changed, or nil and why it was refused.
@@ -195,7 +207,7 @@ function ns.receiveGuildBounty(db, json, r, sender, me, roster, now)
     local council = member.rank == "Inner Council"
     if r.schema == "udl.guild-bounty" then
         if not ns.sameName(r.placer, sender) then return nil, "only the placer posts a bounty" end
-        if type(r.id) ~= "string" or guildLow(r.guild) == "" or guildLow(r.guild) == "undead lords" then return nil, "invalid bounty" end
+        if type(r.id) ~= "string" or r.id == "" or #r.id > 120 or guildLow(r.guild) == "" or guildLow(r.guild) == "undead lords" then return nil, "invalid bounty" end
         if not (whole(r.shares) and r.shares >= 1 and r.shares <= 20 and whole(r.gold) and r.gold >= ns.gbLeast(r.shares) and r.gold <= ns.BOUNTY_MAX_GOLD
             and whole(r.days) and r.days >= 1 and r.days <= 30) then return nil, "invalid bounty" end
         if book[r.id] then return "guild-bounty-known", r.id end
@@ -208,6 +220,13 @@ function ns.receiveGuildBounty(db, json, r, sender, me, roster, now)
         -- A zone limit is Inner Council's word, also on a bounty they place.
         if council and trim(r.zone) ~= "" then b.zones[1] = {zone = trim(r.zone), by = r.placer, at = b.at} end
         book[r.id] = b
+        local rows = {}
+        for id, item in pairs(book) do
+            if type(item) == "table" and ns.sameName(item.placer, sender) then
+                rows[#rows + 1] = {at = item.at or 0, key = id, drop = function() book[id] = nil end}
+            end
+        end
+        ns.newestStay(rows, ns.GB_MOST)
         local held = db.guildBountyWait and db.guildBountyWait[r.id]
         if held then
             db.guildBountyWait[r.id] = nil
@@ -232,11 +251,18 @@ function ns.receiveGuildBounty(db, json, r, sender, me, roster, now)
         table.sort(b.adds, function(x, y) if x.at ~= y.at then return x.at < y.at end return x.by < y.by end)
     elseif what == "close" then
         if not (council or ns.sameName(r.by, b.placer)) then return nil, "only the placer or Inner Council closes it" end
-        if b.closed and b.closed.at <= r.at then return "guild-bounty-known", b.id end
         if r.at < b.at then return nil, "before the bounty" end
-        ns.gbTaken(b)
+        local newStatus = ns.sameName(r.by, b.placer) and "Withdrawn" or "Removed"
+        if b.status == "Removed" and newStatus == "Withdrawn" then return nil, "removed by Inner Council" end
+        if b.closed and b.status == newStatus and b.closed.at <= r.at then return "guild-bounty-known", b.id end
+        local taken = ns.gbTaken(b)
+        if newStatus == "Withdrawn" then
+            for _, c in ipairs(taken) do
+                if type(c.at) == "number" and r.at <= c.at then return nil, "bounty was already claimed" end
+            end
+        end
         b.closed = {by = r.by, at = r.at, json = ns.minify(json)}
-        b.status = ns.sameName(r.by, b.placer) and "Withdrawn" or "Removed"
+        b.status = newStatus
     elseif what == "zone" then
         if not council then return nil, "only Inner Council limits the zone" end
         for _, z in ipairs(b.zones) do if z.at == r.at and ns.sameName(z.by, r.by) then return "guild-bounty-known", b.id end end

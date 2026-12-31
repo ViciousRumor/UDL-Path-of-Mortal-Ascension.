@@ -88,6 +88,18 @@ ns.addPveRecord("udl.boss-noteoff", {feature = "bossnotes", council = true, keep
     if not (names(r) and type(r.who) == "string" and tonumber(r.of)) then return nil, "invalid record" end
     local x, key = page(db, r.dungeon, r.boss, r.who)
     x.gone = math.max(x.gone or 0, tonumber(r.of))
+    local all, rows = ns.pvePart(db, "notebook"), {}
+    for k, p in pairs(all) do
+        for by, line in pairs(p.lines) do
+            if line.at == 0 and line.gone and not next(line.agree) then
+                rows[#rows + 1] = {at = line.gone, key = k .. "|" .. by, drop = function()
+                    p.lines[by] = nil
+                    if not next(p.lines) then all[k] = nil end
+                end}
+            end
+        end
+    end
+    ns.newestStay(rows, ns.NOTE_MOST)
     return key, "new"
 end})
 -- The lines of a boss, the most agreed first: {by, text, at, n, mine, agreed}.

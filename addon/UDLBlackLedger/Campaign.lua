@@ -151,6 +151,8 @@ function ns.buildCampaignJudgment(petitionJson, testimonyJson, input)
     local p = ns.decode(petitionJson)
     local outcome = input.outcome
     assert(outcome == "Verified" or outcome == "Revision required" or outcome == "Rejected", "Choose a judgment")
+    local q = p.assignment and ns.catalog[p.assignment.questId]
+    local favor = tonumber(p.assignment and p.assignment.potentialFavor) or (q and q.favor) or 0
     return "{" .. table.concat({
         '"schema":"udl.campaign-judgment"', '"version":1', '"petition":' .. ns.minify(petitionJson),
         '"testimony":' .. (testimonyJson and ns.minify(testimonyJson) or "null"), '"status":' .. ns.quote(outcome),
@@ -158,7 +160,7 @@ function ns.buildCampaignJudgment(petitionJson, testimonyJson, input)
             .. ',"reference":' .. ns.quote(text(input.reference, 4000, "Enter the Black Ledger reference"))
             .. ',"notes":' .. ns.quote(text(ns.notesFor(input.notes, input.outcome), 4000, "Write what must change, so the member knows"))
             .. ',"recordedAt":' .. ns.quote(ns.timestamp(input.now)) .. "}",
-        '"favorProposed":' .. (outcome == "Verified" and p.assignment.potentialFavor or 0),
+        '"favorProposed":' .. (outcome == "Verified" and favor or 0),
         '"favorAwarded":false', '"authority":"Unverified manual record"',
     }, ",") .. "}"
 end
@@ -167,10 +169,12 @@ function ns.buildCampaignCredit(judgmentJson, input)
     local j = ns.decode(judgmentJson)
     assert(j.schema == "udl.campaign-judgment" and j.status == "Verified", "Only a verified campaign deed can be credited")
     local a = j.petition.assignment
+    local q = ns.catalog[a.questId]
+    local favor = tonumber(a.potentialFavor) or (q and q.favor) or 0
     return "{" .. table.concat({
         '"schema":"udl.favor-credit"', '"version":1', '"character":' .. ns.quote(a.character), '"rank":' .. ns.quote(a.rank),
         '"questId":' .. ns.quote(a.questId), '"category":"Campaign"', '"campaign":' .. ns.quote(a.campaign),
-        '"operationCreatedAt":' .. ns.quote(a.operationCreatedAt), '"favor":' .. a.potentialFavor,
+        '"operationCreatedAt":' .. ns.quote(a.operationCreatedAt), '"favor":' .. favor,
         '"deedReference":' .. ns.quote(j.review.reference),
         '"authorization":{"role":"Inner Council","reviewer":' .. ns.quote(text(input.reviewer, 200, "Reviewer name missing"))
             .. ',"reference":' .. ns.quote(text(input.reference, 4000, "Enter the Black Ledger reference for the Favor"))
@@ -238,20 +242,31 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         if myRank == "Inner Council" and ns.unadmittedRecruit and ns.unadmittedRecruit(db, sender, roster) then return nil, "sender is a Recruit, not yet admitted" end
         -- The quest of the deed is a campaign quest of the catalog. A list or a number in its place is refused.
         local asked = type(a.questId) == "string" and ns.catalog[a.questId]
-        if not (asked and asked.category == "Campaign" and type(a.campaign) == "string") then return nil, "invalid assignment" end
+        if not (asked and asked.category == "Campaign" and type(a.campaign) == "string"
+            and asked.campaign == a.campaign and asked.rank == a.rank
+            and a.potentialFavor == asked.favor
+            and type(a.operationCreatedAt) == "string" and a.operationCreatedAt ~= ""
+            and type(record.evidence) == "string") then return nil, "invalid assignment" end
         local key = assignmentKey(a)
-        -- 0.228.0: with no assignment on file here, the one the member sends must at least name a real Knight or Inner Council.
-        if not deeds[key] then
-            local lead
-            for name, m in pairs(roster) do if ns.sameName(name, a.leader) then lead = m.rank end end
-            if lead ~= "Knight" and lead ~= "Inner Council" then return nil, "no such assignment on file" end
+        local deed = deeds[key]
+        if not deed then return nil, "no such assignment on file" end
+        if not (ns.sameName(deed.character, a.character) and ns.sameName(deed.leader, a.leader)
+            and deed.questId == a.questId and deed.campaign == a.campaign) then
+            return nil, "invalid assignment"
         end
-        local deed = deeds[key] or {assignment = ns.jsonPart(minified, "assignment"), character = a.character,
-            questId = a.questId, campaign = a.campaign, leader = a.leader, operationCreatedAt = a.operationCreatedAt}
+        local asgJson = ns.jsonPart(minified, "assignment")
+        if deed.assignment and asgJson and asgJson ~= deed.assignment then
+            return nil, "invalid assignment"
+        end
         if deed.status == "Verified" then return "campaign-petition", key end
         -- 0.253.0: evidence that arrives after its own judgment keeps that judgment.
         if deed.judgment and ns.jsonPart(deed.judgment, "petition") == minified then deed.petition = minified; return "campaign-petition", key end
         deed.petition, deed.testimony, deed.status, deed.judgment = minified, nil, "Petitioned", nil
+        local pkey = "campaign|" .. key
+        if not deed.credit and db.pendingCredits and db.pendingCredits[pkey] and not ns.takenBack(deed.status) then
+            deed.credit = db.pendingCredits[pkey].credit
+            db.pendingCredits[pkey] = nil
+        end
         deeds[key] = deed
         return "campaign-petition", key
     elseif record.schema == "udl.campaign-witness" then
@@ -293,6 +308,11 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         if not deed.assignment and asgJson then deed.assignment = asgJson end
         if not deed.testimony and witJson then deed.testimony = witJson end
         deed.judgment, deed.status = minified, record.status
+        local pkey = "campaign|" .. key
+        if not deed.credit and db.pendingCredits and db.pendingCredits[pkey] and not ns.takenBack(deed.status) then
+            deed.credit = db.pendingCredits[pkey].credit
+            db.pendingCredits[pkey] = nil
+        end
         deeds[key] = deed
         return "campaign-judgment", key
     elseif record.schema == "udl.favor-credit" and record.category == "Campaign" then
@@ -301,7 +321,7 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         if senderRank ~= "Inner Council" or not (type(a) == "table" and a.role == "Inner Council" and ns.sameName(a.reviewer, sender)) then
             return nil, "sender is not Inner Council"
         end
-        if not (quest and quest.category == "Campaign" and record.favor == quest.favor) then return nil, "invalid Campaign Favor credit" end
+        if not (quest and quest.category == "Campaign" and quest.campaign == record.campaign and quest.rank == record.rank and record.favor == quest.favor) then return nil, "invalid Campaign Favor credit" end
         local key = assignmentKey(record)
         local deed = deeds[key]
         if ns.sameName(record.character, me) then
@@ -312,7 +332,13 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         end
         if myRank == "Inner Council" then
             if deed and ns.takenBack(deed.status) then return nil, "the campaign deed is not verified now" end
-            if deed then deed.credit = minified end
+            if deed then
+                deed.credit = minified
+            else
+                db.pendingCredits = db.pendingCredits or {}
+                db.pendingCredits["campaign|" .. key] = {character = record.character, rank = record.rank, questId = record.questId,
+                    campaign = true, credit = minified, receivedAt = time()}
+            end
             db.creditsIssued = db.creditsIssued or {}
             db.creditsIssued["campaign|" .. key] = true
             return "campaign-credit", key

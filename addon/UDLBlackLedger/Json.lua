@@ -79,17 +79,32 @@ function ns.decode(source)
             until ch == closing
             return result
         end
-        for word, literal in pairs({['true']=true, ['false']=false, ['null']=null}) do
-            if source:sub(pos,pos+#word-1) == word then pos = pos+#word; return literal end
+        if ch == 't' and source:sub(pos, pos + 3) == 'true' then pos = pos + 4; return true end
+        if ch == 'f' and source:sub(pos, pos + 4) == 'false' then pos = pos + 5; return false end
+        if ch == 'n' and source:sub(pos, pos + 3) == 'null' then pos = pos + 4; return null end
+        local start = pos
+        local p = pos
+        local b = source:byte(p)
+        if b == 45 then p = p + 1; b = source:byte(p) end
+        local intStart = p
+        while b and b >= 48 and b <= 57 do p = p + 1; b = source:byte(p) end
+        assert(p > intStart and not (p > intStart + 1 and source:byte(intStart) == 48), "Expected JSON value")
+        if b == 46 then
+            local fp = p + 1
+            local fb = source:byte(fp)
+            while fb and fb >= 48 and fb <= 57 do fp = fp + 1; fb = source:byte(fp) end
+            if fp > p + 1 then p = fp; b = fb end
         end
-        local number = source:sub(pos):match("^-?%d+")
-        assert(number and not number:match("^-?0%d"), "Expected JSON value")
-        pos = pos + #number
-        local fraction = source:sub(pos):match("^%.%d+")
-        if fraction then pos = pos + #fraction; number = number .. fraction end
-        local exponent = source:sub(pos):match("^[eE][+-]?%d+")
-        if exponent then pos = pos + #exponent; number = number .. exponent end
-        number = tonumber(number)
+        if b == 101 or b == 69 then
+            local ep = p + 1
+            local eb = source:byte(ep)
+            if eb == 43 or eb == 45 then ep = ep + 1; eb = source:byte(ep) end
+            local digStart = ep
+            while eb and eb >= 48 and eb <= 57 do ep = ep + 1; eb = source:byte(ep) end
+            if ep > digStart then p = ep end
+        end
+        pos = p
+        local number = tonumber(source:sub(start, pos - 1))
         assert(number and number - number == 0, "Number out of range")   -- 0.252.0: 1e999 reads as infinite
         return number
     end

@@ -4752,15 +4752,14 @@ function startCourier()
     G.startPacing()
     C_Timer.NewTicker(2, function() if G.drag or not G.queueWork("map") then G.timed("map", G.mapTick) end end)
     C_Timer.NewTicker(1, function() if G.drag or not G.queueWork("scans") then G.timed("scans", G.scanTick) end end)
-    C_Timer.NewTicker(0.1, function() G.timed("heartbeat", G.heartTick) end)
     -- Load the game's calendar, and ask the guild for its events once logged in.
     if C_Calendar and C_Calendar.OpenCalendar then pcall(C_Calendar.OpenCalendar) end
-    C_Timer.After(15, function() pcall(G.sendHello); G.askGuild() end)
-    C_Timer.After(40, function() pcall(G.battleCatchUp) end)
-    C_Timer.After(45, function() pcall(G.syncLogin) end)
-    C_Timer.After(50, function() pcall(G.rlAsk) end)
-    C_Timer.After(60, function() pcall(G.shareWeek, true) end)
-    C_Timer.After(75, function() pcall(G.titleDaily) end)
+    C_Timer.After(15 + math.random(0, 15), function() pcall(G.sendHello); G.askGuild() end)
+    C_Timer.After(40 + math.random(0, 15), function() pcall(G.battleCatchUp) end)
+    C_Timer.After(45 + math.random(0, 15), function() pcall(G.syncLogin) end)
+    C_Timer.After(50 + math.random(0, 15), function() pcall(G.rlAsk) end)
+    C_Timer.After(60 + math.random(0, 15), function() pcall(G.shareWeek, true) end)
+    C_Timer.After(75 + math.random(0, 15), function() pcall(G.titleDaily) end)
     C_Timer.NewTicker(600, function() pcall(G.shareWeek) end)
     C_Timer.NewTicker(30, function()
         local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
@@ -4874,15 +4873,17 @@ function G.onZone()
     if G.lastHK == nil then G.lastHK = G.honorKills() end
     pcall(G.trackRun)
     local inside = IsInInstance()
+    pcall(G.syncUnitEvents)
+    if G.crownPlated then pcall(G.crownPlates) end
     if G.instanceKind and G.instanceKind() ~= "pvp" then
         G.likelyAt = nil
         local book = db and db.battles
         if type(book) == "table" and type(book.now) == "table" and book.now.over then book.now = nil end
     end
     if G.wasInside and not inside and courier then
-        (G.later or C_Timer.After)(8, function()
+        (G.later or C_Timer.After)(8 + math.random(0, 20), function()
             pcall(G.sendHello)
-            G.askGuild()
+            if time() - (G.lastGuildSync or 0) >= 30 then G.askGuild() end
             pcall(G.rlLeft)
             G.lastAuto = {}
             pcall(G.autoAttendance)
@@ -4996,7 +4997,8 @@ end
 -- 0.268.0 (owner, Decide 291): a first report above a sane top reads "Check" for Inner Council alone.
 function G.favorCheck(t)
     if not t or not t.name or ns.sameName(t.name, me) then return nil end
-    return ns.favorCheck(db, t, roster[t.name] and roster[t.name].rank, myRank() == "Inner Council")
+    local m = ns.rosterEntry(roster, t.name)
+    return ns.favorCheck(db, t, m and m.rank, myRank() == "Inner Council")
 end
 function G.tallyLine(t)
     local word = ns.tallyCheck(t, myRank() == "Inner Council") or G.favorCheck(t)

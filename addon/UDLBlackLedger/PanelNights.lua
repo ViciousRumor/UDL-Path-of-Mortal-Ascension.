@@ -75,12 +75,16 @@ function G.ntFlush()
         end
     end
 end
+function G.ntEventSort(a, b)
+    if a.from ~= b.from then return a.from < b.from end
+    return a.id < b.id
+end
 -- The events of a kind that work for you. kept: also those that are over.
 function G.ntEvents(kind, kept)
     local out, key = {}, kind == ns.RACE_KIND and "racenight" or "contest"
     local on, works = G.ntOn(key), kept and G.evKept or G.evStays
     for _, e in pairs(db.events or {}) do if e.kind == kind and not e.cancelled and e.from and e.to and (on or works(key, e)) then out[#out+1] = e end end
-    table.sort(out, function(a, b) if a.from ~= b.from then return a.from < b.from end return a.id < b.id end)
+    if #out > 1 then table.sort(out, G.ntEventSort) end
     return out
 end
 function G.ntComing(e) return ns.huntSigned(db, e.id, me) == "Coming" end
@@ -113,6 +117,7 @@ function G.ntSayOff(b, schema, now)
 end
 function G.ntSayHeld(e, b, schema, now)
     if b.saidHeld or not G.ntComing(e) or not G.ntSayNow(b, now) then return end
+    b = (schema == "udl.race-held" and ns.raceBook or ns.contestBook)(db, e)
     b.saidHeld = true
     local who, v = ns.nightHeld(b)
     if #who > 0 then pcall(G.pvePost, schema, {event = e.id, who = who, v = v, since = G.ntOutAt}) end
@@ -226,7 +231,7 @@ function G.ntRaceTick(now)
             if left <= 60 and left > 5 then G.ntOnce("racenight", e.id .. "soon", ("Race in 1 minute: %s. Stand at the door"):format(safeText(e.place)))
             elseif left <= 0 and left > -60 then G.ntOnce("racenight", e.id .. "go", ("Go! The race in %s has begun"):format(safeText(e.place))) end
         end
-        if left <= 0 then G.ntSayHeld(e, ns.raceBook(db, e), "udl.race-held", now) end
+        if left <= 0 then G.ntSayHeld(e, G.ntRace(e) or ns.raceBook(db, e), "udl.race-held", now) end
     end
     for id, b in pairs(ns.pvePart(db, "races")) do
         G.ntSayOff(b, "udl.race-held", now)
@@ -303,7 +308,7 @@ function G.ntContestHeard() G.groupDraw() end
 function G.ntContestTick(now)
     for _, e in ipairs(G.ntEvents(ns.CONTEST_KIND)) do
         if now >= e.from then
-            local b = ns.contestBook(db, e)
+            local b = G.ntContest(e) or ns.contestBook(db, e)
             if now < e.from + 60 and G.ntComing(e) then G.ntOnce("contest", e.id .. "go", ("The contest has begun: %s until %s"):format(safeText(ns.contestName(e.count)), G.ntClock(e, true))) end
             -- Your count goes out once a minute while it grows, and once more at the end.
             local over = now > e.to + (#ns.shortName(me) * 5) % 30
@@ -400,14 +405,23 @@ end
 function G.ntBingoTick()
     if not G.ntBingoAt and G.ntBingoSeen or G.ntHeld() then return end
     if G.ntBingoAt and time() - G.ntBingoAt < 10 and not G.practice then return end
-    G.ntBingoAt, G.ntBingoSeen = nil, true
-    local week, list = ns.bingoWeek(G.serverNow()), {}
-    local b = ns.bingoBook(db, week)
-    for key, who in pairs(b.who) do if who[ns.lowName(me)] then list[#list+1] = key end end
-    if #list == (b.sent or 0) then return end
-    table.sort(list)
-    b.sent = #list
-    pcall(G.pvePost, "udl.bingo", {week = week, list = list})
+    local this = ns.bingoWeek(G.serverNow())
+    local all = ns.pvePart(db, "bingo")
+    local failed = false
+    for week = this - 1, this do
+        local b = week == this and ns.bingoBook(db, week) or all[week]
+        if b and b.who then
+            local list = {}
+            for key, who in pairs(b.who) do if who[ns.lowName(me)] then list[#list+1] = key end end
+            if #list ~= (b.sent or 0) then
+                table.sort(list)
+                if pcall(G.pvePost, "udl.bingo", {week = week, list = list}) then b.sent = #list
+                else failed = true end
+            end
+        end
+    end
+    if failed then G.ntBingoAt = time()
+    else G.ntBingoAt, G.ntBingoSeen = nil, true end
 end
 function G.ntBingoLine()
     local week = ns.bingoWeek(G.serverNow())
@@ -558,7 +572,7 @@ function G.ntFirstLines(copying)
         local today = date("*t", G.serverNow())
         for i, f in ipairs(list) do
             local day = date("*t", f.kill.at)
-            if day.year < today.year and day.month == today.month and day.day == today.day then
+            if today and day and day.year < today.year and day.month == today.month and day.day == today.day then
                 local key = f.place .. f.boss
                 out[#out+1] = {("\226\128\162 Anniversary: %s, %s"):format(safeText(f.boss), G.ntDay(f.kill.at)),
                     function() G.ntFirstOpen = key; refresh() end}
@@ -675,6 +689,8 @@ function G.ntTick()
     if next(ns.pvePart(db, "nightout")) then pcall(G.ntFlush) end
     if (G.ntSlowAt or 0) <= time() - 15 or G.ntSlowAt > time() then
         G.ntSlowAt = time()
+        if G.evAny("racenight") then for _, e in ipairs(G.ntEvents(ns.RACE_KIND)) do if now >= e.from then ns.raceBook(db, e) end end end
+        if G.evAny("contest") then for _, e in ipairs(G.ntEvents(ns.CONTEST_KIND)) do if now >= e.from then ns.contestBook(db, e) end end end
         ns.nightTrim(db, now)
         if G.ntOn("risencourt") and not ns.pvePart(db, "courtseed").done and #(db.guildRuns or {}) > 0 then
             ns.courtSeed(db)

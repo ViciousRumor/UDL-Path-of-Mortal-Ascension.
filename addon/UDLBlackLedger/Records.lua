@@ -463,6 +463,7 @@ function ns.favorSummary(db)
     local path = db.path
     if not path then return nil end
     local target = ns.pathTarget(path.rank, path.picks)
+    if not target then return nil end
     local s = {rank = path.rank, target = target, mandatory = 0, oath = 0, mandatoryCount = 0, oathCount = 0,
         mandatoryVerified = 0, oathVerified = 0}
     for _, id in ipairs(type(path.quests) == "table" and path.quests or {}) do
@@ -556,6 +557,10 @@ ns.PART_KEYS = {"review", "authorization", "petition", "packet", "customization"
 function ns.recordParts(record)
     for _, key in ipairs(ns.PART_KEYS) do
         local v = record[key]
+        if v ~= nil and (type(v) ~= "table" or not ns.recordTyped(v) or not ns.recordParts(v)) then return false end
+    end
+    if record.schema == "udl.ascension-mentor-note" or type(record.note) == "table" then
+        local v = record.note
         if v ~= nil and (type(v) ~= "table" or not ns.recordTyped(v) or not ns.recordParts(v)) then return false end
     end
     return true
@@ -787,19 +792,18 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
             return nil, "not written by the assigned Mentor"
         end
         if myRank ~= "Inner Council" then return nil, "not for this character" end
+        if draft.rank ~= "Squire" then return nil, "only Squire Paths take a Mentor note" end
         local key = draft.draftId
         -- 0.228.0: a Knight or Inner Council writes it, and the Mentor named in the Path this addon already holds.
         if senderRank ~= "Knight" and senderRank ~= "Inner Council" then return nil, "not written by a Knight" end
         local held = db.received[key]
-        if held and held.plan then
-            local okPlan, plan = pcall(ns.decode, held.plan)
-            if okPlan and type(plan) == "table" and plan.mentor and not ns.sameName(plan.mentor, sender) then return nil, "not written by the assigned Mentor" end
+        if not (held and held.plan) then return nil, "Path not found here" end
+        local okPlan, plan = pcall(ns.decode, held.plan)
+        if not (okPlan and type(plan) == "table" and plan.rank == "Squire"
+            and ns.sameName(plan.character, draft.character) and plan.mentor and ns.sameName(plan.mentor, sender)) then
+            return nil, "not written by the assigned Mentor"
         end
-        local entry = db.received[key] or {character=draft.character, rank=draft.rank, receivedAt=time()}
-        local planText = ns.jsonPart(ns.minify(json), "draft")
-        entry.plan = entry.plan or planText
-        entry.note, entry.asCouncil = ns.minify(json), true
-        db.received[key] = entry
+        held.note, held.asCouncil = ns.minify(json), true
         return "note", key
     elseif record.schema == "udl.ascension-council-review" then
         if senderRank ~= "Inner Council" then return nil, "sender is not Inner Council" end
@@ -882,6 +886,10 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
             entry.status, entry.judgment = nil, nil
         end
         entry.pathApproved = pathApproved
+        if not entry.credit and db.pendingCredits and db.pendingCredits[key] and not ns.takenBack(entry.status) then
+            entry.credit = db.pendingCredits[key].credit
+            db.pendingCredits[key] = nil
+        end
         db.petitions[key] = entry
         ns.keepOpen(db.petitions, sender, "receivedAt", ns.PETITIONS_MOST)
         return "petition", key
@@ -959,6 +967,10 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
                 if okHere and here.evidence ~= p.evidence then return "judgment", key end
             end
             entry.judgment, entry.status = ns.minify(json), record.status
+            if not entry.credit and db.pendingCredits and db.pendingCredits[key] and not ns.takenBack(entry.status) then
+                entry.credit = db.pendingCredits[key].credit
+                db.pendingCredits[key] = nil
+            end
             db.petitions[key] = entry
             return "judgment", key
         end
@@ -969,7 +981,8 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
         if senderRank ~= "Inner Council" then return nil, "sender is not Inner Council" end
         local auth = record.authorization
         if not (record.favor == 100 and record.rank == "Squire" and ns.catalog[record.questId]
-            and ns.catalog[record.questId].category == "Epic" and type(auth) == "table" and auth.role == "Inner Council"
+            and ns.catalog[record.questId].category == "Epic" and nonempty(record.draftId, 200) and nonempty(record.character, 200)
+            and type(auth) == "table" and auth.role == "Inner Council"
             and ns.sameName(auth.reviewer, sender)) then
             return nil, "invalid Epic Favor credit"
         end
@@ -1000,6 +1013,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
             or (quest.category == "Mandatory" and record.favor == ns.questFavor(record.questId, true)))
         if not (fits and record.category == quest.category
             and (quest.category == "Mandatory" or quest.category == "Elective")
+            and nonempty(record.draftId, 200) and nonempty(record.character, 200)
             and type(auth) == "table" and auth.role == "Inner Council" and ns.sameName(auth.reviewer, sender)
             and nonempty(record.deedReference, 4000)) then
             return nil, "invalid Favor credit"
@@ -1024,7 +1038,15 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
             local key = petitionKey(record)
             local entry = db.petitions[key]
             if entry and ns.takenBack(entry.status) then return nil, "the deed is not verified now" end
-            if entry then entry.credit = ns.minify(json) end
+            local minJson = ns.minify(json)
+            if entry then
+                entry.credit = minJson
+                if db.pendingCredits then db.pendingCredits[key] = nil end
+            else
+                db.pendingCredits = db.pendingCredits or {}
+                db.pendingCredits[key] = {character = trim(record.character), rank = record.rank, draftId = record.draftId,
+                    questId = record.questId, favor = record.favor, credit = minJson, receivedAt = time()}
+            end
             db.creditsIssued = db.creditsIssued or {}
             db.creditsIssued[key] = true
             return "credit", key
@@ -1053,7 +1075,22 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
         if n > ns.WITNESS_MOST then
             for _, p in pairs(db.petitions or {}) do about[tostring(p.character):lower()] = true end
             for id, a in pairs(db.witness) do
-                if id ~= key and not about[id:match("^(.-)|")] then a[sender] = nil; if not next(a) then db.witness[id] = nil end end
+                if id ~= key and a[sender] ~= nil and not about[id:match("^(.-)|")] then
+                    a[sender] = nil; n = n - 1
+                    if not next(a) then db.witness[id] = nil end
+                end
+            end
+            if n > ns.WITNESS_MOST then
+                local drop = {}
+                for id, a in pairs(db.witness) do
+                    if id ~= key and a[sender] ~= nil then drop[#drop + 1] = id end
+                end
+                table.sort(drop)
+                for i = 1, math.min(#drop, n - ns.WITNESS_MOST) do
+                    local id = drop[i]
+                    db.witness[id][sender] = nil
+                    if not next(db.witness[id]) then db.witness[id] = nil end
+                end
             end
         end
         return "witness-answer", key

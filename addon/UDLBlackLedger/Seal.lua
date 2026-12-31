@@ -250,20 +250,26 @@ end
 function ns.sealCount(entry, roster)
     local sealers = entry and entry.sealers
     if type(sealers) ~= "table" or not next(sealers) then return 0, 0 end
+    local liveRoster = type(roster) == "table" and next(roster) ~= nil
     local full, fullBest, bare, bareBest, fullFirst = {}, {}, {}, {}, {}
     for name, seat in pairs(sealers) do
         if type(name) == "string" and (seat == "Arch Lich" or seat == "Officer") then
             local rawKey = sealNameKey(name)
             if rawKey ~= "" then
-                local resolved, skip = name, false
-                if roster and ns.rosterEntry then
+                local resolved, effectiveSeat, skip = name, seat, false
+                if liveRoster and ns.rosterEntry then
                     local m, key, ambiguous = ns.rosterEntry(roster, name)
-                    if ambiguous then
+                    if ambiguous or not m then
                         skip = true
-                    elseif m and type(m.display) == "string" and m.display ~= "" then
-                        resolved = m.display
-                    elseif key then
-                        resolved = key
+                    elseif (m.seat ~= "Arch Lich" and m.seat ~= "Officer") or (m.rank ~= nil and m.rank ~= "Inner Council") then
+                        skip = true
+                    else
+                        effectiveSeat = m.seat
+                        if type(m.display) == "string" and m.display ~= "" then
+                            resolved = m.display
+                        elseif key then
+                            resolved = key
+                        end
                     end
                 end
                 if not skip then
@@ -272,10 +278,10 @@ function ns.sealCount(entry, roster)
                         local first = k:match("^(%S+)")
                         local tag = (rawKey:find(" ", 1, true) and "0:" or "1:") .. name
                         if k ~= first then
-                            if not fullBest[k] or tag < fullBest[k] then full[k], fullBest[k] = seat, tag end
+                            if not fullBest[k] or tag < fullBest[k] then full[k], fullBest[k] = effectiveSeat, tag end
                             fullFirst[first] = true
                         elseif not bareBest[k] or tag < bareBest[k] then
-                            bare[k], bareBest[k] = seat, tag
+                            bare[k], bareBest[k] = effectiveSeat, tag
                         end
                     end
                 end
@@ -317,6 +323,7 @@ function ns.sealsLeft(entry, roster)
     return "All three seals are on it. It takes effect here once the seal of " .. tostring(ok and ns.reviewerOf(r) or "its maker") .. " arrives."
 end
 
+ns.SEALS_OPEN_MAX = 200
 -- Keep a seal. When the seals are complete, act on the record exactly as if its maker had sent it.
 function ns.receiveSeal(db, record, sender, me, roster)
     local member, senderKey = ns.rosterEntry(roster, sender)
@@ -337,11 +344,12 @@ function ns.receiveSeal(db, record, sender, me, roster)
     end
     if not mine and not addressed then return nil, "not for this character" end
     db.seals = db.seals or {}
-    -- Completed seals are kept 30 days, long enough to ignore late repeats, then cleared.
-    if (db.sealsPrunedAt or 0) + 86400 < time() then
-        db.sealsPrunedAt = time()
+    local now = time()
+    -- Completed and stale proposals are kept 30 days, long enough to ignore late repeats, then cleared.
+    if (db.sealsPrunedAt or 0) + 86400 < now then
+        db.sealsPrunedAt = now
         for k, e in pairs(db.seals) do
-            if (e.done or e.held) and (e.receivedAt or 0) + 30 * 86400 < time() then db.seals[k] = nil end
+            if type(e) ~= "table" or (tonumber(e.receivedAt) or 0) + 30 * 86400 < now then db.seals[k] = nil end
         end
     end
     local key = fingerprint(record.record)
@@ -372,8 +380,30 @@ function ns.receiveSeal(db, record, sender, me, roster)
     end
     if entry and entry.json ~= record.record then return nil, "conflicting record" end
     entry = entry or {json = record.record, schema = inner.schema, subject = ns.subjectOf(inner), sealers = {}, to = {},
-        receivedAt = time()}
+        receivedAt = now}
     db.seals[key] = entry
+    local openRows, cutoff = {}, now - 30 * 86400
+    for k, e in pairs(db.seals) do
+        if type(e) ~= "table" then
+            db.seals[k] = nil
+        elseif not e.done and not e.held and not e.withdrawn then
+            local at = tonumber(e.receivedAt) or 0
+            if at < cutoff and k ~= key then
+                db.seals[k] = nil
+            else
+                openRows[#openRows + 1] = {k = k, at = at}
+            end
+        end
+    end
+    if #openRows > ns.SEALS_OPEN_MAX then
+        table.sort(openRows, function(a, b)
+            if a.k == key then return true end
+            if b.k == key then return false end
+            if a.at ~= b.at then return a.at > b.at end
+            return a.k < b.k
+        end)
+        for i = ns.SEALS_OPEN_MAX + 1, #openRows do db.seals[openRows[i].k] = nil end
+    end
     entry.to = {}
     for name in pairs(allowed) do entry.to[name] = true end
     recordSealer(entry, sealerName, seat, roster)

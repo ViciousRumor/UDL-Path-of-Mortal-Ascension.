@@ -16,7 +16,7 @@ ns.COMPANY_NEED = 2                              -- members who mark the same gu
 ns.PRACTICE_PLAY = {"guest", "soon", "after", "company", "second", "avoid", "share", "warn"}
 
 local short, trim = ns.shortName, ns.adTrim
-local function low(name) return short(tostring(name or "")):lower() end
+local function low(name) return short(trim(tostring(name or ""))):lower() end
 local function guildmate(roster, name)
     if ns.rosterEntry then
         local m, _, amb = ns.rosterEntry(roster, name)
@@ -105,8 +105,9 @@ function ns.receiveGoodStranger(db, record, sender, roster, now, may)
     if on and #e.by >= ns.COMPANY_NEED and e.guild ~= "has" and not people[low(e.name)] then
         table.sort(e.by)
         -- Every recruiter's addon makes the same entry by itself: the names of the members, and no recruiter yet.
-        people[low(e.name)] = {name = e.name, class = e.class, level = e.level, status = "New", recruiter = "", added = now, changed = now, claimed = 0, by = e.by[1],
+        people[low(e.name)] = {name = e.name, class = e.class, level = e.level, status = "New", recruiter = "", added = now, changed = now, claimed = 0, by = e.by[1], via = short(sender),
             enjoy = "", nights = "", bottom = "", friends = "", event = "", from = ("%s and %s"):format(e.by[1], e.by[2])}
+        if ns.talkMost then ns.talkMost(db, short(sender)) end
         for i = #db.goodStrangers, 1, -1 do if db.goodStrangers[i] == e then table.remove(db.goodStrangers, i) end end
         return "company", people[low(e.name)]
     end
@@ -139,12 +140,21 @@ function ns.receiveAvoid(db, json, record, sender, roster, now)
     local m, name, at = roster[sender], oneName(record.name), tonumber(record.at) or 0
     if not m then return nil, "not a guild member" end
     if not name or at > now + 600 or now - at > ns.AVOID_KEEP then return nil, "too old" end
-    local b, k = ns.avoidBook(db), low(record.name)
+    local b, k = ns.avoidBook(db), low(name)
     if record.schema == "udl.avoid-remove" then
         if not (ns.sameName(record.by, sender) or m.rank == "Inner Council") or not (m.rank == "Knight" or m.rank == "Inner Council") then return nil, "Knights and Inner Council remove a name" end
         local old = b.removed[k]
         if old and at <= old.at then return nil, "already newer" end
         b.removed[k] = {by = short(tostring(record.by)), at = at, name = name, json = json}
+        local remover, rows = low(record.by), {}
+        for n, r in pairs(b.removed) do
+            if type(r) ~= "table" or now - (tonumber(r.at) or 0) > ns.AVOID_KEEP then
+                b.removed[n] = nil
+            elseif low(r.by) == remover then
+                rows[#rows + 1] = {at = tonumber(r.at) or 0, key = n, drop = function() b.removed[n] = nil end}
+            end
+        end
+        ns.newestStay(rows, ns.AVOID_NAMES)
         return "avoid", name
     end
     if not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end

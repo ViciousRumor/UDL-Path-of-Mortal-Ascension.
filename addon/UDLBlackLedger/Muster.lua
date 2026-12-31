@@ -94,6 +94,7 @@ function ns.premadeGround(text)
     end
     return nil
 end
+ns.PREMADES_MEMBER = 10
 -- kind: post {id, bg, start}, join {id}, leave {id}, cancel {id}.
 function ns.buildPremade(kind, me, t, now)
     return '{"schema":"udl.premade","version":1,"kind":' .. ns.quote(kind) .. ',"by":' .. ns.quote(me) .. ',"id":' .. ns.quote(t.id)
@@ -102,7 +103,7 @@ function ns.buildPremade(kind, me, t, now)
 end
 function ns.receivePremade(db, json, record, sender, roster, now)
     if not roster[sender] then return nil, "not a guild member" end
-    if not ns.sameName(record.by, sender) or type(record.id) ~= "string" or record.id == "" then return nil, "invalid premade" end
+    if not ns.sameName(record.by, sender) or type(record.id) ~= "string" or record.id == "" or #record.id > 80 then return nil, "invalid premade" end
     local list = ns.premades(db)
     local who = short(sender)
     if record.kind == "post" then
@@ -115,6 +116,14 @@ function ns.receivePremade(db, json, record, sender, roster, now)
         local bg = #record.bg <= 40 and ns.premadeGround(record.bg)
         if not bg then return nil, "not a battleground the addon knows" end
         list[record.id] = {id = record.id, by = who, bg = bg, start = start, signed = {[who] = true}, json = ns.minify(json)}
+        for id, p in pairs(list) do
+            if (tonumber(p.start) or 0) < now - ns.PREMADE_KEEP - 86400 then list[id] = nil end
+        end
+        local rows = {}
+        for id, p in pairs(list) do
+            if p.by == who then rows[#rows + 1] = {at = tonumber(p.start) or 0, key = id, drop = function() list[id] = nil end} end
+        end
+        ns.newestStay(rows, ns.PREMADES_MEMBER)
         return "premade-post", record.id
     end
     local p = list[record.id]

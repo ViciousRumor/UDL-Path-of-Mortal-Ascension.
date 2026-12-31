@@ -62,9 +62,9 @@ function G.ulSend(schema, fields)
     local old = sent[schema]
     if old and old.sig == sig and now - old.at < 7 * 86400 then return false end
     if not old and fields.quiet then return false end
-    sent[schema] = {sig = sig, at = now}
     fields.quiet = nil
     G.pvePost(schema, fields)
+    sent[schema] = {sig = sig, at = now}
     return true
 end
 function G.ulTell()

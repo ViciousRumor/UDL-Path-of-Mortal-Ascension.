@@ -123,8 +123,8 @@ function G.ldChartTell()
     if G.practice or not G.ldOn("chartworld") or not G.ldScanned or G.ldScanning or G.ldBusy() then return end
     local c, now = ns.chartOf(db, me), G.serverNow()
     if not c or now - c.at < 1800 or not (G.ldUnsent or not G.ldTold and now - c.at >= 6 * 3600) then return end
-    G.ldTold, G.ldUnsent = true, nil
     G.pvePost("udl.chart", {z = c.z, done = c.done})
+    G.ldTold, G.ldUnsent = true, nil
     return true
 end
 function G.ldChartHeard(info)
@@ -148,8 +148,8 @@ function G.ldFinish(map)
     assert(c and z.can, "The guild knows pieces of this zone that you have not uncovered")
     local done, now = {[map] = G.serverNow()}, G.serverNow()
     for k, at in pairs(c.done) do done[k] = at end
-    G.ldUnsent = nil
     G.pvePost("udl.chart", {z = c.z, done = done, at = math.max(now, c.at + 1)})
+    G.ldUnsent = nil
     local first = ns.chartAll(db)[map]
     return first and ns.sameName(first.first or "", me) and "You finished " .. G.ldZoneNamed(map) .. " first" or "You finished " .. G.ldZoneNamed(map)
 end

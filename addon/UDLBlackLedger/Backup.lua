@@ -9,6 +9,8 @@ local _, ns = ...
 ns.BACKUP_TAG = "BLACKLEDGER-BACKUP"
 ns.BACKUP_VERSION = 1
 ns.BACKUP_PART = 20000
+ns.BACKUP_MAX_PARTS = 200
+ns.RECOVER_SEEN_MAX = 500
 -- Kept out of a backup: the safety copy of a previous restore and half-pasted parts.
 local SKIP = {backupPrevious = true, restoreParts = true}
 
@@ -22,7 +24,7 @@ for name in ([[sceneDrafts typed ads after askSeen avengers avoid awayMemo backu
     epicDone escortPairs escorts evidenceCodes evidenceDrafts fillin firstRuns firstSteps folded frames games gameTest gatekeeper gather gatesOpened
     ghost ghostCleared ghostMine goals goodStrangers grounds guests guildSetup guildWar handbookRead heard hunt hunted intel jobLists joinedOn
     judgmentRecords kept keptKnown keptTold keyBook killTest knownMembers lastSeen lastSession lastWords lean left lfg likely linesVotes logState marks
-    matchKills matchups memberEntries mercy missing myAlts myPlan myRecord myRecruit myRecruitTitle newsJson noticeReads oathFind omens pastAsked path
+    matchKills matchups memberEntries mercy missing myAlts myPlan myRecord myRecruit myRecruitTitle newsJson noticeReads oathFind omens pastAsked path pendingCredits
     peopleVotes phylactery planChoices planPicks posted pressure pve questBook questions queue raidBack raidDone raidHold rally rankReadyNoted
     rares recentKills recoverAnswered recovery recruitLines recruitRights refusedAlts replays restoreParts reviews rites roads rosterBook rulings runs
     sacrifices saga savedWarbands scenes seasons seatList seatVotes seen sentAt sentPetitions sermon settingsBackups soulGuild souls strike talk tally
@@ -216,8 +218,13 @@ function ns.readBackupPart(text)
     local version, who, stamp, index, count, check, data =
         text:match("^" .. ns.BACKUP_TAG:gsub("%-", "%%-") .. " (%d+) (%S+) (%S+) part (%d+)/(%d+) check (%x+)%s+(.+)$")
     if not version then return nil, "That is not a Black Ledger backup. Paste the whole part, starting with " .. ns.BACKUP_TAG .. "." end
-    if tonumber(version) > ns.BACKUP_VERSION then return nil, "This backup is from a newer Black Ledger. Update the addon first." end
-    return {character = unpct(who), stamp = stamp, index = tonumber(index), count = tonumber(count), check = check:upper(),
+    local v, idx, cnt = tonumber(version), tonumber(index), tonumber(count)
+    if not v or v < 1 then return nil, "The backup header is not valid." end
+    if v > ns.BACKUP_VERSION then return nil, "This backup is from a newer Black Ledger. Update the addon first." end
+    if not (cnt and cnt >= 1 and cnt <= ns.BACKUP_MAX_PARTS and idx and idx >= 1 and idx <= cnt) then
+        return nil, "The backup part numbers are not valid."
+    end
+    return {character = unpct(who), stamp = stamp, index = idx, count = cnt, check = check:upper(),
         data = (data:gsub("%s+", ""))}
 end
 
@@ -321,8 +328,12 @@ function ns.receiveRecoverRequest(db, record, sender, me, roster, now)
     if not ns.sameName(record.character, sender) then return nil, "a member asks only for their own records" end
     now = now or time()
     db.recoverAnswered = db.recoverAnswered or {}
+    for k, t in pairs(db.recoverAnswered) do
+        if type(t) ~= "number" or now - t >= 600 then db.recoverAnswered[k] = nil end
+    end
+    local _, senderKey = ns.rosterEntry(roster, sender)
     local path = type(record.draftId) == "string" and record.draftId
-    local key = tostring(record.character):lower() .. (path and ":path" or "")
+    local key = ns.recordNameKey(senderKey or sender) .. (path and ":path" or "")
     if (db.recoverAnswered[key] or 0) > now - 600 then return nil, "answered within the last ten minutes" end
     db.recoverAnswered[key] = now
     local ranks, decisions, judgments, credits, extras = {}, {}, {}, {}, {}
@@ -340,6 +351,11 @@ function ns.receiveRecoverRequest(db, record, sender, me, roster, now)
         end
     end
     if not path then
+        for _, p in pairs(db.pendingCredits or {}) do
+            if type(p) == "table" and type(p.credit) == "string" and ns.sameName(p.character, sender) then
+                if p.campaign then extras[#extras+1] = p.credit else credits[#credits+1] = p.credit end
+            end
+        end
         for _, entry in pairs(db.epics or {}) do
             if type(entry) == "table" and ns.sameName(entry.character, sender) then
                 if entry.review then extras[#extras+1] = entry.review end
@@ -413,16 +429,27 @@ function ns.receiveRecoverBundle(db, record, sender, me, roster)
     db.recovery = type(db.recovery) == "table" and db.recovery or {}
     local recovery = path and db.pathRetry or db.recovery
     local asked = tonumber(recovery.askedAt)
-    if not asked or (time and time() or asked) - asked > ns.RECOVER_WAIT then return nil, "this character did not ask for its records" end
+    if not asked or (time and time() or asked) - asked > ns.RECOVER_WAIT then
+        recovery.seen = nil
+        return nil, "this character did not ask for its records"
+    end
     recovery.seen = recovery.seen or {}
     recovery.applied = recovery.applied or {}
+    local seenCount = 0
+    for _ in pairs(recovery.seen) do seenCount = seenCount + 1 end
     local senderKey = (senderResolved or sender):lower()
     local ready = {}
     for _, json in ipairs(record.records) do
         if type(json) == "string" and recovery.applied[json] ~= true then
-            local seen = recovery.seen[json] or {}
-            seen[senderKey] = true
-            recovery.seen[json] = seen
+            local seen = recovery.seen[json]
+            if not seen then
+                if seenCount < ns.RECOVER_SEEN_MAX then
+                    seen = {}
+                    recovery.seen[json] = seen
+                    seenCount = seenCount + 1
+                end
+            end
+            if seen then seen[senderKey] = true end
         end
     end
     -- 0.253.0: all that was sent so far, since a judgment may arrive before the Path it belongs to.
@@ -434,15 +461,16 @@ function ns.receiveRecoverBundle(db, record, sender, me, roster)
                     and type(inner.draft) == "table" and inner.draft.draftId == path and ns.sameName(inner.draft.character, me)) then
                 local who = signer(inner)
                 local _, whoKey = ns.rosterEntry(roster, who)
-                local count = 0
-                local bySigner = seen[senderKey] == true and (ns.sameName(who, sender) or (whoKey ~= nil and whoKey:lower() == senderKey))
-                for _ in pairs(seen) do count = count + 1 end
-                -- 0.268.0 (owner, Decide 287): a recovered approval counts only if the Arch Lich's own addon sent it too.
-                -- Until then it waits here with the Officers' copies.
+                local count, bySigner = 0, false
                 local sealed, arch = ns.needsSeals(inner), false
                 local archSigner = whoKey ~= nil and ns.archLich(roster, whoKey)
                 for name in pairs(seen) do
-                    if ns.archLich(roster, name) then arch = true; break end
+                    local sm = ns.rosterEntry(roster, name)
+                    if sm and sm.rank == "Inner Council" then
+                        count = count + 1
+                        if ns.archLich(roster, name) then arch = true end
+                        if ns.sameName(who, name) or (whoKey ~= nil and ns.sameName(whoKey, name)) then bySigner = true end
+                    end
                 end
                 if (count >= 2 and (arch or not (sealed or archSigner))) or (bySigner and not sealed) then ready[#ready+1] = {json = json, record = inner} end
             end

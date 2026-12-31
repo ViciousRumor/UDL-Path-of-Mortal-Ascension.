@@ -1706,7 +1706,10 @@ function G.rpTonight()
     end
     return best
 end
-function G.rpHeard() if G.drawTracker then pcall(G.drawTracker, "run") end end
+function G.rpHeard()
+    G.msCheckedAt = nil
+    if G.drawTracker then pcall(G.drawTracker, "run") end
+end
 function G.rpNames(list) return safeText(table.concat(list, ", ")) end
 
 -- Right size tonight: the suggestion, one letter for each place, and nothing is sent before Confirm.
@@ -1820,6 +1823,9 @@ end
 -- With no plan, who found no place is written down once the raid has run for half an hour, so next time is fair.
 function G.rpAuto()
     if not (G.rpOn() and courier) or G.practice then return end
+    local at = time()
+    if (G.rpAutoAt or 0) > at - 30 and (G.rpAutoAt or 0) <= at then return end
+    G.rpAutoAt = at
     local now = ns.whenToMinutes(G.realmNow())
     for _, e in ipairs(ns.upcomingEvents(db, G.realmNow())) do
         local since = now - ns.whenToMinutes(e.startsAt)
@@ -2112,13 +2118,14 @@ function G.msTick()
     local now = time()
     G.msStart = G.msStart or now
     if now - G.msStart < 40 then return end
-    if now - G.msStart > 900 then G.msDone = true return end
+    if now - G.msStart > 900 then G.msDone = true; G.msCheckedAt = nil return end
     if G.inCombat or (InCombatLockdown and InCombatLockdown()) or G.spFrame and G.spFrame:IsShown() then return end
     local since = tonumber(G.spAwaySince)
-    if not since or G.msStart - since < ns.MISSED_AWAY then G.msDone = true return end
+    if not since or G.msStart - since < ns.MISSED_AWAY then G.msDone = true; G.msCheckedAt = nil return end
+    if G.msCheckedAt and now - G.msCheckedAt < 60 then return end
     local lines = ns.missedLines(db, me, since, G.realmNow())
-    if #lines == 0 then return end
-    G.msDone = true
+    if #lines == 0 then G.msCheckedAt = now return end
+    G.msDone, G.msCheckedAt = true, nil
     G.msShow(lines)
 end
 function G.msShow(lines)
@@ -2365,8 +2372,8 @@ function G.rrStep()
     return "Next: " .. safeText(G.rrSeen or boss)
 end
 -- Your job shows large once, when its boss becomes the next one.
-function G.rrTell()
-    local boss, e, there = G.rrNext()
+function G.rrTell(boss, e, there)
+    if boss == nil and e == nil then boss, e, there = G.rrNext() end
     if not (boss and there and G.rrOn("bossjobs")) then return end
     local job = ns.bossJob(db, e.id, boss, me)
     local key = e.id .. boss .. tostring(job)
@@ -2450,25 +2457,32 @@ function G.rrShortLine(e, need, most)
 end
 function G.rrTick()
     if not (db and db.ui and me) then return end
+    local now = time()
+    local due = G.practice or (G.rrTickAt or 0) <= now - 5 or (G.rrTickAt or 0) > now
+    local boss, e, there
+    if due then
+        G.rrTickAt = now
+        if G.rrAny() or G.rrOn("lastpull") then boss, e, there = G.rrNext() end
+    end
     if G.rrAny() then
-        pcall(G.rrTell)
+        if due and boss then pcall(G.rrTell, boss, e, there) end
         local x = G.rrAsked
-        if x and time() - x.at >= 6 then
+        if x and now - x.at >= 6 then
             G.rrAsked = nil
-            local e, need = db.events and db.events[x.event], ns.resistFor(db, x.event, x.boss)
-            if e and need and (G.rpLeads(e) or G.rpJob(e.id, "pulls")) then
-                local line = G.rrShortLine(e, need)
+            local ev, need = db.events and db.events[x.event], ns.resistFor(db, x.event, x.boss)
+            if ev and need and (G.rpLeads(ev) or G.rpJob(ev.id, "pulls")) then
+                local line = G.rrShortLine(ev, need)
                 if line then G.alert("resistshort", line, {subject = "short" .. x.at}) end
             end
         end
         local got = G.rrGot
-        if got and time() - got.at >= 5 then
+        if got and now - got.at >= 5 then
             G.rrGot = nil
-            local e, list = db.events and db.events[got.event], G.rrMyJobs(got.event)
-            if e and #list > 0 then G.alert("bossjob", ("Your boss jobs at %s: %s"):format(safeText(e.title), safeText(table.concat(list, ", "))), {subject = got.event .. got.at}) end
+            local ev, list = db.events and db.events[got.event], G.rrMyJobs(got.event)
+            if ev and #list > 0 then G.alert("bossjob", ("Your boss jobs at %s: %s"):format(safeText(ev.title), safeText(table.concat(list, ", "))), {subject = got.event .. got.at}) end
         end
     end
-    pcall(G.lpTick)
+    if due and e then pcall(G.lpTick, boss, e, there) end
 end
 function G.rrHeard() G.groupDraw(); if G.boxFill then G.boxFill() end end
 function G.rrJobsHeard(info)
@@ -2741,9 +2755,9 @@ function G.rrPullEnd(boss, won)
     if p and a and a.kind == "raid" then return ns.pullAdd(db, a.place, p.boss, p.at, time(), okWon) end
 end
 -- Once when one more pull fits, and once at the end. Never in the middle of a pull.
-function G.lpTick()
+function G.lpTick(boss, e, there)
     if not G.rrOn("lastpull") or G.rrPulling or G.inCombat then return end
-    local _, e, there = G.rrNext()
+    if boss == nil and e == nil then boss, e, there = G.rrNext() end
     local ends = e and there and ns.raidEnds(db, e.id)
     if not ends then return end
     local left = ns.whenToMinutes(ends) - ns.whenToMinutes(G.realmNow())

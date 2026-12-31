@@ -3602,8 +3602,7 @@ function G.askRecovery()
         if m.rank == "Inner Council" and m.online and not ns.sameName(name, me) then to[name] = true; n = n + 1 end
     end
     assert(n > 0, "No Inner Council member is online. For approvals, try again with the Arch Lich and an Officer online.")
-    db.recovery = type(db.recovery) == "table" and db.recovery or {}
-    db.recovery.askedAt = time()
+    db.recovery = {askedAt = time(), seen = {}, applied = {}, restored = 0}
     courier.post(ns.buildRecoverRequest(me, time()), to, "Recovery request")
     if G.sendHello then pcall(G.sendHello) end
     return ("Asked %d Inner Council member%s online for your official records. For approvals, two must send it, including the Arch Lich."):format(n, n == 1 and "" or "s")

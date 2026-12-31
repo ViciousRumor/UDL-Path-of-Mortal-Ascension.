@@ -181,10 +181,30 @@ function ns.talkJoin(db, roster, now)
     end
     return out
 end
+local function pastTrim(db, now)
+    local past = ns.talkBook(db).past
+    local active, off = {}, {}
+    for k, e in pairs(past) do
+        if type(e) ~= "table" then
+            past[k] = nil
+        elseif e.status == "Off" then
+            if now - (tonumber(e.at) or 0) > ns.TALK_KEEP then
+                past[k] = nil
+            else
+                off[#off + 1] = {at = tonumber(e.at) or 0, key = k, drop = function() past[k] = nil end}
+            end
+        else
+            active[#active + 1] = {at = tonumber(e.at) or 0, key = k, drop = function() past[k] = nil end}
+        end
+    end
+    ns.newestStay(active, ns.PAST_MAX)
+    ns.newestStay(off, ns.PAST_MAX)
+end
 function ns.talkTrim(db, now)
     local b = ns.talkBook(db)
     for k, e in pairs(b.people) do if e.status ~= "Do not contact" and now - e.changed > ns.TALK_KEEP then b.people[k] = nil end end
     for k, at in pairs(b.asked) do if now - at > ns.TALK_KEEP then b.asked[k] = nil end end
+    pastTrim(db, now)
 end
 local RANK = {New = 1, Talking = 2, Guest = 3, Joined = 4, ["Not now"] = 5, ["Do not contact"] = 6}
 function ns.talkList(db)
@@ -277,10 +297,13 @@ function ns.receivePast(db, record, sender, me, roster, now)
     local e = {at = tonumber(record.at) or 0, status = tostring(record.status)}
     for k, max in pairs({by = 40, name = 40, rank = 30, era = 60}) do e[k] = trim(record[k]):sub(1, max) end
     if e.name == "" or e.at > now + 600 or not (has(ns.PAST_STATUS, e.status) or e.status == "Off") then return nil, "not a past member" end
+    if e.status == "Off" and now - e.at > ns.TALK_KEEP then return nil, "too old" end
     local past, k = ns.talkBook(db).past, e.name:lower()
     local old = past[k]
     if old and (e.at < old.at or e.at == old.at and e.by <= old.by) then return nil, "already newer" end
     past[k] = e
+    pastTrim(db, now)
+    if not past[k] then return nil, "list is full" end
     return "past-member"
 end
 -- One name on each line: Name, old rank, era or game.

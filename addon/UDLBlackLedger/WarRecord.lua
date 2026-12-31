@@ -258,12 +258,25 @@ end
 -- names first, the longest unseen first, so made-up names cannot push out the names others met.
 -- Names on Kill on Sight stay. A name written before this version says nothing about who brought it, and stays too.
 ns.ENEMIES_MEMBER = 500
+local function warMemberSort(a, b)
+    if a.at ~= b.at then return a.at > b.at end
+    return a.key < b.key
+end
 function ns.warMemberTrim(db, who)
-    local g, rows = guildWar(db), {}
+    local g, n = guildWar(db), 0
     for name, e in pairs(g.enemies) do
-        if e.from == who and not g.kos[name] then rows[#rows+1] = {at = tonumber(e.lastSeen) or 0, key = name, drop = function() g.enemies[name] = nil; ns.wantedChanged(db) end} end
+        if e.from == who and not g.kos[name] then n = n + 1 end
     end
-    if #rows > ns.ENEMIES_MEMBER then ns.newestStay(rows, ns.ENEMIES_MEMBER) end
+    if n <= ns.ENEMIES_MEMBER then return end
+    local rows = {}
+    for name, e in pairs(g.enemies) do
+        if e.from == who and not g.kos[name] then
+            rows[#rows + 1] = {at = tonumber(e.lastSeen) or 0, key = name}
+        end
+    end
+    table.sort(rows, warMemberSort)
+    for i = ns.ENEMIES_MEMBER + 1, #rows do g.enemies[rows[i].key] = nil end
+    ns.wantedChanged(db)
 end
 
 -- 0.253.0: both books of enemies grew with every name for as long as the guild plays. Over the limit, those met least

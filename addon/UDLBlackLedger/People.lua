@@ -355,6 +355,25 @@ local function adoptPeople(db, r, roster)
     db.gatekeeper = {name = r.name ~= "" and r.name or nil, pid = r.name ~= "" and ns.idOf(db, r.name) or nil, at = r.at}
     return "gatekeeper", r.name
 end
+local function trimPeopleVotes(db, now)
+    local votes, done = db.peopleVotes, {}
+    if type(votes) ~= "table" then return end
+    local cutoff = now - 30 * 86400
+    for k, v in pairs(votes) do
+        if type(v) ~= "table" then
+            votes[k] = nil
+        elseif v.done then
+            done[#done + 1] = {k = k, at = tonumber(v.at) or 0}
+        elseif (tonumber(v.at) or 0) < cutoff then
+            votes[k] = nil
+        end
+    end
+    local limit = ns.RULING_KEEP + 2
+    if #done > limit then
+        table.sort(done, function(a, b) if a.at ~= b.at then return a.at > b.at end return a.k < b.k end)
+        for i = limit + 1, #done do votes[done[i].k] = nil end
+    end
+end
 function ns.receivePeopleRecord(db, json, record, sender, me, roster, sealed, now)
     now = now or time()
     ns.rulings(db)
@@ -363,6 +382,7 @@ function ns.receivePeopleRecord(db, json, record, sender, me, roster, sealed, no
         local kind, reason = adoptPeople(db, record, roster)
         if not kind then return nil, reason end
         db.peopleVotes[key] = {json = ns.minify(json), sealers = {}, at = now, done = true}
+        trimPeopleVotes(db, now)
         return "people-sealed", ns.minify(json)
     end
     local seat = roster[sender] and roster[sender].rank == "Inner Council" and roster[sender].seat
@@ -372,8 +392,10 @@ function ns.receivePeopleRecord(db, json, record, sender, me, roster, sealed, no
     if vote.done then return "people-known", record.id end
     vote.sealers[tostring(sender)] = seat
     db.peopleVotes[key] = vote
-    if not ns.sealsComplete(vote) then return "people-vote", key end
+    trimPeopleVotes(db, now)
+    if not ns.sealsComplete(vote, roster) then return "people-vote", key end
     vote.done = true
+    trimPeopleVotes(db, now)
     return adoptPeople(db, record, roster)
 end
 -- What an Inner Council member says again to those who come online: the sealed rulings and the Gatekeeper.

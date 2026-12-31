@@ -222,11 +222,25 @@ function ns.takeTourneyCopy(db, record, sender, roster, now, me)
     waiting[sender] = {at = now, copy = copy}
     return "tourney-known", record.id
 end
+ns.TOURNEYS_MEMBER = 20
+local function trimTourneys(all, org, now)
+    local cutoff = now - (ns.TOURNEY_KEEP or 14 * 86400) * 2
+    local rows = {}
+    for id, t in pairs(all) do
+        if type(t) ~= "table" or (t.state ~= "Running" and (tonumber(t.at) or 0) < cutoff) then
+            all[id] = nil
+        elseif ns.sameName(t.organizer, org) then
+            rows[#rows + 1] = {at = tonumber(t.at) or 0, key = id, drop = function() all[id] = nil end}
+        end
+    end
+    ns.newestStay(rows, ns.TOURNEYS_MEMBER)
+end
 function ns.receiveTourneyState(db, record, sender, roster, now, me)
     local member, all = roster[sender], ns.tourneys(db)
     if not member or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
     if not organizer(member.rank) then return nil, "Knights and Inner Council run tournaments" end
-    local old = type(record.id) == "string" and all[record.id]
+    if type(record.id) ~= "string" or record.id == "" or #record.id > 80 then return nil, "invalid tournament" end
+    local old = all[record.id]
     if old == false or old and not ns.sameName(old.organizer, sender) then return nil, "only the organizer runs the bracket" end
     -- Your own, heard back: yours is newer.
     if old and me and ns.sameName(sender, me) then return "tourney-known", old.id end
@@ -263,6 +277,7 @@ function ns.receiveTourneyState(db, record, sender, roster, now, me)
     end
     if old and ns.buildTourneyState(old) == ns.buildTourneyState(t) then return "tourney-known", t.id end
     all[t.id] = t
+    trimTourneys(all, short(sender), now)
     return (old or t.state ~= "Sign-ups") and "tourney-move" or "tourney", t.id
 end
 function ns.receiveTourney(db, record, sender, roster, now)
@@ -271,10 +286,11 @@ function ns.receiveTourney(db, record, sender, roster, now)
     local all = ns.tourneys(db)
     if record.schema == "udl.tourney" then
         if not organizer(member.rank) then return nil, "Knights and Inner Council run tournaments" end
-        if type(record.id) ~= "string" then return nil, "invalid tournament" end
-        all[record.id] = all[record.id] or {id = record.id, organizer = short(sender), name = tostring(record.name), format = record.format == "double" and "double" or "single",
-            bestOf = tonumber(record.bestOf) == 3 and 3 or 1, rule = tostring(record.rule or ""), place = tostring(record.place or ""), at = tonumber(record.at) or now,
+        if type(record.id) ~= "string" or record.id == "" or #record.id > 80 then return nil, "invalid tournament" end
+        all[record.id] = all[record.id] or {id = record.id, organizer = short(sender), name = tostring(record.name):sub(1, 40), format = record.format == "double" and "double" or "single",
+            bestOf = tonumber(record.bestOf) == 3 and 3 or 1, rule = tostring(record.rule or ""):sub(1, 120), place = tostring(record.place or ""):sub(1, 60), at = tonumber(record.at) or now,
             fighters = {}, losses = {}, rounds = {}, state = "Sign-ups"}
+        trimTourneys(all, short(sender), now)
         return "tourney", record.id
     end
     local t = all[record.id]

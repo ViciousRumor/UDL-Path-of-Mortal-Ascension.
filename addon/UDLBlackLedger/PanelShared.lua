@@ -1460,13 +1460,14 @@ function G.reach(key)
 end
 
 function G.featureCardsBack()
-    for c in pairs(G.featureHid or {}) do cards[c]:SetShown(true) end
-    G.featureHid = nil
+    if not G.featureHid then return end
+    for c in pairs(G.featureHid) do cards[c]:SetShown(true); G.featureHid[c] = nil end
 end
 
 -- A module switched off leaves the menus: its screens are hidden wherever they would show.
 function G.applyFeatureCards()
-    local open = {}
+    local open = G.featureOpen
+    if open then for k in pairs(open) do open[k] = nil end else open = {}; G.featureOpen = open end
     for _, f in ipairs(ns.FEATURES) do
         if not G.featureOn(f.key) then
             for _, c in ipairs(f.cards or {}) do G.featureCardHide(c) end
@@ -1526,6 +1527,15 @@ function G.askPlace(f, keep)
     f:ClearAllPoints()
     f:SetPoint("TOP", UIParent, "TOP", 0, y)
 end
+function G.askFitHeight(f, floor)
+    if not (f and f.title and f.line) then return end
+    local th = tonumber((f.title:GetStringHeight())) or 0
+    local lh = tonumber((f.line:GetStringHeight())) or 0
+    if th <= 0 then th = 14 end
+    if lh <= 0 then lh = 12 end
+    f:SetHeight(math.max(floor or 96, math.ceil(th + lh + 58)))
+end
+
 function G.shareAsk()
     if not (db and db.ui and db.ui.shareAsk) then return nil end
     local f = G.shareFrame
@@ -1541,6 +1551,7 @@ function G.shareAsk()
         f.bg:SetVertexColor(.051, .047, .043, .96)
         f.title = f:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
         f.title:SetPoint("TOP", 0, -10)
+        f.title:SetWidth(446)
         f.title:SetText("Share your place on the Guild Map?")
         f.line = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         f.line:SetPoint("TOP", f.title, "BOTTOM", 0, -6)
@@ -1560,6 +1571,7 @@ function G.shareAsk()
     end
     pcall(G.lookPanel, f, f.bg)
     G.boxLook(f.yes, false, true); G.boxLook(f.no, false, false)
+    G.askFitHeight(f, 96)
     G.askPlace(f, f:IsShown())
     f:Show()
     return f
@@ -1579,6 +1591,7 @@ function G.setupFrameMake()
     f.bg:SetVertexColor(.051, .047, .043, .96)
     f.title = f:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     f.title:SetPoint("TOP", 0, -10)
+    f.title:SetWidth(432)
     f.line = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     f.line:SetPoint("TOP", f.title, "BOTTOM", 0, -6)
     f.line:SetWidth(476)
@@ -1633,6 +1646,7 @@ function G.setupDraw()
     pcall(G.tourDraw)
     pcall(G.lookPanel, f, f.bg)
     for _, b in ipairs(f.buttons) do pcall(G.skin, b) end
+    G.askFitHeight(f, 96)
     G.askPlace(f, f:IsShown())
     f:Show()
     return f
@@ -1740,6 +1754,7 @@ function G.foldOffer(force)
         f.bg:SetVertexColor(.051, .047, .043, .96)
         f.title = f:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
         f.title:SetPoint("TOP", 0, -10)
+        f.title:SetWidth(446)
         f.line = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         f.line:SetPoint("TOP", f.title, "BOTTOM", 0, -6)
         f.line:SetWidth(410)
@@ -1764,6 +1779,7 @@ function G.foldOffer(force)
     f.line:SetText(table.concat(names, ", ") .. (all > 3 and (" and " .. (all - 3) .. " more") or "") .. ". Settings, Profiles brings them back")
     pcall(G.lookPanel, f, f.bg)
     G.boxLook(f.yes, false, true); G.boxLook(f.no, false, false)
+    G.askFitHeight(f, 96)
     G.askPlace(f, f:IsShown())
     f:Show()
     return f
@@ -2802,12 +2818,13 @@ function G.undoRun(name, fn, how)
         return fn()
     end
     if G.undoOn or not (db and courier) or not G.featureOn("undo") then return fn() end
+    if not how and ns.undoReadOnly and ns.undoReadOnly(name) then return fn() end
     local setting = how == "setting"
     local p = {name = name, db = db, courier = courier, sent = 0, order = {}, chat = {}, view = G.nav and G.nav.view, key = evidenceKey, setting = setting}
     p.boxes = G.undoBoxes(p.view)
     local root, skip = {db, evidenceDrafts}, {}
     if setting then root[3] = G.account()
-    else for _, k in ipairs({"ui", "seen", "outbox"}) do if type(db[k]) == "table" then skip[db[k]] = true end end end
+    else for _, k in ipairs({"ui", "seen", "outbox", "keptKnown", "keptTold", "heard", "lastSeen", "knownMembers"}) do if type(db[k]) == "table" then skip[db[k]] = true end end end
     local seen = ns.journalStart(root, skip)
     local keep = courier
     G.undoOn, keep.holding = p, p
@@ -3077,17 +3094,23 @@ function G.riteDraw()
 end
 
 -- Seconds your clock is ahead of UTC, and your local day number.
+function G.rawOffset(now)
+    if type(now) ~= "number" or now < 86400 then return 0 end
+    local l, u = date("*t", now), date("!*t", now)
+    if type(l) ~= "table" or type(u) ~= "table" then return 0 end
+    local diff = (l.hour * 60 + l.min) - (u.hour * 60 + u.min)
+    if l.yday ~= u.yday then diff = diff + ((l.year > u.year or (l.year == u.year and l.yday > u.yday)) and 1440 or -1440) end
+    return diff * 60
+end
+
 function G.localOffset(now)
     if type(now) ~= "number" or now < 86400 then return 0 end
     -- 0.252.0: whole minutes, and it can only change as a minute begins, so one answer serves the minute.
     local minute, kept = math.floor(now / 60), G.offsetKept
     if kept and kept.minute == minute and kept.date == date then return kept.secs end
-    local l, u = date("*t", now), date("!*t", now)
-    if type(l) ~= "table" or type(u) ~= "table" then return 0 end
-    local diff = (l.hour * 60 + l.min) - (u.hour * 60 + u.min)
-    if l.yday ~= u.yday then diff = diff + ((l.year > u.year or (l.year == u.year and l.yday > u.yday)) and 1440 or -1440) end
-    G.offsetKept = {minute = minute, date = date, secs = diff * 60}
-    return diff * 60
+    local secs = G.rawOffset(now)
+    G.offsetKept = {minute = minute, date = date, secs = secs}
+    return secs
 end
 
 -- 0.256.0 (Decide 235): Daily tasks read the member's own time from here (Social.lua, ns.dailyDay).
@@ -3096,18 +3119,29 @@ function ns.ownOffset(now) return G.localOffset(now) end
 -- Days and nights are counted on the game server's clock, so moving the computer's clock deals nothing new.
 function G.dayStart(now)
     if type(now) ~= "number" or now < 86400 then return now - (now + G.localOffset(now)) % 86400 end
+    local off = G.localOffset(now)
+    local kept = G.offsetKept
+    if kept and kept.dayStart then return kept.dayStart end
     local l = date("*t", now)
-    if type(l) ~= "table" then return now - (now + G.localOffset(now)) % 86400 end
+    if type(l) ~= "table" then return now - (now + off) % 86400 end
     local est = now - (l.hour * 3600 + l.min * 60 + l.sec)
-    return est + (G.localOffset(now) - G.localOffset(est))
+    local midOff = G.rawOffset(est)
+    local mid = est + (off - midOff)
+    if kept then kept.dayStart, kept.midOff = mid, midOff end
+    return mid
 end
 
 function G.localAt(now, hour)
     local mid = G.dayStart(now)
+    local kept = G.offsetKept
+    local hit = type(now) == "number" and kept and kept.minute == math.floor(now / 60) and kept.date == date
+    if hit and kept[hour] then return kept[hour] end
     local est = mid + hour * 3600
-    local t = est + (G.localOffset(mid) - G.localOffset(est))
+    local midOff = hit and kept.midOff or G.rawOffset(mid)
+    local t = est + (midOff - G.rawOffset(est))
     local l = t >= 86400 and date("*t", t)
-    if type(l) == "table" and l.hour ~= hour % 24 then return est end
+    if type(l) == "table" and l.hour ~= hour % 24 then t = est end
+    if hit then kept[hour] = t end
     return t
 end
 
@@ -4148,7 +4182,7 @@ end
 
 -- The folded window: drawn in its chosen style, at its saved place. It stays on screen while the main window is open
 -- too (unless Settings says only when minimized), so changes to it show at once.
-function G.refreshMiniBar()
+function G.refreshMiniBar(counts)
     if not (db and db.ui) then return end
     local t = G.theme()
     local bgc = t.background or {.06, .05, .05}
@@ -4160,7 +4194,7 @@ function G.refreshMiniBar()
     local p = db.ui.miniPoint
     if type(p) == "table" then G.miniBar:ClearAllPoints(); G.miniBar:SetPoint(p[1] or "TOP", UIParent, p[2] or "TOP", p[3] or 0, p[4] or -120) end
     local total = 0
-    for _, n in pairs(G.badgeCounts()) do total = total + n end
+    for _, n in pairs(counts or G.badgeCounts()) do total = total + n end
     G.miniBar.text:SetText("The Black Ledger")
     local open = frame:IsShown()
     G.miniBar.waiting:SetText(total > 0 and (total .. " waiting for you") or (open and "Select to fold" or "Select to open"))
@@ -4760,7 +4794,7 @@ function G.layout()
         for _, b in pairs(G.helpButtons) do b:Hide() end
         G.helpHidden = true
     end
-    if G.miniBar:IsShown() then pcall(G.refreshMiniBar) end
+    if G.miniBar:IsShown() then pcall(G.refreshMiniBar, counts) end
     -- The list of screens grows a little for a long name.
     if G.nav.view == "settings" then G.settingsLinkRows() end
     local sideX, sideWidth = 10, math.max(ns.MODERN.listWidth, G.sideNeed() - 26)
@@ -6015,6 +6049,9 @@ function G.doWork(kind)
         end
     elseif kind == "paint" then G.paintMap()
     elseif kind == "fill" then G.fillStep()
+    elseif kind == "trackerdirty" then
+        local ok, err = G.timed("trackers", G.trackerDirtySlice)
+        if not ok then error(err) end
     else
         local fn = kind == "scans" and G.scanTick or kind == "map" and G.mapTick or G.trackerSlice
         local ok, err = G.timed(kind, fn)
@@ -6101,17 +6138,17 @@ end
 -- The minimap button: click to open or close, right-click for Settings, drag it around the minimap's edge.
 -- Ease (0.96.0, Ease.lua): What should I do now, a wider search, the guided tour, the login line, hover help,
 -- two more key bindings, WeakAuras events, the display bar, AtlasLoot, the shopping list and chat links.
-function G.whatNow()
+function G.whatNow(counts)
     if not (db and me and G.featureOn("whatnow")) then return nil end
     local rank = G.pathRank() or "Recruit"
     local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
-    local rawCounts = G.ezSample and G.ezSample.counts or G.badgeCounts()
-    local counts = rawCounts
+    local rawCounts = counts or (G.ezSample and G.ezSample.counts) or G.badgeCounts()
+    local shownCounts = rawCounts
     if hide then
-        counts = {}
-        for k, v in pairs(rawCounts or {}) do if not hide[k] then counts[k] = v end end
+        shownCounts = {}
+        for k, v in pairs(rawCounts or {}) do if not hide[k] then shownCounts[k] = v end end
     end
-    local ctx = {counts = counts, titles = G.titles, rank = rank, hasPath = db.path ~= nil, pathSent = ns.pathSent(db, courier, roster),
+    local ctx = {counts = shownCounts, titles = G.titles, rank = rank, hasPath = db.path ~= nil, pathSent = ns.pathSent(db, courier, roster),
         shown = function(key) return cards[key] ~= nil and cards[key]:IsShown() and not (db.ui.hidden and db.ui.hidden[key]) and not (hide and hide[key]) end}
     if rank == "Recruit" then ctx.steps = ns.firstSteps(db, me) end
     ctx.oath = G.nextOath()
@@ -6614,6 +6651,11 @@ function G.endPractice()
     pcall(G.practiceRunOut, P)
     G.undoSettle()
     db, me, roster, courier = P.real.db, P.real.me, P.real.roster, P.real.courier
+    for _, pdb in pairs(P.dbs or {}) do if type(pdb) == "table" then pdb.ui = nil end end
+    local pstore = G.practiceStore and G.practiceStore()
+    if pstore and type(pstore.personas) == "table" then
+        for _, pdb in pairs(pstore.personas) do if type(pdb) == "table" then pdb.ui = nil end end
+    end
     ns.chronDraftLoaded = nil
     -- 0.171.0: your own vow waited while you practiced, if it still has time left.
     ns.me, G.vow = me, P.real.vow and P.real.vow.till >= time() and P.real.vow or nil

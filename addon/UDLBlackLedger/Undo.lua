@@ -120,6 +120,19 @@ function ns.undoSetting(name)
     name = tostring(name or "")
     return name == "A to Z" or name:find("^Reset") ~= nil or name:find("^Clear") ~= nil
 end
+ns.UNDO_VIEW = {
+    ["Previous"] = true, ["Next"] = true, ["Preview"] = true, ["Open"] = true,
+    ["Open Overlord"] = true, ["Close form"] = true, ["Search"] = true, ["Search rulings"] = true,
+    ["Next battle"] = true, ["Next title"] = true, ["Next death"] = true, ["Next request"] = true, ["Next warband"] = true,
+    ["Back to Settings"] = true,
+}
+function ns.undoReadOnly(name)
+    if type(name) ~= "string" or name == "" then return false end
+    if ns.UNDO_VIEW[name] then return true end
+    return name:find("^< ") ~= nil or name:find(" >$") ~= nil
+        or name:find("^Show: ") ~= nil or name:find("^Copy") ~= nil
+        or name:find("^Back to ") ~= nil
+end
 ns.UNDO_TIMES = {5, 10, 20, 30}
 function ns.undoSeconds(ui)
     local n = tonumber(ui and ui.undoTime)

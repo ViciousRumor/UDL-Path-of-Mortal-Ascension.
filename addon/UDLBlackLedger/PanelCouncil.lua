@@ -54,13 +54,17 @@ function describePetition(entry)
         for _, item in ipairs(logged) do
             local answers = db.witness and db.witness[tostring(entry.character):lower() .. "|" .. item.id] or {}
             local parts = {}
+            local shared = not ns.witnessSharedDetail or ns.witnessSharedDetail(item.detail)
             for _, name in ipairs(item.with) do
                 if not ns.sameName(name, entry.character) then
                     local answer = answers[name]
-                    parts[#parts+1] = safeText(name) .. (answer == true and " confirmed" or answer == false and " did NOT log it" or " (not yet answered)")
+                    if answer ~= nil or shared then
+                        parts[#parts+1] = safeText(name) .. (answer == true and " confirmed" or answer == false and " did NOT log it" or " (not yet answered)")
+                    end
                 end
             end
-            rows[#rows+1] = "  • " .. safeText(item.detail) .. ": " .. (#parts > 0 and table.concat(parts, ", ") or "no UDL witness")
+            local statusText = #parts > 0 and table.concat(parts, ", ") or (not shared and "personal log" or "no UDL witness")
+            rows[#rows+1] = "  • " .. safeText(item.detail) .. ": " .. statusText
                 .. (matches[item.id] and (". Matched by " .. safeText(table.concat(matches[item.id], ", "))) or "")
         end
     end

@@ -325,9 +325,9 @@ function ns.receiveCommunity(db, json, record, sender, me, roster)
         db.newsJson[record.key] = ns.minify(json)
         return "news", added and record.key or nil
     elseif record.schema == "udl.poll" then
-        if not (type(record.id) == "string" and type(record.question) == "string" and type(record.options) == "table"
-            and #record.options >= 2 and #record.options <= 6 and type(record.postedAt) == "string") then return nil, "invalid poll" end
-        for _, o in ipairs(record.options) do if type(o) ~= "string" then return nil, "invalid poll" end end
+        if not (type(record.id) == "string" and #record.id <= 80 and type(record.question) == "string" and #record.question <= 300
+            and type(record.options) == "table" and #record.options >= 2 and #record.options <= 6 and type(record.postedAt) == "string") then return nil, "invalid poll" end
+        for _, o in ipairs(record.options) do if type(o) ~= "string" or #o > 120 then return nil, "invalid poll" end end
         if not (ns.sameName(record.by, sender) and council) then return nil, "only Inner Council asks the guild" end
         db.polls = db.polls or {}
         local old = db.polls[record.id]
@@ -337,6 +337,13 @@ function ns.receiveCommunity(db, json, record, sender, me, roster)
             by = record.by, postedAt = old and old.postedAt or record.postedAt,
             closedAt = record.closed == true and (type(record.closedAt) == "string" and record.closedAt or record.postedAt) or nil,
             closed = record.closed == true}
+        local closedRows = {}
+        for id, p in pairs(db.polls) do
+            if p.closed then
+                closedRows[#closedRows + 1] = {at = tostring(p.closedAt or p.postedAt or ""), key = id, drop = function() db.polls[id] = nil end}
+            end
+        end
+        ns.newestStay(closedRows, ns.POLLS_MOST or 100)
         return "poll", record.id
     elseif record.schema == "udl.vote" then
         if not (type(record.pollId) == "string" and type(record.choice) == "number" and type(record.votedAt) == "string") then
@@ -373,14 +380,30 @@ function ns.receiveCommunity(db, json, record, sender, me, roster)
     elseif record.schema == "udl.council-note" then
         if not (ns.sameName(record.author, sender) and council) then return nil, "only Inner Council writes member notes" end
         if not (roster[me] and roster[me].rank == "Inner Council") then return nil, "not for this character" end
-        if not (type(record.id) == "string" and type(record.member) == "string" and type(record.text) == "string") then return nil, "invalid note" end
+        if not (type(record.id) == "string" and #record.id <= 80 and type(record.member) == "string" and #record.member <= 48
+            and type(record.text) == "string" and #record.text <= 1000) then return nil, "invalid note" end
         db.councilNotes = db.councilNotes or {}
-        local list = db.councilNotes[key(record.member)] or {}
+        local mk = key(record.member)
+        local list = db.councilNotes[mk] or {}
         local old = list[record.id]
         if old and not ns.sameName(old.author, record.author) then return nil, "note belongs to someone else" end
         list[record.id] = {json = ns.minify(json), id = record.id, member = record.member, author = record.author, text = record.text,
             at = record.at, withdrawn = record.withdrawn == true}
-        db.councilNotes[key(record.member)] = list
+        db.councilNotes[mk] = list
+        local rows = {}
+        for mkey, notes in pairs(db.councilNotes) do
+            if type(notes) == "table" then
+                for nid, note in pairs(notes) do
+                    if type(note) == "table" and ns.sameName(note.author, sender) then
+                        rows[#rows + 1] = {at = tostring(note.at or ""), key = mkey .. "|" .. nid, drop = function()
+                            notes[nid] = nil
+                            if not next(notes) then db.councilNotes[mkey] = nil end
+                        end}
+                    end
+                end
+            end
+        end
+        ns.newestStay(rows, ns.COUNCIL_NOTES_MOST or 200)
         return "council-note", record.member
     elseif record.schema == "udl.conduct-warning" then
         -- Arrives only sealed (the Arch Lich and two Officers); kept by Inner Council and by the member it concerns.

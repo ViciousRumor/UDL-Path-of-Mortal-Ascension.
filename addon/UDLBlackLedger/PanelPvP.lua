@@ -248,20 +248,23 @@ function G.placeBountyLay(rule)
     local function high(fs) return math.ceil(tonumber((fs:GetStringHeight())) or 12) end
     local top = high(G.placeHelp) + 8
     local col = pad + math.max(wide(G.placeWho), wide(G.placeGoldLabel), wide(G.placeWhyLabel)) + 12
+    local wl, wf, wrap = 0, 0, false
+    if not whole then
+        wl, wf = wide(G.revengeLabel), wide(G.revengeFor)
+        wrap = col + 90 + 16 + wl + 12 + 60 + 10 + wf + 12 + 80 > right
+        if wrap then col = math.max(col, pad + wl + 12) end
+    end
     local step = math.max(28, high(G.placeWho) + 12)
     local y = -(top + 10)
     at(G.placeWho, pad, y - 4); at(target, col, y, right - col)
     y = y - step
     at(G.placeGoldLabel, pad, y - 4); at(gold, col, y, 90)
     if not whole then
-        local wl, wf = wide(G.revengeLabel), wide(G.revengeFor)
         local x = col + 90 + 16
-        if x + wl + 12 + 60 + 10 + wf + 12 + 80 > right then
+        if wrap then
             -- No room beside the gold: the revenge bonus has a line of its own.
             y = y - step
-            col = math.max(col, pad + wl + 12)
-            x = pad
-            at(G.revengeLabel, x, y - 4); x = col
+            at(G.revengeLabel, pad, y - 4); x = col
         else
             at(G.revengeLabel, x, y - 4); x = x + wl + 12
         end
@@ -295,7 +298,10 @@ end
 
 function G.registerBountyEvents(f)
     G.can.combatLog = false
-    for bountyEvent in pairs(G.bountyEvents) do pcall(f.RegisterEvent, f, bountyEvent) end
+    for bountyEvent in pairs(G.bountyEvents) do
+        if bountyEvent == "UNIT_HEALTH" and f.RegisterUnitEvent then pcall(f.RegisterUnitEvent, f, "UNIT_HEALTH", "target")
+        else pcall(f.RegisterEvent, f, bountyEvent) end
+    end
     for _, e in ipairs(G.GAME_EVENTS) do pcall(G.gameFrame.RegisterEvent, G.gameFrame, e) end
     G.killTestOn = pcall(G.killFrame.RegisterEvent, G.killFrame, "PARTY_KILL")
 end
@@ -458,6 +464,8 @@ function G.gameTestLevel()
     if level >= mine + 10 then G.gameNote("level", true, level) end
 end
 
+function G.scoreName(info) return info.name end
+
 -- The names on the scoreboard the game lets the addon read: how many rows, and a list of {name, faction}.
 function G.scoreRows()
     local get = C_PvP and C_PvP.GetScoreInfo
@@ -467,7 +475,7 @@ function G.scoreRows()
         local ok, info = pcall(get, i)
         if not ok or type(info) ~= "table" then break end
         n = n + 1
-        local okName, name = pcall(function() return info.name end)
+        local okName, name = pcall(G.scoreName, info)
         if okName and G.readable(name) and type(name) == "string" and name ~= "" then
             out[#out+1] = {name = name, faction = G.readableOr(info.faction)}
         end
@@ -746,6 +754,7 @@ function G.intelScan()
     local kind = G.instanceKind()
     if kind == "party" or kind == "raid" or kind == "pvp" or kind == "arena" then
         if G.intelList then G.intelList = nil; if G.drawTracker then pcall(G.drawTracker, "nearby") end end
+        G.heartSync()
         return
     end
     for _, unit in ipairs(G.intelUnits()) do
@@ -763,7 +772,14 @@ function G.intelScan()
     if db.ui.nearNotice == "popup" then pcall(G.nearNotice, list) end
     pcall(G.revenantCheck, list)
     pcall(G.crownPlates)
-    if G.drawTracker then pcall(G.drawTracker, "nearby"); if not ns.trackerHost(db.ui, "intelalert") then pcall(G.drawTracker, "intelalert") end end   -- inside Nearby enemies it was just drawn
+    G.heartSync()
+    if G.drawTracker then
+        local prev = G.trackerPass
+        G.trackerPass = prev or (G.trackerUi and G.trackerUi())
+        pcall(G.drawTracker, "nearby")
+        if not ns.trackerHost(db.ui, "intelalert") then pcall(G.drawTracker, "intelalert") end
+        G.trackerPass = prev
+    end
 end
 
 -- Speech, when the member turns it on, through the game's own text to speech.
@@ -1012,14 +1028,44 @@ function G.soulTick()
             pcall(G.bigAlert, ("Myrkul hungers: %s. %d minutes."):format(ns.hungerText(h), ns.HUNGER_LENGTH / 60), ns.lookColor(db.ui, "hunger"))
         end
     end
-    if G.drawTracker then pcall(G.drawTracker, "souls"); pcall(G.drawTracker, "fights"); if not ns.trackerHost(db.ui, "ferry") then pcall(G.drawTracker, "ferry") end end
+    if G.drawTracker then
+        for _, k in ipairs({"souls", "fights", "ferry"}) do
+            if k ~= "ferry" or not ns.trackerHost(db.ui, "ferry") then
+                local tf = G.trackerFrames and G.trackerFrames[k]
+                local def = G.TRACKER_BY and G.TRACKER_BY[k]
+                local shown = tf and tf.IsShown and tf:IsShown()
+                if shown or not def or not def.only or def.only(db) then
+                    if G.driver and G.queueTracker then G.queueTracker(k) else pcall(G.drawTracker, k) end
+                end
+            end
+        end
+    end
+end
+
+function G.heartStop()
+    local t = G.heartTicker
+    if type(t) == "table" and t.Cancel then pcall(t.Cancel, t) end
+    G.heartTicker = nil
+end
+
+function G.heartRun() G.timed("heartbeat", G.heartTick) end
+
+function G.heartSync()
+    local need = G.soulsOn() and db and db.ui and G.HEART_FILES[db.ui.heartbeat or "soft"] and ns.heartPace(G.nearCount(8))
+    if need then
+        if not G.heartTicker and C_Timer and C_Timer.NewTicker then
+            G.heartTicker = C_Timer.NewTicker(0.1, G.heartRun) or true
+        end
+    else
+        G.heartStop()
+    end
 end
 
 function G.heartTick()
-    if not G.soulsOn() then G.heartNext = nil; return end
+    if not G.soulsOn() then G.heartNext = nil; G.heartStop(); return end
     local file = G.HEART_FILES[db.ui.heartbeat or "soft"]
     local pace = file and ns.heartPace(G.nearCount(8))
-    if not pace then G.heartNext = nil; return end
+    if not pace then G.heartNext = nil; G.heartStop(); return end
     local now = GetTime and GetTime() or time()
     if not G.heartNext or now >= G.heartNext then
         if PlaySoundFile then pcall(PlaySoundFile, G.SOUND_DIR .. file .. ".ogg", "SFX") end
@@ -1489,6 +1535,12 @@ function G.mapTick()
     G.paintMap()
 end
 
+function G.paintMapHbd(pins, show, size)
+    local hbd = LibStub and LibStub("HereBeDragons-2.0", true)
+    local own = type(hbd) == "table" and not hbd:GetPlayerWorldPosition()
+    return G.painter.hbd(pins, show, size, own), own
+end
+
 function G.paintMap()
     local now = time()
     local show = db.showGuildMap ~= false
@@ -1499,11 +1551,7 @@ function G.paintMap()
     local nativeMini = true
     if pins and G.painter.hbd then
         -- Only retire native dots once the library has accepted this update.
-        local ok, count, ownMini = pcall(function()
-            local hbd = LibStub and LibStub("HereBeDragons-2.0", true)
-            local own = type(hbd) == "table" and not hbd:GetPlayerWorldPosition()
-            return G.painter.hbd(pins, show, size, own), own
-        end)
+        local ok, count, ownMini = pcall(G.paintMapHbd, pins, show, size)
         if ok and type(count) == "number" then
             G.mapPins, G.mapVia, nativeMini = pins, "HereBeDragons", ownMini
         else
@@ -1816,6 +1864,7 @@ end
 
 function G.cycleHeart()
     db.ui.heartbeat = G.cycle(G.HEART_STEPS, db.ui.heartbeat or "soft")
+    G.heartSync()
     if refresh then refresh() end
     return "Heartbeat: " .. G.heartName() .. "."
 end
@@ -2994,12 +3043,28 @@ function G.crownPlates()
     local c = ns.crown(db)
     local thief = G.featureOn("crown") and c.thief
     if not thief and not G.crownPlated then return end   -- 0.252.0: no thief, and no plate was ever marked
+    if not thief then
+        if G.crownMarked then
+            for plate in pairs(G.crownMarked) do
+                if plate.udlCrown then plate.udlCrown:SetShown(false) end
+                G.crownMarked[plate] = nil
+            end
+        end
+        for i = 1, 40 do
+            local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, G.PLATE_UNITS[i])
+            if ok and plate and not (plate.IsForbidden and plate:IsForbidden()) and plate.udlCrown then
+                plate.udlCrown:SetShown(false)
+            end
+        end
+        G.crownPlated = nil
+        return
+    end
     for i = 1, 40 do
-        local unit = "nameplate" .. i
+        local unit = G.PLATE_UNITS[i]
         local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, unit)
         if ok and plate and not (plate.IsForbidden and plate:IsForbidden()) then
             local name = UnitExists and UnitExists(unit) and G.enemyIn(unit)
-            local mark = thief and name and ns.sameName(name, thief)
+            local mark = name and ns.sameName(name, thief)
             if mark and not plate.udlCrown then
                 G.crownPlated = true
                 plate.udlCrown = plate:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
@@ -3007,10 +3072,15 @@ function G.crownPlates()
                 plate.udlCrown:SetTextColor(ns.hue("warn", 1, .72, .25))
             end
             if mark then
+                G.crownPlated = true
+                G.crownMarked = G.crownMarked or {}
+                G.crownMarked[plate] = true
                 -- 0.253.0: over the coin or skull when one stands above the nameplate, never on it.
                 local m = plate.udlMark
                 plate.udlCrown:ClearAllPoints()
                 plate.udlCrown:SetPoint("BOTTOM", m and m:IsShown() and m:GetPoint(1) == "BOTTOM" and m or plate, "TOP", 0, 2)
+            elseif G.crownMarked then
+                G.crownMarked[plate] = nil
             end
             if plate.udlCrown then plate.udlCrown:SetShown(mark and true or false) end
         end
@@ -4753,7 +4823,7 @@ function G.lwLeave(text)
     enemy = ns.shortName(enemy)
     enemy = enemy:sub(1, 1):upper() .. enemy:sub(2)
     assert(stake >= ns.LASTWORD_MIN and stake <= ns.LASTWORD_MAX, "Stake 5 to 25 Souls")
-    assert(not roster[enemy], "That is a guild member")
+    assert(not ns.rosterEntry(roster, enemy), "That is a guild member")
     pcall(G.lwSettle)
     local mine = ns.lastWordMine(db, me)
     assert(not mine, mine and ("Your last word on " .. mine.enemy .. " still stands. /bl lastword end takes it back") or "")
@@ -4920,7 +4990,7 @@ end
 function G.mkRepaint()
     if not (db and db.ui) then return end
     for i = 1, 40 do
-        local unit = "nameplate" .. i
+        local unit = G.PLATE_UNITS[i]
         if UnitExists and UnitExists(unit) then pcall(G.muPlate, unit) end
     end
     pcall(G.muTargetMark)
@@ -5296,11 +5366,12 @@ function G.mkTick()
     if not (db and db.ui) then return end
     local now = time()
     if G.mkSampleUntil and now >= G.mkSampleUntil then G.mkSample, G.mkSampleUntil = nil, nil; pcall(G.muTargetMark) end
-    if (G.mkTickAt or 0) > now - 3 then return end
-    G.mkTickAt = now
     -- 0.142.0: names whose days are over leave by themselves.
-    if (G.kosTickAt or 0) <= now - 60 then G.kosTickAt = now; pcall(ns.kosSettle, db) end
-    if G.featureOn("platemarks") then pcall(G.mkRepaint) end
+    if (G.kosTickAt or 0) <= now - 60 or (G.kosTickAt or 0) > now then
+        G.kosTickAt = now
+        pcall(ns.kosSettle, db)
+        if G.featureOn("platemarks") then pcall(G.mkRepaint) end
+    end
 end
 
 function G.mkCheckLines(out)
@@ -11489,6 +11560,7 @@ end
 -- 0.257.0: the chip at the end of the pill row. It shows the Enemy alerts choice of Settings, and a click changes that same choice.
 function G.intelAlertsFlip()
     db.ui.intelOff = not db.ui.intelOff
+    if G.syncUnitEvents then pcall(G.syncUnitEvents) end
     G.saveShared()
     refresh()
     return db.ui.intelOff and "Enemy alerts are off. Nearby enemies are not read and no enemy alert sounds." or "Enemy alerts are on."

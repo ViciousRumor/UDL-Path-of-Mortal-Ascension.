@@ -18,6 +18,7 @@ ns.OMEN_KILL_SOULS = 2           -- bonus Souls for a kill inside a forecast Blo
 ns.OMEN_STREAK_MARK = 10         -- nights for Reader of Omens
 ns.OMEN_CALM = 900               -- seconds before a Bloodtide that a marked zone is warned
 ns.OMEN_FOE_NEED = 5             -- sightings before a ladder enemy gets their own omen
+ns.OMEN_FOES_MOST = 100
 
 function ns.omens(db)
     db.omens = type(db.omens) == "table" and db.omens or {}
@@ -60,7 +61,7 @@ function ns.omenNote(db, record, now)
     if ns.huntedTier and (ns.huntedTier(db, enemy) or 0) > 0 then
         local f = o.foes[enemy] or {n = 0, at = {}}
         local spot = zone .. "|" .. (h % 24)
-        f.n, f.at[spot] = f.n + 1, (f.at[spot] or 0) + 1
+        f.n, f.at[spot], f.last = f.n + 1, (f.at[spot] or 0) + 1, now
         o.foes[enemy] = f
     end
     return true
@@ -76,6 +77,22 @@ function ns.omenTrim(db, now)
             if not next(weeks) then hours[h] = nil end
         end
         if not next(hours) then o.cells[zone] = nil; o.classes[zone] = nil end
+    end
+    local keep, foes = ns.OMEN_WEEKS * 604800, {}
+    for enemy, f in pairs(o.foes) do
+        if type(f) ~= "table" or (type(f.last) == "number" and now - f.last > keep) then
+            o.foes[enemy] = nil
+        else
+            foes[#foes + 1] = {name = enemy, last = type(f.last) == "number" and f.last or 0, n = tonumber(f.n) or 0}
+        end
+    end
+    if #foes > ns.OMEN_FOES_MOST then
+        table.sort(foes, function(a, b)
+            if a.last ~= b.last then return a.last > b.last end
+            if a.n ~= b.n then return a.n > b.n end
+            return a.name < b.name
+        end)
+        for i = ns.OMEN_FOES_MOST + 1, #foes do o.foes[foes[i].name] = nil end
     end
 end
 

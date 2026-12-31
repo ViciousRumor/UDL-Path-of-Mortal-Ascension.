@@ -39,10 +39,11 @@ G.TRACKERS = {
     end},
     {key = "goal", first = true, title = "Guild goal", view = "standings", lines = function(db, now)
         local _, roster, me = G.state()
-        local board = ns.leaderboard(db, me, ns.weekStats(db, now, roster), now, db.ui.standings, roster[me] and roster[me].rank == "Inner Council")
+        local stats = ns.weekStats(db, now, roster)
+        local board = ns.leaderboard(db, me, stats, now, db.ui.standings, roster[me] and roster[me].rank == "Inner Council")
         local g = board.goal
         local pct = math.min(100, math.floor(g.total * 100 / math.max(1, g.target)))
-        local mine = ns.weekStats(db, now, select(2, G.state()))[g.kind] or 0
+        local mine = stats[g.kind] or 0
         return {{("%d / %d %s%s"):format(g.total, g.target, g.name, g.check and " Check" or ""), "gold"}, {("[%s%s] %d%%"):format(string.rep("|", math.floor(pct / 5)),
             string.rep(".", 20 - math.floor(pct / 5)), pct)}, {"Your part: " .. mine}}
     end},
@@ -928,7 +929,8 @@ local function cardLay(f, i, row, y, o)
         local name, long = fs:GetText(), ""
         for word in tostring(d.name or name or ""):gmatch("%S+") do if #word > #long then long = word end end
         fs:SetText(long)
-        if (tonumber((fs:GetUnboundedStringWidth())) or 0) > math.max(40, o.width - x - right - chip) then
+        local unbounded = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or (fs.GetStringWidth and fs:GetStringWidth()) or 0
+        if (tonumber(unbounded) or 0) > math.max(40, o.width - x - right - chip) then
             under = o.text + 6
             c.chip:ClearAllPoints()
             c.chip:SetPoint("BOTTOMRIGHT", c.at, "BOTTOMRIGHT", -right - 4, 6)
@@ -1362,6 +1364,33 @@ local function fitTitle(f, font, size, room)
     end
     return size
 end
+local function sameRow(a, b)
+    if a == b then return true end
+    if type(a) ~= "table" or type(b) ~= "table" then return false end
+    for k, v in pairs(a) do
+        if k == "card" then
+            if not G.sameFields(v, b.card) then return false end
+        elseif b[k] ~= v then return false end
+    end
+    for k in pairs(b) do if a[k] == nil then return false end end
+    return true
+end
+
+local function placeTracker(ui, f, s, key, scale)
+    local p = s.point
+    if type(p) == "table" then f.freeAt = nil elseif not f.dragging then f.freeAt = trackerFree(ui, f, key, scale) end
+    local spot = type(p) == "table" and table.concat({tostring(p[1]), tostring(p[2]), tostring(p[3]), tostring(p[4])}, "|") or f.freeAt and ("free|%s|%s|%s"):format(f.freeAt[1], f.freeAt[2], scale)
+    if not f.dragging and f.placedAt ~= spot then
+        f:ClearAllPoints()
+        if type(p) == "table" then
+            f:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+        else
+            f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", f.freeAt[1] / scale, f.freeAt[2] / scale)
+        end
+        f.placedAt = spot
+    end
+end
+
 function G.drawTracker(key)
     if G.practice and G.practice.acting then return end   -- 0.168.0: a practice guildmate, not you
     local ui = G.trackerUi()
@@ -1375,8 +1404,9 @@ function G.drawTracker(key)
         return
     end
     -- 0.252.0: a tracker that is off and was never drawn has nothing to work out, unless its choices or layout mode are open.
+    local combat = G.inCombat or (InCombatLockdown and InCombatLockdown() == true) or false
     local shown = s.shown or key == "nearby" and ui.nearNotice == "list" and not ui.intelOff and G.intelList and #G.intelList > 0
-        and not G.inCombat and not (InCombatLockdown and InCombatLockdown()) and not G.hushed()
+        and not combat and not G.hushed()
     if not shown and not f and key ~= "proof" and not G.layoutOn and not (G.trackerMenu and G.trackerMenu.key == key) then return end
     if key == "run" and ns.trackerHost(ui, "dungeon") then def = G.mergedRunDef() end
     local quiet = s.quiet and ns.levelsOn(ui)
@@ -1391,7 +1421,7 @@ function G.drawTracker(key)
         def = G.mergedDef(key, parts, G.trackerOpt(ui, s, "lines"))
     end
     if f then f.liveDef = def end
-    local hide = not shown or (G.inCombat and (quiet or G.trackerOpt(ui, s, "hideCombat"))) or (ui.trackersOff == true)
+    local hide = not shown or (combat and (quiet or G.trackerOpt(ui, s, "hideCombat"))) or (ui.trackersOff == true)
         or (parts and #parts == 0)
         or (not parts and (away and not G.INSTANCE_OK[key] or def.only and not def.only(db)))
         or (G.proofHiding and key ~= "proof")
@@ -1415,6 +1445,7 @@ function G.drawTracker(key)
         local ok, got = pcall(def.lines, db, time())
         rows = ok and got or {{"Not available right now."}}
     end
+    local own = not mini and ns.iconChoice(ui, "tracker", key)
 
     -- Compare the rendered values, never just the record identity. Actions
     -- and previews may depend on state outside the rows.
@@ -1424,7 +1455,8 @@ function G.drawTracker(key)
         stamp = {theme=t, look=G.lookNow(), cards=G.trackerCards(key), title=def.title, mini=mini,
             font=ui.fonts, stream=ns.stream and ns.stream.on, scale=o("scale"), alpha=o("alpha"),
             width=o("width"), text=o("text"), lines=o("lines"), tint=tint, locked=o("locked"),
-            compact=ui.compact, icons=ui.icons, styled=look, palette=ns.paletteNow,
+            compact=ui.compact, icon=own and own.icon or false, iconTex=own and own.tex or false,
+            iconSlot=own and own.slot or false, styled=look, palette=ns.paletteNow,
             rootW=UIParent:GetWidth(), rootH=UIParent:GetHeight()}
         for k, v in pairs(s) do
             if type(v) == "table" then
@@ -1433,10 +1465,11 @@ function G.drawTracker(key)
         end
         if G.trackerPass and f:IsShown() and G.sameFields(old, stamp) and f.allRows and #rows == #f.allRows then
             local same = true
-            for i, row in ipairs(rows) do if not G.sameFields(row, f.allRows[i]) then same = false break end end
+            for i, row in ipairs(rows) do if not sameRow(row, f.allRows[i]) then same = false break end end
             if same then
                 -- A window fade can restore button alpha even when the rows are unchanged.
                 if f.mLook then f.mLook() end
+                if type(s.point) ~= "table" and not f.dragging then placeTracker(ui, f, s, key, tonumber(o("scale")) or 1) end
                 f.paintStamp = old
                 return
             end
@@ -1447,7 +1480,7 @@ function G.drawTracker(key)
                 local changed
                 for i, row in ipairs(rows) do
                     local prev, fs = f.allRows[i], f.lines[i]
-                    if not G.sameFields(row, prev) then
+                    if not sameRow(row, prev) then
                         if changed or not fs or not fs:IsShown() or row[3] or prev[3] or row[2] ~= prev[2]
                             or type(row[1]) ~= "string" or type(prev[1]) ~= "string"
                             or not row[1]:find("%d") or row[1]:gsub("%d", "") ~= prev[1]:gsub("%d", "")
@@ -1462,6 +1495,7 @@ function G.drawTracker(key)
                     if height == fs:GetStringHeight() then
                         f.paintStamp, f.allRows = old, rows
                         if f.mLook then f.mLook() end
+                        if type(s.point) ~= "table" and not f.dragging then placeTracker(ui, f, s, key, tonumber(o("scale")) or 1) end
                         return
                     end
                 end
@@ -1486,7 +1520,6 @@ function G.drawTracker(key)
     if key == "wanted" then f.title:SetText("Most Wanted - top " .. G.wantedCount())
     elseif f.titleText ~= def.title then f.titleText = def.title; f.title:SetText(def.title) end
     -- 0.134.0: an icon beside the title, when the member chose one.
-    local own = not mini and ns.iconChoice(ui, "tracker", key)
     if own and not f.icon then
         f.icon = f:CreateTexture(nil, "OVERLAY")
         f.icon:SetPoint("TOPLEFT", 5, -3)
@@ -1611,19 +1644,7 @@ function G.drawTracker(key)
     f:SetSize(mini and (buttons * 20 + 4) or width, mini and 22 or (28 + tall + (action and 28 or 0) + hintH))
     -- Place the tracker only when its saved spot changes, and never while it is being dragged:
     -- re-anchoring every refresh made a dragged tracker jump back under the cursor.
-    local p = s.point
-    local scale = tonumber(o("scale")) or 1
-    if type(p) == "table" then f.freeAt = nil elseif not f.dragging then f.freeAt = trackerFree(ui, f, key, scale) end
-    local spot = type(p) == "table" and table.concat({tostring(p[1]), tostring(p[2]), tostring(p[3]), tostring(p[4])}, "|") or f.freeAt and ("free|%s|%s|%s"):format(f.freeAt[1], f.freeAt[2], scale)
-    if not f.dragging and f.placedAt ~= spot then
-        f:ClearAllPoints()
-        if type(p) == "table" then
-            f:SetPoint(p[1], UIParent, p[2], p[3], p[4])
-        else
-            f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", f.freeAt[1] / scale, f.freeAt[2] / scale)
-        end
-        f.placedAt = spot
-    end
+    placeTracker(ui, f, s, key, tonumber(o("scale")) or 1)
     f:Show()
     f.paintStamp = stamp
 end
@@ -1934,6 +1955,8 @@ local function trackerMenuMake()
     m.bg:SetVertexColor(.06, .05, .05, .96)
     m.title = m:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     m.title:SetPoint("TOPLEFT", 10, -8)
+    m.title:SetWidth(320)
+    if m.title.SetWordWrap then m.title:SetWordWrap(false) end
     m.rows, m.parts = {}, {}
     local function saved() return G.trackerUi().trackers[m.key] end
     local y = -30
@@ -1960,6 +1983,11 @@ local function trackerMenuMake()
             G.setTrackerOpt(m.key, tg.name, not value)
             G.showTrackerOptions(m.key)
         end)
+        local fs = b.GetFontString and b:GetFontString()
+        if fs then
+            fs:SetWidth(308)
+            if fs.SetWordWrap then fs:SetWordWrap(true) end
+        end
         b:SetPoint("TOPLEFT", 10, y)
         m.rows[#m.rows+1] = b
         y = y - 24
@@ -1986,7 +2014,10 @@ local function trackerMenuMake()
         for k, other in pairs(ui.trackers) do
             if k ~= m.key then
                 other.opts = {}
-                for name in pairs(G.TRACKER_OPTS) do other.opts[name] = G.trackerOpt(ui, mine, name) end
+                for name in pairs(G.TRACKER_OPTS) do
+                    if name == "locked" then other.opts[name] = mine.opts and mine.opts.locked
+                    else other.opts[name] = G.trackerOpt(ui, mine, name) end
+                end
             end
         end
         G.drawTrackers()
@@ -2016,6 +2047,8 @@ local function trackerMenuMake()
     -- The lines, on the right.
     m.partsTitle = m:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     m.partsTitle:SetPoint("TOPLEFT", 334, -8)
+    m.partsTitle:SetWidth(272)
+    if m.partsTitle.SetWordWrap then m.partsTitle:SetWordWrap(false) end
     m.partsTitle:SetText("Select a line to show or hide it")
     for i = 1, LINES do
         local b = menuButton(m, "", 272, function(self) if self.part then G.trackerPartFlip(m.key, self.part); G.showTrackerOptions(m.key) end end)
@@ -2049,6 +2082,26 @@ function G.showTrackerOptions(key, anchor)
     m.title:SetText(ns.streamText(def.title .. ": its own look"))
     local lines = G.trackerOptionLines(key)
     for i, row in ipairs(m.rows) do row:SetText(ns.streamText(lines[i])) end
+    local y = -30 - #G.TRACKER_STEPS * 24
+    for i = #G.TRACKER_STEPS + 1, #G.TRACKER_STEPS + #G.TRACKER_TOGGLES do
+        local b = m.rows[i]
+        local fs = b.GetFontString and b:GetFontString()
+        local th = fs and tonumber((fs:GetStringHeight())) or 0
+        local bh = th > 16 and math.max(30, math.ceil(th + 8)) or 20
+        b:SetHeight(bh)
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", m, "TOPLEFT", 10, y)
+        y = y - (bh + 4)
+    end
+    m.color:ClearAllPoints()
+    m.color:SetPoint("TOPLEFT", m, "TOPLEFT", 10, y)
+    m.level:ClearAllPoints()
+    m.level:SetPoint("TOPLEFT", m, "TOPLEFT", 172, y)
+    y = y - 24
+    m.icon:ClearAllPoints()
+    m.icon:SetPoint("TOPLEFT", m, "TOPLEFT", 10, y)
+    y = y - 32
+    m.height = 30 - y
     m.color:SetText("Color: " .. (ns.pickOf(ns.ALERT_COLORS, G.trackerOpt(ui, s, "tint")) or ns.ALERT_COLORS[1]).name:gsub("^The game's own$", "the usual"))
     m.color:SetShown(look)
     m.level:SetText("How it shows: " .. ns.trackerLevel(ui, s))
@@ -3611,9 +3664,10 @@ end
 G.settingsPlace, G.settingsSideItems, G.settingsMark, G.settingsGoto = G.stPlace, G.stSideItems, G.stMark, G.stGoto
 -- The floating pieces.
 G.pillRefreshOld = G.refreshMiniBar
-G.refreshMiniBar = function()
-    G.pillRefreshOld()
-    pcall(G.pillDraw)
+G.refreshMiniBar = function(counts)
+    counts = counts or G.badgeCounts()
+    G.pillRefreshOld(counts)
+    pcall(G.pillDraw, counts)
 end
 do
     local drag = G.miniBar:GetScript("OnDragStart")
@@ -3651,7 +3705,6 @@ function G.trackerSlice()
     local i = G.nextTracker or 1
     if i == 1 then
         if G.paletteSync then G.paletteSync() end
-        pcall(G.stampSync)
         pcall(G.enemyDraw)
         pcall(G.proofAskDraw)
     end
@@ -3670,17 +3723,46 @@ function G.trackerSlice()
     end
 end
 
+function G.queueTracker(key)
+    G.dirtyTrackers = G.dirtyTrackers or {}
+    G.dirtyTrackers[key] = true
+    return G.queueWork("trackerdirty")
+end
+
+function G.trackerDirtySlice()
+    local dirty = G.dirtyTrackers
+    if not dirty or not next(dirty) then return end
+    local ui = G.trackerUi()
+    if not ui then return end
+    local prev = G.trackerPass
+    G.trackerPass = prev or ui
+    local n = 0
+    for key in pairs(dirty) do
+        dirty[key] = nil
+        pcall(G.drawTracker, key)
+        n = n + 1
+        if n >= 4 then break end
+    end
+    G.trackerPass = prev
+    if next(dirty) then G.queueWork("trackerdirty") end
+end
+
 G.floatDrawOld = G.drawTracker
 G.drawTracker = function(key, ...)
-    if (G.drag or G.running == "scans" or G.running == "map") and not urgent[key] and G.queueWork("trackers") then return end
+    if G.drag and not urgent[key] and G.queueWork("trackers") then return end
+    if (G.running == "scans" or G.running == "map") and not urgent[key] and G.queueTracker(key) then return end
     local a = G.floatDrawOld(key, ...)
     if key == "path" then pcall(G.floatPath) end
+    if key == "proof" then pcall(G.stampSync) end
     return a
 end
 G.floatAllOld = G.drawTrackers
 G.drawTrackers = function(...)
     if (G.drag or G.running == "scans") and G.queueWork("trackers") then
+        local prev = G.trackerPass
+        G.trackerPass = prev or G.trackerUi()
         for key in pairs(urgent) do pcall(G.drawTracker, key) end
+        G.trackerPass = prev
         pcall(G.stampSync)
         pcall(G.enemyDraw)
         pcall(G.proofAskDraw)

@@ -233,6 +233,11 @@ function ns.receiveEscort(db, record, sender, roster, me, now, groupedWith)
         local credited = {}
         if record.kind == "arrived" then
             local day = date("%Y-%m-%d", now)
+            local cutoff = date("%Y-%m-%d", now - 2 * 86400)
+            for k in pairs(db.escortPairs) do
+                local d = type(k) == "string" and k:match("|(%d%d%d%d%-%d%d%-%d%d)$")
+                if d and d < cutoff then db.escortPairs[k] = nil end
+            end
             for _, name in ipairs(type(record.escorts) == "table" and record.escorts or {}) do
                 local key = short(name):lower() .. "|" .. e.by:lower() .. "|" .. day
                 if ns.escortCounts(e, name, now) and not db.escortPairs[key] then

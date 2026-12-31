@@ -227,10 +227,29 @@ end
 function G.phylHeard(info)
     local r = info.record
     if info.what == "ask" and not info.own and G.phylOn() then
+        local whoKey = ns.lowName(info.who)
+        local mine = ns.shortName(me):lower()
         local w = ns.phylactery(db).words[tostring(r.id)]
-        local said = w and w.by[ns.shortName(me):lower()]
-        if said then return pcall(G.pvePost, "udl.phyl", {what = "word", id = r.id, to = info.who, word = said}, {[info.who] = true}) end
-        pcall(G.pvePost, "udl.phyl", {what = "word", id = r.id, to = info.who, word = ns.phylWitness(db, r, info.who, ns.mainOf(db, info.who), G.serverNow())})   -- to the whole guild, so every addon can check the payout
+        local said = w and w.by[mine]
+        local saidTo = w and (w.tos and w.tos[mine] or w.to)
+        if said and saidTo == whoKey then
+            return pcall(G.pvePost, "udl.phyl", {what = "word", id = r.id, to = info.who, word = said}, {[info.who] = true})
+        end
+        local word = ns.phylWitness(db, r, info.who, ns.mainOf(db, info.who), G.serverNow())
+        if word == "ok" then
+            pcall(G.pvePost, "udl.phyl", {what = "word", id = r.id, to = info.who, word = word})   -- to the whole guild, so every addon can check the payout
+        elseif word == "died" then
+            pcall(G.pvePost, "udl.phyl", {what = "word", id = r.id, to = info.who, word = word}, {[info.who] = true})
+        elseif word == "no" then
+            local seen = ns.phylactery(db).seen or {}
+            local involved = false
+            for _, s in ipairs(seen) do
+                if type(s) == "table" and type(s.with) == "table" and s.with[whoKey] then involved = true; break end
+            end
+            if involved then
+                pcall(G.pvePost, "udl.phyl", {what = "word", id = r.id, to = info.who, word = word}, {[info.who] = true})
+            end
+        end
     elseif info.what == "word" then G.phylDraw() end
 end
 -- Logging out in a fight loses it, a reload does not. A disconnect is fine if you come back inside in time.

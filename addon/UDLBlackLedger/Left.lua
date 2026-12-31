@@ -5,6 +5,7 @@ local _, ns = ...
 -- a guildmate. Without it there is not enough information, and nobody calls them left out. The new member never sees any of this.
 ns.LEFT_RULE = {watch = 14, online = 3, after = 7}
 ns.LEFT_STEPS = {watch = {7, 14, 21, 28}, online = {2, 3, 4, 5}, after = {3, 5, 7, 10, 14}}
+ns.LEFT_MAX = 200
 
 local short = ns.shortName
 local function low(name) return short(tostring(name or "")):lower() end
@@ -55,6 +56,19 @@ function ns.buildNewcomer(me, m, mentor, now)
         .. ',"mentor":' .. ns.quote(mentor or "") .. (m.score and ',"score":' .. math.floor(m.score) or "") .. ',"at":' .. math.floor(now) .. "}"
 end
 -- Kept only by those who may be reminded: Knights, Inner Council and the Mentor named.
+local function trimLeft(list, at)
+    if at > 60 * 86400 then
+        local cutoff = at - 60 * 86400
+        for k, v in pairs(list) do
+            if type(v) ~= "table" or (tonumber(v.at) or 0) < cutoff then list[k] = nil end
+        end
+    end
+    local rows = {}
+    for k, v in pairs(list) do
+        rows[#rows + 1] = {at = tonumber(v.at) or 0, key = tostring(k), drop = function() list[k] = nil end}
+    end
+    ns.newestStay(rows, ns.LEFT_MAX)
+end
 function ns.receiveNewcomer(db, record, sender, me, roster)
     if not roster[sender] or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
     if ns.sameName(sender, me) then return nil, "your own" end
@@ -66,6 +80,7 @@ function ns.receiveNewcomer(db, record, sender, me, roster)
     if list[k] and at < list[k].at then return nil, "older" end
     list[k] = {name = short(sender), days = tonumber(record.days) or 0, grouped = record.grouped ~= "" and record.grouped or nil, mentor = mentor ~= "" and mentor or nil, at = at,
         score = tonumber(record.score) and math.max(0, math.min(3, math.floor(tonumber(record.score)))) or nil}
+    trimLeft(list, at)
     return "newcomer", short(sender)
 end
 -- One of those reminded takes it, and it clears for the others.
@@ -95,6 +110,7 @@ function ns.receiveLeftTake(db, json, record, sender, me, roster, now)
     local old = b.taken[k]
     if old and (old.at < at or old.at == at and low(old.by) <= low(sender) or (old.at - at) > 300) then return nil, "taken already" end
     b.taken[k] = {by = short(sender), name = short(record.name), at = at, json = json}
+    trimLeft(b.taken, at)
     return "newcomer-take", b.taken[k]
 end
 

@@ -584,6 +584,7 @@ end
 
 -- The Risen Court --------------------------------------------------------------------------------------------------------------------
 ns.COURT_DUNGEON, ns.COURT_RAID = 3, 6   -- guild members in the group before a kill counts
+ns.COURT_EXTRA_PLACES, ns.COURT_RAID_BOSSES = 16, 30
 ns.FIRST_CHARS = 100
 -- Every place of the court: dungeons, then the raids whose bosses the boss cards know. Read each time, as the cards may grow.
 function ns.courtPlaces()
@@ -604,7 +605,7 @@ function ns.courtPlace(place, raid, kills)
         if p.name == name or p.raid and (plain(p.name) == plain(place) or ns.placeMatches(p.name, place)) then return p end
     end
     -- A raid no list knows still gets its page.
-    return raid and clean(place) ~= "" and {name = clean(place), bosses = {}, raid = true} or nil
+    return raid and clean(place) ~= "" and {name = clean(place), bosses = {}, raid = true, extra = true} or nil
 end
 function ns.court(db) return ns.pvePart(db, "court") end
 local function bossIn(p, boss)
@@ -624,7 +625,17 @@ function ns.courtRaise(db, place, raid, kills, who)
     local p = ns.courtPlace(place, raid, kills)
     if not p or #who < (p.raid and ns.COURT_RAID or ns.COURT_DUNGEON) then return {}, false, false end
     local was, all = ns.courtFull(db, p), ns.court(db)
+    if p.extra and not all[p.name] then
+        local known, extras = {}, 0
+        for _, cp in ipairs(ns.courtPlaces()) do known[cp.name] = true end
+        for name in pairs(all) do if not known[name] then extras = extras + 1 end end
+        if extras >= ns.COURT_EXTRA_PLACES then return {}, false, false end
+    end
     local have, new, changed = all[p.name] or {}, {}, false
+    local bossCount = 0
+    if p.extra or #p.bosses == 0 then
+        for _ in pairs(have) do bossCount = bossCount + 1 end
+    end
     for _, k in ipairs(kills) do
         local boss, old = bossIn(p, k.n), nil
         if boss then
@@ -635,13 +646,13 @@ function ns.courtRaise(db, place, raid, kills, who)
                 join(old.who, who, 40)
                 if #old.who > n or (k.p or 0) > (old.pulls or 0) then changed = true end
                 old.pulls = math.max(old.pulls or 0, k.p or 0)
-            elseif not old or k.t < old.at then
+            elseif (not old or k.t < old.at) and not ((p.extra or #p.bosses == 0) and not old and bossCount >= ns.COURT_RAID_BOSSES) then
                 -- An earlier kill takes the page. Only the lines of those who stood there too stay.
                 local lines = {}
                 for key, l in pairs(old and old.lines or {}) do if among(who, l.by) then lines[key] = l end end
                 have[boss] = {at = k.t, who = join({}, who, 40), pulls = k.p, lines = next(lines) and lines or nil, cut = old and old.cut or nil}
                 changed = true
-                if not old then new[#new+1] = boss end
+                if not old then new[#new+1] = boss; bossCount = bossCount + 1 end
             end
         end
     end
@@ -649,12 +660,21 @@ function ns.courtRaise(db, place, raid, kills, who)
     return new, not was and ns.courtFull(db, p), changed, p
 end
 ns.addPveRecord("udl.risen", {feature = "risencourt", keep = 365 * 86400, heard = "ntRisenHeard", id = function(r) return r.place .. "|" .. tostring(r.start) end, take = function(db, r, ctx)
-    local who = names(r.who, 40)
-    if not (type(r.place) == "string" and #r.place <= 60 and who and among(who, ctx.who) and type(r.kills) == "table" and #r.kills <= 30) then return nil, "invalid record" end
-    local kills = {}
+    local rawWho = names(r.who, 40)
+    if not (type(r.place) == "string" and #r.place <= 60 and rawWho and type(r.kills) == "table" and #r.kills <= 30) then return nil, "invalid record" end
+    local who, seen = {}, {}
+    for _, n in ipairs(rawWho) do
+        local m, key = ns.rosterEntry(ctx.roster, n)
+        if m and key and not seen[key] then
+            seen[key] = true
+            who[#who + 1] = ns.shortName(key)
+        end
+    end
+    if not among(who, ctx.who) then return nil, "invalid record" end
+    local oldest, kills = math.max(1, ctx.now - 365 * 86400), {}
     for i, k in ipairs(r.kills) do
         local t = type(k) == "table" and tonumber(k.t)
-        if not (t and type(k.n) == "string" and k.n ~= "" and #k.n <= 60 and t > 0 and t <= ctx.now + 600) then return nil, "invalid kill" end
+        if not (t and type(k.n) == "string" and k.n ~= "" and #k.n <= 60 and t >= oldest and t <= ctx.now + 600) then return nil, "invalid kill" end
         kills[i] = {n = k.n, t = math.floor(t), p = tonumber(k.p) and math.min(999, math.max(0, math.floor(k.p))) or nil}
     end
     local new, full, changed, p = ns.courtRaise(db, r.place, r.raid == 1, kills, who)

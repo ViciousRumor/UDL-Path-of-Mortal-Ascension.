@@ -5,8 +5,8 @@ setfenv(1, ns.panelEnv)
 -- Trackers.lua puts them to work at its end. Nothing here verifies anything, awards Favor or sends a message.
 
 -- A see-through panel of its own: control color fading to the ground, a bronze or gold line and round corners.
-function G.floatPanel(owner, layer)
-    local p = {back = ns.skinBox(owner, owner, layer or "BACKGROUND", 0, "Float", .1875, ns.MODERN_ART), edge = ns.skinBox(owner, owner, layer or "BACKGROUND", 1, "Edge"),
+function G.floatPanel(owner, layer, backArt, backCut, edgeArt, edgeCut, edgeDir)
+    local p = {back = ns.skinBox(owner, owner, layer or "BACKGROUND", 0, backArt or "Float", backCut or .1875, ns.MODERN_ART), edge = ns.skinBox(owner, owner, layer or "BACKGROUND", 1, edgeArt or "Edge", edgeCut, edgeDir),
         shadow = ns.skinBox(owner, owner, "BACKGROUND", -8, "Shadow", .375)}
     p.show = function(on) p.back:SetShown(on); p.edge:SetShown(on); p.shadow:SetShown(on and G.lookNow().shadow) end
     p.fit = function(alpha, line, radius)
@@ -1080,10 +1080,8 @@ function G.pillBuild()
     if bar.pill then return bar.pill end
     local p = CreateFrame("Frame", nil, bar)
     p:SetAllPoints(bar)
-    p.panel = G.floatPanel(p)
+    p.panel = G.floatPanel(p, nil, "Round", .5, "RoundEdge", .5, ns.MODERN_ART)
     p.alone = false
-    p.panel.back = ns.skinBox(p, p, "BACKGROUND", 0, "Round", .5, ns.MODERN_ART)
-    p.panel.edge = ns.skinBox(p, p, "BACKGROUND", 1, "RoundEdge", .5, ns.MODERN_ART)
     p.ring = G.modernTex(p, "ARTWORK", 1, "Ring"); p.ring:SetSize(40, 40); p.ring:SetPoint("LEFT", p, "LEFT", 5, 0)   -- the ring has its dark plate in it
     p.emblem = G.modernTex(p, "ARTWORK", 2, "Emblem128"); p.emblem:SetSize(29, 29); p.emblem:SetPoint("CENTER", p.ring, "CENTER", 0, 0)
     p.track = G.modernTex(p, "ARTWORK", 1, "Arc"); p.track:SetSize(36, 36); p.track:SetPoint("LEFT", p, "LEFT", 53, 0)
@@ -1118,7 +1116,7 @@ function ns.pillWords(text, most)
     text = tostring(text or ""):gsub("^First step: ", ""):gsub("^Daily task: ", "")
     return ns.goFact(text, function(s) return #s <= most end)
 end
-function G.pillDraw()
+function G.pillDraw(counts)
     local bar = G.miniBar
     if not (db and db.ui) then return end
     local p, C = G.pillBuild(), ns.MODERN_COLORS
@@ -1139,8 +1137,9 @@ function G.pillDraw()
         p.favor:SetText(tostring(fav.total))
         G.face(p.favor, 10, true)
     end
-    local pick, waits = G.whatNow(), 0
-    for _, n in pairs(G.badgeCounts()) do waits = waits + n end
+    local c = counts or G.badgeCounts()
+    local pick, waits = G.whatNow(c), 0
+    for _, n in pairs(c) do waits = waits + n end
     p.view = pick and pick.view or nil
     local step = pick and ns.pillWords(pick.text, 34) or ""
     if step == "" then step = pick and G.titles[pick.view] or waits > 0 and waits .. " waiting for you" or "Nothing waits" end

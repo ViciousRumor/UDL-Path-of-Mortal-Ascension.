@@ -260,24 +260,68 @@ ns.addPveRecord("udl.phyl", {feature = "phylactery", keep = ns.PHYL_SEEN, heard 
         elseif r.what == "paid" then
             local n = math.max(0, math.min(ns.phylBonus(ns.PHYL_MAX), math.floor(tonumber(r.bonus) or 0)))
             if p.payouts[id] then return id, "known" end
-            p.payouts[id] = {who = ctx.who, bonus = n, at = r.at, with = type(r.with) == "string" and r.with:sub(1, 40) or nil}
+            local withName
+            if type(r.with) == "string" and r.with ~= "" then
+                local cand = r.with:sub(1, 40)
+                local m, mKey
+                if ns.rosterEntry then m, mKey = ns.rosterEntry(ctx.roster, cand)
+                elseif ctx.roster and ctx.roster[cand] then m, mKey = ctx.roster[cand], cand end
+                if m then withName = ns.shortName(mKey or cand) end
+            end
+            p.payouts[id] = {who = ctx.who, bonus = n, at = r.at, with = withName}
+            local rows = {}
+            for i, x in pairs(p.payouts) do
+                if type(x) == "table" and ns.sameName(x.who, ctx.who) then
+                    rows[#rows + 1] = {at = tonumber(x.at) or 0, key = i, drop = function() p.payouts[i] = nil end}
+                end
+            end
+            ns.newestStay(rows, ns.PHYL_PAYOUTS_MOST)
             local main = low(ns.mainOf(db, ctx.who))
             p.paid[main] = math.max(tonumber(p.paid[main]) or 0, r.at)
             return id, "paid"
         end
         return nil, "no such record"
     end})
+ns.PHYL_PAYOUTS_MOST = 60
+local function payoutUnproven(p, tallyMembers, id, x, now, roster)
+    if type(x) ~= "table" or not x.who or now - (tonumber(x.at) or 0) <= 600 then return false end
+    local whoLow = low(x.who)
+    local w, good = p.words[id], false
+    for by, word in pairs(w and w.by or {}) do
+        if word == "ok" and by ~= whoLow and (w.tos and w.tos[by] or w.to) == whoLow then good = true; break end
+    end
+    if good then return false end
+    local withName = x.with
+    if withName and roster and next(roster) ~= nil then
+        local m = ns.rosterEntry and ns.rosterEntry(roster, withName) or roster[withName]
+        if not m then withName = nil end
+    end
+    local mate = withName and tallyMembers[low(withName)]
+    local silent = withName and ns.sameName(withName, x.who) == false and not (mate and mate.at > x.at + 600)
+    if silent and now - x.at < 7 * 86400 then return false end
+    return true
+end
+function ns.phylUnprovenAll(db, now, roster)
+    local p, out = ns.phylactery(db), {}
+    local tallyMembers = ns.tallyBook(db).members
+    for id, x in pairs(p.payouts) do
+        if type(x) ~= "table" or now - (tonumber(x.at) or 0) > 14 * 86400 then
+            p.payouts[id] = nil
+        elseif payoutUnproven(p, tallyMembers, id, x, now, roster) then
+            local k = low(x.who)
+            out[k] = (out[k] or 0) + (tonumber(x.bonus) or 0)
+        end
+    end
+    return out
+end
 -- The bonus Souls of a member that no guildmate's addon confirmed. They do not count on the leaderboard.
 -- The guildmate named in the payout gets the time to come online: their word is sent again when they do.
-function ns.phylUnproven(db, who, now)
+function ns.phylUnproven(db, who, now, roster)
     local p, n = ns.phylactery(db), 0
+    local tallyMembers = ns.tallyBook(db).members
     for id, x in pairs(p.payouts) do
-        if ns.sameName(x.who, who) and now - x.at > 600 then
-            local w, good = p.words[id], false
-            for by, word in pairs(w and w.by or {}) do if word == "ok" and by ~= low(who) and (w.tos and w.tos[by] or w.to) == low(who) then good = true end end
-            local mate = not good and x.with and ns.tallyBook(db).members[low(x.with)]
-            local silent = x.with and ns.sameName(x.with, who) == false and not (mate and mate.at > x.at + 600)
-            if not good and not (silent and now - x.at < 7 * 86400) then n = n + x.bonus end
+        if type(x) == "table" and ns.sameName(x.who, who) and payoutUnproven(p, tallyMembers, id, x, now, roster) then
+            n = n + (tonumber(x.bonus) or 0)
         end
     end
     return n

@@ -127,16 +127,18 @@ function ns.readiness(input)
     local mandatory, oaths, mv, ov, mf, of, favor = 0, 0, 0, 0, 0, 0, 0
     for _, id in ipairs(input.quests or {}) do
         local quest = ns.catalog[id]
-        local cr = (input.credited and input.credited[id]) or 0
-        local ok = (input.verified and input.verified[id]) or cr > 0
-        if quest.category == "Mandatory" then
-            mandatory = mandatory + 1; if ok then mv = mv + 1 end
-            mf = mf + cr
-        else
-            oaths = oaths + 1; if ok then ov = ov + 1 end
-            of = of + cr
+        if quest then
+            local cr = (input.credited and input.credited[id]) or 0
+            local ok = (input.verified and input.verified[id]) or cr > 0
+            if quest.category == "Mandatory" then
+                mandatory = mandatory + 1; if ok then mv = mv + 1 end
+                mf = mf + cr
+            else
+                oaths = oaths + 1; if ok then ov = ov + 1 end
+                of = of + cr
+            end
+            favor = favor + cr
         end
-        favor = favor + cr
     end
     add(input.quests and ("Mandatory quests verified: %d / %d"):format(mv, mandatory) or "Mandatory quests verified: needs an approved Path", input.quests and mv == mandatory)
     add(input.quests and ("Sworn Oaths verified: %d / %d"):format(ov, oaths) or "Sworn Oaths verified: needs an approved Path", input.quests and ov == oaths)
@@ -196,6 +198,11 @@ function ns.councilReadiness(db, character, rank)
         if ns.deedCounts(entry, character, rank, draftId, draft, member.resetAt) then
             if entry.status == "Verified" then verified[entry.questId] = true end
             if entry.credit then credited[entry.questId] = ns.questFavor(entry.questId, picks) end
+        end
+    end
+    for _, p in pairs(db.pendingCredits or {}) do
+        if type(p) == "table" and not p.campaign and ns.deedCounts(p, character, rank, draftId, draft, member.resetAt) then
+            credited[p.questId] = ns.questFavor(p.questId, picks)
         end
     end
     return ns.readiness({rank = rank, entry = member.entry, quests = quests, verified = verified, credited = credited,
@@ -263,8 +270,9 @@ function ns.receiveRank(db, record, sender, me, roster, rawJson)
     if ns.sameName(record.character, me) then held = math.max(held, ORDER[db.udlRank] or 0) end
     local want = ORDER[rank] or 0
     -- The same rank with a later day is a member who came back: the day is kept, the Path is not touched.
-    if held == want and (tostring(entryDay) > tostring(member.entry or "") or newer) and member.entry then
-        member.entry, member.met, member.at = entryDay, nil, at
+    local haveEntry = member.entry or (ns.sameName(record.character, me) and db.rankEntry or nil)
+    if held == want and (not haveEntry or tostring(entryDay) > tostring(haveEntry) or newer) then
+        member.rank, member.entry, member.met, member.at = member.rank or rank, entryDay, nil, at
         db.members[key] = member
         if ns.sameName(record.character, me) then db.rankEntry, db.rankMet = entryDay, nil end
     end

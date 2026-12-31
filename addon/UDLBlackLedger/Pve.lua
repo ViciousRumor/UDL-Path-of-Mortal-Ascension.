@@ -90,6 +90,8 @@ ns.PVE_MOST = {
     ["udl.resist-mine"] = {part = "resisttold", under = "who", most = 200}, ["udl.boss-deaths"] = {part = "bossdeaths", under = "who", hide = true, most = 400},
     ["udl.buddy-ask"] = {part = "pupils", who = true, most = 200},
     ["udl.quest-help"] = {part = "helpasks", who = true, most = 50}, ["udl.day-ready"] = {part = "dayready", under = "", most = 100},
+    ["udl.raid-rule"] = {part = "rules", by = true, most = 200}, ["udl.zone-rares"] = {part = "rarelist", by = true, most = 200},
+    ["udl.unlock"] = {part = "unlocks", by = true, most = 300}, ["udl.day-one"] = {part = "dayone", by = true, most = 200},
 }
 function ns.pveTrim(db, schema, who)
     local def, rows, me = ns.PVE_MOST[schema], {}, ns.lowName(who)

@@ -269,20 +269,57 @@ local function stampTime(stamp)
     return stampMinutes(y, mo, d, h, mi)
 end
 
+local SHARED_PREFIXES = {
+    "^Boss defeated:",
+    "^Entered dungeon:",
+    "^Entered raid:",
+    "^Entered battleground:",
+    "^Battleground finished:",
+    "^Honorable kills:",
+    "^Grouped with ",
+}
+function ns.witnessSharedDetail(detail)
+    if type(detail) ~= "string" then return false end
+    for i = 1, #SHARED_PREFIXES do
+        if detail:find(SHARED_PREFIXES[i]) then return true end
+    end
+    return false
+end
+
 -- The witness's addon answers from its own log, without anyone touching it.
 function ns.answerWitnessQuery(db, query, me, roster)
     local wanted = stampTime(query.stamp)
     local qKey = roster and ns.rosterEntry and select(2, ns.rosterEntry(roster, query.member))
+    local qDetail = tostring(query.detail or "")
+    local isKills = qDetail:find("^Honorable kills:") ~= nil
+    local isGroup = qDetail:find("^Grouped with ") ~= nil
     local confirmed = false
     if wanted then
         for _, entry in ipairs(db.log or {}) do
-            if type(entry) == "table" and entry.detail == query.detail and type(entry.t) == "number" and entry.t >= 0 then
+            local matches = type(entry) == "table" and type(entry.t) == "number" and entry.t >= 0
+            if matches then
+                if isKills then
+                    matches = entry.kind == "kills" or (type(entry.detail) == "string" and entry.detail:find("^Honorable kills:") ~= nil)
+                elseif isGroup then
+                    matches = entry.kind == "group" or (type(entry.detail) == "string" and entry.detail:find("^Grouped with ") ~= nil)
+                else
+                    matches = entry.detail == query.detail
+                end
+            end
+            if matches then
                 local when = date("!*t", entry.t)
                 if type(when) == "table" then
                     local diff = math.abs(stampMinutes(when.year, when.month, when.day, when.hour, when.min) - wanted)
                     local withMember = false
                     for _, name in ipairs(entry.with or {}) do
                         if ns.sameName(name, query.member) or (qKey and select(2, ns.rosterEntry(roster, name)) == qKey) then withMember = true end
+                    end
+                    if not withMember and isGroup then
+                        local gName = type(entry.data) == "table" and entry.data.name
+                            or (type(entry.detail) == "string" and entry.detail:match("^Grouped with (.+)$"))
+                        if gName and (ns.sameName(gName, query.member) or (qKey and select(2, ns.rosterEntry(roster, gName)) == qKey)) then
+                            withMember = true
+                        end
                     end
                     if diff * 60 <= WINDOW and withMember then confirmed = true; break end
                 end

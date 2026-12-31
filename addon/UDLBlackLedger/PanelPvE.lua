@@ -1033,11 +1033,27 @@ function G.kyCheckLines(out)
     end
 end
 
+function G.kySyncTitles()
+    G.kyTitlesDirty, G.kyTitlesQueued = nil, nil
+    local q = C_QuestLog
+    if not (q and q.GetNumQuestLogEntries and q.GetInfo) then return end
+    local ok, n = pcall(q.GetNumQuestLogEntries)
+    if not ok then return end
+    G.kyTitles = G.kyTitles or {}
+    for i = 1, tonumber(n) or 0 do
+        local okInfo, info = pcall(q.GetInfo, i)
+        if okInfo and type(info) == "table" and not info.isHeader and not info.isHidden and tonumber(info.questID) and info.title then
+            G.kyTitles[info.questID] = tostring(info.title)
+        end
+    end
+end
+
 function G.kyTick()
     if not (db and db.ui and me) then return end
     local now = time()
     if (G.kyTickAt or 0) > now - 5 then return end
     G.kyTickAt = now
+    if G.kyTitlesDirty then pcall(G.kySyncTitles) end
     if not G.kyHooked or now - G.kyHooked > 60 then G.kyHooked = now; pcall(G.kyHookTimers) end
     if not G.kyAsked then G.kyAsked = true; if RequestRaidInfo then pcall(RequestRaidInfo) end end
     if G.kyDirty then
@@ -1183,8 +1199,19 @@ function G.rpDraw()
     if G.nav and G.nav.view == "guildmap" and frame:IsShown() then pcall(refresh) end
 end
 
+function G.rpCancel()
+    local t = G.rp and G.rp.ticker
+    if type(t) == "table" and t.Cancel then pcall(t.Cancel, t) end
+    if G.rp then G.rp.ticker = nil end
+end
+
+function G.rpStart()
+    G.rpCancel()
+    if C_Timer and C_Timer.NewTicker then G.rp.ticker = C_Timer.NewTicker(0.25, function() pcall(G.rpStep) end) or true end
+end
+
 function G.rpStop()
-    if G.rp.ticker and G.rp.ticker.Cancel then pcall(G.rp.ticker.Cancel, G.rp.ticker) end
+    G.rpCancel()
     G.rp = {}
     G.gtSample = nil
     G.rpDraw()
@@ -1194,9 +1221,11 @@ end
 function G.rpStep()
     local rec = G.rpNow()
     if not rec then return G.rpStop() end
-    if G.rp.playing then
-        G.rp.t = (G.rp.t or 0) + ns.REPLAY_SPEED / 4
-        if G.rp.t >= rec.length then G.rp.t, G.rp.playing = rec.length, false end
+    if not G.rp.playing then G.rpCancel(); return end
+    G.rp.t = (G.rp.t or 0) + ns.REPLAY_SPEED / 4
+    if G.rp.t >= rec.length then
+        G.rp.t, G.rp.playing = rec.length, false
+        G.rpCancel()
     end
     G.rpDraw()
 end
@@ -1207,9 +1236,9 @@ function G.rpPlay(i)
     assert(#list > 0, "No fight is kept yet. A fight is two or more guild kills or deaths in one zone of the open world")
     i = math.max(1, math.min(#list, math.floor(tonumber(i) or 1)))
     local rec = list[i]
-    if G.rp.ticker and G.rp.ticker.Cancel then pcall(G.rp.ticker.Cancel, G.rp.ticker) end
+    G.rpCancel()
     G.rp = {sel = i, t = 0, playing = true}
-    if C_Timer and C_Timer.NewTicker then G.rp.ticker = C_Timer.NewTicker(0.25, function() pcall(G.rpStep) end) end
+    G.rpStart()
     -- The world map opens on the fight's zone. If the game refuses, the Guild Map screen still lists the fight.
     if rec.mapID and WorldMapFrame then
         if not InCombatLockdown or not InCombatLockdown() then
@@ -1227,6 +1256,7 @@ function G.rpToggle()
     if not rec then return G.rpPlay(1) end
     if not G.rp.playing and (G.rp.t or 0) >= rec.length then G.rp.t = 0 end
     G.rp.playing = not G.rp.playing
+    if G.rp.playing then G.rpStart() else G.rpCancel() end
     G.rpDraw()
     return G.rp.playing and "The replay plays" or "The replay is paused"
 end
@@ -1325,11 +1355,11 @@ end
 -- 0.252.0: oldest first. An item that goes up waits until the end of every item before it was sent.
 function G.groupPump()
     local b = G.gp
-    if not b or G.practice then return end
+    if not b or G.practice or not next(b.out) then return end
     local now = time()
     local list, open = {}, false
     for _, m in pairs(b.out) do list[#list+1] = m end
-    table.sort(list, function(x, y) return x.n < y.n end)
+    if #list > 1 then table.sort(list, function(x, y) return x.n < y.n end) end
     for _, m in ipairs(list) do
         local ends = m.kind:find("^raidend") ~= nil
         local inside = G.instanceKind() ~= nil
@@ -1528,6 +1558,8 @@ function G.groupFrameMake()
     f.bg:SetVertexColor(.051, .047, .043, .96)
     f.title = f:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     f.title:SetPoint("TOP", 0, -10)
+    f.title:SetWidth(262)
+    f.title:SetJustifyH("CENTER")
     f.line = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     f.line:SetPoint("TOP", f.title, "BOTTOM", 0, -5)
     f.line:SetWidth(300)
@@ -1554,13 +1586,15 @@ function G.groupFill()
     local f = G.groupFrame
     if not (f and f.kind) then return end
     for _, h in ipairs(f.heads or {}) do h:Hide() end
-    local n, more = 0, 0   -- more: a question longer than two lines moves its buttons down
+    local n, more, titleMore = 0, 0, 0   -- more: a question longer than two lines moves its buttons down
+    local function titleShift() return math.max(0, math.ceil((tonumber((f.title:GetStringHeight())) or 0) - 18)) end
     local function put(row, col, cols, text, act, closes, on)
+        if n == 0 then titleMore = titleShift() end
         n = n + 1
         local b, w = f.buttons[n], math.floor((330 - 20 - (cols - 1) * 4) / cols)
         b:SetWidth(w)
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", f, "TOPLEFT", 10 + (col - 1) * (w + 4), (f.kind == "ask" and -54 - more or -44) - (row - 1) * 24)
+        b:SetPoint("TOPLEFT", f, "TOPLEFT", 10 + (col - 1) * (w + 4), (f.kind == "ask" and -54 - more or -44) - titleMore - (row - 1) * 24)
         b:SetText(text)
         b.udlPick, b.udlFirst = on and true or false, false
         b.act, b.closes = act, closes
@@ -1613,7 +1647,8 @@ function G.groupFill()
         if rows > before and (pace or stay) then f.title:SetText("Pace, time and loot rule") end
     end
     for i = n + 1, #f.buttons do f.buttons[i]:Hide() end
-    f:SetHeight(50 + rows * 24 + more)
+    titleMore = math.max(titleMore, titleShift())
+    f:SetHeight(50 + rows * 24 + more + titleMore)
     pcall(G.lookPanel, f, f.bg)
     for i = 1, n do G.boxLook(f.buttons[i], f.buttons[i].udlPick, f.buttons[i].udlFirst) end
     if ns.stream and ns.stream.on and f:IsShown() then pcall(G.stWalk, f) end
@@ -1671,19 +1706,43 @@ function G.groupRunEnd()
     G.groupDraw()
 end
 
+function G.groupOrderSame(order, n)
+    if type(order) ~= "table" or #order ~= n or G.groupNames ~= G.groupNamesBase then return false end
+    if IsInRaid and IsInRaid() then
+        for i = 1, n do
+            local name = UnitName("raid" .. i)
+            if not (G.readable(name) and name) or order[i] ~= name then return false end
+        end
+    else
+        if order[1] ~= me then return false end
+        for i = 1, n - 1 do
+            local name = UnitName("party" .. i)
+            if not (G.readable(name) and name) or order[i + 1] ~= name then return false end
+        end
+    end
+    return true
+end
+
 function G.groupTick()
     if not (db and db.ui and me) or G.practice or not G.groupOn() then return end
     local now, n = time(), G.groupSize()
     if n < 2 then if G.gp then G.groupReset(); G.groupDraw(); G.handsDrop("pace"); G.handsDrop("wipe"); G.handsDrop("firsttime") end return end
     local b = G.groupBook()
     -- Someone joined or left: every pick is told again, so a member who left no longer counts.
-    local names = G.groupNames()
     local changed = false
-    if #names == n then
-        table.sort(names)
-        local members = table.concat(names, "|")
-        changed = b.members ~= nil and b.members ~= members
-        b.members = members
+    if not G.groupOrderSame(b.memberOrder, n) then
+        local names = G.groupNames()
+        if #names == n then
+            local order = {}
+            for i = 1, n do order[i] = names[i] end
+            b.memberOrder = order
+            table.sort(names)
+            local members = table.concat(names, "|")
+            changed = b.members ~= nil and b.members ~= members
+            b.members = members
+        else
+            b.memberOrder = nil
+        end
     end
     if b.size ~= n or changed then
         if b.size > 0 then b.picks, b.stays = {[b.token] = b.mine}, {[b.token] = b.stay} end
@@ -3068,9 +3127,9 @@ function G.capTickNow()
     if not G.capOn() then return end
     -- The match is over once: the scoreboard and the game's own event both say so.
     if G.capPaid and G.instanceKind() ~= "pvp" then G.capPaid = nil end
-    local have, cap = G.capRead()
     if (G.capAt or 0) > time() - 10 then return end
     G.capAt = time()
+    local have, cap = G.capRead()
     ns.capTrim(db, G.serverNow())
     local b, capped = ns.capBook(db), ns.capMine(db, have, cap, G.serverNow())
     if capped and b.toldEnds ~= G.capEnds() then
@@ -3965,7 +4024,8 @@ end
 function G.stayCatchUp(who)
     if G.practice or not courier or not G.leftOn() then return end
     if G.stayTold then G.stayTold[ns.shortName(who)] = nil end
-    if G.helpNewOn() then courier.post(ns.buildHelper(me, true, ns.leftBook(db).helpers[ns.shortName(me):lower()].at), {[ns.shortName(who)] = true}, "First week") end
+    local h = ns.leftBook(db).helpers[ns.lowName(me)]
+    if h and h.at then courier.post(ns.buildHelper(me, h.on == true, h.at), {[ns.shortName(who)] = true}, "First week") end
 end
 function G.staySettings()
     G.settingChoice("Happy to help new members", "Off", function() G.helpNewSet(not G.helpNewOn()) end,

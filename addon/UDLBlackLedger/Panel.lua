@@ -5,6 +5,10 @@ setfenv(1, ns.panelEnv)
 -- 0.234.0: constants of the Modern Path screens. The screen files hold functions only.
 -- 0.252.0: a timer never acts for another character than the one that set it (G.later).
 if C_Timer and C_Timer.After then rawset(ns.panelEnv, "C_Timer", setmetatable({After = function(...) return G.later(...) end}, {__index = function(_, key) return _G.C_Timer[key] end})) end
+ns.ownOffset = G.localOffset
+G.groupNamesBase = G.groupNames
+G.PLATE_UNITS = {}
+for i = 1, 40 do G.PLATE_UNITS[i] = "nameplate" .. i end
 G.PLAN_MODERN = {tab = 36, strip = 24, band = 26, foot = 62, head = 15, cells = 23}
 G.PLAN_WIDTHS = {planSend = 190, prepare = 190, clear = 86, savePlan = 110, treeMode = 140, guide = 170, epicNext = 100}
 G.EPIC_STAGES = {"You and your Mentor choose and customize it", "Inner Council approves it", "You send your final offering", "Inner Council judges it"}
@@ -840,6 +844,27 @@ G.strangerFrame:SetScript("OnEvent", function(_, event, unit)
     pcall(G.strangerSee, event == "PLAYER_TARGET_CHANGED" and "target" or event == "UPDATE_MOUSEOVER_UNIT" and "mouseover" or unit)
 end)
 for _, ev in ipairs({"PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED", "UNIT_FLAGS"}) do pcall(G.strangerFrame.RegisterEvent, G.strangerFrame, ev) end
+G.playerCastFrame = CreateFrame("Frame")
+G.playerCastFrame:SetScript("OnEvent", function(_, _, unit, a, b) if not G.practice then pcall(G.ntCast, unit, a, b) end end)
+G.enemyCastFrame = CreateFrame("Frame")
+G.enemyCastFrame:SetScript("OnEvent", function(_, _, unit, a, b) if not G.practice then pcall(G.onIntelCast, unit, a, b) end end)
+function G.syncUnitEvents()
+    local kind = G.instanceKind and G.instanceKind() or nil
+    local inPve = kind == "party" or kind == "raid"
+    if G.playerCastFrame then
+        if G.playerCastFrame.RegisterUnitEvent then pcall(G.playerCastFrame.RegisterUnitEvent, G.playerCastFrame, "UNIT_SPELLCAST_SUCCEEDED", "player")
+        else pcall(G.playerCastFrame.RegisterEvent, G.playerCastFrame, "UNIT_SPELLCAST_SUCCEEDED") end
+    end
+    if G.enemyCastFrame then
+        local wantEnemy = not (db and db.ui and db.ui.intelOff) and not inPve
+        if wantEnemy then pcall(G.enemyCastFrame.RegisterEvent, G.enemyCastFrame, "UNIT_SPELLCAST_SUCCEEDED")
+        elseif G.enemyCastFrame.UnregisterEvent then pcall(G.enemyCastFrame.UnregisterEvent, G.enemyCastFrame, "UNIT_SPELLCAST_SUCCEEDED") end
+    end
+    if G.strangerFrame then
+        if not kind then pcall(G.strangerFrame.RegisterEvent, G.strangerFrame, "UNIT_FLAGS")
+        elseif G.strangerFrame.UnregisterEvent then pcall(G.strangerFrame.UnregisterEvent, G.strangerFrame, "UNIT_FLAGS") end
+    end
+end
 -- Elite quest groups (0.146.0): public chat, looked at only while you gather and are short of players.
 G.gatherFrame = CreateFrame("Frame")
 G.gatherFrame:SetScript("OnEvent", function(_, _, text, sender) pcall(G.onQuestChat, text, sender) end)
@@ -4722,9 +4747,12 @@ G.once(function()
             if db and type(title) == "string" and ns.attuneTurnedIn(db, title, a) then G.kyDirty = true end
         elseif event == "QUEST_LOG_UPDATE" then
             -- Titles by id, kept for the turn-in: the quest has left the log by then.
-            G.kyTitles = G.kyTitles or {}
-            for _, q in ipairs(G.questLog() or {}) do G.kyTitles[q.id] = q.title end
-            G.kyDirty = true
+            G.kyDirty, G.kyTitlesDirty = true, true
+            if not G.kyTitlesQueued then
+                G.kyTitlesQueued = true
+                if C_Timer and C_Timer.After then C_Timer.After(0.5, G.kySyncTitles)
+                else pcall(G.kySyncTitles) end
+            end
         elseif event == "READY_CHECK" then
             if G.playFacts and not G.practice then G.playFacts.readyBase=G.playFacts.readyRead or 0 end
             pcall(G.readyCheck); pcall(G.paceMaybe, "ready")
@@ -5495,6 +5523,20 @@ function G.soulKill(victim)
 end
 G.muMarkFor = G.mkKindFor
 G.MK_GLOW = "Interface\\Buttons\\UI-ActionButton-Border"
+function G.muPlateApply(plate, kind, class, strikes)
+    local tex = plate.udlMark
+    if not tex then
+        tex, plate.udlGlow = G.mkMake(plate)
+        plate.udlMark = tex
+    end
+    local c = G.mkPaint(tex, plate.udlGlow, kind, class, nil, strikes)
+    tex:ClearAllPoints()
+    if c.place == "left" then tex:SetPoint("RIGHT", plate, "LEFT", -2, 0)
+    elseif c.place == "right" then tex:SetPoint("LEFT", plate, "RIGHT", 2, 0)
+    else tex:SetPoint("BOTTOM", plate, "TOP", 0, 2) end
+    tex:Show()
+    G.mkCount(plate, tex, strikes)
+end
 function G.muPlate(unit, gone)
     local get = C_NamePlate and C_NamePlate.GetNamePlateForUnit
     local ok, plate = pcall(get or error, unit)
@@ -5511,19 +5553,7 @@ function G.muPlate(unit, gone)
         if plate.udlCount then plate.udlCount:Hide() end
         return
     end
-    local okTex = pcall(function()
-        if not tex then
-            tex, plate.udlGlow = G.mkMake(plate)
-            plate.udlMark = tex
-        end
-        local c = G.mkPaint(tex, plate.udlGlow, kind, class, nil, strikes)
-        tex:ClearAllPoints()
-        if c.place == "left" then tex:SetPoint("RIGHT", plate, "LEFT", -2, 0)
-        elseif c.place == "right" then tex:SetPoint("LEFT", plate, "RIGHT", 2, 0)
-        else tex:SetPoint("BOTTOM", plate, "TOP", 0, 2) end
-        tex:Show()
-        G.mkCount(plate, tex, strikes)
-    end)
+    local okTex = pcall(G.muPlateApply, plate, kind, class, strikes)
     G.can.plateMarks = okTex and "attached" or "blocked"
     return okTex and kind or nil
 end
@@ -6327,11 +6357,13 @@ views.deeds.witnesses = action(views.deeds, 430, 140, "Ask witnesses", function(
     local asked = 0
     local _, charKey = ns.rosterEntry(roster, row.entry.character)
     for _, item in ipairs(okP and ns.parseLogLines(p.evidence) or {}) do
-        for _, name in ipairs(item.with) do
-            local _, nameKey = ns.rosterEntry(roster, name)
-            if not ns.sameName(name, row.entry.character) and not (charKey and nameKey and charKey == nameKey) then
-                courier.post(ns.buildWitnessQuery(row.entry.character, item, me), {[name] = true}, "Witness question")
-                asked = asked + 1
+        if not ns.witnessSharedDetail or ns.witnessSharedDetail(item.detail) then
+            for _, name in ipairs(item.with) do
+                local _, nameKey = ns.rosterEntry(roster, name)
+                if not ns.sameName(name, row.entry.character) and not (charKey and nameKey and charKey == nameKey) then
+                    courier.post(ns.buildWitnessQuery(row.entry.character, item, me), {[name] = true}, "Witness question")
+                    asked = asked + 1
+                end
             end
         end
     end
@@ -6350,8 +6382,8 @@ views.deeds.credit = action(views.deeds, 430, 140, "Authorize Favor", function()
     local _, plan = ns.approvedPlan(db, row.entry.character, row.entry.rank)
     local picked = plan and (plan.mandatoryPicks == true) or ns.pathPicked(db, ns.decode(row.entry.judgment).petition.draftId)
     local json = ns.buildCredit(row.entry.judgment, {reference = G.refText(deedReference, row.entry.character), reviewer = me, picks = picked})
-    row.entry.creditProposed = true
     propose(json, {[ns.shortName(row.entry.character)] = true}, "Favor")
+    if not row.entry.credit then row.entry.creditProposed = true end
     deedReference:SetText("")
     refresh()
     return sealMessage("Favor for " .. safeText(row.entry.character)) .. " It counts once."
@@ -6489,8 +6521,8 @@ views.trials.credit = action(views.trials, 430, 170, "Authorize 100 Favor", func
     assert(not row.entry.credit and not db.creditsIssued["epic|" .. row.draftId], "The Epic Quest's Favor was already authorized")
     assert(not row.entry.creditProposed, "This Favor is already awaiting seals")
     local json = ns.buildEpicCredit(row.entry.judgment, {reviewer = me, reference = G.refText(trialReference, row.entry.character)})
-    row.entry.creditProposed = true
     propose(json, {[ns.shortName(row.entry.character)] = true}, "Epic Favor")
+    if not row.entry.credit then row.entry.creditProposed = true end
     trialReference:SetText("")
     refresh()
     return sealMessage("100 Favor for " .. safeText(row.entry.character) .. "'s Epic Quest") .. " It counts once."
@@ -6737,8 +6769,8 @@ views.cdeeds.credit = action(views.cdeeds, 500, 210, "Authorize Campaign Favor",
     assert(not row.deed.credit and not db.creditsIssued["campaign|" .. row.key], "This Campaign Favor was already authorized")
     assert(not row.deed.creditProposed, "This Campaign Favor is already awaiting seals")
     local json = ns.buildCampaignCredit(row.deed.judgment, {reviewer = me, reference = G.refText(UDLBlackLedgerCDeedReference, row.deed.character)})
-    row.deed.creditProposed = true
     propose(json, {[ns.shortName(row.deed.character)] = true}, "Campaign Favor")
+    if not row.deed.credit then row.deed.creditProposed = true end
     UDLBlackLedgerCDeedReference:SetText("")
     refresh()
     return sealMessage("Campaign Favor for " .. safeText(row.deed.character)) .. " It counts once."
@@ -7232,8 +7264,8 @@ action(views.council, 466, 150, "Share Mentor note", function()
     local share = ns.noteShare(row.entry)
     assert(not share.approved and not share.proposed, "Sharing this note is already approved or awaiting seals")
     local json = ns.buildNoteApproval(row.entry.note, me, G.refText(referenceInput, row.entry.character))
-    share.proposed = true
     propose(json, {[ns.shortName(row.entry.character)] = true}, "Note sharing")
+    if not share.approved then share.proposed = true end
     referenceInput:SetText("")
     refresh()
     return sealMessage("Sharing the Mentor note with " .. safeText(row.entry.character)) .. " The Mentor must also allow it."
@@ -8451,7 +8483,7 @@ function G.syncTell()
     for _, json in ipairs(ns.myPremades(db, me, G.serverNow())) do courier.broadcast(json) end
     if ns.bloodMoonNow(db, G.serverNow()) and ns.sameName(ns.bloodMoon(db).by, me) then courier.broadcast(ns.bloodMoon(db).json) end
     ns.keepOld(db, me, time())
-    for _, json in ipairs(ns.keptRecords(db, time(), myRank())) do courier.broadcast(json) end
+    for _, json in ipairs(ns.keptRecords(db, time(), myRank() or "")) do courier.broadcast(json) end
     for _, json in ipairs(ns.myTourneys(db, me, time())) do courier.broadcast(json) end
 end
 
@@ -8491,6 +8523,7 @@ afterReceive = function(kind, reason)
         local c = db.chronicles and db.chronicles[reason]
         if c and c.shared and ns.sameName(c.character, me) then pcall(G.askGuild) end
     elseif kind == "calendar-sync" and courier and reason and not ns.sameName(reason, me) then
+        G.lastGuildSync = time()
         -- Recruiters and Inner Council tell this one member what the others may not see.
         pcall(G.talkTell, reason)
         pcall(G.stayCatchUp, reason)
@@ -8533,7 +8566,12 @@ afterReceive = function(kind, reason)
         if setup then courier.post(setup, {[ns.shortName(reason)] = true}, "Guild setup") end
         -- Someone came online: re-send only what this character made, at most once a minute.
         pcall(G.syncReply)
-        G.untell(reason)
+        G.untoldAt = G.untoldAt or {}
+        local ukey = ns.shortName(reason):lower()
+        if time() - (G.untoldAt[ukey] or 0) >= 60 then
+            G.untoldAt[ukey] = time()
+            G.untell(reason)
+        end
     elseif kind == "event" and reason and not G.announced[reason] then
         G.announced[reason] = true
         local e = db.events and db.events[reason]
@@ -8642,9 +8680,12 @@ afterReceive = function(kind, reason)
     end
 end
 
+G.NO_WARM_EVENTS = {GUILD_ROSTER_UPDATE = true, CHAT_MSG_ADDON = true, UNIT_HEALTH = true,
+    UNIT_SPELLCAST_SUCCEEDED = true, PLAYER_TARGET_CHANGED = true, UPDATE_MOUSEOVER_UNIT = true,
+    NAME_PLATE_UNIT_ADDED = true, LOOT_OPENED = true}
 frame:RegisterEvent("ADDON_LOADED")
 function G.bookEvent(self, event, loaded, text, channel, sender, ...)
-    if event ~= "GUILD_ROSTER_UPDATE" and event ~= "CHAT_MSG_ADDON" then G.warm = nil end
+    if not G.NO_WARM_EVENTS[event] then G.warm = nil end
     if event == "CHAT_MSG_ADDON" then
         if not G.guildOK() then return end
         if not (G.readable(loaded) and G.readable(text) and G.readable(channel) and G.readable(sender)) then return end
@@ -8797,7 +8838,7 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
         self:RegisterEvent("GUILD_ROSTER_UPDATE")
         pcall(self.RegisterEvent, self, "SCREENSHOT_SUCCEEDED")
         pcall(self.RegisterEvent, self, "SCREENSHOT_FAILED")
-        pcall(self.RegisterEvent, self, "UNIT_SPELLCAST_SUCCEEDED")
+        pcall(G.syncUnitEvents)
         pcall(self.RegisterEvent, self, "LOOT_OPENED")
         pcall(self.RegisterEvent, self, "PLAYER_GUILD_UPDATE")
         self:RegisterEvent("PLAYER_REGEN_DISABLED")

@@ -150,9 +150,23 @@ function ns.huntedNoteEvent(db, record, sender, now)
     local out = {}
     if kind == "death" then
         if not f then
-            local n = 0
-            for _, foe in pairs(h.foes) do if foe.from == by then n = n + 1 end end
+            local n, total = 0, 0
+            for _, foe in pairs(h.foes) do
+                total = total + 1
+                if foe.from == by then n = n + 1 end
+            end
             if n >= ns.ENEMIES_MEMBER then return out end
+            local maxFoes = ns.HUNTED_MAX or 1000
+            if total >= maxFoes then
+                local dropKey, dropFoe
+                for fk, foe in pairs(h.foes) do
+                    if not dropFoe or (foe.might or 0) < (dropFoe.might or 0)
+                        or ((foe.might or 0) == (dropFoe.might or 0) and (foe.since or 0) < (dropFoe.since or 0)) then
+                        dropKey, dropFoe = fk, foe
+                    end
+                end
+                if dropKey then h.foes[dropKey] = nil end
+            end
             f = newFoe(name, now)
             f.from = by
         end
@@ -209,7 +223,12 @@ function ns.huntedNoteEvent(db, record, sender, now)
         while #f.scars > 10 do table.remove(f.scars) end
         -- A Bane killed 3 times in one week is cast down to Marked.
         if wasTier == 5 then
-            local week = type(record.week) == "string" and record.week or ns.weekKey(now)
+            local curWeek = ns.weekKey(now)
+            local week = curWeek
+            if type(record.week) == "string" and (record.week == curWeek or record.week == ns.weekKey(now - 86400) or record.week == ns.weekKey(now + 86400)) then
+                week = record.week
+            end
+            for wk in pairs(f.baneFalls) do if wk ~= week then f.baneFalls[wk] = nil end end
             f.baneFalls[week] = (f.baneFalls[week] or 0) + 1
             if f.baneFalls[week] >= ns.HUNTED_BROKEN then
                 f.might, f.broken, f.baneFalls = 1, true, {}

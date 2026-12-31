@@ -278,16 +278,17 @@ end
 function G.bpFill(f, b, put, w)
     local r = G.bpRoundNow()
     if not r or r.off then
-        for i, c in ipairs(ns.WIPE_CAUSES) do put(math.ceil(i / 3), (i - 1) % 3 + 1, 3, c, function() return G.wipeVote(i) end, true, w and w.mine == i) end
-        return 2
+        for i, c in ipairs(ns.WIPE_CAUSES) do put(math.ceil(i / 2), (i - 1) % 2 + 1, 2, c, function() return G.wipeVote(i) end, true, w and w.mine == i) end
+        return math.ceil(#ns.WIPE_CAUSES / 2)
     end
     f.heads = f.heads or {}
     local row, n = 0, 0
     local function head(text)
+        local titleMore = math.max(0, math.ceil((tonumber((f.title:GetStringHeight())) or 0) - 18))
         n = n + 1
         f.heads[n] = f.heads[n] or f:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
         f.heads[n]:ClearAllPoints()
-        f.heads[n]:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -46 - row * 24)
+        f.heads[n]:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -46 - titleMore - row * 24)
         f.heads[n]:SetText(text)
         f.heads[n]:Show()
         row = row + .75

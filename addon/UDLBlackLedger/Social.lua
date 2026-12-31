@@ -99,7 +99,21 @@ local function ownOff(now) return tonumber(ns.ownOffset and ns.ownOffset(now)) o
 local function dayName(d) return ns.dayKey(d * DAY) end
 -- The stretch of day d when none is kept: by UTC before this rule began, by the member's own time after, and
 -- clear of the kept days around it.
-local function localMid(d, off) return d * DAY - ownOff(d * DAY - off) end
+local midCache, midCount, midFn, midDate, midOff = {}, 0, nil, nil, nil
+local function localMid(d, off)
+    local fn = ns.ownOffset
+    if fn ~= midFn or date ~= midDate or off ~= midOff then
+        midCache, midCount, midFn, midDate, midOff = {}, 0, fn, date, off
+    end
+    local hit = midCache[d]
+    if hit ~= nil then return hit end
+    local raw = fn ~= nil and ns.panel and fn == ns.panel.localOffset and ns.panel.rawOffset
+    local o = raw and (tonumber(raw(d * DAY - off)) or 0) or ownOff(d * DAY - off)
+    local v = d * DAY - o
+    if midCount >= 32 then midCache, midCount = {}, 0 end
+    midCache[d], midCount = v, midCount + 1
+    return v
+end
 local function looseWin(wins, d, off)
     local first
     for k in pairs(wins) do if not first or k < first then first = k end end
@@ -496,7 +510,7 @@ function ns.receiveSocial(db, json, record, sender, me, roster, now)
         db.lfg[key] = {kind = kind, note = tostring(record.note or ""):sub(1, 80), expires = now + minutes * 60, at = now}
         return "lfg", key
     elseif record.schema == "udl.question" then
-        if not ns.sameName(record.from, sender) or type(record.id) ~= "string" or type(record.text) ~= "string" or record.text == "" then
+        if not ns.sameName(record.from, sender) or type(record.id) ~= "string" or record.id == "" or #record.id > 60 or type(record.text) ~= "string" or record.text == "" then
             return nil, "invalid question"
         end
         db.questions = type(db.questions) == "table" and db.questions or {}
@@ -504,7 +518,8 @@ function ns.receiveSocial(db, json, record, sender, me, roster, now)
         local q = db.questions[record.id] or {answers = {}}
         -- 0.253.0: a question stays with the member who asked it, and one member fills only so many.
         if q.from and not ns.sameName(q.from, sender) then return nil, "that question belongs to another member" end
-        q.from, q.text, q.at, q.seen = ns.shortName(sender), record.text:sub(1, 200), record.at, q.seen or now
+        local qAt = (type(record.at) == "string" or type(record.at) == "number") and tostring(record.at):sub(1, 40) or nil
+        q.from, q.text, q.at, q.seen = ns.shortName(sender), record.text:sub(1, 200), qAt, q.seen or now
         db.questions[record.id] = q
         local rows = {}
         for id, x in pairs(db.questions) do
@@ -513,7 +528,7 @@ function ns.receiveSocial(db, json, record, sender, me, roster, now)
         ns.newestStay(rows, ns.QUESTIONS_MOST)
         return "question", record.id
     elseif record.schema == "udl.answer" then
-        if not ns.sameName(record.from, sender) or type(record.id) ~= "string" or type(record.text) ~= "string" or record.text == "" then
+        if not ns.sameName(record.from, sender) or type(record.id) ~= "string" or record.id == "" or #record.id > 60 or type(record.text) ~= "string" or record.text == "" then
             return nil, "invalid answer"
         end
         db.questions = type(db.questions) == "table" and db.questions or {}
