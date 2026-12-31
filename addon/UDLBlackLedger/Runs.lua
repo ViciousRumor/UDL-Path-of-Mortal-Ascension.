@@ -321,13 +321,14 @@ function ns.receiveRun(db, record, sender, roster, now)
     end
     first.waiting, first.reporters[who] = nil, true
     noteRole(first, who, record.role)
-    local fuller = #bosses > #first.bosses or #bosses == #first.bosses and start < first.start
-    if fuller then
+    if #bosses > #first.bosses then
         first.first, first.start = first.start, start
-        first.bosses = bosses
+        first.bosses, first.minutes, first.deaths = bosses, minutes, deaths
+    elseif #bosses == #first.bosses then
+        if start < first.start then first.first, first.start = first.start, start end
+        first.minutes = math.max(first.minutes or 1, minutes)
+        first.deaths = math.max(first.deaths or 0, deaths)
     end
-    first.minutes = math.max(first.minutes or 1, minutes)
-    first.deaths = math.max(first.deaths or 0, deaths)
     if not ranWith(first, who) and #first.with < 40 then first.with[#first.with+1] = who end
     for _, n in ipairs(with) do
         if #first.with < 40 and not ns.sameName(first.by, n) and not ranWith(first, n) then first.with[#first.with+1] = n end
