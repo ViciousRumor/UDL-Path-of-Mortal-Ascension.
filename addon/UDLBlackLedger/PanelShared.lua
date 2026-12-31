@@ -7393,8 +7393,10 @@ end
 
 -- The guild lock. Outside <Undead Lords> the Black Ledger sends nothing, reads nothing and does not open.
 function G.guildState()
-    if type(GetGuildInfo) ~= "function" then return "ok" end
-    local ok, guild = pcall(GetGuildInfo, "player")
+    local getGuild = GetGuildInfo
+    if G.practice then getGuild = _G.GetGuildInfo end
+    if type(getGuild) ~= "function" then return "ok" end
+    local ok, guild = pcall(getGuild, "player")
     local okIn, inGuild = false, nil
     if type(IsInGuild) == "function" then okIn, inGuild = pcall(IsInGuild) end
     -- 0.253.0: no guild is a false, not an unknown. Before, a member who left was told "still reading your guild" for good.
