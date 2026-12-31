@@ -3714,49 +3714,59 @@ function G.stCover()
     return true
 end
 
+function G.stMaskNow(obj)
+    if not ns.stream.on then return end
+    local now = obj.GetText and obj:GetText()
+    if type(now) == "string" and now ~= "" then
+        local masked = ns.streamMask(now)
+        if masked ~= now then (obj.udlRawSetText or obj.SetText)(obj, masked) end
+    end
+end
+
 function G.stWrap(obj)
     local set = obj.SetText
     if type(set) ~= "function" then return end
     obj.udlMask = true
+    obj.udlRawSetText = set
     obj.SetText = function(self, value, ...)
         if ns.stream.on and type(value) == "string" then value = ns.streamMask(value) end
         return set(self, value, ...)
     end
-    local now = obj.GetText and obj:GetText()
-    if ns.stream.on and type(now) == "string" and now ~= "" then
-        local masked = ns.streamMask(now)
-        if masked ~= now then set(obj, masked) end
-    end
+    G.stMaskNow(obj)
 end
 
 function G.stWalkRegions(...)
     for i = 1, select("#", ...) do
         local r = select(i, ...)
-        if type(r) == "table" and not r.udlMask and r.GetObjectType and r:GetObjectType() == "FontString" then G.stWrap(r) end
-    end
-end
-
-function G.stWalkChildren(...)
-    for i = 1, select("#", ...) do
-        local child = select(i, ...)
-        if type(child) == "table" then
-            if not child.udlMask and child.GetObjectType and G.ST_KINDS[child:GetObjectType()] then G.stWrap(child) end
-            G.stWalk(child)
+        if type(r) == "table" and r.GetObjectType and r:GetObjectType() == "FontString" then
+            if not r.udlMask then G.stWrap(r) else G.stMaskNow(r) end
         end
     end
 end
 
-function G.stWalk(parent)
-    if type(parent) ~= "table" then return end
-    if parent.IsShown and not parent:IsShown() then return end
-    if parent.GetRegions then G.stWalkRegions(parent:GetRegions()) end
-    if parent.GetChildren then G.stWalkChildren(parent:GetChildren()) end
+function G.stWalkChildren(shownOnly, ...)
+    for i = 1, select("#", ...) do
+        local child = select(i, ...)
+        if type(child) == "table" then
+            if child.GetObjectType and G.ST_KINDS[child:GetObjectType()] then
+                if not child.udlMask then G.stWrap(child) else G.stMaskNow(child) end
+            end
+            G.stWalk(child, shownOnly)
+        end
+    end
 end
 
-function G.stWalkAll()
-    if frame and (not frame.IsShown or frame:IsShown()) then G.stWalk(frame) end
+function G.stWalk(parent, shownOnly)
+    if type(parent) ~= "table" then return end
+    if shownOnly and parent.IsShown and not parent:IsShown() then return end
+    if parent.GetRegions then G.stWalkRegions(parent:GetRegions()) end
+    if parent.GetChildren then G.stWalkChildren(shownOnly, parent:GetChildren()) end
+end
+
+function G.stWalkAll(shownOnly)
+    if frame and (not shownOnly or not frame.IsShown or frame:IsShown()) then G.stWalk(frame, shownOnly) end
     for r in pairs(G.stRoots or {}) do
-        if r ~= frame and (not r.IsShown or r:IsShown()) then G.stWalk(r) end
+        if r ~= frame and (not shownOnly or not r.IsShown or r:IsShown()) then G.stWalk(r, shownOnly) end
     end
 end
 
@@ -3778,7 +3788,7 @@ function G.stPulse(on)
         self.wait = (self.wait or 0) + (tonumber(elapsed) or 0)
         if self.wait < 0.25 then return end
         self.wait = 0
-        if ns.stream.on and frame and frame:IsShown() then pcall(G.stWalkAll) end
+        if ns.stream.on and frame and frame:IsShown() then pcall(G.stWalkAll, true) end
     end)
     G.stPulseFrame:Show()
 end
