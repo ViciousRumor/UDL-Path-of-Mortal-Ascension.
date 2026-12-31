@@ -191,8 +191,8 @@ runCheck("campaign_petition_requires_assignment_and_valid_favor", function()
         evidence = "done", createdAt = ns.timestamp(now - 100), status = "Prepared", favorAwarded = false,
     })
     local kind, why = ns.receiveCampaign(db, unissued, ns.decode(unissued), "Vigil", "Rumor", ro)
-    check(kind == nil and next(db.campaignDeeds) == nil,
-        "unassigned campaign petition must be rejected: " .. tostring(why))
+    check(kind == "campaign-petition-waiting" and next(db.campaignDeeds) == nil,
+        "unassigned campaign petition must wait without entering campaignDeeds: " .. tostring(why))
 
     local op = ns.toJson({schema = "udl.campaign-operation", version = 1, status = "Active", campaign = q.campaign, createdAt = ns.timestamp(now - 500), leader = "Morth"})
     local asg = ns.buildAssignment(op, {character = "Vigil", rank = "Squire", questId = qCamp, reviewer = "Rumor", reference = "R1", now = now - 400})

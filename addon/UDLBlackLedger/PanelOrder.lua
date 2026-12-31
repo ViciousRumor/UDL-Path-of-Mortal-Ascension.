@@ -2138,8 +2138,9 @@ function G.lsDrawPane(key, spec)
     P.line:SetShown(spec.line and true or false)
     if spec.line then
         P.line:SetText(spec.line); G.lsInk(P.line, C.text)
+        P.line:SetWidth(W)
         P.line:ClearAllPoints(); P.line:SetPoint("TOPLEFT", P, "TOPLEFT", 0, 0)
-        y = 22
+        y = math.max(22, math.ceil((tonumber((P.line:GetStringHeight())) or 14) + 6))
     end
     y = G.lsPills(P, spec, y)
     -- Under the panel: the screen's other buttons, and one plain line beside them.

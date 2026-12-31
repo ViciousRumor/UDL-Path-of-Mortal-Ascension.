@@ -6836,6 +6836,9 @@ function G.practiceKeep(P)
     local account = UDLBlackLedgerAccountDB or {}
     P.account = ns.copyTable({shared = account.shared, ui = account.ui, unset = account.unset,
         profiles = account.profiles, characters = account.characters})
+    P.real.settingsBackups = P.real.db.settingsBackups
+    P.real.db.settingsBackups = type(P.real.settingsBackups) == "table" and ns.copyTable(P.real.settingsBackups) or nil
+    P.real.backupPick = G.backupPick
     for name in pairs(G.gm and G.gm.members or {}) do onMap[name] = true end
     P.real.ui, P.real.onMap = keep, onMap
     P.real.memory, P.real.caches, P.real.open = {}, {}, {}
@@ -6852,6 +6855,8 @@ function G.practiceGiveBack(P)
     if not keep then return end
     for key in pairs(ui) do ui[key] = nil end
     for key, value in pairs(keep) do ui[key] = value end
+    P.real.db.settingsBackups = P.real.settingsBackups
+    G.backupPick = P.real.backupPick
     if type(ui.ldbIcon) == "table" and type(P.real.ldbIcon) == "table" then
         for k in pairs(ui.ldbIcon) do ui.ldbIcon[k] = nil end
         for k, v in pairs(P.real.ldbIcon) do ui.ldbIcon[k] = v end
@@ -6896,9 +6901,10 @@ function G.practiceFit()
         line:SetPoint("LEFT", bar, "LEFT", 48, 0)
         line:SetPoint("RIGHT", bar.next, "LEFT", -8, 0)
         line:SetJustifyH("LEFT")
-        local wide = tonumber((line:GetStringWidth())) or 0
+        local wide = tonumber(line.GetUnboundedStringWidth and line:GetUnboundedStringWidth()) or tonumber((line:GetStringWidth())) or 0
         local tall = tonumber((line:GetStringHeight())) or 0
-        if wide <= room then tall = 0 elseif tall <= 14 then tall = math.ceil(wide / room) * 13 end
+        local wrapped = tall > 16 or (line.GetNumLines and (tonumber(line:GetNumLines()) or 0) > 1)
+        if not wrapped and wide <= room then tall = 0 elseif tall <= 14 then tall = math.ceil(wide / math.max(1, room)) * 13 end
         bar:SetHeight(math.max(24, math.min(64, tall + 10)))
     end
     if G.tourDraw then pcall(G.tourDraw) end

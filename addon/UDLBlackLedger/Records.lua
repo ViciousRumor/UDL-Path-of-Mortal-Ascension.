@@ -644,6 +644,87 @@ function ns.keepOpen(book, who, when, most)
     ns.newestStay(rows, most)
 end
 
+ns.WAITING_NOTE_DAYS = 14
+ns.WAITING_NOTE_MOST = 40
+ns.WAITING_NOTE_PER_SENDER = 5
+ns.WAITING_NOTE_MAX_BYTES = 16000
+
+local function pruneWaitingNotes(db, now)
+    local wait = type(db.waitingNotes) == "table" and db.waitingNotes or nil
+    if not wait then return nil end
+    local cutoff = now - ns.WAITING_NOTE_DAYS * 86400
+    for k, w in pairs(wait) do
+        if type(w) ~= "table" or type(w.draftId) ~= "string" or type(w.json) ~= "string" or type(w.sender) ~= "string"
+            or type(w.at) ~= "number" or w.at < cutoff or w.at > now + 600 or #w.json > ns.WAITING_NOTE_MAX_BYTES then
+            wait[k] = nil
+        end
+    end
+    return wait
+end
+
+local function queueWaitingNote(db, draftId, sender, minified, now)
+    if #minified > ns.WAITING_NOTE_MAX_BYTES then return nil, "note is too large" end
+    db.waitingNotes = type(db.waitingNotes) == "table" and db.waitingNotes or {}
+    local wait = pruneWaitingNotes(db, now)
+    local lowSender = tostring(sender):lower()
+    local wkey = tostring(draftId) .. "|" .. lowSender
+    local mine, total = {}, 0
+    for k, w in pairs(wait) do
+        total = total + 1
+        if k ~= wkey and tostring(w.sender):lower() == lowSender then
+            mine[#mine + 1] = {k = k, at = w.at}
+        end
+    end
+    if not wait[wkey] then
+        if #mine >= ns.WAITING_NOTE_PER_SENDER then
+            table.sort(mine, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.k < b.k end)
+            for i = 1, #mine - ns.WAITING_NOTE_PER_SENDER + 1 do
+                wait[mine[i].k] = nil
+                total = total - 1
+            end
+        end
+        if total >= ns.WAITING_NOTE_MOST then return nil, "too many waiting notes" end
+    end
+    wait[wkey] = {draftId = draftId, sender = sender, json = minified, at = now}
+    return "note-waiting", draftId
+end
+
+local function applyWaitingNotes(db, key, held, roster, now)
+    local wait = pruneWaitingNotes(db, now)
+    if not (wait and next(wait) and held and held.plan) then return end
+    local list = {}
+    for wkey, w in pairs(wait) do
+        if w.draftId == key then
+            list[#list + 1] = {wkey = wkey, w = w}
+            wait[wkey] = nil
+        end
+    end
+    if #list == 0 then return end
+    table.sort(list, function(a, b) if a.w.at ~= b.w.at then return a.w.at < b.w.at end return a.wkey < b.wkey end)
+    local okPlan, plan = pcall(ns.decode, held.plan)
+    if not (okPlan and type(plan) == "table" and plan.rank == "Squire" and plan.mentor) then return end
+    for _, item in ipairs(list) do
+        local w = item.w
+        local m = ns.rosterEntry and ns.rosterEntry(roster, w.sender) or (roster and roster[w.sender])
+        local sRank = m and m.rank
+        if sRank == "Knight" or sRank == "Inner Council" then
+            local okRec, wRec = pcall(ns.decode, w.json)
+            if okRec and type(wRec) == "table" and wRec.schema == "udl.ascension-mentor-note"
+                and ns.recordTyped(wRec) and ns.recordParts(wRec) and ns.recordDated(wRec, now) then
+                local wDraft = wRec.draft
+                if type(wDraft) == "table" and pcall(ns.checkPlan, wDraft)
+                    and wDraft.draftId == key and wDraft.rank == "Squire"
+                    and type(wRec.note) == "table" and type(wRec.note.text) == "string"
+                    and trim(wRec.note.text) ~= "" and #trim(wRec.note.text) <= 4000
+                    and ns.sameName(wRec.note.mentor, w.sender) and ns.sameName(wDraft.mentor, w.sender)
+                    and ns.sameName(plan.character, wDraft.character) and ns.sameName(plan.mentor, w.sender) then
+                    held.note, held.asCouncil = w.json, true
+                end
+            end
+        end
+    end
+end
+
 local function receiveBody(db, json, record, sender, me, roster, sealed, senderMember)
     if record.schema == "udl.council-seal" then return ns.receiveSeal(db, record, sender, me, roster) end
     if record.schema == "udl.seal-withdraw" then return ns.receiveWithdraw(db, record, sender, me, roster) end
@@ -787,6 +868,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
         -- 0.253.0: one member's Paths without a decision end. The newest stay.
         entry.madeAt = record.createdAt
         ns.keepOpen(db.received, sender, "madeAt", ns.PATHS_MOST)
+        if db.received[key] and asCouncil then applyWaitingNotes(db, key, db.received[key], roster, time()) end
         return "plan", key
     elseif record.schema == "udl.ascension-mentor-note" then
         local draft = record.draft
@@ -799,17 +881,24 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
         end
         if myRank ~= "Inner Council" then return nil, "not for this character" end
         if draft.rank ~= "Squire" then return nil, "only Squire Paths take a Mentor note" end
+        local noteText = type(record.note.text) == "string" and trim(record.note.text) or ""
+        if noteText == "" or #noteText > 4000 then return nil, "invalid Mentor note" end
         local key = draft.draftId
         -- 0.228.0: a Knight or Inner Council writes it, and the Mentor named in the Path this addon already holds.
         if senderRank ~= "Knight" and senderRank ~= "Inner Council" then return nil, "not written by a Knight" end
+        local minified = ns.minify(json)
+        if #minified > ns.WAITING_NOTE_MAX_BYTES then return nil, "note is too large" end
         local held = db.received[key]
-        if not (held and held.plan) then return nil, "Path not found here" end
+        if not (held and held.plan) then
+            return queueWaitingNote(db, key, sender, minified, time())
+        end
         local okPlan, plan = pcall(ns.decode, held.plan)
         if not (okPlan and type(plan) == "table" and plan.rank == "Squire"
             and ns.sameName(plan.character, draft.character) and plan.mentor and ns.sameName(plan.mentor, sender)) then
             return nil, "not written by the assigned Mentor"
         end
-        held.note, held.asCouncil = ns.minify(json), true
+        held.note, held.asCouncil = minified, true
+        if type(db.waitingNotes) == "table" then db.waitingNotes[tostring(key) .. "|" .. tostring(sender):lower()] = nil end
         return "note", key
     elseif record.schema == "udl.ascension-council-review" then
         if senderRank ~= "Inner Council" then return nil, "sender is not Inner Council" end
@@ -843,6 +932,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
             entry = {plan = ns.jsonPart(ns.minify(json), "draft"), character = draft.character, rank = draft.rank,
                 receivedAt = time(), asCouncil = true}
             db.received[key] = entry
+            applyWaitingNotes(db, key, entry, roster, time())
         end
         if entry and ((entry.asMentor and (myRank == "Knight" or myRank == "Inner Council")) or myRank == "Inner Council") then
             if keptIsNewer(entry.decision, record, roster) then return "decision", key end

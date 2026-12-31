@@ -5343,6 +5343,8 @@ function G.adCardMake()
     c:EnableMouse(false)
     c.head = c:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     c.head:SetPoint("TOPLEFT", 8, -6)
+    c.head:SetPoint("RIGHT", c, "RIGHT", -8, 0)
+    c.head:SetJustifyH("LEFT")
     c.head:SetTextColor(ns.UDL.gold[1], ns.UDL.gold[2], ns.UDL.gold[3])
     c.line = c:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     c.line:SetPoint("TOPLEFT", 8, -22)
@@ -5386,11 +5388,18 @@ function G.adCardDraw(rank, width)
     G.paint(c, false)
     local nights = ns.nightsOn(db)
     c.head:SetText(council and "GUILD NIGHTS, AND THE WAIT BETWEEN ADS" or ("GUILD NIGHTS: %s   WAIT: %d MIN"):format(nights and safeText(nights) or "OFF", ns.adWait(db)))
+    c.head:SetWidth(math.max(80, width - 16))
+    local headH = math.max(14, math.ceil(tonumber((c.head:GetStringHeight())) or 14))
+    local lineY = -(8 + headH)
+    c.line:ClearAllPoints()
+    c.line:SetPoint("TOPLEFT", 8, lineY)
+    c.line:SetPoint("RIGHT", c, "RIGHT", -8, 0)
+    local rowY = lineY - 18
     for _, w in ipairs({c.switch, c.text, c.save, c.wait}) do w:SetShown(council) end
     c.switch:SetText("Guild nights: " .. (b.nights.on and "on" or "off"))
     c.wait:SetText(("Wait: %d min"):format(ns.adWait(db)))
     if not c.text:HasFocus() and c.shown ~= b.nights.at then c.text:SetText(b.nights.text); c.shown = b.nights.at end
-    local h = council and 43 + G.cardLine(c, {c.switch, {fill = c.text}, c.save, c.wait}, 8, -40, width - 16) or 40
+    local h = council and (-rowY + 3) + G.cardLine(c, {c.switch, {fill = c.text}, c.save, c.wait}, 8, rowY, width - 16) or (-rowY + 2)
     c:SetSize(width, h)
     return h + 6
 end

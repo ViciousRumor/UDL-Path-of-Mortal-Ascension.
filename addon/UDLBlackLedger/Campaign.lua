@@ -188,6 +188,109 @@ local function assignmentKey(a)
 end
 ns.assignmentKey = assignmentKey
 
+ns.WAITING_CAMPAIGN_DAYS = 14
+ns.WAITING_CAMPAIGN_MOST = 40
+ns.WAITING_CAMPAIGN_PER_SENDER = 5
+ns.WAITING_CAMPAIGN_MAX_BYTES = 16000
+
+local function pruneWaitingCampaign(db, now)
+    local wait = type(db.waitingCampaignDeeds) == "table" and db.waitingCampaignDeeds or nil
+    if not wait then return nil end
+    local cutoff = now - ns.WAITING_CAMPAIGN_DAYS * 86400
+    for k, w in pairs(wait) do
+        if type(w) ~= "table" or type(w.key) ~= "string" or type(w.json) ~= "string" or type(w.sender) ~= "string"
+            or type(w.at) ~= "number" or w.at < cutoff or w.at > now + 600 or #w.json > ns.WAITING_CAMPAIGN_MAX_BYTES then
+            wait[k] = nil
+        end
+    end
+    return wait
+end
+
+local function queueWaitingCampaign(db, key, sender, minified, now)
+    if #minified > ns.WAITING_CAMPAIGN_MAX_BYTES then return nil, "campaign deed is too large" end
+    db.waitingCampaignDeeds = type(db.waitingCampaignDeeds) == "table" and db.waitingCampaignDeeds or {}
+    local wait = pruneWaitingCampaign(db, now)
+    local lowSender = tostring(sender):lower()
+    local wkey = tostring(key) .. "|" .. lowSender
+    local mine, total = {}, 0
+    for k, w in pairs(wait) do
+        total = total + 1
+        if k ~= wkey and tostring(w.sender):lower() == lowSender then
+            mine[#mine + 1] = {k = k, at = w.at}
+        end
+    end
+    if not wait[wkey] then
+        if #mine >= ns.WAITING_CAMPAIGN_PER_SENDER then
+            table.sort(mine, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.k < b.k end)
+            for i = 1, #mine - ns.WAITING_CAMPAIGN_PER_SENDER + 1 do
+                wait[mine[i].k] = nil
+                total = total - 1
+            end
+        end
+        if total >= ns.WAITING_CAMPAIGN_MOST then return nil, "too many waiting campaign deeds" end
+    end
+    wait[wkey] = {key = key, sender = sender, json = minified, at = now}
+    return "campaign-petition-waiting", key
+end
+
+local function acceptCampaignPetition(db, deeds, key, deed, record, minified, sender, me, myRank, roster)
+    local a = record.assignment
+    if not (type(a) == "table" and ns.sameName(a.character, sender)) then return nil, "not the member's own campaign deed" end
+    if not (((myRank == "Knight" or myRank == "Inner Council") and ns.sameName(a.leader, me)) or myRank == "Inner Council") then return nil, "not for this character" end
+    if myRank == "Inner Council" and ns.unadmittedRecruit and ns.unadmittedRecruit(db, sender, roster) then return nil, "sender is a Recruit, not yet admitted" end
+    local asked = type(a.questId) == "string" and ns.catalog[a.questId]
+    if not (asked and asked.category == "Campaign" and type(a.campaign) == "string"
+        and asked.campaign == a.campaign and asked.rank == a.rank
+        and a.potentialFavor == asked.favor
+        and type(a.operationCreatedAt) == "string" and a.operationCreatedAt ~= ""
+        and type(record.evidence) == "string") then return nil, "invalid assignment" end
+    if not (ns.sameName(deed.character, a.character) and ns.sameName(deed.leader, a.leader)
+        and deed.questId == a.questId and deed.campaign == a.campaign) then
+        return nil, "invalid assignment"
+    end
+    local asgJson = ns.jsonPart(minified, "assignment")
+    if deed.assignment and asgJson and asgJson ~= deed.assignment then
+        return nil, "invalid assignment"
+    end
+    if deed.status == "Verified" then return "campaign-petition", key end
+    if deed.judgment and ns.jsonPart(deed.judgment, "petition") == minified then deed.petition = minified; return "campaign-petition", key end
+    deed.petition, deed.testimony, deed.status, deed.judgment = minified, nil, "Petitioned", nil
+    local pkey = "campaign|" .. key
+    if not deed.credit and db.pendingCredits and db.pendingCredits[pkey] and not ns.takenBack(deed.status) then
+        deed.credit = db.pendingCredits[pkey].credit
+        db.pendingCredits[pkey] = nil
+    end
+    deeds[key] = deed
+    return "campaign-petition", key
+end
+
+local function applyWaitingCampaign(db, deeds, key, deed, me, myRank, roster, now)
+    local wait = pruneWaitingCampaign(db, now)
+    if not (wait and next(wait) and deed) then return end
+    local list = {}
+    for wkey, w in pairs(wait) do
+        if w.key == key then
+            list[#list + 1] = {wkey = wkey, w = w}
+            wait[wkey] = nil
+        end
+    end
+    if #list == 0 then return end
+    table.sort(list, function(a, b) if a.w.at ~= b.w.at then return a.w.at < b.w.at end return a.wkey < b.wkey end)
+    for _, item in ipairs(list) do
+        local w = item.w
+        local m = ns.rosterEntry and ns.rosterEntry(roster, w.sender) or (roster and roster[w.sender])
+        if m then
+            local okRec, wRec = pcall(ns.decode, w.json)
+            if okRec and type(wRec) == "table" and wRec.schema == "udl.campaign-petition"
+                and (not ns.recordTyped or ns.recordTyped(wRec))
+                and (not ns.recordParts or ns.recordParts(wRec))
+                and (not ns.recordDated or ns.recordDated(wRec, now)) then
+                acceptCampaignPetition(db, deeds, key, deed, wRec, w.json, w.sender, me, myRank, roster)
+            end
+        end
+    end
+end
+
 local function store(db)
     db.campaigns = db.campaigns or {}
     db.campaignDeeds = db.campaignDeeds or {}
@@ -233,6 +336,7 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         deed.assignment, deed.character, deed.questId, deed.campaign, deed.leader = minified, record.character, record.questId, record.campaign, record.leader
         deed.operationCreatedAt = record.operationCreatedAt
         deeds[key] = deed
+        applyWaitingCampaign(db, deeds, key, deed, me, myRank, roster, time())
         return "campaign-assignment", key
     elseif record.schema == "udl.campaign-petition" then
         local a = record.assignment
@@ -247,28 +351,17 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
             and a.potentialFavor == asked.favor
             and type(a.operationCreatedAt) == "string" and a.operationCreatedAt ~= ""
             and type(record.evidence) == "string") then return nil, "invalid assignment" end
+        if #minified > ns.WAITING_CAMPAIGN_MAX_BYTES then return nil, "campaign deed is too large" end
         local key = assignmentKey(a)
         local deed = deeds[key]
-        if not deed then return nil, "no such assignment on file" end
-        if not (ns.sameName(deed.character, a.character) and ns.sameName(deed.leader, a.leader)
-            and deed.questId == a.questId and deed.campaign == a.campaign) then
-            return nil, "invalid assignment"
+        if not deed then
+            return queueWaitingCampaign(db, key, sender, minified, time())
         end
-        local asgJson = ns.jsonPart(minified, "assignment")
-        if deed.assignment and asgJson and asgJson ~= deed.assignment then
-            return nil, "invalid assignment"
+        local kind, why = acceptCampaignPetition(db, deeds, key, deed, record, minified, sender, me, myRank, roster)
+        if kind and type(db.waitingCampaignDeeds) == "table" then
+            db.waitingCampaignDeeds[tostring(key) .. "|" .. tostring(sender):lower()] = nil
         end
-        if deed.status == "Verified" then return "campaign-petition", key end
-        -- 0.253.0: evidence that arrives after its own judgment keeps that judgment.
-        if deed.judgment and ns.jsonPart(deed.judgment, "petition") == minified then deed.petition = minified; return "campaign-petition", key end
-        deed.petition, deed.testimony, deed.status, deed.judgment = minified, nil, "Petitioned", nil
-        local pkey = "campaign|" .. key
-        if not deed.credit and db.pendingCredits and db.pendingCredits[pkey] and not ns.takenBack(deed.status) then
-            deed.credit = db.pendingCredits[pkey].credit
-            db.pendingCredits[pkey] = nil
-        end
-        deeds[key] = deed
-        return "campaign-petition", key
+        return kind, why
     elseif record.schema == "udl.campaign-witness" then
         local a = record.petition and record.petition.assignment
         if not (type(a) == "table" and record.role == "Knight" and ns.sameName(record.reviewer, sender) and ns.sameName(a.leader, sender)) then

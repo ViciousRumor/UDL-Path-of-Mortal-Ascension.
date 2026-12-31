@@ -1546,7 +1546,9 @@ function G.drawTracker(key)
     for _, row in ipairs(key == "pvp" and parts and rows or {}) do if row.part == "wanted" then top = true end end
     if f.topButton then f.topButton:SetShown(top) end
     local names = 0
-    for _, row in ipairs(carded and rows or {}) do if row.card or (def.names and row[3] ~= nil) then names = names + 1 end end
+    for _, row in ipairs(carded and rows or {}) do
+        if row.card or ((def.names or key == "waiting") and row[3] ~= nil) then names = names + 1 end
+    end
     if carded and key == "warband" then names = G.warbandCount(G.jobBand()) end
     countPill(f, (G.layoutOn or key == "wanted" or key == "pvp") and 0 or names, top and -86 or -66)
     if not mini then

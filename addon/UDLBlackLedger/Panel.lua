@@ -764,8 +764,6 @@ function G.refreshCalendar()
         segs[#segs+1] = {text = (" \n%d cancelled event%s hidden. Select Show cancelled to see %s."):format(G.hiddenCancelled,
             G.hiddenCancelled == 1 and "" or "s", G.hiddenCancelled == 1 and "it" or "them"), color = {.6, .56, .5}}
     end
-    G.calDetails(segs, G.calShownDay == d)
-    G.calShownDay = d
     views.calendar.attend:SetShown(G.canTakeAttendance(selected) and true or false)
     views.calendar.invite:SetShown(selected and not selected.cancelled and (ns.sameName(selected.organizer, me) or (roster[me] and roster[me].rank) == "Inner Council") or false)
     views.calendar.fill:SetShown(selected and not selected.cancelled and (selected.kind == "Raid" or selected.kind == "Dungeon" and ns.fillDungeon(selected.place) ~= nil) and ns.sameName(selected.organizer, me) and G.fillOn() or false)
@@ -796,6 +794,8 @@ function G.refreshCalendar()
     G.centerRow(cv, {cv.invite, cv.fill, cv.sermon, G.guestName, cv.guest, cv.bring, cv.here}, top)
     G.calArea:SetPoint("BOTTOMRIGHT", cv, "BOTTOMRIGHT", -26, 8 + 30 * G.calFootN)
     if guest then local _, _, _, gx = G.guestName:GetPoint(1); if type(gx) == "number" then G.guestName:SetPoint("BOTTOMLEFT", cv, "BOTTOMLEFT", gx + 6, top + 8) end end
+    G.calDetails(segs, G.calShownDay == d)
+    G.calShownDay = d
 end
 
 -- Bounty Hunter

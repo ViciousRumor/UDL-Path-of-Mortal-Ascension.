@@ -1724,6 +1724,8 @@ function G.makePoster()
     p.title:SetText("WANTED")
     if p.who.SetWordWrap then p.who:SetWordWrap(true) end
     if p.who.SetMaxLines then p.who:SetMaxLines(2) end
+    p.who:SetHeight(24)
+    if p.who.SetJustifyV then p.who:SetJustifyV("TOP") end
     p.bounty = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
     p.bounty:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 1, 6)
     p.bounty:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -1, 6)
@@ -5397,6 +5399,8 @@ function G.spMake()
     f.title:SetTextColor(.86, .79, .69)
     f.sub = f:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
     f.sub:SetPoint("TOPLEFT", 66, -36)
+    f.sub:SetPoint("RIGHT", f, "RIGHT", -14, 0)
+    f.sub:SetJustifyH("LEFT")
     f.sub:SetTextColor(ns.UDL.muted[1], ns.UDL.muted[2], ns.UDL.muted[3])
     G.listWindow(f, "UDLBlackLedgerSplashScroll")
     f.rows = {}
@@ -7857,6 +7861,12 @@ function G.spCards(f, lines, rgb)
         G.face(f.title, 18, true); f.title:SetTextColor(.86, .79, .69)
         f.title:SetPoint("TOPLEFT", 66, you and -14 or -24)
         G.face(f.sub, 13); f.sub:SetTextColor(ns.UDL.muted[1], ns.UDL.muted[2], ns.UDL.muted[3])
+        f.sub:SetJustifyH("LEFT")
+        f.sub:SetWidth(wide - 80)
+        if you then
+            local subH = tonumber((f.sub:GetStringHeight())) or 14
+            if subH > 18 then top = math.max(top, 36 + math.ceil(subH) + 8) end
+        end
     end
     f.sub:SetShown(first == 3)
     local U = ns.UDL
