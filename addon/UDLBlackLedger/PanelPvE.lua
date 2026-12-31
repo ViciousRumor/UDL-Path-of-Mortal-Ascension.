@@ -213,6 +213,7 @@ function G.riteClose(recap)
     if ns.riteBossesHeard then
         local okBosses, whyBosses = ns.riteBossesHeard(rec.place, rec.bosses, rec.minutes, hand.liveAt or hand.lockedAt, now)
         if not okBosses then
+            G.riteSay("drop", {id = hand.id})
             r.hand = nil
             if G.riteDraw then G.riteDraw() end
             return "Rite Record not kept: " .. tostring(whyBosses)
