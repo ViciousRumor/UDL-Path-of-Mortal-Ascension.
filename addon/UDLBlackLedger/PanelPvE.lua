@@ -2068,6 +2068,7 @@ function G.practiceDungeon()
     else
         -- 0.268.0 (Decide 293): a record's bosses need 30 seconds each since the hand was locked. The practice run began
         -- ten minutes ago, so the hands of the others count from then.
+        if r.hand then r.hand.lockedAt, r.hand.liveAt = d.run.start, d.run.start end
         for _, name in ipairs(d.all) do   -- one who left the group still holds the hand
             if name ~= me then G.practiceAs(name, function()
                 local h = ns.rites(db).hand
