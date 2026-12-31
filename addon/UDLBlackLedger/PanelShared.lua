@@ -6904,9 +6904,12 @@ function G.practiceFit()
         line:SetPoint("LEFT", bar, "LEFT", 48, 0)
         line:SetPoint("RIGHT", bar.next, "LEFT", -8, 0)
         line:SetJustifyH("LEFT")
-        local wide = tonumber(line.GetUnboundedStringWidth and line:GetUnboundedStringWidth()) or tonumber((line:GetStringWidth())) or 0
+        local uw = line.GetUnboundedStringWidth and (line:GetUnboundedStringWidth())
+        local sw = line:GetStringWidth()
+        local wide = math.max(tonumber(uw) or 0, tonumber(sw) or 0)
         local tall = tonumber((line:GetStringHeight())) or 0
-        local wrapped = tall > 16 or (line.GetNumLines and (tonumber(line:GetNumLines()) or 0) > 1)
+        local nl = line.GetNumLines and (line:GetNumLines())
+        local wrapped = tall > 16 or (tonumber(nl) or 0) > 1
         if not wrapped and wide <= room then tall = 0 elseif tall <= 14 then tall = math.ceil(wide / math.max(1, room)) * 13 end
         bar:SetHeight(math.max(24, math.min(64, tall + 10)))
     end
