@@ -49,7 +49,9 @@ function ns.receiveQueue(db, record, sender, me, roster, now)
         if not bg then return nil, "no such battleground" end
         b.waits[k] = {name = short(sender), bg = bg, since = math.min(at, math.max(at - ns.QUEUE_LONGEST, tonumber(record.since) or at)), at = at}
     elseif kind == "off" then b.waits[k] = nil
-    elseif kind == "ask" then b.asks[k] = {by = short(sender), bg = ns.queueGround(record.bg) or "a battleground", at = at}
+    elseif kind == "ask" then
+        if b.private or not b.mine then return nil, "not waiting" end
+        b.asks[k] = {by = short(sender), bg = ns.queueGround(record.bg) or "a battleground", at = at}
     elseif kind == "yes" then
         if not b.asked[k] or b.asked[k].yes then return nil, "not asked" end
         b.asked[k].yes = true

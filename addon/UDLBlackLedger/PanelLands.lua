@@ -299,6 +299,7 @@ function G.ldCampTick()
     G.ldCampAt = time()
     local c = not G.practice and G.ldCampHere() or nil
     if not c then G.ldSit = nil return end
+    if db.shareLocation == false and not ns.sameName(c.name, me) then G.ldSit = nil return end
     local s, now = G.ldSit, G.serverNow()
     if not s or s.key ~= c.key then s = {key = c.key, told = 0}; G.ldSit = s end
     if now - s.told >= ns.CAMP_TELL then s.told = now; G.pvePost("udl.camp-sit", {of = c.name}) end

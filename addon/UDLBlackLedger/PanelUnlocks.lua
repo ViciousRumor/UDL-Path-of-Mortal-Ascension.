@@ -81,7 +81,15 @@ function G.ulTell()
         local w = ns.doorWays(db, G.ulSkills(), G.ulHas)
         G.ulSend("udl.door-ways", {skills = w.skills, items = w.items, quiet = not next(w.skills) and #w.items == 0 or nil})
     end
-    if G.ulOn("repdrive") then G.ulShareSend() end
+    if G.ulOn("repdrive") then G.ulShareSend()
+    elseif ns.pvePart(db, "repshare").on or ns.pvePart(db, "ulsent")["udl.rep-share"] then
+        local d = ns.repDrive(db)
+        ns.pvePart(db, "repshare").on = nil
+        ns.pvePart(db, "ulsent")["udl.rep-share"] = nil
+        if d and d.name then
+            G.pvePost("udl.rep-share", {name = d.name, standing = 0, have = 0, max = 0, at = G.ulLater("reps", ns.lowName(me))})
+        end
+    end
 end
 function G.ulTick()
     if not (db and db.ui and me) or G.inCombat or time() - (G.ulAt or 0) < 30 then return end

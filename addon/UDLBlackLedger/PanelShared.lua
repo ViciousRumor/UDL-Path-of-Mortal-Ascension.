@@ -430,7 +430,8 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         last = value
         if G.pagesWait and area:IsVisible() == false then waits = (keep and waits ~= "new") and "keep" or "new" return end
         waits = nil
-        if ns.stream and ns.stream.on and type(value) == "string" then value = ns.streamMask(value) end
+        local mask = (ns.stream and ns.stream.on and ns.streamMask) or nil
+        local function disp(s) return (mask and type(s) == "string") and mask(s) or s end
         -- 0.253.0: the page starts at the window's left line. Its cards stand on that line, its rows 3 in.
         local side = 3
         local width = math.max(1, (tonumber(area:GetWidth()) or 400) - 4 - side)
@@ -439,7 +440,8 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         -- now, since a long body finishes drawing on a later frame.
         local section = name == "UDLBlackLedgerHandbookScroll" and G.hbIndex or nil
         local now, same = {value, width, area:GetHeight(), font or false, size or 0, G.lookNow and G.lookNow() or false,
-            G.theme(), G.fontFiles and db and db.ui and db.ui.fonts ~= "Game" and G.fontFiles() or false, foldRev, book, db and db.ui and db.ui.compact or false}, not linker and section == lastSection
+            G.theme(), G.fontFiles and db and db.ui and db.ui.fonts ~= "Game" and G.fontFiles() or false, foldRev, book, db and db.ui and db.ui.compact or false,
+            ns.stream and ns.stream.on and true or false, ns.stream and ns.stream.rev or 0}, not linker and section == lastSection
         for i = 1, #now do if drawn[i] ~= now[i] then same = false break end end
         if same and not G.measuring and (times >= 2 or owner.frontRows) then return end
         times, drawn = same and times + 1 or 1, now
@@ -495,6 +497,10 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                     end
                 end
                 r.go = r.go or false
+                if r.goTip then r.goTip = disp(r.goTip) end
+                if type(second) == "table" and mask then
+                    second = {text = disp(second.text), run = second.run, tip = disp(second.tip)}
+                end
                 r:EnableMouse(k == "header" or k == "quest" or r.go ~= false)
                 r.raw = seg.raw
                 local beside = ((k == "header" or k == "quest") and 0 or near) - drop
@@ -502,7 +508,8 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 local indent = (k == "quest" and 8) or (k == "quote" and 22) or (k == "note" and 14) or (cards and k == "header" and 10) or (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check" or k == "num") and 24) or (k == "indent" and 18) or (k == "chosen" and (seg.tick and 24 or 10)) or (open and 10 or 4)
                 r.text:ClearAllPoints()
                 r.text:SetPoint("TOPLEFT", r, "TOPLEFT", indent, (k == "header" or k == "quest") and -3 or near - 3)
-                local rightPad = (seg.right and 80) or (k == "header" and 40) or (r.go and math.max(22, 16 + #tostring(r.goText or ">") * 6)) or (open and 9 or 6)
+                local goLabel = r.go and disp(r.goText or ">") or nil
+                local rightPad = (seg.right and 80) or (k == "header" and 40) or (r.go and math.max(22, 16 + #tostring(goLabel) * 6)) or (open and 9 or 6)
                 -- 0.179.0: a row may carry a small button beside its click.
                 if second or r.second then rightPad = rightPad + G.rowSecond(r, second, rightPad) end
                 r.text:SetPoint("RIGHT", r, "RIGHT", -rightPad, 0)
@@ -518,9 +525,10 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                     G.paneHeads = G.paneHeads or {}
                     G.paneHeads[r.text] = (size or 12) - 1
                 end
-                r.text:SetText((k == "header" or k == "quest") and ((folds[seg.text] and "+ " or "- ") .. seg.text) or seg.text)
+                local shownText = (k == "header" or k == "quest") and ((folds[seg.text] and "+ " or "- ") .. disp(seg.text)) or disp(seg.text)
                 -- A section's heading in capitals. A folded one keeps its plus.
-                if cards and k == "header" then r.text:SetText((folds[seg.text] and "+ " or "") .. string.upper(seg.text)) end
+                if cards and k == "header" then shownText = (folds[seg.text] and "+ " or "") .. string.upper(disp(seg.text)) end
+                r.text:SetText(shownText)
                 local c = (k == "quest" and {1, .84, .45}) or (k == "quote" and {.80, .70, .52}) or (k == "note" and {.86, .82, .74}) or (k == "title" and {.96, .86, .66}) or (k == "header" and {.90, .80, .62}) or (k == "indent" and {.78, .73, .66})
                     or (k == "check" and (seg.done and {.55, .88, .55} or {.80, .76, .70})) or (k == "chosen" and ns.MODERN_COLORS.gold) or {.92, .88, .82}
                 r.text:SetTextColor(c[1], c[2], c[3])
@@ -528,7 +536,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                     local p = (k == "check" and seg.done) and ns.MODERN_COLORS.muted or (k == "chosen" and ns.MODERN_COLORS.gold or ns.MODERN_COLORS.text)
                     r.text:SetTextColor(p[1], p[2], p[3])
                 end
-                r.count:SetText((k == "header" and seg.count and seg.count > 0 and tostring(seg.count)) or seg.right or (r.go and (r.goText or ">")) or "")
+                r.count:SetText((k == "header" and seg.count and seg.count > 0 and tostring(seg.count)) or disp(seg.right) or goLabel or "")
                 local pill = cards and k == "header" and (seg.count or 0) > 0
                 r.count:ClearAllPoints()
                 r.count:SetPoint("TOPRIGHT", pill and -14 or -8, (pill and -5 or -4) + beside)
@@ -589,13 +597,15 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                             fs:SetPoint("TOPLEFT", r, "TOPLEFT", x, near - 4)
                             fs:SetWidth(w)
                             if type(font) == "string" then fs:SetFont(font, (size or 12) - (k == "thead" and 1 or 0), flags) end
-                            fs:SetText((cards and k == "thead") and string.upper(v) or v)
+                            local mv = disp(v)
+                            local cellText = (cards and k == "thead") and string.upper(mv) or mv
+                            fs:SetText(cellText)
                             if k == "thead" then fs:SetTextColor(.73, .64, .57)
                             elseif c == 1 then fs:SetTextColor(.91, .76, .48)
                             elseif c == 3 and v:match("^%d") then fs:SetTextColor(ns.goldText())
                             else fs:SetTextColor(.92, .88, .82) end
                             fs:Show()
-                            tableH = math.max(tableH, textHeight(fs, (cards and k == "thead") and string.upper(v) or v, w, font, (size or 12) - (k == "thead" and 1 or 0), flags) + 8 - near * 2)
+                            tableH = math.max(tableH, textHeight(fs, cellText, w, font, (size or 12) - (k == "thead" and 1 or 0), flags) + 8 - near * 2)
                             x = x + w + 10
                         else
                             fs:SetText(""); fs:Hide()
@@ -984,6 +994,27 @@ function G.combatLogAllowed() return false end
 function G.readable(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
 -- The value when the game lets the addon read it, else nil.
 function G.readableOr(v) if G.readable(v) then return v end return nil end
+function G.safeBool(fn, a, b)
+    if type(fn) ~= "function" then return false end
+    local ok, v = pcall(fn, a, b)
+    if not ok or not G.readable(v) then return false end
+    return v and true or false
+end
+function G.safeVal(fn, a, b)
+    if type(fn) ~= "function" then return nil end
+    local ok, v = pcall(fn, a, b)
+    if not ok or not G.readable(v) then return nil end
+    return v
+end
+function G.bgWinner()
+    local w = G.safeVal(GetBattlefieldWinner)
+    if w ~= nil then return w end
+    if C_PvP and C_PvP.GetActiveMatchWinner then
+        w = G.safeVal(C_PvP.GetActiveMatchWinner)
+        if type(w) == "number" and (w == 0 or w == 1 or w == 2) then return w end
+    end
+    return nil
+end
 
 -- World PvP: what the game shows about kills, deaths and enemies nearby (WarRecord.lua keeps the record).
 function G.zoneName() return GetRealZoneText and GetRealZoneText() or "" end
@@ -992,8 +1023,8 @@ function G.zoneName() return GetRealZoneText and GetRealZoneText() or "" end
 -- (Written out because "IsInInstance and IsInInstance()" keeps only the first of the two answers.)
 function G.instanceKind()
     if not IsInInstance then return nil end
-    local inside, kind = IsInInstance()
-    if not inside or kind == "none" then return nil end
+    local ok, inside, kind = pcall(IsInInstance)
+    if not ok or not G.readable(inside) or not inside or not G.readable(kind) or kind == "none" then return nil end
     return kind
 end
 
@@ -1237,8 +1268,10 @@ function G.badgeCounts()
         c.chronicles = G.unseen("chronicles")
         c.activities = #G.activityRows(function(a) return a.report ~= nil and not a.ack end)
     end
-    c.witness = #deedRowsWhere(function(d) return d.petition ~= nil and ns.sameName(d.leader, me) and not d.testimony end)
-    c.mentor = count(entries("asMentor"), function(row) return not row.entry.myNote and not row.entry.status end)
+    if G.reviewer() then
+        c.witness = #deedRowsWhere(function(d) return d.petition ~= nil and ns.sameName(d.leader, me) and not d.testimony end)
+        c.mentor = count(entries("asMentor"), function(row) return not row.entry.myNote and not row.entry.status end)
+    end
     c.myactivities = #G.activityRows(function(a) return ns.sameName(a.recruit, me) and not a.report end)
     c.mentornotes = G.unseen("mentornotes")
     c.judgments = G.unseen("judgments")
@@ -1262,7 +1295,8 @@ function G.badgeCounts()
             c.calendar = c.calendar + 1
         end
     end
-    for key, n in pairs(c) do if n == 0 or not cards[key] then c[key] = nil end end
+    local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
+    for key, n in pairs(c) do if n == 0 or not cards[key] or (hide and hide[key]) then c[key] = nil end end
     return c
 end
 
@@ -1340,6 +1374,24 @@ function G.settingPlaces()
     return list
 end
 function print(...)
+    if ns.stream and ns.stream.on then
+        local n = select("#", ...)
+        if n == 1 then
+            local text = ...
+            if type(text) == "string" then
+                text = ns.streamMask(text)
+                if text:find("Settings, ", 1, true) and db and db.ui and G.featureOn("chatlinks") then
+                    local ok, linked = pcall(ns.settingLinks, text, G.settingPlaces())
+                    if ok and linked then text = linked end
+                end
+                return _G.print(text)
+            end
+            return _G.print(text)
+        end
+        local out = {...}
+        for i = 1, n do if type(out[i]) == "string" then out[i] = ns.streamMask(out[i]) end end
+        return _G.print(unpack(out, 1, n))
+    end
     local text = ...
     if select("#", ...) == 1 and type(text) == "string" and text:find("Settings, ", 1, true) and db and db.ui and G.featureOn("chatlinks") then
         local ok, linked = pcall(ns.settingLinks, text, G.settingPlaces())
@@ -1735,7 +1787,8 @@ end
 
 -- Copy this setup as text, or paste one from an alt or a guildmate.
 function G.copySetup()
-    G.exportParts = {ns.setupText(ns.setupRecord(db.ui, me or "Setup"))}
+    local label = (ns.stream and ns.stream.on) and "Streamer" or (me or "Setup")
+    G.exportParts = {ns.setupText(ns.setupRecord(db.ui, label))}
     G.showExport(1, {title = function() return "Your setup as text" end,
         help = function() return "Press Ctrl+C. Paste it with Paste a setup on an alt, or send it to a guildmate. Your look and records are not in it." end})
     G.exportNext:Hide()
@@ -1988,7 +2041,7 @@ end
 -- The whole line of a result, and what selecting it does.
 function G.findTip(r)
     GameTooltip:SetOwner(r, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(safeText(r.item.label or r.item.text), ns.bodyText(true))
+    GameTooltip:AddLine(ns.streamText(safeText(r.item.label or r.item.text)), ns.bodyText(true))
     GameTooltip:AddLine(ns.SEARCH_TOGGLE[r.item.kind] and "Select to change it here" or "Select to open it", .8, .7, .5)
     GameTooltip:Show()
 end
@@ -3609,33 +3662,58 @@ function G.stWrap(obj)
     end
 end
 
-function G.stWalk(parent)
-    if type(parent) ~= "table" then return end
-    if parent.GetRegions then
-        for _, r in ipairs({parent:GetRegions()}) do
-            if type(r) == "table" and not r.udlMask and r.GetObjectType and r:GetObjectType() == "FontString" then G.stWrap(r) end
-        end
+function G.stWalkRegions(...)
+    for i = 1, select("#", ...) do
+        local r = select(i, ...)
+        if type(r) == "table" and not r.udlMask and r.GetObjectType and r:GetObjectType() == "FontString" then G.stWrap(r) end
     end
-    if parent.GetChildren then
-        for _, child in ipairs({parent:GetChildren()}) do
-            if type(child) == "table" then
-                if not child.udlMask and child.GetObjectType and G.ST_KINDS[child:GetObjectType()] then G.stWrap(child) end
-                G.stWalk(child)
-            end
+end
+
+function G.stWalkChildren(...)
+    for i = 1, select("#", ...) do
+        local child = select(i, ...)
+        if type(child) == "table" then
+            if not child.udlMask and child.GetObjectType and G.ST_KINDS[child:GetObjectType()] then G.stWrap(child) end
+            G.stWalk(child)
         end
     end
 end
 
+function G.stWalk(parent)
+    if type(parent) ~= "table" then return end
+    if parent.IsShown and not parent:IsShown() then return end
+    if parent.GetRegions then G.stWalkRegions(parent:GetRegions()) end
+    if parent.GetChildren then G.stWalkChildren(parent:GetChildren()) end
+end
+
+function G.stWalkAll()
+    if frame and (not frame.IsShown or frame:IsShown()) then G.stWalk(frame) end
+    for r in pairs(G.stRoots or {}) do
+        if r ~= frame and (not r.IsShown or r:IsShown()) then G.stWalk(r) end
+    end
+end
+
 -- While the mode is on, new rows are found four times a second.
-function G.stPulse()
-    if G.stPulseFrame or not CreateFrame then return end
-    G.stPulseFrame = CreateFrame("Frame", nil, frame)
+function G.stPulse(on)
+    if not on then
+        if G.stPulseFrame then
+            G.stPulseFrame:SetScript("OnUpdate", nil)
+            G.stPulseFrame:Hide()
+        end
+        return
+    end
+    if not G.stPulseFrame then
+        if not CreateFrame then return end
+        G.stPulseFrame = CreateFrame("Frame", nil, frame)
+    end
+    G.stPulseFrame.wait = 0
     G.stPulseFrame:SetScript("OnUpdate", function(self, elapsed)
         self.wait = (self.wait or 0) + (tonumber(elapsed) or 0)
         if self.wait < 0.25 then return end
         self.wait = 0
-        if ns.stream.on then pcall(G.stWalk, frame) end
+        if ns.stream.on and frame and frame:IsShown() then pcall(G.stWalkAll) end
     end)
+    G.stPulseFrame:Show()
 end
 
 function G.stBadge()
@@ -3654,20 +3732,58 @@ function G.stSync(quiet)
     if not (db and db.ui and me) then return end
     local on = G.featureOn("streamer")
     if on then
-        local n = 0
-        for _ in pairs(roster) do n = n + 1 end
-        if n ~= G.stCount or not G.stBuilt then ns.streamNames(roster, me); G.stCount, G.stBuilt = n, true end
+        local all, n = {}, 0
+        local changedNames = not G.stBuilt or G.stRosterRead ~= roster
+        local prev = G.stSeen or {}
+        local function take(name, val)
+            if type(name) ~= "string" or name == "" then return end
+            if not all[name] then
+                all[name] = val or true
+                n = n + 1
+                if not prev[name] then changedNames = true end
+            end
+        end
+        for k, v in pairs(roster or {}) do
+            take(k, v)
+            if type(v) == "table" and type(v.display) == "string" and v.display ~= "" then take(v.display, true) end
+        end
+        take(me, true)
+        local book = db.rosterBook
+        if type(book) == "table" then
+            for _, part in ipairs({"members", "former", "bans"}) do
+                if type(book[part]) == "table" then
+                    for _, e in pairs(book[part]) do
+                        if type(e) == "table" and type(e.name) == "string" then take(e.name, true) end
+                    end
+                end
+            end
+            if type(book.log) == "table" then
+                for _, e in ipairs(book.log) do
+                    if type(e) == "table" and type(e.name) == "string" then take(e.name, true) end
+                end
+            end
+        end
+        if n ~= G.stCount then changedNames = true end
+        if changedNames then
+            ns.streamNames(all, me)
+            G.stCount, G.stBuilt, G.stSeen, G.stRosterRead = n, true, all, roster
+        end
     end
     local changed = ns.stream.on ~= on
     ns.stream.on = on
     G.stBadge()
-    if on then G.stPulse() end
+    G.stPulse(on)
     if changed and not quiet then
         pcall(refresh)
         if G.drawTrackers then pcall(G.drawTrackers) end
+        if G.trackerMenu and G.trackerMenu:IsShown() and G.trackerMenu.key and G.showTrackerOptions then
+            pcall(G.showTrackerOptions, G.trackerMenu.key)
+        end
+        if G.drawDataBar then pcall(G.drawDataBar) end
+        if G.refreshMiniBar then pcall(G.refreshMiniBar) end
     end
-    if on then pcall(G.stWalk, frame) end
-    G.stCover()
+    if on and (changed or (frame and frame:IsShown())) then pcall(G.stWalkAll) end
+    if not on or (frame and frame:IsShown()) then G.stCover() end
     return changed
 end
 
@@ -3827,6 +3943,7 @@ function G.birthdayCheck()
 end
 
 function G.altTag(author)
+    if ns.stream and ns.stream.on then return nil end
     if not (db and db.ui and db.ui.chatTags ~= false) or not (G.readable(author) and type(author) == "string") then return nil end
     local name = ns.shortName(author)
     local main = ns.mainOf(db, name)
@@ -5987,8 +6104,15 @@ end
 function G.whatNow()
     if not (db and me and G.featureOn("whatnow")) then return nil end
     local rank = G.pathRank() or "Recruit"
-    local ctx = {counts = G.ezSample and G.ezSample.counts or G.badgeCounts(), titles = G.titles, rank = rank, hasPath = db.path ~= nil, pathSent = ns.pathSent(db, courier, roster),
-        shown = function(key) return cards[key] ~= nil and cards[key]:IsShown() and not (db.ui.hidden and db.ui.hidden[key]) end}
+    local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
+    local rawCounts = G.ezSample and G.ezSample.counts or G.badgeCounts()
+    local counts = rawCounts
+    if hide then
+        counts = {}
+        for k, v in pairs(rawCounts or {}) do if not hide[k] then counts[k] = v end end
+    end
+    local ctx = {counts = counts, titles = G.titles, rank = rank, hasPath = db.path ~= nil, pathSent = ns.pathSent(db, courier, roster),
+        shown = function(key) return cards[key] ~= nil and cards[key]:IsShown() and not (db.ui.hidden and db.ui.hidden[key]) and not (hide and hide[key]) end}
     if rank == "Recruit" then ctx.steps = ns.firstSteps(db, me) end
     ctx.oath = G.nextOath()
     local ok, daily = pcall(ns.dailyStatus, db, time())
@@ -6131,9 +6255,10 @@ end
 -- The login line: one chat line with what is new and what is waiting.
 function G.loginLine(force)
     if not (db and db.ui) or not (force or G.featureOn("loginline")) then return nil end
+    local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
     local counts, waiting = G.ezSample and G.ezSample.counts or G.badgeCounts(), {}
     for _, key in ipairs(ns.NOW_ORDER) do
-        if (counts[key] or 0) > 0 then waiting[#waiting+1] = {G.titles[key] or key, counts[key]} end
+        if (counts[key] or 0) > 0 and not (hide and hide[key]) then waiting[#waiting+1] = {G.titles[key] or key, counts[key]} end
     end
     local line = ns.loginLine(G.myVersion or "?", db.ui.lastVersion, waiting)
     db.ui.lastVersion = G.myVersion
@@ -6169,8 +6294,9 @@ end
 function G.barText()
     local s = ns.souls(db)
     local f = ns.favorSummary(db)
+    local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
     local waiting = 0
-    for _, n in pairs(G.counts or G.badgeCounts()) do waiting = waiting + n end
+    for k, n in pairs(G.counts or G.badgeCounts()) do if not (hide and hide[k]) then waiting = waiting + n end end
     return ns.barText(s.held, f and f.total, f and f.target and f.target.total, waiting)
 end
 
@@ -6336,8 +6462,9 @@ end
 
 function G.launcherTooltip(tt)
     tt:AddLine("The Black Ledger", ns.goldText())
+    local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
     local total = 0
-    for _, n in pairs(G.counts or {}) do total = total + n end
+    for k, n in pairs(G.counts or {}) do if not (hide and hide[k]) then total = total + n end end
     tt:AddLine(total > 0 and (total .. " waiting for you") or "Nothing waiting", ns.bodyText())
     tt:AddLine("Click to open, right-click for the menu.", ns.mutedText())
 end
@@ -7270,16 +7397,17 @@ function G.altLine()
 end
 
 function G.hookTooltip()
-    if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
-        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tt)
+    if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Unit ~= nil then
+        pcall(TooltipDataProcessor.AddTooltipPostCall, Enum.TooltipDataType.Unit, function(tt)
             if tt ~= GameTooltip or not tt.GetUnit then return end
-            local _, unit = tt:GetUnit()
-            pcall(G.tooltipLines, tt, unit)
+            local okU, _, unit = pcall(tt.GetUnit, tt)
+            if okU and G.readable(unit) then pcall(G.tooltipLines, tt, unit) end
         end)
     elseif GameTooltip and GameTooltip.HookScript then
         GameTooltip:HookScript("OnTooltipSetUnit", function(tt)
-            local _, unit = tt:GetUnit()
-            pcall(G.tooltipLines, tt, unit)
+            if not tt.GetUnit then return end
+            local okU, _, unit = pcall(tt.GetUnit, tt)
+            if okU and G.readable(unit) then pcall(G.tooltipLines, tt, unit) end
         end)
     end
 end

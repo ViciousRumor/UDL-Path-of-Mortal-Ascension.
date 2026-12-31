@@ -762,7 +762,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
         if mem and mem.rank and (ns.RANK_ORDER[mem.rank] or 0) > (ns.RANK_ORDER[holds or ""] or 0) then holds = mem.rank end
         if not holds or record.rank ~= holds then return nil, "the Path is not for the sender's rank" end
         local asCouncil = myRank == "Inner Council"
-        local asMentor = record.rank == "Squire" and ns.sameName(record.mentor, me)
+        local asMentor = (myRank == "Knight" or myRank == "Inner Council") and record.rank == "Squire" and ns.sameName(record.mentor, me)
         if not asCouncil and not asMentor then return nil, "not for this character" end
         local key = record.draftId
         local entry = db.received[key] or {}
@@ -834,7 +834,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
                 receivedAt = time(), asCouncil = true}
             db.received[key] = entry
         end
-        if entry and (entry.asMentor or myRank == "Inner Council") then
+        if entry and ((entry.asMentor and (myRank == "Knight" or myRank == "Inner Council")) or myRank == "Inner Council") then
             if keptIsNewer(entry.decision, record, roster) then return "decision", key end
             local why = ns.undoRefused(entry.status, record, sender, roster)
             if why then return nil, why end

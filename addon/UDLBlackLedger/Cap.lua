@@ -37,9 +37,12 @@ function ns.capTick(db, now, ends)
 end
 
 function ns.buildCap(me, c, now)
-    return '{"schema":"udl.rank-progress","version":1,"by":' .. ns.quote(me) .. ',"off":' .. (c.off and 1 or 0) .. ',"capped":' .. (c.capped and 1 or 0)
-        .. ',"have":' .. math.floor(tonumber(c.have) or 0) .. ',"cap":' .. math.floor(tonumber(c.cap) or 0)
-        .. ',"ends":' .. math.floor(tonumber(c.ends) or 0) .. ',"at":' .. math.floor(now) .. "}"
+    local off = c and c.off and true or false
+    return '{"schema":"udl.rank-progress","version":1,"by":' .. ns.quote(me) .. ',"off":' .. (off and 1 or 0)
+        .. ',"capped":' .. ((not off and c.capped) and 1 or 0)
+        .. ',"have":' .. (off and 0 or math.floor(tonumber(c.have) or 0))
+        .. ',"cap":' .. (off and 0 or math.floor(tonumber(c.cap) or 0))
+        .. ',"ends":' .. (off and 0 or math.floor(tonumber(c.ends) or 0)) .. ',"at":' .. math.floor(now) .. "}"
 end
 function ns.receiveCap(db, record, sender, me, roster, now)
     if not roster[sender] then return nil, "not a guild member" end
@@ -49,8 +52,10 @@ function ns.receiveCap(db, record, sender, me, roster, now)
     local list, k = ns.capBook(db).members, low(sender)
     if ns.sameName(sender, me) then return nil, "your own" end
     if list[k] and at < (list[k].at or 0) then return nil, "older" end
-    list[k] = {name = short(sender), off = tonumber(record.off) == 1 or nil, capped = tonumber(record.capped) == 1, have = tonumber(record.have) or 0,
-        cap = tonumber(record.cap) or 0, ends = tonumber(record.ends) or 0, at = at}
+    local off = tonumber(record.off) == 1
+    list[k] = {name = short(sender), off = off or nil, capped = not off and tonumber(record.capped) == 1 or false,
+        have = off and 0 or (tonumber(record.have) or 0), cap = off and 0 or (tonumber(record.cap) or 0),
+        ends = off and 0 or (tonumber(record.ends) or 0), at = at}
     return "rank-progress", short(sender)
 end
 -- A member who shares and still needs rank points. A cap from last week is over.

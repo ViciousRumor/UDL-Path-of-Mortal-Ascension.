@@ -189,7 +189,7 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
     if record.schema == "udl.epic-review" then
         local c = record.customization
         if not (type(c) == "table" and type(c.draftId) == "string" and type(c.character) == "string" and OUTCOMES[record.status]) then return nil, "invalid decision" end
-        if not (ns.sameName(c.character, me) or ns.sameName(c.mentor, me) or myRank == "Inner Council") then
+        if not (ns.sameName(c.character, me) or ((myRank == "Knight" or myRank == "Inner Council") and ns.sameName(c.mentor, me)) or myRank == "Inner Council") then
             return nil, "not for this character"
         end
         -- 0.253.0: a decision heard again, or after a newer one or its own judgment, changes nothing.
@@ -216,7 +216,7 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
     elseif record.schema == "udl.epic-judgment" then
         local c = record.packet and record.packet.review and record.packet.review.customization
         if not (type(c) == "table" and type(c.draftId) == "string" and type(c.character) == "string" and JUDGMENTS[record.status] and record.favorAwarded == false) then return nil, "invalid judgment" end
-        if not (ns.sameName(c.character, me) or ns.sameName(c.mentor, me) or myRank == "Inner Council") then
+        if not (ns.sameName(c.character, me) or ((myRank == "Knight" or myRank == "Inner Council") and ns.sameName(c.mentor, me)) or myRank == "Inner Council") then
             return nil, "not for this character"
         end
         local entry = epicEntry(db, c.draftId, c)

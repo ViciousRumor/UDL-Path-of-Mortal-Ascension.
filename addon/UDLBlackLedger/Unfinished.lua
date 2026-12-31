@@ -22,7 +22,7 @@ ns.UNFIN_MAX = 12
 local short = ns.shortName
 local function low(name) return short(tostring(name or "")):lower() end
 
-local BOOK = {"done", "hidden", "members", "asks"}
+local BOOK = {"done", "hidden", "members", "asks", "seen"}
 function ns.unfinBook(db)
     db.unfinished = type(db.unfinished) == "table" and db.unfinished or {}
     local b = db.unfinished
@@ -145,6 +145,9 @@ end
 function ns.receiveUnfinished(db, record, sender, roster, now)
     if not roster[sender] then return nil, "not a guild member" end
     if not ns.sameName(record.by, sender) then return nil, "a member sends only their own list" end
+    local b, who = ns.unfinBook(db), short(sender)
+    local recAt = tonumber(record.at)
+    local prev = b.seen[who]
     local m, n = {at = now, list = {}}, 0
     for part in tostring(record.list or ""):gmatch("[^;]+") do
         local place, total, nos = part:match("^(.-)~(%d+)~([%d%.]*)$")
@@ -154,8 +157,16 @@ function ns.receiveUnfinished(db, record, sender, roster, now)
             m.list[place] = e; n = n + 1
         end
     end
-    ns.unfinBook(db).members[short(sender)] = n > 0 and m or nil
-    return "unfinished", short(sender)
+    if recAt then
+        if prev and (recAt < prev or (recAt == prev and n > 0 and b.members[who] == nil)) then
+            return nil, "older"
+        end
+        b.seen[who] = recAt
+    elseif prev then
+        return nil, "older"
+    end
+    b.members[who] = n > 0 and m or nil
+    return "unfinished", who
 end
 -- Members who still need the same dungeon, and one of the same bosses when both addons know the same boss list.
 function ns.unfinMates(db, s, me, online)
@@ -217,6 +228,7 @@ function ns.unfinTrim(db, now, serverNow)
     for k, a in pairs(b.asks) do if now - a.at > ns.UNFIN_ASK_KEEP then b.asks[k] = nil end end
     if b.mine and now - b.mine.at > ns.UNFIN_ASK_KEEP then b.mine = nil end
     for k, m in pairs(b.members) do if serverNow - (m.at or 0) > ns.UNFIN_KEEP then b.members[k] = nil end end
+    for k, at in pairs(b.seen) do if not b.members[k] and serverNow - (tonumber(at) or 0) > ns.UNFIN_KEEP then b.seen[k] = nil end end
 end
 -- What practice walks through, one step for each /bl practice unfinished.
 ns.PRACTICE_UNFIN = {"list", "answer", "asked", "tick"}

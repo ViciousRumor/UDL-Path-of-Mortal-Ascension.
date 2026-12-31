@@ -132,9 +132,76 @@ ns.fingerprint = fingerprint
 
 local function nameList(set)
     local names = {}
-    for name in pairs(set) do names[#names+1] = name end
+    for name in pairs(type(set) == "table" and set or {}) do
+        if type(name) == "string" and name ~= "" then names[#names+1] = name end
+    end
     table.sort(names)
     return names
+end
+
+-- Canonical non-Council recipients derived strictly from the sealed inner record.
+function ns.sealRecipients(inner, roster)
+    local out = {}
+    if type(inner) ~= "table" or not ns.needsSeals(inner) then return out end
+    local function add(name, knightOnly)
+        if type(name) ~= "string" then return end
+        local s = ns.shortName and ns.shortName(name) or name:gsub("%-.*$", "")
+        s = s:gsub("^%s+", ""):gsub("%s+$", "")
+        if s == "" then return end
+        local m, key
+        if roster and ns.rosterEntry then
+            m, key = ns.rosterEntry(roster, s)
+        elseif type(roster) == "table" then
+            m = roster[s]
+            key = m and s or nil
+        end
+        if m and m.rank == "Inner Council" then return end
+        if knightOnly and m and m.rank and m.rank ~= "Knight" then return end
+        out[key or s] = true
+    end
+    local s = inner.schema
+    if s == "udl.favor-credit" or s == "udl.admission" or s == "udl.mentor-note-approval" then
+        add(inner.character)
+    elseif s == "udl.promotion" then
+        add(inner.character)
+        add(inner.mentor, true)
+    elseif s == "udl.conduct-warning" then
+        add(inner.member)
+    elseif s == "udl.order-review" then
+        add(inner.knight)
+    elseif s == "udl.ascension-council-review" then
+        if type(inner.draft) == "table" then
+            add(inner.draft.character)
+            add(inner.draft.mentor, true)
+        end
+    elseif s == "udl.epic-review" then
+        if type(inner.customization) == "table" then
+            add(inner.customization.character)
+            add(inner.customization.mentor, true)
+        end
+    elseif s == "udl.chronicle-share" then
+        add(inner.character)
+        for name, m in pairs(type(roster) == "table" and roster or {}) do
+            if type(name) == "string" and name ~= "" and type(m) == "table" and m.rank == "Knight" then
+                out[name] = true
+            end
+        end
+    elseif s == "udl.deed-review" then
+        if type(inner.petition) == "table" then add(inner.petition.character) end
+    elseif s == "udl.epic-judgment" then
+        local c = ns.deepPart(inner)
+        if c then
+            add(c.character)
+            add(c.mentor, true)
+        end
+    elseif s == "udl.campaign-judgment" then
+        local a = ns.deepPart(inner)
+        if a then
+            add(a.character)
+            add(a.leader, true)
+        end
+    end
+    return out
 end
 
 function ns.buildSeal(recordJson, to, now)
@@ -256,12 +323,18 @@ function ns.receiveSeal(db, record, sender, me, roster)
     local seat = member and member.rank == "Inner Council" and member.seat
     if seat ~= "Arch Lich" and seat ~= "Officer" then return nil, "sender is not the Arch Lich or an Officer" end
     if record.version ~= 1 or type(record.record) ~= "string" or type(record.to) ~= "table" then return nil, "invalid seal" end
+    for k, name in pairs(record.to) do
+        if type(k) ~= "number" or type(name) ~= "string" then return nil, "invalid seal" end
+    end
     local ok, inner = pcall(ns.decode, record.record)
     if not ok or type(inner) ~= "table" or not ns.needsSeals(inner) then return nil, "nothing to seal" end
+    local allowed = ns.sealRecipients(inner, roster)
     local myMember = ns.rosterEntry(roster, me)
     local mine = myMember and myMember.rank == "Inner Council"
     local addressed = false
-    for _, name in ipairs(record.to) do if ns.sameName(name, me) then addressed = true end end
+    for name in pairs(allowed) do
+        if sameSealer(name, me, roster) then addressed = true; break end
+    end
     if not mine and not addressed then return nil, "not for this character" end
     db.seals = db.seals or {}
     -- Completed seals are kept 30 days, long enough to ignore late repeats, then cleared.
@@ -289,7 +362,8 @@ function ns.receiveSeal(db, record, sender, me, roster)
                 entry.to = {}
             end
             entry.sealers = trial.sealers
-            for _, name in ipairs(record.to) do entry.to[name] = true end
+            entry.to = {}
+            for name in pairs(allowed) do entry.to[name] = true end
             entry.withdrawn, entry.done, entry.hold, entry.heldBack = nil, nil, entry.heldBack, nil
             if ns.sealCrossed then pcall(ns.sealCrossed, entry) end
         else
@@ -300,7 +374,8 @@ function ns.receiveSeal(db, record, sender, me, roster)
     entry = entry or {json = record.record, schema = inner.schema, subject = ns.subjectOf(inner), sealers = {}, to = {},
         receivedAt = time()}
     db.seals[key] = entry
-    for _, name in ipairs(record.to) do entry.to[name] = true end
+    entry.to = {}
+    for name in pairs(allowed) do entry.to[name] = true end
     recordSealer(entry, sealerName, seat, roster)
     if entry.done then return "sealed", key end
     if not ns.sealsComplete(entry, roster) then return "seal", key end
@@ -449,8 +524,11 @@ function ns.releaseSeals(db, courier, me, roster)
     end)
     for _, entry in ipairs(ready) do
         entry.hold = nil
-        local late = lateNames(entry.to, me, roster)
-        if next(late) then courier.post(ns.buildSeal(entry.json, entry.to), late, "Sealed record") end
+        local ok, inner = pcall(ns.decode, entry.json)
+        local allowed = ok and type(inner) == "table" and ns.sealRecipients(inner, roster) or {}
+        entry.to = allowed
+        local late = lateNames(allowed, me, roster)
+        if next(late) then courier.post(ns.buildSeal(entry.json, allowed), late, "Sealed record") end
     end
     return #ready
 end

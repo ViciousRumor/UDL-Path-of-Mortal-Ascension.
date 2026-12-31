@@ -21,10 +21,66 @@ end
 -- Moves what is kept under one ID to another: a member first known by name, whose real ID is heard later.
 function ns.idMove(db, old, new)
     if old == new then return end
-    for _, part in ipairs({"skills", "vouches", "brought"}) do
+    for _, part in ipairs({"skills", "brought"}) do
         local p = ns.pvePart(db, part)
         if p[old] ~= nil and p[new] == nil then p[new] = p[old] end
         p[old] = nil
+    end
+    local vouches = ns.pvePart(db, "vouches")
+    if type(vouches[old]) == "table" then
+        if type(vouches[new]) ~= "table" then
+            vouches[new] = vouches[old]
+        else
+            for slot, by in pairs(vouches[old]) do
+                if type(by) == "table" then
+                    vouches[new][slot] = type(vouches[new][slot]) == "table" and vouches[new][slot] or {}
+                    for vpid, entry in pairs(by) do
+                        local cur = vouches[new][slot][vpid]
+                        if not cur or (tonumber(entry.at) or 0) > (tonumber(cur.at) or 0) then
+                            vouches[new][slot][vpid] = entry
+                        end
+                    end
+                end
+            end
+        end
+        vouches[old] = nil
+    end
+    for _, slots in pairs(vouches) do
+        if type(slots) == "table" then
+            for _, by in pairs(slots) do
+                if type(by) == "table" and by[old] ~= nil then
+                    local cur = by[new]
+                    if not cur or (tonumber(by[old].at) or 0) > (tonumber(cur.at) or 0) then
+                        by[new] = by[old]
+                    end
+                    by[old] = nil
+                end
+            end
+        end
+    end
+    local concerns = ns.pvePart(db, "concerns")
+    local movedConcerns = {}
+    for k, c in pairs(concerns) do
+        if type(c) == "table" and c.pid == old then
+            movedConcerns[#movedConcerns + 1] = {oldKey = k, newKey = new .. "#" .. tostring(c.id or ""), entry = c}
+        end
+    end
+    for _, m in ipairs(movedConcerns) do
+        m.entry.pid = new
+        if concerns[m.newKey] == nil then concerns[m.newKey] = m.entry end
+        concerns[m.oldKey] = nil
+    end
+    local after = ns.pvePart(db, "after")
+    local movedAfter = {}
+    for k, e in pairs(after) do
+        if type(e) == "table" and e.pid == old then
+            movedAfter[#movedAfter + 1] = {oldKey = k, newKey = new .. "|" .. tostring(e.place or "") .. "|" .. tostring(e.ended or ""), entry = e}
+        end
+    end
+    for _, m in ipairs(movedAfter) do
+        m.entry.pid = new
+        if after[m.newKey] == nil then after[m.newKey] = m.entry end
+        after[m.oldKey] = nil
     end
 end
 function ns.idBind(db, pid, who, roster)
@@ -32,13 +88,20 @@ function ns.idBind(db, pid, who, roster)
     who = ns.shortName(who)
     if pid:sub(1, 2) == "n:" and pid ~= ns.nameId(who) then return nil, "that ID is another member's name" end
     local b = ns.idBook(db)
+    local g = db.gatekeeper
+    if type(g) == "table" and g.pid == pid and g.name and low(g.name) ~= low(who) then
+        return nil, "that ID belongs to the Gatekeeper"
+    end
     local owner = b.byId[pid]
     if owner and low(owner) ~= low(who) and roster and roster[owner] then return nil, "that ID belongs to another member" end
-    if owner and low(owner) ~= low(who) then b.byName[low(owner)] = nil end
     local had = b.byName[low(who)]
     if had and had ~= pid then
-        -- A real ID never gives way to one made from a name.
+        -- A real ID never gives way to one made from a name, nor rotates to another real ID.
         if pid:sub(1, 2) == "n:" then return had end
+        if had:sub(1, 2) ~= "n:" then return nil, "member already has a permanent ID" end
+    end
+    if owner and low(owner) ~= low(who) then b.byName[low(owner)] = nil end
+    if had and had ~= pid then
         b.byId[had] = nil
         ns.idMove(db, had, pid)
     end
@@ -214,12 +277,32 @@ local function clean(t, most)
     return t
 end
 ns.cleanLine = clean
+local function utf8Lower(s)
+    return (tostring(s or ""):lower():gsub("\195([\128-\150\152-\158])", function(b)
+        return "\195" .. string.char(b:byte(1) + 32)
+    end))
+end
+local function utf8Len(s)
+    return (select(2, s:gsub("[^\128-\191]", "")))
+end
 -- A member's name in a text, as a whole word. Names under 3 letters are not looked for.
 function ns.namesIn(text, roster)
-    local hay = " " .. tostring(text):lower():gsub("[^%w']", " ") .. " "
-    for name in pairs(roster or {}) do
-        local n = low(ns.shortName(name))
-        if #n >= 3 and hay:find(" " .. n:gsub("%p", "%%%0") .. " ", 1) then return ns.shortName(name) end
+    local hay = " " .. utf8Lower(text):gsub("[^%w'\128-\255]", " ") .. " "
+    local function matches(cand)
+        if type(cand) ~= "string" or cand == "" then return false end
+        local n = utf8Lower(cand):gsub("[^%w'\128-\255]", " "):gsub("^%s+", ""):gsub("%s+$", "")
+        if utf8Len(n) < 3 then return false end
+        return hay:find(" " .. n:gsub("%p", "%%%0") .. " ", 1) ~= nil
+    end
+    for name, m in pairs(roster or {}) do
+        local full = ns.shortName(name)
+        local first = ns.characterName and ns.characterName(full) or full:match("^(%S+)")
+        if matches(full) or (first and first ~= full and matches(first)) then return full end
+        if type(m) == "table" and type(m.display) == "string" and m.display ~= "" then
+            local disp = ns.shortName(m.display)
+            local dfirst = ns.characterName and ns.characterName(disp) or disp:match("^(%S+)")
+            if matches(disp) or (dfirst and dfirst ~= disp and matches(dfirst)) then return full end
+        end
     end
     return nil
 end
@@ -316,8 +399,7 @@ end
 function ns.gatekeeperName(db, roster)
     local g = db.gatekeeper
     if not (g and g.name) then return nil end
-    local name = (g.pid and ns.nameOfId(db, g.pid)) or g.name
-    for rname in pairs(roster or {}) do if low(rname) == low(name) then return rname end end
+    for rname in pairs(roster or {}) do if low(rname) == low(g.name) then return rname end end
     return nil
 end
 

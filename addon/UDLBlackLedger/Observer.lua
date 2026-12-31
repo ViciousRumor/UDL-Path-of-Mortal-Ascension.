@@ -8,6 +8,7 @@ local _, ns = ...
 
 local MAX_ENTRIES = 3000
 local WINDOW = 300 -- seconds either side within which a witness's entry counts as the same event
+local function readable(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
 
 -- env: now(), zone(), instance() -> inInstance, kind ("pvp", "party", "raid"), name,
 --      group() -> {names}, roster() -> {Name = {rank=}}, lifetimeKills() -> number or nil,
@@ -29,18 +30,21 @@ function ns.newObserver(db, env)
     local function guildmates()
         local roster, names, seen = env.roster and env.roster() or {}, {}, {}
         local me = env.me and env.me()
+        if not readable(me) then me = nil end
         local meKey = me and ns.rosterEntry and select(2, ns.rosterEntry(roster, me))
         for _, name in ipairs(env.group and env.group() or {}) do
-            local m, k
-            if ns.rosterEntry then
-                m, k = ns.rosterEntry(roster, name)
-            else
-                local short = ns.shortName(name)
-                if roster[short] then m, k = roster[short], short end
-            end
-            if m and k and not seen[k] and not (me and (ns.sameName(k, me) or (meKey and k == meKey))) then
-                seen[k] = true
-                names[#names+1] = k
+            if readable(name) and type(name) == "string" then
+                local m, k
+                if ns.rosterEntry then
+                    m, k = ns.rosterEntry(roster, name)
+                else
+                    local short = ns.shortName(name)
+                    if roster[short] then m, k = roster[short], short end
+                end
+                if m and k and not seen[k] and not (me and (ns.sameName(k, me) or (meKey and k == meKey))) then
+                    seen[k] = true
+                    names[#names+1] = k
+                end
             end
         end
         table.sort(names)
@@ -53,8 +57,10 @@ function ns.newObserver(db, env)
         if type(db.log) ~= "table" then db.log = {} end
         state.counter = (state.counter or 0) + 1
         local now = env.now and env.now() or 0
+        if not readable(now) or type(now) ~= "number" then now = 0 end
+        local z = env.zone and env.zone()
         local entry = {id = ("%x%03x"):format(now, state.counter % 4096), t = now, kind = kind,
-            detail = detail, zone = env.zone and env.zone() or "", with = guildmates(), data = data}
+            detail = detail, zone = readable(z) and type(z) == "string" and z or "", with = guildmates(), data = data}
         db.log[#db.log+1] = entry
         while #db.log > MAX_ENTRIES do table.remove(db.log, 1) end
         return entry
@@ -63,8 +69,8 @@ function ns.newObserver(db, env)
     -- Lifetime honorable kills, recorded whenever they change; Paths compare against a baseline.
     function observer.kills()
         local state = logState()
-        local total = env.lifetimeKills()
-        if type(total) ~= "number" then return end
+        local total = env.lifetimeKills and env.lifetimeKills()
+        if not readable(total) or type(total) ~= "number" then return end
         if state.kills and total > state.kills then
             observer.add("kills", ("Honorable kills: %d (+%d)"):format(total, total - state.kills), {total = total, gain = total - state.kills})
         end
@@ -72,10 +78,16 @@ function ns.newObserver(db, env)
     end
 
     function observer.onEvent(event, ...)
+        if not readable(event) then return end
         local state = logState()
         if event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_ENTERING_WORLD" then
             local inInstance, kind, name = env.instance()
+            if not readable(inInstance) then inInstance = nil end
+            if not readable(kind) then kind = nil end
+            if not readable(name) or type(name) ~= "string" then name = nil end
             local isInitial, isReload = ...
+            if not readable(isInitial) then isInitial = nil end
+            if not readable(isReload) then isReload = nil end
             local reentered = event == "PLAYER_ENTERING_WORLD" and not isInitial and not isReload
             local nextInst = inInstance and name or nil
             if reentered or state.instance ~= nextInst then state.scored = nil end
@@ -85,30 +97,34 @@ function ns.newObserver(db, env)
             end
             state.instance = nextInst
             local zone = env.zone()
-            if zone and zone ~= "" and not state.zones[zone] then
+            if readable(zone) and type(zone) == "string" and zone ~= "" and not state.zones[zone] then
                 state.zones[zone] = true
                 observer.add("zone", "Entered zone: " .. zone, {name = zone})
             end
         elseif event == "ENCOUNTER_END" then
             local _, name, _, _, success = ...
-            if success == 1 or success == true then
+            if readable(success) and (success == 1 or success == true) and readable(name) then
                 observer.add("boss", "Boss defeated: " .. tostring(name), {name = tostring(name)})
             end
         elseif event == "UPDATE_BATTLEFIELD_SCORE" then
             local winner = ...
-            if winner ~= nil and not state.scored then
-                state.scored = true
+            if readable(winner) and not state.scored then
                 -- The winner is 0 for the Horde and 1 for the Alliance.
                 local faction = env.faction and env.faction()
+                if not readable(faction) then faction = nil end
                 local won = (winner == 0 and faction == "Horde") or (winner == 1 and faction == "Alliance")
-                observer.add("battleground", "Battleground finished: " .. tostring(state.instance or env.zone()) .. (won and " (won)" or ""),
-                    {name = tostring(state.instance or env.zone()), won = won or nil})
+                local z = env.zone and env.zone()
+                local place = state.instance or (readable(z) and z or "")
+                observer.add("battleground", "Battleground finished: " .. tostring(place) .. (won and " (won)" or ""),
+                    {name = tostring(place), won = won or nil})
+                state.scored = true
             end
         elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED" or event == "RAID_ROSTER_UPDATE" then
             -- Grouping with a guild member: logged once a day for each of them.
             local day = date("!%Y-%m-%d", env.now())
             if state.groupDay ~= day or type(state.groupedToday) ~= "table" then state.groupDay, state.groupedToday = day, {} end
             local me = env.me and env.me()
+            if not readable(me) then me = nil end
             local roster = env.roster and env.roster() or {}
             local meKey = me and ns.rosterEntry and select(2, ns.rosterEntry(roster, me))
             for _, name in ipairs(guildmates()) do
@@ -121,7 +137,8 @@ function ns.newObserver(db, env)
             -- Greeting the guild: only that you spoke in guild chat today is kept, never what you said.
             local _, author = ...
             local day = date("!%Y-%m-%d", env.now())
-            if env.me and author and ns.sameName(ns.shortName(author), env.me()) and state.greetDay ~= day then
+            local me = env.me and env.me()
+            if readable(me) and readable(author) and type(author) == "string" and ns.sameName(ns.shortName(author), me) and state.greetDay ~= day then
                 state.greetDay = day
                 observer.add("greet", "Spoke in guild chat", {})
             end
@@ -129,18 +146,24 @@ function ns.newObserver(db, env)
             observer.kills()
         elseif event == "PLAYER_LEVEL_UP" then
             local level = ...
-            observer.add("level", "Reached level " .. tostring(level), {level = level})
+            if readable(level) then
+                observer.add("level", "Reached level " .. tostring(level), {level = level})
+            end
         elseif event == "SKILL_LINES_CHANGED" then
-            for name, rank in pairs(env.skills() or {}) do
-                local before = state.skills[name]
-                if before and rank > before then
-                    observer.add("skill", ("%s skill %d"):format(name, rank), {name = name, rank = rank})
+            for name, rank in pairs(env.skills and env.skills() or {}) do
+                if readable(name) and readable(rank) and type(rank) == "number" then
+                    local before = state.skills[name]
+                    if before and rank > before then
+                        observer.add("skill", ("%s skill %d"):format(name, rank), {name = name, rank = rank})
+                    end
+                    state.skills[name] = rank
                 end
-                state.skills[name] = rank
             end
         elseif event == "QUEST_TURNED_IN" then
             local questId = ...
-            observer.add("quest", "Turned in quest " .. tostring(questId), {id = questId})
+            if readable(questId) then
+                observer.add("quest", "Turned in quest " .. tostring(questId), {id = questId})
+            end
         end
         if event ~= "UPDATE_BATTLEFIELD_SCORE" and not state.instance then state.scored = nil end
     end

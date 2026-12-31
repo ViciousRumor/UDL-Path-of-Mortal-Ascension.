@@ -268,8 +268,10 @@ function G.ntLootOpen()
 end
 -- Your own cast: a fishing line stays out for half a minute at most. Any other cast ends it.
 function G.ntCast(unit, a, b)
-    if unit ~= "player" then return end
-    local id = tonumber(b) or tonumber(a)
+    if not G.readable(unit) or unit ~= "player" then return end
+    local rb, ra = G.readableOr(b), G.readableOr(a)
+    local id = (rb ~= nil and tonumber(rb)) or (ra ~= nil and tonumber(ra)) or nil
+    if not id then G.ntFishAt = nil; return end
     local ok, name = pcall(C_Spell and C_Spell.GetSpellName or GetSpellInfo or error, id)
     G.ntFishAt = ok and G.readable(name) and name == "Fishing" and time() or nil
     if G.ntFishAt then G.ntFishLoot = nil end

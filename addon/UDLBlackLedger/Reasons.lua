@@ -267,7 +267,7 @@ ns.addPveRecord("udl.helped", {feature = "helpinghand", keep = 8 * 86400, heard 
     local start = tonumber(r.start)
     if type(r.who) ~= "table" or #r.who == 0 or #r.who > 4 or type(r.place) ~= "string" or not start then return nil, "not a run" end
     if ns.DUNGEON_BOSSES and ns.dungeonName and not ns.dungeonName(r.place) then return nil, "not a listed dungeon" end
-    if start <= 0 or start > r.at or r.at - start > 12 * 3600 then return nil, "invalid run time" end
+    if start <= 0 or start > r.at + 3600 or r.at - start > 12 * 3600 then return nil, "invalid run time" end
     local validMate = false
     for _, w in ipairs(r.who) do
         if type(w) ~= "string" or ns.sameName(w, ctx.who) or not (ctx.roster and (ns.rosterEntry and ns.rosterEntry(ctx.roster, w) or ctx.roster[w])) then

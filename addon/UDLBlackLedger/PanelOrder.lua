@@ -573,6 +573,7 @@ end
 function G.rosterNotice(e)
     if type(e) ~= "table" then return end
     if e.kind == "banned" then
+        if G.streaming() then return end
         G.soulSound("revenant")
         pcall(G.bigAlert, "BANNED player rejoined the guild: " .. tostring(e.name))
         G.notice("guild", "Black Ledger: " .. ns.bookLine(e))
@@ -603,7 +604,7 @@ function G.rosterTooltip(tt, name)
     if bd and bd.month == tonumber(today:sub(6, 7)) and bd.day == tonumber(today:sub(9, 10)) then tt:AddLine("Birthday today", .95, .78, .35) end
     local title = type(db.titles) == "table" and db.titles[ns.shortName(name)]
     if title and (ns.sameName(name, me) or ns.titleConfirmed(db, name, title, time())) then tt:AddLine(title, ns.goldText()) end
-    if myRank() ~= "Inner Council" then return end
+    if myRank() ~= "Inner Council" or (ns.stream and ns.stream.on) then return end
     local book = ns.rosterBook(db)
     local ban = ns.banOf(book, name)
     if ban then tt:AddLine("BANNED: " .. (ban.reason ~= "" and ban.reason or "no reason given"), ns.hue("bad", 1, .25, .2)) end
@@ -799,7 +800,9 @@ function G.refreshDecree()
     ui.ranks:SetText(G.DECREE_RANKS[d.ranks or 1])
     for _, key in ipairs(G.DECREE_FIELDS) do
         local box = ui[key]
-        if box and not box:HasFocus() and box:GetText() ~= (d[key] or "") then box:SetText(d[key] or "") end
+        local val = d[key] or ""
+        local shown = (ns.stream and ns.stream.on) and ns.streamMask(val) or val
+        if box and not box:HasFocus() and box:GetText() ~= shown then box:SetText(shown) end
     end
     local width = math.max(300, (tonumber(G.decreeArea:GetWidth()) or 600) - 4)
     G.decreeContent:SetWidth(width)

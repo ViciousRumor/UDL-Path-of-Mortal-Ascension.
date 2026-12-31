@@ -1195,6 +1195,7 @@ function G.pillDraw()
     if frame:IsShown() then G.miniRequested = nil end
     local visible = not G.trackerUi().trackersOff or G.miniRequested
     bar:SetShown(visible and (on or not frame:IsShown()) and not G.proofHiding and not G.guildGone)
+    if ns.stream and ns.stream.on and bar:IsShown() then pcall(G.stWalk, bar) end
 end
 
 -- An enemy worth knowing about: who, how strong, and what is on their head. The game tells an addon no distance.

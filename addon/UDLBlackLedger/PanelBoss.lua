@@ -51,7 +51,8 @@ function G.bbFighting()
 end
 function G.bbPullEnd(boss, won)
     local p = G.rrPulling
-    G.bbLost = p and p.boss ~= "Boss" and not (won == 1 or won == true) and {boss = p.boss, at = time()} or nil
+    local okWon = G.readable(won) and (won == 1 or won == true) or false
+    G.bbLost = p and p.boss ~= "Boss" and not okWon and {boss = p.boss, at = time()} or nil
 end
 function G.bbReach(name)
     local a = db and G.readable(name) and ns.runs(db).active

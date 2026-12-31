@@ -23,15 +23,15 @@ end
 -- The party as the game shows it now: place, size, races, levels and the guild record here.
 function G.riteCtx()
     local a = ns.runs(db).active
-    local ctx = {place = a and ns.dungeonName(a.place, a.bosses) or nil, size = math.max(1, GetNumGroupMembers and GetNumGroupMembers() or 1), races = {}, levels = {}}
+    local ctx = {place = a and ns.dungeonName(a.place, a.bosses) or nil, size = math.max(1, tonumber(G.safeVal(GetNumGroupMembers)) or 1), races = {}, levels = {}}
     local units = {"player"}
-    local raid = IsInRaid and IsInRaid()
+    local raid = G.safeBool(IsInRaid)
     for i = 1, raid and 40 or 4 do units[#units+1] = (raid and "raid" or "party") .. i end
     for _, unit in ipairs(units) do
-        if unit == "player" or (UnitExists and UnitExists(unit) and not (UnitIsUnit and G.readableOr(UnitIsUnit(unit, "player")))) then
-            local race = UnitRace and select(2, UnitRace(unit))
-            if G.readable(race) and race then ctx.races[#ctx.races+1] = race end
-            local level = UnitLevel and UnitLevel(unit)
+        if unit == "player" or (G.safeBool(UnitExists, unit) and not G.safeBool(UnitIsUnit, unit, "player")) then
+            local okR, _, race = pcall(UnitRace or function() end, unit)
+            if okR and G.readable(race) and race then ctx.races[#ctx.races+1] = race end
+            local level = tonumber(G.safeVal(UnitLevel, unit))
             if level and level > 0 then ctx.levels[#ctx.levels+1] = level end
         end
     end
@@ -68,7 +68,7 @@ end
 -- Forever fallback (0.90.0 review): where whispers are held inside instances, the hand locks at the door.
 function G.riteDoor() return db.ui.riteAtDoor == true end
 
-function G.riteInside() return IsInInstance and select(1, IsInInstance()) == true end
+function G.riteInside() return G.instanceKind() ~= nil end
 
 function G.riteFlasksWitnessed(hand) return db.ui.riteFlasksWitnessed == true or hand.potions == nil end
 
@@ -124,7 +124,7 @@ function G.riteLock()
         assert(#a.bosses == 0, "The hand locks before the first boss")
         assert(G.chatLocked() ~= true, "Messages are held in here. Leave, choose At the door in Settings, Bone Deck, and lock before you go in")
     end
-    assert(not (IsInGroup and IsInGroup()) or not UnitIsGroupLeader or UnitIsGroupLeader("player"), "Only the party leader locks the hand")
+    assert(not G.safeBool(IsInGroup) or not UnitIsGroupLeader or G.safeBool(UnitIsGroupLeader, "player"), "Only the party leader locks the hand")
     local mates = G.groupGuildmates()
     assert(ctx.size - 1 <= #mates, "Everyone in the party must be a guild member with the Black Ledger")
     local d = r.draft
@@ -261,9 +261,9 @@ function G.riteBoss()
     assert(db.ui.riteBossByHand, "Set Boss kills to Leader marks in Settings first")
     local a = ns.runs(db).active
     assert(a, "You are not in a run")
-    local target = G.readableOr(UnitName and UnitName("target"))
+    local target = G.safeVal(UnitName, "target")
     -- 0.228.0: the boss must lie dead in your target, and be one of this dungeon's bosses.
-    assert(not (target and UnitIsDead) or UnitIsDead("target") == true, "That boss is still alive. Mark it when it is dead")
+    assert(not (target and UnitIsDead) or G.safeBool(UnitIsDead, "target"), "That boss is still alive. Mark it when it is dead")
     local name = target or ("Boss " .. (#a.bosses + 1))
     assert(ns.handBossOK(a.place, name, #a.bosses), target and (name .. " is not a boss of this dungeon") or "Target the dead boss, then mark it")
     assert(ns.runBoss(db, name, time()), "That boss is already down")
@@ -653,18 +653,35 @@ end
 -- Tell the guild your keys, attunements and lockouts when they changed. Held inside instances.
 function G.kyTell(force)
     if not (db and me and courier and roster[me]) or G.kySample then return end
-    if not (G.featureOn("attuneroster") or G.featureOn("keyholders") or G.featureOn("lockouts")) then return end
-    local now = time()
-    local locks = {}
-    for i, l in ipairs(G.featureOn("lockouts") and G.kyLocks() or {}) do locks[i] = {place = l.place, reset = l.reset, id = G.featureOn("fillins") and l.id or nil} end
-    local json = ns.buildKeys(me, G.kyStates(), locks, G.serverNow())
-    local key = json:gsub('"at":%d+', "")
+    local onAttune, onKeys, onLocks = G.featureOn("attuneroster"), G.featureOn("keyholders"), G.featureOn("lockouts")
     local book = ns.keyBook(db)
-    if not force and key == book.toldKey and now - (G.kyToldAt or 0) < 6 * 3600 then return end
-    if now - (G.kyToldAt or 0) < (force and 60 or ns.KEYS_GAP) then return end
+    local now = time()
+    local states, locks = {}, {}
+    if onAttune or onKeys then
+        local raw = G.kyStates() or {}
+        for _, w in ipairs(ns.ATTUNEMENTS) do
+            if (w.kind == "Attunement" and onAttune) or (w.kind ~= "Attunement" and onKeys) then
+                states[w.key] = raw[w.key]
+            end
+        end
+    end
+    if onLocks then
+        for i, l in ipairs(G.kyLocks() or {}) do locks[i] = {place = l.place, reset = l.reset, id = G.featureOn("fillins") and l.id or nil} end
+    end
+    local old = book.members[ns.shortName(me)]
+    local sentAt = math.max(G.serverNow(), (old and (old.reportAt or old.at) or 0) + 1)
+    local json = ns.buildKeys(me, states, locks, sentAt)
+    local key = json:gsub('"at":%d+', "")
+    local clearing = not (onAttune or onKeys or onLocks)
+    if clearing then
+        if not book.toldKey or book.toldKey == key then return end
+    else
+        if not force and key == book.toldKey and now - (G.kyToldAt or 0) < 6 * 3600 then return end
+        if now - (G.kyToldAt or 0) < (force and 60 or ns.KEYS_GAP) then return end
+    end
     if not G.guildOK() or G.holdGuild() then return end
     G.kyToldAt, book.toldKey = now, key
-    ns.receiveKeys(db, ns.decode(json), me, roster, G.serverNow())
+    ns.receiveKeys(db, ns.decode(json), me, roster, sentAt)
     courier.broadcast(json)
 end
 
@@ -736,9 +753,9 @@ function G.kyReach(name)
 end
 
 function G.kyUnit(unit)
-    if not (UnitExists and UnitExists(unit)) or (UnitIsPlayer and UnitIsPlayer(unit)) then return end
-    local ok, name = pcall(UnitName, unit)
-    if ok then pcall(G.rrReach, name); return G.kyReach(name) end
+    if not G.safeBool(UnitExists, unit) or G.safeBool(UnitIsPlayer, unit) then return end
+    local name = G.safeVal(UnitName, unit)
+    if type(name) == "string" and name ~= "" then pcall(G.rrReach, name); return G.kyReach(name) end
 end
 
 -- Summon line: who in the group is not here, and the warlocks who are.
@@ -756,20 +773,22 @@ function G.summonState()
     local now = time()
     if G.kySummonAt == now then return G.kySummonNeed, G.kySummonLocks end
     local units = {}
-    local n = GetNumGroupMembers and GetNumGroupMembers() or 0
-    local raid = IsInRaid and IsInRaid()
+    local n = tonumber(G.safeVal(GetNumGroupMembers)) or 0
+    local raid = G.safeBool(IsInRaid)
     local mine = G.kyMapKind("player")
     for i = 1, raid and n or math.max(0, n - 1) do
         local unit = (raid and "raid" or "party") .. i
-        if UnitExists(unit) and not (UnitIsUnit and G.readableOr(UnitIsUnit(unit, "player"))) then
-            local name = UnitName(unit)
+        if G.safeBool(UnitExists, unit) and not G.safeBool(UnitIsUnit, unit, "player") then
+            local name = G.safeVal(UnitName, unit)
             local id, kind = G.kyMapKind(unit)
             if id then G.can.groupMaps = true end
             -- Here: in sight, on your map, or on another floor of a dungeon. Unknown counts as here.
-            local here = (UnitIsVisible and UnitIsVisible(unit)) or id == nil or id == mine or (kind or 0) >= 4
-            if G.readable(name) and name then
-                units[#units+1] = {name = name, here = here and true or false, online = not UnitIsConnected or UnitIsConnected(unit),
-                    class = G.readableOr(UnitClass and select(2, UnitClass(unit)))}
+            local here = G.safeBool(UnitIsVisible, unit) or id == nil or id == mine or (kind or 0) >= 4
+            if type(name) == "string" and name ~= "" then
+                local okC, _, cls = pcall(UnitClass or function() end, unit)
+                local online = not UnitIsConnected or G.safeBool(UnitIsConnected, unit)
+                units[#units+1] = {name = name, here = here and true or false, online = online,
+                    class = okC and G.readableOr(cls) or nil}
             end
         end
     end
@@ -867,7 +886,8 @@ end
 -- A pull timer started: DBM, BigWigs or the game's own countdown.
 function G.kyPull(source, seconds)
     if not (db and G.featureOn("pulltimer")) then return end
-    if tonumber(seconds) and tonumber(seconds) <= 0 then return end
+    local sec = G.readable(seconds) and tonumber(seconds) or nil
+    if sec and sec <= 0 then return end
     G.can.pullTimer = source
     if time() - (G.kyPullAt or 0) < 5 then return end
     G.kyPullAt = time()
@@ -877,7 +897,9 @@ end
 function G.kyHookTimers()
     if not G.kyDbm and type(DBM) == "table" and type(DBM.RegisterCallback) == "function" then
         G.kyDbm = ns.otherCall("dbm", DBM.RegisterCallback, DBM, "DBM_TimerStart", function(_, id, msg, duration)
-            if tostring(id):lower():find("pull", 1, true) or tostring(msg):lower():find("pull", 1, true) then pcall(G.kyPull, "DBM", duration) end
+            local sid = G.readable(id) and tostring(id):lower() or ""
+            local smsg = G.readable(msg) and tostring(msg):lower() or ""
+            if sid:find("pull", 1, true) or smsg:find("pull", 1, true) then pcall(G.kyPull, "DBM", duration) end
         end)
     end
     if not G.kyBigWigs and type(BigWigsLoader) == "table" and type(BigWigsLoader.RegisterMessage) == "function" then
@@ -1024,6 +1046,8 @@ function G.kyTick()
         pcall(G.kySteps)
         pcall(G.kyTell)
         G.kyDraw()
+    elseif not (G.featureOn("attuneroster") or G.featureOn("keyholders") or G.featureOn("lockouts")) then
+        pcall(G.kyTell)
     end
     if (G.kyTrimAt or 0) < now - 600 then G.kyTrimAt = now; ns.keysTrim(db, G.serverNow()); G.kyDirty = true end
 end
@@ -1592,6 +1616,7 @@ function G.groupFill()
     f:SetHeight(50 + rows * 24 + more)
     pcall(G.lookPanel, f, f.bg)
     for i = 1, n do G.boxLook(f.buttons[i], f.buttons[i].udlPick, f.buttons[i].udlFirst) end
+    if ns.stream and ns.stream.on and f:IsShown() then pcall(G.stWalk, f) end
 end
 -- Show the box, unless the member wants the questions on the tracker only.
 function G.groupAsk(kind, force)
@@ -1607,6 +1632,7 @@ function G.groupAsk(kind, force)
     G.groupFill()
     if type(at) == "table" then f:ClearAllPoints(); f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2]) else G.askPlace(f, f:IsShown()) end
     f:Show()
+    if ns.stream and ns.stream.on then pcall(G.stWalk, f) end
     return f
 end
 
@@ -2723,17 +2749,18 @@ function G.unOnline(name) return G.gatherOnline(name) end
 function G.unList(all) return ns.unfinList(db, G.practiceSends() and not G.unSampleLevel and G.mdLevel() or G.unLevel(), all) end
 -- Tell the guild your list when it changed. Private, or hidden entries, are never sent.
 function G.unTell(force)
-    if not G.unOn() or G.unSample or G.practice and not G.practiceSends() or not (courier and roster[me]) then return end
+    if not G.unOn() or G.unSample or G.practice and not G.practiceSends() or not (courier and roster[me]) then return false end
     local b, now = ns.unfinBook(db), time()
     local list = b.private and {} or G.unList()
     local json = ns.buildUnfinished(me, list, G.serverNow())
     local key = json:gsub('"at":%d+', "")
-    if not force and key == b.toldKey and now - (G.unToldAt or 0) < 12 * 3600 then return end
-    if not force and #list == 0 and b.toldKey == nil then return end
-    if now - (G.unToldAt or 0) < (force and 5 or 120) then return end
-    if not G.guildOK() or G.holdGuild() then return end
+    if not force and key == b.toldKey and now - (G.unToldAt or 0) < 12 * 3600 then return false end
+    if not force and #list == 0 and b.toldKey == nil then return false end
+    if not (force and b.private) and now - (G.unToldAt or 0) < (force and 5 or 120) then return false end
+    if not G.guildOK() or G.holdGuild() then return false end
     G.unToldAt, b.toldKey = now, key
     courier.broadcast(json)
+    return true
 end
 function G.unAsk(place)
     assert(G.unOn(), "Unfinished business is off in Settings, Feature switches")
@@ -2808,9 +2835,15 @@ end
 function G.unPrivate()
     local b = ns.unfinBook(db)
     b.private = not b.private or nil
-    pcall(G.unTell, true)
+    local ok, sent = pcall(G.unTell, true)
     G.unDraw()
-    return b.private and "Your list is private. Guildmates no longer see what you need" or "Guildmates can see which dungeons you still need"
+    if b.private then
+        if not (ok and sent) and G.holdGuild() then
+            return "Your list is private. The guild is told when you leave this instance"
+        end
+        return "Your list is private. Guildmates no longer see what you need"
+    end
+    return "Guildmates can see which dungeons you still need"
 end
 function G.unOpenPlace(place) G.unOpenAt = G.unOpenAt ~= place and place or nil; G.unDraw(); return place end
 function G.unShowHidden() G.unAll = not G.unAll or nil; G.unDraw(); return G.unAll and "Hidden entries are shown" or "Hidden entries are off the list" end
@@ -3029,7 +3062,7 @@ function G.capTell(force)
     local flip = b.saidCapped ~= capped or (b.said == "off") ~= (key == "off")
     if not force and (key == b.said or (not flip and time() - (b.saidAt or 0) < 300)) then return end
     b.said, b.saidCapped, b.saidAt = key, capped, time()
-    courier.broadcast(ns.buildCap(me, {off = b.private, capped = capped, have = b.private and 0 or have, cap = b.private and 0 or cap, ends = G.capEnds()}, G.serverNow()))
+    courier.broadcast(ns.buildCap(me, {off = b.private, capped = not b.private and capped, have = b.private and 0 or have, cap = b.private and 0 or cap, ends = b.private and 0 or G.capEnds()}, G.serverNow()))
 end
 function G.capTickNow()
     if not G.capOn() then return end
@@ -3308,7 +3341,18 @@ function G.leftTake(name, how)
     end
     local json = ns.buildLeftTake(me, name, G.serverNow())
     ns.receiveLeftTake(db, json, ns.decode(json), me, me, roster)
-    courier.broadcast(json)
+    local to = {}
+    local m = ns.leftBook(db).members[ns.shortName(name):lower()]
+    local rec = ns.talkBook and ns.talkBook(db).people[ns.shortName(name):lower()]
+    for rname, r in pairs(roster) do
+        if not ns.sameName(rname, me) and not ns.sameName(rname, name) then
+            local isRole = r.rank == "Knight" or r.rank == "Inner Council"
+            local isMentor = m and m.mentor and ns.sameName(m.mentor, rname)
+            local isRec = rec and rec.recruiter and rec.recruiter ~= "" and ns.sameName(rec.recruiter, rname)
+            if isRole or isMentor or isRec then to[ns.shortName(rname)] = true end
+        end
+    end
+    if next(to) then courier.post(json, to, "Nobody left out") end
     G.askDone("left:" .. ns.shortName(name):lower())
     G.leftDraw()
     return msg
@@ -3325,8 +3369,7 @@ function G.leftCatchUp()
     G.leftSent = nil
     local old = G.serverNow() - ns.leftRule(db).watch * 86400
     for k, t in pairs(b.taken) do
-        if t.at < old then b.taken[k], b.told[k], b.members[k] = nil, nil, nil
-        elseif ns.sameName(t.by, me) and t.json then courier.broadcast(t.json) end
+        if t.at < old then b.taken[k], b.told[k], b.members[k] = nil, nil, nil end
     end
     if b.rule and b.rule.json and ns.sameName(b.rule.by, me) and roster[me] and roster[me].rank == "Inner Council" then courier.broadcast(b.rule.json) end
 end
@@ -3581,6 +3624,7 @@ function G.companyDraw(open)
     pcall(G.lookPanel, f, f.bg)
     for _, b in ipairs(f.all) do pcall(G.skin, b) end
     if open then f:Show() end
+    if ns.stream and ns.stream.on and f:IsShown() then pcall(G.stWalk, f) end
 end
 -- Good company goes to the recruiters, with your name and nothing else.
 function G.companySend(m, place)

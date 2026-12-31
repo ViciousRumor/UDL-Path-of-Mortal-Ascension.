@@ -103,6 +103,7 @@ function ns.newGuildMap(api)
 
     -- Keep a guild member's message. Only guild members; never this character.
     function gm.receive(text, sender, me, roster, now)
+        if issecretvalue and (issecretvalue(text) or issecretvalue(sender)) then return false end
         local m, name = ns.rosterEntry(roster, sender)
         if not m or m.self or ns.sameName(name, me) or ns.sameName(ns.shortName(sender), me) then return false end
         local p = ns.decodePosition(text)

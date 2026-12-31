@@ -26,6 +26,7 @@ function G.cwAt(old) return math.max(G.serverNow(), old and old.at + 1 or 0) end
 function G.cwOnline(name) local m = ns.rosterMember(roster, name); return m ~= nil and m.online == true end
 function G.cwSay(name)
     if G.practice then return "In the real game this opens a whisper to " .. safeText(name) end
+    assert(not (ns.stream and ns.stream.on), "Whispering a member is off in Streamer mode.")
     assert(G.openChat("/w " .. name .. " "), "This game client cannot open a whisper from an addon")
     return "Whisper " .. safeText(name) .. " in the chat box"
 end
@@ -1074,6 +1075,7 @@ function G.needDraw()
         P.whisper = action(P, 268, 90, "Whisper", function()
             local e = P.picked and ns.pvePart(db, "needs")[P.picked]
             assert(e, "Select an ask first.")
+            assert(not (ns.stream and ns.stream.on), "Whispering a member is off in Streamer mode.")
             G.openChat("/w " .. e.owner .. " ")
             return "Whisper " .. e.owner .. " in the chat box."
         end)

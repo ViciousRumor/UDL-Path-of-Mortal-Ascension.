@@ -103,7 +103,9 @@ function G.knightTyped(typed)
     assert(rank == "Knight" or rank == "Inner Council", safeText(name or typed) .. (name and " is not a Knight" or " is not on the guild roster") .. ". Choose a Knight, an Officer or the Arch Lich")
     return name
 end
-function G.streaming() return ns.stream and ns.stream.on and true or false end
+function G.streaming()
+    return (ns.stream and ns.stream.on or (db and db.ui and G.featureOn and G.featureOn("streamer"))) and true or false
+end
 function G.peopleHeard()
     if frame and frame:IsShown() then pcall(refresh) end
 end
@@ -196,7 +198,7 @@ function G.concernHeard(info)
         if info.what == "concern" and not (G.concernTold or {})[info.key] then
             G.concernTold = G.concernTold or {}
             G.concernTold[info.key] = true
-            G.notice("records", "Black Ledger: a member raised a concern. Read it on " .. (myRank() == "Inner Council" and "Watch" or "My guild record") .. ".")
+            G.notice("records", "Black Ledger: a member raised a concern. Read it on " .. (myRank() == "Inner Council" and "Watch" or "My guild record") .. ".", true)
         end
     end
     if frame and frame:IsShown() then pcall(refresh) end
@@ -497,7 +499,16 @@ function G.broughtSave()
     assert(P.picked and roster[P.picked], "Select a member in the list first.")
     local sources = G.broughtSources()
     local source = sources[(P.source or 1)] or sources[1]
-    G.pvePost("udl.brought", {pid = G.myPid(), forName = P.picked, source = source})
+    local now = G.serverNow()
+    local fields = {schema = "udl.brought", version = 1, by = me, at = now, pid = G.myPid(), forName = P.picked, source = source}
+    local json = ns.toJson(fields)
+    local kind, info = ns.receivePve(db, json, ns.decode(json), me, me, roster, now)
+    assert(kind, info)
+    local to = {}
+    for name, m in pairs(roster) do
+        if ns.BROUGHT_RANKS[m.rank] and not ns.sameName(name, me) then to[ns.shortName(name)] = true end
+    end
+    if next(to) then courier.post(json, to, "What brought them") end
     local name = P.picked
     P.picked = nil
     refresh()
@@ -732,7 +743,12 @@ end
 function G.wordHeard(info)
     if info.own or info.what ~= "word" then return end
     local w = ns.pvePart(db, "words")[info.key]
-    if w then G.notice("records", ("Black Ledger: a word from %s: %s"):format(tostring(ns.shortName(w.from)), tostring(w.text))) end
+    if not w then return end
+    if G.streaming() then
+        G.notice("records", "Black Ledger: you received a private word.", true)
+    else
+        G.notice("records", ("Black Ledger: a word from %s: %s"):format(tostring(ns.shortName(w.from)), tostring(w.text)))
+    end
 end
 -- On My guild record, while a word is kept.
 function G.wordLines()

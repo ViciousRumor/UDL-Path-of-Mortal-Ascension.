@@ -67,7 +67,7 @@ function G.phylSpot()
             break
         end
     end
-    return {kind = kind, place = place, level = UnitLevel and UnitLevel("player") or 0, state = state, started = state ~= nil and state >= 3,
+    return {kind = kind, place = place, level = tonumber(G.safeVal(UnitLevel, "player")) or 0, state = state, started = state ~= nil and state >= 3,
         bosses = a and a.place == place and #a.bosses or 0, lastRun = last}
 end
 

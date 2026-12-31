@@ -11,8 +11,10 @@ local ORDER = {["Inner Council"] = 1, Knight = 2, Squire = 3, Initiate = 4, Recr
 -- time in rank, Mentor and Path progress from the records it holds; a Knight sees the Squires they mentor.
 function ns.rosterRows(db, roster, viewerRank, filter, me)
     local mentees = {}
-    for _, entry in pairs(db.received or {}) do
-        if entry.asMentor and entry.character then mentees[tostring(entry.character):lower()] = entry.status or "Awaiting Inner Council" end
+    if viewerRank == "Knight" or viewerRank == "Inner Council" then
+        for _, entry in pairs(db.received or {}) do
+            if entry.asMentor and entry.character then mentees[tostring(entry.character):lower()] = entry.status or "Awaiting Inner Council" end
+        end
     end
     local rows = {}
     for name, m in pairs(roster) do

@@ -398,7 +398,8 @@ function G.modernHero(parent, top)
     h.kicker:ClearAllPoints(); h.kicker:SetPoint("TOPLEFT", h, "TOPLEFT", x, G.textStep() > 0 and -6 or -9); h.kicker:SetPoint("RIGHT", h, "RIGHT", right, 0)
     h.words:ClearAllPoints(); h.words:SetPoint("TOPLEFT", h.kicker, "BOTTOMLEFT", 0, -3); h.words:SetPoint("RIGHT", h, "RIGHT", right, 0)
     h.line:ClearAllPoints(); h.line:SetPoint("BOTTOMLEFT", h, "BOTTOMLEFT", x, G.textStep() > 0 and 6 or 9); h.line:SetPoint("RIGHT", h, "RIGHT", right, 0)
-    local name = safeText(tostring(me or ""):match("^[^%-]+") or "")
+    local rawName = tostring(me or ""):match("^[^%-]+") or ""
+    local name = safeText((ns.stream and ns.stream.on) and (ns.streamName and ns.streamName(rawName) or ns.streamMask(rawName)) or rawName)
     h.kicker:SetText(pick and ("YOUR NEXT STEP, " .. name:upper()) or ("NOTHING WAITS FOR YOU, " .. name:upper()))
     h.kicker:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
     local words = pick and safeText((tostring(pick.text):gsub("^First step: ", ""):gsub("^Daily task: ", ""))) or "You are up to date"

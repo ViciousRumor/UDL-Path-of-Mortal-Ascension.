@@ -433,6 +433,7 @@ function G.pveBox(spec)
     f:Show()
     G.boxFill()
     if type(at) ~= "table" and not open then G.askPlace(f); G.itemCheck() end   -- its height is known now
+    if ns.stream and ns.stream.on then pcall(G.stWalk, f) end
     return f
 end
 function G.boxIs(key) return G.box ~= nil and G.box:IsShown() and G.box.spec ~= nil and G.box.spec.key == key end
@@ -2736,7 +2737,8 @@ end
 function G.rrPullEnd(boss, won)
     local p, a = G.rrPulling, db and ns.runs(db).active
     G.rrPulling = nil
-    if p and a and a.kind == "raid" then return ns.pullAdd(db, a.place, p.boss, p.at, time(), won == 1 or won == true) end
+    local okWon = G.readable(won) and (won == 1 or won == true) or false
+    if p and a and a.kind == "raid" then return ns.pullAdd(db, a.place, p.boss, p.at, time(), okWon) end
 end
 -- Once when one more pull fits, and once at the end. Never in the middle of a pull.
 function G.lpTick()

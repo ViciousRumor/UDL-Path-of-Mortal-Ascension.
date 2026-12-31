@@ -467,8 +467,23 @@ function ns.receiveSocial(db, json, record, sender, me, roster, now)
         if member.rank ~= "Inner Council" then return nil, "only Inner Council sets the guild goal" end
         local target = math.floor(tonumber(record.target) or 0)
         if not goalKind(record.kind) or not (target >= 1 and target <= 1000000) or type(record.week) ~= "string" then return nil, "invalid goal" end
+        local at = tonumber(record.at)
+        if at and at > now + 600 then return nil, "from the future" end
         db.goals = type(db.goals) == "table" and db.goals or {}
-        db.goals[record.week] = {kind = record.kind, target = target, setBy = sender}
+        local old = db.goals[record.week]
+        local oldAt = old and tonumber(old.at) or 0
+        if not at then
+            if oldAt > 0 then return nil, "older" end
+        elseif at < oldAt then
+            return nil, "older"
+        end
+        db.goals[record.week] = {kind = record.kind, target = target, setBy = sender, at = at or oldAt}
+        local weeks = {}
+        for w in pairs(db.goals) do weeks[#weeks+1] = w end
+        if #weeks > 12 then
+            table.sort(weeks, function(a, b) return tostring(a) < tostring(b) end)
+            for i = 1, #weeks - 12 do db.goals[weeks[i]] = nil end
+        end
         return "guild-goal", record.week
     elseif record.schema == "udl.lfg" then
         if not ns.sameName(record.character, sender) then return nil, "a member speaks only for themselves" end

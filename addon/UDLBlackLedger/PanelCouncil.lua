@@ -161,7 +161,7 @@ function refreshReadiness()
     if room > 100 and (tonumber((readinessHeading:GetStringWidth())) or 0) > room then
         readinessHeading:SetText("Readiness - " .. (rank == "Initiate" and "Initiate to Squire" or "Squire to Knighthood"))
     end
-    G.readinessModern(ns.myReadiness(db, rank), rank, G.conductText(me))
+    G.readinessModern(ns.myReadiness(db, rank), rank, G.streaming() and nil or G.conductText(me))
 end
 
 function refreshRanks()
@@ -608,11 +608,11 @@ end
 function G.addSelf(r)
     if not me or r[me] then return end
     local okG, guild, rankName, rankIndex = pcall(GetGuildInfo, "player")
-    if not (okG and guild) then return end
-    if issecretvalue and (issecretvalue(rankName) or issecretvalue(rankIndex)) then return end
-    if IsGuildLeader and IsGuildLeader() then rankIndex = 0 end
+    if not (okG and G.readable(guild) and guild) then return end
+    if not G.readable(rankName) or not G.readable(rankIndex) then return end
+    if G.safeBool(IsGuildLeader) then rankIndex = 0 end
     r[me] = {full = me, rank = ns.udlRank(rankName, rankIndex), online = true, rankName = rankName, index = rankIndex,
-        seat = ns.councilSeat(rankName, rankIndex), gm = rankIndex == 0, level = UnitLevel and UnitLevel("player"),
+        seat = ns.councilSeat(rankName, rankIndex), gm = rankIndex == 0, level = G.safeVal(UnitLevel, "player"),
         fromSelf = true}
     G.selfOnly = true
 end
@@ -712,6 +712,7 @@ function G.lnList()
     return ns.leanOn(db, roster, G.serverNow(), me, function(w) return s[w.key] end, G.kyGone)
 end
 function G.lnTick()
+    if G.streaming() then return end
     if not G.lnOn() or G.practice or (G.lnAt or 0) > time() - 300 then return end
     G.lnAt = time()
     local now = G.serverNow()

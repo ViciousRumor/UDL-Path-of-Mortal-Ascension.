@@ -221,7 +221,7 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         if not (quest and quest.category == "Campaign" and quest.campaign == record.campaign and quest.rank == record.rank) then
             return nil, "invalid assignment"
         end
-        if not (ns.sameName(record.character, me) or ns.sameName(record.leader, me) or myRank == "Inner Council") then
+        if not (ns.sameName(record.character, me) or ((myRank == "Knight" or myRank == "Inner Council") and ns.sameName(record.leader, me)) or myRank == "Inner Council") then
             return nil, "not for this character"
         end
         local key = assignmentKey(record)
@@ -233,7 +233,7 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
     elseif record.schema == "udl.campaign-petition" then
         local a = record.assignment
         if not (type(a) == "table" and ns.sameName(a.character, sender)) then return nil, "not the member's own campaign deed" end
-        if not (ns.sameName(a.leader, me) or myRank == "Inner Council") then return nil, "not for this character" end
+        if not (((myRank == "Knight" or myRank == "Inner Council") and ns.sameName(a.leader, me)) or myRank == "Inner Council") then return nil, "not for this character" end
         -- 0.267.0 (Decide 271): as with deed evidence, Inner Council keeps no campaign deed of a Recruit it has not admitted. The Knight who leads holds no admissions.
         if myRank == "Inner Council" and ns.unadmittedRecruit and ns.unadmittedRecruit(db, sender, roster) then return nil, "sender is a Recruit, not yet admitted" end
         -- The quest of the deed is a campaign quest of the catalog. A list or a number in its place is refused.
@@ -275,7 +275,7 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
             return nil, "sender is not Inner Council"
         end
         if type(a) ~= "table" or not (record.status == "Verified" or record.status == "Revision required" or record.status == "Rejected") or record.favorAwarded ~= false then return nil, "invalid judgment" end
-        if not (ns.sameName(a.character, me) or ns.sameName(a.leader, me) or myRank == "Inner Council") then
+        if not (ns.sameName(a.character, me) or ((myRank == "Knight" or myRank == "Inner Council") and ns.sameName(a.leader, me)) or myRank == "Inner Council") then
             return nil, "not for this character"
         end
         local key = assignmentKey(a)

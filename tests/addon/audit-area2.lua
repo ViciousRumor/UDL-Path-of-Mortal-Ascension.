@@ -357,7 +357,7 @@ case("raid_plan_loot_and_refusals", function()
     local ns, G, db, now = c.ns, c.ns.panel, c.ns.panelEnv.db, c.env.time()
     local ro = {Rumor = {rank = "Inner Council", seat = "Officer"}, Morth = {rank = "Knight"}, Vigil = {rank = "Squire"}, Bone = {rank = "Squire"}}
 
-    -- Non-IC sender forging raid-plan for unknown event via r.org
+    -- Non-IC sender submitting raid-plan for unknown event via r.org
     local rpDb = {events = {}}
     local fakePlan = pveJson(ns, "udl.raid-plan", "Vigil", {event = "EV-fake", org = "Vigil", title = "MC", place = "Molten Core", starts = "2027-01-01 20:00", raid = {"Vigil"}, groups = {}, bench = {}}, now)
     check(ns.receivePve(rpDb, fakePlan, ns.decode(fakePlan), "Vigil", "Rumor", ro, now) == nil, "non-IC raid-plan for unknown event refused")
@@ -514,7 +514,7 @@ case("games_oracle_and_draft", function()
     check(rk == nil and rep and rep.pick == "Bramble", "late lowercase draft pick refusal must resolve canonical name")
 end)
 
--- 9. Bounty debt protection, KoS catch-up auth & stamp removal, Mercy hijack/battle/future-stamp, war-tag kill check, catch-up gank timestamp, Bounty input & Crown snapshot cleanup.
+-- 9. Bounty debt protection, KoS catch-up auth & stamp removal, Mercy overwrite/battle/future-stamp, war-tag kill check, catch-up gank timestamp, Bounty input & Crown snapshot cleanup.
 case("bounty_kos_strikes_and_mercy", function()
     local c = newClient("Rumor")
     local ns, G, env, pe, db, now = c.ns, c.ns.panel, c.env, c.ns.panelEnv, c.ns.panelEnv.db, c.env.time()
@@ -544,9 +544,9 @@ case("bounty_kos_strikes_and_mercy", function()
 
     -- Non-Council KoS catch-up cannot supply pledges/claims/rounds or invent KOS-* bounties
     local kdb = {}
-    local forgedFacts = ns.kosUnpack("c~KOS-fakefoe-0~Bone~FakeFoe~Durotar~" .. now .. "~honorable kill;p~KOS-fakefoe-0~Rumor~99999~" .. now)
-    ns.kosTake(kdb, forgedFacts, "Bone", "Rumor", ro, now, true)
-    check(not (kdb.bounties and kdb.bounties["KOS-fakefoe-0"]), "non-Council kos-mine must not fabricate auto-bounty")
+    local unauthFacts = ns.kosUnpack("c~KOS-fakefoe-0~Bone~FakeFoe~Durotar~" .. now .. "~honorable kill;p~KOS-fakefoe-0~Rumor~99999~" .. now)
+    ns.kosTake(kdb, unauthFacts, "Bone", "Rumor", ro, now, true)
+    check(not (kdb.bounties and kdb.bounties["KOS-fakefoe-0"]), "non-Council kos-mine must not create auto-bounty")
 
     -- Stale bounty-claim re-broadcast does not fire witness or spam notice
     local bid = "B-stale"
@@ -559,11 +559,11 @@ case("bounty_kos_strikes_and_mercy", function()
     pe.courier.broadcast = oldBroad
     check(sentW == 0, "stale bounty-claim must not trigger witness")
 
-    -- Mercy cannot be hijacked by Recruit; battle=1 & future stamp don't break/lock Mercy
+    -- Mercy cannot be overwritten by Recruit; battle=1 & future stamp don't break/lock Mercy
     local mdb = {}
     local m1 = ns.buildMercy("Rumor", "Thorn", "spared", "ROGUE", now - 100)
     ns.receiveMercy(mdb, m1, ns.decode(m1), "Rumor", ro, now - 100, "2026-12-20")
-    local m2 = ns.buildMercy("Bone", "Thorn", "hijack", "ROGUE", now - 90)
+    local m2 = ns.buildMercy("Bone", "Thorn", "override", "ROGUE", now - 90)
     check(ns.receiveMercy(mdb, m2, ns.decode(m2), "Bone", ro, now - 90, "2026-12-20") == nil, "active Mercy cannot be overwritten")
     ns.mercyEvent(mdb, {kind = "death", enemy = "Thorn", guess = 0, battle = 1, stamp = now - 50}, "Vigil", now - 50)
     check(ns.mercyOn(mdb, "Thorn", now - 40, "2026-12-20") ~= nil, "Guild Battle death must not break Mercy")
@@ -578,7 +578,7 @@ case("bounty_kos_strikes_and_mercy", function()
     check(ns.receiveWarTag(wdb, ns.decode(ns.buildWarTag("Vigil", "FoeSeen", "Red Guild", "Durotar", now)), "Vigil", ro, now) == nil,
         "war-tag must reject seen event without kill")
 
-    -- Catch-up gank marks do not create fresh Shield harm & enforce Decide 288
+    -- Catch-up gank marks do not create fresh Shield harm and require recent timestamps
     ns.harm = {}
     local oldMark = {schema = "udl.kos-catchup", version = 1, by = "Bone", to = "Rumor", at = now,
         marks = "Bone~killed~FoeOld~1411~5000~5000~Durotar~" .. (now - 3 * 86400)}
@@ -643,17 +643,17 @@ case("needs_calendar_talk_and_recruit", function()
         "non-IC recruiter must not erase Do not contact")
     local hold = ns.buildInterested({name = "Prospect2", by = "Morth", status = "New", added = now - 100, changed = now - 50, recruiter = "Morth", claimed = now - 50})
     ns.receiveInterested(tdb, ns.decode(hold), "Morth", "Rumor", roT, now - 50)
-    local hijack = ns.buildInterested({name = "Prospect2", by = "Vigil", status = "New", added = now - 100, changed = now - 10, recruiter = "Vigil", claimed = 1})
-    check(ns.receiveInterested(tdb, ns.decode(hijack), "Vigil", "Rumor", roT, now - 10) == nil, "claimed=1 must not hijack active hold")
+    local claimOther = ns.buildInterested({name = "Prospect2", by = "Vigil", status = "New", added = now - 100, changed = now - 10, recruiter = "Vigil", claimed = 1})
+    check(ns.receiveInterested(tdb, ns.decode(claimOther), "Vigil", "Rumor", roT, now - 10) == nil, "claimed=1 must not override active hold")
 
     -- Recruit report auth checks entry.recruit
     local gdb = {activities = {ACT1 = {id = "ACT1", recruit = "Bone", knight = "Morth", title = "Task"}}}
-    local fakeRep = ns.toJson({schema = "udl.recruit-report", version = 1, id = "ACT1", recruit = "Vigil", report = "forged", reportedAt = ns.timestamp(now)})
-    check(ns.receiveRecruit(gdb, fakeRep, ns.decode(fakeRep), "Vigil", "Morth", ro) == nil and gdb.activities.ACT1.report == nil,
+    local otherRep = ns.toJson({schema = "udl.recruit-report", version = 1, id = "ACT1", recruit = "Vigil", report = "other report", reportedAt = ns.timestamp(now)})
+    check(ns.receiveRecruit(gdb, otherRep, ns.decode(otherRep), "Vigil", "Morth", ro) == nil and gdb.activities.ACT1.report == nil,
         "other member cannot overwrite Recruit activity report")
 end)
 
--- 11. Blood Pact cooldown, Bound Five race/since, Banner hijack, Crown duel/glory, CityRaid raid-group, Battle UTF-8/done, Lure bite/zone.
+-- 11. Blood Pact cooldown, Bound Five race/since, Banner overwrite, Crown duel/glory, CityRaid raid-group, Battle UTF-8/done, Lure bite/zone.
 case("bonds_banner_crown_cityraid_and_battle", function()
     local c = newClient("Rumor")
     local ns, G, now = c.ns, c.ns.panel, c.env.time()
@@ -676,13 +676,13 @@ case("bonds_banner_crown_cityraid_and_battle", function()
     local row = ns.pvePart(ldb, "bound").vigil
     check(row and row.since >= now - 300, "Bound Five must clamp backdated since")
 
-    -- Banner resists Knight override & backdated hijack
+    -- Banner resists Knight override & backdated replacement
     local bndb = {}
     local bn1 = ns.buildBanner("raise", "Rumor", now - 100)
     ns.receiveBanner(bndb, bn1, ns.decode(bn1), "Rumor", ro, now - 100)
     local bn2 = ns.buildBanner("raise", "Morth", now - 101)
     check(ns.receiveBanner(bndb, bn2, ns.decode(bn2), "Morth", ro, now) == nil
-        and bndb.banner.by == "Rumor", "Knight cannot hijack active Inner Council Banner via backdating")
+        and bndb.banner.by == "Rumor", "Knight cannot replace active Inner Council Banner via backdating")
 
     -- Crown ignores duel/inst and caps glory
     local cdb = {}

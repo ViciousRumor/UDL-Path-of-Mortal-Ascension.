@@ -647,7 +647,8 @@ function G.blizzardOn(y, m, d)
     local offset = (y - base.year) * 12 + (m - base.month)
     local out, seen = {}, {}
     local ok, n = pcall(C_Calendar.GetNumDayEvents, offset, d)
-    for i = 1, (ok and n or 0) do
+    n = ok and G.readable(n) and tonumber(n) or 0
+    for i = 1, n do
         -- 0.228.0: inside dungeons and raids the game may hide these values. A hidden one is skipped.
         local got, e = pcall(C_Calendar.GetDayEvent, offset, d, i)
         if got and type(e) == "table" and G.readable(e.title) and type(e.title) == "string" and G.readable(e.calendarType)
@@ -2589,12 +2590,24 @@ end
 
 -- Tell the guild your quest log when it changed. Held inside instances like every guild message.
 function G.questTell(force)
-    if not (db and me and courier and (G.featureOn("groupquests") or G.featureOn("questmatches") or G.featureOn("elitequests"))) then return end
+    if not (db and me and courier) then return end
+    local onGroup = G.featureOn("groupquests")
+    local onSolo = G.featureOn("questmatches") or G.featureOn("elitequests")
+    if not (onGroup or onSolo) then
+        if G.questToldKey and G.questToldKey ~= "" and G.guildOK() and not G.holdGuild() then
+            local now = time()
+            G.questToldKey, G.questToldAt = "", now
+            courier.broadcast(ns.buildQuestLog(me, {}, now))
+        end
+        return
+    end
+    local inGroup = #G.questGroup() > 1
+    if not inGroup and not onSolo then return end
     local list = G.questLog()
     if not list then return end
     local now = time()
     local key = ns.questLogKey(list)
-    local gap = #G.questGroup() > 1 and ns.QUESTLOG_GAP or ns.QUESTLOG_GAP_SOLO
+    local gap = inGroup and ns.QUESTLOG_GAP or ns.QUESTLOG_GAP_SOLO
     if not force and (key == G.questToldKey or now - (G.questToldAt or 0) < gap) then return end
     if not G.guildOK() or G.holdGuild() then return end
     G.questToldKey, G.questToldAt = key, now
@@ -2707,7 +2720,10 @@ function G.questTick()
     local now = time()
     if (G.questTickAt or 0) > now - 5 then return end
     G.questTickAt = now
-    if G.questDirty then G.questDirty = nil; pcall(G.questTell); G.questDraw() end
+    if G.questDirty then G.questDirty = nil; pcall(G.questTell); G.questDraw()
+    elseif G.questToldKey and G.questToldKey ~= "" and not (G.featureOn("groupquests") or G.featureOn("questmatches") or G.featureOn("elitequests")) then
+        pcall(G.questTell, true)
+    end
     if G.questBagDirty then G.questBagDirty = nil; pcall(G.questStarterScan) end
     if (G.questTrimAt or 0) < now - 600 then G.questTrimAt = now; ns.questTrim(db, now) end
 end
@@ -2715,13 +2731,13 @@ end
 -- A rare or a world boss in front of you, outside instances: told to the guild once in 10 minutes.
 function G.muRareUnit(unit)
     if not (db and me and G.featureOn("rarecalls")) or G.instanceKind() then return end
-    if not (UnitExists and UnitExists(unit) and UnitClassification) or (UnitIsPlayer and UnitIsPlayer(unit)) then return end
+    if not (G.safeBool(UnitExists, unit) and UnitClassification) or G.safeBool(UnitIsPlayer, unit) then return end
     local ok, class = pcall(UnitClassification, unit)
     if not ok or not G.readable(class) then return end
     G.can.rareClass = true
-    if not ns.RARE_KINDS[class] or (UnitIsDead and UnitIsDead(unit)) then return end
-    local name = UnitName(unit)
-    if not (G.readable(name) and type(name) == "string") then return end
+    if not ns.RARE_KINDS[class] or G.safeBool(UnitIsDead, unit) then return end
+    local name = G.safeVal(UnitName, unit)
+    if type(name) ~= "string" or name == "" then return end
     local now = G.serverNow()
     if ns.rareFresh(db, name, now) then return end
     local map, x, y = G.myMapSpot()
@@ -2836,14 +2852,15 @@ end
 
 -- The enemy tooltip line and the nameplate marks.
 function G.enemyTooltip(tt, unit)
-    if not (UnitIsEnemy and UnitIsEnemy("player", unit)) then return end
+    if not G.safeBool(UnitIsEnemy, "player", unit) then return end
     local name = G.enemyIn(unit)
     if not name then return end
     local mercy = G.mercyGet(name)
-    if mercy then tt:AddLine(ns.mercyLine(mercy, G.serverNow()), .86, .79, .69, true) end
+    if mercy then tt:AddLine(ns.streamText(ns.mercyLine(mercy, G.serverNow())), .86, .79, .69, true) end
     for i, line in ipairs(ns.enemyTipLines(db, name, time(), G.today(), G.plateGuild(unit))) do
         local r, g, b = ns.hue("bad", 1, .25, .25)
-        if i == 1 then tt:AddLine(line, r, g, b, true) else tt:AddLine(line, .85, .65, .45, true) end
+        local shown = ns.streamText(line)
+        if i == 1 then tt:AddLine(shown, r, g, b, true) else tt:AddLine(shown, .85, .65, .45, true) end
     end
 end
 
@@ -4191,6 +4208,7 @@ function G.openDailyGroups()
                 for _, current in ipairs(matches()) do
                     local e = current.entry
                     if e.name == entry.name and e.kind == entry.kind and e.at == entry.at then
+                        assert(not (ns.stream and ns.stream.on), "Whispering a member is off in Streamer mode.")
                         G.openChat("/w " .. e.name .. " ")
                         return "Whisper " .. safeText(e.name) .. " in the chat box."
                     end
@@ -4499,6 +4517,7 @@ function refreshRoster()
         pcall(ns.closeDeparted, db, roster, GetNumGuildMembers(), me, G.serverNow())
     end
     G.addSelf(roster)
+    if db and G.featureOn("streamer") then pcall(G.stSync, true) end
     if db then
         -- 0.228.0: a roster the game has not filled yet is not compared, so the first full one never reads as everyone joining.
         local ch = G.rosterRead > 0 and G.guildOK() and ns.rosterChanges(db, roster, time()) or {joined = {}, left = {}, promoted = {}, demoted = {}, leveled = {}}
@@ -4889,24 +4908,43 @@ function G.altsText()
     return "Alts: " .. (#alts > 0 and table.concat(alts, ", ") or "none") .. (#claims > 0 and (" - waiting: " .. table.concat(claims, ", ")) or "")
 end
 
+-- Whether a unit is a member of this guild (not an enemy or other-realm player sharing a name).
+function G.isGuildUnit(unit)
+    if not (G.readable(unit) and G.safeBool(UnitIsPlayer, unit)) then return nil end
+    local okN, name, realm = pcall(UnitName, unit)
+    if not okN or not G.readable(name) or type(name) ~= "string" or name == "" then return nil end
+    if realm ~= nil and not G.readable(realm) then return nil end
+    local full = (type(realm) == "string" and realm ~= "") and (name .. "-" .. realm) or name
+    local m, key = ns.rosterEntry(roster, full)
+    if not m then return nil end
+    if type(realm) == "string" and realm ~= "" and G.otherRealm(full, "WHISPER") then return nil end
+    if UnitIsFriend and not G.safeBool(UnitIsFriend, "player", unit) then return nil end
+    if GetGuildInfo then
+        local okP, myG = pcall(GetGuildInfo, "player")
+        local okU, theirG = pcall(GetGuildInfo, unit)
+        if okP and G.readable(myG) and type(myG) == "string" and myG ~= "" then
+            if not (okU and G.readable(theirG) and theirG == myG) then return nil end
+        end
+    end
+    return key or name, m
+end
+
 -- Guildmates' tooltips: their guild rank, their main, and their Black Ledger.
 function G.tooltipLines(tt, unit)
     if not (db and db.ui and db.ui.tooltips ~= false and unit) then return end
-    if not (G.readable(unit) and UnitIsPlayer and UnitIsPlayer(unit)) then return end
+    if not (G.readable(unit) and G.safeBool(UnitIsPlayer, unit)) then return end
     if G.featureOn("matchups") and db.ui.tipLine ~= "off" then pcall(G.tipTooltip, tt, unit) end
     if G.featureOn("enemytooltip") then pcall(G.enemyTooltip, tt, unit) end
     if G.featureOn("hunted") then pcall(G.huntedTooltip, tt, unit) end
     if G.featureOn("crown") then pcall(G.crownTooltip, tt, unit) end
     if G.featureOn("pacts") then pcall(G.pactTooltip, tt, unit) end
-    local name = UnitName(unit)
-    if not (G.readable(name) and name) then return end
-    local m = roster[name]
-    if not m then return end
+    local name, m = G.isGuildUnit(unit)
+    if not (name and m) then return end
     tt:AddLine("Undead Lords - " .. tostring(m.rankName or m.rank), .73, .64, .57)
     local main = ns.mainOf(db, name)
-    if not ns.sameName(main, name) then tt:AddLine("Alt of " .. main, .73, .64, .57) end
+    if not ns.sameName(main, name) then tt:AddLine(ns.streamText("Alt of " .. main), .73, .64, .57) end
     local alts = ns.altsOf(db, name)
-    if #alts > 0 then tt:AddLine("Alts: " .. table.concat(alts, ", "), .62, .55, .48) end
+    if #alts > 0 then tt:AddLine(ns.streamText("Alts: " .. table.concat(alts, ", ")), .62, .55, .48) end
     local st = ns.addonStatus(db, name, G.myVersion)
     if st then tt:AddLine("Black Ledger " .. st, .62, .55, .48) end
     pcall(G.rosterTooltip, tt, name)
@@ -4917,8 +4955,15 @@ function G.tallyOn() return db and me and G.featureOn("tally") or false end
 -- Inner Council, and a member who mentors someone now.
 function G.tallySeesAll()
     if ns.tallySeesAll(myRank()) then return true end
-    if #entries("asMentor") > 0 then return true end
-    for _, m in pairs(ns.leftBook(db).members) do if m.mentor and ns.sameName(m.mentor, me) then return true end end
+    if G.reviewer() then
+        for _, row in ipairs(entries("asMentor")) do
+            local m = row.entry and row.entry.character and ns.rosterEntry(roster, row.entry.character)
+            if m and m.rank == "Squire" then return true end
+        end
+    end
+    for _, m in pairs(ns.leftBook(db).members) do
+        if m.mentor and ns.sameName(m.mentor, me) and m.name and ns.rosterEntry(roster, m.name) then return true end
+    end
     return false
 end
 function G.tallyDraw()
@@ -5041,11 +5086,12 @@ function G.soulStand(rows)
     if not (G.soulsOn() and G.featureOn("soulboard")) then return end
     local list, now = ns.tallySoulBoard(db, me, roster, G.serverNow()), G.serverNow()
     rows[#rows+1] = "Souls of the guild (held now, earned in all):"
+    local ic = myRank() == "Inner Council"
     for i, x in ipairs(list) do
         local line = ("  %d. %s: %d held, %d earned"):format(i, safeText(x.name), x.held, x.earned)
-        if x.unproven > 0 then line = line .. (". %d from an unconfirmed Phylactery not counted"):format(x.unproven) end
-        if x.jump then line = ns.hueText("warn", "ffb840") .. line .. ". " .. x.jump .. "|r" end
-        if ns.tallyCheck(x, myRank() == "Inner Council") then line = line .. ". Check" end   -- 0.268.0 (Decide 291)
+        if ic and x.unproven > 0 then line = line .. (". %d from an unconfirmed Phylactery not counted"):format(x.unproven) end
+        if ic and x.jump then line = ns.hueText("warn", "ffb840") .. line .. ". " .. x.jump .. "|r" end
+        if ns.tallyCheck(x, ic) then line = line .. ". Check" end   -- 0.268.0 (Decide 291)
         rows[#rows+1] = line
     end
     rows[#rows+1] = "  Members without the Black Ledger are not listed."
@@ -5529,7 +5575,10 @@ function G.sermonOpen(e)
     if p.event ~= e.id then
         p.event = e.id
         local coming = ns.eventRoster(db, e).coming
-        for i, b in ipairs(p.names) do b:SetText(coming[i] and ns.shortName(coming[i].character) or "") end
+        for i, b in ipairs(p.names) do
+            local n = coming[i] and ns.shortName(coming[i].character) or ""
+            b:SetText((ns.stream and ns.stream.on) and ns.streamMask(n) or n)
+        end
     end
     G.sermonScene(0)
     G.sermonShow()
@@ -5582,9 +5631,11 @@ function G.talkAdd(name, how, class, level)
     assert(not G.inGuild(name), name .. " is already in the guild")
     local old = G.talkGet(name)
     assert(not old, old and name .. " is already on the list: " .. old.status or "")
-    if not class and UnitExists and UnitExists("target") and UnitIsPlayer("target") and G.readable(UnitName("target")) and ns.sameName(ns.shortName(UnitName("target") or ""), name) then
-        local _, file = UnitClass("target")
-        class, level = G.readableOr(file), G.readableOr(UnitLevel("target"))
+    local tName = not class and G.safeBool(UnitExists, "target") and G.safeBool(UnitIsPlayer, "target") and G.safeVal(UnitName, "target") or nil
+    if type(tName) == "string" and ns.sameName(ns.shortName(tName), name) then
+        local okC, _, file = pcall(UnitClass, "target")
+        class = okC and G.readableOr(file) or nil
+        level = G.safeVal(UnitLevel, "target")
     end
     class = tostring(class or ""):lower():gsub("^%l", string.upper)
     local now = G.serverNow()
@@ -5621,7 +5672,7 @@ function G.talkTry()
     local queue = G.talkWait
     if not queue then return end
     if not G.talkOn() then G.talkWait = nil; return end
-    if G.inCombat then
+    if G.inCombat or (ns.stream and ns.stream.on) then
         for _, caller in ipairs(queue) do caller.waitingForPeace = true end
         return
     end
@@ -5819,7 +5870,7 @@ function G.talkBuild()
     p.name:SetPoint("TOPLEFT", 8, -2)
     p.add = G.recruitButton(p, "Add player", 90, function()
         local name = ns.adTrim(p.name:GetText())
-        if name == "" and UnitIsPlayer and UnitIsPlayer("target") then name = G.readableOr(UnitName("target")) or "" end
+        if name == "" and G.safeBool(UnitIsPlayer, "target") then name = G.safeVal(UnitName, "target") or "" end
         local e = G.talkAdd(name, "by hand")
         p.name:SetText("")
         return e.name .. " is on Interested"
@@ -6103,7 +6154,7 @@ function G.pastShow(p, on, y, width)
 end
 -- A past member is in the roster again: one offer to welcome them in guild chat. It gives no rank and no Favor.
 function G.pastBack()
-    if not G.talkOn() then return end
+    if not G.talkOn() or (ns.stream and ns.stream.on) then return end
     for name in pairs(roster) do
         local e = ns.talkBook(db).past[ns.shortName(name):lower()]
         if e and e.status ~= "Back" and e.status ~= "Off" and not (db.pastAsked or {})[e.name:lower()] and not G.inCombat then

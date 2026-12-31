@@ -283,7 +283,7 @@ function G.mgRow()
     if mine and mine.kb and mine.hk and mine.deaths then return mine end
 end
 function G.mgIsOver()
-    local winner = GetBattlefieldWinner and G.readableOr(GetBattlefieldWinner())
+    local winner = G.bgWinner()
     return winner ~= nil or G.matchOver == true
 end
 function G.mgTell(souls, line)

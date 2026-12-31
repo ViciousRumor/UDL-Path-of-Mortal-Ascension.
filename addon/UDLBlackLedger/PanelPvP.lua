@@ -321,8 +321,8 @@ function G.honorClaim()
     if not gained then return end
     db.recentHK = now
     if G.can.combatLog then return end
-    local name = UnitExists and UnitExists("target") and UnitName("target")
-    if not (G.readable(name) and UnitIsPlayer("target") and UnitIsDeadOrGhost and UnitIsDeadOrGhost("target")) then return end
+    local name = G.safeBool(UnitExists, "target") and G.safeVal(UnitName, "target") or nil
+    if not (type(name) == "string" and name ~= "" and G.safeBool(UnitIsPlayer, "target") and G.safeBool(UnitIsDeadOrGhost, "target")) then return end
     G.bountyDead(name, now)
 end
 
@@ -452,7 +452,7 @@ end
 
 -- a. An enemy far above you: the level is a number, a skull (-1) or hidden. Only 10 or more above you counts.
 function G.gameTestLevel()
-    if not (UnitExists and UnitExists("target") and UnitIsPlayer("target") and UnitIsEnemy and UnitIsEnemy("player", "target")) then return end
+    if not (G.safeBool(UnitExists, "target") and G.safeBool(UnitIsPlayer, "target") and G.safeBool(UnitIsEnemy, "player", "target")) then return end
     local level, mine = G.intelLevel("target"), G.intelLevel("player") or 0
     if not level or level <= 0 then return G.gameNote("level", false) end
     if level >= mine + 10 then G.gameNote("level", true, level) end
@@ -611,9 +611,9 @@ end
 
 -- An enemy player in a unit slot, if the game shows the name: name, class, guild.
 function G.enemyIn(unit)
-    if not (UnitExists and UnitExists(unit) and UnitIsPlayer(unit) and UnitIsEnemy and UnitIsEnemy("player", unit)) then return nil end
-    local name = UnitName(unit)
-    if not G.readable(name) then return nil end
+    if not (G.safeBool(UnitExists, unit) and G.safeBool(UnitIsPlayer, unit) and G.safeBool(UnitIsEnemy, "player", unit)) then return nil end
+    local name = G.safeVal(UnitName, unit)
+    if type(name) ~= "string" or name == "" then return nil end
     -- Keep the localized name for existing records and the stable token for guild sightings.
     local ok, class, token = pcall(UnitClass, unit)
     local guild = GetGuildInfo and select(2, pcall(GetGuildInfo, unit))
@@ -785,12 +785,17 @@ function G.myMapSpot()
     return map, x, y
 end
 
+-- True when exact location coordinates must not be shared.
+function G.locationPaused()
+    return db.shareLocation == false or (db.ui and db.ui.pauseInPvP and G.inPvP()) or false
+end
+
 -- A gank mark: kept here, and shared with the guild unless the member turned sharing off.
 function G.markGank(kind, enemyName)
     local map, x, y = G.myMapSpot()
     if not map then return end
     local zone, now = G.zoneName(), time()
-    local private = db.shareLocation == false
+    local private = G.locationPaused()
     local json = ns.buildGank(me, kind, enemyName, map, x, y, zone, now)
     ns.noteGank(db, ns.decode(json), me, now, private or db.ui.gankShare == false)
     if courier and db.ui.gankShare ~= false and G.guildOK() then
@@ -1100,7 +1105,7 @@ function G.readScoreboard(review)
 end
 
 function G.onScore()
-    local winner = GetBattlefieldWinner and G.readableOr(GetBattlefieldWinner())
+    local winner = G.bgWinner()
     if winner == nil then return end
     local previous
     if G.recapDone then
@@ -1109,8 +1114,9 @@ function G.onScore()
         -- Some clients announce a winner with only our own row. Otherwise
         -- do not rescan a settled board unless the client reports more rows.
         if previous.players > 1 then
-            if not GetNumBattlefieldScores then return end
-            local ok, count = pcall(GetNumBattlefieldScores)
+            local getN = GetNumBattlefieldScores or (C_PvP and C_PvP.GetNumScores)
+            if not getN then return end
+            local ok, count = pcall(getN)
             if not (ok and G.readable(count) and type(count) == "number" and count > previous.players) then return end
         end
     end
@@ -1167,7 +1173,7 @@ end
 -- The Sacrifice button now: its state, label and hint. The target rule is on unless Settings, The Path turns it off.
 function G.sacrificeTargetRule() return G.featureOn("sacbutton") and db.ui.sacrificeTarget ~= false end
 function G.sacrificeButton()
-    local dead = UnitExists and UnitExists("target") and UnitIsDeadOrGhost and UnitIsDeadOrGhost("target") and G.readableOr(UnitName("target")) or nil
+    local dead = G.safeBool(UnitExists, "target") and G.safeBool(UnitIsDeadOrGhost, "target") and G.safeVal(UnitName, "target") or nil
     local key = _G.GetBindingKey and _G.GetBindingKey("UDLBLACKLEDGER_SACRIFICE") or nil
     return ns.sacrificeButton(db, dead, G.sacrificeTargetRule(), key)
 end
@@ -1217,9 +1223,7 @@ end
 -- The battleground hunt (Sacrifice.lua): a kill the game credits, on an Alliance race and class on the list, waits
 -- two minutes for its sacrifice to Myrkul. The dead player is read from the target, or the mouseover.
 function G.inBattleground()
-    if not IsInInstance then return false end
-    local inside, kind = IsInInstance()
-    return inside and kind == "pvp" or false
+    return G.instanceKind() == "pvp"
 end
 
 function G.huntRank() return db and G.pathRank() or nil end
@@ -1227,12 +1231,13 @@ function G.huntRank() return db and G.pathRank() or nil end
 function G.onHuntKill()
     if not (db and G.inBattleground() and ns.huntLive()) then return end
     for _, unit in ipairs({"target", "mouseover"}) do
-        if UnitExists and UnitExists(unit) and UnitIsPlayer(unit) and UnitIsDeadOrGhost and UnitIsDeadOrGhost(unit)
-            and UnitFactionGroup and UnitFactionGroup(unit) == "Alliance" then
-            local name = UnitName(unit)
-            local raceName, raceToken = UnitRace(unit)
-            local className, classToken = UnitClass(unit)
-            if G.readable(name) and G.readable(raceToken) and G.readable(classToken) then
+        if G.safeBool(UnitExists, unit) and G.safeBool(UnitIsPlayer, unit) and G.safeBool(UnitIsDeadOrGhost, unit)
+            and G.safeVal(UnitFactionGroup, unit) == "Alliance" then
+            local name = G.safeVal(UnitName, unit)
+            local okR, raceName, raceToken = pcall(UnitRace or error, unit)
+            local okC, className, classToken = pcall(UnitClass or error, unit)
+            if type(name) == "string" and name ~= "" and okR and G.readable(raceName) and G.readable(raceToken)
+                and okC and G.readable(className) and G.readable(classToken) then
                 local k = ns.huntKill(db, {name = ns.shortName(name), raceToken = raceToken, raceName = raceName, classToken = classToken,
                     className = className, zone = G.zoneName()}, G.groupRanks(), time())
                 if k then
@@ -1247,10 +1252,10 @@ end
 
 -- A dead Alliance leader in the target waits for its sacrifice (Sacrifice.lua).
 function G.leaderCheck()
-    if not (db and ns.leaderLive() and UnitExists and UnitExists("target")) then return end
-    if UnitIsPlayer("target") or not (UnitIsDeadOrGhost and UnitIsDeadOrGhost("target")) then return end
-    local name = UnitName("target")
-    if not (G.readable(name) and ns.isLeader(name)) then return end
+    if not (db and ns.leaderLive() and G.safeBool(UnitExists, "target")) then return end
+    if G.safeBool(UnitIsPlayer, "target") or not G.safeBool(UnitIsDeadOrGhost, "target") then return end
+    local name = G.safeVal(UnitName, "target")
+    if not (type(name) == "string" and name ~= "" and ns.isLeader(name)) then return end
     local k = ns.leaderKill(db, name, G.groupRanks(), time(), G.zoneName())
     if k then
         if db.ui.runAlerts ~= false then pcall(G.bigAlert, "Sacrifice " .. name .. " to Myrkul", ns.lookColor(db.ui, "runs")) end
@@ -1262,7 +1267,7 @@ end
 -- Gear Oaths (Sacrifice.lua): a set piece looted or received, from the game's own loot lines. The game may not
 -- know the item yet the moment it arrives, so the item is asked for again a moment later.
 function G.onGearLoot(text, tries)
-    if not db then return end
+    if not db or not G.readable(text) then return end
     text = tostring(text or "")
     local how = G.selfLoot(text)
     if not how then return end
@@ -1276,7 +1281,7 @@ function G.onGearLoot(text, tries)
         C_Timer.After(1, function() G.onGearLoot(text, (tries or 0) + 1) end)
         return
     end
-    if not (G.readable(name) and tonumber(setID) and tonumber(setID) > 0) then return end
+    if not (G.readable(name) and G.readable(setID) and tonumber(setID) and tonumber(setID) > 0) then return end
     local setInfo = C_Item and C_Item.GetItemSetInfo or GetItemSetInfo
     local setName = setInfo and select(2, pcall(setInfo, setID)) or nil
     local e = ns.gearAcquire(db, {name = name, setID = setID, setName = type(setName) == "string" and setName or nil,
@@ -1356,6 +1361,7 @@ end
 
 function G.onBountyEvent(event, unitArg)
     if not (db and courier) then return end
+    if not G.readable(unitArg) then unitArg = nil end
     if event == "UNIT_HEALTH" then if unitArg == "target" then pcall(G.leaderCheck) end return end
     if event == "PLAYER_TARGET_CHANGED" then pcall(G.leaderCheck) end
     if event == "PLAYER_DEAD" then G.onDied(); return end
@@ -1368,14 +1374,14 @@ function G.onBountyEvent(event, unitArg)
         return
     end
     local unit = event == "PLAYER_TARGET_CHANGED" and "target" or event == "UPDATE_MOUSEOVER_UNIT" and "mouseover" or unitArg
-    if not (unit and UnitIsPlayer(unit) and UnitIsEnemy("player", unit)) then return end
-    local name = UnitName(unit)
-    G.can.enemyNames = G.readable(name)
-    if not G.readable(name) then return end
+    if not (unit and G.safeBool(UnitIsPlayer, unit) and G.safeBool(UnitIsEnemy, "player", unit)) then return end
+    local name = G.safeVal(UnitName, unit)
+    G.can.enemyNames = name ~= nil
+    if type(name) ~= "string" or name == "" then return end
     -- World PvP: remember the enemy you are fighting, note who is about, and warn of wanted enemies.
     local _, class, guild = G.enemyIn(unit)
     if guild then G.can.enemyGuild = true end
-    if unit == "target" or (UnitAffectingCombat and UnitAffectingCombat("player")) then
+    if unit == "target" or G.safeBool(UnitAffectingCombat, "player") then
         G.lastEnemy = {name = ns.shortName(name), class = class, guild = guild, level = G.intelLevel(unit), at = time()}
     end
     ns.warSeen(db, time(), name, class, G.zoneName(), guild)
@@ -1594,8 +1600,8 @@ end
 
 -- In a battleground or arena, or flagged for PvP.
 function G.inPvP()
-    local _, kind = IsInInstance()
-    return kind == "pvp" or kind == "arena" or (UnitIsPVP and UnitIsPVP("player")) and true or false
+    local kind = G.instanceKind()
+    return kind == "pvp" or kind == "arena" or G.safeBool(UnitIsPVP, "player")
 end
 
 function G.setWantedCount(n)
@@ -2387,8 +2393,8 @@ function G.groundsTick()
     local server = G.serverNow()
     if G.featureOn("grounds") then
         local zone = G.zoneName()
-        local inside = IsInInstance and select(1, IsInInstance())
-        local flag = UnitIsPVP and UnitIsPVP("player")
+        local inside = G.instanceKind() ~= nil
+        local flag = G.safeVal(UnitIsPVP, "player")
         local flagOK = flag == true or (flag == nil) or db.ui.groundsZoneOnly == true
         local zones = ns.groundsFor(db, server)
         local on = false
@@ -2815,7 +2821,7 @@ end
 
 -- The ladder on an enemy's tooltip: tier and traits.
 function G.huntedTooltip(tt, unit)
-    if not (UnitIsEnemy and UnitIsEnemy("player", unit)) then return end
+    if not G.safeBool(UnitIsEnemy, "player", unit) then return end
     local name = G.enemyIn(unit)
     if not name then return end
     local tier, f = ns.huntedTier(db, name)
@@ -2936,7 +2942,10 @@ end
 function G.crownTick()
     if not (db and db.ui) then return end
     local now = time()
-    if G.wraithWalk and not (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then pcall(G.wraithFinish) end
+    if G.wraithWalk and UnitIsDeadOrGhost then
+        local okD, dead = pcall(UnitIsDeadOrGhost, "player")
+        if okD and G.readable(dead) and not dead then pcall(G.wraithFinish) end
+    end
     if (G.crownAt or 0) > now - 60 then return end
     G.crownAt = now
     -- 0.254.0: this addon was running at this minute. A late record is judged only by an addon that was there (Pve.lua).
@@ -2956,11 +2965,11 @@ function G.crownTick()
         G.crownGoneName = nil
     end
     if not ns.sameName(c.holder, me) then return end
-    local inside = IsInInstance and select(1, IsInInstance())
+    local inside = G.instanceKind() ~= nil
     local zoneInfo = C_PvP and C_PvP.GetZonePVPInfo or GetZonePVPInfo
     local pvpType = zoneInfo and select(2, pcall(zoneInfo)) or nil
     if not G.readable(pvpType) then pvpType = nil end
-    local risky = ns.crownRisk(UnitIsPVP and UnitIsPVP("player") == true, IsResting and IsResting() or false, pvpType, inside)
+    local risky = ns.crownRisk(G.safeBool(UnitIsPVP, "player"), G.safeBool(IsResting), pvpType, inside)
     risky = risky and ns.crownLive(db, now, G.zoneName(), G.crownEnemyAt) ~= nil
     if ns.crownMinute(db, me, now, risky) == "glory" and G.soulsOn() then
         local s = ns.souls(db)
@@ -3009,7 +3018,7 @@ function G.crownPlates()
 end
 
 function G.crownTooltip(tt, unit)
-    if not (UnitIsEnemy and UnitIsEnemy("player", unit)) then return end
+    if not G.safeBool(UnitIsEnemy, "player", unit) then return end
     local name = G.enemyIn(unit)
     local c = ns.crown(db)
     if name and c.thief and ns.sameName(c.thief, name) then
@@ -3047,7 +3056,10 @@ function G.wraithSee(unit, name, class, guild, source)
     local walk = G.wraithWalk
     if not walk then return end
     -- Only the dead see as a Wraith: alive again, the walk is over.
-    if not (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then return G.wraithFinish() end
+    if UnitIsDeadOrGhost then
+        local okD, dead = pcall(UnitIsDeadOrGhost, "player")
+        if okD and G.readable(dead) and not dead then return G.wraithFinish() end
+    end
     if source == "nameplate" then
         G.can.ghostPlates = true
         db.ui.ghostPlatesSeen = time()
@@ -3260,10 +3272,10 @@ end
 
 -- The sigil on a guildmate's tooltip.
 function G.pactTooltip(tt, unit)
-    local name = UnitName(unit)
-    if not (G.readable(name) and name and roster[name]) then return end
+    local name = G.isGuildUnit(unit)
+    if not name then return end
     local p, partner = ns.pactOf(db, name)
-    if p then tt:AddLine(("Blood Pact: %s with %s"):format(select(2, ns.pactLevel(p, time())), partner), .86, .32, .28) end
+    if p then tt:AddLine(ns.streamText(("Blood Pact: %s with %s"):format(select(2, ns.pactLevel(p, time())), partner)), .86, .32, .28) end
 end
 
 -- Practice: the Blood Pact fights for one player, in six steps (0.260.0, /bl practice pact). The practice guildmate
@@ -3771,7 +3783,7 @@ function G.imComing(name)
     end
     assert(pick, name == "" and "No open Call to Arms has reached you" or ("No open Call to Arms from " .. name))
     assert(not ns.callComing(pick, me), "You already answered " .. ns.shortName(pick.by))
-    local pos = db.shareLocation ~= false and G.gm and G.gm.myPosition() or nil
+    local pos = not G.locationPaused() and G.gm and G.gm.myPosition() or nil
     local json = ns.buildCallAnswer(me, pick, pos)
     ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
     courier.broadcast(json)
@@ -4842,9 +4854,9 @@ end
 function G.mkKindFor(unit)
     if G.mkSample and unit == "target" then return G.mkSample, "ROGUE", G.mkSample == "strikes" and (G.mkSampleN or 2) or 0 end
     if not (db and db.ui and G.featureOn("platemarks")) then return nil end
-    if not (UnitExists and UnitExists(unit) and UnitIsPlayer(unit) and UnitIsEnemy("player", unit)) then return nil end
-    local name = UnitName(unit)
-    if not G.readable(name) then return nil end
+    if not (G.safeBool(UnitExists, unit) and G.safeBool(UnitIsPlayer, unit) and G.safeBool(UnitIsEnemy, "player", unit)) then return nil end
+    local name = G.safeVal(UnitName, unit)
+    if type(name) ~= "string" or name == "" then return nil end
     -- 0.142.0: the guild as the game shows it now, for its strikes.
     local guild = G.plateGuild(unit)
     local kind = ns.plateKind(db, db.ui, name, time(), G.today(), G.mkFlags(), guild)
@@ -5855,15 +5867,15 @@ function G.likelyTick()
         if book.now and (book.now.over or time() - book.now.last > ns.LIKELY_BACK) then ns.likelyClose(db, time()) end
         return
     end
-    local winner = GetBattlefieldWinner and select(2, pcall(GetBattlefieldWinner))
-    local ended = G.matchOver or G.recapDone or (type(winner) == "number" and G.readable(winner))
+    local winner = G.bgWinner()
+    local ended = G.matchOver or G.recapDone or type(winner) == "number"
     if book.now and book.now.over then
         if ended then return end
         ns.likelyClose(db, time())
         if G.likelyNow and not G.likelyNow.sample then G.likelyNow = nil; G.likelyDraw() end
     end
     ns.likelyStart(db, G.zoneName(), time())
-    local side = ({Horde = 0, Alliance = 1})[UnitFactionGroup and UnitFactionGroup("player") or ""]
+    local side = ({Horde = 0, Alliance = 1})[G.safeVal(UnitFactionGroup, "player") or ""]
     local _, rows = G.scoreRows()
     for _, r in ipairs(rows) do if side and tonumber(r.faction) and r.faction ~= side then ns.likelySaw(db, r.name, time()) end end
     G.likelyLook()
@@ -6759,7 +6771,7 @@ function G.leadPaint(f, kind, text, down, tint)
     local key = c.color == "call" and (ns.CALL_BY[kind] and ns.CALL_BY[kind].color or tint or "bone") or c.color
     local rgb = (ns.pickOf(ns.ALERT_COLORS, key) or ns.ALERT_COLORS[2]).rgb or ns.ALERT_COLORS[2].rgb
     f.text:SetTextColor(rgb[1], rgb[2], rgb[3])
-    f.text:SetText(safeText(text))
+    f.text:SetText(ns.streamText(safeText(text)))
     f.icon:SetSize(size.px * 1.25, size.px * 1.25)
     f.icon:ClearAllPoints()
     f.icon:SetPoint("RIGHT", f.text, "LEFT", -size.px * .3, 0)
@@ -7192,13 +7204,15 @@ end
 -- A friendly line to a stranger you helped (0.156.0, Ads.lua). Open world only, and never without a click. -----------------------
 -- A friendly player outside the guild in one of the slots the game shows: their name, whether they fight, and whether the game hid it.
 function G.strangerIn(unit)
-    if not (UnitExists and UnitExists(unit) and UnitIsPlayer(unit) and UnitIsFriend and UnitIsFriend("player", unit)) then return nil end
-    local name = UnitName(unit)
-    if not G.readable(name) or not name or ns.sameName(name, me) or G.inGuild(name) then return nil end
-    local ours, theirs = UnitFactionGroup and UnitFactionGroup("player"), UnitFactionGroup and UnitFactionGroup(unit)
-    if G.readable(ours) and G.readable(theirs) and ours ~= theirs then return nil end
-    local fights = UnitAffectingCombat and UnitAffectingCombat(unit)
-    local dead = UnitIsDeadOrGhost and UnitIsDeadOrGhost(unit)
+    if not (G.safeBool(UnitExists, unit) and G.safeBool(UnitIsPlayer, unit) and G.safeBool(UnitIsFriend, "player", unit)) then return nil end
+    local name = G.safeVal(UnitName, unit)
+    if type(name) ~= "string" or name == "" or ns.sameName(name, me) or G.inGuild(name) then return nil end
+    local ours, theirs = G.safeVal(UnitFactionGroup, "player"), G.safeVal(UnitFactionGroup, unit)
+    if ours ~= nil and theirs ~= nil and ours ~= theirs then return nil end
+    local okF, fights = pcall(UnitAffectingCombat or function() end, unit)
+    local okD, dead = pcall(UnitIsDeadOrGhost or function() end, unit)
+    if not okF then fights = nil end
+    if not okD then dead = nil end
     local hidden = not (G.readable(fights) or fights == nil) or not (G.readable(dead) or dead == nil)
     return ns.shortName(name), G.readableOr(fights) == true or G.readableOr(dead) == true, hidden
 end
@@ -7749,7 +7763,7 @@ function G.riseSay(kind, more)
     local json = ns.buildRise(me, kind, r, now)
     local ok, why = ns.receiveRise(db, ns.decode(json), me, roster, now)
     if ok and courier and G.guildOK() then
-        courier.broadcast(db.shareLocation == false and ns.buildRise(me, kind, r, now, true) or json)
+        courier.broadcast(G.locationPaused() and ns.buildRise(me, kind, r, now, true) or json)
     end
     return ok, why
 end
@@ -8467,7 +8481,9 @@ end
 function G.onQueue(a)
     if type(a) ~= "table" or not G.qpOn() then return end
     if a.kind == "ask" then
-        local ask = ns.queueBook(db).asks[a.by:lower()]
+        local b = ns.queueBook(db)
+        if b.private or not b.mine then return end
+        local ask = b.asks[a.by:lower()]
         local line = ("%s asks to queue as two for %s"):format(a.by, ask and ask.bg or "a battleground")
         G.alert("queuemateask", line .. ". Answer on Looking for group", {subject = a.by})
         G.askOne({key = "queuemate", title = "Queue partner", line = line, buttons = {{"Queue as two", function() return G.qpYes(a.by) end}, {"Not now", function() return G.qpNo(a.by) end}}})
@@ -8719,6 +8735,7 @@ function G.cardPlace(f, place, point, rel, relPoint, x, y)
     pcall(G.lookPanel, f, f.bg)
     f:Show()   -- what is hidden is not painted
     pcall(G.skinAll, f)   -- 0.175.0: its buttons and boxes look like the window's own
+    if ns.stream and ns.stream.on then pcall(G.stWalk, f) end
 end
 
 -- Mailbox help (0.173.0, Pay.lua). ------------------------------------------------------------------------------------------
@@ -9218,7 +9235,13 @@ function G.canShareSights()
 end
 function G.sightTick()
     if not G.sightsOn() or G.practice or G.sightSample or G.instanceKind() then return end
-    if db.shareLocation == false and (G.wraithWalk or G.rise or UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then return end
+    if db.shareLocation == false then
+        if G.wraithWalk or G.rise then return end
+        if UnitIsDeadOrGhost then
+            local okD, dead = pcall(UnitIsDeadOrGhost, "player")
+            if not okD or not G.readable(dead) or dead then return end
+        end
+    end
     local now, t, spot = G.serverNow(), time(), nil
     for _, enemy in pairs(G.nearby) do
         if t - (enemy.lastSeen or 0) <= 1 and not enemy.sample and enemy.source ~= "practice" and not ns.practiceEnemy(enemy.name) then
@@ -10437,13 +10460,14 @@ end
 function G.frameUnit(name)
     if G.practice then return nil end
     if ns.sameName(name, me) then return "player" end
-    local raid = IsInRaid and IsInRaid()
+    local raid = G.safeBool(IsInRaid)
+    local count = tonumber(G.safeVal(GetNumGroupMembers)) or 0
     local units = {"target"}
-    for i = 1, GetNumGroupMembers and GetNumGroupMembers() or 0 do units[#units+1] = (raid and "raid" or "party") .. i end
+    for i = 1, count do units[#units+1] = (raid and "raid" or "party") .. i end
     for _, u in ipairs(units) do
         -- A name the game hides is never tested or compared: it is read only when the game lets it be read.
-        local n = UnitExists and UnitExists(u) and UnitIsPlayer and UnitIsPlayer(u) and G.readableOr(UnitName(u)) or nil
-        if n and ns.sameName(n, name) then return u end
+        local n = G.safeBool(UnitExists, u) and G.safeBool(UnitIsPlayer, u) and G.safeVal(UnitName, u) or nil
+        if type(n) == "string" and n ~= "" and ns.sameName(n, name) then return u end
     end
 end
 function G.framePic(parent, size)

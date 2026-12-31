@@ -1582,7 +1582,7 @@ function G.drawTracker(key)
     if f.actionButton then
         f.actionButton:SetShown(action and true or false)
         if action then
-            f.actionButton:SetText(action)
+            f.actionButton:SetText(ns.streamText(action))
             f.actionButton:ClearAllPoints()
             f.actionButton:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -26 - tall)
             f.actionButton:SetWidth(width - 16)
@@ -1599,7 +1599,7 @@ function G.drawTracker(key)
             f.actionHint:ClearAllPoints()
             f.actionHint:SetPoint("TOPLEFT", f.actionButton, "BOTTOMLEFT", 0, -2)
             f.actionHint:SetWidth(width - 16)
-            f.actionHint:SetText(stated.hint)
+            f.actionHint:SetText(ns.streamText(stated.hint))
             local U = ns.UDL
             local c = stated.state == "ready" and U.gold or U.muted
             f.actionHint:SetTextColor(c[1], c[2], c[3])
@@ -2046,9 +2046,9 @@ function G.showTrackerOptions(key, anchor)
     if last then pcall(G.drawTracker, last) end
     G.drawTracker(key)
     local def, s, look = G.TRACKER_BY[key], ui.trackers[key], ns.featureOn(ui, "trackerlook")
-    m.title:SetText(def.title .. ": its own look")
+    m.title:SetText(ns.streamText(def.title .. ": its own look"))
     local lines = G.trackerOptionLines(key)
-    for i, row in ipairs(m.rows) do row:SetText(lines[i]) end
+    for i, row in ipairs(m.rows) do row:SetText(ns.streamText(lines[i])) end
     m.color:SetText("Color: " .. (ns.pickOf(ns.ALERT_COLORS, G.trackerOpt(ui, s, "tint")) or ns.ALERT_COLORS[1]).name:gsub("^The game's own$", "the usual"))
     m.color:SetShown(look)
     m.level:SetText("How it shows: " .. ns.trackerLevel(ui, s))
@@ -2063,7 +2063,7 @@ function G.showTrackerOptions(key, anchor)
         local p = parts[i]
         b.part = p
         b:SetShown(p ~= nil)
-        if p then b:SetText((p.hidden and "Hidden: " or "Shown: ") .. p.name) end
+        if p then b:SetText(ns.streamText((p.hidden and "Hidden: " or "Shown: ") .. p.name)) end
     end
     m.partsTitle:SetShown(#parts > 0)
     local width = #parts > 0 and 616 or 340
@@ -2704,7 +2704,8 @@ function G.rrPullEnd(boss, won)
     if G.practice then return r end
     if G.bpHeard then G.gameNote("bossevents", true) end
     G.bpHeard = nil
-    if G.bpPull and G.bpPull.game then pcall(G.bpPullEnd, won == 1 or won == true) end
+    local okWon = G.readable(won) and (won == 1 or won == true) or false
+    if G.bpPull and G.bpPull.game then pcall(G.bpPullEnd, okWon) end
     return r
 end
 -- What went wrong waits when the same wipe is about to ask What now too.

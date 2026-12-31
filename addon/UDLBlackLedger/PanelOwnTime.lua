@@ -179,12 +179,14 @@ end
 function G.reapStandLink(line) return tostring(line):find("Open The Reaping", 1, true) and G.reapBox or nil end
 -- The guild hears this week's best of a member who appears on the Leaderboard, outside instances only. Turning that off,
 -- at any time, takes the score back.
-function G.reapShare(now)
-    if G.ntHeld() or G.reapSentAt and math.abs(time() - G.reapSentAt) < 10 and not G.practice then return end
+function G.reapShare(now, force)
     local b, week = ns.reaping(db), ns.weekKey(now)
-    local want = db.ui.standings and math.min(ns.REAP_TOP, ns.reapWeek(db, now)) or 0
+    local want = (db.ui.standings and G.reapOn()) and math.min(ns.REAP_TOP, ns.reapWeek(db, now)) or 0
     local have = b.sent and b.sent.week == week and b.sent.score or 0
     if want == have then return end
+    local withdraw = want == 0 and have > 0
+    if not withdraw and G.ntHeld() then return end
+    if not (force or withdraw) and G.reapSentAt and math.abs(time() - G.reapSentAt) < 10 and not G.practice then return end
     G.reapSentAt = time()
     if pcall(G.pvePost, "udl.reap", {week = week, score = want}) then b.sent = {week = week, score = want} end
 end
@@ -316,7 +318,11 @@ function G.ownTick()
     local real = G.practice and G.practice.real and G.practice.real.db or db
     ns.haulSeen(real, time())
     if not G.haulUp then ns.haul(real).told = nil end   -- back after the card was seen: the evening goes on
-    if not G.reapOn() then return end
+    if not G.reapOn() then
+        local b = ns.reaping(db)
+        if b.sent and (b.sent.score or 0) > 0 then G.reapShare(G.serverNow()) end
+        return
+    end
     G.reapCheck()
     local out = G.gp and G.gp.out.reap
     if out then

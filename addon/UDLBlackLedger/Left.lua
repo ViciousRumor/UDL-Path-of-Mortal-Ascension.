@@ -61,7 +61,7 @@ function ns.receiveNewcomer(db, record, sender, me, roster)
     local mentor = tostring(record.mentor or "")
     local mine = roster[me] and roster[me].rank
     local brought = db.talk and db.talk.people and db.talk.people[low(sender)]
-    if mine ~= "Knight" and mine ~= "Inner Council" and not (mentor ~= "" and ns.sameName(mentor, me)) and not (brought and ns.sameName(brought.recruiter, me)) then return nil, "not for you" end
+    if mine ~= "Knight" and mine ~= "Inner Council" and not (brought and ns.sameName(brought.recruiter, me)) then return nil, "not for you" end
     local list, k, at = ns.leftBook(db).members, low(sender), tonumber(record.at) or 0
     if list[k] and at < list[k].at then return nil, "older" end
     list[k] = {name = short(sender), days = tonumber(record.days) or 0, grouped = record.grouped ~= "" and record.grouped or nil, mentor = mentor ~= "" and mentor or nil, at = at,
@@ -77,10 +77,13 @@ function ns.receiveLeftTake(db, json, record, sender, me, roster, now)
     if not senderMember or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
     if ns.sameName(record.name, sender) then return nil, "nobody takes themselves" end
     if ns.sameName(record.name, me) then return nil, "not for you" end
-    local senderRank = senderMember.rank
-    if senderRank ~= "Knight" and senderRank ~= "Inner Council" then return nil, "only Knights and Inner Council take newcomers" end
-    local rank = roster[me] and roster[me].rank
     local b, k = ns.leftBook(db), low(record.name)
+    local brought = db.talk and db.talk.people and db.talk.people[k]
+    local senderRank = senderMember.rank
+    local isRecruiter = (brought and ns.sameName(brought.recruiter, sender))
+        or (ns.mayRecruit and ns.mayRecruit(db, sender, senderRank))
+    if senderRank ~= "Knight" and senderRank ~= "Inner Council" and not isRecruiter then return nil, "only Knights, Inner Council or their recruiter take newcomers" end
+    local rank = roster[me] and roster[me].rank
     if rank ~= "Knight" and rank ~= "Inner Council" and not b.members[k] then return nil, "not for you" end
     -- 0.253.0: only a member can be taken. Two who take at once: the first stands on every addon.
     local known = false

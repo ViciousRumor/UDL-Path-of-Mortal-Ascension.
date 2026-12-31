@@ -222,7 +222,7 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
     if s == "udl.bounty-rule" then return receiveRule(db, json, record, sender, roster) end
     if s == "udl.bounty" then
         local target = type(record.target) == "string" and record.target:gsub("^%s+", ""):gsub("%s+$", "") or ""
-        if not (type(record.id) == "string" and target ~= "" and #target <= 40 and type(record.gold) == "number"
+        if not (type(record.id) == "string" and target ~= "" and #target <= 60 and type(record.gold) == "number"
             and record.gold == math.floor(record.gold)
             and record.gold >= 1 and record.gold <= ns.BOUNTY_MAX_GOLD and type(record.expiresOn) == "string"
             and type(record.placedAt) == "string" and type(record.updatedAt) == "string"

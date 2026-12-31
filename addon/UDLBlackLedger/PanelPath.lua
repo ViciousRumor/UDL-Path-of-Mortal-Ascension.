@@ -166,8 +166,10 @@ function epicRows()
     if db.path and db.path.rank == "Squire" then
         rows[#rows+1] = {draftId = db.path.id, own = true, character = me}
     end
-    for key, entry in pairs(db.received or {}) do
-        if type(entry) == "table" and entry.asMentor and entry.status == "Approved" then rows[#rows+1] = {draftId = key, own = false, character = entry.character} end
+    if G.reviewer() then
+        for key, entry in pairs(db.received or {}) do
+            if type(entry) == "table" and entry.asMentor and entry.status == "Approved" then rows[#rows+1] = {draftId = key, own = false, character = entry.character} end
+        end
     end
     table.sort(rows, function(a, b)
         if a.own ~= b.own then return a.own end
@@ -2434,7 +2436,8 @@ function refreshChronicle()
     local current = db.chronicles and db.chronicles[ns.chronicleKey(me, week)]
     -- 0.112.0 (Decide row 139): the report fills itself in from the game log. The member adds one line and publishes.
     local auto = G.featureOn("autoreport")
-    if auto and not (current and current.delivery) then db.chronicleLog = ns.weekLogSummary(db) end
+    if auto and not (current and current.delivery) then db.chronicleLog = ns.weekLogSummary(db)
+    elseif not auto and not G.chronicleLogManual then db.chronicleLog = nil end
     if G.chronicleHint then
         G.chronicleHint:SetText(auto and "Your own line for this week, then Publish"
             or "This week's report: what you did, who you helped, what comes next")
@@ -3107,7 +3110,8 @@ function G.showExport(i, custom)
     G.exportArea:ClearAllPoints()
     G.exportArea:SetPoint("TOPLEFT", 14, -math.max(58, 12 + 18 + 6 + helpTall + 8))
     G.exportArea:SetPoint("BOTTOMRIGHT", -14, 44)
-    G.exportBox:SetText(G.exportParts[i])
+    local txt = G.exportParts[i]
+    G.exportBox:SetText((ns.stream and ns.stream.on and type(txt) == "string") and ns.streamMask(txt) or txt)
     G.exportNext:SetShown(n > 1)
     G.exportPop:Show()
     G.exportBox:SetFocus()
@@ -3183,27 +3187,31 @@ end
 function startObserver()
     observer = ns.newObserver(db, {
         now = time,
-        zone = function() return safely(GetRealZoneText) end,
+        zone = function() return G.readableOr(safely(GetRealZoneText)) end,
         instance = function()
             local inInstance, kind = safely(IsInInstance)
             local name = GetInstanceInfo and safely(GetInstanceInfo)
-            return inInstance, kind, name
+            return G.readableOr(inInstance), G.readableOr(kind), G.readableOr(name)
         end,
         -- This log is your own. While you practice it still names you and your guild, never a practice character.
         group = function()
             local names = {G.practice and G.practice.real.me or me}
-            local raid = IsInRaid and safely(IsInRaid)
-            local count = (GetNumGroupMembers and safely(GetNumGroupMembers)) or 0
+            local raid = G.readableOr(IsInRaid and safely(IsInRaid))
+            local rawCount = G.readableOr(GetNumGroupMembers and safely(GetNumGroupMembers))
+            local count = tonumber(rawCount) or 0
             for i = 1, raid and count or math.min(4, math.max(0, count - 1)) do
-                local name = safely(UnitName, (raid and "raid" or "party") .. i)
-                if name then names[#names+1] = name end
+                local name = G.readableOr(safely(UnitName, (raid and "raid" or "party") .. i))
+                if type(name) == "string" and name ~= "" then names[#names+1] = name end
             end
             return names
         end,
         roster = function() return G.practice and G.practice.real.roster or roster end,
         me = function() return G.practice and G.practice.real.me or me end,
-        faction = function() return UnitFactionGroup and safely(UnitFactionGroup, "player") end,
-        lifetimeKills = function() return GetPVPLifetimeStats and safely(GetPVPLifetimeStats) end,
+        faction = function() return G.readableOr(UnitFactionGroup and safely(UnitFactionGroup, "player")) end,
+        lifetimeKills = function()
+            local v = G.readableOr(GetPVPLifetimeStats and safely(GetPVPLifetimeStats))
+            return v ~= nil and tonumber(v) or nil
+        end,
         skills = function()
             local skills = {}
             for name, rank in pairs(G.skillLines and G.skillLines() or {}) do skills[name] = rank end

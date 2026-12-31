@@ -156,14 +156,18 @@ end
 -- The enemy towns among a map's flight points. nodes: {name, x, y, side}, side 1 Horde, 2 Alliance, 0 nobody's.
 function ns.trespassTowns(nodes, w, h)
     local out = {}
+    if type(nodes) ~= "table" then return out end
     for _, n in ipairs(nodes) do
-        if n.side == 2 then
+        if type(n) == "table" and n.side == 2 and type(n.name) == "string" and n.name ~= ""
+            and type(n.x) == "number" and type(n.y) == "number" then
             local shared = false
             for _, o in ipairs(nodes) do
-                local d = o.side ~= 2 and w and h and ns.yardsApart(w, h, n.x, n.y, o.x, o.y)
-                if o.side ~= 2 and (o.name == n.name or (d and d <= ns.TRESPASS_SHARED)) then shared = true end
+                if type(o) == "table" and o.side ~= 2 then
+                    local d = w and h and type(o.x) == "number" and type(o.y) == "number" and ns.yardsApart(w, h, n.x, n.y, o.x, o.y)
+                    if o.name == n.name or (d and d <= ns.TRESPASS_SHARED) then shared = true end
+                end
             end
-            for _, l in ipairs(ns.ALLIANCE_LEADERS) do if tostring(l.city):find(n.name, 1, true) == 1 then shared = true end end   -- a capital counts by its own zone
+            for _, l in ipairs(ns.ALLIANCE_LEADERS or {}) do if tostring(l.city):find(n.name, 1, true) == 1 then shared = true end end   -- a capital counts by its own zone
             if not shared then out[#out+1] = n end
         end
     end

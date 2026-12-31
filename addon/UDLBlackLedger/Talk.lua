@@ -135,15 +135,13 @@ function ns.receiveInterested(db, record, sender, me, roster, now, localEdit)
     local e = clean(record)
     if not e then return nil, "no name" end
     if e.changed <= 0 or e.changed > now + 600 then return nil, "from the future" end
-    if e.claimed > 0 and (e.claimed > e.changed or e.claimed < e.added or e.claimed < now - ns.TALK_KEEP) then
+    if e.claimed > 0 and (e.claimed > e.changed or e.claimed < e.added
+        or (e.status ~= "Do not contact" and e.status ~= "Joined" and e.claimed < now - ns.TALK_KEEP)) then
         return nil, "invalid claim time"
     end
     if e.status ~= "Do not contact" and now - e.changed > ns.TALK_KEEP then return nil, "too old" end
     local b, k = ns.talkBook(db), low(e.name)
     local old = b.people[k]
-    if old and old.added and old.added > 0 and e.claimed > 0 and e.claimed < old.added then
-        return nil, "invalid claim time"
-    end
     if old and old.status == "Do not contact" and e.status ~= "Do not contact" then
         local senderRank = roster[sender] and roster[sender].rank
         if senderRank ~= "Inner Council" or e.status == "Joined" then return nil, "Do not contact" end
@@ -171,12 +169,15 @@ function ns.talkMost(db, via)
 end
 -- The roster marks Joined by itself, the same on every recruiter's addon.
 function ns.talkJoin(db, roster, now)
-    local seen, out = {}, {}
-    for _, e in pairs(ns.talkBook(db).people) do if e.status ~= "Joined" and e.status ~= "Do not contact" then seen[low(e.name)] = e end end
-    if not next(seen) then return out end
-    for name in pairs(roster) do
-        local e = seen[low(name)]
-        if e then e.status, e.changed = "Joined", math.min(now, e.changed + 1); out[#out+1] = e end
+    local out = {}
+    for _, e in pairs(ns.talkBook(db).people) do
+        if e.status ~= "Joined" and e.status ~= "Do not contact" then
+            local m = ns.rosterEntry and ns.rosterEntry(roster, e.name) or roster[e.name]
+            if not m then
+                for name in pairs(roster) do if low(name) == low(e.name) then m = roster[name]; break end end
+            end
+            if m then e.status, e.changed = "Joined", math.min(now, e.changed + 1); out[#out+1] = e end
+        end
     end
     return out
 end
