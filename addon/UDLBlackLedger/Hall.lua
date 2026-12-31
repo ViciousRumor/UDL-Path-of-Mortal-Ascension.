@@ -477,12 +477,13 @@ function ns.receiveHall(db, json, record, sender, me, roster)
         local event = db.events and db.events[record.eventId]
         if event and event.cancelled then return nil, "event was cancelled" end
         if event and not ns.sameName(event.organizer, record.organizer) then return nil, "wrong organizer" end
-        local maxDay = ns.timestamp((GetServerTime and GetServerTime() or time()) + 86400):sub(1, 10)
+        local byCouncil = roster[sender] and roster[sender].rank == "Inner Council"
+        if not (byOrganizer or byCouncil) then return nil, "only the organizer or Inner Council takes attendance" end
+        local nowSec = GetServerTime and GetServerTime() or time()
+        local maxDay = ns.timestamp(nowSec + (byCouncil and 400 * 86400 or 86400)):sub(1, 10)
         if record.startsAt:sub(1, 10) > maxDay and not (event and event.startsAt == record.startsAt) then
             return nil, "invalid attendance"
         end
-        local byCouncil = roster[sender] and roster[sender].rank == "Inner Council"
-        if not (byOrganizer or byCouncil) then return nil, "only the organizer or Inner Council takes attendance" end
         db.attendance = db.attendance or {}
         local old = db.attendance[record.eventId]
         -- 0.253.0: once the event left the Calendar, the list on file says whose event it was.
