@@ -158,7 +158,7 @@ function ns.receiveUnfinished(db, record, sender, roster, now)
         end
     end
     if recAt then
-        if prev and (recAt < prev or (recAt == prev and n > 0 and b.members[who] == nil)) then
+        if prev and recAt < prev then
             return nil, "older"
         end
         b.seen[who] = recAt
