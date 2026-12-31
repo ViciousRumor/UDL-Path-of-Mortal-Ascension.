@@ -1443,7 +1443,7 @@ end
 function G.floatPath()
     local f = G.trackerFrames and G.trackerFrames.path
     if not f then return end
-    local path = G.walkedPath()
+    local path = G.walkedPath() or db.path
     local on = f:IsShown() and not G.layoutOn and path ~= nil
     local s = G.trackerUi().trackers.path
     if not on or s.minimized then
