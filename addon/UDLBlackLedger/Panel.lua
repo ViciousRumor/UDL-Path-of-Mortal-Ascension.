@@ -8760,7 +8760,17 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
     if event == "PLAYER_LOGOUT" then G.cancelDrag(); if G.practice then pcall(G.endPractice) end pcall(G.sermonDraft); pcall(G.typedSave); pcall(G.saveShared); pcall(G.samplesBack); pcall(G.practiceRead, true); pcall(G.phylLogout); pcall(G.endSession); pcall(G.leaveNow); return end
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
     if event == "SCREENSHOT_SUCCEEDED" or event == "SCREENSHOT_FAILED" then pcall(G.proofDone, event == "SCREENSHOT_SUCCEEDED"); return end
-    if G.practice then return end
+    if G.practice then
+        if observed[event] and observer then
+            if event == "UPDATE_BATTLEFIELD_SCORE" then
+                local winner = G.bgWinner()
+                pcall(observer.onEvent, event, winner)
+            else
+                pcall(observer.onEvent, event, loaded, text, channel, sender, ...)
+            end
+        end
+        return
+    end
     if event == "UNIT_SPELLCAST_SUCCEEDED" then if G.readable(loaded) and loaded == "player" then G.lastActive = time() end; pcall(G.onIntelCast, loaded, text, channel); return end
     if event == "PLAYER_LEVEL_UP" then
         local lvl = tonumber(loaded)
