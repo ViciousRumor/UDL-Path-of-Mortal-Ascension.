@@ -144,7 +144,7 @@ function ns.receiveChronicle(db, json, record, sender, me, roster, now)
     local wy, ww = record.week:match("^(%d%d%d%d)%-W(%d%d)$")
     ww = tonumber(ww)
     local curNow = now or (GetServerTime and GetServerTime() or time())
-    if not (wy and ww and ww >= 0 and ww <= 53 and record.week <= ns.chronicleWeek(curNow + 2 * 86400)) then
+    if not (wy and ww and ww >= 0 and ww <= 53 and record.week <= ns.chronicleWeek(curNow + 400 * 86400)) then
         return nil, "not a Progress Report's week"
     end
     if record.schema == "udl.chronicle" then

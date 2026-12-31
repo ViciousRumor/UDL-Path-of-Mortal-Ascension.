@@ -480,7 +480,7 @@ function ns.receiveHall(db, json, record, sender, me, roster)
         local byCouncil = roster[sender] and roster[sender].rank == "Inner Council"
         if not (byOrganizer or byCouncil) then return nil, "only the organizer or Inner Council takes attendance" end
         local nowSec = GetServerTime and GetServerTime() or time()
-        local maxDay = ns.timestamp(nowSec + (byCouncil and 400 * 86400 or 86400)):sub(1, 10)
+        local maxDay = ns.timestamp(nowSec + 400 * 86400):sub(1, 10)
         if record.startsAt:sub(1, 10) > maxDay and not (event and event.startsAt == record.startsAt) then
             return nil, "invalid attendance"
         end
