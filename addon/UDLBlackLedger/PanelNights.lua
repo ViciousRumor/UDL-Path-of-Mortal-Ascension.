@@ -761,7 +761,10 @@ function G.practiceRace()
         a.bosses[#a.bosses+1] = {name = "Edwin VanCleef", at = time() - 60}
         G.finishRun()
         G.ntFlush()   -- your own time goes on the event at once
+        local mine = (ns.pvePart(db, "races")[id] or {list = {}}).list[ns.lowName(me)]
+        G.practiceHear(mate, "udl.race-run", {event = id, secs = mine and mine.secs or 1440, n = mine and mine.n or 4, clear = 1, who = {mate, me, third}})
         G.practiceHear(fourth, "udl.race-run", {event = id, secs = 1540, n = 5, clear = 1, who = {fourth, fifth}})
+        G.practiceHear(fifth, "udl.race-run", {event = id, secs = 1540, n = 5, clear = 1, who = {fifth, fourth}})
         G.practiceShow(id)
         line = "you left with a time, and the other group's time has come. Both stand on the event"
     else

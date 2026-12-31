@@ -21749,11 +21749,12 @@ do
         for i, k in ipairs(rns.EVENT_KINDS) do if k == "Race night" or k == "Guild contest" then G.kind = i; local fine, why = pcall(G.ntFields, "2027-01-01 20:00"); check(not fine and tostring(why):find("is off in Settings", 1, true), k .. " cannot be posted: " .. tostring(why)) end end; G.kind = 1
         -- The race: its start, your run, the result, and then nothing more.
         local now = G.serverNow(); said = {}; race.from, race.to = now - 5, now + 7200; G.ntTick(); heard("racenight: Go! The race in The Deadmines has begun")
-        race.from = now - 1500; G.ntRaceRun({start = env.time() - 1500, place = "Deadmines", bosses = {{name = "Rhahk'Zor", at = env.time() - 100}, {name = "Edwin VanCleef", at = env.time() - 60}}}, {PE.me}, G.serverNow() - env.time()); G.ntTick()
-        heard("racenight: Your race: cleared in 24:00"); check(rns.pvePart(PE.db, "races")[race.id].list[mine], "your result is kept"); PVE.has(cal(race), "1. " .. PE.me .. ": cleared in 24:00")
+        race.from = now - 1500; G.ntRaceRun({start = env.time() - 1500, place = "Deadmines", bosses = {{name = "Rhahk'Zor", at = env.time() - 100}, {name = "Edwin VanCleef", at = env.time() - 60}}}, {PE.me, "Duskhelm"}, G.serverNow() - env.time()); G.ntTick()
+        G.practiceHear("Duskhelm", "udl.race-run", {event = race.id, secs = 1440, n = 2, clear = 1, who = {"Duskhelm", PE.me}})
+        heard("racenight: Your race: cleared in 24:00"); check(rns.pvePart(PE.db, "races")[race.id].list[mine], "your result is kept"); PVE.has(cal(race), "1. Duskhelm, " .. PE.me .. ": cleared in 24:00")
         local function again() local got = rns.myPve(PE.db, G.serverNow(), function(f, id) return G.featureOn(f) or G.evKept(f, PE.db.events[id:match("|(.+)$")]) end); return table.concat(got, "\n"):find('"event":"' .. race.id .. '"', 1, true) ~= nil end
-        check(again(), "and sent to those who come online"); G.practiceHear("Bonewick", "udl.race-run", {event = race.id, secs = 1540, n = 5, clear = 1, who = {"Bonewick"}})
-        rns.pvePart(PE.db, "paid").race = nil; said = {}; local held = rns.souls(PE.db).held; race.from, race.to = now - 7200, now - rns.NIGHT_SETTLE - 1; G.ntTick(); heard("racenight: Race: The Deadmines goes to " .. PE.me .. ": cleared in 24:00. 10 Souls for you"); check(rns.souls(PE.db).held == held + 10, "paid as before")
+        check(again(), "and sent to those who come online"); G.practiceHear("Bonewick", "udl.race-run", {event = race.id, secs = 1540, n = 5, clear = 1, who = {"Bonewick", "Ashgrave"}}); G.practiceHear("Ashgrave", "udl.race-run", {event = race.id, secs = 1540, n = 5, clear = 1, who = {"Ashgrave", "Bonewick"}})
+        rns.pvePart(PE.db, "paid").race = nil; said = {}; local held = rns.souls(PE.db).held; race.from, race.to = now - 7200, now - rns.NIGHT_SETTLE - 1; G.ntTick(); heard("racenight: Race: The Deadmines goes to Duskhelm, " .. PE.me .. ": cleared in 24:00. 10 Souls for you"); check(rns.souls(PE.db).held == held + 10, "paid as before")
         said = {}; G.ntTick(); PVE.lacks(cal(race), "cleared in"); check(#said == 0 and not track():find("Race", 1, true) and again(), "over: quiet here, and the result still reaches those who were away"); PVE.lacks(row("racenight"), "stays until")
         -- The contest: its start, your loot, the result.
         said = {}; con.from, con.to = now, now + 3600; G.ntTick(); heard("contest: The contest has begun: most ore until ")
@@ -21820,7 +21821,12 @@ do
             local function older(made, at0) begin(); first.at = at0; PE.db.events[x == e and race.id or e.id].cancelled = true
                 local bk = x == e and rns.contestBook(PE.db, e) or rns.raceBook(PE.db, race); bk.made = made
                 if x == e then bk.mine, bk.sent = 5, 5; count(PE.me, 5, -10); count(mate, 3, -10)
-                else for i, who in ipairs({PE.me, mate}) do bk.list[who:lower()] = {by = who, secs = 2300 + i, n = 5, clear = true, who = {who}, at = to - 10} end end
+                else
+                    bk.list[PE.me:lower()] = {by = PE.me, secs = 2301, n = 5, clear = true, who = {PE.me, "Duskhelm"}, at = to - 10}
+                    bk.list.duskhelm = {by = "Duskhelm", secs = 2301, n = 5, clear = true, who = {"Duskhelm", PE.me}, at = to - 10}
+                    bk.list[mate:lower()] = {by = mate, secs = 2302, n = 5, clear = true, who = {mate, "Ashgrave"}, at = to - 10}
+                    bk.list.ashgrave = {by = "Ashgrave", secs = 2302, n = 5, clear = true, who = {"Ashgrave", mate}, at = to - 10}
+                end
                 held = rns.souls(PE.db).held; return bk end
             local bk = older(nil, nil); at(36000); check(first.at == to + 36000, "the first login"); at(36299); check(#said == 0, "it listens first"); at(36300); check(bk.told and bk.won and #said == 1 and rns.souls(PE.db).held == held + 10, name .. " told and paid: " .. table.concat(said, "/"))
             at(36302); G.ntOutAt = nil; at(90000); at(90400); check(#said == 1 and rns.souls(PE.db).held == held + 10, "once, also after another login")
@@ -21837,13 +21843,13 @@ do
         now = to + 600; said = {}; G.ntRaceRun({start = env.time() - 1500, place = "Deadmines", bosses = {{name = "Edwin VanCleef", at = to - 60 - now + env.time()}}}, {PE.me}, now - env.time()); heard("Your race: cleared in 59:00. The winner is told at " .. told); check(rns.pvePart(PE.db, "nightout")["race" .. race.id] ~= nil, "in time"); rns.pvePart(PE.db, "nightout")["race" .. race.id] = nil
         -- Two groups are even: both are named in one line, and each member is paid once.
         local function run(who, secs, with) rns.raceBook(PE.db, race).list[who:lower()] = {by = who, secs = secs, n = 5, clear = true, at = to - 10, who = with or {who}} end
-        begin(); G.ntOutAt = to - 100; run(PE.me, 2400); run(mate, 2390, {mate, "Ashgrave"}); run("Ashgrave", 2400, {"Ashgrave", mate}); held = rns.souls(PE.db).held
-        local both = "Ashgrave, " .. mate .. ", and " .. PE.me; check(rows(race):find("1. " .. both .. ": cleared in 40:00", 1, true) and not rows(race):find("2. ", 1, true), rows(race))
+        begin(); G.ntOutAt = to - 100; run(PE.me, 2400, {PE.me, "Duskhelm"}); run("Duskhelm", 2400, {"Duskhelm", PE.me}); run(mate, 2390, {mate, "Ashgrave"}); run("Ashgrave", 2400, {"Ashgrave", mate}); held = rns.souls(PE.db).held
+        local both = "Ashgrave, " .. mate .. ", and Duskhelm, " .. PE.me; check(rows(race):find("1. " .. both .. ": cleared in 40:00", 1, true) and not rows(race):find("2. ", 1, true), rows(race))
         at(1800); heard("racenight: Race: The Deadmines goes to " .. both .. ": cleared in 40:00. 10 Souls for you"); check(rns.souls(PE.db).held == held + 10, "paid once"); said = {}; at(1802); check(#said == 0 and rns.souls(PE.db).held == held + 10, "told once")
         -- Cancelled during the event, or between its end and the telling: no winner, and nothing is said.
         local json = {[e.id] = e.json, [race.id] = race.json}
         for _, x in ipairs({e, race}) do for _, when in ipairs({-600, 900}) do
-            local fromNow = PE.db.events[x.id]; begin(5, 5); G.ntOutAt = to - 1000; count(mate, 3, -10); run(PE.me, 2400); run(mate, 2500); held = rns.souls(PE.db).held; at(when)
+            local fromNow = PE.db.events[x.id]; begin(5, 5); G.ntOutAt = to - 1000; count(mate, 3, -10); run(PE.me, 2400, {PE.me, "Duskhelm"}); run("Duskhelm", 2400, {"Duskhelm", PE.me}); run(mate, 2500, {mate, "Ashgrave"}); run("Ashgrave", 2500, {"Ashgrave", mate}); held = rns.souls(PE.db).held; at(when)
             local f = rns.decode(json[x.id]); f.from, f.to = to - 3600, to; local cj = rns.cancelEvent(rns.toJson(f), f.organizer, now + 90000)
             check(rns.receiveCalendar(PE.db, cj, rns.decode(cj), f.organizer, PE.me, PE.roster) == "event" and PE.db.events[x.id].cancelled, "cancelled")
             local gone = PE.db.events[x.id]; said, out = {}, {}; at(when + 2); check(rows(gone) == "Cancelled. No winner", rows(gone)); check(not track():find(x == e and "ontest" or "Race", 1, true), track())
