@@ -437,7 +437,7 @@ function G.rsBoss(name)
     local h = a and ns.isFinalBoss(a.place, name) and G.rsHelp()
     if not h or h.paid then return nil end
     h.paid = true
-    local place, now = ns.placeKey(a.place), G.rsNow()
+    local place, now = ns.placeKey(a.place, a.bosses), G.rsNow()
     local souls = 0
     if G.soulsOn() and ns.runBest(db, a.start, "help", ns.pveNum(db, "helpsouls"), true) > 0 then
         souls = ns.runBest(db, a.start, "help", ns.pvePay(db, ns.HELP_PAY, now, place .. a.start))

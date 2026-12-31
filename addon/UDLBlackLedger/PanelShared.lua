@@ -896,18 +896,19 @@ function G.hearRealm(sender)
     local realm = G.realmIn(sender)
     if not realm then return end
     G.realmsHeard, G.realmOf = G.realmsHeard or {}, G.realmOf or {}
-    G.realmsHeard[realm], G.realmOf[ns.shortName(sender)] = true, realm
+    local _, key = ns.rosterEntry(roster, sender)
+    G.realmsHeard[realm], G.realmOf[key or ns.shortName(sender)] = true, realm
 end
 function G.otherRealm(sender, channel)
     local theirs = G.realmIn(sender)
     if not theirs then return false end
     local name = ns.shortName(sender)
-    local m = roster[name]
+    local m, key = ns.rosterEntry(roster, sender)
     local ours = m and G.realmIn(m.full)
     if ours then return theirs ~= ours end
     if channel == "GUILD" then G.hearRealm(sender); return false end
     if not m then return false end
-    local known = G.realmOf and G.realmOf[name]
+    local known = G.realmOf and (G.realmOf[key] or G.realmOf[name])
     if known then return theirs ~= known end
     if G.realmsHeard and next(G.realmsHeard) then return not G.realmsHeard[theirs] end
     local okR, mine = pcall(function() return GetNormalizedRealmName() end)
@@ -933,7 +934,7 @@ end
 -- A whisper from someone who is not on the roster is not read, nor one that comes before the roster has loaded, nor one
 -- whose sender the game hides. No answer goes back, so a new recruit's addon tries again.
 function G.stranger(sender)
-    return not G.readable(sender) or roster[ns.shortName(sender)] == nil
+    return not G.readable(sender) or ns.rosterEntry(roster, sender) == nil
 end
 -- Counted for /blackledger check: how many hidden messages were turned away since login, never what they said.
 function G.turnAway(why)
@@ -2870,15 +2871,15 @@ function G.openMatch(t)
     return nil
 end
 
--- Minutes from one "YYYY-MM-DDTHH:MM" time to another.
+-- Minutes from one "YYYY-MM-DD HH:MM" or "YYYY-MM-DDTHH:MM" time to another.
 function G.minutesBetween(a, b)
     local function t(x)
-        local y, mo, d, h, mi = tostring(x):match("^(%d+)%-(%d+)%-(%d+)T?(%d*):?(%d*)")
+        local y, mo, d, h, mi = tostring(x):match("^(%d+)%-(%d+)%-(%d+)[T ]?(%d*):?(%d*)")
         if not y then return nil end
-        return time({year = tonumber(y), month = tonumber(mo), day = tonumber(d), hour = tonumber(h) or 0, min = tonumber(mi) or 0})
+        return ns.whenToMinutes(("%04d-%02d-%02d %02d:%02d"):format(tonumber(y), tonumber(mo), tonumber(d), tonumber(h) or 0, tonumber(mi) or 0))
     end
     local ta, tb = t(a), t(b)
-    return ta and tb and math.floor((tb - ta) / 60) or nil
+    return ta and tb and (tb - ta) or nil
 end
 
 -- The game's duel line: practice records, tournament results the organizer confirms, and the client check.

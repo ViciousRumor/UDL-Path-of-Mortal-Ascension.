@@ -34,8 +34,16 @@ function ns.recordNameKey(name)
     return key
 end
 
+local activeAliasA, activeAliasB
 function ns.sameName(a, b)
-    return type(a) == "string" and type(b) == "string" and (a == b or ns.recordNameKey(a) == ns.recordNameKey(b))
+    if type(a) ~= "string" or type(b) ~= "string" then return false end
+    if a == b then return true end
+    local ka, kb = ns.recordNameKey(a), ns.recordNameKey(b)
+    if ka == kb then return true end
+    if activeAliasA and ((ka == activeAliasA and kb == activeAliasB) or (ka == activeAliasB and kb == activeAliasA)) then
+        return true
+    end
+    return false
 end
 
 -- Remove whitespace outside strings. Keeps field order, so the record is unchanged.
@@ -332,7 +340,7 @@ function ns.isUndo(kept, status)
     return (kept == "Approved" or kept == "Verified") and status ~= "Approved" and status ~= "Verified"
 end
 function ns.archLich(roster, name)
-    local m = roster and roster[name]
+    local m = ns.rosterEntry and ns.rosterEntry(roster, name) or (roster and roster[name])
     return m and m.rank == "Inner Council" and m.seat == "Arch Lich" or false
 end
 -- A Favor credit does not land on a deed that was sent back or rejected, such as one the Arch Lich took back meanwhile.
@@ -344,7 +352,8 @@ function ns.undoRefused(kept, record, sender, roster, credited)
 end
 
 local function petitionKey(p)
-    return (tostring(p.character):lower() .. "|" .. tostring(p.rank) .. "|" .. tostring(p.draftId) .. "|" .. tostring(p.questId))
+    local who = trim(ns.shortName and ns.shortName(p.character) or tostring(p.character or ""):gsub("%-.*$", "")):lower()
+    return who .. "|" .. tostring(p.rank) .. "|" .. tostring(p.draftId) .. "|" .. tostring(p.questId)
 end
 ns.petitionKey = petitionKey
 
@@ -549,15 +558,18 @@ function ns.recordDated(record, now)
     local limit = now + ns.DATE_AHEAD
     local iso = ns.timestamp(limit)
     -- A decision's own date decides which one is kept, so it cannot lie ahead either.
-    for _, part in ipairs({record.review, record.authorization}) do
-        if type(part) == "table" and type(part.recordedAt) == "string" and part.recordedAt:find("^%d%d%d%d%-%d%d%-%d%dT") and part.recordedAt > iso then return false end
-    end
+    local part = record.review
+    if type(part) == "table" and type(part.recordedAt) == "string" and part.recordedAt:find("^%d%d%d%d%-%d%d%-%d%dT") and part.recordedAt > iso then return false end
+    part = record.authorization
+    if type(part) == "table" and type(part.recordedAt) == "string" and part.recordedAt:find("^%d%d%d%d%-%d%d%-%d%dT") and part.recordedAt > iso then return false end
     for key, v in pairs(record) do
         if type(key) == "string" and (ns.MADE_KEYS[key] or key:find("%l+At$")) then
             -- 0.228.0: a number written as text is checked as a number, and a date key ending in At holds a date or nothing.
             -- 0.252.0: and kept as a number. Two dates of one kind can then always be compared.
+            local cap = key == "at" and record.schema == "udl.warcamp" and record.kind == "plan"
+                and now + (ns.CAMP_AHEAD or 7 * 86400) or limit
             if type(v) == "string" and tonumber(v) then v = tonumber(v); record[key] = v end
-            if type(v) == "number" and (v ~= v or v < 0 or v > limit) then return false end
+            if type(v) == "number" and (v ~= v or v < 0 or v > cap) then return false end
             if type(v) == "string" then
                 if v:find("^%d%d%d%d%-%d%d%-%d%dT") then
                     if v > iso then return false end
@@ -581,11 +593,7 @@ function ns.keepOpen(book, who, when, most)
     ns.newestStay(rows, most)
 end
 
-function ns.receive(db, json, sender, me, roster, sealed)
-    local ok, record = pcall(ns.decode, json)
-    if not ok or type(record) ~= "table" then return nil, "unreadable" end
-    if not ns.recordTyped(record) or not ns.recordParts(record) or not ns.recordFinite(record, roster) then return nil, "unreadable" end
-    if not ns.recordDated(record, math.max(time(), GetServerTime and GetServerTime() or 0)) then return nil, "dated in the future" end
+local function receiveBody(db, json, record, sender, me, roster, sealed, senderMember)
     if record.schema == "udl.council-seal" then return ns.receiveSeal(db, record, sender, me, roster) end
     if record.schema == "udl.seal-withdraw" then return ns.receiveWithdraw(db, record, sender, me, roster) end
     if record.schema == "udl.recruitment-lines" then return ns.receiveRecruitmentLines(db, json, record, sender, me, roster, sealed) end
@@ -598,7 +606,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.presence" then return ns.receivePresence(db, record, sender, roster, time()) end
     if record.schema == "udl.title" then return ns.receiveTitle(db, record, sender, roster) end
     if record.schema == "udl.season-set" then return ns.receiveSeasonSet(db, record, sender, roster, time()) end
-    if record.schema == "udl.avenged" then return ns.receiveAvenged(db, record, sender, me, roster) end
+    if record.schema == "udl.avenged" then return ns.receiveAvenged(db, record, sender, me, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.review-ask" or record.schema == "udl.review-answer" then return ns.receiveReview(db, record, sender, me, roster) end
     if record.schema == "udl.tip" or record.schema == "udl.tip-mark" then return ns.receiveTip(db, record, sender, roster, time()) end
     if record.schema == "udl.warband" or record.schema == "udl.warband-move" then return ns.receiveWarband(db, record, sender, roster, time()) end
@@ -648,7 +656,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     end
     if record.schema == "udl.fillin" then return ns.receiveFill(db, record, sender, roster, time()) end
     if record.schema == "udl.gather" then return ns.receiveGather(db, record, sender, roster, time()) end
-    if record.schema == "udl.good-stranger" then return ns.receiveGoodStranger(db, record, sender, roster, time(), ns.mayRecruit(db, me, roster[me] and roster[me].rank)) end
+    if record.schema == "udl.good-stranger" then local mm = ns.rosterEntry and ns.rosterEntry(roster, me) or (roster and roster[me]); return ns.receiveGoodStranger(db, record, sender, roster, time(), ns.mayRecruit(db, me, mm and mm.rank)) end
     if record.schema == "udl.keys" then return ns.receiveKeys(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.banner" then return ns.receiveBanner(db, json, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.layer-ask" then return ns.receiveLayerAsk(record, sender, me, roster, GetServerTime and GetServerTime() or time()) end
@@ -659,7 +667,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if record.schema == "udl.rare" then return ns.receiveRare(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.premade" then return ns.receivePremade(db, json, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.catchup-ask" then
-        if not roster[sender] or not ns.sameName(record.by, sender) then return nil, "not a guild member" end
+        if not senderMember or not ns.sameName(record.by, sender) then return nil, "not a guild member" end
         return "catchup-ask", {since = tonumber(record.since) or 0}
     end
     if record.schema == "udl.catchup" then return ns.receiveCatchup(db, record, sender, me, roster, GetServerTime and GetServerTime() or time(), ns.catchAsked) end
@@ -694,11 +702,13 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if ns.KOS_SCHEMAS[record.schema] then return ns.receiveKos(db, json, record, sender, me, roster) end
     if record.schema == "udl.recover-bundle" then return ns.receiveRecoverBundle(db, record, sender, me, roster) end
     if not sealed and ns.needsSeals(record) then return nil, "needs the seals of the Arch Lich and two Officers" end
-    local myRank = roster[me] and roster[me].rank
-    local senderRank = roster[sender] and roster[sender].rank
+    local myMember = ns.rosterEntry and ns.rosterEntry(roster, me) or (roster and roster[me])
+    local myRank = myMember and myMember.rank
+    local senderRank = senderMember and senderMember.rank
     db.received = db.received or {}
     if record.schema == "udl.ascension-plan" then
         if not pcall(ns.checkPlan, record) then return nil, "invalid Path" end
+        if not senderMember then return nil, "not a guild member" end
         if not ns.sameName(record.character, sender) then return nil, "not the sender's own Path" end
         -- 0.267.0 (Decide 272): a Path is for the rank its sender holds on the roster.
         -- A Recruit whom Inner Council admitted walks the Initiate's Path before the game rank changes.
@@ -787,35 +797,37 @@ function ns.receive(db, json, sender, me, roster, sealed)
         return nil, "not for this character"
     elseif record.schema == "udl.deed-petition" then
         if not pcall(ns.checkPetition, record) then return nil, "invalid petition" end
+        if not senderMember then return nil, "not a guild member" end
         if not ns.sameName(record.character, sender) then return nil, "not the sender's own deed" end
         if myRank == "Knight" then return ns.keepForExamination(db, json, record) end
         if myRank ~= "Inner Council" then return nil, "not for this character" end
         -- Recruits earn no Favor: deed evidence waits until Inner Council admits the member as an Initiate.
         if ns.unadmittedRecruit(db, sender, roster) then return nil, "sender is a Recruit, not yet admitted" end
+        local path = db.received and db.received[record.draftId]
+        local pathApproved = path and path.status == "Approved" or false
+        if pathApproved then
+            local okPlan, draft = pcall(ns.decode, path.plan)
+            local onPath = false
+            if okPlan and type(draft) == "table" then
+                for _, list in ipairs({draft.mandatoryQuestIds or {}, draft.electiveQuestIds or {}}) do
+                    for _, id in ipairs(type(list) == "table" and list or {}) do if id == record.questId then onPath = true end end
+                end
+            end
+            if not onPath then return nil, "quest is not on the approved Path" end
+        end
         db.petitions = db.petitions or {}
         local key = petitionKey(record)
         local entry = db.petitions[key] or {}
         if entry.status == "Verified" then return "petition", key end
         local first = entry.from == nil
         entry.json, entry.from, entry.receivedAt = ns.minify(json), sender, time()
-        entry.character, entry.rank, entry.questId, entry.draftId = record.character, record.rank, record.questId, record.draftId
+        entry.character, entry.rank, entry.questId, entry.draftId = trim(record.character), record.rank, record.questId, record.draftId
         -- 0.228.0: evidence that arrives after its own judgment keeps that judgment. New evidence clears it.
         local judged = entry.judgment and select(2, pcall(ns.decode, entry.judgment))
         if not (first and type(judged) == "table" and type(judged.petition) == "table" and judged.petition.evidence == record.evidence) then
             entry.status, entry.judgment = nil, nil
         end
-        local path = db.received and db.received[record.draftId]
-        entry.pathApproved = path and path.status == "Approved" or false
-        if entry.pathApproved then
-            local okPlan, draft = pcall(ns.decode, path.plan)
-            local onPath = false
-            if okPlan then
-                for _, list in ipairs({draft.mandatoryQuestIds, draft.electiveQuestIds}) do
-                    for _, id in ipairs(list) do if id == record.questId then onPath = true end end
-                end
-            end
-            if not onPath then return nil, "quest is not on the approved Path" end
-        end
+        entry.pathApproved = pathApproved
         db.petitions[key] = entry
         ns.keepOpen(db.petitions, sender, "receivedAt", ns.PETITIONS_MOST)
         return "petition", key
@@ -864,7 +876,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
         if myRank == "Inner Council" then
             db.petitions = db.petitions or {}
             local key = petitionKey(p)
-            local entry = db.petitions[key] or {json = ns.jsonPart(ns.minify(json), "petition"), character = p.character,
+            local entry = db.petitions[key] or {json = ns.jsonPart(ns.minify(json), "petition"), character = trim(p.character),
                 rank = p.rank, questId = p.questId, draftId = p.draftId, receivedAt = time()}
             if keptIsNewer(entry.judgment, record) then return "judgment", key end
             local why = ns.undoRefused(entry.status, record, sender, roster, entry.credit or db.creditsIssued and db.creditsIssued[key])
@@ -983,6 +995,30 @@ function ns.receive(db, json, sender, me, roster, sealed)
         return ns.receiveRank(db, record, sender, me, roster)
     end
     return nil, "unsupported record"
+end
+
+function ns.receive(db, json, sender, me, roster, sealed)
+    local ok, record = pcall(ns.decode, json)
+    if not ok or type(record) ~= "table" then return nil, "unreadable" end
+    if not ns.recordTyped(record) or not ns.recordParts(record) or not ns.recordFinite(record, roster) then return nil, "unreadable" end
+    if not ns.recordDated(record, math.max(time(), GetServerTime and GetServerTime() or 0)) then return nil, "dated in the future" end
+    local senderMember, senderKey
+    if ns.rosterEntry then
+        senderMember, senderKey = ns.rosterEntry(roster, sender)
+    else
+        senderMember, senderKey = roster and roster[sender], roster and roster[sender] and sender or nil
+    end
+    local first = senderKey and ns.characterName and ns.characterName(ns.shortName(senderKey))
+    if senderKey then sender = senderKey end
+    if first and first ~= senderKey and ns.rosterEntry and select(2, ns.rosterEntry(roster, first)) == senderKey then
+        local prevA, prevB = activeAliasA, activeAliasB
+        activeAliasA, activeAliasB = ns.recordNameKey(senderKey), ns.recordNameKey(first)
+        local okRun, kind, reason, reply = pcall(receiveBody, db, json, record, sender, me, roster, sealed, senderMember)
+        activeAliasA, activeAliasB = prevA, prevB
+        if not okRun then error(kind, 0) end
+        return kind, reason, reply
+    end
+    return receiveBody(db, json, record, sender, me, roster, sealed, senderMember)
 end
 
 -- Was this Path (by its draft id) planned with picks? Inner Council's addon keeps the Paths it received.

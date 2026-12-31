@@ -110,7 +110,7 @@ function ns.pairScan(db, me)
                     local x = book[who] or {n = 0, keys = {}}
                     book[who] = x
                     local began = g.first or g.start
-                    local key = ns.placeKey(g.place) .. math.floor((began or 0) / 600)
+                    local key = ns.placeKey(g.place, g.bosses) .. math.floor((began or 0) / 600)
                     if not (x.keys[key] or x.last and x.last == began) then
                         x.keys[key], x.last, x.n, x.role, n = true, began, x.n + 1, mine, n + 1
                         if ns.sameName(g.by, who) then x.name = g.by end
@@ -223,17 +223,18 @@ function ns.roleRuns(db, me, place, role)
     local n = 0
     for _, rc in ipairs(ns.runs(db).list) do
         local over = false
-        if ns.placeKey(rc.place) == ns.placeKey(place) and rc.role == role then for _, b in ipairs(rc.bosses) do over = over or ns.isFinalBoss(place, b) end end
+        if ns.placeKey(rc.place, rc.bosses) == ns.placeKey(place) and rc.role == role then for _, b in ipairs(rc.bosses) do over = over or ns.isFinalBoss(place, b) end end
         if over then n = n + 1 end
     end
     return n
 end
 -- The learning run a group is on: the learner and one who teaches are both in it, and the place fits once inside.
-function ns.learnIn(db, names, place, now)
+function ns.learnIn(db, names, place, now, bosses)
     local here = {}
     for _, n in ipairs(names) do here[low(n)] = true end
     for _, x in ipairs(ns.learnRuns(db, now)) do
-        if here[low(x.who)] and (not place or ns.placeKey(place) == ns.placeKey(x.place)) then
+        if here[low(x.who)] and (not place or ns.placeKey(place, bosses) == ns.placeKey(x.place)
+            or (not (bosses and #bosses > 0) and ns.dungeonCouldBe and ns.dungeonCouldBe(place, ns.placeKey(x.place)))) then
             for _, h in ipairs(ns.learnHelpers(x)) do if h.how == "teach" and here[low(h.who)] then return x, h end end
         end
     end

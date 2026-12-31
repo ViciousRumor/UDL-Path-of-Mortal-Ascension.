@@ -206,7 +206,14 @@ function ns.scribeNote(db, kind, x, sender, now)
         local text = t:find("^%%s the Rite") and t:format(opening(id, at), x.place, #party, table.concat(names, ", ")) or t:format(opening(id, at), #party, x.place, table.concat(names, ", "))
         return ns.sagaAdd(db, id, at, text, party, x.place)
     elseif kind == "run" then
-        for _, n in ipairs(x.with or {}) do add(db, n, week, "clears") end
+        local seen = {}
+        local function credit(n)
+            local name = short(n)
+            local key = ns.recordNameKey and ns.recordNameKey(name) or name:lower()
+            if key ~= "" and not seen[key] then seen[key] = true; add(db, name, week, "clears") end
+        end
+        credit(type(x.by) == "string" and x.by ~= "" and x.by or by)
+        for _, n in ipairs(x.with or {}) do credit(n) end
         return nil
     end
 end

@@ -149,7 +149,11 @@ function ns.onCouncil(roster, name)
     for n, m in pairs(roster) do if low(n) == low(name) and m.rank == "Inner Council" then return true end end
     return false
 end
-local function oneName(v) return type(v) == "string" and #v <= 40 and v:find("^[^%s%c|%-]+$") ~= nil end
+local function oneName(v)
+    return type(v) == "string" and #v <= 40
+        and (v:find("^[^%s%c|%-]+$") ~= nil or v:find("^[^%s%c|%-]+ [^%s%c|%-]+$") ~= nil)
+end
+ns.oneName = oneName
 local function moment(v, now) return type(v) == "number" and v == math.floor(v) and v >= 0 and v <= now + 600 end
 -- Records that may be passed on: schema -> function(db) giving a list of them, as they were sent.
 ns.PVE_PASSED = {}

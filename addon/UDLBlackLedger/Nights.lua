@@ -236,14 +236,18 @@ function ns.racePlace(place)
     if name then return name, nil, def end
     for d, x in pairs(ns.DUNGEON_BOSSES) do if ns.placeMatches(place, d) then return d, nil, x end end
 end
-function ns.raceIn(e, zone)
+function ns.raceIn(e, zone, bosses)
     local name = ns.racePlace(e.place)
-    return name ~= nil and ns.dungeonName(zone) == name or ns.placeMatches(e.place, zone)
+    if name ~= nil and bosses and #bosses > 0 then
+        local z = ns.dungeonName(zone, bosses)
+        if z then return z == name end
+    end
+    return name ~= nil and ns.dungeonName(zone, bosses) == name or ns.placeMatches(e.place, zone)
 end
 -- What a run made of a race. bosses: {{name, at}} by this computer's clock, off: how far the server's clock is ahead.
 -- Returns {secs, n, clear}, or nil and why.
 function ns.raceResult(e, zone, bosses, off)
-    if not ns.raceIn(e, zone) then return nil, "another place" end
+    if not ns.raceIn(e, zone, bosses) then return nil, "another place" end
     local _, wing, def = ns.racePlace(e.place)
     local n, last, clear = 0, nil, nil
     for _, b in ipairs(bosses) do
@@ -524,7 +528,7 @@ function ns.bingoRun(rc)
     local out, clear = {}, false
     for _, b in ipairs(rc.bosses) do clear = clear or ns.isFinalBoss(rc.place, b) end
     if clear then
-        out[1] = "clear:" .. ns.placeKey(rc.place)
+        out[1] = "clear:" .. ns.placeKey(rc.place, rc.bosses)
         if (rc.deaths or 0) == 0 then out[#out+1] = "nodeath" end
         if #(rc.with or {}) >= 4 then out[#out+1] = "full" end
     end
@@ -594,8 +598,8 @@ function ns.courtPlaces()
     table.sort(out, function(a, b) if (a.raid == true) ~= (b.raid == true) then return not a.raid end return a.name < b.name end)
     return out
 end
-function ns.courtPlace(place, raid)
-    local name = ns.dungeonName(place)
+function ns.courtPlace(place, raid, kills)
+    local name = ns.dungeonName(place, kills)
     for _, p in ipairs(ns.courtPlaces()) do
         if p.name == name or p.raid and (plain(p.name) == plain(place) or ns.placeMatches(p.name, place)) then return p end
     end
@@ -617,7 +621,7 @@ end
 -- Raise the bosses a group killed: kills = {{n = boss, t = server seconds, p = pulls}}. The first kill is kept.
 -- Returns the newly raised, whether that made the place full, and whether anything here changed.
 function ns.courtRaise(db, place, raid, kills, who)
-    local p = ns.courtPlace(place, raid)
+    local p = ns.courtPlace(place, raid, kills)
     if not p or #who < (p.raid and ns.COURT_RAID or ns.COURT_DUNGEON) then return {}, false, false end
     local was, all = ns.courtFull(db, p), ns.court(db)
     local have, new, changed = all[p.name] or {}, {}, false

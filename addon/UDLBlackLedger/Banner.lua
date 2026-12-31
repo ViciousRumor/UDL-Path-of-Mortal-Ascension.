@@ -51,23 +51,41 @@ function ns.buildBanner(kind, me, now)
 end
 -- One Banner at a time: while one is up, another leader's is refused. The earlier one stands.
 function ns.receiveBanner(db, json, record, sender, roster, now)
-    if not roster[short(sender)] then return nil, "not a guild member" end
+    local member = ns.rosterEntry(roster, sender)
+    if not member then return nil, "not a guild member" end
     if not ns.sameName(record.by, sender) then return nil, "a leader raises their own Banner" end
     local at, by = tonumber(record.at) or 0, short(sender)
+    local raw = type(db.banner) == "table" and db.banner or nil
     local cur = ns.bannerNow(db, now)
     if record.kind == "raise" then
         if not ns.bannerRank(roster, sender) then return nil, "only Knights and Inner Council raise the Banner" end
         if at > now + 300 or at < now - ns.BANNER_SECONDS then return "banner-old" end
+        local downBy = {}
+        if raw and type(raw.downBy) == "table" then
+            for who, t in pairs(raw.downBy) do
+                if type(t) == "number" and now <= t + ns.BANNER_SECONDS then downBy[who] = t end
+            end
+        end
+        if raw and raw.down then
+            local stop = math.max(tonumber(raw.at) or 0, tonumber(raw.downAt) or 0)
+            if now <= stop + ns.BANNER_SECONDS then
+                if raw.by then downBy[raw.by] = math.max(downBy[raw.by] or 0, stop) end
+                if at < stop then return "banner-old" end
+            end
+        end
+        if downBy[by] and at <= downBy[by] then return "banner-old" end
         if cur and cur.by ~= by and cur.at <= at then return nil, cur.by .. "'s Banner is up. One Banner at a time" end
         if cur and cur.by == by and cur.at >= at then return "banner-old" end
-        db.banner = {by = by, at = at, json = json}
+        db.banner = {by = by, at = at, json = json, downBy = next(downBy) and downBy or nil}
         return "banner-raise", by
     elseif record.kind == "lower" then
         if not cur then return "banner-old" end
-        local m = roster[by]
-        if cur.by ~= by and not (m and m.rank == "Inner Council") then return nil, "only its bearer or Inner Council lowers a Banner" end
-        if at < cur.at then return "banner-old" end
+        if cur.by ~= by and member.rank ~= "Inner Council" then return nil, "only its bearer or Inner Council lowers a Banner" end
+        if at < cur.at or at > now + 300 then return "banner-old" end
         cur.down = true
+        cur.downAt = at
+        cur.downBy = type(cur.downBy) == "table" and cur.downBy or {}
+        cur.downBy[cur.by] = math.max(cur.downBy[cur.by] or 0, at)
         return "banner-lower", cur.by
     end
     return nil, "invalid Banner"
@@ -120,9 +138,11 @@ function ns.buildCamp(kind, me, t, now)
     return s .. ',"sent":' .. math.floor(tonumber(now) or 0) .. "}"
 end
 function ns.receiveCamp(db, json, record, sender, roster, now)
-    if not roster[short(sender)] then return nil, "not a guild member" end
+    local member = ns.rosterEntry(roster, sender)
+    if not member then return nil, "not a guild member" end
     if not ns.sameName(record.by, sender) then return nil, "a member speaks for themselves" end
     local by, id = short(sender), tostring(record.id or "")
+    local raw = type(db.camp) == "table" and db.camp or nil
     local cur = ns.campNow(db, now)
     if record.kind == "plan" then
         if id:match("^(.-)%-%d+$") ~= by then return nil, "a camp is planned by the member who posts it" end
@@ -130,18 +150,34 @@ function ns.receiveCamp(db, json, record, sender, roster, now)
         if at < now - ns.CAMP_KEEP or at > now + ns.CAMP_AHEAD then return "camp-old" end
         local pieces = ns.campPieces(record.pieces)
         if #pieces == 0 then return nil, "a camp needs pieces" end
-        if cur and cur.id == id then return "camp-old" end
+        local struckIds = {}
+        if raw and type(raw.struckIds) == "table" then
+            for oldId, oldAt in pairs(raw.struckIds) do
+                if type(oldAt) == "number" and now <= oldAt + ns.CAMP_KEEP then struckIds[oldId] = oldAt end
+            end
+        end
+        if raw and raw.struck and raw.id and now <= (tonumber(raw.at) or 0) + ns.CAMP_KEEP then
+            struckIds[raw.id] = tonumber(raw.at) or 0
+        end
+        if struckIds[id] then return "camp-old" end
+        if raw and (raw.struck or cur) then
+            if raw.id == id then return "camp-old" end
+            local seq, rawSeq = tonumber(id:match("%-(%d+)$")), tonumber(tostring(raw.id or ""):match("%-(%d+)$"))
+            if raw.by == by and seq and rawSeq and seq <= rawSeq then return "camp-old" end
+        end
         if cur and cur.by ~= by then return nil, cur.by .. " has a War Camp planned. One camp at a time" end
         local map, x, y = tonumber(record.map) or 0, tonumber(record.x) or 0, tonumber(record.y) or 0
         db.camp = {id = id, by = by, at = at, place = clean(record.place, 60), pieces = pieces, bring = {}, json = json,
+            struckIds = next(struckIds) and struckIds or nil,
             pin = map > 0 and x >= 0 and x <= 10000 and y >= 0 and y <= 10000 and {mapID = map, x = x / 10000, y = y / 10000, name = "War Camp"} or nil}
         return "camp-plan", id
     end
     if not cur or cur.id ~= id then return "camp-old" end
     if record.kind == "strike" then
-        local m = roster[by]
-        if cur.by ~= by and not (m and m.rank == "Inner Council") then return nil, "only its planner or Inner Council strikes a camp" end
+        if cur.by ~= by and member.rank ~= "Inner Council" then return nil, "only its planner or Inner Council strikes a camp" end
         cur.struck = true
+        cur.struckIds = type(cur.struckIds) == "table" and cur.struckIds or {}
+        cur.struckIds[cur.id] = tonumber(cur.at) or 0
         return "camp-strike", id
     end
     local i = tonumber(record.piece)

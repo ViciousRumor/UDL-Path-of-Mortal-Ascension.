@@ -23,7 +23,7 @@ end
 -- The party as the game shows it now: place, size, races, levels and the guild record here.
 function G.riteCtx()
     local a = ns.runs(db).active
-    local ctx = {place = a and ns.dungeonName(a.place) or nil, size = math.max(1, GetNumGroupMembers and GetNumGroupMembers() or 1), races = {}, levels = {}}
+    local ctx = {place = a and ns.dungeonName(a.place, a.bosses) or nil, size = math.max(1, GetNumGroupMembers and GetNumGroupMembers() or 1), races = {}, levels = {}}
     local units = {"player"}
     local raid = IsInRaid and IsInRaid()
     for i = 1, raid and 40 or 4 do units[#units+1] = (raid and "raid" or "party") .. i end
@@ -139,7 +139,7 @@ function G.riteLock()
     local now = time()
     local week, replay
     local w = d.week and ns.weeklyRite(d.week)
-    if w and ns.sameCards(w.cards, d.cards) and (door or ctx.place == w.place) then week, replay = d.week, d.week ~= ns.riteWeek(now) end
+    if w and ns.sameCards(w.cards, d.cards) and (door or ctx.place == w.place or ns.dungeonCouldBe(a and a.place, w.place)) then week, replay = d.week, d.week ~= ns.riteWeek(now) end
     local party = {ns.shortName(me)}
     for _, n in ipairs(mates) do party[#party+1] = n end
     local id = ns.shortName(me) .. "-" .. now
@@ -1365,7 +1365,7 @@ function G.firstTick(kind)
     local b = G.groupBook()
     assert(not b.done, "The final boss is down. Tick it before the end next time")
     local was = b.myFirst and b.myFirst.kind
-    local tick = {kind = was == kind and "none" or kind, role = G.firstRole(), place = ns.placeKey(a.place)}
+    local tick = {kind = was == kind and "none" or kind, role = G.firstRole(), place = ns.placeKey(a.place, a.bosses)}
     if tick.kind ~= "none" then
         assert(ns.firstOK(db, me, tick, ns.runBegan(db, a.place, a.start, a.bosses) - 60, true), tick.kind == "here" and "Your records show an earlier run here" or ("Your records show an earlier run here as " .. tick.role))
         db.firstRuns = type(db.firstRuns) == "table" and db.firstRuns or {}
@@ -1390,8 +1390,11 @@ function G.firstPayAll()
     local d, n = b.done, 0
     local began = d.began or d.start   -- 0.253.0: a run left and entered again is one run, not an earlier one
     local function pay(name, tick, mine)
-        if ns.placeKey(tick.place) ~= d.place or not (mine or d.with[name:lower()]) then return end
-        if not ns.firstOK(db, name, tick, began - 60, mine) or not ns.firstPay(db, name, d.place, tick.role, time()) then return end
+        local active = ns.runs(db).active
+        local sameWing = ns.placeKey(tick.place) == d.place or (active and ns.dungeonCouldBe(active.place, d.place) and ns.placeKey(tick.place) == ns.placeKey(active.place))
+        if not sameWing or not (mine or d.with[name:lower()]) then return end
+        local checkTick = {kind = tick.kind, role = tick.role, place = d.place}
+        if not ns.firstOK(db, name, checkTick, began - 60, mine) or not ns.firstPay(db, name, d.place, tick.role, time()) then return end
         -- 0.230.0: the bonus pays in two runs a day.
         if d.paid == nil and not ns.soulTimes(ns.souls(db), "firstrun", ns.FIRST_RUNS_DAY, G.serverNow()) then d.unpaid = true end
         d.paid = (d.paid or 0) + 1
@@ -1412,7 +1415,7 @@ function G.groupBossDown(name)
     if not (a and G.gp and not G.gp.done and ns.isFinalBoss(a.place, name)) then return end
     local with = {}
     for _, m in ipairs(G.practice and G.practice.party or G.groupGuildmates()) do with[m:lower()] = true end
-    G.gp.done = {place = ns.placeKey(a.place), at = time(), start = a.start, began = ns.runBegan(db, a.place, a.start, a.bosses), with = with}
+    G.gp.done = {place = ns.placeKey(a.place, a.bosses), at = time(), start = a.start, began = ns.runBegan(db, a.place, a.start, a.bosses), with = with}
     G.firstPayAll()
 end
 

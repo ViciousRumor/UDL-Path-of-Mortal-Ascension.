@@ -68,8 +68,15 @@ end
 -- An avenger may tell you late, from inside an instance, so the two times are compared, not the moment you hear of it.
 function ns.shieldFallen(db, rec, now)
     local at, died = tonumber(rec.at) or 0, false
+    now = tonumber(now) or (GetServerTime and GetServerTime() or time())
     for _, d in ipairs(ns.warRecord(db).deaths) do
-        if d.killer and ns.sameName(d.killer, rec.enemy) and at - d.at >= -120 and at - d.at <= ns.SHIELD_KEEP then died = true break end
+        local dAt = tonumber(d.serverAt or d.at) or 0
+        if d.killer and ns.sameName(d.killer, rec.enemy)
+            and now - dAt >= -120 and now - dAt <= ns.SHIELD_KEEP
+            and at - dAt >= -120 and at - dAt <= ns.SHIELD_KEEP then
+            died = true
+            break
+        end
     end
     local souls = ns.pveNum(db, "shieldfallen")
     if not died or souls <= 0 or not ns.soulTimes(ns.souls(db), "fallen", 1, now) then return 0 end
@@ -79,12 +86,16 @@ function ns.buildAvenged(me, to, enemy, now)
     return '{"schema":"udl.avenged","version":1,"by":' .. ns.quote(me) .. ',"to":' .. ns.quote(to)
         .. ',"enemy":' .. ns.quote(ns.shortName(tostring(enemy or ""))) .. ',"at":' .. math.floor(now) .. "}"
 end
-function ns.receiveAvenged(db, record, sender, me, roster)
-    if not roster[sender] then return nil, "not a guild member" end
+function ns.receiveAvenged(db, record, sender, me, roster, now)
+    if not ns.rosterEntry(roster, sender) then return nil, "not a guild member" end
+    if ns.sameName(sender, me) then return nil, "cannot avenge yourself" end
     if not ns.sameName(record.by, sender) then return nil, "a member reports only their own kills" end
     if not ns.sameName(record.to, me) then return nil, "not for this character" end
+    local at = tonumber(record.at) or 0
+    now = tonumber(now) or (GetServerTime and GetServerTime() or time())
+    if at <= 0 or now - at > ns.SHIELD_KEEP then return nil, "too old" end
     db.avengers = type(db.avengers) == "table" and db.avengers or {}
-    table.insert(db.avengers, 1, {by = ns.shortName(sender), enemy = tostring(record.enemy or ""), at = tonumber(record.at) or 0})
+    table.insert(db.avengers, 1, {by = ns.shortName(sender), enemy = tostring(record.enemy or ""), at = at})
     while #db.avengers > 20 do table.remove(db.avengers) end
     return "avenged", db.avengers[1]
 end

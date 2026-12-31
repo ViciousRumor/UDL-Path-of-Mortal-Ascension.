@@ -669,6 +669,7 @@ function G.recordDeath(death, recap)
     -- For Death Review: what you were fighting and who was near, from what the addon already saw.
     local d1 = ns.warRecord(db).deaths[1]
     if d1 then
+        d1.serverAt = death.serverAt
         local foes = {}
         for n in pairs(G.fight and G.fight.enemies or {}) do if #foes < 5 then foes[#foes+1] = n end end
         d1.fighting = table.concat(foes, ", ")
@@ -2522,7 +2523,7 @@ function G.shieldCheck(victim)
     end
     pcall(G.claimRite, "answer")
     if courier and G.guildOK() then
-        for _, member in ipairs(x.names) do courier.post(ns.buildAvenged(me, member, victim, time()), {[member] = true}, "Shield of the Fallen") end
+        for _, member in ipairs(x.names) do courier.post(ns.buildAvenged(me, member, victim, G.serverNow()), {[member] = true}, "Shield of the Fallen") end
     end
 end
 -- You were avenged: a small share for the fallen, once a day.

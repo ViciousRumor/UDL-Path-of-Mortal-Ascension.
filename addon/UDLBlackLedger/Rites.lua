@@ -62,7 +62,7 @@ local function has(list, key)
 end
 ns.riteHas = has
 -- A place as the dungeon list names it.
-local function listed(place) return (ns.dungeonName and ns.dungeonName(place)) or place end
+local function listed(place, bosses) return (ns.dungeonName and ns.dungeonName(place, bosses)) or place end
 ns.riteListed = listed
 local function split(text)
     local out = {}
@@ -225,7 +225,7 @@ end
 
 -- Wrong Way Round: each boss must stand earlier in the dungeon's list than the one before it.
 function ns.riteOrderBroken(place, bosses)
-    local def = ns.DUNGEON_BOSSES and ns.DUNGEON_BOSSES[listed(place)]
+    local def = ns.DUNGEON_BOSSES and ns.DUNGEON_BOSSES[listed(place, bosses)]
     if not def then return false end
     local at = {}
     for i, b in ipairs(def.bosses) do at[b] = i end
@@ -241,7 +241,7 @@ function ns.riteOrderBroken(place, bosses)
 end
 -- Whether the bosses downed clear the place: its final boss, a wing's final boss, or enough bosses where none is known.
 function ns.riteCleared(place, bosses)
-    local def = ns.DUNGEON_BOSSES and ns.DUNGEON_BOSSES[listed(place)]
+    local def = ns.DUNGEON_BOSSES and ns.DUNGEON_BOSSES[listed(place, bosses)]
     local down = {}
     for _, b in ipairs(bosses) do down[type(b) == "table" and b.name or b] = true end
     if not def then return #bosses >= ns.RITE_CLEAR_BOSSES end
@@ -274,9 +274,16 @@ function ns.riteClose(hand, run, guildRecord, now)
     if hand.coin and hand.broken[hand.coin] then
         for i, k in ipairs(kept) do if k == "coin" then table.remove(kept, i); break end end
     end
-    local rec = {id = hand.id, leader = hand.leader, place = hand.place, cards = ns.riteCards(hand), kept = kept, with = {},
+    local resolved = ns.dungeonName and ns.dungeonName(hand.place, bosses) or nil
+    local place = resolved or hand.place
+    local week, replay = hand.week, hand.replay
+    if week then
+        local w = ns.weeklyRite(week)
+        if not (w and w.place == (resolved or listed(hand.place, bosses))) then week, replay = nil, nil end
+    end
+    local rec = {id = hand.id, leader = hand.leader, place = place, cards = ns.riteCards(hand), kept = kept, with = {},
         minutes = run.minutes, bosses = #bosses, deaths = hand.deaths or 0, start = run.start or now, at = now,
-        week = hand.week, replay = hand.replay, cleared = ns.riteCleared(hand.place, bosses) or nil}
+        week = week, replay = replay, cleared = ns.riteCleared(place, bosses) or nil}
     for _, n in ipairs(hand.party) do rec.with[#rec.with+1] = n end
     rec.souls = ns.riteSouls(rec)
     return rec
@@ -330,11 +337,12 @@ end
 -- Only this member's own run can confirm their hand. A recap can arrive after leaving.
 local function ranHere(db, hand, rec, now)
     local runs = ns.runs(db)
-    local place = listed(hand.place)
-    if not place or listed(rec.place) ~= place then return false end
+    local place = listed(rec.place)
+    if not place or not (listed(hand.place) == place or (ns.dungeonCouldBe and ns.dungeonCouldBe(hand.place, place))) then return false end
     local since = hand.liveAt or hand.lockedAt or now
     local function matches(run, finish)
-        return run and run.start and run.start <= now and finish > since and listed(run.place) == place
+        if not (run and run.start and run.start <= now and finish > since) then return false end
+        return listed(run.place, run.bosses) == place or (#(run.bosses or {}) == 0 and ns.dungeonCouldBe and ns.dungeonCouldBe(run.place, place))
     end
     if matches(runs.active, now) then return true end
     for _, run in ipairs(runs.list) do
@@ -379,7 +387,8 @@ function ns.receiveRite(db, record, sender, roster, now, me)
         for i, n in ipairs(split(record.party)) do if i <= 40 then rec.with[#rec.with+1] = n:sub(1, 40) end end
         -- 0.268.0 (owner, Decide 293): the place of your own hand is what this addon knows. A door hand you never took in has none.
         local yours = hand ~= nil and hand.id == id
-        local bosses, why = ns.riteBossesHeard(yours and hand.place or rec.place, rec.bosses, rec.minutes, yours and (hand.liveAt or hand.lockedAt) or nil, now)
+        local checkPlace = yours and (ns.dungeonCouldBe and ns.dungeonCouldBe(hand.place, listed(rec.place)) and rec.place or hand.place) or rec.place
+        local bosses, why = ns.riteBossesHeard(checkPlace, rec.bosses, rec.minutes, yours and (hand.liveAt or hand.lockedAt) or nil, now)
         if bosses and yours and (hand.live or hand.accepted[ns.shortName(me or "")]) and not ranHere(db, hand, rec, now) then
             bosses, why = nil, "no matching run on this copy"
         end
@@ -439,7 +448,7 @@ function ns.riteBind(hand, place, listed)
     hand.place, hand.bound = place, true
     if hand.week then
         local w = ns.weeklyRite(hand.week)
-        if not (w and w.place == listed) then hand.week, hand.replay = nil, nil end
+        if not (w and (w.place == listed or (ns.dungeonCouldBe and ns.dungeonCouldBe(place, w.place)))) then hand.week, hand.replay = nil, nil end
     end
 end
 -- Who the leader of a door hand still waits for after leaving.

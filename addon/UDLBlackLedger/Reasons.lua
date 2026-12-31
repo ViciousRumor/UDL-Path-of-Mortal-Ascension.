@@ -81,7 +81,7 @@ function ns.wantFind(db, name, id)
 end
 function ns.wantAdd(db, item, now)
     local list = ns.wants(db)
-    local place = ns.placeKey(item.place)
+    local place = ns.placeKey(item.place, item.boss)
     assert(item.name and item.name ~= "", "Name the item first")
     assert(place ~= "", "Pick where it drops")
     assert(not ns.wantFind(db, item.name, item.id), field(item.name, 60) .. " is on your list")
@@ -98,7 +98,7 @@ end
 -- A run is over: one more run without each item whose boss fell. Returns how many counts went up.
 function ns.wantRun(db, place, bosses)
     local n = 0
-    place = ns.placeKey(place)
+    place = ns.placeKey(place, bosses)
     for _, w in ipairs(ns.wants(db)) do
         if w.place == place then
             local fell = not w.boss and #(bosses or {}) > 0
@@ -122,7 +122,7 @@ ns.addPveRecord("udl.wanted", {feature = "wantedgear", keep = ns.WANTS_KEEP, hea
     for i, text in ipairs(r.items) do
         local id, name, place, boss, runs = unpack(split(text))
         if i <= ns.WANTS_MAX and name and name ~= "" and place and place ~= "" then
-            list[#list+1] = {id = ns.saneCount(id) ~= 0 and ns.saneCount(id) or nil, name = field(name, 60), place = field(ns.placeKey(place), 40), boss = boss ~= "" and field(boss, 50) or nil,
+            list[#list+1] = {id = ns.saneCount(id) ~= 0 and ns.saneCount(id) or nil, name = field(name, 60), place = field(ns.placeKey(place, boss ~= "" and boss or nil), 40), boss = boss ~= "" and field(boss, 50) or nil,
                 runs = math.max(0, math.min(999, math.floor(tonumber(runs) or 0)))}
         end
     end
@@ -182,7 +182,7 @@ end
 function ns.waitList(db, place, names, boss)
     local out, by, there = {}, {}, {}
     for _, n in ipairs(names or {}) do there[low(n)] = true end
-    for _, w in ipairs(ns.wantedBy(db, place)) do
+    for _, w in ipairs(ns.wantedBy(db, ns.placeKey(place, boss))) do
         if there[low(w.name)] and (not boss or not w.boss or plain(w.boss) == plain(boss)) then
             local key = low(w.item)
             if not by[key] then by[key] = {item = w.item, boss = w.boss, who = {}}; out[#out+1] = by[key] end
@@ -209,7 +209,7 @@ function ns.dungeonReasons(db, name, place, all)
     if not (all or on(db, "wantedgear")) then return out end
     if own and ns.ownReasons then for _, r in ipairs(ns.ownReasons(place) or {}) do reason(out, r.key, r.text, r.n) end end
     local n, first = 0, nil
-    for _, w in ipairs(ns.wantedBy(db, place)) do if ns.sameName(w.name, name) then n = n + 1; first = first or w end end
+    for _, w in ipairs(ns.wantedBy(db, ns.placeKey(place, boss))) do if ns.sameName(w.name, name) then n = n + 1; first = first or w end end
     if n == 1 then reason(out, "wanted", first.item .. (first.runs > 0 and " (" .. ns.plural(first.runs, "run") .. " without it)" or ""), 1)
     elseif n > 1 then reason(out, "wanted", n .. (own and " items you want" or " wanted items"), n) end
     local left
@@ -324,7 +324,7 @@ function ns.masteryBook(db)
 end
 -- Returns the place, and the new rank when this clear reached one.
 function ns.masteryAdd(db, place, bosses, with, start)
-    place = ns.placeKey(place)
+    place = ns.placeKey(place, bosses)
     start = math.floor(tonumber(start) or 0)
     if (with or 0) < 1 or not cleared(place, bosses) or start <= 0 then return nil end
     local list = ns.masteryBook(db)

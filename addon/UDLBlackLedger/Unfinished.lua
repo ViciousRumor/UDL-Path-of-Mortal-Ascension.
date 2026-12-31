@@ -37,7 +37,7 @@ function ns.unfinChanged(db)
 end
 
 function ns.unfinDone(db, place, boss)
-    place = ns.placeKey(place)
+    place = ns.placeKey(place, boss)
     if not ns.DUNGEON_BOSSES[place] or not boss then return false end
     local done = ns.unfinBook(db).done
     done[place] = type(done[place]) == "table" and done[place] or {}
@@ -54,7 +54,7 @@ function ns.unfinSeed(db, me)
     -- 0.253.0: your own record of a run says what you saw fall. The group's report also has the bosses after you left.
     local function own(g)
         for _, rc in ipairs(ns.runs(db).list) do
-            if ns.placeKey(rc.place) == ns.placeKey(g.place) and ns.runOverlap(rc, g) then return true end
+            if ns.placeKey(rc.place, rc.bosses) == ns.placeKey(g.place, g.bosses) and ns.runOverlap(rc, g) then return true end
         end
     end
     for _, g in ipairs(db.guildRuns or {}) do

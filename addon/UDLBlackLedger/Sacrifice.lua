@@ -72,13 +72,37 @@ ns.DUNGEON_BOSSES = {
 ns.DUNGEON_ALIASES = {["Blackrock Spire"] = "Lower Blackrock Spire", ["The Temple of Atal'Hakkar"] = "Sunken Temple",
     ["Temple of Atal'Hakkar"] = "Sunken Temple"}
 local function plain(name) return (tostring(name or ""):gsub("^The ", "")):lower() end
+local UBRS_BOSSES = {}
+for _, b in ipairs(ns.DUNGEON_BOSSES["Upper Blackrock Spire"].bosses) do UBRS_BOSSES[b:lower()] = true end
+for _, b in ipairs({"Jed Runewatcher", "Gyth", "Rend Blackhand", "Lord Valthalak"}) do UBRS_BOSSES[b:lower()] = true end
+local function hasUbrsBoss(bosses)
+    if type(bosses) == "string" then return UBRS_BOSSES[bosses:lower()] == true end
+    if type(bosses) ~= "table" then return false end
+    local single = bosses.name or bosses.n
+    if type(single) == "string" and UBRS_BOSSES[single:lower()] then return true end
+    for _, b in ipairs(bosses) do
+        local name = type(b) == "table" and (b.name or b.n) or b
+        if type(name) == "string" and UBRS_BOSSES[name:lower()] then return true end
+    end
+    return false
+end
 -- The list's name for an instance, or nil when it is no listed dungeon.
-function ns.dungeonName(place)
+function ns.dungeonName(place, bosses)
     if ns.DUNGEON_BOSSES[place] then return place end
-    local alias = ns.DUNGEON_ALIASES[tostring(place or "")]
-    if alias then return alias end
+    local raw = tostring(place or "")
+    local alias = ns.DUNGEON_ALIASES[raw]
+    if alias then
+        if plain(raw) == "blackrock spire" and hasUbrsBoss(bosses) then return "Upper Blackrock Spire" end
+        return alias
+    end
     local want = plain(place)
+    if want == "blackrock spire" then return hasUbrsBoss(bosses) and "Upper Blackrock Spire" or "Lower Blackrock Spire" end
     for name in pairs(ns.DUNGEON_BOSSES) do if plain(name) == want then return name end end
+end
+function ns.dungeonCouldBe(place, target)
+    if not place or not target then return false end
+    if ns.dungeonName(place) == target then return true end
+    return plain(place) == "blackrock spire" and target == "Upper Blackrock Spire"
 end
 
 -- The approved lines (December 17, 2026). The game puts the member's name first; %s is the boss.
@@ -115,7 +139,7 @@ function ns.wingSaved(db, place)
 end
 -- A listed boss fell: a wing dungeon keeps it for the runs to come.
 function ns.dungeonBossDown(db, place, boss)
-    local name = ns.dungeonName(place)
+    local name = ns.dungeonName(place, boss)
     local def = name and ns.DUNGEON_BOSSES[name]
     if def and def.wings then ns.wingSaved(db, name).down[boss] = true end
 end
@@ -124,7 +148,7 @@ end
 -- A wing dungeon counts every boss down since the Path was approved, and the wing bosses still to offer.
 function ns.dungeonProgress(db)
     local a = ns.runs(db).active
-    local name = a and ns.dungeonName(a.place)
+    local name = a and ns.dungeonName(a.place, a.bosses)
     local def = name and ns.DUNGEON_BOSSES[name]
     if not def then return nil end
     local down, now = {}, {}

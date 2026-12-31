@@ -814,7 +814,7 @@ function G.rlFree(up)
     local lead = tostring(hold.lead or "")
     local here = false
     -- 0.252.0: one who is offline stays in the raid group, but cannot end the roll.
-    local away = (roster and roster[ns.shortName(lead)] or {}).online == false
+    local away = (ns.rosterEntry(roster, lead) or {}).online == false
     for _, n in ipairs(G.rlThere()) do here = here or ns.sameName(n, lead) end
     if away or not here or ns.sameName(lead, me) and not ns.sameName(up.lead or "", me) then G.rlSettle(hold.token, nil, true) end
 end
@@ -991,8 +991,8 @@ function G.rlLeadBox(event)
             out[#out+1] = {input = "Why", hint = "Reason, one line"}
         end
         out[#out+1] = {input = "Other", hint = "Someone else", ok = "Give", fn = function()
-            local who = G.boxText("Other"):match("^%s*(%S+)")
-            assert(who, "Type a name")
+            local who = G.boxText("Other"):gsub("^%s+", ""):gsub("%s+$", "")
+            assert(ns.oneName(who), "Type a name")
             return G.rlGive(who, "Given by hand")
         end}
         out[#out+1] = {text = "Nobody wants it", buttons = {{"Write", function() return G.rlGive(nil, "Nobody wanted it") end, nil, nil, "Writes in the loot book that nobody wanted it"}}}
@@ -1173,14 +1173,20 @@ function G.rlGroupHeard(text, sender)
         if G.rlTailTake() then G.boxFill() end
         return r.kind
     elseif r.kind == "up" then
-        local m = roster[ns.shortName(sender)]
+        local who = ns.shortName(sender)
+        local m, leadKey = ns.rosterEntry(roster, sender)
         local event, rule = G.rlTonight()
-        local theirs, theirRule, sure = ns.raidTonight(db, G.realmNow(), ns.shortName(sender))
+        local theirs, theirRule, sure = ns.raidTonight(db, G.realmNow(), who)
+        if not sure and leadKey and leadKey ~= who then theirs, theirRule, sure = ns.raidTonight(db, G.realmNow(), leadKey) end
         if sure and theirs ~= event then event, rule = theirs, theirRule end
         local mark = ns.raidTokenMark(r.token)
-        if mark then event, rule = ns.raidTonight(db, G.realmNow(), ns.shortName(sender), mark) end   -- 0.252.0: the message says which raid
+        if mark then
+            local mevt, mrule, msure = ns.raidTonight(db, G.realmNow(), who, mark)
+            if not msure and leadKey and leadKey ~= who then mevt, mrule = ns.raidTonight(db, G.realmNow(), leadKey, mark) end
+            event, rule = mevt, mrule
+        end   -- 0.252.0: the message says which raid
         if not (m and event and (m.rank == "Inner Council"
-            or ns.reserveRule(rule.rule) and (ns.sameName(rule.org, ns.shortName(sender)) or ns.raidJob(db, event, ns.shortName(sender), "loot")))) then return nil end
+            or ns.reserveRule(rule.rule) and (ns.sameName(rule.org, who) or (leadKey and ns.sameName(rule.org, leadKey)) or ns.raidJob(db, event, who, "loot") or (leadKey and ns.raidJob(db, event, leadKey, "loot"))))) then return nil end
         if G.rl and G.rl.token == r.token then return r.kind end
         if r.rule == "souls" and not (m.rank == "Inner Council" and rule.rule == "souls") then return nil end   -- Souls are only asked under a Souls roll
         -- A new item from the same leader: the old roll is over. From 0.252.0 on, the leader said its winner before this, so

@@ -60,7 +60,7 @@ ns.SAVED_HOLDS = {
     premades = {start = "number"}, tourneys = {fighters = "table", rounds = "table", at = "number"},
     outbox = {json = "string", created = "number", to = "table"}, events = {startsAt = "string"}, bounties = {placedAt = "string", expiresOn = "string", target = "string"}}
 -- A book that is no use without these is dropped whole.
-ns.SAVED_NEEDS = {path = "mandatory quests", decreeDraft = "class ranks tier"}
+ns.SAVED_NEEDS = {path = "id rank quests", decreeDraft = "class ranks tier"}
 local function mend(t, k, kind)
     if t[k] == nil or type(t[k]) == kind and t[k] == t[k] then return 0 end
     t[k] = nil
@@ -96,6 +96,14 @@ function ns.mendSaved(db)
     end
     for k, parts in pairs(ns.SAVED_NEEDS) do
         for part in parts:gmatch("%a+") do if db[k] and db[k][part] == nil then db[k] = nil; n = n + 1 end end
+    end
+    if db.path then
+        local p = db.path
+        if type(p.id) ~= "string" or p.id == "" or (p.rank ~= "Initiate" and p.rank ~= "Squire")
+            or type(p.quests) ~= "table" or #p.quests == 0
+            or ((p.picks or p.mandatory ~= nil) and type(p.mandatory) ~= "table") then
+            db.path, n = nil, n + 1
+        end
     end
     for k, kind in pairs(ns.SAVED_WORDS) do n = n + mend(db, k, kind) end
     if db.ui then for k, kind in pairs(ns.SAVED_UI) do n = n + mend(db.ui, k, kind) end end
@@ -289,7 +297,8 @@ end
 -- first (the Path decision, then deed judgments, then Favor authorizations). Returns the bundle to send
 -- back, or nil and the reason.
 function ns.receiveRecoverRequest(db, record, sender, me, roster, now)
-    local myRank = roster[me] and roster[me].rank
+    local myMember = ns.rosterEntry(roster, me)
+    local myRank = myMember and myMember.rank
     if myRank ~= "Inner Council" then return nil, "not for this character" end
     if not ns.sameName(record.character, sender) then return nil, "a member asks only for their own records" end
     now = now or time()
@@ -348,7 +357,8 @@ local ORDER = {["udl.ascension-council-review"] = 1, ["udl.deed-review"] = 2, ["
 -- one of the two or more who sent it.
 -- Returns "recover-bundle" and how many records were restored by this bundle.
 function ns.receiveRecoverBundle(db, record, sender, me, roster)
-    local senderRank = roster[sender] and roster[sender].rank
+    local senderMember, senderResolved = ns.rosterEntry(roster, sender)
+    local senderRank = senderMember and senderMember.rank
     if senderRank ~= "Inner Council" then return nil, "sender is not Inner Council" end
     if not ns.sameName(record.character, me) then return nil, "not for this character" end
     if type(record.records) ~= "table" then return nil, "invalid bundle" end
@@ -361,11 +371,12 @@ function ns.receiveRecoverBundle(db, record, sender, me, roster)
     if not asked or (time and time() or asked) - asked > ns.RECOVER_WAIT then return nil, "this character did not ask for its records" end
     recovery.seen = recovery.seen or {}
     recovery.applied = recovery.applied or {}
+    local senderKey = (senderResolved or sender):lower()
     local ready = {}
     for _, json in ipairs(record.records) do
         if type(json) == "string" and recovery.applied[json] ~= true then
             local seen = recovery.seen[json] or {}
-            seen[sender:lower()] = true
+            seen[senderKey] = true
             recovery.seen[json] = seen
         end
     end
@@ -376,15 +387,19 @@ function ns.receiveRecoverBundle(db, record, sender, me, roster)
             if ok and type(inner) == "table" and ORDER[inner.schema]
                 and (not path or inner.schema == "udl.ascension-council-review" and inner.status == "Approved"
                     and type(inner.draft) == "table" and inner.draft.draftId == path and ns.sameName(inner.draft.character, me)) then
-                local count, bySigner = 0, ns.sameName(signer(inner), sender)
+                local who = signer(inner)
+                local _, whoKey = ns.rosterEntry(roster, who)
+                local count = 0
+                local bySigner = seen[senderKey] == true and (ns.sameName(who, sender) or (whoKey ~= nil and whoKey:lower() == senderKey))
                 for _ in pairs(seen) do count = count + 1 end
                 -- 0.268.0 (owner, Decide 287): a recovered approval counts only if the Arch Lich's own addon sent it too.
                 -- Until then it waits here with the Officers' copies.
                 local sealed, arch = ns.needsSeals(inner), false
-                for name in pairs(sealed and roster or {}) do
-                    if ns.archLich(roster, name) and (seen[name:lower()] or seen[ns.shortName(name):lower()]) then arch = true end
+                local archSigner = whoKey ~= nil and ns.archLich(roster, whoKey)
+                for name in pairs(seen) do
+                    if ns.archLich(roster, name) then arch = true; break end
                 end
-                if (count >= 2 and (arch or not sealed)) or (bySigner and not sealed) then ready[#ready+1] = {json = json, record = inner} end
+                if (count >= 2 and (arch or not (sealed or archSigner))) or (bySigner and not sealed) then ready[#ready+1] = {json = json, record = inner} end
             end
         end
     end
@@ -395,10 +410,9 @@ function ns.receiveRecoverBundle(db, record, sender, me, roster)
     local restored = 0
     for _, r in ipairs(ready) do
         -- Replayed as if its signer sent it: the usual checks then decide whether this character keeps it.
-        local from
-        for name in pairs(roster) do if ns.sameName(name, signer(r.record)) then from = name end end
-        if from then
-            local kind = ns.receive(db, r.json, from, me, roster, true)
+        local who = signer(r.record)
+        if who and ns.rosterEntry(roster, who) then
+            local kind = ns.receive(db, r.json, who, me, roster, true)
             -- One that is refused is tried again with the next bundle.
             if kind then restored, recovery.applied[r.json], recovery.seen[r.json] = restored + 1, true, nil end
         end

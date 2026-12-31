@@ -6,7 +6,7 @@ file:close()
 local cut = assert(src:find("local vigil, morth, rumor = newClient", 1, true))
 local c = assert(loadstring(src:sub(1,cut-1)..'return newClient("Rumor")'))()
 local ns, now, db = c.ns, c.env.time(), {}
-local roster = {Rumor={rank="Inner Council"}}
+local roster = {Rumor={rank="Inner Council"}, Vigil={rank="Squire"}}
 local function reason(name, at)
     local expected
     local k = ns.kosFind(db, name)

@@ -311,7 +311,7 @@ function ns.spelunkMine(db)
     local ticks, down, finals = ns.pvePart(db, "spelunkticks"), {}, {}
     local function fell(place, b)
         down[key(b)] = true
-        if ns.isFinalBoss(place, b) then finals[key(ns.placeKey(place))] = true end
+        if ns.isFinalBoss(place, b) then finals[key(ns.placeKey(place, b))] = true end
     end
     for _, r in ipairs(ns.runs(db).list) do for _, b in ipairs(r.bosses or {}) do fell(r.place, type(b) == "table" and b.name or b) end end
     for place, set in pairs(ns.unfinBook(db).done) do for b in pairs(type(set) == "table" and set or {}) do fell(place, b) end end

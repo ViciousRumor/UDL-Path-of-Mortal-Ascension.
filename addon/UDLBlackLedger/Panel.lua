@@ -913,7 +913,7 @@ function G.onDied()
     pcall(ns.runDeath, db)
     pcall(G.riteDied)
     pcall(G.soulDeath)
-    local death = {at = time(), guess = G.lastEnemy and time() - G.lastEnemy.at <= 20 and G.lastEnemy or nil, fight = G.fight,
+    local death = {at = time(), serverAt = G.serverNow(), guess = G.lastEnemy and time() - G.lastEnemy.at <= 20 and G.lastEnemy or nil, fight = G.fight,
         myLevel = UnitLevel and UnitLevel("player"), zone = G.zoneName(), spot = {G.myMapSpot()}}
     G.lastEnemy = nil
     if death.fight then ns.fightDied(death.fight, death.guess and death.guess.name) end
@@ -3335,7 +3335,7 @@ G.oldRefreshSouls = G.refreshSouls
 function G.refreshSouls()
     if G.oldRefreshSouls then G.oldRefreshSouls() end
     local a = db.avengers and db.avengers[1]
-    G.avengeThank:SetShown(a and not a.thanked and time() - a.at < 3600 or false)
+    G.avengeThank:SetShown(a and not a.thanked and G.serverNow() - a.at < 3600 or false)
 end
 
 -- Death Review (0.85.0): ask on your deaths, answer as a Knight. Private to the two of you.

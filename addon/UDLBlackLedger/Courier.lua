@@ -33,6 +33,56 @@ function ns.characterName(name)
     return realm and (base .. "-" .. realm) or base
 end
 
+-- Find one guild member on a roster. A full name matches only its exact key or display name;
+-- a first name alone stands for a full name only when exactly one guild member has it.
+-- Returns member, rosterKey, ambiguous.
+function ns.rosterEntry(roster, name)
+    if type(roster) ~= "table" or type(name) ~= "string" then return nil, nil, false end
+    if issecretvalue and issecretvalue(name) then return nil, nil, false end
+    local s = name:find("-", 1, true) and short(name) or name
+    if s:find("^%s") or s:find("%s$") then s = s:gsub("^%s+", ""):gsub("%s+$", "") end
+    if s == "" then return nil, nil, false end
+    local low = s:lower()
+    if low:find("%s") then
+        local exact = roster[s]
+        if type(exact) == "table" then return exact, s, false end
+        for k, m in pairs(roster) do
+            if type(k) == "string" and type(m) == "table" then
+                local kl = k:lower()
+                if kl == low or (k:find("-", 1, true) and short(k):lower() == low) then return m, k, false end
+                local d = m.display
+                if type(d) == "string" and d ~= "" and d ~= k then
+                    local dl = (d:find("-", 1, true) and short(d) or d):lower()
+                    if dl == low then return m, k, false end
+                end
+            end
+        end
+        return nil, nil, false
+    end
+    local exact, exactKey, first, firstKey, count = nil, nil, nil, nil, 0
+    for k, m in pairs(roster) do
+        if type(k) == "string" and type(m) == "table" then
+            local d = type(m.display) == "string" and m.display ~= "" and m.display or k
+            local shown = d:find("-", 1, true) and short(d) or d
+            local sl = shown:lower()
+            if sl == low then exact, exactKey = m, k end
+            local f1 = sl:match("^%s*([^%s]+)")
+            local hit = f1 == low
+            if not hit and d ~= k then
+                local f2 = (k:find("-", 1, true) and short(k) or k):lower():match("^%s*([^%s]+)")
+                hit = f2 == low
+            end
+            if hit then
+                first, firstKey, count = m, k, count + 1
+                if count > 1 then return nil, nil, true end
+            end
+        end
+    end
+    if exact then return exact, exactKey, false end
+    if count == 1 and not first.duplicate then return first, firstKey, false end
+    return nil, nil, false
+end
+
 -- env: send(prefix, text, target), now(), roster() -> {Name = {rank=, online=, full=}}, random(n)
 --      hasAddon(name), optional: true once that member's addon has said hello. A record waits for a member
 --      until then, so nothing goes out to guildmates who do not run the Black Ledger.
@@ -62,7 +112,11 @@ function ns.newCourier(db, env, onReceive)
             id = ("%x%04x%x"):format(env.now(), env.random(65535), db.courierSeq)
         end
         local to = {}
-        for name in pairs(recipients) do to[short(name)] = {done = false, last = 0} end
+        local roster = env.roster and env.roster()
+        for name in pairs(recipients) do
+            local _, key = ns.rosterEntry(roster, name)
+            to[key or short(name)] = {done = false, last = 0}
+        end
         db.outbox[id] = {json = json, to = to, created = env.now(), label = label, n = db.courierSeq}
         local hold = courier.holding
         if hold then
@@ -78,19 +132,21 @@ function ns.newCourier(db, env, onReceive)
     local function queueRecord(id, item, now, roster)
         local parts = math.max(1, math.ceil(#item.json / CHUNK))
         for name, state in pairs(item.to) do
-            local member = roster[name]
-            -- No new copy while the last one is still waiting to go out; the retry clock
-            -- starts when its final part is sent.
-            local ready = not env.hasAddon or courier.known[name] or env.hasAddon(name)
-            state.noAddon = not ready or nil
-            if not state.done and ready and (courier.pending[id .. "|" .. name] or 0) == 0 and member and member.online
-                and now - state.last >= ns.courierWait(state.attempts) then
-                state.attempts = (state.attempts or 0) + 1
-                courier.pending[id .. "|" .. name] = parts
-                for part = 1, parts do
-                    local text = item.json:sub((part - 1) * CHUNK + 1, part * CHUNK)
-                    courier.queue[#courier.queue+1] = {member.full or name,
-                        ("D:%s:%d:%d:%s"):format(id, part, parts, text), id .. "|" .. name, state, name}
+            if not state.done then
+                local member = ns.rosterEntry(roster, name)
+                -- No new copy while the last one is still waiting to go out; the retry clock
+                -- starts when its final part is sent.
+                local ready = not env.hasAddon or courier.known[name] or env.hasAddon(name)
+                state.noAddon = not ready or nil
+                if ready and (courier.pending[id .. "|" .. name] or 0) == 0 and member and member.online
+                    and now - state.last >= ns.courierWait(state.attempts) then
+                    state.attempts = (state.attempts or 0) + 1
+                    courier.pending[id .. "|" .. name] = parts
+                    for part = 1, parts do
+                        local text = item.json:sub((part - 1) * CHUNK + 1, part * CHUNK)
+                        courier.queue[#courier.queue+1] = {member.full or name,
+                            ("D:%s:%d:%d:%s"):format(id, part, parts, text), id .. "|" .. name, state, name}
+                    end
                 end
             end
         end
@@ -307,7 +363,8 @@ function ns.newCourier(db, env, onReceive)
 
     function courier.onMessage(prefix, text, sender)
         if prefix ~= ns.PREFIX or type(text) ~= "string" then return end
-        local from = short(sender)
+        local _, resolved = ns.rosterEntry(env.roster and env.roster(), sender)
+        local from = resolved or short(sender)
         -- Any Black Ledger message from a member shows their addon is running.
         courier.known[from] = true
         local kind = text:sub(1, 1)
@@ -373,7 +430,8 @@ function ns.newCourier(db, env, onReceive)
 
     -- A member's addon said hello: what waits for them goes at the next pump, without the grown wait.
     function courier.hello(name)
-        name = short(name)
+        local _, resolved = ns.rosterEntry(env.roster and env.roster(), name)
+        name = resolved or short(name)
         courier.known[name] = true
         for _, item in pairs(db.outbox) do
             local state = item.to[name]
@@ -451,11 +509,9 @@ function ns.readRoster(me)
     end
     -- The game calls this character by its first name alone: find its roster row by that, if only one matches.
     if me and not roster[me] then
-        local found, count = nil, 0
-        for k in pairs(roster) do
-            if ns.characterName(k):lower() == tostring(me):lower() then found, count = k, count + 1 end
-        end
-        if count == 1 then
+        local _, found = ns.rosterEntry(roster, me)
+        if found and found ~= me then
+            if duplicates[found:lower()] then duplicates[short(me):lower()] = true end
             roster[me] = roster[found]
             roster[found] = nil
             roster[me].self = true

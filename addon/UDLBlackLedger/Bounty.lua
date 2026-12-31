@@ -46,14 +46,15 @@ local function replay(db, bountyId, me, roster, today)
 end
 
 -- 0.142.0: what waited for an automatic bounty, pledges among it. The senders were members when it came.
-function ns.bountyReplay(db, bountyId)
+function ns.bountyReplay(db, bountyId, roster)
     local waiting = db.bountyPending and db.bountyPending[bountyId]
     if not waiting then return false end
     db.bountyPending[bountyId] = nil
+    roster = type(roster) == "table" and roster or (ns.kosRoster and ns.kosRoster()) or {}
     for _, item in ipairs(waiting) do
         local ok, r = pcall(ns.decode, item.json)
         if ok and r.schema == "udl.bounty-pledge" then pcall(ns.takePledge, db, db.bounties[bountyId], item.sender, r.gold, tonumber(r.at) or 0)
-        elseif ok then pcall(ns.receiveBounty, db, item.json, r, item.sender, ns.me, {}) end
+        elseif ok then pcall(ns.receiveBounty, db, item.json, r, item.sender, ns.me, roster) end
     end
     return true
 end
@@ -186,7 +187,8 @@ function ns.buildBountyRule(by, open, clock)
         '"open":' .. (open and "true" or "false"), '"at":' .. math.floor(tonumber(clock) or time())}, ",") .. "}"
 end
 local function receiveRule(db, json, record, sender, roster)
-    if not (roster[sender] and roster[sender].rank == "Inner Council") then return nil, "only Inner Council sets who may place bounties" end
+    local member = ns.rosterEntry(roster, sender)
+    if not (member and member.rank == "Inner Council") then return nil, "only Inner Council sets who may place bounties" end
     if not ns.sameName(record.by, sender) or type(record.open) ~= "boolean" or type(record.at) ~= "number" then return nil, "invalid rule" end
     local r = ns.bountyRule(db)
     if record.at <= (r.at or 0) then return "bounty-rule-old", nil end
@@ -213,6 +215,8 @@ function ns.bountyOwed(b)
 end
 function ns.receiveBounty(db, json, record, sender, me, roster, today)
     if record.version ~= 1 then return nil, "invalid record" end
+    local member = ns.rosterEntry(roster, sender)
+    if not member then return nil, "not a guild member" end
     db.bounties = db.bounties or {}
     local s = record.schema
     if s == "udl.bounty-rule" then return receiveRule(db, json, record, sender, roster) end
@@ -225,18 +229,18 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
         end
         local byPlacer = ns.sameName(record.placer, sender) and record.status ~= "Removed"
         local byCouncil = record.status == "Removed" and type(record.closedBy) == "string" and ns.sameName(record.closedBy, sender)
-            and roster[sender] and roster[sender].rank == "Inner Council"
+            and member.rank == "Inner Council"
         if not (byPlacer or byCouncil) then return nil, "only the placer posts or withdraws a bounty" end
         local old = db.bounties[record.id]
         -- 0.253.0: real dates only.
         if not record.placedAt:find("^%d%d%d%d%-%d%d%-%d%dT") or not record.expiresOn:find("^%d%d%d%d%-%d%d%-%d%d$") then return nil, "invalid bounty" end
         if old and not ns.sameName(old.placer, record.placer) then return nil, "bounty belongs to someone else" end
-        if not old and byPlacer and not ns.canPlaceBounty(db, roster[sender] and roster[sender].rank, record.placedAt) then
+        if not old and byPlacer and not ns.canPlaceBounty(db, member.rank, record.placedAt) then
             return nil, "only Knights and Inner Council place bounties"
         end
         if record.status ~= "Open" and record.updatedAt < (old and old.placedAt or record.placedAt) then return nil, "before the bounty" end
-        if old and old.status ~= "Open" and record.status == "Open" then return nil, "bounty is closed" end
-        if old and old.updatedAt >= record.updatedAt and not (record.status ~= "Open" and old.status == "Open") then return "bounty", record.id end
+        if old and ((old.status ~= "Open" and record.status == "Open") or (old.status == "Removed" and record.status ~= "Removed")) then return nil, "bounty is closed" end
+        if old and old.updatedAt >= record.updatedAt and not (record.status ~= "Open" and old.status == "Open") and not (record.status == "Removed" and old.status ~= "Removed") then return "bounty", record.id end
         -- 0.253.0: what was promised stays. A bounty sent again closes it and changes nothing else.
         if old then
             if record.status == "Open" then return "bounty", record.id end
@@ -279,13 +283,13 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
         if ns.sameName(record.hunter, b.placer) then return nil, "the placer cannot claim their own bounty" end
         if type(record.id) ~= "string" or type(record.killedAt) ~= "string" then return nil, "invalid claim" end
         if not b.placedAt or record.killedAt < b.placedAt then return nil, "the kill came before the bounty" end
-        if b.status ~= "Open" and not b.auto and not ns.bountyStoodAt(b, record.killedAt) then return nil, "bounty is closed" end
+        if b.status ~= "Open" and not ns.bountyStoodAt(b, record.killedAt) then return nil, "bounty is closed" end
         b.claims = b.claims or {}
         if b.claims[record.id] then return "bounty-claim", record.id end
         -- 0.253.0: one claim for each hunter, for a kill on a real date before the bounty ran out.
         if record.id:lower() ~= (b.id .. "|" .. tostring(record.hunter)):lower() then return nil, "invalid claim" end
         if not record.killedAt:find("^%d%d%d%d%-%d%d%-%d%dT") then return nil, "invalid claim" end
-        if not b.auto and record.killedAt:sub(1, 10) > ns.shiftDay(b.expiresOn, 1) then return nil, "the bounty had run out" end
+        if type(b.expiresOn) == "string" and b.expiresOn < "9999-12-31" and record.killedAt:sub(1, 10) > ns.shiftDay(b.expiresOn, 1) then return nil, "the bounty had run out" end
         local witnesses = {}
         for i, w in ipairs(type(record.witnesses) == "table" and record.witnesses or {}) do if i <= 40 then witnesses[base(w)] = false end end
         b.claims[record.id] = {json = ns.minify(json), hunter = record.hunter, killedAt = record.killedAt, zone = record.zone,
