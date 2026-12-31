@@ -1398,7 +1398,7 @@ function G.notice(kind, text, private)
     -- 0.256.0 (Decide 242): the answer to a command the member typed is always said.
     if not G.typed then
         if ui and ui.notices[kind] == false then return end
-        local inInst = G.instanceKind and G.instanceKind() ~= nil or (not G.instanceKind and IsInInstance and IsInInstance())
+        local inInst = (G.safeBool and G.safeBool(IsInInstance)) or (not G.safeBool and IsInInstance and IsInInstance())
         if ui and ui.quietInInstances and inInst then return end
         if not G.floodOK(text, ns.URGENT_NOTICE[kind]) then return end
     end
