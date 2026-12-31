@@ -34658,7 +34658,7 @@ do
     ns.medalWorth = function() return true end
     ns.soulMost = function() return 20 end
     ns.soulRoom(ns.souls(db), "runs", 20, 20, G.serverNow())
-    check(G.riteUnpaid({place = "The Deadmines", with = {"Vigil", "Morth"}}) == "Today's run Souls are used up", "F3-18: run limit explains zero")
+    check(G.riteUnpaid({place = "The Deadmines", with = {"Vigil", "Morth"}}) == nil, "F3-18: Bone Deck waits for a day with room instead of losing Souls under full run cap")
 end
 
 -- More of Sweep 1, on fresh copies with no saved locations.
