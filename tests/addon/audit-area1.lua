@@ -1297,7 +1297,7 @@ case("map_time_inbox_integrity_duels_utf8", function()
         "Save-to-Inbox.html CSS and supported schemas")
 
     -- Damaged seatList & decoy evidence code
-    local slDb = {seatList = {}}
+    local slDb = {seatList = {officers = "bad"}}
     ns.mendSaved(slDb)
     check(slDb.seatList == nil, "mendSaved drops damaged seatList")
     local roI = {Aldric = {rank = "Inner Council", seat = "Arch Lich"}, Bram = {rank = "Inner Council", seat = "Officer"}, Corvus = {rank = "Inner Council", seat = "Officer"}}

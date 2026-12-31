@@ -63,7 +63,7 @@ ns.SAVED_HOLDS = {
     outbox = {json = "string", created = "number", to = "table"}, events = {startsAt = "string"}, bounties = {placedAt = "string", expiresOn = "string", target = "string"},
     attendance = {startsAt = "string", names = "table"}}
 -- A book that is no use without these is dropped whole.
-ns.SAVED_NEEDS = {path = "id rank quests", decreeDraft = "class ranks tier", seatList = "json archLich officers recordedAt"}
+ns.SAVED_NEEDS = {path = "id rank quests", decreeDraft = "class ranks tier"}
 local function mend(t, k, kind)
     if t[k] == nil or type(t[k]) == kind and t[k] == t[k] then return 0 end
     t[k] = nil
@@ -108,7 +108,7 @@ function ns.mendSaved(db)
             db.path, n = nil, n + 1
         end
     end
-    if db.seatList and (type(db.seatList.json) ~= "string" or type(db.seatList.archLich) ~= "string"
+    if db.seatList and next(db.seatList) ~= nil and (type(db.seatList.json) ~= "string" or type(db.seatList.archLich) ~= "string"
         or type(db.seatList.officers) ~= "table" or type(db.seatList.recordedAt) ~= "string") then
         db.seatList, n = nil, n + 1
     end
