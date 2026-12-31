@@ -78,7 +78,9 @@ function ns.displayDate(value, withTime, utc, clock)
     clock = clock or date
     local zone, y, m, d, hm = utc and "!" or ""
     if type(value) == "number" then
-        local t = clock(zone .. "*t", value)
+        if value ~= value or value < 86400 then return "" end
+        local ok, t = pcall(clock, zone .. "*t", value)
+        if not ok or type(t) ~= "table" then return "" end
         y, m, d = t.year, t.month, t.day
         if withTime then hm = ("%02d:%02d"):format(t.hour, t.min) end
     elseif type(value) == "table" then
@@ -186,6 +188,15 @@ function ns.checkPlan(draft)
 end
 
 -- A new Path draft from choices made in game.
+function ns.idSlug(text, lower)
+    local s = tostring(text or "")
+    local slug = (lower and s:lower() or s):gsub("[^%w]", "")
+    if slug ~= "" and not s:find("[\128-\255]") then return slug end
+    local h = 5381
+    for i = 1, #s do h = (h * 33 + s:byte(i)) % 4294967296 end
+    return slug .. ("u%08x"):format(h)
+end
+
 function ns.buildPlan(input)
     local rank = input.rank
     assert(MIN_ELECTIVE[rank], "Only Initiates and Squires plan a Path")
@@ -230,7 +241,7 @@ function ns.buildPlan(input)
             "Choose a valid Epic Quest, or none")
     end
     local now = input.now or time()
-    local id = ("bl-%d-%s"):format(now, input.character:gsub("[^%w]", ""))
+    local id = ("bl-%d-%s"):format(now, ns.idSlug(input.character))
     local json = "{" .. table.concat({
         '"schema":"udl.ascension-plan"', '"version":1',
         '"draftId":' .. ns.quote(id),
@@ -432,17 +443,20 @@ function ns.favorSummary(db)
     local target = ns.pathTarget(path.rank, path.picks)
     local s = {rank = path.rank, target = target, mandatory = 0, oath = 0, mandatoryCount = 0, oathCount = 0,
         mandatoryVerified = 0, oathVerified = 0}
-    for _, id in ipairs(path.quests) do
+    for _, id in ipairs(type(path.quests) == "table" and path.quests or {}) do
         local quest = ns.catalog[id]
-        local mandatory = quest.category == "Mandatory"
-        if mandatory then s.mandatoryCount = s.mandatoryCount + 1 else s.oathCount = s.oathCount + 1 end
-        local judgment = db.judgments and db.judgments[id]
-        if judgment and judgment.status == "Verified" then
-            if mandatory then s.mandatoryVerified = s.mandatoryVerified + 1 else s.oathVerified = s.oathVerified + 1 end
-        end
-        local credit = db.credits and db.credits[id]
-        if credit then
-            if mandatory then s.mandatory = s.mandatory + credit.favor else s.oath = s.oath + credit.favor end
+        if quest then
+            local mandatory = quest.category == "Mandatory"
+            if mandatory then s.mandatoryCount = s.mandatoryCount + 1 else s.oathCount = s.oathCount + 1 end
+            local judgment = db.judgments and db.judgments[id]
+            if judgment and judgment.status == "Verified" then
+                if mandatory then s.mandatoryVerified = s.mandatoryVerified + 1 else s.oathVerified = s.oathVerified + 1 end
+            end
+            local credit = db.credits and db.credits[id]
+            if credit then
+                local favor = ns.questFavor(id, path.picks)
+                if mandatory then s.mandatory = s.mandatory + favor else s.oath = s.oath + favor end
+            end
         end
     end
     s.oathFavor = s.mandatory + s.oath
@@ -602,10 +616,10 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
     if ns.WAR_SCHEMAS and ns.WAR_SCHEMAS[record.schema] then return ns.receiveWarRecord(db, json, record, sender, me, roster, sealed) end
     if record.schema == "udl.war-tag" then return ns.receiveWarTag(db, record, sender, roster, time()) end
     if record.schema == "udl.bl-seen" then return ns.receiveBlacklistSeen(db, record, sender, roster, time()) end
-    if record.schema == "udl.grounds-pick" then return ns.receiveGroundsPick(db, record, sender, roster, time()) end
-    if record.schema == "udl.presence" then return ns.receivePresence(db, record, sender, roster, time()) end
+    if record.schema == "udl.grounds-pick" then return ns.receiveGroundsPick(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
+    if record.schema == "udl.presence" then return ns.receivePresence(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.title" then return ns.receiveTitle(db, record, sender, roster) end
-    if record.schema == "udl.season-set" then return ns.receiveSeasonSet(db, record, sender, roster, time()) end
+    if record.schema == "udl.season-set" then return ns.receiveSeasonSet(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.avenged" then return ns.receiveAvenged(db, record, sender, me, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.review-ask" or record.schema == "udl.review-answer" then return ns.receiveReview(db, record, sender, me, roster) end
     if record.schema == "udl.tip" or record.schema == "udl.tip-mark" then return ns.receiveTip(db, record, sender, roster, time()) end
@@ -616,7 +630,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
     if record.schema == "udl.tourney" or record.schema == "udl.tourney-move" then return ns.receiveTourney(db, record, sender, roster, time()) end
     if record.schema == "udl.hunted-ask" or record.schema == "udl.hunted-ladder" then return ns.receiveHunted(db, record, sender, me, roster, time()) end
     if record.schema == "udl.crown" then return ns.receiveCrown(db, record, sender, roster, time()) end
-    if record.schema == "udl.bond" then return ns.receiveBond(db, record, sender, roster, time(), me) end
+    if record.schema == "udl.bond" then return ns.receiveBond(db, record, sender, roster, GetServerTime and GetServerTime() or time(), me) end
     if record.schema == "udl.bonerite" then return ns.receiveRite(db, record, sender, roster, time(), me) end
     if record.schema == "udl.questlog" then return ns.receiveQuestLog(db, record, sender, roster, time()) end
     if record.schema == "udl.battle" then return ns.receiveBattle(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
@@ -639,7 +653,11 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
     if record.schema == "udl.newcomer" then return ns.receiveNewcomer(db, record, sender, me, roster) end
     if record.schema == "udl.newcomer-take" then return ns.receiveLeftTake(db, json, record, sender, me, roster) end
     if record.schema == "udl.newcomer-rule" then return ns.receiveLeftRule(db, json, record, sender, roster) end
-    if ns.MERCY_SCHEMAS[record.schema] then return ns.receiveMercy(db, json, record, sender, roster, GetServerTime and GetServerTime() or time(), ns.timestamp(time()):sub(1, 10)) end
+    if ns.MERCY_SCHEMAS[record.schema] then
+        local now = GetServerTime and GetServerTime() or time()
+        local today = (ns.realmWhen and ns.realmWhen() or ns.timestamp(now)):sub(1, 10)
+        return ns.receiveMercy(db, json, record, sender, roster, now, today)
+    end
     if record.schema == "udl.ad-post" or record.schema == "udl.ad-setup" then
         return ns.receiveAds(db, json, record, sender, me, roster, GetServerTime and GetServerTime() or time())
     end
@@ -654,8 +672,8 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
     if record.schema == "udl.totals" then
         return ns.receiveTotals(db, record, sender, me, roster, GetServerTime and GetServerTime() or time(), ns.tallyHook == nil or ns.tallyHook(db) == true)
     end
-    if record.schema == "udl.fillin" then return ns.receiveFill(db, record, sender, roster, time()) end
-    if record.schema == "udl.gather" then return ns.receiveGather(db, record, sender, roster, time()) end
+    if record.schema == "udl.fillin" then return ns.receiveFill(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
+    if record.schema == "udl.gather" then return ns.receiveGather(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.good-stranger" then local mm = ns.rosterEntry and ns.rosterEntry(roster, me) or (roster and roster[me]); return ns.receiveGoodStranger(db, record, sender, roster, time(), ns.mayRecruit(db, me, mm and mm.rank)) end
     if record.schema == "udl.keys" then return ns.receiveKeys(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.banner" then return ns.receiveBanner(db, json, record, sender, roster, GetServerTime and GetServerTime() or time()) end
@@ -698,7 +716,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
     if record.schema == "udl.warfront" then return ns.receiveWarfront(record, sender, roster, time()) end
     if record.schema == "udl.ferry" then return ns.receiveFerry(record, sender, me, roster, time()) end
     if record.schema == "udl.soul" then return ns.receiveSoul(db, record, sender, roster, time()) end
-    if record.schema == "udl.war-event" or record.schema == "udl.kos" then return ns.receiveWar(db, json, record, sender, me, roster) end
+    if record.schema == "udl.war-event" or record.schema == "udl.kos" then return ns.receiveWar(db, json, record, sender, me, roster, GetServerTime and GetServerTime() or time()) end
     if ns.KOS_SCHEMAS[record.schema] then return ns.receiveKos(db, json, record, sender, me, roster) end
     if record.schema == "udl.recover-bundle" then return ns.receiveRecoverBundle(db, record, sender, me, roster) end
     if not sealed and ns.needsSeals(record) then return nil, "needs the seals of the Arch Lich and two Officers" end
@@ -902,7 +920,11 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
             return nil, "invalid Epic Favor credit"
         end
         if ns.sameName(record.character, me) then
-            if not (db.epicVerified and db.path and db.path.id == record.draftId) then return nil, "Epic Quest not yet verified here" end
+            local epic = db.epics and db.epics[record.draftId]
+            if not (db.epicVerified and db.path and db.path.rank == "Squire"
+                and (db.path.id == record.draftId or (epic and epic.status == "Verified" and ns.sameName(epic.character, me)))) then
+                return nil, "Epic Quest not yet verified here"
+            end
             db.epicCredit = db.epicCredit or {favor = 100, reference = auth.reference, json = ns.minify(json)}
             return "credit", record.questId
         end
@@ -935,11 +957,11 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
             if not (db.path and (db.path.id == record.draftId or carried) and db.path.rank == record.rank) then
                 return nil, "no matching approved Path"
             end
-            if record.favor ~= ns.questFavor(record.questId, db.path.picks) then return nil, "invalid Favor credit" end
+            if not carried and record.favor ~= ns.questFavor(record.questId, db.path.picks) then return nil, "invalid Favor credit" end
             if not (judgment and judgment.status == "Verified") then return nil, "deed not yet verified here" end
             db.credits = db.credits or {}
             if db.credits[record.questId] then return "credit", record.questId end
-            db.credits[record.questId] = {favor = record.favor, category = record.category,
+            db.credits[record.questId] = {favor = ns.questFavor(record.questId, db.path.picks), category = record.category,
                 reference = auth.reference, json = ns.minify(json)}
             return "credit", record.questId
         end

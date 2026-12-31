@@ -175,7 +175,7 @@ function ns.titleConfirmed(db, name, title, now)
         local g, count = db.grounds or {}, 0
         for key, held in pairs(g.held or {}) do
             local week = g.weeks and g.weeks[key]
-            local info = season and db.seasons and tonumber(key) and db.seasons[ns.season(tonumber(key) + ns.WEEK).n]
+            local info = season and db.seasons and tonumber(key) and db.seasons[ns.season(tonumber(key)).n]
             if week and (not season or info and info.name == season) then
                 for _, zone in ipairs(held) do
                     local z = week.zones[zone]
@@ -185,8 +185,11 @@ function ns.titleConfirmed(db, name, title, now)
         end
         return count >= def.tiers[tier or 1]
     elseif plain == "Spider of the Dead" then
+        local b = db.bonds
+        local saved = b and type(b.cleanCounts) == "table" and tonumber(b.cleanCounts[who:lower()]) or 0
+        if saved >= ns.LURE_MARK then return true end
         local count = 0
-        for _, lure in pairs(db.bonds and db.bonds.lures or {}) do
+        for _, lure in pairs(b and b.lures or {}) do
             for _, r in ipairs(lure.reports or {}) do
                 if r.grade == "Clean" then
                     for _, n in ipairs(r.members or {}) do if mine(n) then count = count + 1; break end end

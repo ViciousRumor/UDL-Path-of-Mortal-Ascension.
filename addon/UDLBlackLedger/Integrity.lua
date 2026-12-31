@@ -19,9 +19,14 @@ function ns.newEvidenceCode(random)
     end
     return "UDL-" .. table.concat(out)
 end
-function ns.evidenceCodeIn(evidence)
-    return tostring(evidence or ""):match("Evidence code: (UDL%-%w+)")
+function ns.evidenceCodesIn(evidence)
+    local out, seen = {}, {}
+    for code in tostring(evidence or ""):gmatch("Evidence code: (UDL%-%w+)") do
+        if not seen[code] then seen[code] = true; out[#out+1] = code end
+    end
+    return out
 end
+function ns.evidenceCodeIn(evidence) return ns.evidenceCodesIn(evidence)[1] end
 
 -- Attendance citations in evidence: the event references, in order.
 function ns.citedAttendance(evidence)
@@ -54,8 +59,7 @@ local function citations(entry)
     local out = {}
     for _, item in ipairs(ns.parseLogLines(evidence)) do out[#out+1] = "log:" .. item.id end
     for _, id in ipairs(ns.citedAttendance(evidence)) do out[#out+1] = "attendance:" .. id end
-    local code = ns.evidenceCodeIn(evidence)
-    if code then out[#out+1] = "code:" .. code end
+    for _, code in ipairs(ns.evidenceCodesIn(evidence)) do out[#out+1] = "code:" .. code end
     return out, evidence
 end
 
@@ -99,8 +103,8 @@ function ns.integrityReport(db, entry, petitions, roster)
         end
     end
     -- The evidence code.
-    local code = ns.evidenceCodeIn(evidence)
-    lines[#lines+1] = code and ("Evidence code %s: check that it appears in the member's screenshots."):format(code)
+    local codes = ns.evidenceCodesIn(evidence)
+    lines[#lines+1] = #codes > 0 and ("Evidence code %s: check that it appears in the member's screenshots."):format(table.concat(codes, ", "))
         or "No evidence code in this petition: screenshots cannot be tied to it."
     -- Witnesses.
     local needed, met = false, false
@@ -182,7 +186,7 @@ function ns.receiveSeatList(db, json, record, sender, roster, sealed)
         db.seatVotes[k] = nil
     end
     local old = db.seatList
-    if old and old.recordedAt >= record.recordedAt then return "council-seats", "older" end
+    if type(old) == "table" and type(old.recordedAt) == "string" and old.recordedAt >= record.recordedAt then return "council-seats", "older" end
     local officers = {}
     for _, n in ipairs(record.officers) do if type(n) == "string" then officers[key(n)] = n end end
     db.seatList = {json = ns.minify(json), archLich = record.archLich, officers = officers, reference = record.reference,
@@ -211,7 +215,7 @@ function ns.applySeats(db, roster, duplicates)
             if m.rank == "Inner Council" then m.rank = nil end
         end
     end
-    if db.seatList then
+    if type(db.seatList) == "table" and type(db.seatList.archLich) == "string" and type(db.seatList.officers) == "table" then
         local _, archKey = ns.rosterEntry(roster, db.seatList.archLich)
         local listedOfficers = {}
         for k, officer in pairs(db.seatList.officers or {}) do

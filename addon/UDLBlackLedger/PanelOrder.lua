@@ -540,7 +540,7 @@ function G.esSend(json)
 end
 
 function G.chronicleNow()
-    local now = time()
+    local now = G.serverNow()
     local week = ns.resetWeekStart(now)
     local sent = type(db.warChronicle) == "table" and db.warChronicle[tostring(week)] or {}
     local voice = G.wcVoice or sent.voice or "proclamation"
@@ -1210,12 +1210,17 @@ end
 function G.orderExamRows()
     local rows = {}
     for key, entry in pairs(db.petitions or {}) do
-        for knight, ejson in pairs(entry.examinations or {}) do
-            local ok, e = pcall(ns.decode, ejson)
-            if ok then rows[#rows+1] = {key = key, entry = entry, exam = e, knight = e.examiner.knight, member = entry.character} end
+        if type(entry) == "table" then
+            for knight, ejson in pairs(type(entry.examinations) == "table" and entry.examinations or {}) do
+                local ok, e = pcall(ns.decode, ejson)
+                if ok and type(e) == "table" then
+                    local who = type(e.examiner) == "table" and e.examiner.knight or tostring(knight)
+                    rows[#rows+1] = {key = key, entry = entry, exam = e, knight = tostring(who or ""), member = entry.character}
+                end
+            end
         end
     end
-    table.sort(rows, function(a, b) if a.key ~= b.key then return a.key < b.key end return a.knight < b.knight end)
+    table.sort(rows, function(a, b) if a.key ~= b.key then return tostring(a.key) < tostring(b.key) end return tostring(a.knight) < tostring(b.knight) end)
     return rows
 end
 
@@ -1255,11 +1260,11 @@ function G.refreshOrderReview(view)
         v.heading:SetText(safeText(row.knight) .. " examined " .. safeText(row.member) .. G.ofCount(st.index, n))
         lines[#lines+1] = safeText(row.member) .. " - " .. safeText(row.entry.rank) .. (quest and (" - " .. safeText(quest.name)) or "")
         lines[#lines+1] = "Recommendation: " .. safeText(e.recommendation)
-        local c = e.checks or {}
+        local c = type(e.checks) == "table" and e.checks or {}
         lines[#lines+1] = ("Checks: Path confirmed %s - objectives met %s - no duplicate %s"):format(c.pathConfirmed and "yes" or "no",
             c.objectivesVerified and "yes" or "no", c.duplicateCheckClear and "yes" or "no")
         lines[#lines+1] = "Observations: " .. safeText(e.observations)
-        lines[#lines+1] = "Reference: " .. safeText(e.examiner.reference)
+        lines[#lines+1] = "Reference: " .. safeText(type(e.examiner) == "table" and e.examiner.reference or "")
         if row.entry.status then lines[#lines+1] = "Deed judgment: " .. safeText(row.entry.status) end
     else
         v.heading:SetText(safeText(row.member) .. " - Mentor " .. safeText(row.knight) .. G.ofCount(st.index, n))
@@ -1327,6 +1332,7 @@ function G.buildSettings()
     G.settingButton(rRestore, 300, 150, "Restore", function() G.openRestore() end)
     local _, rUndo = G.settingRow("Undo the last restore")
     G.undoButton = G.settingButton(rUndo, 300, 150, "Undo restore", function()
+        G.undoSettle()
         local ok, why = ns.undoRestore(db, ns.timestamp())
         status:SetText(ok and "Your records are as they were before the last restore." or why)
         refresh()

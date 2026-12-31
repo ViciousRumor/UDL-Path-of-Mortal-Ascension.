@@ -425,19 +425,21 @@ function G.gameNote(key, yes, n)
 end
 
 function G.onGameTest(event, a, b)
-    if event == "PVP_MATCH_COMPLETE" then pcall(G.phylMatchOver) end
-    if event == "PVP_MATCH_COMPLETE" and db and not G.practice and G.instanceKind() == "pvp" then pcall(G.capMatch) end
+    if event == "PVP_MATCH_ACTIVE" or event == "PLAYER_ENTERING_WORLD" then G.matchOver = nil end
+    if event == "PVP_MATCH_COMPLETE" then
+        G.matchOver = true
+        pcall(G.phylMatchOver)
+        if db and not G.practice and G.instanceKind() == "pvp" then pcall(G.capMatch) end
+    end
     if not db or G.practice or not G.featureOn("gametests") then return end
     if event == "CHAT_MSG_WHISPER" then return G.whisperTest(b) end
     if event == "PLAYER_TARGET_CHANGED" then return G.gameTestLevel() end
     if event == "UPDATE_BATTLEFIELD_SCORE" then return G.gameTestScores() end
-    if event == "PVP_MATCH_ACTIVE" then G.matchOver = nil; return end
+    if event == "PVP_MATCH_ACTIVE" or event == "PLAYER_ENTERING_WORLD" then return end
     if event == "PVP_MATCH_COMPLETE" then
-        G.matchOver = true
         if C_Timer and C_Timer.After then C_Timer.After(2, function() pcall(G.gameTestScores) end) end
         return
     end
-    if event == "PLAYER_ENTERING_WORLD" then G.matchOver = nil; return end
     -- Three good links are proof enough, and then chat is no longer looked at.
     if event == "CHAT_MSG_CHANNEL" then
         local r = db.gameTest and db.gameTest.links
@@ -629,14 +631,15 @@ function G.shareWar(kind, name, class, zone, guild, tags, extra)
     if not ikind then extra = extra or {}; pcall(G.battleNote, kind, name, guild, extra) end
     -- 0.179.0: a kill that counts for a Guild hunt.
     if not ikind and kind == "kill" then pcall(G.huntNote, zone, extra); pcall(G.cityNote, zone, extra) end
-    local json = ns.buildWarEvent(me, kind, name, class, zone, time(), guild, tags, extra)
+    local now = G.serverNow()
+    local json = ns.buildWarEvent(me, kind, name, class, zone, now, guild, tags, extra)
     -- 0.83.0 fallback: no guild name shown on the enemy while UDL is at war. Offer to tag the kill.
     if kind == "kill" and (guild or "") == "" and db.ui.warTagAsk ~= false and #ns.activeWars(db) > 0 then
         G.untagged = G.untagged or {}
         table.insert(G.untagged, 1, {enemy = ns.shortName(name), zone = zone, at = time()})
         while #G.untagged > 5 do table.remove(G.untagged) end
     end
-    ns.noteWarEvent(db, ns.decode(json), me, time())
+    ns.noteWarEvent(db, ns.decode(json), me, now)
     courier.broadcast(json)
 end
 
@@ -920,18 +923,22 @@ function G.ferryJoin(name)
 end
 
 function G.onFerryAsk(name)
-    if db.ui.ferryAuto == true then return pcall(G.ferryInvite, name) end
+    if db.ui.ferryAuto == true and not (InCombatLockdown and InCombatLockdown()) then
+        if pcall(G.ferryInvite, name) then return true end
+    end
     G.soulSound("rush")
     G.notice("sightings", "Black Ledger: " .. name .. " asks to join your fight. Select Invite on the " .. (ns.trackerHost(db.ui, "ferry") and "Guild fights" or "Asking to join") .. " tracker.")
     if G.drawTracker then pcall(G.drawTracker, "ferry") end
 end
 
 function G.ferryInvite(name)
+    assert(not (InCombatLockdown and InCombatLockdown()), "Invite out of combat.")
     local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
     assert(invite, "This game client cannot send group invites.")
     assert(not (IsInGroup and IsInGroup()) or not UnitIsGroupLeader or UnitIsGroupLeader("player"),
         "Only your group leader can invite. The game moves new members to the leader's layer.")
-    invite(name)
+    local ok = pcall(invite, name)
+    assert(ok, "Could not invite " .. tostring(name) .. ".")
     ns.ferryAsks[name] = nil
     if G.drawTracker then pcall(G.drawTracker, "ferry") end
     return "Invited " .. name .. ". Once in your group, the game can move them to your layer."
@@ -959,11 +966,16 @@ function G.soulsSettle()
         if o.kind == "firstrun" then
             -- It takes one of the day's bonus runs, once.
             if G.soulsFull("runs") then return 0 end
-            if o.day ~= day then
+            if not o.day then
                 local known = o.run and ns.soulTimesUsed(s, "firstrun of " .. tostring(o.run), now) > 0
                 if not known and not ns.soulTimes(s, "firstrun", ns.FIRST_RUNS_DAY, now) then return 0 end
                 if o.run and not known then ns.soulTimes(s, "firstrun of " .. tostring(o.run), 1, now) end
                 o.day = day
+                if o.run then
+                    for _, other in ipairs(s.owed) do
+                        if other.kind == "firstrun" and other.run == o.run then other.day = day end
+                    end
+                end
             end
             return G.addRunSouls(n)
         end
@@ -1139,7 +1151,9 @@ function G.onScore()
     pcall(G.capMatch)
     local band = ns.warbandOf(db, me)
     if band then
-        pcall(ns.warbandRecap, band, recap, G.groupGuildmates())
+        local group = {me}
+        for _, m in ipairs(G.groupGuildmates()) do if not ns.sameName(m, me) then group[#group + 1] = m end end
+        pcall(ns.warbandRecap, band, recap, group)
         if band.jobs then band.inMatch = true end   -- Battleground jobs (0.150.0): its ticks open once you are outside
     end
     G.notice("records", "Black Ledger: " .. ns.recapText(recap))
@@ -1781,7 +1795,7 @@ function G.sendKos(add, name, reason)
         assert(myRank() ~= "Inner Council" or ns.kosFind(db, name) or ns.kosMate(name, roster), name .. " is not on the Kill on Sight list.")   -- a rank without the right is told that instead
     end
     local json = ns.buildKos(me, name, add, reason or "", ns.kosStamp(db, name, G.serverNow()))
-    local kind, why = ns.receiveWar(db, json, ns.decode(json), me, me, roster)
+    local kind, why = ns.receiveWar(db, json, ns.decode(json), me, me, roster, G.serverNow())
     assert(kind == "kos", tostring(why or "Not saved"):gsub("^%l", string.upper))
     courier.broadcast(json)
     refresh()
@@ -2174,10 +2188,11 @@ end
 
 function G.warScoreLines(rows, w)
     local now, week = time(), G.warView.week
+    local since = ns.shiftDay(date("%Y-%m-%d", now), -6)
     local function sum(s)
         if not week then return s.total end
         local n = 0
-        for d, c in pairs(s.days) do if d >= date("%Y-%m-%d", now - 6 * 86400) then n = n + c end end
+        for d, c in pairs(s.days) do if d >= since then n = n + c end end
         return n
     end
     rows[#rows+1] = ("<%s>%s:"):format(safeText(w.guild), week and ", this week" or "")
@@ -2312,8 +2327,9 @@ end
 
 function G.groundData()
     if G.groundSample then return G.groundSample.list, G.groundSample.week, G.groundSample.pick end
-    local list, week = ns.groundsNow(db, time())
-    return list, week, select(3, ns.groundsFor(db, time()))
+    local server = G.serverNow()
+    local list, week = ns.groundsNow(db, server)
+    return list, week, select(3, ns.groundsFor(db, server))
 end
 
 function G.refreshGrounds()
@@ -2337,16 +2353,17 @@ function G.refreshGrounds()
             go[safeText(roads)] = pin and function() status:SetText(safeText(pin())) end
         end
     end
-    local held = G.groundSample and G.groundSample.held or ns.heldLastWeek(db, time())
+    local server = G.serverNow()
+    local held = G.groundSample and G.groundSample.held or ns.heldLastWeek(db, server)
     rows[#rows+1] = ""
     rows[#rows+1] = "Held last week:"
     rows[#rows+1] = #held > 0 and ("  " .. table.concat(held, ", ") .. ". UDL's banner is on the map. Kills there pay 25% of the soul's worth more.") or "  None."
     rows[#rows+1] = ""
     rows[#rows+1] = "Zone pressure, last 7 days:"
-    local press = ns.pressureRank(db, time(), 7 * 86400, 5)
+    local press = ns.pressureRank(db, server, 7 * 86400, 5)
     if #press == 0 then rows[#rows+1] = "  No sightings or fights yet." end
     for _, z in ipairs(press) do
-        local busy = ns.busiestHours(ns.pressureHours(db, z.zone, time()), 2)
+        local busy = ns.busiestHours(ns.pressureHours(db, z.zone, server), 2)
         rows[#rows+1] = "  " .. ns.pressureLine(z) .. (#busy > 0 and (". Busiest " .. table.concat(busy, ", ")) or "")
     end
     rows[#rows+1] = ""
@@ -2367,28 +2384,28 @@ function G.groundsTick()
     if px and G.posLast and (math.abs(px - G.posLast[1]) + math.abs(py - G.posLast[2])) > 0.001 then G.lastActive = now end
     if px then G.posLast = {px, py} end
     if G.fight then G.lastActive = now end
+    local server = G.serverNow()
     if G.featureOn("grounds") then
         local zone = G.zoneName()
         local inside = IsInInstance and select(1, IsInInstance())
         local flag = UnitIsPVP and UnitIsPVP("player")
         local flagOK = flag == true or (flag == nil) or db.ui.groundsZoneOnly == true
-        local zones = ns.groundsFor(db, now)
+        local zones = ns.groundsFor(db, server)
         local on = false
         for _, z in ipairs(zones) do if z == zone then on = true end end
         if on and not inside and flagOK and (G.lastActive or 0) >= now - ns.PRESENCE_IDLE then
-            local minutes = ns.addPresence(db, me, zone, now, date("%Y-%m-%d", now))
+            local minutes = ns.addPresence(db, me, zone, server, ns.dayKey(server))
             if minutes then
-                ns.noteFought(db, now)
-                if courier and G.guildOK() and minutes % 5 == 0 then courier.broadcast(ns.buildPresence(me, ns.resetWeekStart(now), zone, minutes)) end
+                ns.noteFought(db, server)
+                if courier and G.guildOK() and minutes % 5 == 0 then courier.broadcast(ns.buildPresence(me, ns.resetWeekStart(server), zone, minutes)) end
             end
         end
         -- Week's end: held or lost, and Landholder for each held ground you fought on.
-        for _, r in ipairs(ns.groundsClose(db, me, now)) do
+        for _, r in ipairs(ns.groundsClose(db, me, server)) do
             if #r.held > 0 then G.alert("groundheld", "UDL held " .. table.concat(r.held, ", ") .. " last week. Banners are up.", {subject = r.week}) end
-            for _ = 1, #r.mine do G.markEarned(ns.earnMark(db, "landholder", now)) end
+            for _ = 1, #r.mine do G.markEarned(ns.earnMark(db, "landholder", r.week)) end
         end
         -- Inner Council's addon announces the week's grounds when nobody picked, so every member counts the same three.
-        local server = G.serverNow()
         local _, week, pick = ns.groundsFor(db, server)
         -- Not in the first minutes: a pick made while you were away may be on its way.
         G.groundsFrom = G.groundsFrom or now
@@ -2397,10 +2414,10 @@ function G.groundsTick()
             courier.broadcast(ns.buildGroundsPick(me, {pick.zones[1], pick.zones[2], pick.zones[3]}, server, true))
         end
     end
-    pcall(G.fightTick, now)
+    pcall(G.fightTick, server)
     if G.featureOn("season") then
-        ns.seasonInfo(db, ns.season(now).n)
-        for _, n in ipairs(ns.seasonClose(db, now)) do
+        ns.seasonInfo(db, ns.season(server).n)
+        for _, n in ipairs(ns.seasonClose(db, server)) do
             local info = ns.seasonInfo(db, n)
             info.ceremony = ns.ceremonyText(db, n, ns.markTitles(db))
             G.notice("guild", ("Black Ledger: %s is ended. The season-end notice is drafted on War Season."):format(info.name))
@@ -2824,7 +2841,7 @@ end
 
 -- Catch-up on login: ask the online Arch Lich and Officers for their ladder, once a session.
 function G.huntedCatchUp()
-    if G.huntedAsked or not (G.featureOn("hunted") and courier and G.guildOK()) then return end
+    if G.practice or G.huntedAsked or not (G.featureOn("hunted") and courier and G.guildOK()) then return end
     if IsInInstance and select(1, IsInInstance()) then return end
     local to, n = {}, 0
     for name, m in pairs(roster) do
@@ -2971,7 +2988,7 @@ function G.crownPlates()
     for i = 1, 40 do
         local unit = "nameplate" .. i
         local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, unit)
-        if ok and plate then
+        if ok and plate and not (plate.IsForbidden and plate:IsForbidden()) then
             local name = UnitExists and UnitExists(unit) and G.enemyIn(unit)
             local mark = thief and name and ns.sameName(name, thief)
             if mark and not plate.udlCrown then
@@ -3173,8 +3190,9 @@ end
 -- Send a bond: your own addon reads it first, then the guild.
 function G.bondSend(kind, fields)
     assert(courier and G.guildOK(), "Not ready yet. Try again in a moment.")
-    local json = ns.buildBond(me, kind, fields, G.serverNow())
-    local k, info = ns.receiveBond(db, ns.decode(json), me, roster, time(), me)
+    local now = G.serverNow()
+    local json = ns.buildBond(me, kind, fields, now)
+    local k, info = ns.receiveBond(db, ns.decode(json), me, roster, now, me)
     assert(k, tostring(info))
     courier.broadcast(json)
     pcall(G.onBondHeard, k, info, true)
@@ -3586,7 +3604,7 @@ function G.watchCmd(rest)
     local text = tostring(rest or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if text == "" then return "Your watch: " .. ns.watchText(w.hours, G.watchShift()) .. ". Set it like /bl watch weekdays evening. /bl watch now, /bl watch off" end
     if text == "now" then
-        w.till = time() + ns.WARDEN_STAND
+        w.till = G.serverNow() + ns.WARDEN_STAND
         G.watchSendNow(w)
         return "You are on watch for 2 hours."
     elseif text == "off" then
@@ -3615,7 +3633,7 @@ function G.watchCmd(rest)
 end
 
 function G.wardenLines(compact)
-    local b, now, out = G.bondDb(), time(), {}
+    local b, now, out = G.bondDb(), G.serverNow(), {}
     local on = ns.wardensOnWatch(b, now)
     out[#out+1] = #on > 0 and ("On watch now: " .. table.concat(on, ", ")) or "No Warden is on watch now"
     local soon = ns.wardensSoon(b, now, 8)
@@ -3634,7 +3652,7 @@ end
 
 function G.wardenRoute(sender, c)
     if ns.sameName(c.by, me) then return nil end
-    local how = G.featureOn("wardens") and db.ui.wardenFirst ~= false and ns.wardenFirst(db, c.by, me, time(), roster) or nil
+    local how = G.featureOn("wardens") and db.ui.wardenFirst ~= false and ns.wardenFirst(db, c.by, me, G.serverNow(), roster) or nil
     local wait = how == "wait" and ns.WARDEN_FIRST or 0
     -- 0.144.0: Right rescuer. Your own turn, from the enemy's level and where everyone is.
     if G.featureOn("rescuer") then
@@ -3914,7 +3932,7 @@ function G.practiceWarden()
     elseif step == "watch" then
         local ok, err = pcall(G.watchCmd, "now")
         G.practiceTick()
-        if not (ok and ns.onWatch(db, who, time())) then return stop(ok and "The watch did not start. Type /bl practice warden again" or err) end
+        if not (ok and ns.onWatch(db, who, G.serverNow())) then return stop(ok and "The watch did not start. Type /bl practice warden again" or err) end
         G.openView("warroom")
         return done(("you stand watch for %s. The War Room and the Wardens tracker say: %s"):format(ns.plural(ns.WARDEN_STAND / 3600, "hour"), G.wardenLines(true)[1]))
     elseif step == "call" then
@@ -5829,14 +5847,19 @@ function G.likelyTick()
         if book.now and (book.now.over or time() - book.now.last > ns.LIKELY_BACK) then ns.likelyClose(db, time()) end
         return
     end
-    if book.now and book.now.over then return end
+    local winner = GetBattlefieldWinner and select(2, pcall(GetBattlefieldWinner))
+    local ended = G.matchOver or G.recapDone or (type(winner) == "number" and G.readable(winner))
+    if book.now and book.now.over then
+        if ended then return end
+        ns.likelyClose(db, time())
+        if G.likelyNow and not G.likelyNow.sample then G.likelyNow = nil; G.likelyDraw() end
+    end
     ns.likelyStart(db, G.zoneName(), time())
     local side = ({Horde = 0, Alliance = 1})[UnitFactionGroup and UnitFactionGroup("player") or ""]
     local _, rows = G.scoreRows()
     for _, r in ipairs(rows) do if side and tonumber(r.faction) and r.faction ~= side then ns.likelySaw(db, r.name, time()) end end
     G.likelyLook()
-    local winner = GetBattlefieldWinner and select(2, pcall(GetBattlefieldWinner))
-    if G.matchOver or G.recapDone or (type(winner) == "number" and G.readable(winner)) then book.now.over = true end
+    if ended then book.now.over = true end
 end
 
 -- An enemy the game shows on a nameplate, target or mouseover.
@@ -5878,7 +5901,9 @@ function G.likelyTell()
     local line = ns.likelyLine(p.n)
     if G.practice or p.sample then p.told = true; return "In a real match your group would read: " .. line end
     local channel = assert(G.groupChannel(), "You are not in a group")
-    SendChatMessage(line .. ". It is a guess.", channel)
+    local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+    local ok = send and pcall(send, line .. ". It is a guess.", channel)
+    if not ok then return "Could not send to group chat" end
     p.told = true
     G.likelyDraw()
     return "Your group was told"
@@ -5927,7 +5952,10 @@ function G.battleTell(b)
     if courier and (G.guildOK() or G.practice) then courier.broadcast(ns.buildBattle(b, me)) end
 end
 -- The start as server seconds, from realm date and time.
-function G.battleStart(when) return G.serverNow() + (ns.whenToMinutes(when) - ns.whenToMinutes(G.realmNow())) * 60 end
+function G.battleStart(when)
+    local now = G.serverNow()
+    return (now - now % 60) + (ns.whenToMinutes(when) - ns.whenToMinutes(G.realmNow())) * 60
+end
 
 -- My spot: the zone and the point you stand on.
 function G.battleSpot()
@@ -6241,6 +6269,7 @@ function G.jobSend()
     assert(ns.jobCount(w) > 0, "Give a job first")
     local to, n = {}, 0
     for _, m in ipairs(w.members) do if not ns.sameName(m.name, me) then to[m.name] = true; n = n + 1 end end
+    if n > 0 then assert(courier, "Not ready yet. Try again in a moment.") end
     w.jobsAt = math.max((w.jobsAt or 0) + 1, time())
     if n > 0 then courier.post(ns.buildJobs(me, w, w.jobsAt), to, "Battleground jobs") end
     w.jobsSent, w.did, w.played = ns.jobKey(w), nil, nil
@@ -6253,6 +6282,7 @@ function G.jobDid(name)
     assert(w.played, "Tick jobs after the match")
     assert(G.practiceOpen() or not G.instanceKind(), "Guild messages wait in here. Tick them outside")
     assert(ns.jobOf(w, name), name .. " had no job")
+    if not ns.sameName(name, me) then assert(courier, "Not ready yet. Try again in a moment.") end
     local k = ns.shortName(name):lower()
     w.did = w.did or {}
     w.did[k] = not w.did[k] or nil
@@ -6486,7 +6516,7 @@ function G.bmAsk(e)
     assert(G.practice or G.groupSize() <= 1, "Leave your group first, then you can be invited")
     local b, now = ns.bringBook(db), G.serverNow()
     assert(not (b.mine and now - b.mine.at < ns.BRING_GAP), "You asked a moment ago")
-    assert(G.practice or (courier and G.guildOK()), G.guildWhy())
+    assert(courier and (G.practice or G.guildOK()), G.guildWhy())
     b.mine = {event = e.id, at = now, full = {}}
     courier.broadcast(ns.buildBring(me, "ask", e.id, now))
     G.bmDraw()
@@ -6498,7 +6528,7 @@ function G.bmStop()
     if b.mine.layer then G.bmReply("stop", {event = "", layer = b.mine.layer, by = b.mine.who, at = b.mine.at}) end
     local layer = b.mine.layer
     b.mine = nil
-    if not layer then courier.broadcast(ns.buildBring(me, "stop", "", G.serverNow())) end
+    if not layer and courier then courier.broadcast(ns.buildBring(me, "stop", "", G.serverNow())) end
     G.bmDraw()
     return "You stopped asking"
 end
@@ -6835,16 +6865,16 @@ function G.leadSettings()
     local function conf() return ns.callConf(db.ui) end
     G.settingRow("Leader calls", true)
     G.settingChoice("Call text size", "Large", function() conf().size = ns.nextPick(ns.CALL_SIZES, conf().size) end,
-        function() return "How large a call shows", ns.pickOf(ns.CALL_SIZES, conf().size).name end)
+        function() return "How large a call shows", (ns.pickOf(ns.CALL_SIZES, conf().size) or ns.CALL_SIZES[1]).name end)
     G.settingChoice("Call place", "Upper middle", function() conf().place = ns.nextPick(ns.CALL_PLACES, conf().place) end,
-        function() return "Where a call shows", ns.pickOf(ns.CALL_PLACES, conf().place).name end)
+        function() return "Where a call shows", (ns.pickOf(ns.CALL_PLACES, conf().place) or ns.CALL_PLACES[1]).name end)
     G.settingChoice("Call time", "4 seconds", function() conf().secs = ns.cycleNext(ns.CALL_SECS, conf().secs) end,
         function() return "How long a call stays before it fades", conf().secs .. " seconds" end)
     G.settingChoice("Call color", "Each its own", function()
         local list = {{key = "call"}}
         for i = 2, #ns.ALERT_COLORS do list[#list+1] = ns.ALERT_COLORS[i] end
         conf().color = ns.nextPick(list, conf().color)
-    end, function() return "The words' color. The icon and words always show", conf().color == "call" and "Each its own" or ns.pickOf(ns.ALERT_COLORS, conf().color).name end)
+    end, function() return "The words' color. The icon and words always show", conf().color == "call" and "Each its own" or (ns.pickOf(ns.ALERT_COLORS, conf().color) or ns.ALERT_COLORS[1]).name end)
     G.settingChoice("Try a call", "Try a call", function() G.leadShow("attack", "Attack"); G.playSound(ns.alertSound(db.ui, "leadercall") or "horn") end,
         function() return "Its sound is set in the Alert center, Leader calls", "Try a call" end)
     G.settingChoice("Assistants may call", "No", function() conf().allow = not conf().allow or nil end,
@@ -7679,11 +7709,13 @@ function G.riseSay(kind, more)
     local r = {}
     for k, v in pairs(G.rise) do r[k] = v end
     for k, v in pairs(more or {}) do r[k] = v end
-    local json = ns.buildRise(me, kind, r, G.serverNow())
-    ns.receiveRise(db, ns.decode(json), me, roster, G.serverNow())
-    if courier and G.guildOK() then
-        courier.broadcast(db.shareLocation == false and ns.buildRise(me, kind, r, G.serverNow(), true) or json)
+    local now = G.serverNow()
+    local json = ns.buildRise(me, kind, r, now)
+    local ok, why = ns.receiveRise(db, ns.decode(json), me, roster, now)
+    if ok and courier and G.guildOK() then
+        courier.broadcast(db.shareLocation == false and ns.buildRise(me, kind, r, now, true) or json)
     end
+    return ok, why
 end
 function G.riseList() return G.rise and ns.riseNear(db, G.rise, G.serverNow(), G.spotYards) or {} end
 function G.riseEnd()
@@ -7723,9 +7755,17 @@ function G.riseTick()
 end
 -- The countdown that is yours: somebody who fell near you started it.
 function G.riseCount()
-    local c = G.rise and ns.riseBook(db).count
-    if not c or G.serverNow() > c.ends + 3 then return nil end
-    for _, m in ipairs(G.riseList()) do if ns.sameName(m.name, c.by) then return c end end
+    if not G.rise then return nil end
+    local b, now, list = ns.riseBook(db), G.serverNow(), G.riseList()
+    local near = {}
+    for _, m in ipairs(list) do near[ns.shortName(m.name):lower()] = true end
+    local best
+    for _, c in pairs(b.counts or {}) do
+        if c and now <= c.ends + 3 and near[ns.shortName(c.by):lower()] and (not best or c.ends < best.ends) then best = c end
+    end
+    if best then return best end
+    local c = b.count
+    if c and now <= c.ends + 3 and near[ns.shortName(c.by):lower()] then return c end
     return nil
 end
 function G.riseStart()
@@ -7736,14 +7776,17 @@ function G.riseStart()
     assert(G.rise.state == "back", "Get back to your body first")
     local list, now = G.riseList(), G.serverNow()
     local ends = ns.riseEnds(list, now, tonumber(db.ui.riseSecs) or 10)
-    G.riseSay("count", {ends = ends})
+    local ok, why = G.riseSay("count", {ends = ends})
+    assert(ok, tostring(why or "Could not start countdown"))
     G.riseShown = nil
     G.riseDraw()
     return ("Rise in %d s. Everyone clicks Resurrect at zero"):format(ends - now)
 end
 function G.riseStop()
-    assert(G.rise and ns.riseBook(db).count and ns.sameName(ns.riseBook(db).count.by, me), "You started no countdown")
-    G.riseSay("stop")
+    local c = G.riseCount()
+    assert(G.rise and c and ns.sameName(c.by, me), "You started no countdown")
+    local ok, why = G.riseSay("stop")
+    assert(ok, tostring(why or "Could not stop countdown"))
     G.riseShown = nil
     G.riseDraw()
     return "Countdown stopped"
@@ -7813,7 +7856,8 @@ function G.practiceRise()
     local other = ns.sameName(P.as.name, "Bonewick") and "Mournel" or "Bonewick"
     if step == "dead" then
         G.rise = nil
-        ns.riseBook(db).members, ns.riseBook(db).count = {}, nil
+        local rb = ns.riseBook(db)
+        rb.members, rb.count, rb.counts = {}, nil, {}
         P.riseDead = "dead"
         G.riseTick()
         if not G.rise then G.rise = {mapID = 1424, x = .5, y = .5, zone = "Practice", state = "dead"}; G.riseSay("dead") end
@@ -9210,7 +9254,7 @@ function G.trackPlace(e, first)
     G.can.track = "none"
     return nil
 end
-function G.trackSpot(e) return ("%s, %d, %d"):format(e.zone, math.floor(e.x * 100 + .5), math.floor(e.y * 100 + .5)) end
+function G.trackSpot(e) return ("%s, %d, %d"):format(tostring(e and e.zone or ""), math.floor((tonumber(e and e.x) or 0) * 100 + .5), math.floor((tonumber(e and e.y) or 0) * 100 + .5)) end
 function G.trackMove(e, heard)
     local t = db.ui
     if t.trackedAt and e.at <= t.trackedAt then return end
@@ -9566,7 +9610,7 @@ function G.lateRemind()
 end
 -- On Bounties, for the hunter and Inner Council alone.
 function G.lateText(b)
-    if not (G.featureOn("lategold") and b.claim) then return "" end
+    if not (G.featureOn("lategold") and b and b.claim and type(b.claims) == "table" and type(b.claims[b.claim]) == "table") then return "" end
     if not (ns.sameName(b.claims[b.claim].hunter, me) or myRank() == "Inner Council") then return "" end
     local n = ns.bountyLate(b, G.serverNow(), ns.lateDays(db.ui))
     return n and (", " .. ns.hueText("warn", "ffd24d") .. (n == 1 and "1 day late" or n .. " days late") .. "|r") or ""
@@ -9977,6 +10021,7 @@ function G.glSay(name)
 end
 -- An answer to an ask: to the one who asked when it is about a layer, else to everyone at the event.
 function G.bmReply(kind, a)
+    if not courier then return end
     local json = ns.buildBring(me, kind, a.event, G.serverNow(), a.by, a.at)
     if not a.layer then return courier.broadcast(json) end
     for name in pairs(roster) do if ns.sameName(name, a.by) then return courier.post(json, {[name] = true}, "Go to that layer") end end
@@ -10129,8 +10174,8 @@ function G.huntTick()
     if on or G.huntWasOn then G.huntWasOn = on; if G.drawTracker then pcall(G.drawTracker, "guildhunt") end end
 end
 function G.huntSend(h, now)
-    local l = h.lists[ns.shortName(me):lower()]
-    if not (l and #l.kills > 0) then h.sent = true return end
+    local l = type(h) == "table" and type(h.lists) == "table" and h.lists[ns.shortName(me):lower()]
+    if not (type(l) == "table" and type(l.kills) == "table" and #l.kills > 0) then if type(h) == "table" then h.sent = true end return end
     if G.instanceKind() or not (courier and (G.practice or G.guildOK())) then return end
     h.sent, l.at, l.done = true, now, true
     courier.broadcast(ns.buildHuntList(h, me, now))

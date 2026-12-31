@@ -408,7 +408,13 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         r.hl:SetVertexColor(.83, .72, .55, .10)
         r:SetScript("OnClick", function(self)
             if type(self.fold) == "string" then folds[self.fold] = not folds[self.fold]; foldRev = foldRev + 1; render(last, true)
-            elseif type(self.go) == "function" then self.go() end
+            elseif type(self.go) == "function" then
+                local ok, err = pcall(self.go)
+                if not ok then
+                    if status then status:SetText(ns.plainError(err)) end
+                    if G.netCaught then G.netCaught("row", err) end
+                end
+            end
         end)
         r:SetScript("OnEnter", function(self)
             if not (self.goTip and GameTooltip) then return end
@@ -634,7 +640,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
             local title = segs[1] and segs[1].text
             if section ~= lastSection or (not keep and title ~= lastTitle) then area:SetVerticalScroll(0) end
             lastTitle, lastSection = title, section
-        end)
+        end, function() drawn, times = {}, 0 end)
     end
     area:SetScript("OnSizeChanged", function() render(last, true) end)
     area:HookScript("OnShow", function() if waits then render(last, waits == "keep") end end)
@@ -702,9 +708,12 @@ function G.reviewCheck(box, field, owner)
     assert(owner and rawget(box, "reviewDb") == db and rawget(box, "reviewKey") == "review:" .. field .. ":" .. owner,
         "The selection changed. Open the record again before sending")
 end
+function G.isReviewBox(box)
+    return box == decisionNotes or box == referenceInput or box == deedNotes or box == deedReference or box == G.noteText or box == G.noteRef
+end
 function G.typedKey(box)
-    if box == decisionNotes or box == referenceInput or box == deedNotes or box == deedReference or box == G.noteText or box == G.noteRef then
-        return rawget(box, "reviewKey") or nil
+    if G.isReviewBox(box) then
+        return rawget(box, "reviewDb") == db and rawget(box, "reviewKey") or nil
     end
     local key = box:GetName() or rawget(box, "udlKeep")
     if type(key) ~= "string" or key == "" then return nil end
@@ -766,10 +775,15 @@ end
 -- Words typed in practice are not kept, and your own from before it stand again.
 function G.typedAfter(before)
     for _, box in ipairs(G.typedBoxes) do
-        local key = G.typedKey(box)
-        local now, was = G.typedOwn(box), key and before[key]
-        if was and now ~= was then box.udlSet(box, was)
-        elseif now and key and not was then box:SetText("") end
+        if G.isReviewBox(box) and rawget(box, "reviewDb") ~= db then
+            box.reviewKey, box.reviewDb = nil, nil
+            box:SetText("")
+        else
+            local key = G.typedKey(box)
+            local now, was = G.typedOwn(box), key and before[key]
+            if was and now ~= was then box.udlSet(box, was)
+            elseif now and (key or G.isReviewBox(box)) and not was then box:SetText("") end
+        end
     end
 end
 
@@ -890,7 +904,7 @@ function G.today() return G.realmNow():sub(1, 10) end
 function G.realmIn(name)
     if not G.readable(name) or type(name) ~= "string" then return nil end
     local realm = name:match("%-(.+)$")
-    return realm and (realm:gsub("[%s']", "")):lower() or nil
+    return realm and (realm:gsub("[%s'%-]", "")):lower() or nil
 end
 function G.hearRealm(sender)
     local realm = G.realmIn(sender)
@@ -2866,8 +2880,18 @@ function G.undoNow()
     return line
 end
 
-function G.openMatch(t)
-    for _, m in ipairs(t and t.rounds[#t.rounds] or {}) do if not m.winner and not m.bye then return m end end
+function G.openMatch(t, a, b)
+    local round = t and t.rounds[#t.rounds] or {}
+    if not a and G.cupMatch then
+        for _, m in ipairs(round) do if not m.winner and not m.bye and m.id == G.cupMatch then return m end end
+    end
+    for _, m in ipairs(round) do
+        if not m.winner and not m.bye then
+            if not a or (ns.sameName(m.a, a) and ns.sameName(m.b, b)) or (ns.sameName(m.b, a) and ns.sameName(m.a, b)) then
+                return m
+            end
+        end
+    end
     return nil
 end
 
@@ -2901,8 +2925,9 @@ function G.onSystemLine(text)
     end
     -- The organizer sees a match between the two named fighters, and confirms its winner.
     local t = G.myTourney(true)
-    local m = G.openMatch(t)
-    if m and ((ns.sameName(m.a, winner) and ns.sameName(m.b, loser)) or (ns.sameName(m.b, winner) and ns.sameName(m.a, loser))) then
+    local m = G.openMatch(t, winner, loser)
+    if m then
+        G.cupMatch = m.id
         -- 0.253.0: in a best of 3 the first win does not decide the match.
         local key, by = t.id .. m.id .. m.a .. m.b, ns.sameName(m.a, winner) and m.a or m.b
         G.cupWins = G.cupWins or {}
@@ -2986,10 +3011,12 @@ end
 
 -- Seconds your clock is ahead of UTC, and your local day number.
 function G.localOffset(now)
+    if type(now) ~= "number" or now < 86400 then return 0 end
     -- 0.252.0: whole minutes, and it can only change as a minute begins, so one answer serves the minute.
     local minute, kept = math.floor(now / 60), G.offsetKept
     if kept and kept.minute == minute and kept.date == date then return kept.secs end
     local l, u = date("*t", now), date("!*t", now)
+    if type(l) ~= "table" or type(u) ~= "table" then return 0 end
     local diff = (l.hour * 60 + l.min) - (u.hour * 60 + u.min)
     if l.yday ~= u.yday then diff = diff + ((l.year > u.year or (l.year == u.year and l.yday > u.yday)) and 1440 or -1440) end
     G.offsetKept = {minute = minute, date = date, secs = diff * 60}
@@ -3000,11 +3027,26 @@ end
 function ns.ownOffset(now) return G.localOffset(now) end
 
 -- Days and nights are counted on the game server's clock, so moving the computer's clock deals nothing new.
-function G.dayStart(now) return now - (now + G.localOffset(now)) % 86400 end
+function G.dayStart(now)
+    if type(now) ~= "number" or now < 86400 then return now - (now + G.localOffset(now)) % 86400 end
+    local l = date("*t", now)
+    if type(l) ~= "table" then return now - (now + G.localOffset(now)) % 86400 end
+    local est = now - (l.hour * 3600 + l.min * 60 + l.sec)
+    return est + (G.localOffset(now) - G.localOffset(est))
+end
+
+function G.localAt(now, hour)
+    local mid = G.dayStart(now)
+    local est = mid + hour * 3600
+    local t = est + (G.localOffset(mid) - G.localOffset(est))
+    local l = t >= 86400 and date("*t", t)
+    if type(l) == "table" and l.hour ~= hour % 24 then return est end
+    return t
+end
 
 function G.localDay(now) return math.floor((now + G.localOffset(now)) / 86400) end
 
-function G.toMidnight(now) return 86400 - (now + G.localOffset(now)) % 86400 end
+function G.toMidnight(now) return math.max(1, G.localAt(now, 24) - now) end
 
 function G.spanText(seconds)
     local m = math.max(1, math.ceil(seconds / 60))
@@ -3072,7 +3114,7 @@ function G.questiePlaces()
             end
         end
     end
-    G.questieIndex, G.questieCount = index, count
+    if count > 0 then G.questieIndex, G.questieCount = index, count end
     return index
 end
 
@@ -3086,12 +3128,18 @@ function G.questieNpc(list)
     local out = {name = okN and name or nil}
     if okS and type(spawns) == "table" then
         for zone, points in pairs(spawns) do
-            local p = type(points) == "table" and points[1]
-            if p and tonumber(p[1]) and tonumber(p[2]) then
-                out.zone = G.areaName(zone)
-                local okM, mapID = pcall(Q.z and Q.z.GetUiMapIdByAreaId or function() end, Q.z, zone)
-                if okM and tonumber(mapID) then out.pin = {mapID = mapID, x = p[1] / 100, y = p[2] / 100, name = out.name or "Quest giver"} end
-                break
+            if type(points) == "table" then
+                out.zone = out.zone or G.areaName(zone)
+                for _, p in ipairs(points) do
+                    local px, py = type(p) == "table" and tonumber(p[1]), type(p) == "table" and tonumber(p[2])
+                    if px and py and px >= 0 and px <= 100 and py >= 0 and py <= 100 then
+                        out.zone = G.areaName(zone)
+                        local okM, mapID = pcall(Q.z and Q.z.GetUiMapIdByAreaId or function() end, Q.z, zone)
+                        if okM and tonumber(mapID) then out.pin = {mapID = mapID, x = px / 100, y = py / 100, name = out.name or "Quest giver"} end
+                        break
+                    end
+                end
+                if out.pin then break end
             end
         end
     end
@@ -5698,7 +5746,7 @@ function G.publishRows(owner, sheet)
     sheet.content:Show()
 end
 
-function G.stageRows(content, count, row, done)
+function G.stageRows(content, count, row, done, fail)
     if not G.driver or G.measuring or count < 48 then
         if G.fills then G.fills[content] = nil end
         for i = 1, count do row(i) end
@@ -5706,7 +5754,7 @@ function G.stageRows(content, count, row, done)
         return
     end
     G.fills = G.fills or {}
-    G.fills[content] = {row=row, count=count, done=done, i=1}
+    G.fills[content] = {row=row, count=count, done=done, fail=fail, i=1}
     G.queueWork("fill")
 end
 
@@ -5718,6 +5766,7 @@ function G.fillStep()
         local ok, err = pcall(f.row, i)
         if not ok then
             G.fills[content] = nil
+            if f.fail then pcall(f.fail) end
             G.netCaught("window", err)
             G.warm = nil
             break
@@ -5725,7 +5774,12 @@ function G.fillStep()
         f.i = i + 1
         if f.i > f.count then
             G.fills[content] = nil
-            f.done()
+            local okD, errD = pcall(f.done)
+            if not okD then
+                if f.fail then pcall(f.fail) end
+                G.netCaught("window", errD)
+                G.warm = nil
+            end
             break
         end
         if start and G.speedClock() - start >= 2 then break end
@@ -6367,7 +6421,7 @@ function G.playAs(who)
     if P.away and P.away[c.name] then G.practiceSay(G.practiceReturn(c.name)) end   -- 0.260.0: one who is away comes back first
     if c.name ~= me then G.vow = nil end   -- 0.169.0: a vow stays with the character it was opened for
     if c.name ~= me and G.tour and not G.tour.offer then G.tour = nil; pcall(G.tourDraw) end   -- a tour walks the screens of whoever started it
-    if c.name ~= me then status:SetText("") end   -- 0.268.0: the line at the foot was for the character before
+    if c.name ~= me then status:SetText(""); G.planCleared = nil end   -- 0.268.0: the line at the foot was for the character before
     evidenceKey = nil   -- 0.252.0: the evidence on screen is of whoever wrote it
     if G.sermonBox and G.sermonBox.shownScene then
         G.sermonDraft()
@@ -6424,7 +6478,14 @@ function G.endPractice()
     pcall(refreshRoster)
     -- 0.252.0: your own timers that came due meanwhile, and what the guild sent.
     for _, fn in ipairs(P.late or {}) do pcall(fn) end
-    G.heardLate = P.heard
+    if type(P.heard) == "table" and #P.heard > 0 then
+        local kept = {}
+        if type(G.heardLate) == "table" then
+            for i = (G.heardAt or 0) + 1, #G.heardLate do kept[#kept + 1] = G.heardLate[i] end
+        end
+        for _, item in ipairs(P.heard) do kept[#kept + 1] = item end
+        G.heardLate, G.heardAt = kept, nil
+    end
     if frame:IsShown() then refresh() else pcall(G.layout) end
     return true, "Practice is over. You are yourself again, and your records come in as usual."
 end

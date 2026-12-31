@@ -481,7 +481,11 @@ end
 
 -- A typed action: do it, or open it.
 function G.searchDo(key)
-    if key == "phylactery" then return G.phylBox() end
+    if key == "phylactery" then
+        local ok, res = pcall(G.phylBox)
+        if not ok then return G.searchSay(ns.plainError(res)) end
+        return res
+    end
     if key == "call" then return _G.UDLBlackLedger_CallToArms() end
     if key == "proof" then return _G.UDLBlackLedger_CaptureProof() end
     if key == "check" then return G.check() end

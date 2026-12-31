@@ -108,7 +108,7 @@ function G.ulAddBox(kind, place)
             local name, where = G.boxText("UlName"), G.boxText("UlPlace")
             assert(ns.unlockKey(name) ~= "", "Type a name first")
             assert(s.kind == "rep" or ns.unlockKey(where) ~= "", "Type the place too")
-            G.pvePost("udl.unlock", {kind = s.kind, name = name:sub(1, 60), place = where:sub(1, 120), who = k.who and G.boxText("UlWho"):sub(1, 60) or "", n = k.num and tonumber(G.boxText("UlNum")) or 0})
+            G.pvePost("udl.unlock", {kind = s.kind, name = name:sub(1, 60), place = where:sub(1, 120), who = k.who and G.boxText("UlWho"):sub(1, 60) or "", n = k.num and tonumber(G.boxText("UlNum")) or 0, at = G.ulLater("unlocks", s.kind .. "|" .. ns.unlockKey(name) .. "|" .. ns.unlockKey(where))})
             for _, x in ipairs({"UlName", "UlWho", "UlNum"}) do if G.box.inputs[x] then G.box.inputs[x]:SetText("") end end
             return "Added for the guild: " .. name
         end}}}
@@ -518,7 +518,7 @@ function G.ulShareSend(now)
     local d = ns.repDrive(db)
     local s = G.ulSharing(d) and G.ulStanding(d.name)
     if not s then return false end
-    local fields = {name = d.name, standing = s.standing, have = math.max(0, math.floor(s.have)), max = math.max(0, math.floor(s.max))}
+    local fields = {name = d.name, standing = s.standing, have = math.max(0, math.floor(s.have)), max = math.max(0, math.floor(s.max)), at = G.ulLater("reps", ns.lowName(me))}
     if now then ns.pvePart(db, "ulsent")["udl.rep-share"] = nil end
     return G.ulSend("udl.rep-share", fields)
 end
@@ -663,11 +663,13 @@ function G.ulDayBox(id)
     assert(G.ulOn("raidplan"), G.ulOff("raidplan"))
     return G.pveBox({key = "ulgroups", title = "Day one: the first groups", line = function()
         local d = ns.pvePart(db, "dayone")[id]
-        return ("%s, %s%s. Groups of %d, %d ready"):format(d.name, ns.displayDate(d.when, true), G.ownText(d.when), d.size, #ns.dayReady(db, id, G.ulGone))
+        if type(d) ~= "table" or d.off or not d.name or not d.when then return "This date was removed" end
+        return ("%s, %s%s. Groups of %d, %d ready"):format(d.name, ns.displayDate(d.when, true), G.ownText(d.when), tonumber(d.size) or 40, #ns.dayReady(db, id, G.ulGone))
     end, rows = function()
         local d = ns.pvePart(db, "dayone")[id]
+        if type(d) ~= "table" or d.off or not d.name or not d.when then return nil end
         local ready = ns.dayReady(db, id, G.ulGone)
-        local groups, bench = ns.dayGroups(ready, d.size)
+        local groups, bench = ns.dayGroups(ready, tonumber(d.size) or 40)
         local out, role = {{stay = true, buttons = {{"Be ready", function() return G.ulReadyBox(d) end}, G.pveIC() and {"Plan it", function() return G.ulPlan(d.name, "Day one: " .. d.name) end, nil, nil, "Fills in a new event. You post it"} or nil}}}, {}
         for _, m in ipairs(ready) do role[m.name] = m.role end
         for _, g in ipairs(groups) do

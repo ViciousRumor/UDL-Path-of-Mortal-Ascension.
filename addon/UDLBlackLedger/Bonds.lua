@@ -56,6 +56,7 @@ function ns.bonds(db)
     tbl(b, "saves")       -- arrivals still inside the save window: {caller, warden, at, secs}
     tbl(b, "lures")       -- [id] = the Lure
     tbl(b, "spots")       -- [zone|spot] = {zone, spot, lures, caught}
+    tbl(b, "cleanCounts") -- [memberLower] = Clean Lures taken part in
     local a = tbl(b, "answered")
     a.total = tonumber(a.total) or 0
     tbl(a, "log")         -- {by, callAt, zone, enemy, at}, newest first
@@ -444,6 +445,13 @@ function ns.lureTick(db, now)
             local s = b.spots[key] or {zone = l.zone, spot = l.spot, lures = 0, caught = 0}
             s.lures, s.caught = s.lures + 1, s.caught + fell
             b.spots[key] = s
+            if r.grade == "Clean" then
+                local seen = {}
+                for _, n in ipairs(r.members) do
+                    local mk = short(n):lower()
+                    if mk ~= "" and not seen[mk] then seen[mk] = true; b.cleanCounts[mk] = (b.cleanCounts[mk] or 0) + 1 end
+                end
+            end
             l.reports = l.reports or {}
             table.insert(l.reports, 1, r)
             keep(l.reports, 10)
@@ -695,14 +703,17 @@ function ns.bondLogLines(db, questId, since)
             end
         end
     elseif q.name:find("^The Warden's Watch") then
-        local log = ns.bonds(db).mine.saveLog
+        local log, total = ns.bonds(db).mine.saveLog, 0
         for i = #log, 1, -1 do
             local s = log[i]
-            if s.at >= (since or 0) and #lines < 30 then
-                lines[#lines+1] = ("[BL-SAVE] Saved %s at %s: %s"):format(s.caller, date("!%Y-%m-%d %H:%M", s.at), s.how == "fled" and "the attacker fled" or "the attacker died")
+            if (tonumber(s.at) or 0) >= (since or 0) then
+                total = total + 1
+                if #lines < 30 then
+                    lines[#lines+1] = ("[BL-SAVE] Saved %s at %s: %s"):format(s.caller, date("!%Y-%m-%d %H:%M", s.at), s.how == "fled" and "the attacker fled" or "the attacker died")
+                end
             end
         end
-        table.insert(lines, 1, ("[BL-SAVES] Saves as a Warden since this Path was approved: %d"):format(#lines))
+        table.insert(lines, 1, ("[BL-SAVES] Saves as a Warden since this Path was approved: %d"):format(total))
     end
     return lines
 end

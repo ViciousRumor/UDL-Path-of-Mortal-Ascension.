@@ -23,14 +23,14 @@ for name in ([[sceneDrafts typed ads after askSeen avengers avoid awayMemo backu
     ghost ghostCleared ghostMine goals goodStrangers grounds guests guildSetup guildWar handbookRead heard hunt hunted intel jobLists joinedOn
     judgmentRecords kept keptKnown keptTold keyBook killTest knownMembers lastSeen lastSession lastWords lean left lfg likely linesVotes logState marks
     matchKills matchups memberEntries mercy missing myAlts myPlan myRecord myRecruit myRecruitTitle newsJson noticeReads oathFind omens pastAsked path
-    peopleVotes phylactery planChoices planPicks posted pressure proofs pve questBook questions queue raidBack raidDone raidHold rally rankReadyNoted
+    peopleVotes phylactery planChoices planPicks posted pressure pve questBook questions queue raidBack raidDone raidHold rally rankReadyNoted
     rares recentKills recoverAnswered recovery recruitLines recruitRights refusedAlts replays restoreParts reviews rites roads rosterBook rulings runs
     sacrifices saga savedWarbands scenes seasons seatList seatVotes seen sentAt sentPetitions sermon settingsBackups soulGuild souls strike talk tally
     thanked thanksLog tips titles ui unfinished unsent verifiedSeen votes vows war warChronicle warfrontLog watchMinutes whispers wingProgress
     wraith]]):gmatch("%a+") do ns.SAVED_BOOKS[#ns.SAVED_BOOKS+1] = name end
 for name in ([[activities attendance bloodings bossRules bounties calls campaignDeeds campaigns chronicles councilNotes councilVotes credits decisions epics
     events examinations guildBattles guildBounties guildHunts guildNotices guildRuns hellos history judgments log members memberState mentorNotes news noteShares
-    orderReviews outbox petitions polls premades received seals sightings sights signups tourneys warbands warHistory wars
+    orderReviews outbox petitions polls premades proofs received seals sightings sights signups tourneys warbands warHistory wars
     witness]]):gmatch("%a+") do ns.SAVED_ROWS[#ns.SAVED_ROWS+1] = name end
 -- The parts of ui that are tables, and those that are not.
 ns.SAVED_UI = {alerts = "table", features = "table", hidden = "table", notices = "table", opened = "table", order = "table", pins = "table", recent = "table",
@@ -40,17 +40,17 @@ ns.SAVED_UI = {alerts = "table", features = "table", hidden = "table", notices =
     defaultRole = "string", dotSize = "string", emblem = "string", fonts = "string", menu = "string", profile = "string", tab = "string", theme = "string",
     view = "string"}
 ns.SAVED_WORDS = {chronicleLog = "string", mentor = "string", myMain = "string", rankEntry = "string", recruitLinesAt = "string", recruitLinesJson = "string",
-    udlRank = "string", courierSeq = "number", keptSeq = "number", lfgUntil = "number", recentHK = "number", restoredAt = "number", thanksTotal = "number"}
+    udlRank = "string", courierSeq = "number", keptSeq = "number", lfgUntil = "number", recentHK = "number", thanksTotal = "number"}
 -- The parts of those books that are tables. The book's own reader starts a missing one again.
 ns.SAVED_PARTS = {ads = "helped nights posts", avoid = "mine removed shared told", cap = "asked asks members", crown = "glory mine reclaims reigns status thefts",
-    bonds = "answered asks broke calls claims gone lures mine pairs saves spots wardens", daily = "days", duels = "asks list", games = "draft oracle seer",
+    bonds = "answered asks broke calls claims cleanCounts gone lures mine pairs saves spots wardens", daily = "days", duels = "asks list", games = "draft oracle seer",
     grounds = "days held picks weeks", guildWar = "book enemies kos seen", hunt = "kills pending", hunted = "foes skulls", intel = "aar ganks seenGank",
     keyBook = "cards members ticks turned", lastWords = "all", left = "members taken told", logState = "skills zones", marks = "counts fought names seasons",
     myRecord = "ranks", omens = "cells classes foes marked recent", phylactery = "paid payouts seen words", questBook = "logs starters",
     reviews = "inbox mine", rites = "draft guild mine records", rosterBook = "bans former log members", runs = "list",
     saga = "chain deeds epithets lines pins seen", soulGuild = "board feed hunger seen", souls = "codex log ranks recent rush tiers", tally = "members track",
     unfinished = "asks done hidden members", war = "deaths enemies kills recaps", whispers = "list", wraith = "nights reported"}
-ns.SAVED_NUMBERS = {logState = "kills", war = "bestStreak streak", souls = "bestRush earned held run spent", myRecord = "firstSeen"}
+ns.SAVED_NUMBERS = {banner = "at downAt", logState = "kills", war = "bestStreak streak", souls = "bestRush earned held run spent", myRecord = "firstSeen"}
 -- Books whose entries are all of one kind, and what an entry of a list must hold.
 ns.SAVED_OF = {awayMemo = "number", evidenceCodes = "string", folded = "table", heard = "number", judgmentRecords = "string", newsJson = "string", seen = "number"}
 ns.SAVED_HOLDS = {
@@ -58,9 +58,10 @@ ns.SAVED_HOLDS = {
     guildBattles = {start = "number", minutes = "number"}, guildHunts = {to = "number"},
     guildBounties = {claims = "table", zones = "table", adds = "table", shares = "number", ends = "number"},
     premades = {start = "number"}, tourneys = {fighters = "table", rounds = "table", at = "number"},
-    outbox = {json = "string", created = "number", to = "table"}, events = {startsAt = "string"}, bounties = {placedAt = "string", expiresOn = "string", target = "string"}}
+    outbox = {json = "string", created = "number", to = "table"}, events = {startsAt = "string"}, bounties = {placedAt = "string", expiresOn = "string", target = "string"},
+    attendance = {startsAt = "string", names = "table"}}
 -- A book that is no use without these is dropped whole.
-ns.SAVED_NEEDS = {path = "id rank quests", decreeDraft = "class ranks tier"}
+ns.SAVED_NEEDS = {path = "id rank quests", decreeDraft = "class ranks tier", seatList = "json archLich officers recordedAt"}
 local function mend(t, k, kind)
     if t[k] == nil or type(t[k]) == kind and t[k] == t[k] then return 0 end
     t[k] = nil
@@ -105,7 +106,14 @@ function ns.mendSaved(db)
             db.path, n = nil, n + 1
         end
     end
+    if db.seatList and (type(db.seatList.json) ~= "string" or type(db.seatList.archLich) ~= "string"
+        or type(db.seatList.officers) ~= "table" or type(db.seatList.recordedAt) ~= "string") then
+        db.seatList, n = nil, n + 1
+    end
     for k, kind in pairs(ns.SAVED_WORDS) do n = n + mend(db, k, kind) end
+    if db.restoredAt ~= nil and type(db.restoredAt) ~= "string" and not (type(db.restoredAt) == "number" and db.restoredAt == db.restoredAt) then
+        db.restoredAt, n = nil, n + 1
+    end
     if db.ui then for k, kind in pairs(ns.SAVED_UI) do n = n + mend(db.ui, k, kind) end end
     return db, n
 end
@@ -247,6 +255,15 @@ end
 
 -- Replace this character's records with the backup's. The current records are kept first, so Undo
 -- restore can put them back. Whole records are replaced; nothing is merged or duplicated.
+local function readyRestored(db)
+    db.judgments = type(db.judgments) == "table" and db.judgments or {}
+    db.outbox = type(db.outbox) == "table" and db.outbox or {}
+    db.seen = type(db.seen) == "table" and db.seen or {}
+    db.log = type(db.log) == "table" and db.log or {}
+    db.logState = type(db.logState) == "table" and db.logState or {}
+    db.logState.zones = type(db.logState.zones) == "table" and db.logState.zones or {}
+    db.logState.skills = type(db.logState.skills) == "table" and db.logState.skills or {}
+end
 function ns.restoreRecords(db, records, stamp)
     local packed = ns.packRecords(db)
     db.backupPrevious = {packed = packed, check = ns.backupCheck(packed), at = stamp}
@@ -257,8 +274,9 @@ function ns.restoreRecords(db, records, stamp)
         if not SKIP[k] and k ~= "ui" then db[k] = v end
     end
     db.restoreParts = nil
-    db.judgments = db.judgments or {}
     db.restoredAt = stamp
+    ns.mendSaved(db)
+    readyRestored(db)
 end
 function ns.undoRestore(db, stamp)
     local prev = db.backupPrevious
@@ -282,7 +300,7 @@ function ns.undoRestore(db, stamp)
     for k in pairs(db) do if not SKIP[k] and k ~= "ui" then db[k] = nil end end
     for k, v in pairs(records) do if not SKIP[k] and k ~= "ui" then db[k] = v end end
     db.backupPrevious = nil
-    db.judgments = db.judgments or {}
+    readyRestored(db)
     return true
 end
 
@@ -409,10 +427,17 @@ function ns.receiveRecoverBundle(db, record, sender, me, roster)
     end)
     local restored = 0
     for _, r in ipairs(ready) do
-        -- Replayed as if its signer sent it: the usual checks then decide whether this character keeps it.
+        -- Replayed as if its signer sent it: consensus above already verified current Council (and Arch Lich).
         local who = signer(r.record)
-        if who and ns.rosterEntry(roster, who) then
-            local kind = ns.receive(db, r.json, who, me, roster, true)
+        if type(who) == "string" and who ~= "" then
+            local replayRoster = roster
+            local m, whoKey = ns.rosterEntry(roster, who)
+            if not (m and m.rank == "Inner Council") then
+                replayRoster = {}
+                for k, v in pairs(roster or {}) do replayRoster[k] = v end
+                replayRoster[whoKey or who] = {rank = "Inner Council"}
+            end
+            local kind = ns.receive(db, r.json, who, me, replayRoster, true)
             -- One that is refused is tried again with the next bundle.
             if kind then restored, recovery.applied[r.json], recovery.seen[r.json] = restored + 1, true, nil end
         end

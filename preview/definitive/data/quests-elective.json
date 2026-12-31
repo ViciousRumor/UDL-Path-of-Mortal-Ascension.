@@ -4852,7 +4852,8 @@
     "activity": "PvP",
     "body": "> “The dead do not sleep. Someone keeps the watch.”\n\nObjectives:\n\n- Follows The Warden's Watch I, which must be verified first.\n- Save 8 guildmates as a Warden of the Veil.\n- A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.\n- Counts are totals since your Path was approved.",
     "verification": "Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "after": "UDL-SE-0379"
   },
   {
     "id": "UDL-SE-0381",
@@ -4863,7 +4864,8 @@
     "activity": "PvP",
     "body": "> “The dead do not sleep. Someone keeps the watch.”\n\nObjectives:\n\n- Follows The Warden's Watch II, which must be verified first.\n- Save 15 guildmates as a Warden of the Veil.\n- A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.\n- Counts are totals since your Path was approved.",
     "verification": "Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "after": "UDL-SE-0380"
   },
   {
     "id": "UDL-SE-0382",
@@ -4874,7 +4876,8 @@
     "activity": "PvP",
     "body": "> “The dead do not sleep. Someone keeps the watch.”\n\nObjectives:\n\n- Follows The Warden's Watch III, which must be verified first.\n- Save 25 guildmates as a Warden of the Veil.\n- A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.\n- Counts are totals since your Path was approved.",
     "verification": "Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "after": "UDL-SE-0381"
   },
   {
     "id": "UDL-SE-0383",
@@ -4885,6 +4888,7 @@
     "activity": "PvP",
     "body": "> “The dead do not sleep. Someone keeps the watch.”\n\nObjectives:\n\n- Follows The Warden's Watch IV, which must be verified first.\n- Save 35 guildmates as a Warden of the Veil.\n- A save counts when you arrive at a guildmate's Call to Arms and the attacker dies or flees within 3 minutes.\n- Counts are totals since your Path was approved.",
     "verification": "Black Ledger: Attach game log lists each save with the guildmate and the time. Inner Council checks it against the guild's war record and the call.",
-    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed"
+    "status": "Sworn Oath from the Oath pool, approved by the owner. Verification procedure proposed",
+    "after": "UDL-SE-0382"
   }
 ]

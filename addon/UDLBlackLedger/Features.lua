@@ -516,8 +516,8 @@ end
 function ns.foldAwayTrackers(ui, keys, now)
     ui.foldedTrackers = type(ui.foldedTrackers) == "table" and ui.foldedTrackers or {}
     for _, key in ipairs(keys) do
-        if ui.trackers[key] then ui.trackers[key].shown = false; ui.foldedTrackers[key] = true end
-        if ui.trackerUse then ui.trackerUse[key] = nil end
+        if type(ui.trackers) == "table" and type(ui.trackers[key]) == "table" then ui.trackers[key].shown = false; ui.foldedTrackers[key] = true end
+        if type(ui.trackerUse) == "table" then ui.trackerUse[key] = nil end
     end
     ui.foldAskedAt = now
 end

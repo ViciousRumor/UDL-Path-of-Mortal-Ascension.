@@ -53,6 +53,8 @@ end
 -- Interested uses short names. A duplicate short name or an unknown team cannot identify a teammate.
 function ns.pvpShortlist(rows, who, realm, policy, allowed)
     local mine, counts, out = nil, {}, {}
+    local normRealm = type(realm) == "string" and realm:gsub("[%s'%-]", ""):lower() or nil
+    if normRealm == "" then normRealm = nil end
     for _, r in ipairs(rows) do
         local key = r.name:lower()
         counts[key] = (counts[key] or 0) + 1
@@ -64,7 +66,7 @@ function ns.pvpShortlist(rows, who, realm, policy, allowed)
         if type(full) ~= "string" or full == "" then return false end
         if full == row.name then return true end
         local suffix = full:match("^[^%-]+%-(.+)$")
-        return suffix and realm and suffix:gsub("[%s']", ""):lower() == realm
+        return suffix and normRealm and suffix:gsub("[%s'%-]", ""):lower() == normRealm
     end
     if not localName(mine) then return out end
     for _, r in ipairs(rows) do

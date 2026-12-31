@@ -217,16 +217,18 @@ end
 function ns.newCourier(db, env, onReceive)
     -- held: outbox ids that wait out the undo time (0.138.0), kept in memory only, so a reload lets them go.
     local courier = {queue = {}, partial = {}, pending = {}, heard = {}, known = {}, held = {}, slow = {}}
-    db.outbox = db.outbox or {}
-    db.seen = db.seen or {}
+    local function outbox() if type(db.outbox) ~= "table" then db.outbox = {} end return db.outbox end
+    local function seen() if type(db.seen) ~= "table" then db.seen = {} end return db.seen end
+    outbox(); seen()
 
     -- Send a record to a set of recipients ({Name = true}). Returns its delivery id.
     function courier.post(json, recipients, label)
         assert(#json <= CHUNK * MAX_PARTS, "Record is too large to send in game")
+        local ob = outbox()
         -- A counter that never repeats keeps two messages from the same second apart.
         db.courierSeq = ((db.courierSeq or 0) + 1) % 4294967296
         local id = ("%x%04x%x"):format(env.now(), env.random(65535), db.courierSeq)
-        while db.outbox[id] do
+        while ob[id] do
             db.courierSeq = db.courierSeq + 1
             id = ("%x%04x%x"):format(env.now(), env.random(65535), db.courierSeq)
         end
@@ -236,7 +238,7 @@ function ns.newCourier(db, env, onReceive)
             local _, key = ns.rosterEntry(roster, name)
             to[key or short(name)] = {done = false, last = 0}
         end
-        db.outbox[id] = {json = json, to = to, created = env.now(), label = label, n = db.courierSeq}
+        ob[id] = {json = json, to = to, created = env.now(), label = label, n = db.courierSeq}
         local hold = courier.holding
         if hold then
             courier.held[id] = hold
@@ -276,18 +278,18 @@ function ns.newCourier(db, env, onReceive)
     -- Queue what waits, oldest first: a record can depend on the one sent before it, as a shared comment does on
     -- its seal. Call on a timer and when the guild roster changes.
     function courier.pump()
-        local now, roster, ids = env.now(), env.roster(), {}
-        for id, item in pairs(db.outbox) do
-            if now - item.created > EXPIRE then db.outbox[id] = nil
+        local now, roster, ids, ob, sn = env.now(), env.roster(), {}, outbox(), seen()
+        for id, item in pairs(ob) do
+            if now - item.created > EXPIRE then ob[id] = nil
             elseif not courier.held[id] then ids[#ids+1] = id end
         end
         table.sort(ids, function(a, b)
-            local x, y = db.outbox[a], db.outbox[b]
+            local x, y = ob[a], ob[b]
             if x.created ~= y.created then return x.created < y.created end
             if (x.n or 0) ~= (y.n or 0) then return (x.n or 0) < (y.n or 0) end
             return a < b
         end)
-        for _, id in ipairs(ids) do queueRecord(id, db.outbox[id], now, roster) end
+        for _, id in ipairs(ids) do queueRecord(id, ob[id], now, roster) end
         for key, partial in pairs(courier.partial) do
             if now - partial.started > PARTIAL then courier.partial[key] = nil end
         end
@@ -295,8 +297,8 @@ function ns.newCourier(db, env, onReceive)
         for key, at in pairs(courier.heard) do
             if now - at > 3600 then courier.heard[key] = nil end
         end
-        for key, at in pairs(db.seen) do
-            if now - at > EXPIRE then db.seen[key] = nil end
+        for key, at in pairs(sn) do
+            if now - at > EXPIRE then sn[key] = nil end
         end
     end
 
@@ -463,21 +465,22 @@ function ns.newCourier(db, env, onReceive)
     -- Undo (0.138.0): while courier.holding is set ({sent = 0, order = {}}), what is sent waits in it. Then it is
     -- let go, in the order it was sent, or dropped unsent.
     function courier.release(hold)
-        local now, roster = env.now(), env.roster()
+        local now, roster, ob = env.now(), env.roster(), outbox()
         for _, what in ipairs(hold.order) do
             if type(what) == "table" then
                 before(what[1] and what[1].about)
                 for _, message in ipairs(what) do courier.queue[#courier.queue+1] = message end
             else
                 courier.held[what] = nil
-                if db.outbox[what] then queueRecord(what, db.outbox[what], now, roster) end
+                if ob[what] then queueRecord(what, ob[what], now, roster) end
             end
         end
         hold.order = {}
     end
     function courier.drop(hold)
+        local ob = outbox()
         for _, what in ipairs(hold.order) do
-            if type(what) ~= "table" then courier.held[what] = nil; db.outbox[what] = nil end
+            if type(what) ~= "table" then courier.held[what] = nil; ob[what] = nil end
         end
         hold.order = {}
     end
@@ -513,8 +516,8 @@ function ns.newCourier(db, env, onReceive)
             local id, part, parts, body = text:match("^D:(%x+):(%d+):(%d+):(.*)$")
             part, parts = tonumber(part), tonumber(parts)
             if not (id and part and parts) or part < 1 or parts < part or parts > MAX_PARTS then return end
-            local key = from .. ":" .. id
-            if db.seen[key] or (resolved and raw ~= from and db.seen[raw .. ":" .. id]) then
+            local key, sn = from .. ":" .. id, seen()
+            if sn[key] or (resolved and raw ~= from and sn[raw .. ":" .. id]) then
                 courier.queue[#courier.queue+1] = {sender, "A:" .. id}
                 return
             end
@@ -532,7 +535,7 @@ function ns.newCourier(db, env, onReceive)
             local json = table.concat(partial.got, "", 1, parts)
             local ok, kept, reason = pcall(onReceive, json, from)
             if ok and kept then
-                db.seen[key] = env.now()
+                seen()[key] = env.now()
                 courier.queue[#courier.queue+1] = {sender, "A:" .. id}
             else
                 reason = ok and reason or "error"
@@ -541,7 +544,7 @@ function ns.newCourier(db, env, onReceive)
         elseif kind == "A" or kind == "R" then
             if ambiguous then return end
             local id, reason = text:match("^[AR]:(%x+):?(.*)$")
-            local item = id and db.outbox[id]
+            local item = id and outbox()[id]
             if not item then return end
             local target, state = from, item.to[from]
             if not state and resolved then
@@ -569,7 +572,7 @@ function ns.newCourier(db, env, onReceive)
         name = resolved or short(name)
         if name == "" then return end
         courier.known[name] = true
-        for _, item in pairs(db.outbox) do
+        for _, item in pairs(outbox()) do
             local state = item.to[name]
             if state and not state.done then state.attempts, state.last, state.noAddon = 0, 0, nil end
             if resolved then
@@ -585,7 +588,7 @@ function ns.newCourier(db, env, onReceive)
 
     -- Who has and has not confirmed a record.
     function courier.status(id)
-        local item = db.outbox[id]
+        local item = outbox()[id]
         if not item then return nil end
         local delivered, waiting, refused = {}, {}, {}
         for name, state in pairs(item.to) do

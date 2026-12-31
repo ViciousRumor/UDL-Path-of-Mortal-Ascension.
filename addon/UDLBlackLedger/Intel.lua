@@ -119,12 +119,12 @@ function ns.noteGank(db, record, sender, now, private)
     local map, x, y, at = tonumber(record.map), tonumber(record.x), tonumber(record.y), tonumber(record.at)
     local zoneOnly = record.map == nil and record.x == nil and record.y == nil and type(record.zone) == "string" and record.zone ~= ""
     if not at or not (zoneOnly or map and map > 0 and x and y and x >= 0 and x <= 10000 and y >= 0 and y <= 10000) then return nil, "invalid place" end
-    if record.kind ~= "wraith" and type(record.enemy) ~= "string" then return nil, "no enemy named" end
+    if (record.kind ~= "wraith" or record.enemy ~= nil) and type(record.enemy) ~= "string" then return nil, "no enemy named" end
     local key = tostring(sender):lower() .. "|" .. record.kind .. "|" .. at
     if i.seenGank[key] then return "gank", key end
     i.seenGank[key] = at
     if ns.noteHarm and record.enemy ~= "" and record.kind ~= "wraith" then ns.noteHarm(record.enemy, sender, record.kind, now or at) end
-    table.insert(i.ganks, 1, {by = ns.shortName(sender), kind = record.kind, enemy = record.enemy ~= "" and record.enemy or nil,
+    table.insert(i.ganks, 1, {by = ns.shortName(sender), kind = record.kind, enemy = type(record.enemy) == "string" and record.enemy ~= "" and record.enemy or nil,
         mapID = map, x = x and x / 10000, y = y and y / 10000, zone = record.zone, at = at, private = private})
     while #i.ganks > ns.GANK_KEEP do table.remove(i.ganks) end
     for k, t in pairs(i.seenGank) do if t < (now or at) - 30 * 86400 then i.seenGank[k] = nil end end
@@ -142,13 +142,13 @@ ns.GANK_WINDOWS = {{label = "24 hours", seconds = 86400}, {label = "7 days", sec
 function ns.gankMarks(db, now, seconds)
     local out = {}
     for _, g in ipairs(ns.intel(db).ganks) do
-        if not seconds or g.at >= now - seconds then out[#out+1] = g end
+        if type(g) == "table" and (not seconds or (type(g.at) == "number" and g.at >= now - seconds)) then out[#out+1] = g end
     end
     return out
 end
 function ns.gankLabel(g)
-    if g.kind == "wraith" then return ("%s saw %s as a Wraith, %s"):format(g.by or "?", g.enemy or "an enemy", ns.displayDate(g.at, true)) end
-    return ("%s %s%s, %s"):format(g.by or "?", g.kind == "killed" and "killed" or "attacked", g.enemy and (" by " .. g.enemy) or "",
+    if g.kind == "wraith" then return ("%s saw %s as a Wraith, %s"):format(tostring(g.by or "?"), type(g.enemy) == "string" and g.enemy ~= "" and g.enemy or "an enemy", ns.displayDate(g.at, true)) end
+    return ("%s %s%s, %s"):format(tostring(g.by or "?"), g.kind == "killed" and "killed" or "attacked", type(g.enemy) == "string" and g.enemy ~= "" and (" by " .. g.enemy) or "",
         ns.displayDate(g.at, true))
 end
 

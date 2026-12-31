@@ -273,7 +273,7 @@ function ns.warTrim(db, now)
 end
 
 function ns.receiveWar(db, json, record, sender, me, roster, now)
-    now = now or time()
+    now = now or (GetServerTime and GetServerTime() or time())
     local member = roster[sender]
     if not member then return nil, "not a guild member" end
     if record.schema == "udl.war-event" then

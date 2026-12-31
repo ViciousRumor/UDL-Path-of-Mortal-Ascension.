@@ -183,7 +183,10 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
         -- 0.253.0: a decision heard again, or after a newer one or its own judgment, changes nothing.
         local on = db.epics and db.epics[c.draftId]
         -- The judgment may come first. The Squire needs the approval beside it to offer again.
-        if on and not on.review and on.judgment and ns.jsonPart(ns.jsonPart(on.judgment, "packet") or "", "review") == minified then on.review = minified end
+        if on and not on.review and on.judgment and ns.jsonPart(ns.jsonPart(on.judgment, "packet") or "", "review") == minified then
+            on.review = minified
+            if not on.customization then on.customization = ns.jsonPart(minified, "customization") end
+        end
         if on and (on.status == "Verified" or on.review == minified or ns.keptIsNewer(on.review, record)
             or on.judgment and ns.jsonPart(ns.jsonPart(on.judgment, "packet") or "", "review") == minified) then return "epic", c.draftId end
         local okKept, keptReview = pcall(ns.decode, on and on.review or "")
@@ -211,14 +214,22 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
         if why then return nil, why end
         local undone = ns.isUndo(entry.status, record.status)
         entry.judgment, entry.status = minified, record.status
+        local pkt = ns.jsonPart(minified, "packet")
+        local rev = pkt and ns.jsonPart(pkt, "review")
+        if not entry.petition and pkt then entry.petition = pkt end
+        if not entry.customization and rev then entry.customization = ns.jsonPart(rev, "customization") end
         if undone then
             -- 0.254.0: the Arch Lich took the verification back.
-            if ns.sameName(c.character, me) and db.path and db.path.id == c.draftId then db.epicVerified = nil end
+            local any = false
+            for _, e in pairs(db.epics or {}) do
+                if type(e) == "table" and e.status == "Verified" and ns.sameName(e.character, c.character) then any = true; break end
+            end
+            if ns.sameName(c.character, me) and db.path and db.path.rank == "Squire" and not any then db.epicVerified = nil end
             local m = db.members and db.members[c.character:lower()]
-            if m then m.epicVerified = nil end
+            if m and not any then m.epicVerified = nil end
         end
         if record.status == "Verified" then
-            if ns.sameName(c.character, me) and db.path and db.path.id == c.draftId then db.epicVerified = true end
+            if ns.sameName(c.character, me) and db.path and db.path.rank == "Squire" then db.epicVerified = true end
             db.members = db.members or {}
             local key = c.character:lower()
             db.members[key] = db.members[key] or {}

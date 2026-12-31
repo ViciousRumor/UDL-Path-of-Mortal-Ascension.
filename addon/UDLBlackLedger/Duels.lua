@@ -228,9 +228,13 @@ function ns.receiveTourneyState(db, record, sender, roster, now, me)
     local t = {id = record.id, organizer = short(sender), name = tostring(record.name):sub(1, 40), format = record.format == "double" and "double" or "single",
         bestOf = tonumber(record.bestOf) == 3 and 3 or 1, rule = tostring(record.rule or ""):sub(1, 120), place = tostring(record.place or ""):sub(1, 60),
         at = tonumber(record.at) or now, fighters = {}, losses = {}, rounds = {}, state = "Sign-ups"}
+    local seen = {}
     for _, f in ipairs(record.fighters) do
         if type(f) ~= "string" or f == "" or #f > 40 then return nil, "invalid tournament" end
-        t.fighters[#t.fighters+1] = short(f)
+        local name = short(f)
+        if seen[name:lower()] then return nil, "invalid tournament" end
+        seen[name:lower()] = true
+        t.fighters[#t.fighters+1] = name
     end
     if record.started == true then
         if #t.fighters < ns.TOURNEY_SIZES.min then return nil, "at least 4 fighters" end

@@ -113,7 +113,7 @@ end
 local oldReceive = ns.receive
 function ns.receive(db, json, sender, me, roster, sealed)
     local kind, why, reply = oldReceive(db, json, sender, me, roster, sealed)
-    if kind and kind ~= "war-known" and kind ~= "tourney-known" and sender ~= me and type(json) == "string" then
+    if kind and kind ~= "war-known" and kind ~= "tourney-known" and not ns.sameName(ns.shortName(sender), ns.shortName(me)) and type(json) == "string" then
         ns.heardMark(db, json:match('"schema"%s*:%s*"([^"]+)"'), GetServerTime and GetServerTime() or time())
     end
     return kind, why, reply

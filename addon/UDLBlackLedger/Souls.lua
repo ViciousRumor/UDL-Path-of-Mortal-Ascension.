@@ -238,7 +238,7 @@ function ns.soulRoomUsed(s, key, now)
 end
 -- Times a daily key was used today, without counting one more.
 function ns.soulTimesUsed(s, key, now)
-    return type(s.times) == "table" and s.times.day == ns.dayKey(now) and s.times.n[tostring(key):lower()] or 0
+    return type(s.times) == "table" and type(s.times.n) == "table" and type(s.times.day) == "string" and ns.dayKey(now) <= s.times.day and s.times.n[tostring(key):lower()] or 0
 end
 -- The guild's number for a limit. Outside the panel there is no ledger, so no limit.
 function ns.soulMost(key)
@@ -320,7 +320,7 @@ ns.SOUL_SAME = 5        -- times a day the same enemy pays you
 ns.SOUL_PAIR = 3        -- times a day one caller pays the same Warden, each way
 function ns.soulTimes(s, key, max, now)
     local day = ns.dayKey(now)
-    if type(s.times) ~= "table" or s.times.day ~= day then s.times = {day = day, n = {}} end
+    if type(s.times) ~= "table" or type(s.times.n) ~= "table" or type(s.times.day) ~= "string" or day > s.times.day then s.times = {day = day, n = {}} end
     key = tostring(key):lower()
     local n = (s.times.n[key] or 0) + 1
     if n > max then return false end

@@ -38,7 +38,7 @@ function ns.newBattle(input)
     assert(oneOf(ns.BATTLE_LENGTHS, input.minutes) and oneOf(ns.BATTLE_TEAMS, input.team) and oneOf(ns.BATTLE_AREAS, input.radius), "Choose the area, length and team size")
     assert(#rules <= ns.BATTLE_RULES, "Keep the rules to 200 letters")
     assert(input.radius == 0 or (tonumber(input.map) and tonumber(input.x) and tonumber(input.y)), "Stand on the spot and press My spot, or choose Whole zone")
-    return {id = ("gb-%d-%s"):format(input.now, guild:lower():gsub("[^%w]", "")), by = input.by, guild = guild, zone = zone, map = input.radius > 0 and input.map or 0,
+    return {id = ("gb-%d-%s"):format(input.now, ns.idSlug(guild, true)), by = input.by, guild = guild, zone = zone, map = input.radius > 0 and input.map or 0,
         x = input.radius > 0 and input.x or 0, y = input.radius > 0 and input.y or 0, radius = input.radius, when = input.when, start = math.floor(input.start),
         minutes = input.minutes, team = input.team, rules = rules, status = "Challenge", at = input.now}
 end

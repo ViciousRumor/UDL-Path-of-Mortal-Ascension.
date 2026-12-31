@@ -63,7 +63,7 @@ end
 
 function ns.proofsFor(db, questId)
     local out = {}
-    for _, r in ipairs(ns.proofs(db)) do if r.questId == questId then out[#out+1] = r end end
+    for _, r in ipairs(ns.proofs(db)) do if type(r) == "table" and r.questId == questId then out[#out+1] = r end end
     return out
 end
 
@@ -71,8 +71,8 @@ end
 function ns.proofLogLines(db, questId, since)
     local lines = {}
     for _, r in ipairs(ns.proofsFor(db, questId)) do
-        if r.state == "Captured" and r.at >= (since or 0) then
-            lines[#lines+1] = ("[BL-PROOF] %s - %s, %s, %s"):format(date("!%Y-%m-%d %H:%M:%S", r.at), r.file,
+        if r.state == "Captured" and type(r.at) == "number" and r.at >= (since or 0) then
+            lines[#lines+1] = ("[BL-PROOF] %s - %s, %s, %s"):format(date("!%Y-%m-%d %H:%M:%S", r.at), tostring(r.file or ""),
                 tostring(r.character), tostring(r.rank))
         end
     end

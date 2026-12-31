@@ -915,7 +915,8 @@ function G.practiceDungeonFill()
     elseif step == "yes" then
         if not G.cwFillIsDungeon() then left() end
         ns.fillBook(db).mine.asked[mate:lower()] = mate
-        G.onFill(select(2, ns.receiveFill(db, ns.decode(ns.buildFill(mate, "yes", place, "Healer", nil, time())), mate, roster, time())))
+        local now = G.serverNow()
+        G.onFill(select(2, ns.receiveFill(db, ns.decode(ns.buildFill(mate, "yes", place, "Healer", nil, now)), mate, roster, now)))
         line = mate .. " said yes. Press Invite"
     elseif step == "inside" then
         left()
@@ -924,9 +925,10 @@ function G.practiceDungeonFill()
     else
         ns.fillBook(db).mine, P.fillRaid = nil, nil
         G.cwRunLeft()
-        local r = ns.decode(ns.buildFill(mate, "ask", place, "Healer", nil, time()))
+        local now = G.serverNow()
+        local r = ns.decode(ns.buildFill(mate, "ask", place, "Healer", nil, now))
         r.next, r.from, r.to, r.lead = "Malor the Zealous", 58, 60, mate
-        G.onFill(select(2, ns.receiveFill(db, r, mate, roster, time())))
+        G.onFill(select(2, ns.receiveFill(db, r, mate, roster, now)))
         line = mate .. " asks you. You read the role, the next boss and the level. Press Accept or Not now"
     end
     G.fillDraw()

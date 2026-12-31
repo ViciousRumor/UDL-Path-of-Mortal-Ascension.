@@ -43,6 +43,7 @@ function ns.gameTestNote(db, key, yes, n)
     if not ns.GAME_TEST_BY[key] then return nil end
     local b = book(db)
     local r = type(b[key]) == "table" and b[key] or {yes = 0, no = 0}
+    r.yes, r.no = tonumber(r.yes) or 0, tonumber(r.no) or 0
     b[key] = r
     if yes then r.yes = r.yes + 1 else r.no = r.no + 1 end
     if tonumber(n) then r.last = tonumber(n) end
@@ -63,8 +64,9 @@ function ns.gameTestLine(db, t)
     local a = ns.gameTestAnswer(db, t.key)
     if a == nil then return ("%s: not tried. %s"):format(t.name, t.how) end
     local r = db.gameTest[t.key]
-    if a then return ("%s: works, %d of %d tries. %s"):format(t.name, r.yes, r.yes + r.no, r.last and LAST[t.key]:format(r.last) or "") end
-    return ("%s: blocked, %d tries. %s"):format(t.name, r.no, t.no)
+    local yes, no, last = tonumber(r.yes) or 0, tonumber(r.no) or 0, tonumber(r.last)
+    if a then return ("%s: works, %d of %d tries. %s"):format(t.name, yes, yes + no, last and LAST[t.key] and LAST[t.key]:format(last) or "") end
+    return ("%s: blocked, %d tries. %s"):format(t.name, no, t.no)
 end
 function ns.gameTestLines(db)
     local out = {}

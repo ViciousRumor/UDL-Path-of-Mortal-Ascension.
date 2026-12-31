@@ -1023,13 +1023,13 @@ end
 function G.newsLocal(at)
     local y, mo, d, h, mi = tostring(at):match("^(%d+)%-(%d+)%-(%d+)T(%d+):(%d+)")
     if not y then return tostring(at):sub(1, 10), "" end
-    local ok, t = pcall(function()
-        local now = time()
-        local offset = now - time(date("!*t", now))
-        return time({year = tonumber(y), month = tonumber(mo), day = tonumber(d), hour = tonumber(h), min = tonumber(mi), sec = 0}) + offset
-    end)
-    if not ok or type(t) ~= "number" then return tostring(at):sub(1, 10), h .. ":" .. mi end
-    return date("%Y-%m-%d", t), date("%H:%M", t)
+    local mins = ns.whenToMinutes(("%s-%s-%s %s:%s"):format(y, mo, d, h, mi))
+    if not mins then return tostring(at):sub(1, 10), h .. ":" .. mi end
+    local t = mins * 60
+    if t < 86400 then return tostring(at):sub(1, 10), h .. ":" .. mi end
+    local ok, day, hm = pcall(function() return date("%Y-%m-%d", t), date("%H:%M", t) end)
+    if not ok or type(day) ~= "string" then return tostring(at):sub(1, 10), h .. ":" .. mi end
+    return day, hm
 end
 
 -- 0.234.0: Guild News as one panel of rows, newest first. Each row has the icon of its kind, the news,
@@ -2655,7 +2655,8 @@ end
 function G.questInvite(name)
     local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
     assert(invite and name and name ~= "", "Nobody to invite")
-    invite(name)
+    local ok = pcall(invite, name)
+    if not ok then return "Could not invite " .. name end
     return "Invited " .. name
 end
 
@@ -3061,7 +3062,7 @@ end
 
 -- A Recruit opening the Black Ledger for the first time is welcomed on First Steps.
 function G.welcome()
-    if not (db and myRank() == "Recruit") or db.welcomed then return end
+    if not (db and myRank() == "Recruit") or db.welcomed == true then return end
     db.welcomed = true
     G.notice("guild", "Black Ledger: welcome to <Undead Lords>! Your first steps are under Path, First Steps.")
     if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
@@ -4834,11 +4835,12 @@ function G.checkReturns()
     db.awayMemo = type(db.awayMemo) == "table" and db.awayMemo or {}
     local back = ns.returningMembers(db.awayMemo, roster, me, 7)
     if db.ui.welcomeBack ~= true then return end   -- off unless the member turns it on
-    db.welcomed = type(db.welcomed) == "table" and db.welcomed or {}
+    db.welcomedBack = type(db.welcomedBack) == "table" and db.welcomedBack or (type(db.welcomed) == "table" and db.welcomed or {})
+    if type(db.welcomed) == "table" then db.welcomed = nil end
     for _, b in ipairs(back) do
         local key = b.name:lower()
-        if (db.welcomed[key] or 0) < time() - 86400 then
-            db.welcomed[key] = time()
+        if (db.welcomedBack[key] or 0) < time() - 86400 then
+            db.welcomedBack[key] = time()
             G.notice("guild", ("Black Ledger: %s is back after %d days away. Say welcome back!"):format(b.name, b.days))
         end
     end
@@ -4846,12 +4848,18 @@ end
 
 -- Leaving an instance: messages may have been missed there, so ask the guild again, and add to attendance.
 function G.onZone()
+    if G.practice then return end
     G.recapDone = nil
     if G.lastHK == nil then G.lastHK = G.honorKills() end
     pcall(G.trackRun)
     local inside = IsInInstance()
+    if G.instanceKind and G.instanceKind() ~= "pvp" then
+        G.likelyAt = nil
+        local book = db and db.battles
+        if type(book) == "table" and type(book.now) == "table" and book.now.over then book.now = nil end
+    end
     if G.wasInside and not inside and courier then
-        C_Timer.After(8, function()
+        (G.later or C_Timer.After)(8, function()
             pcall(G.sendHello)
             G.askGuild()
             pcall(G.rlLeft)

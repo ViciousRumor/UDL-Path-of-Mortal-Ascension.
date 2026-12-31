@@ -330,8 +330,10 @@ end
 function ns.guildRecords(db)
     local by = {}
     for _, g in ipairs(db.guildRuns or {}) do
-        local t = by[g.place]
-        if not t or #g.bosses > #t.bosses or (#g.bosses == #t.bosses and ns.saneCount(g.minutes) < ns.saneCount(t.minutes)) then by[g.place] = g end
+        if type(g) == "table" and type(g.bosses) == "table" and g.place then
+            local t = by[g.place]
+            if not t or #g.bosses > #t.bosses or (#g.bosses == #t.bosses and ns.saneCount(g.minutes) < ns.saneCount(t.minutes)) then by[g.place] = g end
+        end
     end
     local list = {}
     for _, g in pairs(by) do if #g.bosses > 0 then list[#list+1] = g end end

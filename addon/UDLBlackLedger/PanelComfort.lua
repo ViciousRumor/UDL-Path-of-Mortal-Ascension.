@@ -125,7 +125,7 @@ end
 function G.afterFight()
     local now, best = G.serverNow(), nil
     local last = G.practice and G.practice.afterLast or (not G.practice and db.afterLast) or nil
-    if type(last) == "table" and last.ended + ns.AFTER_WINDOW >= now then best = last end
+    if type(last) == "table" and type(last.ended) == "number" and type(last.place) == "string" and last.ended + ns.AFTER_WINDOW >= now then best = last end
     if not G.practice and ns.battleList then
         for _, b in ipairs(ns.battleList(db)) do
             local ok, ends = pcall(ns.battleEnds, b)
@@ -150,8 +150,12 @@ function G.afterFlush()
         if C_Timer and C_Timer.After then C_Timer.After(20, function() pcall(G.afterFlush) end) end
         return "Held until you leave the match"
     end
+    local ok, err = pcall(G.pvePost, "udl.after", held)
+    if not ok then
+        if C_Timer and C_Timer.After then C_Timer.After(20, function() pcall(G.afterFlush) end) end
+        return "Held until the guild channel is ready"
+    end
     db.afterHeld = nil
-    G.pvePost("udl.after", held)
     return "Answers sent. The group sees top answers only, never names"
 end
 function G.afterSend()
@@ -179,9 +183,9 @@ function G.afterPane(view)
     local fight = G.afterFight()
     G.afterPick = G.afterPick or {}
     local pick = G.afterPick
-    if fight and pick.fight ~= fight.place .. fight.ended then
+    if fight and pick.fight ~= tostring(fight.place) .. tostring(fight.ended) then
         local mine = ns.afterMine(db, G.myPid(), fight.place, fight.ended)
-        pick.fight, pick.well, pick.wrong = fight.place .. fight.ended, mine and mine.well, mine and mine.wrong
+        pick.fight, pick.well, pick.wrong = tostring(fight.place) .. tostring(fight.ended), mine and mine.well, mine and mine.wrong
     end
     P.head:SetText(fight and ("After " .. safeText(fight.place) .. ": tap one of each, then send. No names")
         or "No fight in the last 2 hours. Answers open after a match or guild fight")

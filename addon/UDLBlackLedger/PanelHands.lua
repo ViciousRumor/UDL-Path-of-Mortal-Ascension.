@@ -20,7 +20,7 @@ end
 -- open: a function that shows the box, and gives back nothing when it could not.
 function G.handsAdd(key, title, open, keep)
     if G.practice and G.practice.catch then G.practiceCatch("A question waits: " .. tostring(title)); return nil end   -- 0.261.0: read for a practice guildmate, not asked
-    if key == "wipe" or key == "pace" then G.handsDrop(key) else G.handsDrop(key, title) end
+    if key == "wipe" or key == "pace" or key == "firsttime" then G.handsDrop(key) else G.handsDrop(key, title) end
     local list = G.handsNow()
     if #list == 0 and (G.handsTold or 0) < time() - 600 then G.handsTold = nil end
     G.handsCount = (G.handsCount or 0) + 1
@@ -71,8 +71,13 @@ function G.handsFirst()
     local place, no = ns.placeKey(a.place), ns.pvePart(db, "firstno")
     if no[place] or not ns.firstOK(db, me, {kind = "here", place = place}, ns.runBegan(db, a.place, a.start, a.bosses) - 60, true) then return end
     b.handsFirst = a.start
+    local runStart = a.start
     G.askOne({key = "firsttime", title = "First time in " .. place .. "?", line = "Yes earns your group Souls at the last boss", buttons = {
-        {"Yes", function() local said = b.myFirst and "Ticked already" or G.firstTick("here"); G.askDone("firsttime"); return said end},
+        {"Yes", function()
+            local cur = ns.runs(db).active
+            if not (cur and cur.start == runStart and ns.placeKey(cur.place) == place) then G.askDone("firsttime"); return "That run has ended" end
+            local said = b.myFirst and "Ticked already" or G.firstTick("here"); G.askDone("firsttime"); return said
+        end},
         {"No", function() no[place] = true; G.askDone("firsttime"); return "Not asked here again" end}}})
 end
 

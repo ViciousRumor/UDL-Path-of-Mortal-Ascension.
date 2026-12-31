@@ -915,9 +915,11 @@ function ns.missedReserves(db, who, item, id, starts)
             end
         end
     end
-    local n = 0
+    local n, whoLow = 0, low(who)
     for event, r in pairs(ns.pvePart(db, "rules")) do
-        if r.rule == "srb" and r.starts < starts and r.starts > won and there[event] and there[event][low(who)] and not ns.raidWasOff(db, event) then
+        local att = db.attendance and db.attendance[event]
+        local present = (there[event] and there[event][whoLow]) or (att and type(att.present) == "table" and att.present[whoLow])
+        if r.rule == "srb" and r.starts < starts and r.starts > won and present and not ns.raidWasOff(db, event) then
             for _, x in ipairs(ns.reservesOf(db, event, who)) do if ns.sameItem(x.item, x.id, item, id) then n = n + 1 break end end
         end
     end
@@ -979,6 +981,7 @@ function ns.raidRank(db, up, there, rankOf)
     local edge = rankOf and rule and rule.edge or 0
     if edge > 0 then ns.raidEdge(rows, edge, up.rule, rankOf) end
     table.sort(rows, function(a, b)
+        if (a.passes or false) ~= (b.passes or false) then return not a.passes end
         if (a.score ~= nil) ~= (b.score ~= nil) then return a.score ~= nil end
         if (a.guest or false) ~= (b.guest or false) and a.score then return not a.guest end
         if a.score ~= b.score then return a.score > b.score end
@@ -991,17 +994,23 @@ end
 function ns.raidEdge(rows, edge, key, rankOf)
     local function at(row) local r = rankOf(row.who); return r and (RANK_AT[r] or .5) or 0 end
     for _, a in ipairs(rows) do
-        if edge == 2 and key ~= "lc" then a.guest = at(a) == 0 or nil
-        elseif edge == 1 and a.score and not (key == "lc" and a.score == 0) then a.rank = at(a) end
+        if not a.passes then
+            if edge == 2 and key ~= "lc" then a.guest = at(a) == 0 or nil
+            elseif edge == 1 and a.score and not (key == "lc" and a.score == 0) then a.rank = at(a) end
+        end
     end
     for _, a in ipairs(rows) do
-        local beats, top, over = false, true, false
-        for _, b in ipairs(rows) do
-            if a.rank and b ~= a and b.score == a.score then beats, top = beats or a.rank > b.rank, top and a.rank > b.rank end
-            over = over or b.guest and not a.guest and a.score and b.score and b.score >= a.score
+        if not a.passes then
+            local beats, top, over = false, true, false
+            for _, b in ipairs(rows) do
+                if not b.passes then
+                    if a.rank and b ~= a and b.score == a.score then beats, top = beats or a.rank > b.rank, top and a.rank > b.rank end
+                    over = over or b.guest and not a.guest and a.score and b.score and b.score >= a.score
+                end
+            end
+            if beats and top then a.tag = "higher rank at a tie" elseif over then a.tag = "members before guests" elseif a.guest then a.note = a.note .. ", guest" end
+            if over and key == "dkp" then a.why = "Has " .. a.note end   -- a guest here holds as many points or more
         end
-        if beats and top then a.tag = "higher rank at a tie" elseif over then a.tag = "members before guests" elseif a.guest then a.note = a.note .. ", guest" end
-        if over and key == "dkp" then a.why = "Has " .. a.note end   -- a guest here holds as many points or more
     end
     for _, a in ipairs(rows) do if a.tag then a.note = a.note .. ", " .. a.tag; if a.why ~= "" then a.why = a.why .. ", " .. a.tag end end end
 end
@@ -1013,8 +1022,8 @@ end
 -- rows: best first. Sets ties (the tie rolls made) and again (must roll now) on a row. Returns whether it is still even.
 function ns.raidTie(rows, up)
     local a, group, off = rows[1], {}, up.rule == "dkp" and 0 or 1
-    if not (a and a.score) then return false end
-    for _, b in ipairs(rows) do if b.score == a.score and b.rank == a.rank and b.guest == a.guest then group[#group+1] = b end end
+    if not (a and a.score) or a.passes then return false end
+    for _, b in ipairs(rows) do if not b.passes and b.score == a.score and b.rank == a.rank and b.guest == a.guest then group[#group+1] = b end end
     if up.rule == "lc" or #group < 2 then return #group > 1 end
     -- Who passes gives way, while another is left.
     local stay = {}

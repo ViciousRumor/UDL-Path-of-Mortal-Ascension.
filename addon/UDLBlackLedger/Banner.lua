@@ -44,7 +44,7 @@ function ns.bannerRank(roster, name)
 end
 function ns.bannerNow(db, now)
     local b = type(db.banner) == "table" and db.banner or nil
-    if b and not b.down and now < b.at + ns.BANNER_SECONDS then return b end
+    if b and not b.down and type(b.at) == "number" and now < b.at + ns.BANNER_SECONDS then return b end
 end
 function ns.buildBanner(kind, me, now)
     return '{"schema":"udl.banner","version":1,"kind":' .. ns.quote(kind) .. ',"by":' .. ns.quote(me) .. ',"at":' .. math.floor(tonumber(now) or 0) .. "}"

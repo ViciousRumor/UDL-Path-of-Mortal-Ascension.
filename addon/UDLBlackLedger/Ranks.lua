@@ -151,7 +151,7 @@ function ns.myReadiness(db, rank)
     local path = db.path
     local verified, credited = {}, {}
     for id, judgment in pairs(db.judgments or {}) do if judgment.status == "Verified" then verified[id] = true end end
-    for id, credit in pairs(db.credits or {}) do credited[id] = credit.favor end
+    for id, credit in pairs(db.credits or {}) do credited[id] = path and ns.questFavor(id, path.picks) or credit.favor end
     return ns.readiness({rank = path and path.rank or rank, entry = db.rankEntry, quests = path and path.quests,
         verified = verified, credited = credited, epicVerified = db.epicVerified, picks = path and path.picks})
 end

@@ -55,9 +55,11 @@ end
 -- The Favor of the counted Oaths below a row (counted: a set of quest ids).
 function ns.treeBelow(rank, branch, favor, counted)
     local sum = 0
-    for _, id in ipairs(oaths(rank, branch)) do
-        local q = ns.catalog[id]
-        if q.favor < favor and counted[id] then sum = sum + q.favor end
+    for id, ok in pairs(counted) do
+        local q = ok and ns.catalog[id]
+        if q and q.rank == rank and q.category == "Elective" and ns.branchOf(q.activity) == branch and q.favor < favor then
+            sum = sum + q.favor
+        end
     end
     return sum
 end

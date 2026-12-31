@@ -407,8 +407,8 @@ function ns.newMapPainter(gm, api)
         local used = 0
         for name, p in pairs(gm.members) do
             if p.mapID and p.x and p.y then
-                used = used + 1
-                local d, m = dot(world, used), dot(mini, used)
+                local slot = used + 1
+                local d, m = dot(world, slot), dot(mini, slot)
                 for j = 1, 2 do
                     local f = j == 1 and d or m
                     f:SetSize(f == d and world.size or mini.size, f == d and world.size or mini.size)
@@ -418,8 +418,10 @@ function ns.newMapPainter(gm, api)
                 end
                 d.nameText:SetText(names and (ns.streamText and ns.streamText(name) or name) or "")
                 m.nameText:SetText("")
-                if pins:AddWorldMapIconMap(painter, d, p.mapID, p.x, p.y, api.HBD_SHOW_WORLD or 3) == false then return false end
-                if not skipMinimap and pins:AddMinimapIconMap(painter, m, p.mapID, p.x, p.y, false, false) == false then return false end
+                if pins:AddWorldMapIconMap(painter, d, p.mapID, p.x, p.y, api.HBD_SHOW_WORLD or 3) ~= false then
+                    if not skipMinimap and pins:AddMinimapIconMap(painter, m, p.mapID, p.x, p.y, false, false) == false then return false end
+                    used = slot
+                end
             end
         end
         finish(world, used)

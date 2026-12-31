@@ -122,7 +122,8 @@ ns.addPveRecord("udl.zone-rares", {feature = "chartworld", council = true, keep 
     table.sort(names)
     local all, key = ns.pvePart(db, "rarelist"), tostring(map)
     local old = all[key]
-    if old and (old.at > r.at or old.at == r.at and old.by:lower() <= ctx.who:lower()) then return key, "known" end
+    local oldAt = type(old) == "table" and tonumber(old.at)
+    if oldAt and (oldAt > r.at or oldAt == r.at and tostring(old.by or ""):lower() <= ctx.who:lower()) then return key, "known" end
     all[key] = {names = names, by = ctx.who, at = r.at}
     return key, "new"
 end})

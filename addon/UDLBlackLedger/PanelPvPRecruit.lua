@@ -43,8 +43,8 @@ end
 
 function G.pvpCollect(rows, policy)
     local now, world = G.serverNow(), G.whereAmI()
-    local realm = world.normalized or world.realm
-    local list = ns.pvpShortlist(rows, me, realm and realm:gsub("[%s']", ""):lower(), policy, function(name)
+    local realm = (type(rows) == "table" and rows.localRealm) or world.normalized or world.realm
+    local list = ns.pvpShortlist(rows, me, realm and realm:gsub("[%s'%-]", ""):lower(), policy, function(name)
         return G.pvpEligible(name, now) and not G.pvpGuildKnown(name)
     end)
     G.pvpMatch = {owner = me, book = db, at = now, list = list, policy = policy}

@@ -167,8 +167,14 @@ function epicRows()
         rows[#rows+1] = {draftId = db.path.id, own = true, character = me}
     end
     for key, entry in pairs(db.received or {}) do
-        if entry.asMentor and entry.status == "Approved" then rows[#rows+1] = {draftId = key, own = false, character = entry.character} end
+        if type(entry) == "table" and entry.asMentor and entry.status == "Approved" then rows[#rows+1] = {draftId = key, own = false, character = entry.character} end
     end
+    table.sort(rows, function(a, b)
+        if a.own ~= b.own then return a.own end
+        local ca, cb = tostring(a.character or ""), tostring(b.character or "")
+        if ca ~= cb then return ca < cb end
+        return tostring(a.draftId or "") < tostring(b.draftId or "")
+    end)
     return rows
 end
 
@@ -177,12 +183,14 @@ function describeEpic(row, framework)
     local epic = db.epics and db.epics[row.draftId] or {}
     local lines = {}
     local okC, c = pcall(ns.decode, epic.customization or "")
-    if okC and c.chapters then
+    if okC and type(c) == "table" and type(c.chapters) == "table" then
         local quest = ns.catalog[c.questId]
         lines[#lines+1] = safeText(quest and quest.name or c.questId) .. " - status: " .. safeText(epic.status or "")
         for i, chapter in ipairs(c.chapters) do
-            local mark = row.own and ((db.epicDone or {})[i] and "[x] " or "[  ] ") or "  • "
-            lines[#lines+1] = mark .. safeText(chapter.name) .. ": " .. safeText(chapter.objective)
+            if type(chapter) == "table" then
+                local mark = row.own and ((db.epicDone or {})[i] and "[x] " or "[  ] ") or "  • "
+                lines[#lines+1] = mark .. safeText(chapter.name) .. ": " .. safeText(chapter.objective)
+            end
         end
         lines[#lines+1] = "Benefit: " .. safeText(c.benefit)
         lines[#lines+1] = "Evidence Inner Council needs: " .. safeText(c.evidence)
@@ -197,10 +205,10 @@ function describeEpic(row, framework)
     end
     if epic.judgment then
         local okJ, j = pcall(ns.decode, epic.judgment)
-        if okJ then lines[#lines+1] = "\nInner Council judgment: " .. safeText(j.status) .. " - " .. safeText(j.review.notes) end
+        if okJ and type(j) == "table" then lines[#lines+1] = "\nInner Council judgment: " .. safeText(j.status) .. " - " .. safeText(type(j.review) == "table" and j.review.notes or "") end
     elseif epic.review then
         local okR, r = pcall(ns.decode, epic.review)
-        if okR then lines[#lines+1] = "\nInner Council decision: " .. safeText(r.status) .. " - " .. safeText(r.review.notes) end
+        if okR and type(r) == "table" then lines[#lines+1] = "\nInner Council decision: " .. safeText(r.status) .. " - " .. safeText(type(r.review) == "table" and r.review.notes or "") end
     end
     if row.own and epic.petition and not (epic.judgment and ns.jsonPart(epic.judgment, "packet") == ns.minify(epic.petition)) then
         lines[#lines+1] = "\nYour final offering is sent. Inner Council judges it."
@@ -223,8 +231,9 @@ function chronicleRows()
         if c.text and not ns.sameName(c.character, me) then rows[#rows+1] = {key = key, entry = c} end
     end
     table.sort(rows, function(a, b)
-        if a.entry.week ~= b.entry.week then return a.entry.week > b.entry.week end
-        return tostring(a.entry.character) < tostring(b.entry.character)
+        local wa, wb = tostring(a.entry.week or ""), tostring(b.entry.week or "")
+        if wa ~= wb then return wa > wb end
+        return tostring(a.entry.character or "") < tostring(b.entry.character or "")
     end)
     return rows
 end
@@ -398,30 +407,30 @@ function G.captureProof(questId, source, run)
     if type(run) == "table" then info.run, info.place, info.runLine = run.start, run.place, run.line end
     local format = GetCVar and select(2, pcall(GetCVar, "screenshotFormat")) or nil
     local shown = {frame = frame:IsShown()}
-    G.proof = {mode = "stamp", info = info, at = time(), format = type(format) == "string" and format or nil, shown = shown}
+    local p = {mode = "stamp", info = info, at = time(), format = type(format) == "string" and format or nil, shown = shown}
+    G.proof = p
     frame:Hide()
     if G.trackerMenu then G.trackerMenu:Hide() end
     G.proofHiding = true
     if G.drawTrackers then G.drawTrackers() end
     G.piecesDraw()
     C_Timer.After(0.3, function()
-        local p = G.proof
-        if not (p and p.mode == "stamp") then return end
+        if G.proof ~= p or p.mode ~= "stamp" then return end
         p.at = time()
         p.rec = ns.newProof(db, p.info, p.at, p.format)
         if G.playFacts then pcall(G.actionSeen, "stamp", p) end
         local ok = pcall(Screenshot)
         if not ok then G.proofDone(false) return end
         -- No answer from the game in five seconds: say so plainly.
-        C_Timer.After(5, function() if G.proof and G.proof.rec == p.rec and G.proof.mode == "stamp" then G.proofDone(false) end end)
+        C_Timer.After(5, function() if G.proof == p and p.mode == "stamp" then G.proofDone(false) end end)
     end)
     return "Taking proof for " .. info.questName .. "."
 end
 
 function G.proofDone(ok)
     local p = G.proof
-    if not (p and p.mode == "stamp") then return end
-    if p.rec then ns.finishProof(db, p.rec.id, ok) end
+    if not (p and p.mode == "stamp" and p.rec) then return end
+    ns.finishProof(db, p.rec.id, ok)
     p.mode = ok and "saved" or "failed"
     p.until_ = time() + 30
     G.proofHiding = nil
@@ -479,10 +488,11 @@ end
 
 function describePlan(entry, withCells)
     local ok, draft = pcall(ns.decode, entry.plan)
-    if not ok then return "This Path could not be read." end
+    if not ok or type(draft) ~= "table" then return "This Path could not be read." end
+    local mand, elec = type(draft.mandatoryQuestIds) == "table" and draft.mandatoryQuestIds or {}, type(draft.electiveQuestIds) == "table" and draft.electiveQuestIds or {}
     -- withCells: the score cells above already show the totals and the Epic Quest.
-    local rows = withCells and {"Sworn Oaths:"} or {("%d mandatory quests%s"):format(#draft.mandatoryQuestIds, draft.mandatoryPicks == true and " (picked)" or ""), "Sworn Oaths:"}
-    for _, id in ipairs(draft.electiveQuestIds) do
+    local rows = withCells and {"Sworn Oaths:"} or {("%d mandatory quests%s"):format(#mand, draft.mandatoryPicks == true and " (picked)" or ""), "Sworn Oaths:"}
+    for _, id in ipairs(elec) do
         local quest = ns.catalog[id]
         rows[#rows+1] = "  • " .. safeText(quest and quest.name or id) .. (quest and (" - " .. quest.favor .. " Favor") or "")
     end
@@ -498,7 +508,7 @@ function describePlan(entry, withCells)
     if type(draft.mentor) == "string" then rows[#rows+1] = "Assigned Mentor: " .. safeText(draft.mentor) end
     if entry.note then
         local okNote, note = pcall(ns.decode, entry.note)
-        if okNote then rows[#rows+1] = "\nMentor note (" .. safeText(note.note.mentor) .. "): " .. safeText(note.note.text) end
+        if okNote and type(note) == "table" and type(note.note) == "table" then rows[#rows+1] = "\nMentor note (" .. safeText(note.note.mentor) .. "): " .. safeText(note.note.text) end
         local share = entry.asCouncil and ns.noteShare(entry)
         if share then
             rows[#rows+1] = "Sharing with the Squire: Mentor " .. (share.consent and "allows it" or "has not allowed it")
@@ -512,18 +522,18 @@ end
 -- 0.117.0: a received Path one branch at a time, for Inner Council and the Mentor. full lists every quest.
 function G.describePlanBranches(entry, full)
     local ok, draft = pcall(ns.decode, entry.plan)
-    if not ok then return "This Path could not be read." end
+    if not ok or type(draft) ~= "table" then return "This Path could not be read." end
     local rows = {}
     for b, branch in ipairs(ns.TREE_BRANCHES) do
         local oaths, favor, marrow, names = 0, 0, 0, {}
-        for _, id in ipairs(draft.mandatoryQuestIds or {}) do
+        for _, id in ipairs(type(draft.mandatoryQuestIds) == "table" and draft.mandatoryQuestIds or {}) do
             local q = ns.catalog[id]
             if q and not q.finalStep and ns.branchOf(q.activity) == b then
                 marrow = marrow + 1
                 if full then names[#names+1] = "  " .. safeText(q.name) .. ", Mandatory" end
             end
         end
-        for _, id in ipairs(draft.electiveQuestIds or {}) do
+        for _, id in ipairs(type(draft.electiveQuestIds) == "table" and draft.electiveQuestIds or {}) do
             local q = ns.catalog[id]
             if q and ns.branchOf(q.activity) == b then
                 oaths, favor = oaths + 1, favor + q.favor
@@ -541,7 +551,7 @@ function G.describePlanBranches(entry, full)
     end
     if entry.note then
         local okNote, note = pcall(ns.decode, entry.note)
-        if okNote then rows[#rows+1] = "\nMentor note (" .. safeText(note.note.mentor) .. "): " .. safeText(note.note.text) end
+        if okNote and type(note) == "table" and type(note.note) == "table" then rows[#rows+1] = "\nMentor note (" .. safeText(note.note.mentor) .. "): " .. safeText(note.note.text) end
         local share = entry.asCouncil and ns.noteShare(entry)
         if share then
             rows[#rows+1] = "Sharing with the Squire: Mentor " .. (share.consent and "allows it" or "has not allowed it")
@@ -1328,7 +1338,7 @@ function G.drawPlanTiles()
     for _, kind in ipairs({"Mandatory", "Elective"}) do
         for _, id in ipairs(kind == "Mandatory" and marrowIds or ns.questsFor(rank, kind)) do
             local q = ns.catalog[id]
-            if not q.finalStep and ns.branchOf(q.activity) == pi then
+            if q and not q.finalStep and ns.branchOf(q.activity) == pi then
                 local tier = kind == "Mandatory" and 0 or q.favor
                 sections[tier] = sections[tier] or {}
                 table.insert(sections[tier], id)
@@ -1491,7 +1501,7 @@ function G.drawPlanTreeFull()
     for _, kind in ipairs({"Mandatory", "Elective"}) do
         for _, id in ipairs(kind == "Mandatory" and marrowIds or ns.questsFor(rank, kind)) do
             local q = ns.catalog[id]
-            if q.finalStep then q = nil end
+            if q and q.finalStep then q = nil end
         if q then
             local p = panes[G.treePane(q.activity)]
             local tier = kind == "Mandatory" and 0 or q.favor
@@ -2022,9 +2032,9 @@ function G.pathListDraw(path)
     local m = ns.MODERN_COLORS.muted
     local soft = ("|cff%02x%02x%02x"):format(m[1] * 255, m[2] * 255, m[3] * 255)
     local rows, at, done = {"Quests of " .. safeText(path.character) .. ", " .. safeText(path.rank) .. ":"}, {}, 0
-    for i, id in ipairs(path.quests) do
+    for i, id in ipairs(type(path.quests) == "table" and path.quests or {}) do
         local q = ns.catalog[id]
-        local j = db.judgments[id]
+        local j = db.judgments and db.judgments[id]
         local ok = (db.credits and db.credits[id] ~= nil) or (j and j.status == "Verified") or false
         -- The name, then its kind in the quiet color. Its Favor stands at the right edge.
         local kind = q and (q.category == "Elective" and "Sworn Oath" or q.category) or nil
@@ -2229,15 +2239,15 @@ function G.favorModern(on, cells)
     area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, foot + 5)
     -- One line a quest: a check where its Favor is authorized, a ring where not yet, and its state at the right.
     local rows, states = {}, {}
-    for _, id in ipairs(db.path.quests) do
+    for _, id in ipairs(type(db.path.quests) == "table" and db.path.quests or {}) do
         local quest = ns.catalog[id]
-        local judgment, credit = db.judgments[id], db.credits and db.credits[id]
+        local judgment, credit = db.judgments and db.judgments[id], db.credits and db.credits[id]
         local state = credit and ("Verified, " .. credit.favor .. " Favor authorized")
             or judgment and (judgment.status == "Verified" and "Verified, Favor not yet authorized" or judgment.status)
             or (db.sentPetitions and db.sentPetitions[id] and "Evidence sent") or "Not started"
         state = safeText(state)
         if G.featureOn("deedstates") then state = ns.deedChip(G.deedStateOf(id)) .. (credit and (" " .. credit.favor .. " Favor") or "") end
-        local name = safeText(quest.name)
+        local name = safeText(quest and quest.name or id)
         rows[#rows + 1] = (credit and "[x] " or "[ ] ") .. name
         states[name] = state
     end
@@ -2350,11 +2360,11 @@ end
 
 function refreshEpic()
     local rows = epicRows()
-    epicIndexSel = math.max(1, math.min(epicIndexSel, #rows))
+    epicIndexSel = G.keepPick("epic", rows, epicIndexSel, function(r) return r.draftId end)
     local row = rows[epicIndexSel]
     local epic = row and db.epics and db.epics[row.draftId] or {}
     local mentorMode = row and not row.own
-    local squireMode = row and row.own and epic.status == "Approved" or (row and row.own and epic.status == "Revision required" and epic.petition)
+    local squireMode = row and row.own and (epic.status == "Approved" or (epic.status == "Revision required" and (epic.petition or epic.judgment)))
     -- 0.254.0 (owner, Decide 205): approved chapters stand, so the Mentor's writing box is put away until they are sent back.
     local standing = mentorMode and ns.chaptersStand(epic)
     if standing then mentorMode = false end
@@ -2469,7 +2479,7 @@ function refreshMyCampaign()
     G.pageBack(views.campaign, _G.UDLBlackLedgerMyCampaignScroll)
     local lines = {}
     for _, op in pairs(db.campaigns or {}) do
-        if op.status ~= "Concluded" then lines[#lines+1] = "• " .. safeText(op.campaign) .. ", " .. op.status .. ", " .. ns.displayDate(op.start or "") .. " to " .. ns.displayDate(op["end"] or "") .. ", led by " .. safeText(op.leader) end
+        if type(op) == "table" and op.status ~= "Concluded" then lines[#lines+1] = "• " .. safeText(op.campaign) .. ", " .. safeText(op.status) .. ", " .. ns.displayDate(op.start or "") .. " to " .. ns.displayDate(op["end"] or "") .. ", led by " .. safeText(op.leader) end
     end
     table.sort(lines)
     table.insert(lines, 1, ("Campaign Favor: %d. It is separate from Oath Favor."):format(ns.campaignFavor(db, me)))
@@ -2485,12 +2495,12 @@ function refreshMyCampaign()
         lines[#lines+1] = safeText(deed.campaign) .. ", appointed Knight " .. safeText(deed.leader)
         if quest then for _, o in ipairs(quest.objectives) do lines[#lines+1] = "• " .. safeText(o) end end
         local okP, p = pcall(ns.decode, deed.petition or "")
-        if okP and p.evidence then lines[#lines+1] = "Evidence: " .. safeText(p.evidence) end
+        if okP and type(p) == "table" and p.evidence then lines[#lines+1] = "Evidence: " .. safeText(p.evidence) end
         local okT, t = pcall(ns.decode, deed.testimony or "")
-        if okT and t.outcome then lines[#lines+1] = "Testimony (" .. safeText(t.reviewer) .. "): " .. safeText(t.outcome) .. ", " .. safeText(t.observations) end
+        if okT and type(t) == "table" and t.outcome then lines[#lines+1] = "Testimony (" .. safeText(t.reviewer) .. "): " .. safeText(t.outcome) .. ", " .. safeText(t.observations) end
         if deed.status then lines[#lines+1] = "Status: " .. safeText(deed.status) .. (deed.credit and ", Favor authorized" or "") end
         local okJ, j = pcall(ns.decode, deed.judgment or "")
-        if deed.status and okJ and type(j.review) == "table" and j.review.notes then lines[#lines+1] = "Inner Council: " .. safeText(j.review.notes) end
+        if deed.status and okJ and type(j) == "table" and type(j.review) == "table" and j.review.notes then lines[#lines+1] = "Inner Council: " .. safeText(j.review.notes) end
     end
     lines[#lines+1] = "Your evidence goes to Inner Council and the appointed Knight."
     myCampaignHeading:SetText(row and ("Your campaign quest" .. G.ofCount(myCampaignIndex, #rows)) or "Grand Campaigns")
@@ -2648,11 +2658,10 @@ end
 
 -- Tonight: 5 pm to 2 am by your clock. Before 2 am it is still last night.
 function G.omenWindow(now)
-    local off = G.localOffset(now)
-    local secs = (now + off) % 86400
-    local midnight = now - secs
-    if secs < 7200 then return now, midnight + 7200, G.localDay(now) - 1 end
-    return math.max(now, midnight + 17 * 3600), midnight + 26 * 3600, G.localDay(now)
+    local l = type(now) == "number" and now >= 86400 and date("*t", now)
+    local secs = type(l) == "table" and (l.hour * 3600 + l.min * 60 + l.sec) or ((now + G.localOffset(now)) % 86400)
+    if secs < 7200 then return now, math.max(now, G.localAt(now, 2)), G.localDay(now) - 1 end
+    return math.max(now, G.localAt(now, 17)), G.localAt(now, 26), G.localDay(now)
 end
 
 function G.omenRows()
@@ -2787,6 +2796,8 @@ function G.myrkulTick()
         if streak then
             G.alert("omens", ("You stand in a Bloodtide. Omen streak %d"):format(streak), {subject = "attend" .. day})
             if streak >= ns.OMEN_STREAK_MARK then G.markEarned(ns.earnMark(db, "omenreader", now)) end
+        end
+        if streak or ns.omenAt(db, zone, now).level >= 4 then
             pcall(G.whisperEvent, "omen", {zone = zone})
         end
     end
@@ -3533,6 +3544,7 @@ function G.restorePart()
         G.exportBox:SetText("")
         return ("Part %d of %d received. Paste the next part."):format(part.index, part.count)
     end
+    G.undoSettle()
     ns.restoreRecords(db, a, ns.timestamp())
     G.exportPop:Hide()
     refresh()
@@ -3560,6 +3572,7 @@ function G.retryPath()
 end
 
 function G.askRecovery()
+    assert(courier, "Not ready yet. Try again in a moment.")
     local to = {}
     local n = 0
     for name, m in pairs(roster) do
@@ -3768,8 +3781,8 @@ function G.judgmentPage(id, judgment)
         rows[#rows+1] = "No judgment yet for this quest. It shows here by itself when Inner Council sends it."
     end
     local list = {}
-    for i, questId in ipairs(path.quests) do
-        local j = db.judgments[questId]
+    for i, questId in ipairs(type(path.quests) == "table" and path.quests or {}) do
+        local j = db.judgments and db.judgments[questId]
         if j then
             local q = ns.catalog[questId]
             local line = safeText(q and q.name or questId) .. ", " .. safeText(j.status)

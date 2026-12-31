@@ -80,7 +80,7 @@ local function verdict(i, v, requested)
     if i==123 then return a==2 and 2 or a==1 and 1 or 3 end
     if i==137 then
         if not a or a<0 or not b or b<0 then return 3 end
-        if a~=24 or b~=1 then return 2 end
+        if a~=29 or b~=1 then return 2 end
     end
     if i==503 then return test(a==1 or b==1 or c==1) end
     if i==504 then return a==0 and 0 or test(b>0) end

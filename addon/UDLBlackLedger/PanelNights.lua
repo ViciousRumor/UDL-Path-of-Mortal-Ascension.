@@ -40,6 +40,20 @@ function G.ntHeld() return G.instanceKind() ~= nil or not (courier and (G.practi
 function G.ntPost(key, schema, fields)
     ns.pvePart(db, "nightout")[key] = {schema = schema, fields = fields, at = G.serverNow(), due = time() + (G.practice and 0 or 3 + (#ns.shortName(me) * 7) % 15)}
 end
+function G.ntRisenCovered(a, b)
+    if type(a) ~= "table" or type(b) ~= "table" or a.place ~= b.place then return false end
+    if math.abs((tonumber(a.start) or 0) - (tonumber(b.start) or 0)) >= 900 then return false end
+    local set = {}
+    for _, n in ipairs(b.who or {}) do set[ns.lowName(n)] = true end
+    local mine = a.who or {}
+    local shared = false
+    for _, n in ipairs(mine) do if set[ns.lowName(n)] then shared = true; break end end
+    if not shared and #mine > 0 then return false end
+    local bk = {}
+    for _, k in ipairs(b.kills or {}) do bk[ns.plainName(k.n or k.boss)] = true end
+    for _, k in ipairs(a.kills or {}) do if not bk[ns.plainName(k.n or k.boss)] then return false end end
+    return true
+end
 function G.ntFlush()
     if G.ntHeld() then return end
     local out = ns.pvePart(db, "nightout")
@@ -48,8 +62,11 @@ function G.ntFlush()
             out[key] = nil
             local def = ns.PVE_RECORDS[x.schema]
             if def and (G.ntOn(def.feature) or G.evKept(def.feature, (db.events or {})[x.fields.event])) and G.serverNow() - x.at < 7 * 86400 then
-                local got = x.schema == "udl.risen" and G.ntGot and G.ntGot[x.fields.place]
-                if got and math.abs(got - x.fields.start) < 900 then
+                local covered = false
+                if x.schema == "udl.risen" and G.ntGot and G.ntGot[x.fields.place] then
+                    for _, g in ipairs(G.ntGot[x.fields.place]) do if G.ntRisenCovered(x.fields, g) then covered = true; break end end
+                end
+                if covered then
                     -- Another member of the group told it already: keep it for those who come online later.
                     x.fields.schema, x.fields.version, x.fields.by, x.fields.at = x.schema, 1, me, G.serverNow()
                     ns.pveKeep(db, ns.toJson(x.fields), x.fields, x.fields.at)
@@ -193,7 +210,7 @@ function G.ntRaceRun(a, who, off)
                 if G.evStays("racenight", e) then G.alert("racenight", ("Your race: %s in %s. The results are closed, so it does not count"):format(r.clear and "cleared" or ns.plural(r.n, "boss", "bosses"), ns.raceTime(r.secs)), {subject = e.id .. a.start, stays = true}) end
             elseif r then
                 local old = (G.ntRace(e) or {list = {}}).list[ns.lowName(me)]
-                if not old or r.clear and not old.clear or r.clear == old.clear and (r.n > old.n or r.n == old.n and r.secs < old.secs) then
+                if not old or r.clear and not old.clear or r.clear and old.clear and r.secs < old.secs or not r.clear and not old.clear and (r.n > old.n or r.n == old.n and r.secs < old.secs) then
                     G.ntPost("race" .. e.id, "udl.race-run", {event = e.id, secs = r.secs, n = r.n, clear = r.clear and 1 or 0, who = who})
                     if G.evStays("racenight", e) then G.alert("racenight", ("Your race: %s in %s. The winner is told at %s"):format(r.clear and "cleared" or ns.plural(r.n, "boss", "bosses"), ns.raceTime(r.secs), G.ntToldAt(e)), {subject = e.id .. a.start, stays = true}) end
                 end
@@ -464,7 +481,10 @@ function G.ntRisenHeard(info)
     local x, r = ns.nightRisen, info.record
     if info.own or not x then return end
     G.ntGot = G.ntGot or {}
-    G.ntGot[x.place] = tonumber(r.start) or 0
+    local list = G.ntGot[x.place] or {}
+    G.ntGot[x.place] = list
+    list[#list + 1] = {place = x.place, start = tonumber(r.start) or 0, who = r.who, kills = r.kills}
+    if #list > 20 then table.remove(list, 1) end
     local last = 0
     for _, k in ipairs(r.kills) do last = math.max(last, tonumber(k.t) or 0) end
     local p = ns.courtPlace(x.place, x.raid)

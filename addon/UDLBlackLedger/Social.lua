@@ -99,10 +99,11 @@ local function ownOff(now) return tonumber(ns.ownOffset and ns.ownOffset(now)) o
 local function dayName(d) return ns.dayKey(d * DAY) end
 -- The stretch of day d when none is kept: by UTC before this rule began, by the member's own time after, and
 -- clear of the kept days around it.
+local function localMid(d, off) return d * DAY - ownOff(d * DAY - off) end
 local function looseWin(wins, d, off)
     local first
     for k in pairs(wins) do if not first or k < first then first = k end end
-    local from, till = d * DAY - off, (d + 1) * DAY - off
+    local from, till = localMid(d, off), localMid(d + 1, off)
     if first and d < first then from, till = d * DAY, math.min((d + 1) * DAY, wins[first].from) end
     for k, w in pairs(wins) do
         if k < d and w.till > from then from = w.till end
@@ -118,7 +119,7 @@ function ns.dailyDay(db, now)
     local own, utc = math.floor((now + off) / DAY), math.floor(now / DAY)
     if next(wins) == nil and off ~= 0 then
         -- The first day: the UTC day goes on. West of UTC it ends at the member's own midnight, east of it at UTC midnight.
-        wins[utc] = {from = utc * DAY, till = own <= utc and (utc + 1) * DAY - off or (utc + 1) * DAY}
+        wins[utc] = {from = utc * DAY, till = own <= utc and localMid(utc + 1, off) or (utc + 1) * DAY}
     end
     local at, last
     for d, w in pairs(wins) do
@@ -130,7 +131,7 @@ function ns.dailyDay(db, now)
     if not at and last and last >= own then
         -- The member's own date fell back behind a day that has begun. That day goes on to its own midnight.
         at = last
-        wins[at].till = (at + 1) * DAY - off
+        wins[at].till = localMid(at + 1, off)
         for d, w in pairs(wins) do if d > at and w.from < wins[at].till then wins[at].till = w.from end end
     end
     if not at then
@@ -650,8 +651,10 @@ function ns.localMoment(at)
 end
 -- The Oath suggestion turns with the realm date, not with the daily Souls limit.
 function ns.nextOathTime(realm, now)
-    local h, m = realm:match(" (%d%d):(%d%d)")
-    return ns.localMoment(now - now % 60 + (1440 - h * 60 - m) * 60)
+    now = tonumber(now) or time()
+    local h, m = tostring(realm or ""):match(" (%d%d):(%d%d)")
+    if not h then return ns.localMoment((math.floor(now / DAY) + 1) * DAY) end
+    return ns.localMoment(now - now % 60 + (1440 - tonumber(h) * 60 - tonumber(m)) * 60)
 end
 function ns.dailyHint(text)
     if type(text) == "string" and text:find("once a day", 1, true) then

@@ -7,9 +7,9 @@ function G.onRunEvent(event, a, b, c, d, e)
     if event == "ENCOUNTER_END" then pcall(G.rrPullEnd, b, e) end
     if not db or not ns.runs(db).active then return end
     if (event == "ENCOUNTER_END" and (e == 1 or e == true)) or event == "BOSS_KILL" then
-        if ns.runBoss(db, tostring(b), time()) then
+        if G.readable(b) and type(b) == "string" and b ~= "" and ns.runBoss(db, b, time()) then
             G.can.bossEvents = (G.can.bossEvents or 0) + 1   -- the game may tell one kill twice
-            pcall(G.onDungeonBoss, tostring(b)); pcall(G.phylBoss, tostring(b)); pcall(G.whisperEvent, "boss", {})
+            pcall(G.onDungeonBoss, b); pcall(G.phylBoss, b); pcall(G.whisperEvent, "boss", {})
         end
     elseif event == "CHAT_MSG_LOOT" then
         local item, quality = ns.lootFromMessage(a)
@@ -213,12 +213,12 @@ function G.riteClose(recap)
     local json = ns.buildBoneRite(me, "record", ns.riteRecordFields(rec), now)
     local to = {}
     for _, n in ipairs(hand.party) do if not ns.sameName(n, me) then to[n] = true end end
-    if next(to) then courier.post(json, to, "Rite Record") end
+    if next(to) and courier then courier.post(json, to, "Rite Record") end
     r.hand = nil
     ns.riteKeep(db, rec, now)
     ns.riteMine(db, rec)
     if G.playFacts and not G.practice and hand.live and hand.id==rec.id then G.playFacts.riteMatched=rec.start end
-    if G.guildOK() then pcall(courier.broadcast, json) end
+    if courier and G.guildOK() then pcall(courier.broadcast, json) end
     G.riteReward(rec)
     return "Rite Record kept: " .. ns.riteRecordLine(rec)
 end
@@ -1629,7 +1629,7 @@ function G.groupRunEnd()
     b.left = time()
     for _, m in pairs(b.out) do m.tries, m.next = 0, 0 end
     if G.featureOn("whatwrong") then G.wipeReport(b) end
-    G.handsDrop("pace")
+    G.handsDrop("pace"); G.handsDrop("firsttime")
     if G.groupFrame and G.groupFrame.kind == "pace" then G.groupFrame:Hide() end
     G.groupDraw()
 end
@@ -1637,7 +1637,7 @@ end
 function G.groupTick()
     if not (db and db.ui and me) or G.practice or not G.groupOn() then return end
     local now, n = time(), G.groupSize()
-    if n < 2 then if G.gp then G.groupReset(); G.groupDraw(); G.handsDrop("pace"); G.handsDrop("wipe") end return end
+    if n < 2 then if G.gp then G.groupReset(); G.groupDraw(); G.handsDrop("pace"); G.handsDrop("wipe"); G.handsDrop("firsttime") end return end
     local b = G.groupBook()
     -- Someone joined or left: every pick is told again, so a member who left no longer counts.
     local names = G.groupNames()
@@ -2022,7 +2022,7 @@ function G.gather(id)
     local quest
     for _, e in ipairs(G.gatherNeeds()) do if e.id == tonumber(id) then quest = e end end
     assert(quest, "Nobody online needs that quest now")
-    local g, now, group = ns.gatherBook(db), time(), G.gatherGroup()
+    local g, now, group = ns.gatherBook(db), G.serverNow(), G.gatherGroup()
     assert(not (g.mine and g.mine.id == quest.id and now - g.mine.at < ns.GATHER_GAP), "You asked a moment ago")
     if g.mine and g.mine.id ~= quest.id then G.gatherStop() end
     local to, asked, n = {}, {}, 0
@@ -2030,6 +2030,7 @@ function G.gather(id)
         if not group[name:lower()] then to[name] = true; asked[name:lower()] = name; n = n + 1 end
     end
     assert(n > 0, "Everyone who needs it is in your group")
+    assert(courier, "Not ready yet. Try again in a moment.")
     g.mine = {id = quest.id, title = quest.title, size = quest.size, at = now, asked = asked, yes = {}, strangers = {}}
     courier.post(ns.buildGather(me, "ask", quest.id, quest.title, now), to, "Group quest ask")
     G.gatherDraw()
@@ -2041,15 +2042,16 @@ function G.gatherStop()
     g.mine = nil
     local to = {}
     for _, name in pairs(m.asked) do to[name] = true end
-    courier.post(ns.buildGather(me, "stop", m.id, m.title, time()), to, "Group quest ask")
+    if courier then courier.post(ns.buildGather(me, "stop", m.id, m.title, G.serverNow()), to, "Group quest ask") end
     G.gatherDraw()
     return "You stopped gathering for " .. m.title
 end
 function G.gatherJoin(name)
     local a = assert(ns.gatherBook(db).asks[tostring(name or ""):lower()], "That ask is over")
     assert(not a.joined, "You said yes already. Wait for the invite")
+    assert(courier, "Not ready yet. Try again in a moment.")
     a.joined = true
-    courier.post(ns.buildGather(me, "yes", a.id, a.title, time()), {[a.by] = true}, "Group quest answer")
+    courier.post(ns.buildGather(me, "yes", a.id, a.title, G.serverNow()), {[a.by] = true}, "Group quest answer")
     G.gatherDraw()
     return "You said yes to " .. a.by .. ". Wait for the invite"
 end
@@ -2125,7 +2127,7 @@ end
 function G.gatherTick()
     if not (db and me) or not G.featureOn("elitequests") or (G.gatherAt or 0) > time() - 5 then return end
     G.gatherAt = time()
-    ns.gatherTrim(db, time())
+    ns.gatherTrim(db, G.serverNow())
     if G.practice then return end
     local g, quest = ns.gatherBook(db), nil
     if g.mine then quest = g.mine.title end
@@ -2140,7 +2142,7 @@ function G.gatherTick()
         end
     end
     for k, m in pairs(g.met) do
-        if group[k] then m.left = nil elseif not m.left then m.left = time(); changed = true end
+        if group[k] then m.left = nil elseif not m.left then m.left = G.serverNow(); changed = true end
     end
     if changed then G.gatherDraw() end
 end
@@ -2222,7 +2224,7 @@ function G.practiceGather()
     if not G.featureOn("elitequests") then return false, "Elite quest groups is off in Settings, Feature switches." end
     if P.gatherWho ~= P.as.name then P.gatherWho, P.gatherStep = P.as.name, 0 end
     P.gatherStep = (P.gatherStep or 0) % #ns.PRACTICE_GATHER + 1
-    local step, mate, now = ns.PRACTICE_GATHER[P.gatherStep], ns.practiceMate(P.as.name), time()
+    local step, mate, now = ns.PRACTICE_GATHER[P.gatherStep], ns.practiceMate(P.as.name), G.serverNow()
     local g, title, line = ns.gatherBook(db), "Hogger's Head", nil
     if step == "asked" then
         db.gather = nil
@@ -2334,7 +2336,7 @@ function G.fillOpen(place, role)
     assert(G.fillOn(), "Raid fill-ins is off in Settings, Feature switches")
     assert(G.fillMay(), "Only the raid leader, or a raid assistant with the Invites job, looks for fill-ins")
     place = assert(place or G.fillPlace(), "Go into the raid first, or choose a raid on the Calendar")
-    ns.fillBook(db).mine = {place = place, gone = {{role = role or "Any"}}, at = time(), asked = {}, yes = {}, invited = {}}
+    ns.fillBook(db).mine = {place = place, gone = {{role = role or "Any"}}, at = G.serverNow(), asked = {}, yes = {}, invited = {}}
     G.fillDraw()
     local offer = G.fillOffer(G.fillWho(), ns.fillBook(db).mine)
     return place .. ": " .. offer .. ". See Dungeons and raids"
@@ -2349,10 +2351,11 @@ end
 function G.fillAsk()
     assert(not G.fillSample, "This is a sample")
     assert(G.fillMay(), "Only the raid leader, or a raid assistant with the Invites job, asks")
-    local m, now = assert(ns.fillBook(db).mine, "You are not looking for a fill-in"), time()
+    local m, now = assert(ns.fillBook(db).mine, "You are not looking for a fill-in"), G.serverNow()
     assert(now - (m.askedAt or 0) >= ns.FILL_GAP, "You asked a moment ago")
     assert(G.practice or G.chatLocked() ~= true, "Messages wait during this fight. Whisper them, or ask again after it")
-    local lock, n = ns.lockFor(G.fillLocks(), m.place, G.serverNow()), 0
+    assert(courier, "Not ready yet. Try again in a moment.")
+    local lock, n = ns.lockFor(G.fillLocks(), m.place, now), 0
     for _, r in ipairs(G.fillWho()) do
         if ns.fillAskable(r) and not m.yes[r.name:lower()] then
             m.asked[r.name:lower()] = r.name
@@ -2392,16 +2395,17 @@ function G.fillStop()
     g.mine = nil
     local to = {}
     for _, name in pairs(m.asked) do to[name] = true end
-    if next(to) then courier.post(ns.buildFill(me, "stop", m.place, nil, nil, time()), to, "Raid fill-in ask") end
+    if next(to) and courier then courier.post(ns.buildFill(me, "stop", m.place, nil, nil, G.serverNow()), to, "Raid fill-in ask") end
     G.fillDraw()
     return "You stopped looking for a fill-in"
 end
 function G.fillAccept(by)
     local a = assert(ns.fillBook(db).asks[tostring(by or ""):lower()], "That ask is over")
     assert(not a.joined, "You said yes already. Wait for the invite")
+    assert(courier, "Not ready yet. Try again in a moment.")
     a.joined = true
     G.askDone("fill")
-    courier.post(ns.buildFill(me, "yes", a.place, a.role, a.id, time()), {[a.by] = true}, "Raid fill-in answer")
+    courier.post(ns.buildFill(me, "yes", a.place, a.role, a.id, G.serverNow()), {[a.by] = true}, "Raid fill-in answer")
     G.fillDraw()
     return "You said yes to " .. a.by .. ". Wait for the invite"
 end
@@ -2443,10 +2447,10 @@ end
 function G.fillLeft(gone, place)
     local g = ns.fillBook(db)
     local m = g.mine
-    if not (m and ns.samePlace(m.place, place)) then m = {place = place, gone = {}, at = time(), asked = {}, yes = {}, invited = {}}; g.mine = m end
+    if not (m and ns.samePlace(m.place, place)) then m = {place = place, gone = {}, at = G.serverNow(), asked = {}, yes = {}, invited = {}}; g.mine = m end
     if m.gone[1] and not m.gone[1].name then m.gone = {} end
     for _, x in ipairs(gone) do m.gone[#m.gone+1] = {name = x.name, role = G.fillRoleOf(x, place)} end
-    m.at = time()
+    m.at = G.serverNow()
     local list = G.fillWho()
     local n = #list
     local offer, sure = G.fillOffer(list, m)
@@ -2462,7 +2466,7 @@ end
 function G.fillTick()
     if not G.fillOn() or (G.fillAt or 0) > time() - 3 then return end
     G.fillAt = time()
-    ns.fillTrim(db, time())
+    ns.fillTrim(db, G.serverNow())
     if G.practice then return end
     G.fillPlace()
     local now, n = G.fillRaid()
@@ -2607,7 +2611,7 @@ function G.practiceFill()
     if not G.featureOn("fillins") then return false, "Raid fill-ins is off in Settings, Feature switches." end
     if P.fillWho ~= P.as.name then P.fillWho, P.fillStep = P.as.name, 0 end
     P.fillStep = (P.fillStep or 0) % #ns.PRACTICE_FILL + 1
-    local step, mate, now = ns.PRACTICE_FILL[P.fillStep], ns.practiceMate(P.as.name), time()
+    local step, mate, now = ns.PRACTICE_FILL[P.fillStep], ns.practiceMate(P.as.name), G.serverNow()
     local place, reset, line = "Molten Core", G.serverNow() + 3 * 86400, nil
     local function record(name, id) ns.keyBook(db).members[name] = {at = G.serverNow() - 1200, done = {}, near = {}, locks = id and {{place = place, reset = reset, id = id}} or {}} end
     if step == "left" then
@@ -2734,6 +2738,7 @@ function G.unAsk(place)
         if not group[name:lower()] then to[name] = true; asked[name:lower()] = name; n = n + 1 end
     end
     assert(n > 0, "Nobody else online needs it now")
+    assert(courier, "Not ready yet. Try again in a moment.")
     b.mine = {place = place, asked = asked, yes = {}, invited = {}, at = now}
     courier.post(ns.buildUnfinAsk(me, "ask", place, now), to, "Unfinished business ask")
     G.unDraw()
@@ -2745,13 +2750,14 @@ function G.unStop()
     b.mine = nil
     local to = {}
     for _, name in pairs(m.asked) do to[name] = true end
-    courier.post(ns.buildUnfinAsk(me, "stop", m.place, time()), to, "Unfinished business ask")
+    if courier then courier.post(ns.buildUnfinAsk(me, "stop", m.place, time()), to, "Unfinished business ask") end
     G.unDraw()
     return "You stopped asking for " .. m.place
 end
 function G.unYes(by)
     local a = assert(ns.unfinBook(db).asks[tostring(by or ""):lower()], "That ask is over")
     assert(not a.joined, "You said yes already. Wait for the invite")
+    assert(courier, "Not ready yet. Try again in a moment.")
     a.joined = true
     G.askDone("unfin")
     courier.post(ns.buildUnfinAsk(me, "yes", a.place, time()), {[a.by] = true}, "Unfinished business answer")
@@ -3058,6 +3064,7 @@ function G.capAsk(name)
     assert(found.online, found.name .. " is offline")
     local b, k, now = ns.capBook(db), found.name:lower(), G.serverNow()
     assert(not (b.asked[k] and now - b.asked[k].at < ns.CAP_ASK_GAP), "You asked a moment ago")
+    assert(courier, "Not ready yet. Try again in a moment.")
     b.asked[k] = {name = found.name, at = now}
     courier.post(ns.buildCapAsk(me, "ask", now), {[found.name] = true}, "Ask to queue")
     G.capDraw()
@@ -3066,6 +3073,7 @@ end
 function G.capYes(name)
     local b, k = ns.capBook(db), tostring(name):lower()
     local a = assert(b.asks[k], "That ask is over")
+    assert(courier, "Not ready yet. Try again in a moment.")
     b.asks[k] = nil
     G.askDone("queue")
     courier.post(ns.buildCapAsk(me, "yes", G.serverNow()), {[a.by] = true}, "Ask to queue")
@@ -3577,7 +3585,10 @@ function G.companySend(m, place)
         if kind == "company" then G.onCompany(e) end
     end
     assert(n > 0 or mine, "No recruiter is known yet")
-    if n > 0 then courier.post(json, to, "Good stranger") end
+    if n > 0 then
+        assert(courier, "Not ready yet. Try again in a moment.")
+        courier.post(json, to, "Good stranger")
+    end
 end
 function G.companyGood(m)
     G.companySend(m, G.companyNow and G.companyNow.place or "")
@@ -4241,7 +4252,7 @@ function G.runsPartRows(part)
     if part == "mine" then
         for i, rc in ipairs(ns.runs(db).list) do
             if i > 10 then break end
-            out[#out + 1] = {safeText(rc.place), ns.displayDate(rc.start), (tonumber(rc.minutes) or 0) .. " min", tostring(#rc.bosses), tostring(rc.deaths or 0), G.runsWith(rc.with)}
+            out[#out + 1] = {safeText(rc.place), ns.displayDate(rc.start), (tonumber(rc.minutes) or 0) .. " min", tostring(type(rc.bosses) == "table" and #rc.bosses or 0), tostring(rc.deaths or 0), G.runsWith(rc.with)}
             if G.runProofOn() then
                 local proof = ns.runProofOf(db, rc)
                 out[#out].proof, out[#out].file = proof and "Saved" or "None", proof and proof.file or nil
@@ -4252,7 +4263,8 @@ function G.runsPartRows(part)
     local list = part == "fastest" and ns.guildRecords(db) or ns.recentGuildRuns(db)
     for i, g in ipairs(list) do
         if part == "guild" and i > 10 then break end
-        out[#out + 1] = {safeText(g.place), ns.displayDate(g.start > 0 and g.start or g.seen), g.minutes .. " min", tostring(#g.bosses), safeText(g.by), g.waiting and "Waiting" or G.runsWith(g.with)}
+        local st = tonumber(g.start) or 0
+        out[#out + 1] = {safeText(g.place), ns.displayDate(st > 0 and st or g.seen), (tonumber(g.minutes) or 0) .. " min", tostring(type(g.bosses) == "table" and #g.bosses or 0), safeText(g.by), g.waiting and "Waiting" or G.runsWith(g.with)}
     end
     return out
 end

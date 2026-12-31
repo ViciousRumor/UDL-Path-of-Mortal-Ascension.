@@ -133,12 +133,16 @@ function ns.myPve(db, now, on, member)
     if ns.trimReserveReports then ns.trimReserveReports(db, now) end
     local mine, out = ns.pvePart(db, "mine"), {}
     for id, m in pairs(mine) do
-        local def = ns.PVE_RECORDS[id:match("^[^|]+")]
-        if m.to < now then mine[id] = nil
-        elseif not (member and def and def.council) and (not (on and m.feature) or on(m.feature, id))
-            and (not def or not def.resend or def.resend(m.json)) then out[#out+1] = m end
+        if type(id) ~= "string" or type(m) ~= "table" or type(m.to) ~= "number" or type(m.json) ~= "string" then
+            mine[id] = nil
+        else
+            local def = ns.PVE_RECORDS[id:match("^[^|]+")]
+            if m.to < now then mine[id] = nil
+            elseif not (member and def and def.council) and (not (on and m.feature) or on(m.feature, id))
+                and (not def or not def.resend or def.resend(m.json)) then out[#out+1] = m end
+        end
     end
-    table.sort(out, function(a, b) if a.at ~= b.at then return a.at < b.at end return a.json < b.json end)
+    table.sort(out, function(a, b) local aa, ba = tonumber(a.at) or 0, tonumber(b.at) or 0; if aa ~= ba then return aa < ba end return a.json < b.json end)
     for i, m in ipairs(out) do out[i] = m.json end
     return out
 end

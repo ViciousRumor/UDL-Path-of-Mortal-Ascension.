@@ -50,15 +50,24 @@ function ns.leanOn(db, roster, now, me, mine, gone)
         out[#out+1] = {key = "raid", line = "Raids: 1 member led in the last 60 days",
             ad = AD .. "We raid as one guild. Do you lead? There is a command for you in our ranks. Whisper me."}
     end
-    local knights, learners, officers = {}, {}, 0
+    local knights, learners, kSet, lSet, oSet = {}, {}, {}, {}, {}
     for name, m in pairs(roster) do
-        if here(m) and ns.sameName(ns.mainOf(db, name), name) then
+        if here(m) then
+            local main = tostring(ns.mainOf(db, name)):lower()
             local class = type(m.class) == "string" and m.class ~= "" and m.class or nil
-            if m.rank == "Knight" and class then knights[class] = (knights[class] or 0) + 1
-            elseif class and (m.rank == "Squire" or m.rank == "Initiate" or m.rank == "Recruit") then learners[class] = (learners[class] or 0) + 1 end
-            if ns.councilSeat(m.rankName, m.gm and 0 or m.index) == "Officer" then officers = officers + 1 end
+            if m.rank == "Knight" and class then
+                kSet[class] = kSet[class] or {}
+                if not kSet[class][main] then kSet[class][main] = true; knights[class] = (knights[class] or 0) + 1 end
+            elseif class and (m.rank == "Squire" or m.rank == "Initiate" or m.rank == "Recruit") then
+                lSet[class] = lSet[class] or {}
+                if not lSet[class][main] then lSet[class][main] = true; learners[class] = (learners[class] or 0) + 1 end
+            end
+            local seat = m.seat or (not m.unlisted and not m.duplicate and ns.councilSeat(m.rankName, m.gm and 0 or m.index))
+            if seat == "Officer" then oSet[main] = true end
         end
     end
+    local officers = 0
+    for _ in pairs(oSet) do officers = officers + 1 end
     local classes, none = {}, {}
     for class in pairs(learners) do classes[#classes+1] = class end
     table.sort(classes)
@@ -68,7 +77,11 @@ function ns.leanOn(db, roster, now, me, mine, gone)
                 ad = AD .. ("A %s who likes to teach will find Squires ready to learn. Whisper me."):format(class)}
         elseif not knights[class] then none[#none+1] = class end
     end
-    if officers == ns.SEALS.officers then out[#out+1] = {key = "seals", line = ("Seals: %d Officers, and each approval needs both"):format(officers)} end
+    if officers == ns.SEALS.officers then
+        out[#out+1] = {key = "seals", line = ("Seals: %d Officers, and each approval needs both"):format(officers)}
+    elseif next(roster) and officers < ns.SEALS.officers then
+        out[#out+1] = {key = "seals", line = ("Seals: only %d %s active, and each approval needs %d"):format(officers, plural(officers, "Officer"), ns.SEALS.officers)}
+    end
     return out, none
 end
 -- The first message of the Recruitment screen that is free, or already holds a line of this kind.

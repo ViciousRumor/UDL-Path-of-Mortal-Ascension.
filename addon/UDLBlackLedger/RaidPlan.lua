@@ -143,9 +143,13 @@ function ns.planWill(p, name) return has(p.will, name) ~= nil end   -- who offer
 -- Fair bench: how often this member signed up and got no place since they last had one, before a day. A dungeon group counts
 -- one, sitting out counts two, and choosing to sit out counts nothing.
 function ns.benchOwed(db, name, before)
+    if type(before) ~= "string" then return 0 end
     local list, owed = {}, 0
-    for _, p in pairs(ns.pvePart(db, "plans")) do if p.starts < before and not ns.raidWasOff(db, p.event) then list[#list+1] = p end end
-    table.sort(list, function(a, b) return a.starts > b.starts end)
+    for _, p in pairs(ns.pvePart(db, "plans")) do if type(p) == "table" and type(p.starts) == "string" and p.starts < before and not ns.raidWasOff(db, p.event) then list[#list+1] = p end end
+    table.sort(list, function(a, b)
+        if a.starts ~= b.starts then return a.starts > b.starts end
+        return tostring(a.event or "") > tostring(b.event or "")
+    end)
     for _, p in ipairs(list) do
         local at = ns.planPlace(p, name)
         if at == "raid" then break end

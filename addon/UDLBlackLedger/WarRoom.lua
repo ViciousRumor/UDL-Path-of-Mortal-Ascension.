@@ -189,8 +189,16 @@ ns.WAR_TILES = {
     {key = "pot", name = "Souls held", short = "Souls", feature = "souls", value = function(c) return ns.souls(c.db).held end},
     {key = "banked", name = "Souls earned", short = "Earned", feature = "souls", value = function(c) return ns.souls(c.db).earned end},
     {key = "kills", name = "Kills today", short = "Kills", value = function(c)
-        local d = date("*t", c.now)
-        return ns.warTotals(c.db, c.now - d.hour * 3600 - d.min * 60 - d.sec).kills
+        local now = tonumber(c.now)
+        local d = now and now >= 86400 and date("*t", now) or nil
+        if type(d) ~= "table" then return 0 end
+        local start = now - d.hour * 3600 - d.min * 60 - d.sec
+        local s = start >= 86400 and date("*t", start) or nil
+        if type(s) == "table" then
+            local past = s.hour * 3600 + s.min * 60 + s.sec
+            if past > 43200 then start = start + 86400 - past elseif past > 0 then start = start - past end
+        end
+        return ns.warTotals(c.db, start).kills
     end},
     {key = "calls", name = "Calls answered", short = "Calls", value = function(c) return ns.bonds(c.db).answered.total end},
 }

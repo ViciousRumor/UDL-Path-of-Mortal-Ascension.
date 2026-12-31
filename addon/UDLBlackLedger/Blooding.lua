@@ -21,9 +21,13 @@ function ns.bloodings(db)
     return db.bloodings
 end
 function ns.buildBlooding(me, recruits, shepherd, now)
-    assert(type(recruits) == "table" and #recruits >= 1 and #recruits <= 3, "Name 1 to 3 Recruits")
-    local q = {}
-    for _, r in ipairs(recruits) do q[#q+1] = ns.quote(short(r)) end
+    assert(type(recruits) == "table", "Name 1 to 3 Recruits")
+    local q, seen = {}, {}
+    for _, r in ipairs(recruits) do
+        local name = short(r)
+        if name ~= "" and not seen[name:lower()] then seen[name:lower()] = true; q[#q+1] = ns.quote(name) end
+    end
+    assert(#q >= 1 and #q <= 3, "Name 1 to 3 Recruits")
     return '{"schema":"udl.blooding","version":1,"id":' .. ns.quote(("BL-%s-%d"):format(short(me):lower(), now)) .. ',"by":' .. ns.quote(me)
         .. ',"recruits":[' .. table.concat(q, ",") .. '],"shepherd":' .. ns.quote(short(shepherd or "")) .. ',"at":' .. math.floor(now) .. "}"
 end
@@ -39,15 +43,25 @@ function ns.receiveBlooding(db, record, sender, roster, now)
     if record.schema == "udl.blooding" then
         if type(record.id) ~= "string" then return nil, "invalid record" end
         if member.rank ~= "Knight" and member.rank ~= "Inner Council" then return nil, "a Knight leads the Blooding" end
+        if all[record.id] then return "blooding", record.id end
         if type(record.recruits) ~= "table" or #record.recruits < 1 or #record.recruits > 3 then return nil, "1 to 3 Recruits" end
-        local b = {id = record.id, knight = short(sender), shepherd = record.shepherd ~= "" and short(record.shepherd) or nil, at = tonumber(record.at) or now,
+        local at = tonumber(record.at) or now
+        local catchup = now - at > 300 and now - at <= ns.BLOODING_DAYS * 86400
+        local b = {id = record.id, knight = short(sender), shepherd = record.shepherd ~= "" and short(record.shepherd) or nil, at = at,
             recruits = {}, rites = {}, claims = {}}
+        local seen, hasRecruit = {}, false
         for _, r in ipairs(record.recruits) do
-            local m = roster[short(r)]
-            if not m or m.rank ~= "Recruit" then return nil, tostring(r) .. " is not a Recruit" end
-            b.recruits[#b.recruits+1] = short(r); b.rites[short(r)] = {}; b.claims[short(r)] = {}
+            local name = short(r)
+            if name ~= "" and not seen[name:lower()] then
+                seen[name:lower()] = true
+                local m = roster[name]
+                if m and m.rank == "Recruit" then hasRecruit = true
+                elseif not catchup then return nil, tostring(r) .. " is not a Recruit" end
+                b.recruits[#b.recruits+1] = name; b.rites[name] = {}; b.claims[name] = {}
+            end
         end
-        all[record.id] = all[record.id] or b
+        if #b.recruits == 0 or (catchup and not hasRecruit) then return nil, "1 to 3 Recruits" end
+        all[record.id] = b
         return "blooding", record.id
     end
     local b = all[record.id]
@@ -252,11 +266,15 @@ function ns.chronicleFacts(db, week, now, optedOut)
     f.wanted = {}
     for i, e in ipairs(ns.mostWanted and ns.mostWanted(db, now, false, 5) or {}) do if i <= 5 then f.wanted[#f.wanted+1] = e.name end end
     f.blooded = {}
+    local seenBlooded = {}
     for _, b in pairs(ns.bloodings(db)) do
         for _, r in ipairs(b.recruits) do
             local last = 0
             for _, t in pairs(b.rites[r]) do last = math.max(last, t) end
-            if ns.blooded(b, r) and last >= week then f.blooded[#f.blooded+1] = named(r) end
+            if ns.blooded(b, r) and last >= week and not seenBlooded[r:lower()] then
+                seenBlooded[r:lower()] = true
+                f.blooded[#f.blooded+1] = named(r)
+            end
         end
     end
     f.champions = {}

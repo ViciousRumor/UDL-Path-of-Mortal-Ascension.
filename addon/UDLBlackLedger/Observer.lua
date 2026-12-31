@@ -14,17 +14,23 @@ local WINDOW = 300 -- seconds either side within which a witness's entry counts 
 --      skills() -> {Name = rank}
 function ns.newObserver(db, env)
     local observer = {}
-    db.log = db.log or {}
-    db.logState = db.logState or {zones = {}, skills = {}}
-    local state = db.logState
+    local function logState()
+        if type(db.logState) ~= "table" then db.logState = {} end
+        local s = db.logState
+        if type(s.zones) ~= "table" then s.zones = {} end
+        if type(s.skills) ~= "table" then s.skills = {} end
+        return s
+    end
+    if type(db.log) ~= "table" then db.log = {} end
+    logState()
 
     -- Guild members in the group. On WoW: Forever the roster names carry surnames ("Duskhelm Ashgrave") while
     -- the group shows first names, so a first name matches too.
     local function guildmates()
-        local roster, names = env.roster(), {}
+        local roster, names = env.roster and env.roster() or {}, {}
         local first = {}
         for name in pairs(roster) do first[(tostring(name):match("^(%S+)") or name):lower()] = true end
-        for _, name in ipairs(env.group() or {}) do
+        for _, name in ipairs(env.group and env.group() or {}) do
             local short = ns.shortName(name)
             if roster[short] or first[short:lower()] then names[#names+1] = short end
         end
@@ -34,9 +40,12 @@ function ns.newObserver(db, env)
     observer.guildmates = guildmates
 
     function observer.add(kind, detail, data)
+        local state = logState()
+        if type(db.log) ~= "table" then db.log = {} end
         state.counter = (state.counter or 0) + 1
-        local entry = {id = ("%x%03x"):format(env.now(), state.counter % 4096), t = env.now(), kind = kind,
-            detail = detail, zone = env.zone(), with = guildmates(), data = data}
+        local now = env.now and env.now() or 0
+        local entry = {id = ("%x%03x"):format(now, state.counter % 4096), t = now, kind = kind,
+            detail = detail, zone = env.zone and env.zone() or "", with = guildmates(), data = data}
         db.log[#db.log+1] = entry
         while #db.log > MAX_ENTRIES do table.remove(db.log, 1) end
         return entry
@@ -44,6 +53,7 @@ function ns.newObserver(db, env)
 
     -- Lifetime honorable kills, recorded whenever they change; Paths compare against a baseline.
     function observer.kills()
+        local state = logState()
         local total = env.lifetimeKills()
         if type(total) ~= "number" then return end
         if state.kills and total > state.kills then
@@ -53,13 +63,18 @@ function ns.newObserver(db, env)
     end
 
     function observer.onEvent(event, ...)
+        local state = logState()
         if event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_ENTERING_WORLD" then
             local inInstance, kind, name = env.instance()
-            if inInstance and (kind == "pvp" or kind == "party" or kind == "raid") and name and state.instance ~= name then
+            local isInitial, isReload = ...
+            local reentered = event == "PLAYER_ENTERING_WORLD" and not isInitial and not isReload
+            local nextInst = inInstance and name or nil
+            if reentered or state.instance ~= nextInst then state.scored = nil end
+            if inInstance and (kind == "pvp" or kind == "party" or kind == "raid") and name and (state.instance ~= name or (reentered and kind == "pvp")) then
                 local label = kind == "pvp" and "Entered battleground" or kind == "raid" and "Entered raid" or "Entered dungeon"
                 observer.add(kind == "pvp" and "battleground" or "instance", label .. ": " .. name, {name = name, type = kind})
             end
-            state.instance = inInstance and name or nil
+            state.instance = nextInst
             local zone = env.zone()
             if zone and zone ~= "" and not state.zones[zone] then
                 state.zones[zone] = true
@@ -83,7 +98,7 @@ function ns.newObserver(db, env)
         elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED" or event == "RAID_ROSTER_UPDATE" then
             -- Grouping with a guild member: logged once a day for each of them.
             local day = date("!%Y-%m-%d", env.now())
-            if state.groupDay ~= day then state.groupDay, state.groupedToday = day, {} end
+            if state.groupDay ~= day or type(state.groupedToday) ~= "table" then state.groupDay, state.groupedToday = day, {} end
             local me = env.me and env.me()
             for _, name in ipairs(guildmates()) do
                 if not (me and ns.sameName(name, me)) and not state.groupedToday[name] then
@@ -128,6 +143,8 @@ local KINDS = {
     {"warband", "battleground"}, {"dungeon", "instance"}, {"dungeon", "boss"}, {"raid", "instance"}, {"raid", "boss"},
     {"boss", "boss"}, {"monster", "boss"}, {"scout", "zone"}, {"zone", "zone"}, {"explor", "zone"}, {"travel", "zone"},
     {"level", "level"}, {"profession", "skill"}, {"craft", "skill"}, {"gather", "skill"}, {"quest", "quest"},
+    {"group", "group"}, {"guild activit", "group"}, {"guild activit", "instance"},
+    {"guild activit", "battleground"}, {"guild activit", "boss"}, {"guild activit", "quest"},
 }
 function ns.logKindsFor(questId)
     local quest = ns.catalog[questId]
@@ -141,34 +158,35 @@ end
 
 -- Log lines to attach to deed evidence: entries of the relevant kinds since the Path was approved.
 function ns.logLines(db, questId, since)
-    local kinds, lines = ns.logKindsFor(questId), {}
+    local kinds, logs, head = ns.logKindsFor(questId), {}, {}
     for _, entry in ipairs(db.log or {}) do
-        if kinds[entry.kind] and entry.t >= (since or 0) then
-            lines[#lines+1] = ("[BL-LOG %s] %s - %s - %s%s"):format(entry.id, date("!%Y-%m-%d %H:%M", entry.t),
-                entry.detail, entry.zone or "?", #entry.with > 0 and (" - with UDL: " .. table.concat(entry.with, ", ")) or " - no UDL witness")
+        if type(entry) == "table" and kinds[entry.kind] and tonumber(entry.t) and entry.t >= (since or 0) then
+            local with = type(entry.with) == "table" and entry.with or {}
+            logs[#logs+1] = ("[BL-LOG %s] %s - %s - %s%s"):format(tostring(entry.id or ""), date("!%Y-%m-%d %H:%M", entry.t),
+                tostring(entry.detail or ""), entry.zone or "?", #with > 0 and (" - with UDL: " .. table.concat(with, ", ")) or " - no UDL witness")
         end
     end
     local path = db.path
-    if kinds.kills and path and path.killsBaseline and db.logState and db.logState.kills then
-        table.insert(lines, 1, ("[BL-KILLS] Honorable kills since this Path was approved: %d (lifetime %d)")
-            :format(db.logState.kills - path.killsBaseline, db.logState.kills))
-    end
-    -- Proof Capture: each saved screenshot for this quest, by file name (Proof.lua).
-    if ns.proofLogLines then
-        for i, l in ipairs(ns.proofLogLines(db, questId, since)) do table.insert(lines, i, l) end
-    end
-    -- A dungeon quest also carries its sacrifices to Myrkul (Sacrifice.lua).
-    if ns.sacrificeLogLines then
-        for i, l in ipairs(ns.sacrificeLogLines(db, questId, since)) do table.insert(lines, i, l) end
-    end
-    -- Answered Calls to Arms and Warden saves (Bonds.lua): the call and the kill behind each.
     if ns.bondLogLines then
-        for i, l in ipairs(ns.bondLogLines(db, questId, since)) do table.insert(lines, i, l) end
+        for _, l in ipairs(ns.bondLogLines(db, questId, since)) do head[#head+1] = l end
     end
-    if #lines > 60 then
-        local trimmed = {}
-        for i = #lines - 59, #lines do trimmed[#trimmed+1] = lines[i] end
-        lines = trimmed
+    if ns.sacrificeLogLines then
+        for _, l in ipairs(ns.sacrificeLogLines(db, questId, since)) do head[#head+1] = l end
+    end
+    if ns.proofLogLines then
+        for _, l in ipairs(ns.proofLogLines(db, questId, since)) do head[#head+1] = l end
+    end
+    if kinds.kills and path and path.killsBaseline and db.logState and db.logState.kills then
+        head[#head+1] = ("[BL-KILLS] Honorable kills since this Path was approved: %d (lifetime %d)")
+            :format(db.logState.kills - path.killsBaseline, db.logState.kills)
+    end
+    local lines = {}
+    local startHead = math.max(1, #head - 59)
+    for i = startHead, #head do lines[#lines+1] = head[i] end
+    local room = 60 - #lines
+    if room > 0 then
+        local startLog = math.max(1, #logs - room + 1)
+        for i = startLog, #logs do lines[#lines+1] = logs[i] end
     end
     return lines
 end
@@ -199,10 +217,17 @@ function ns.buildWitnessQuery(member, entry, asker)
     }, ",") .. "}"
 end
 
+local function stampMinutes(y, mo, d, h, mi)
+    if mo <= 2 then y = y - 1; mo = mo + 12 end
+    local days = 365 * y + math.floor(y / 4) - math.floor(y / 100) + math.floor(y / 400) + math.floor((153 * mo - 457) / 5) + d
+    return days * 1440 + h * 60 + mi
+end
+
 local function stampTime(stamp)
     local y, mo, d, h, mi = tostring(stamp):match("^(%d+)%-(%d+)%-(%d+) (%d+):(%d+)$")
-    if not y then return nil end
-    return {year = tonumber(y), month = tonumber(mo), day = tonumber(d), hour = tonumber(h), min = tonumber(mi)}
+    y, mo, d, h, mi = tonumber(y), tonumber(mo), tonumber(d), tonumber(h), tonumber(mi)
+    if not (y and mo >= 1 and mo <= 12 and d >= 1 and d <= 31 and h <= 23 and mi <= 59) then return nil end
+    return stampMinutes(y, mo, d, h, mi)
 end
 
 -- The witness's addon answers from its own log, without anyone touching it.
@@ -211,15 +236,16 @@ function ns.answerWitnessQuery(db, query, me)
     local confirmed = false
     if wanted then
         for _, entry in ipairs(db.log or {}) do
-            if entry.detail == query.detail then
+            if type(entry) == "table" and entry.detail == query.detail and type(entry.t) == "number" and entry.t >= 0 then
                 local when = date("!*t", entry.t)
-                local diff = math.abs((when.hour * 60 + when.min) - (wanted.hour * 60 + wanted.min))
-                local sameDay = when.year == wanted.year and when.month == wanted.month and when.day == wanted.day
-                local withMember = false
-                for _, name in ipairs(entry.with or {}) do
-                    if ns.sameName(name, query.member) then withMember = true end
+                if type(when) == "table" then
+                    local diff = math.abs(stampMinutes(when.year, when.month, when.day, when.hour, when.min) - wanted)
+                    local withMember = false
+                    for _, name in ipairs(entry.with or {}) do
+                        if ns.sameName(name, query.member) then withMember = true end
+                    end
+                    if diff * 60 <= WINDOW and withMember then confirmed = true; break end
                 end
-                if sameDay and diff * 60 <= WINDOW and withMember then confirmed = true; break end
             end
         end
     end

@@ -18,7 +18,7 @@ function ns.addNews(db, item)
     for _, n in ipairs(db.news) do if n.key == item.key then return false end end
     table.insert(db.news, 1, {key = item.key, kind = item.kind, text = item.text, at = item.at or ns.timestamp(), subject = item.subject,
         class = item.class})
-    table.sort(db.news, function(a, b) return a.at > b.at end)
+    table.sort(db.news, function(a, b) return tostring(a.at or "") > tostring(b.at or "") end)
     while #db.news > ns.NEWS_KEEP do table.remove(db.news) end
     return true
 end
@@ -243,12 +243,14 @@ end
 -- Who needs looking after (Inner Council) -----------------------------------------------------------
 -- Members away for two weeks, Paths with nothing new for three, and weekly reports overdue.
 function ns.watchList(db, roster, nowSeconds, today)
+    nowSeconds = tonumber(nowSeconds) or time()
     local away, stalled, overdue = {}, {}, {}
     for name, m in pairs(roster) do
         if m.daysAway and m.daysAway >= 14 then away[#away+1] = {name = name, days = m.daysAway, rank = m.rank} end
     end
-    local lastWeek = ns.chronicleWeek((nowSeconds or time()) - 7 * 86400)
-    local todayDays = today and math.floor(ns.whenToMinutes(today .. " 00:00") / 1440) or nil
+    local lastWeek = ns.chronicleWeek(ns.weekStart(nowSeconds) - 43200)
+    local todayMin = today and ns.whenToMinutes(today .. " 00:00") or 0
+    local todayDays = todayMin > 0 and math.floor(todayMin / 1440) or nil
     for name, m in pairs(roster) do
         if m.rank == "Initiate" or m.rank == "Squire" or m.rank == "Recruit" then
             local latest
@@ -261,14 +263,15 @@ function ns.watchList(db, roster, nowSeconds, today)
             -- Days since their latest deed evidence reached Inner Council, or since they entered the rank.
             local days
             for _, p in pairs(db.petitions or {}) do
-                if ns.sameName(p.character, name) and p.receivedAt then
-                    local d = math.floor((nowSeconds - p.receivedAt) / 86400)
+                if ns.sameName(p.character, name) and tonumber(p.receivedAt) then
+                    local d = math.floor((nowSeconds - tonumber(p.receivedAt)) / 86400)
                     if not days or d < days then days = d end
                 end
             end
             local member = db.members and db.members[name:lower()]
-            if not days and member and type(member.entry) == "string" and todayDays then
-                days = todayDays - math.floor(ns.whenToMinutes(member.entry:sub(1, 10) .. " 00:00") / 1440)
+            if not days and type(member) == "table" and type(member.entry) == "string" and todayDays then
+                local entryMin = ns.whenToMinutes(member.entry:sub(1, 10) .. " 00:00")
+                if entryMin > 0 then days = todayDays - math.floor(entryMin / 1440) end
             end
             if days and days >= 21 then stalled[#stalled+1] = {name = name, days = days, rank = m.rank} end
         end

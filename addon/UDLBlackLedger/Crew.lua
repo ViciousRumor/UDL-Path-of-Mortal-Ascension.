@@ -190,7 +190,7 @@ ns.addPveRecord("udl.learn-run", {feature = "learnrun", keep = 14 * DAY, heard =
     list[key] = {who = ctx.who, role = r.role, place = clean(r.place), event = r.event, starts = r.starts, ends = ends, at = r.at, helpers = {}}
     return key, "new"
 end})
-ns.addPveRecord("udl.learn-join", {feature = "learnrun", keep = DAY, heard = "cwLearnHeard", id = function(r) return low(r.to) end, take = function(db, r, ctx)
+ns.addPveRecord("udl.learn-join", {feature = "learnrun", keep = 14 * DAY, heard = "cwLearnHeard", id = function(r) return low(r.to) end, take = function(db, r, ctx)
     local x = type(r.to) == "string" and fresh(ns.pvePart(db, "learn"), ctx.now)[low(r.to)]
     if not x or x.at ~= r.of then return nil, "no such run" end
     if ns.sameName(ctx.who, x.who) or r.how ~= "teach" and r.how ~= "join" and r.how ~= "out" then return nil, "invalid record" end

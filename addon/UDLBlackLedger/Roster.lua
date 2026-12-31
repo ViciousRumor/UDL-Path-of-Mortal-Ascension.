@@ -169,7 +169,7 @@ function ns.noteBan(book, record)
     local k = key(name)
     local old = book.bans[k]
     if old and old.at > at then return "roster-ban", old end
-    book.bans[k] = {name = ns.shortName(name), reason = tostring(record.reason or ""), by = ns.shortName(record.by or "?"), at = at,
+    book.bans[k] = {name = ns.shortName(name), reason = tostring(record.reason or ""):sub(1, 200), by = ns.shortName(record.by or "?"), at = at,
         removed = record.removed == true or nil}
     return "roster-ban", book.bans[k]
 end
@@ -202,8 +202,9 @@ function ns.receiveRosterLog(db, record, sender, me, roster)
     if not council(roster, sender) then return nil, "only Inner Council shares the Roster Book" end
     if not council(roster, me) then return nil, "the Roster Book is for Inner Council" end
     if not ns.sameName(record.by or "", sender) then return nil, "a Council member shares only what they saw" end
+    local cap = record.kind == "banned" and 200 or 40
     for _, key in ipairs({"from", "to"}) do
-        if type(record[key]) == "table" or #tostring(record[key] or "") > 40 then return nil, "not a Roster Book line" end
+        if type(record[key]) == "table" or #tostring(record[key] or "") > cap then return nil, "not a Roster Book line" end
     end
     local entry = ns.bookAdd(ns.rosterBook(db), {kind = record.kind, name = record.name, at = record.at, from = record.from, to = record.to, by = sender})
     return "roster-log", entry

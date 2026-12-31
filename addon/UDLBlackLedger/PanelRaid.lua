@@ -319,7 +319,8 @@ function G.boxFill()
     G.headFont(f.title)
     f.title:SetText(type(s.title) == "function" and s.title() or s.title)
     G.itemTitle(f, s.item and s.item())
-    local line = type(s.line) == "function" and s.line() or s.line
+    local okLine, line = true, s.line
+    if type(s.line) == "function" then okLine, line = pcall(s.line); if not okLine then line = nil end end
     local down = math.max(0, math.ceil(G.itemNum(f.title:GetStringHeight(), 14)) - 16)
     f.line:ClearAllPoints()
     f.line:SetPoint("TOPLEFT", 12, -27 - down)
@@ -940,7 +941,7 @@ end
 -- A member who reserved the item and passes says so, so nobody waits for their roll.
 function G.rlNote(x) return x.passes and (x.score and x.note .. ", passes" or "passes") or x.note end
 -- Someone rolled, asked or has votes, so giving it is the next step.
-function G.rlSure(x, up) return x.score ~= nil and (up.rule ~= "lc" or x.score > 0) end
+function G.rlSure(x, up) return not x.passes and x.score ~= nil and (up.rule ~= "lc" or x.score > 0) end
 function G.rlLeadBox(event)
     local r = ns.raidRule(db, event)
     return G.pveBox({key = "raidlead", title = function() return G.rl and G.rl.event == event and not G.rl.done and safeText(G.rl.item) or "Who should get it" end,
@@ -984,7 +985,7 @@ function G.rlLeadBox(event)
         for i, x in ipairs(rows) do
             local b = {{"Give", function() return G.rlGive(x.who, x.why) end, main = i == 1 and G.rlSure(x, up)}}
             if up.rule == "lc" then table.insert(b, 1, {"Vote", function() return G.rlVote(x.who) end, nil, up.votes[ns.lowName(me)] ~= nil and ns.sameName(up.votes[ns.lowName(me)], x.who)}) end
-            out[#out+1] = {text = safeText(x.who) .. ": " .. G.rlNote(x), color = i == 1 and x.score and {.60, .85, .55} or nil, buttons = b}
+            out[#out+1] = {text = safeText(x.who) .. ": " .. G.rlNote(x), color = i == 1 and not x.passes and x.score and {.60, .85, .55} or nil, buttons = b}
         end
         if up.rule == "lc" then
             out[#out+1] = {text = "The Officers here vote. Members never see votes", buttons = {{"Ask them", G.rlAskVotes, nil, nil, "Each Officer in the raid gets the names and votes alone"}}}

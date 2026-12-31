@@ -26,9 +26,8 @@ function ns.vowBook(db)
     b.done = type(b.done) == "table" and b.done or {}
     -- 0.191.0: Heavy Pot is gone with the bank. It leaves a hand or a draft of an older version.
     known(b.draft)
-    if b.hand then known(b.hand.cards or {}) end
-    if b.offer then known(b.offer.cards or {}) end
-    if b.hand and #b.hand.cards == 0 then b.hand = nil end
+    if type(b.hand) ~= "table" or type(b.hand.cards) ~= "table" then b.hand = nil else known(b.hand.cards); if #b.hand.cards == 0 then b.hand = nil end end
+    if type(b.offer) ~= "table" or type(b.offer.cards) ~= "table" then b.offer = nil else known(b.offer.cards) end
     return b                                     -- hand, offer = {by, cards, at}
 end
 function ns.vowHas(list, key) for _, k in ipairs(list or {}) do if k == key then return true end end return false end

@@ -101,6 +101,9 @@ function ns.storePath(db, path)
             for id, j in pairs(db.judgments or {}) do
                 if on[id] and j.status == "Verified" then j.from = j.from or old.id; kept[id] = j end
             end
+            for id, c in pairs(db.credits or {}) do
+                if on[id] and ns.questFavor then c.favor = ns.questFavor(id, path.picks) end
+            end
         elseif old and old.rank == path.rank then
             -- The same Path approved again after the Arch Lich took its approval back.
             for id, j in pairs(db.judgments or {}) do if on[id] and j.status == "Verified" then kept[id] = j end end
@@ -116,11 +119,20 @@ function ns.storePath(db, path)
         path.storedAt = db.path.storedAt
     end
     db.path = path
+    if path.rank == "Squire" and not db.epicVerified then
+        for _, e in pairs(db.epics or {}) do
+            if type(e) == "table" and e.status == "Verified" and ns.sameName(e.character, path.character) then
+                db.epicVerified = true
+                break
+            end
+        end
+    end
 end
 
 function ns.storeJudgment(db, id, judgment)
+    db.judgments = type(db.judgments) == "table" and db.judgments or {}
     local previous = db.judgments[id]
-    if previous and previous.recordedAt >= judgment.recordedAt then
+    if type(previous) == "table" and previous.recordedAt and tostring(previous.recordedAt) >= tostring(judgment.recordedAt or "") then
         return false
     end
     -- When it reached this character, so evidence sent again after it reads Sent (ns.deedState).

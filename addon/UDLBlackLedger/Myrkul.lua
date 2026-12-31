@@ -278,7 +278,7 @@ function ns.streakMiss(s, first, missed)
         s.pauseDay = first
         return "paused"
     end
-    s.streak, s.resetDay, s.resetFrom = 0, first + missed - 1, s.bestStreak
+    s.streak, s.resetDay, s.resetFrom, s.seventhFor = 0, first + missed - 1, s.bestStreak, nil
     return "reset"
 end
 -- Days until the next pause is ready. 0: it is ready now.
@@ -342,6 +342,7 @@ function ns.whisperGaps(db, now)
         g.dungeons = places
         g.anyRite = #ns.rites(db).records > 0
     end
+    g.omensOn = not ns.featureOn or ns.featureOn(db.ui, "omens")
     return g
 end
 
@@ -379,7 +380,7 @@ local MAKERS = {
         function(g) return {on = "chain", text = "Fell a dungeon boss, then win a world fight within 15 minutes of leaving."} end,
         function(g) return {on = "kill", pack = 2, text = "Slay an enemy who has 2 or more others at their side."} end,
         function(g) return {on = "call", text = "Answer a guildmate's Call to Arms with a kill."} end,
-        function(g) return {on = "omen", text = "Stand in a zone during its Bloodtide."} end,
+        function(g) return g.omensOn ~= false and {on = "omen", text = "Stand in a zone during its Bloodtide."} or nil end,
         function(g) return g.dungeons and not g.anyRite and {on = "rite", text = "Run any dungeon with a Bone Card and keep it."} or nil end,
         function(g) return {on = "kill", need = 2, zones = 2, text = "Slay enemies in 2 different zones today."} end,
     },
@@ -387,11 +388,15 @@ local MAKERS = {
 -- One whisper for a slot. avoid: an "on" kind already dealt today, where another can be had.
 function ns.whisperMake(slot, gaps, roll, avoidText)
     local makers = MAKERS[slot == "seventh" and "hard" or slot]
-    local picks = {}
+    local picks, all = {}, {}
     for i = 1, #makers do
         local wsp = makers[i](gaps, roll)
-        if wsp and wsp.text ~= avoidText then picks[#picks+1] = wsp end
+        if wsp then
+            all[#all+1] = wsp
+            if wsp.text ~= avoidText then picks[#picks+1] = wsp end
+        end
     end
+    if #picks == 0 then picks = all end
     local wsp = picks[roll(#picks)]
     wsp.slot, wsp.have = slot, 0
     return wsp
@@ -438,6 +443,7 @@ function ns.whisperDeal(db, day, now, roll, dayStart)
         wsp.slot = slot
         w.list[#w.list+1] = wsp
     end
+    if w.seventhFor and w.streak < w.seventhFor then w.seventhFor = nil end
     if w.streak > 0 and w.streak % ns.WHISPER_SEVENTH == 0 and w.seventhFor ~= w.streak then
         w.seventhFor = w.streak
         w.list[#w.list+1] = {slot = "seventh", on = "kill", need = 5, zones = 2, have = 0, text = "Seven days you listened. Now slay 5 enemies across 2 zones before midnight."}
@@ -516,10 +522,12 @@ function ns.whisperEvent(db, kind, info, now)
     return out
 end
 function ns.whisperLine(wsp)
-    local need = wsp.need or 1
+    if type(wsp) ~= "table" then return "" end
+    local need, have = tonumber(wsp.need) or 1, tonumber(wsp.have) or 0
+    local slot = ns.WHISPER_SLOT_NAMES[wsp.slot] or tostring(wsp.slot or "")
     -- 0.228.0: the count stands before the text, so a narrow tracker never cuts it off.
-    return ("%s %s%s: %s"):format(wsp.done and "[x]" or "[  ]", ns.WHISPER_SLOT_NAMES[wsp.slot] or wsp.slot,
-        (not wsp.done and need > 1) and (", %d of %d"):format(math.min(wsp.have or 0, need), need) or "", wsp.text)
+    return ("%s %s%s: %s"):format(wsp.done and "[x]" or "[  ]", slot,
+        (not wsp.done and need > 1) and (", %d of %d"):format(math.min(have, need), need) or "", tostring(wsp.text or ""))
 end
 function ns.whisperCount(db)
     local done, all = 0, 0

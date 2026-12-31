@@ -58,7 +58,7 @@ function ns.buildWarDeclare(by, guild, grievance, goal, count, ends, now)
     count = math.floor(tonumber(count) or 0)
     if goal == "kills" then assert(count >= 10 and count <= 1000, "A kill count from 10 to 1000") else count = 0 end
     ends = math.floor(tonumber(ends) or ns.season(now).ends)
-    local id = ("war-%d-%s"):format(now, guild:lower():gsub("[^%w]", ""))
+    local id = ("war-%d-%s"):format(now, ns.idSlug(guild, true))
     return '{"schema":"udl.war-declare","version":1,"id":' .. ns.quote(id) .. ',"by":' .. ns.quote(by)
         .. ',"guild":' .. ns.quote(guild) .. ',"grievance":' .. ns.quote(grievance) .. ',"goal":' .. ns.quote(goal)
         .. ',"count":' .. count .. ',"ends":' .. ends .. ',"declaredAt":' .. math.floor(now) .. "}"
@@ -156,8 +156,10 @@ function ns.receiveWarRecord(db, json, record, sender, me, roster, sealed, now)
             db.councilVotes[key] = {json = ns.minify(json), sealers = {}, at = now, done = true}
             return "war-sealed", ns.minify(json)
         end
-        -- Three seals stand, also when another record beat it here: every member's own addon decides. A truce waits for its war.
-        if reason ~= "no such war" then return "war-sealed", ns.minify(json) end
+        -- Three seals stand, also when another record beat it here: every member's own addon decides. A truce waits for its war, and a Black List removal waits for its name.
+        if reason ~= "no such war" and not (record.schema == "udl.blacklist" and record.op == "remove" and tostring(reason):find("is not on the Black List", 1, true)) then
+            return "war-sealed", ns.minify(json)
+        end
         return nil, reason
     end
     local seat = roster[sender] and roster[sender].rank == "Inner Council" and roster[sender].seat
@@ -237,7 +239,7 @@ function ns.warBgOut(db, record)
 end
 function ns.warNoteEvent(db, record, sender, now)
     local hits = {}
-    if ns.warBgOut(db, record) then return hits end
+    if tonumber(record.duel) == 1 or ns.warBgOut(db, record) then return hits end
     local enemy = short(record.enemy)
     if record.kind == "kill" then
         local bl = ns.onBlacklist(db, enemy, now)

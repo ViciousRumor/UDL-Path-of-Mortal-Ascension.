@@ -425,7 +425,8 @@ function ns.receiveHunted(db, record, sender, me, roster, now)
         local name = type(s) == "table" and str(s.name)
         if name and not have[name .. "|" .. tostring(num(s.at))] then
             h.skulls[#h.skulls+1] = {name = short(name), class = str(s.class), guild = str(s.guild), peak = num(s.peak), kills = num(s.kills),
-                falls = num(s.falls), final = str(s.final), zone = str(s.zone), at = num(s.at), glow = s.glow == true or nil,
+                falls = num(s.falls), final = str(s.final), tierAtEnd = s.tierAtEnd ~= nil and math.max(0, math.min(5, num(s.tierAtEnd))) or nil,
+                zone = str(s.zone), at = num(s.at), glow = s.glow == true or nil,
                 rise = lines(s.rise, {tier = "n", at = "n", member = "s"}), scars = lines(s.scars, {by = "s", zone = "s", at = "n"})}
         end
     end

@@ -186,7 +186,7 @@ local function probe(id,s,t)
         for _,key in ipairs({"home","plan","roster","warroom","runs","reviews","deeds","settings"}) do
             if not measured(page(key)) then complete=false end
         end
-        return {d[1] and d[1]>0 and (d[2]==0 or d[2]==1) and same(d[1]==24 and d[2]==1,true) or 3,yes(complete)}
+        return {d[1] and d[1]>0 and (d[2]==0 or d[2]==1) and same(d[1]==29 and d[2]==1,true) or 3,yes(complete)}
     elseif id==168 then
         return {yes(s.complete),same(s.before,s.after)}
     elseif id==169 then

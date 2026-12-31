@@ -250,6 +250,7 @@ function ns.receiveBloodMoon(db, json, record, sender, roster, now)
     if old and old.at == at then return "bloodmoon-old", at end
     if old and math.floor(old.at / 86400) == math.floor(at / 86400) then return nil, "a Blood Moon rises at most once a day. " .. ns.backAt(now) end
     if old and old.at > at then return nil, "a newer Blood Moon is known" end
+    if old and (at < old.at + ns.BLOODMOON_SECONDS or now < old.at + ns.BLOODMOON_SECONDS) then return nil, "a Blood Moon is already up" end
     db.bloodMoon = {by = short(sender), at = at, kills = {}, seen = {}, json = ns.minify(json)}
     return "bloodmoon", at
 end

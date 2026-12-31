@@ -8,6 +8,7 @@ ns.TIP_MAX, ns.PINS_MAX = 120, 5
 
 local function short(name) return ns.shortName(tostring(name or "")) end
 local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+local function field(x) return type(x) == "string" and x or (type(x) == "number" and tostring(x) or "") end
 local function reviewer(rank) return rank == "Knight" or rank == "Inner Council" end
 
 function ns.reviews(db)
@@ -54,6 +55,9 @@ function ns.receiveReview(db, record, sender, me, roster)
         local keep = {}
         for k, v in pairs(record) do keep[k] = v end
         keep.by = short(sender)
+        for _, k in ipairs({"killer", "class", "level", "zone", "tags", "fighting", "nearby", "question"}) do
+            keep[k] = field(record[k])
+        end
         r.inbox[record.id] = keep
         local rows = {}
         for id, x in pairs(r.inbox) do
@@ -70,12 +74,14 @@ function ns.receiveReview(db, record, sender, me, roster)
 end
 function ns.reviewLines(v)
     local out = {}
-    out[#out+1] = ("Killed by %s%s%s in %s"):format(v.killer ~= "" and v.killer or "an unseen enemy", v.class ~= "" and (", " .. v.class) or "",
-        v.level ~= "" and (" level " .. v.level) or "", v.zone ~= "" and v.zone or "an unknown zone")
-    if v.tags ~= "" then out[#out+1] = "Tags: " .. v.tags end
-    if v.fighting ~= "" then out[#out+1] = "Fighting: " .. v.fighting end
-    if v.nearby ~= "" then out[#out+1] = "Guildmates near: " .. v.nearby end
-    out[#out+1] = "Question: " .. v.question
+    local killer, class, level, zone = field(v.killer), field(v.class), field(v.level), field(v.zone)
+    local tags, fighting, nearby, question = field(v.tags), field(v.fighting), field(v.nearby), field(v.question)
+    out[#out+1] = ("Killed by %s%s%s in %s"):format(killer ~= "" and killer or "an unseen enemy", class ~= "" and (", " .. class) or "",
+        level ~= "" and (" level " .. level) or "", zone ~= "" and zone or "an unknown zone")
+    if tags ~= "" then out[#out+1] = "Tags: " .. tags end
+    if fighting ~= "" then out[#out+1] = "Fighting: " .. fighting end
+    if nearby ~= "" then out[#out+1] = "Guildmates near: " .. nearby end
+    out[#out+1] = "Question: " .. question
     return out
 end
 

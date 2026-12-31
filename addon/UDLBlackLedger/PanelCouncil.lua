@@ -32,6 +32,7 @@ end
 
 function describePetition(entry)
     local ok, p = pcall(ns.decode, entry.json or "")
+    ok = ok and type(p) == "table"
     local quest = ns.catalog[entry.questId]
     local rows = {}
     rows[#rows+1] = safeText(quest and quest.name or entry.questId) .. " - " .. safeText(entry.questId)
@@ -69,9 +70,10 @@ function describePetition(entry)
     if #knights > 0 then rows[#rows+1] = "\nKnight examinations (advice, Inner Council judges):" end
     for _, name in ipairs(knights) do
         local okE, e = pcall(ns.decode, entry.examinations[name])
-        if okE then
-            rows[#rows+1] = "  • " .. safeText(e.examiner.knight) .. ": " .. safeText(e.recommendation) .. " - " .. safeText(e.observations)
-                .. " (" .. safeText(e.examiner.reference) .. ")"
+        if okE and type(e) == "table" then
+            local ex = type(e.examiner) == "table" and e.examiner or {}
+            rows[#rows+1] = "  • " .. safeText(ex.knight or name) .. ": " .. safeText(e.recommendation) .. " - " .. safeText(e.observations)
+                .. " (" .. safeText(ex.reference) .. ")"
         end
     end
     local checks = ns.integrityReport(db, entry, G.allPetitions(), roster)
@@ -222,7 +224,7 @@ function refreshTrials()
     local text = describeEpic({draftId = row.draftId, own = false})
     if row.entry.petition then
         local okP, p = pcall(ns.decode, row.entry.petition)
-        if okP then text = text .. "\n\nFinal offering: " .. safeText(p.evidence) end
+        if okP and type(p) == "table" then text = text .. "\n\nFinal offering: " .. safeText(p.evidence) end
     end
     trialsDetails("Mentor: " .. safeText(row.entry.mentor) .. "\n" .. text .. G.undoLine(row.entry.status, row.entry.credit or row.entry.creditProposed))
 end
@@ -324,7 +326,7 @@ function G.sealRow(row)
     assert(seat == "Arch Lich" or seat == "Officer", "Only the Arch Lich and Officers seal")
     assert(not sealedByMe(row.entry), "You have already sealed this record")
     local okR, rec = pcall(ns.decode, row.entry.json)
-    if okR and rec.schema == "udl.deed-review" and rec.status == "Verified" and type(rec.petition) == "table" then
+    if okR and type(rec) == "table" and rec.schema == "udl.deed-review" and rec.status == "Verified" and type(rec.petition) == "table" then
         for _, p in pairs(db.petitions or {}) do
             if ns.sameName(p.character, rec.petition.character) and p.questId == rec.petition.questId then G.assertWitnessRule(p) end
         end
@@ -365,6 +367,7 @@ end
 -- Proof strength (0.128.0, owner, Decide row 153): one word for the judge. Witnessed, matched, log only, or picture only.
 function G.proofStrength(entry)
     local ok, p = pcall(ns.decode, entry.json or "")
+    ok = ok and type(p) == "table"
     local evidence = ok and type(p) == "table" and p.evidence or ""
     local logged = ns.parseLogLines(evidence)
     for _, item in ipairs(logged) do
@@ -821,9 +824,10 @@ function G.lsCouncil(key)
     for i, row in ipairs(entries("asCouncil")) do
         local e = row.entry
         local ok, draft = pcall(ns.decode, e.plan or "")
-        local n = ok and (#(draft.mandatoryQuestIds or {}) + #(draft.electiveQuestIds or {})) or 0
+        ok = ok and type(draft) == "table"
+        local n = ok and (#(type(draft.mandatoryQuestIds) == "table" and draft.mandatoryQuestIds or {}) + #(type(draft.electiveQuestIds) == "table" and draft.electiveQuestIds or {})) or 0
         local favor = 0
-        for _, id in ipairs(ok and draft.electiveQuestIds or {}) do favor = favor + (ns.catalog[id] and ns.catalog[id].favor or 0) end
+        for _, id in ipairs(ok and type(draft.electiveQuestIds) == "table" and draft.electiveQuestIds or {}) do favor = favor + (ns.catalog[id] and ns.catalog[id].favor or 0) end
         local _, seals = ns.pathSealLine(db, e.character)
         local function open(pick, box)
             return function() return G.lsOpenPage(key, function() councilIndex = i; if pick and not compact then outcomeIndex = pick end end, box) end
@@ -849,7 +853,7 @@ function G.lsDeeds(key)
             local said = {}
             for knight, json in pairs(e.examinations or {}) do
                 local ok, x = pcall(ns.decode, json)
-                if ok and x.recommendation then said[#said + 1] = safeText(x.examiner and x.examiner.knight or knight) .. ": " .. safeText(x.recommendation) end
+                if ok and type(x) == "table" and x.recommendation then said[#said + 1] = safeText(type(x.examiner) == "table" and x.examiner.knight or knight) .. ": " .. safeText(x.recommendation) end
             end
             table.sort(said)
             local function open(pick, box)
@@ -932,6 +936,7 @@ function G.lsTrials(key)
     for i, row in ipairs(trialRows()) do
         local e = row.entry
         local ok, c = pcall(ns.decode, e.customization or "")
+        ok = ok and type(c) == "table"
         local done, offered = e.status == "Verified", e.status == "Offered"
         local waits = offered or not (done or e.status == "Approved" or e.status == "Rejected" or e.status == "Revision required")
         local function open() return G.lsOpenPage(key, function() trialIndex = i; if waits then trialOutcome = 1 end end) end

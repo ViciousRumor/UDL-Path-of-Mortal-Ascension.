@@ -161,7 +161,7 @@ end
 function ns.phylLog(db, place, kind, now, fresh)
     local seen = ns.phylactery(db).seen
     local r = seen[1]
-    if not (r and r.place == place and r.kind == kind and now - r.to <= ns.PHYL_BACK and not (fresh and r.began)) then
+    if not (r and r.place == place and r.kind == kind and now - r.to <= ns.PHYL_BACK and not (fresh and (r.began or r.over))) then
         r = {place = place, kind = kind, at = now, to = now, with = {}, bosses = {}}
         table.insert(seen, 1, r)
         for i = #seen, 1, -1 do if i > 12 or now - seen[i].to > ns.PHYL_SEEN then table.remove(seen, i) end end
@@ -171,6 +171,7 @@ function ns.phylLog(db, place, kind, now, fresh)
 end
 -- people: {{name, dead}} in the group now.
 function ns.phylLogGroup(r, people, now)
+    r.to = math.max(r.to or 0, now)
     for _, m in ipairs(people) do
         local k = low(m.name)
         local w = r.with[k] or {from = now}
@@ -180,21 +181,22 @@ function ns.phylLogGroup(r, people, now)
 end
 -- What this addon saw of a guildmate's run: "ok", "died" or "no". a: what they asked.
 function ns.phylWitness(db, a, who, main, now)
-    if a.finish > now + ns.PHYL_NEAR or a.finish < a.first - 5 then return "no" end
+    local made, first, finish = tonumber(a.made), tonumber(a.first), tonumber(a.finish)
+    if not (made and first and finish) or finish > now + ns.PHYL_NEAR or finish < first - 5 then return "no" end
     local paid = tonumber(ns.phylactery(db).paid[low(main)])
-    if paid and a.finish - paid < ns.PHYL_EVERY - 600 and paid < a.finish then return "no" end
+    if paid and finish - paid < ns.PHYL_EVERY - 600 and paid < finish then return "no" end
     for _, r in ipairs(ns.phylactery(db).seen) do
-        if r.place == a.place and r.kind == a.kind and r.at <= a.finish and r.to >= a.finish - ns.PHYL_NEAR then
+        if r.place == a.place and r.kind == a.kind and r.at <= finish and r.to >= finish - ns.PHYL_NEAR then
             local w = r.with[low(who)]
             if not w then return "no" end
-            if w.died and w.died >= a.first - 5 and w.died <= a.finish + 2 then return "died" end
-            if w.from > a.first + ns.PHYL_NEAR or w.to < a.finish - ns.PHYL_NEAR then return "no" end
+            if w.died and w.died >= first - 5 and w.died <= finish + 2 then return "died" end
+            if w.from > first + ns.PHYL_NEAR or w.to < finish - ns.PHYL_NEAR then return "no" end
             if a.kind == "pvp" then
-                if not (r.over and math.abs(r.over - a.finish) <= ns.PHYL_NEAR and r.began and a.made <= r.began + ns.PHYL_NEAR) then return "no" end
+                if not (r.over and math.abs(r.over - finish) <= ns.PHYL_NEAR and r.began and made <= r.began + ns.PHYL_NEAR) then return "no" end
             else
                 local at = r.bosses[a.boss or ""]
-                if not (at and math.abs(at - a.finish) <= ns.PHYL_NEAR) then return "no" end
-                for _, t in pairs(r.bosses) do if t < a.made - ns.PHYL_NEAR then return "no" end end
+                if not (at and math.abs(at - finish) <= ns.PHYL_NEAR) then return "no" end
+                for _, t in pairs(r.bosses) do if t < made - ns.PHYL_NEAR then return "no" end end
             end
             return "ok"
         end

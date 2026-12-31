@@ -159,14 +159,14 @@ function ns.guildNotices(db, today)
     local cutoff = noticeCutoff()
     local rows = {}
     for id, n in pairs(db.guildNotices or {}) do
-        if n.postedAt:sub(1, 10) < cutoff then
+        if type(n) ~= "table" or type(n.postedAt) ~= "string" or n.postedAt:sub(1, 10) < cutoff then
             db.guildNotices[id] = nil
             if db.noticeReads then db.noticeReads[id] = nil end
         elseif ns.noticeShown(n, today) then
             rows[#rows+1] = n
         end
     end
-    table.sort(rows, function(a, b) if a.postedAt ~= b.postedAt then return a.postedAt > b.postedAt end return a.id > b.id end)
+    table.sort(rows, function(a, b) if a.postedAt ~= b.postedAt then return a.postedAt > b.postedAt end return tostring(a.id or "") > tostring(b.id or "") end)
     return rows
 end
 function ns.unreadNotices(db, me, today)
@@ -228,9 +228,9 @@ function ns.attendedBy(db, person, today)
     local out = {}
     local cutoff = today and ns.shiftDay(today, -ns.HALL_KEEP_DAYS) or ""
     for id, a in pairs(db.attendance or {}) do
-        if a.startsAt:sub(1, 10) < cutoff then
+        if type(a) ~= "table" or type(a.startsAt) ~= "string" or a.startsAt:sub(1, 10) < cutoff then
             db.attendance[id] = nil
-        else
+        elseif type(a.names) == "table" then
             for k, name in pairs(a.names) do
                 if ns.sameName(ns.mainOf(db, name), person) or ns.sameName(name, person) then out[#out+1] = a; break end
             end

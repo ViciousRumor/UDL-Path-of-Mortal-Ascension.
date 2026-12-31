@@ -69,7 +69,7 @@ function G.mdScan(run)
         if UnitExists and UnitExists(unit) then
             local dead = G.readableOr(UnitIsDeadOrGhost(unit))
             if dead ~= nil then run.mdSaw = true end
-            if dead then run.mdFell = true end
+            if dead and not (UnitIsFeignDeath and G.readableOr(UnitIsFeignDeath(unit))) then run.mdFell = true end
         end
     end
 end
@@ -206,7 +206,8 @@ function G.ztPost(map, names)
     assert(G.pveIC(), "Inner Council confirms the rares of a zone")
     local old = ns.pvePart(db, "rarelist")[tostring(map)]
     G.ztDraft = nil
-    G.pvePost("udl.zone-rares", {map = tonumber(map), names = names, at = math.max(G.serverNow(), old and old.at + 1 or 0)})
+    local oldAt = type(old) == "table" and tonumber(old.at) or 0
+    G.pvePost("udl.zone-rares", {map = tonumber(map), names = names, at = math.max(G.serverNow(), oldAt + 1)})
     refresh()
     return #names > 0 and ("%s: %s on the list"):format(G.ldZoneNamed(map), ns.plural(#names, "rare")) or G.ldZoneNamed(map) .. " has no list now"
 end

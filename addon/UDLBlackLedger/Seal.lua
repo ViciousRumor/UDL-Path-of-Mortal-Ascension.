@@ -316,7 +316,8 @@ function ns.receiveSeal(db, record, sender, me, roster)
             if otherMaker then lateKind, lateWhy = ns.receive(db, other.json, otherMaker, me, roster, true) end
             if lateKind then
                 other.done, other.held, landed = true, nil, true
-                if lateKind == "war-sealed" and ns.warSealedLate then pcall(ns.warSealedLate, lateKind, lateWhy) end
+                if ns.sealedLate then pcall(ns.sealedLate, lateKind, lateWhy)
+                elseif lateKind == "war-sealed" and ns.warSealedLate then pcall(ns.warSealedLate, lateKind, lateWhy) end
             end
         end
     end
@@ -527,7 +528,7 @@ local LABELS = {
 
 function ns.describeSeal(entry)
     local ok, r = pcall(ns.decode, entry.json)
-    if not ok then return "Unreadable record" end
+    if not ok or type(r) ~= "table" then return "Unreadable record" end
     local lines = {(LABELS[r.schema] or r.schema) .. " - " .. tostring(ns.subjectOf(r))}
     if r.schema == "udl.promotion" then lines[1] = lines[1] .. " to " .. tostring(r.rank) end
     local questId = r.questId or (type(r.petition) == "table" and r.petition.questId) or (ns.deepPart(r) or {}).questId
@@ -560,7 +561,11 @@ function ns.describeSeal(entry)
         lines[#lines+1] = "Officers: " .. table.concat(names, ", ")
     end
     if r.schema == "udl.recruitment-lines" and type(r.lines) == "table" then
-        for i, l in ipairs(r.lines) do lines[#lines+1] = ("%d. %s - %s: %s"):format(i, tostring(l.channel), tostring(l.topic), tostring(l.text)) end
+        for i, l in ipairs(r.lines) do
+            if type(l) == "table" then
+                lines[#lines+1] = ("%d. %s - %s: %s"):format(i, tostring(l.channel), tostring(l.topic), tostring(l.text))
+            end
+        end
     end
     local review = (type(r.review) == "table" and r.review) or (type(r.authorization) == "table" and r.authorization) or {}
     lines[#lines+1] = "Proposed by " .. tostring(ns.reviewerOf(r)) .. " - reference " .. tostring(review.reference or r.reference or "")

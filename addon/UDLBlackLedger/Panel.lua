@@ -2099,7 +2099,8 @@ views.postnotice.withdraw = action(views.postnotice, 134, 170, "Withdraw my late
     for _, n in ipairs(ns.guildNotices(db, G.today())) do
         if ns.sameName(n.author, me) then
             local json = ns.withdrawGuildNotice(n)
-            ns.receiveHall(db, json, ns.decode(json), me, me, roster)
+            local kind, why = ns.receiveHall(db, json, ns.decode(json), me, me, roster)
+            assert(kind, why)
             courier.broadcast(json)
             refresh()
             return "Your notice of " .. safeText(n.postedAt) .. " is withdrawn."
@@ -2334,10 +2335,12 @@ views.polls.post = action(views.polls, 208, 100, "Post poll", function()
     return G.holdGuild() and ("The poll waits. " .. G.toldGuild() .. ".") or "Poll posted to the guild."
 end)
 views.polls.close = action(views.polls, 312, 100, "Close poll", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
     local p = ns.polls(db)[G.pollIndex]
     assert(p and ns.sameName(p.by, me) and not p.closed, "Only the asker closes their poll")
     local json = ns.closePoll(p)
-    ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
+    local kind, why = ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
+    assert(kind, why)
     courier.broadcast(json)
     refresh()
     return "Poll closed."
@@ -2384,7 +2387,8 @@ G.goalSet = action(views.standings, 506, 120, "Set the goal", function()
     assert(target and target >= 1, "Enter the goal's number first.")
     assert(courier, "Not ready yet. Try again in a moment.")
     local json = ns.buildGoal(me, kind, target, time(), G.serverNow())
-    ns.receiveSocial(db, json, ns.decode(json), me, me, roster)
+    local rkind, why = ns.receiveSocial(db, json, ns.decode(json), me, me, roster)
+    assert(rkind, why)
     courier.broadcast(json)
     refresh()
     return G.holdGuild() and ("This week's guild goal is set. " .. G.toldGuild() .. ".") or "This week's guild goal is set and shared with the guild."
@@ -2740,7 +2744,8 @@ G.askIt = action(views.ask, 0, 140, "Ask", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local id = ("%s-%x"):format(tostring(me):lower(), time())
     local json = ns.buildQuestion(me, id, text, time())
-    ns.receiveSocial(db, json, ns.decode(json), me, me, roster)
+    local kind, why = ns.receiveSocial(db, json, ns.decode(json), me, me, roster)
+    assert(kind, why)
     courier.broadcast(json)
     G.askSelected = id
     G.askBox:SetText("")
@@ -3243,8 +3248,9 @@ G.groundCouncil = {G.groundPickField, G.groundPickField.label,
     end)}
 function G.groundsSend(zones)
         assert(courier and G.guildOK(), G.guildWhy())
-        local json = ns.buildGroundsPick(me, zones, G.serverNow())
-        local kind, why = ns.receiveGroundsPick(db, ns.decode(json), me, roster, time())
+        local now = G.serverNow()
+        local json = ns.buildGroundsPick(me, zones, now)
+        local kind, why = ns.receiveGroundsPick(db, ns.decode(json), me, roster, now)
         assert(kind, tostring(why))
         courier.broadcast(json)
         refresh()
@@ -3272,15 +3278,16 @@ end)
 G.seasonCouncil = {G.seasonName, G.seasonName.label, G.seasonCount, G.seasonCount.label, G.seasonGoalButton,
     action(views.season, 298, 110, "Set season", function()
         assert(courier and G.guildOK(), G.guildWhy())
-        local json = ns.buildSeasonSet(me, ns.season(time()).n, G.seasonName:GetText(), G.seasonGoal, G.seasonCount:GetText(), G.serverNow())
-        local kind, why = ns.receiveSeasonSet(db, ns.decode(json), me, roster, time())
+        local now = G.serverNow()
+        local json = ns.buildSeasonSet(me, ns.season(now).n, G.seasonName:GetText(), G.seasonGoal, G.seasonCount:GetText(), now)
+        local kind, why = ns.receiveSeasonSet(db, ns.decode(json), me, roster, now)
         assert(kind, tostring(why))
         courier.broadcast(json)
         refresh()
         return "The season is set."
     end)}
 G.ceremonyButton = action(views.season, 412, 150, "Season-end notice", function()
-    local last = db.seasons[ns.season(time()).n - 1]
+    local last = db.seasons[ns.season(G.serverNow()).n - 1]
     assert(last and last.ceremony, "No season has ended yet")
     last.posted = true
     G.openView("postnotice")
@@ -3582,7 +3589,7 @@ G.dgOrgWidgets = {G.dgName, G.dgName.label, G.dgRule, G.dgRule.label, G.dgPlace,
     end, 30),
     action(views.duels, 292, 84, "Start", function()
         local t = G.myTourney(true); assert(t, "You run no tournament")
-        assert(G.guildOK(), G.guildWhy())
+        assert(courier and G.guildOK(), G.guildWhy())
         local json = ns.buildTourneyMove(me, t.id, "start", {seed = time()})
         local k, why = ns.receiveTourney(db, ns.decode(json), me, roster, time())
         assert(k, tostring(why))
@@ -3598,6 +3605,7 @@ G.dgOrgWidgets = {G.dgName, G.dgName.label, G.dgRule, G.dgRule.label, G.dgPlace,
         local e, who = G.lastDrill()
         assert(e, "Run a drill from the Calendar first")
         assert(#who > 0, "Nobody attended your last drill")
+        assert(courier, "Not ready yet. Try again in a moment.")
         local to = {}
         for _, n in ipairs(who) do to[n] = true end
         courier.post(ns.buildFightNote(me, "Drill note: " .. note), to, "Drill note")
@@ -3771,7 +3779,8 @@ action(views.warchronicle, 308, 140, "Recruitment line", function()
 end)
 G.wcSend = action(views.warchronicle, 452, 130, "Send to guild", function()
     assert(courier and G.guildOK(), G.guildWhy())
-    local json = ns.buildWarChronicle(me, ns.resetWeekStart(time()), G.wcVoice or "proclamation", G.wcHeadline:GetText(), G.serverNow())
+    local now = G.serverNow()
+    local json = ns.buildWarChronicle(me, ns.resetWeekStart(now), G.wcVoice or "proclamation", G.wcHeadline:GetText(), now)
     local k, why = ns.receiveWarChronicle(db, ns.decode(json), me, roster)
     assert(k, tostring(why))
     courier.broadcast(json)
@@ -5820,6 +5829,7 @@ action(views.membernotes, 104, 150, "Propose warning", function()
     return sealMessage("A conduct warning for " .. safeText(name))
 end)
 action(views.membernotes, 258, 180, "Withdraw my last note", function()
+    assert(courier, "Not ready yet. Try again in a moment.")
     local name = G.memberName()
     assert(name, "Type the member's name")
     local latest
@@ -5828,7 +5838,8 @@ action(views.membernotes, 258, 180, "Withdraw my last note", function()
     end
     assert(latest, "You have no note on " .. safeText(name))
     local json = ns.buildCouncilNote({id = latest.id, member = latest.member, author = me, text = latest.text, withdrawn = true})
-    ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
+    local kind, why = ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
+    assert(kind, why)
     courier.post(json, councilOthers(), "Member note")
     refresh()
     return "Your note is withdrawn."
@@ -5848,6 +5859,7 @@ G.bookName = field(views.rosterbook, 70, -28, 160, 40, "UDLBlackLedgerBookMember
 G.bookName:SetScript("OnTextChanged", function() if G.nav and G.nav.view == "rosterbook" then pcall(G.refreshRosterBook) end end)
 G.bookDetails = scrollText(views.rosterbook, "UDLBlackLedgerRosterBookScroll", -56, 72)
 G.bookReason = G.bottomField(views.rosterbook, "UDLBlackLedgerBanReason", 80, 38, 260, "Ban reason")
+G.bookReason:SetMaxLetters(200)
 G.bookMode = "log"
 G.BOOK_MODES = {log = "Guild log", inactive = "Inactive members", bans = "Ban list", birthdays = "Birthdays", deep = "One person deep"}
 G.bookButtons = {}
@@ -6066,6 +6078,9 @@ G.attachMemberPicker(mentorInput, "knights")
 G.attachMemberPicker(rankMentor, "knights")
 G.attachMemberPicker(UDLBlackLedgerOpLeader, "knights")
 G.attachMemberPicker(UDLBlackLedgerOpMember, "pathmembers")
+UDLBlackLedgerOpMember:HookScript("OnTextChanged", function()
+    if G.nav and G.nav.view == "operations" and refreshOperations then pcall(refreshOperations) end
+end)
 G.attachMemberPicker(UDLBlackLedgerActivityRecruit, "recruits")
 G.attachMemberPicker(G.noteMember, "anyone")
 G.attachDatePicker(UDLBlackLedgerOpStart)
@@ -6274,8 +6289,9 @@ views.deeds.credit = action(views.deeds, 430, 140, "Authorize Favor", function()
     db.creditsIssued = db.creditsIssued or {}
     assert(not db.creditsIssued[row.key] and not row.entry.credit, "Favor for this deed was already authorized")
     assert(not row.entry.creditProposed, "This Favor is already awaiting seals")
-    local json = ns.buildCredit(row.entry.judgment, {reference = G.refText(deedReference, row.entry.character), reviewer = me,
-        picks = ns.pathPicked(db, ns.decode(row.entry.judgment).petition.draftId)})
+    local _, plan = ns.approvedPlan(db, row.entry.character, row.entry.rank)
+    local picked = plan and (plan.mandatoryPicks == true) or ns.pathPicked(db, ns.decode(row.entry.judgment).petition.draftId)
+    local json = ns.buildCredit(row.entry.judgment, {reference = G.refText(deedReference, row.entry.character), reviewer = me, picks = picked})
     row.entry.creditProposed = true
     propose(json, {[ns.shortName(row.entry.character)] = true}, "Favor")
     deedReference:SetText("")
@@ -6527,7 +6543,8 @@ views.chronicles.comment = action(views.chronicles, 248, 130, "Add comment", fun
     local row = chronicleRows()[chronicleIndex]
     assert(row, "Select a report on the left first")
     local json = ns.buildChronicleComment({character = row.entry.character, week = row.entry.week, author = me, text = commentEditor:GetText()})
-    ns.receiveChronicle(db, json, ns.decode(json), me, me, roster)
+    local kind, why = ns.receiveChronicle(db, json, ns.decode(json), me, me, roster)
+    assert(kind, why)
     local to = ns.chronicleReaders(roster, me)
     if row.entry.shared then to[ns.shortName(row.entry.character)] = true end
     courier.post(json, to, "Comment")
@@ -6607,7 +6624,9 @@ views.operations.assign = action(views.operations, 488, 100, "Assign", function(
     local member = G.peopleName(UDLBlackLedgerOpMember:GetText()) or ""
     local rank = memberRank(member)
     assert(rank == "Initiate" or rank == "Squire", "Enter an Initiate or Squire in the guild")
-    local questId = ns.campaignQuests(row.op.campaign, rank)[campaignQuestIndex]
+    local quests = ns.campaignQuests(row.op.campaign, rank)
+    campaignQuestIndex = math.max(1, math.min(campaignQuestIndex, math.max(1, #quests)))
+    local questId = assert(quests[campaignQuestIndex], "No campaign quest for that rank")
     local json = ns.buildAssignment(row.op.json, {character = member, rank = rank, questId = questId, reviewer = me, reference = G.refText(UDLBlackLedgerOpReference, "Campaign")})
     local record = ns.decode(json)
     ns.receiveCampaign(db, json, record, me, me, roster)
@@ -7035,7 +7054,8 @@ views.activities.ack = action(views.activities, 452, 130, "Acknowledge", functio
     local row = G.activityRows()[G.activity]
     assert(row and row.a.report, "No report to acknowledge")
     local json = ns.buildRecruitAck(row.a.json, me, "")
-    ns.receiveRecruit(db, json, ns.decode(json), me, me, roster)
+    local kind, why = ns.receiveRecruit(db, json, ns.decode(json), me, me, roster)
+    assert(kind, why)
     courier.post(json, ns.recruitReaders(roster, me, row.a.recruit), "Acknowledgment")
     refresh()
     return "Acknowledged. " .. safeText(row.a.recruit) .. " sees it."
@@ -8290,6 +8310,34 @@ end
 -- You came online: what you made meanwhile goes to who is here already.
 -- A sealed war record that had to wait here is announced when it lands.
 function ns.warSealedLate(kind, json) G.warReceived(kind, json) end
+function ns.sealedLate(kind, reason)
+    if afterReceive then afterReceive(kind, reason)
+    elseif kind == "war-sealed" and ns.warSealedLate then ns.warSealedLate(kind, reason) end
+end
+function G.postInboxOutgoing()
+    if not (courier and db and G.inboxOutgoing and #G.inboxOutgoing > 0) or G.practice then return end
+    local left = {}
+    db.posted = db.posted or {}
+    for _, json in ipairs(G.inboxOutgoing) do
+        local record = ns.decode(json)
+        local key = (record.draftId or (record.draft and record.draft.draftId) or "") .. "/" .. record.schema
+        if not db.posted[key] then
+            local recipients = ns.recipientsFor(record, roster)
+            local council = false
+            for name in pairs(recipients) do
+                if roster[name] and roster[name].rank == "Inner Council" then council = true; break end
+            end
+            if council then
+                db.posted[key] = true
+                local delivery = courier.post(json, recipients, "Inbox")
+                if record.schema == "udl.ascension-plan" then db.myPlan = {json = json, draftId = record.draftId, delivery = delivery} end
+            else
+                left[#left + 1] = json
+            end
+        end
+    end
+    G.inboxOutgoing = #left > 0 and left or nil
+end
 function G.syncLogin()
     if not (courier and db and me) then return end
     G.syncReply()
@@ -8492,18 +8540,20 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
         return
     end
     if event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_GUILD_UPDATE" then
+        if G.practice then return end
         G.applyGuildLock()
-        if G.guildOK() then refreshRoster(); pcall(G.checkReturns); pcall(G.huntedCatchUp) end
+        if G.guildOK() then refreshRoster(); pcall(G.postInboxOutgoing); pcall(G.checkReturns); pcall(G.huntedCatchUp) end
         return
     end
-    if G.HAUL_EVENTS[event] then pcall(G.haulEvent, event); return end
+    if G.HAUL_EVENTS[event] then if not G.practice then pcall(G.haulEvent, event) end return end
     if event == "PLAYER_LOGOUT" then G.cancelDrag(); if G.practice then pcall(G.endPractice) end pcall(G.sermonDraft); pcall(G.typedSave); pcall(G.saveShared); pcall(G.samplesBack); pcall(G.practiceRead, true); pcall(G.phylLogout); pcall(G.endSession); pcall(G.leaveNow); return end
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
     if event == "SCREENSHOT_SUCCEEDED" or event == "SCREENSHOT_FAILED" then pcall(G.proofDone, event == "SCREENSHOT_SUCCEEDED"); return end
+    if G.practice then return end
     if event == "UNIT_SPELLCAST_SUCCEEDED" then pcall(G.onIntelCast, loaded, text, channel); return end
     if event == "PLAYER_LEVEL_UP" then
         local lvl = tonumber(loaded)
-        C_Timer.After(1, function()
+        G.later(1, function()
             local id = lvl and G.pathQuest(function(q) return table.concat(q.objectives or {}, " "):find("level " .. lvl, 1, true) ~= nil end)
             if id then G.autoProof(id, "level " .. lvl) end
         end)
@@ -8642,16 +8692,8 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
         pcall(refreshRoster)
         pcall(startObserver)
         local imported, unreadable, outgoing = ns.importInbox(db, UnitName("player"), ns.inbox)
-        for _, json in ipairs(outgoing or {}) do
-            local record = ns.decode(json)
-            db.posted = db.posted or {}
-            local key = (record.draftId or (record.draft and record.draft.draftId) or "") .. "/" .. record.schema
-            if not db.posted[key] then
-                db.posted[key] = true
-                local delivery = courier.post(json, ns.recipientsFor(record, roster), "Inbox")
-                if record.schema == "udl.ascension-plan" then db.myPlan = {json = json, draftId = record.draftId, delivery = delivery} end
-            end
-        end
+        G.inboxOutgoing = outgoing
+        G.postInboxOutgoing()
         -- 0.202.0: said only when something came in.
         if imported + unreadable > 0 then
             local message = ("%d new record%s came in%s."):format(imported, imported == 1 and "" or "s", unreadable > 0 and (", " .. unreadable .. " could not be read") or "")

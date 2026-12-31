@@ -90,20 +90,24 @@ end
 function ns.gbParts(b)
     local taken, parts = ns.gbTaken(b), {}
     for i = 1, b.shares do parts[i] = {gold = 0, by = {}} end
-    local function spread(by, gold, from)
-        local open = b.shares - from
+    local function spread(by, gold, slots)
+        local open = #slots
         if open < 1 then return end
         local each = math.floor(gold / open)
-        for i = from + 1, b.shares do
-            local g = i == b.shares and gold - each * (open - 1) or each
+        for k, i in ipairs(slots) do
+            local g = k == open and gold - each * (open - 1) or each
             if g > 0 then parts[i].gold, parts[i].by[by] = parts[i].gold + g, (parts[i].by[by] or 0) + g end
         end
     end
-    spread(b.placer, b.gold, 0)
+    local all = {}
+    for i = 1, b.shares do all[i] = i end
+    spread(b.placer, b.gold, all)
     for _, a in ipairs(b.adds) do
-        local n = 0
-        for _, c in ipairs(taken) do if c.at <= a.at then n = n + 1 end end
-        spread(a.by, a.gold, n)
+        local slots = {}
+        for i = 1, b.shares do
+            if not (taken[i] and taken[i].at <= a.at) then slots[#slots + 1] = i end
+        end
+        spread(a.by, a.gold, slots)
     end
     return parts, taken
 end

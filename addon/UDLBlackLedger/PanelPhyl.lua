@@ -122,7 +122,8 @@ function G.phylTick()
         return
     end
     local spot = G.phylSpot()
-    if spot then G.phylWatch(spot, now) end
+    if spot then G.phylWatch(spot, now)
+    elseif not G.phylDead("player") then G.phylOut = true end
     if not n then return end
     if n.state == "ready" then
         if spot then
@@ -137,7 +138,9 @@ function G.phylTick()
 end
 -- What your own addon notes about its group, for a guildmate's Phylactery.
 function G.phylWatch(spot, now)
-    local r = ns.phylLog(db, spot.place, spot.kind, now, spot.state ~= nil and spot.state < 3)
+    local fresh = (spot.state ~= nil and spot.state < 3) or G.phylOut
+    G.phylOut = nil
+    local r = ns.phylLog(db, spot.place, spot.kind, now, fresh)
     if (G.phylWatchAt or 0) <= now - 2 or (G.phylWatchAt or 0) > now then
         G.phylWatchAt = now
         local people, _, blind = G.phylGroup()
@@ -188,7 +191,9 @@ function G.phylBoss(name)
     if not (db and me) or G.practice or not G.phylOn() then return end
     local spot, now = G.phylSpot(), G.serverNow()
     if not spot or spot.kind == "pvp" then return end
-    ns.phylLog(db, spot.place, spot.kind, now).bosses[name] = now
+    local r = ns.phylLog(db, spot.place, spot.kind, now)
+    r.bosses[name] = now
+    if spot.kind == "raid" or ns.isFinalBoss(spot.place, name) then r.over = now end
     local n = G.phylNow()
     if not (n and n.state == "in" and n.place == spot.place) then return end
     n.bosses, n.pulled = n.bosses + 1, true

@@ -115,11 +115,16 @@ function ns.handBossOK(place, name, marked)
     local def = ns.DUNGEON_BOSSES[ns.placeKey(place, name)]
     if not def then return (tonumber(marked) or 0) < ns.RITE_HAND_BOSSES end
     -- Some list entries name a fight, not a unit, so another dead target counts while marks are fewer than the bosses.
-    local count = #(def.bosses or {})
-    for _, b in ipairs(def.bosses or {}) do if b == name then return true end end
+    local seen, count = {}, 0
+    for _, b in ipairs(def.bosses or {}) do
+        if b == name then return true end
+        if not seen[b] then seen[b] = true; count = count + 1 end
+    end
     for _, w in ipairs(def.wings or {}) do
-        count = count + #(w.bosses or {})
-        for _, b in ipairs(w.bosses or {}) do if b == name then return true end end
+        for _, b in ipairs(w.bosses or {}) do
+            if b == name then return true end
+            if not seen[b] then seen[b] = true; count = count + 1 end
+        end
     end
     return def.final == name or (not name:find("^Boss %d+$") and (tonumber(marked) or 0) < count)
 end

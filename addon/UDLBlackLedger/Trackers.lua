@@ -270,14 +270,15 @@ G.TRACKERS = {
         only = function(db)
             if not (G.inBattleground() and ns.huntLive()) then return false end
             local rank = G.huntRank()
-            return rank == "Initiate" or rank == "Squire" or ns.huntPending(db, time()) ~= nil
+            local k = ns.huntPending(db, time())
+            return rank == "Initiate" or rank == "Squire" or (k ~= nil and k.race ~= nil and k.class ~= nil)
         end,
-        action = function(db) return ns.huntPending(db, time()) and "Sacrifice to Myrkul" or nil end,
+        action = function(db) local k = ns.huntPending(db, time()); return k and k.race and k.class and "Sacrifice to Myrkul" or nil end,
         onAction = function() G.sacrifice() end,
         lines = function(db)
         local out = G.groupRuleLines()
         local k = ns.huntPending(db, time())
-        if k then out[#out+1] = {("Sacrifice %s (%s %s)"):format(k.name, k.race, k.class), "gold"} end
+        if k and k.race and k.class then out[#out+1] = {("Sacrifice %s (%s %s)"):format(k.name, k.race, k.class), "gold"} end
         local rank = G.huntRank()
         for _, r in ipairs(ns.HUNT_RACES) do
             if #out >= LINES then break end
@@ -551,7 +552,7 @@ G.TRACKERS = {
     -- Grounds (0.84.0): this week's grounds and their status, with Call to arms on one that is slipping.
     {key = "grounds", names = true, title = "Grounds", view = "grounds", default = true, lineAction = "Call",
         lineTip = "Calls the guild to arms from where you stand, or pins a road nobody watches",
-        onLine = function(what) local ok, msg = pcall(G.rdClick(what) and tostring or G.callToArms, "Pinned on your map"); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
+        onLine = function(what) local ok, msg = pcall(function() return G.rdClick(what) and "Pinned on your map" or G.callToArms() end); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
         -- Shown on a ground, or while one is slipping.
         only = function(db)
             if G.groundSample then return true end
@@ -2623,8 +2624,9 @@ local function told(fn, rest, word) local ok, msg = G.pveDo(fn, rest) return ok 
 G.slash.raidplan = function(rest) return told(G.rpCmd, rest, "raidplan") end
 G.slash.missed = function(rest) return told(G.msCmd, rest, "missed") end
 ns.addTest({key = "missed", about = "What you missed: the window at login, with three sample lines", run = function()
+    local was = ns.panelEnv.db.ui.missedLast
     G.msShow({"Bosses down: Onyxia in Onyxia's Lair", "Learned: Stand to the side when it breathes (Onyxia's Lair)", "Next raid: Barrow Deeps, 2027-01-08 20:00"})
-    ns.panelEnv.db.ui.missedLast = nil
+    ns.panelEnv.db.ui.missedLast = was
     return "The window shows three sample lines"
 end})
 ns.addTest({key = "raidbuddy", about = "Raid buddy: a first raider asks you. Nothing is sent", run = function()
@@ -2960,7 +2962,7 @@ function G.fillAccept(by)
     local a = ns.fillBook(ns.pveDb()).asks[tostring(by or ""):lower()]
     local msg = G.oldCwFillAccept(by)
     if a and a.lead and not ns.sameName(a.lead, a.by) and not G.practice then
-        local r = ns.decode(ns.buildFill(ns.shortName(ns.panelEnv.me), "yes", a.place, a.role, a.id, time()))
+        local r = ns.decode(ns.buildFill(ns.shortName(ns.panelEnv.me), "yes", a.place, a.role, a.id, G.serverNow()))
         r.lead = true
         ns.panelEnv.courier.post(ns.toJson(r), {[a.lead] = true}, "Dungeon fill-in answer")
     end

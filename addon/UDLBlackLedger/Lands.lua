@@ -131,7 +131,7 @@ ns.CAMP_LAST, ns.CAMP_NEAR, ns.CAMP_BUFF_NEAR = 3600, 20, 60   -- seconds a mark
 ns.CAMP_SIT, ns.CAMP_TELL, ns.CAMP_FRESH = 60, 120, 150        -- seconds together before it pays, between two words, and until one is old
 ns.CAMP_BUFFS = {"Campfire Nearby"}                            -- the game's own buff beside a campfire
 ns.CAMP_PAY = {key = "guildcamp", souls = "campSouls", per = "day"}
-ns.addPveRecord("udl.camp", {feature = "guildcamp", keep = ns.CAMP_LAST, heard = "ldCampHeard", id = function() return "" end, take = function(db, r, ctx)
+ns.addPveRecord("udl.camp", {feature = "guildcamp", keep = ns.CAMP_LAST, heard = "ldCampHeard", id = function(r) return r.out and r.of and low(r.of) ~= low(r.by) and low(r.of) or "" end, take = function(db, r, ctx)
     local all = ns.pvePart(db, "camps")
     if r.out == true then
         local key = low(r.of or ctx.who)
