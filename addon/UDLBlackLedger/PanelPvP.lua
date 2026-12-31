@@ -3654,7 +3654,7 @@ function G.bondHook(x, sender)
         if (ns.sameName(x.by, me) or ns.sameName(x.partner, me)) and x.streak % 5 == 0 then G.alert("pactstreak", ns.bondText(x), {subject = x.streak}) end
     elseif x.kind == "vowopen" then
         if G.featureOn("pacts") and ns.sameName(x.partner, me) then
-            G.vow = {enemy = x.enemy, till = x.till, victim = x.victim}
+            G.vow = {enemy = x.enemy, till = now + ns.PACT_VOW, victim = x.victim}
             G.alert("vow", ns.bondText(x), {subject = x.enemy .. now})
         end
     elseif x.kind == "vow" then
