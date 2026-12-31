@@ -923,6 +923,454 @@ case("warcamp_multiday_dating", function()
         "Guild Campfire udl.camp stays capped at DATE_AHEAD")
 end)
 
+-- 18. Shared roster matching stays equivalent across edge cases and in-place updates,
+-- and scales cleanly for 500 one-word members across Courier post, pump, and flush.
+case("courier_roster_speed_matching", function()
+    local c = newClient("Rumor")
+    local ns, env = c.ns, c.env
+
+    local function expectEntry(roster, query, wantMember, wantKey, wantAmbig, label)
+        local m, k, ambig = ns.rosterEntry(roster, query)
+        check(m == wantMember and k == wantKey and ambig == wantAmbig,
+            label .. ": got (" .. tostring(m) .. ", " .. tostring(k) .. ", " .. tostring(ambig) .. ")")
+    end
+
+    local eqRoster = {
+        Alder = {full = "Alder-Forever", display = "Alder", rank = "Squire", online = true},
+        Birch = {full = "Birch-Forever", rank = "Initiate", online = true},
+        ["Corin Vale"] = {full = "Corin Vale-Forever", display = "Corin Vale", rank = "Knight", online = true},
+        Orin = {full = "Orin Storm-Forever", display = "Orin Storm", rank = "Inner Council", online = true, self = true},
+        ["Dusk Ashgrave"] = {full = "Dusk Ashgrave-Forever", display = "Dusk Ashgrave", rank = "Inner Council", online = true},
+        ["Dusk Frost"] = {full = "Dusk Frost-Forever", display = "Dusk Frost", rank = "Recruit", online = true},
+        Rowan = {full = "Rowan-Forever", display = "Rowan", rank = "Squire", online = true},
+        ["Rowan Crest"] = {full = "Rowan Crest-Forever", display = "Rowan Crest", rank = "Recruit", online = true},
+        ["Tarn Moss"] = {full = "Tarn Moss-Forever", display = "Tarn Moss", rank = "Squire", online = true, duplicate = true},
+        Vane = {full = "Vane-Forever", display = "Vane", rank = "Recruit", online = true, duplicate = true},
+        ["Kestrel-Forever"] = {full = "Kestrel-Forever", rank = "Initiate", online = true},
+        ["Lark Hollow-Forever"] = {full = "Lark Hollow-Forever", rank = "Initiate", online = true},
+        Wren = {full = "Sable Reed-Forever", display = "Sable Reed", rank = "Knight", online = true},
+    }
+
+    expectEntry(nil, "Alder", nil, nil, false, "nil roster")
+    expectEntry(eqRoster, nil, nil, nil, false, "nil name")
+    expectEntry(eqRoster, "", nil, nil, false, "empty name")
+    expectEntry(eqRoster, "   ", nil, nil, false, "blank name")
+    expectEntry(eqRoster, "Nobody", nil, nil, false, "missing one-word")
+    expectEntry(eqRoster, "Nobody Missing", nil, nil, false, "missing two-word")
+
+    expectEntry(eqRoster, "Alder", eqRoster.Alder, "Alder", false, "one-word exact")
+    expectEntry(eqRoster, "  Alder  ", eqRoster.Alder, "Alder", false, "one-word trimmed")
+    expectEntry(eqRoster, "Birch", eqRoster.Birch, "Birch", false, "one-word nil display")
+    expectEntry(eqRoster, "Corin Vale", eqRoster["Corin Vale"], "Corin Vale", false, "two-word exact")
+    expectEntry(eqRoster, "  Corin Vale  ", eqRoster["Corin Vale"], "Corin Vale", false, "two-word trimmed")
+    expectEntry(eqRoster, "Corin", eqRoster["Corin Vale"], "Corin Vale", false, "unique first name resolves surname")
+    expectEntry(eqRoster, "Orin Storm", eqRoster.Orin, "Orin", false, "two-word matches rekeyed self display")
+    expectEntry(eqRoster, "Orin", eqRoster.Orin, "Orin", false, "first name matches rekeyed self")
+    expectEntry(eqRoster, "Sable Reed", eqRoster.Wren, "Wren", false, "two-word matches distinct display")
+    expectEntry(eqRoster, "Sable", eqRoster.Wren, "Wren", false, "first word of distinct display")
+    expectEntry(eqRoster, "Wren", eqRoster.Wren, "Wren", false, "key fallback when display differs")
+
+    expectEntry(eqRoster, "alder", eqRoster.Alder, "Alder", false, "one-word lower")
+    expectEntry(eqRoster, "ALDER", eqRoster.Alder, "Alder", false, "one-word upper")
+    expectEntry(eqRoster, "corin vale", eqRoster["Corin Vale"], "Corin Vale", false, "two-word lower")
+    expectEntry(eqRoster, "CORIN VALE", eqRoster["Corin Vale"], "Corin Vale", false, "two-word upper")
+    expectEntry(eqRoster, "cOrIn", eqRoster["Corin Vale"], "Corin Vale", false, "first name mixed case")
+    expectEntry(eqRoster, "orin storm", eqRoster.Orin, "Orin", false, "display lower")
+
+    expectEntry(eqRoster, "Alder-Forever", eqRoster.Alder, "Alder", false, "one-word realm suffix")
+    expectEntry(eqRoster, "alder-OtherRealm", eqRoster.Alder, "Alder", false, "one-word lower realm suffix")
+    expectEntry(eqRoster, "Corin-Forever", eqRoster["Corin Vale"], "Corin Vale", false, "first name realm suffix")
+    expectEntry(eqRoster, "Corin Vale-Forever", eqRoster["Corin Vale"], "Corin Vale", false, "two-word realm suffix")
+    expectEntry(eqRoster, "corin vale-Forever", eqRoster["Corin Vale"], "Corin Vale", false, "two-word lower realm suffix")
+    expectEntry(eqRoster, "Orin Storm-Forever", eqRoster.Orin, "Orin", false, "rekeyed self display realm suffix")
+    expectEntry(eqRoster, "Kestrel", eqRoster["Kestrel-Forever"], "Kestrel-Forever", false, "realm-suffixed key matched by short name")
+    expectEntry(eqRoster, "kestrel-Forever", eqRoster["Kestrel-Forever"], "Kestrel-Forever", false, "realm-suffixed key matched lower")
+    expectEntry(eqRoster, "Lark Hollow", eqRoster["Lark Hollow-Forever"], "Lark Hollow-Forever", false, "two-word realm-suffixed key")
+    expectEntry(eqRoster, "lark hollow-Forever", eqRoster["Lark Hollow-Forever"], "Lark Hollow-Forever", false, "two-word realm-suffixed key lower")
+    expectEntry(eqRoster, "Lark", eqRoster["Lark Hollow-Forever"], "Lark Hollow-Forever", false, "first name of realm-suffixed two-word key")
+
+    expectEntry(eqRoster, "Dusk", nil, nil, true, "ambiguous shared first name")
+    expectEntry(eqRoster, "dusk-Forever", nil, nil, true, "ambiguous lower with realm")
+    expectEntry(eqRoster, "Dusk Ashgrave", eqRoster["Dusk Ashgrave"], "Dusk Ashgrave", false, "full name resolves despite shared first name")
+    expectEntry(eqRoster, "dusk frost-Forever", eqRoster["Dusk Frost"], "Dusk Frost", false, "second full name resolves lower with realm")
+    expectEntry(eqRoster, "Rowan", nil, nil, true, "one-word exact stays ambiguous when surname shares first name")
+    expectEntry(eqRoster, "Rowan Crest", eqRoster["Rowan Crest"], "Rowan Crest", false, "surname companion of shared first name resolves")
+
+    expectEntry(eqRoster, "Tarn", nil, nil, false, "duplicate-flagged surname refuses first-name match")
+    expectEntry(eqRoster, "tarn-Forever", nil, nil, false, "duplicate-flagged surname refuses realm first-name match")
+    expectEntry(eqRoster, "Tarn Moss", eqRoster["Tarn Moss"], "Tarn Moss", false, "duplicate-flagged surname still matches full name")
+    expectEntry(eqRoster, "Vane", eqRoster.Vane, "Vane", false, "duplicate-flagged one-word exact still matches")
+    expectEntry(eqRoster, "vane-Forever", eqRoster.Vane, "Vane", false, "duplicate-flagged one-word exact lower realm matches")
+
+    -- In-place mutations after lookups have already run on eqRoster.
+    eqRoster.Cedar = {full = "Cedar-Forever", display = "Cedar", rank = "Recruit", online = true}
+    expectEntry(eqRoster, "Cedar", eqRoster.Cedar, "Cedar", false, "in-place add one-word")
+    expectEntry(eqRoster, "cedar-Forever", eqRoster.Cedar, "Cedar", false, "in-place add lower realm")
+
+    eqRoster["Corin Pine"] = {full = "Corin Pine-Forever", display = "Corin Pine", rank = "Recruit", online = true}
+    expectEntry(eqRoster, "Corin", nil, nil, true, "in-place add introduces ambiguity")
+    expectEntry(eqRoster, "Corin Pine", eqRoster["Corin Pine"], "Corin Pine", false, "in-place added surname resolves")
+    expectEntry(eqRoster, "Corin Vale", eqRoster["Corin Vale"], "Corin Vale", false, "original surname still resolves")
+
+    eqRoster["Corin Pine"] = nil
+    expectEntry(eqRoster, "Corin", eqRoster["Corin Vale"], "Corin Vale", false, "in-place delete restores uniqueness")
+    expectEntry(eqRoster, "Corin Pine", nil, nil, false, "in-place deleted surname no longer matches")
+
+    eqRoster["Dusk Frost"] = nil
+    expectEntry(eqRoster, "Dusk", eqRoster["Dusk Ashgrave"], "Dusk Ashgrave", false, "in-place delete resolves previously ambiguous pair")
+
+    eqRoster["Tarn Moss"].duplicate = nil
+    expectEntry(eqRoster, "Tarn", eqRoster["Tarn Moss"], "Tarn Moss", false, "in-place clearing duplicate enables first-name match")
+    eqRoster["Tarn Moss"].duplicate = true
+    expectEntry(eqRoster, "Tarn", nil, nil, false, "in-place setting duplicate blocks first-name match")
+
+    local alderReplaced = {full = "Alder-Forever", display = "Alder", rank = "Knight", online = false}
+    eqRoster.Alder = alderReplaced
+    expectEntry(eqRoster, "Alder", alderReplaced, "Alder", false, "in-place replace returns updated member")
+
+    eqRoster.Cedar = nil
+    expectEntry(eqRoster, "Cedar", nil, nil, false, "in-place delete one-word")
+
+    -- ns.readRoster self-rekey in-place mutation.
+    local saveNum, saveInfo = env.GetNumGuildMembers, env.GetGuildRosterInfo
+    local rows = {
+        {"Fenn Brook-Forever", "Officer", 2},
+        {"Hal Stone-Forever", "Squire", 3},
+    }
+    env.GetNumGuildMembers = function() return #rows end
+    env.GetGuildRosterInfo = function(i)
+        local r = rows[i]
+        if not r then return nil end
+        return r[1], r[2], r[3], 60, "Warrior", "Orgrimmar", "", "", true, nil, "WARRIOR"
+    end
+    local rr = ns.readRoster("Fenn")
+    env.GetNumGuildMembers, env.GetGuildRosterInfo = saveNum, saveInfo
+    expectEntry(rr, "Fenn", rr.Fenn, "Fenn", false, "readRoster rekeyed self by first name")
+    expectEntry(rr, "Fenn Brook", rr.Fenn, "Fenn", false, "readRoster rekeyed self by full display")
+    expectEntry(rr, "fenn brook-Forever", rr.Fenn, "Fenn", false, "readRoster rekeyed self lower realm")
+    expectEntry(rr, "Hal", rr["Hal Stone"], "Hal Stone", false, "readRoster unique surname")
+
+    -- 500-member one-word speed check across post, flush, retry pump, idle pump, and direct lookup.
+    local bigRoster, recipients = {}, {}
+    for i = 1, 500 do
+        local name = "Member" .. i
+        bigRoster[name] = {full = name .. "-Forever", display = name, rank = "Squire", online = true}
+        recipients[name] = true
+    end
+    local now, sent = env.time(), 0
+    local cdb = {}
+    local wire = ns.newCourier(cdb, {
+        now = function() return now end,
+        random = function() return 1 end,
+        roster = function() return bigRoster end,
+        send = function() sent = sent + 1 end,
+    }, function() return true end)
+
+    local function timedMs(fn)
+        collectgarbage("collect")
+        local t0 = os.clock()
+        fn()
+        return (os.clock() - t0) * 1000
+    end
+
+    local payload = '{"schema":"udl.notice","version":1,"id":"n-bulk","text":"Muster."}'
+    local id
+    local postMs = timedMs(function()
+        id = wire.post(payload, recipients, "Bulk")
+    end)
+    check(id and #wire.queue == 500, "500-member post queued every online recipient")
+
+    local flushMs = timedMs(function()
+        wire.flush(500)
+    end)
+    check(sent == 500 and #wire.queue == 0 and not next(wire.pending), "500-member flush sent every queued part")
+
+    now = now + 120
+    local pumpMs = timedMs(function()
+        wire.pump()
+    end)
+    check(#wire.queue == 500, "500-member retry pump re-queued every unconfirmed recipient")
+
+    local idlePumpMs = timedMs(function()
+        wire.pump()
+    end)
+    check(#wire.queue == 500, "500-member idle pump kept queued parts without duplicating")
+
+    local lookupMs = timedMs(function()
+        for i = 1, 500 do
+            local name = "Member" .. i
+            local m, k, ambig = ns.rosterEntry(bigRoster, name)
+            check(m == bigRoster[name] and k == name and ambig == false, "500-member direct lookup")
+        end
+    end)
+
+    local summary = string.format(
+        "post=%.1fms pump=%.1fms idlePump=%.1fms flush=%.1fms lookup=%.1fms",
+        postMs, pumpMs, idlePumpMs, flushMs, lookupMs)
+    check(postMs < 40, "500-member post too slow (" .. summary .. ")")
+    check(pumpMs < 25, "500-member retry pump too slow (" .. summary .. ")")
+    check(idlePumpMs < 25, "500-member idle pump too slow (" .. summary .. ")")
+    check(flushMs < 25, "500-member flush too slow (" .. summary .. ")")
+    check(lookupMs < 25, "500-member rosterEntry loop too slow (" .. summary .. ")")
+end)
+
+-- 19. Courier delivers saved first-name recipients to unique surname members and refuses ambiguous names.
+case("courier_saved_first_name", function()
+    local c = newClient("Rumor")
+    local ns, now = c.ns, c.env.time()
+
+    local uniqueRoster = {
+        Rumor = {full = "Rumor-Forever", display = "Rumor", rank = "Inner Council", seat = "Officer", online = true},
+        ["Dusk Ashgrave"] = {full = "Dusk Ashgrave-Forever", display = "Dusk Ashgrave", rank = "Inner Council", seat = "Officer", online = true},
+    }
+    local dupRoster = {
+        Rumor = uniqueRoster.Rumor,
+        ["Dusk Ashgrave"] = uniqueRoster["Dusk Ashgrave"],
+        ["Dusk Frost"] = {full = "Dusk Frost-Forever", display = "Dusk Frost", rank = "Recruit", online = true},
+    }
+
+    -- Unique match with hasAddon gate: hello resets wait/noAddon, pump+flush sends to full target, A: finishes done.
+    local idA = "a1b2c3"
+    local dbA = {
+        outbox = {
+            [idA] = {
+                json = '{"schema":"udl.test","version":1}',
+                to = {Dusk = {done = false, last = 0, attempts = 3, noAddon = true}},
+                created = now,
+                label = "Saved recipient",
+                n = 1,
+            },
+        },
+    }
+    local sentA = {}
+    local wireA = ns.newCourier(dbA, {
+        now = function() return now end,
+        random = function() return 1 end,
+        roster = function() return uniqueRoster end,
+        hasAddon = function() return false end,
+        send = function(prefix, text, target)
+            sentA[#sentA + 1] = {prefix = prefix, text = text, target = target}
+        end,
+    }, function() return true end)
+
+    local stA = dbA.outbox[idA].to.Dusk
+    wireA.hello("Dusk-Forever")
+    check(stA.attempts == 0 and stA.last == 0 and stA.noAddon == nil,
+        "hello resets saved first-name recipient")
+    wireA.pump()
+    check(#wireA.queue == 1 and wireA.queue[1][1] == "Dusk Ashgrave-Forever",
+        "pump queues saved first-name recipient to resolved full target")
+    wireA.flush(10)
+    check(#sentA == 1 and sentA[1].prefix == ns.PREFIX and sentA[1].target == "Dusk Ashgrave-Forever"
+        and sentA[1].text:find("D:" .. idA .. ":1:1:", 1, true) == 1
+        and #wireA.queue == 0 and not next(wireA.pending),
+        "flush sends saved first-name recipient to Dusk Ashgrave-Forever")
+    wireA.onMessage(ns.PREFIX, "A:" .. idA, "Dusk-Forever")
+    check(stA.done == true and stA.refused == nil,
+        "A: receipt from Dusk-Forever completes saved first-name recipient")
+
+    -- Multi-part record without hasAddon: non-zero last reset by hello, partial flush, R: refuses and drops remaining part.
+    local idR = "a1b2c4"
+    local dbR = {
+        outbox = {
+            [idR] = {
+                json = '{"schema":"udl.test","pad":"' .. ("x"):rep(220) .. '"}',
+                to = {Dusk = {done = false, last = now, attempts = 3, noAddon = true}},
+                created = now,
+                label = "Saved multi-part",
+                n = 2,
+            },
+        },
+    }
+    local sentR = {}
+    local wireR = ns.newCourier(dbR, {
+        now = function() return now end,
+        random = function() return 1 end,
+        roster = function() return uniqueRoster end,
+        send = function(prefix, text, target)
+            sentR[#sentR + 1] = {prefix = prefix, text = text, target = target}
+        end,
+    }, function() return true end)
+
+    local stR = dbR.outbox[idR].to.Dusk
+    wireR.pump()
+    check(#wireR.queue == 0, "backoff wait holds saved recipient before hello")
+    wireR.hello("Dusk-Forever")
+    check(stR.attempts == 0 and stR.last == 0 and stR.noAddon == nil,
+        "hello clears non-zero last wait on saved first-name recipient")
+    wireR.pump()
+    check(#wireR.queue == 2 and wireR.pending[idR .. "|Dusk"] == 2,
+        "pump queues all parts for saved first-name recipient")
+    wireR.flush(1)
+    check(#sentR == 1 and sentR[1].target == "Dusk Ashgrave-Forever"
+        and #wireR.queue == 1 and wireR.pending[idR .. "|Dusk"] == 1,
+        "flush sends first part to Dusk Ashgrave-Forever")
+    wireR.onMessage(ns.PREFIX, "R:" .. idR .. ":declined", "Dusk-Forever")
+    check(stR.done == true and stR.refused == "declined" and #wireR.queue == 0 and not next(wireR.pending),
+        "R: receipt marks saved first-name recipient refused and drops pending parts")
+
+    -- Ambiguous roster ("Dusk Ashgrave" + "Dusk Frost"): hello, pump, flush, A:, and R: all refuse.
+    local idDup = "a1b2c5"
+    local dbDup = {
+        outbox = {
+            [idDup] = {
+                json = '{"schema":"udl.test","version":1}',
+                to = {Dusk = {done = false, last = 0, attempts = 3, noAddon = true}},
+                created = now,
+                label = "Ambiguous saved",
+                n = 1,
+            },
+        },
+    }
+    local activeRoster = dupRoster
+    local sentDup = {}
+    local wireDup = ns.newCourier(dbDup, {
+        now = function() return now end,
+        random = function() return 1 end,
+        roster = function() return activeRoster end,
+        send = function(prefix, text, target)
+            sentDup[#sentDup + 1] = {prefix = prefix, text = text, target = target}
+        end,
+    }, function() return true end)
+
+    local stDup = dbDup.outbox[idDup].to.Dusk
+    wireDup.hello("Dusk-Forever")
+    check(stDup.attempts == 3 and stDup.noAddon == true
+        and wireDup.known.Dusk == nil and wireDup.known["Dusk Ashgrave"] == nil and wireDup.known["Dusk Frost"] == nil,
+        "ambiguous hello refuses to reset saved first-name recipient")
+    wireDup.pump()
+    wireDup.flush(10)
+    check(#wireDup.queue == 0 and #sentDup == 0 and stDup.attempts == 3,
+        "ambiguous roster queues and sends nothing")
+
+    -- Queued while unique, then becomes ambiguous before flush: flush must drop without sending.
+    activeRoster = uniqueRoster
+    wireDup.pump()
+    check(#wireDup.queue == 1 and wireDup.queue[1][1] == "Dusk Ashgrave-Forever",
+        "queued while unique before second Dusk joins")
+    activeRoster = dupRoster
+    wireDup.flush(10)
+    check(#sentDup == 0 and #wireDup.queue == 0 and not next(wireDup.pending),
+        "flush drops queued saved first-name record when roster turns ambiguous")
+
+    wireDup.onMessage(ns.PREFIX, "A:" .. idDup, "Dusk-Forever")
+    check(stDup.done == false and wireDup.known.Dusk == nil,
+        "ambiguous A: receipt refuses to finish saved first-name recipient")
+    wireDup.onMessage(ns.PREFIX, "R:" .. idDup .. ":declined", "Dusk-Forever")
+    check(stDup.done == false and stDup.refused == nil and wireDup.known.Dusk == nil,
+        "ambiguous R: receipt refuses to mark saved first-name recipient refused")
+end)
+
+-- 20. One Council member's seals count once even when stored under different forms of their name.
+case("seal_member_dedup", function()
+    local c = newClient("Off1")
+    local ns, now = c.ns, c.env.time()
+
+    local roster1 = {
+        Grave          = {full = "Grave-Forever",      display = "Grave",      rank = "Inner Council", seat = "Arch Lich"},
+        ["Off1 Storm"] = {full = "Off1 Storm-Forever", display = "Off1 Storm", rank = "Inner Council", seat = "Officer"},
+        ["Off2 Frost"] = {full = "Off2 Frost-Forever", display = "Off2 Frost", rank = "Inner Council", seat = "Officer"},
+    }
+
+    -- 1. First-name and surname forms of one Officer count once (1-arg and with roster).
+    local e1 = {sealers = {Off1 = "Officer", ["Off1 Storm"] = "Officer", Grave = "Arch Lich"}}
+    local arch1, off1 = ns.sealCount(e1)
+    check(arch1 == 1 and off1 == 1, "1-arg sealCount counts first-name and surname forms once")
+    check(ns.sealsComplete(e1) == false, "1-arg sealsComplete rejects one Officer under two name forms")
+    local arch1r, off1r = ns.sealCount(e1, roster1)
+    check(arch1r == 1 and off1r == 1, "roster sealCount counts first-name and surname forms once")
+    check(ns.sealsComplete(e1, roster1) == false, "roster sealsComplete rejects one Officer under two name forms")
+
+    -- 2. Case, realm, and changed-seat variants of one member count once.
+    local e2 = {sealers = {Off1 = "Officer", off1 = "Officer", ["Off1-Forever"] = "Officer", Grave = "Arch Lich"}}
+    local arch2, off2 = ns.sealCount(e2)
+    check(arch2 == 1 and off2 == 1, "1-arg sealCount counts case and realm forms once")
+    check(ns.sealsComplete(e2) == false, "1-arg sealsComplete rejects case and realm variants of one Officer")
+    local arch2r, off2r = ns.sealCount(e2, roster1)
+    check(arch2r == 1 and off2r == 1, "roster sealCount counts case and realm forms once")
+    check(ns.sealsComplete(e2, roster1) == false, "roster sealsComplete rejects case and realm variants of one Officer")
+
+    local eSeat = {sealers = {Off1 = "Officer", ["Off1 Storm"] = "Arch Lich"}}
+    local sa1, so1 = ns.sealCount(eSeat)
+    check(sa1 + so1 == 1, "1-arg sealCount counts seat-changed two-form member once")
+    local sa2, so2 = ns.sealCount(eSeat, roster1)
+    check(sa2 + so2 == 1, "roster sealCount counts seat-changed two-form member once")
+
+    -- 3. ns.receiveSeal does not complete when the same Officer seals again under another name form.
+    local roster3 = {
+        ["Arch Shadow"] = {full = "Arch Shadow-Forever", display = "Arch Shadow", rank = "Inner Council", seat = "Arch Lich"},
+        ["Off1 Storm"]  = {full = "Off1 Storm-Forever",  display = "Off1 Storm",  rank = "Inner Council", seat = "Officer"},
+        ["Off2 Frost"]  = {full = "Off2 Frost-Forever",  display = "Off2 Frost",  rank = "Inner Council", seat = "Officer"},
+        Vigil           = {full = "Vigil-Forever",       display = "Vigil",       rank = "Squire"},
+    }
+    local rec = ns.minify(ns.buildConductWarning({
+        member = "Vigil", reason = "Standing check", reference = "CW-1", by = "Arch Shadow", clock = now,
+    }))
+    local key = ns.fingerprint(rec)
+    local db = {seals = {[key] = {
+        json = rec, schema = "udl.conduct-warning", subject = "Vigil",
+        sealers = {Off1 = "Officer", ["Arch Shadow"] = "Arch Lich"},
+        to = {Vigil = true}, receivedAt = now,
+    }}}
+    local sealWrap = ns.decode(ns.buildSeal(rec, {Vigil = true}, now))
+    local kind, why = ns.receiveSeal(db, sealWrap, "Off1-Forever", "Arch Shadow", roster3)
+    local entry = db.seals[key]
+    check(kind == "seal" and why == key, "repeat seal from same Officer under realm/surname form must not complete")
+    check(not entry.done and not entry.held and not db.conduct, "record must not take effect on duplicate Officer seal")
+    local arch3, off3 = ns.sealCount(entry, roster3)
+    check(arch3 == 1 and off3 == 1 and ns.sealsComplete(entry, roster3) == false, "entry still counts only one Officer")
+    local kind2, why2 = ns.receiveSeal(db, sealWrap, "Off2-Forever", "Arch Shadow", roster3)
+    check(kind2 == "conduct-warning" and why2 == "Vigil" and entry.done == true and db.conduct ~= nil,
+        "a distinct second Officer still completes the sealed record")
+
+    -- 4. Positive guard: two distinct Officers sharing a first name still count as two.
+    local roster4 = {
+        ["Arch Shadow"]   = {full = "Arch Shadow-Forever",   display = "Arch Shadow",   rank = "Inner Council", seat = "Arch Lich"},
+        ["Dusk Ashgrave"] = {full = "Dusk Ashgrave-Forever", display = "Dusk Ashgrave", rank = "Inner Council", seat = "Officer"},
+        ["Dusk Frost"]    = {full = "Dusk Frost-Forever",    display = "Dusk Frost",    rank = "Inner Council", seat = "Officer"},
+    }
+    local e4 = {sealers = {
+        ["Dusk Ashgrave"] = "Officer",
+        ["Dusk Frost"]    = "Officer",
+        ["Arch Shadow"]   = "Arch Lich",
+    }}
+    local arch4, off4 = ns.sealCount(e4)
+    check(arch4 == 1 and off4 == 2, "1-arg sealCount counts two distinct Officers sharing a first name")
+    check(ns.sealsComplete(e4) == true, "1-arg sealsComplete accepts two distinct Officers sharing a first name")
+    local arch4r, off4r = ns.sealCount(e4, roster4)
+    check(arch4r == 1 and off4r == 2, "roster sealCount counts two distinct Officers sharing a first name")
+    check(ns.sealsComplete(e4, roster4) == true, "roster sealsComplete accepts two distinct Officers sharing a first name")
+end)
+
+-- 21. ns.dungeonReasons must not read undefined globals.
+case("dungeon_reasons_no_global_boss", function()
+    local c = newClient("Vigil")
+    local ns, env = c.ns, c.env
+    local db = {ui = {}}
+    ns.wantAdd(db, {name = "Shadow Boots", place = "Lower Blackrock Spire", boss = "Overlord Wyrmthalak"}, env.time())
+    ns.unfinTick(db, "Lower Blackrock Spire")
+
+    local origEnv = getfenv(ns.dungeonReasons)
+    local reads = {}
+    setfenv(ns.dungeonReasons, setmetatable({}, {
+        __index = function(_, k)
+            local v = origEnv[k]
+            if v == nil or k == "boss" then reads[#reads + 1] = k end
+            return v
+        end,
+    }))
+    local ok, reasons = pcall(ns.dungeonReasons, db, "Vigil", "Blackrock Spire", true)
+    setfenv(ns.dungeonReasons, origEnv)
+
+    check(ok, tostring(reasons))
+    check(#reads == 0, "dungeonReasons read undefined global(s): " .. table.concat(reads, ", "))
+    local foundWanted = false
+    for _, r in ipairs(reasons or {}) do
+        if r.key == "wanted" and r.text == "Shadow Boots" then foundWanted = true end
+    end
+    check(foundWanted, "wanted item reason returned for Lower Blackrock Spire")
+end)
+
 local failed = 0
 for i, item in ipairs(cases) do
     local ok, err = pcall(item.fn)

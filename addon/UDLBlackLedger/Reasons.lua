@@ -209,7 +209,7 @@ function ns.dungeonReasons(db, name, place, all)
     if not (all or on(db, "wantedgear")) then return out end
     if own and ns.ownReasons then for _, r in ipairs(ns.ownReasons(place) or {}) do reason(out, r.key, r.text, r.n) end end
     local n, first = 0, nil
-    for _, w in ipairs(ns.wantedBy(db, ns.placeKey(place, boss))) do if ns.sameName(w.name, name) then n = n + 1; first = first or w end end
+    for _, w in ipairs(ns.wantedBy(db, place)) do if ns.sameName(w.name, name) then n = n + 1; first = first or w end end
     if n == 1 then reason(out, "wanted", first.item .. (first.runs > 0 and " (" .. ns.plural(first.runs, "run") .. " without it)" or ""), 1)
     elseif n > 1 then reason(out, "wanted", n .. (own and " items you want" or " wanted items"), n) end
     local left
