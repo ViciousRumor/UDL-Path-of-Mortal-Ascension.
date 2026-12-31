@@ -948,12 +948,17 @@ end
 function G.wowTarget(name)
     local m, key, amb = ns.rosterEntry(roster, name)
     if amb then return nil, "ambiguous" end
-    return ns.characterName((m and m.full) or key or name)
+    local full = (m and m.full) or key or name
+    if type(full) == "string" and full:find(" ", 1, true) then
+        return ns.characterName(full)
+    end
+    if type(name) == "string" and name ~= "" then return ns.characterName(name) end
+    return ns.characterName(full)
 end
 function G.askRealm()
     if G.realmAskAt and time() - G.realmAskAt < 60 then return end
     G.realmAskAt, G.realmAsk = time(), ("N:%d%d"):format(math.random(99999999), math.random(99999999))
-    C_ChatInfo.SendAddonMessage(ns.PREFIX, G.realmAsk, "WHISPER", G.wowTarget(me) or ns.characterName(me))
+    C_ChatInfo.SendAddonMessage(ns.PREFIX, G.realmAsk, "WHISPER", ns.characterName((roster[me] and roster[me].full) or me))
 end
 function G.realmAnswer(prefix, text, channel, sender)
     if not G.realmAsk or prefix ~= ns.PREFIX or channel ~= "WHISPER" or not G.readable(text) or text ~= G.realmAsk then return false end
