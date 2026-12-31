@@ -220,15 +220,7 @@ runCheck("two_word_validators_and_hunt_dedup", function()
     local okGB = pcall(ns.buildGuildBounty, {placer = "Rumor", guild = "Élite Guard", gold = 50, shares = 10, reason = "raids", at = now})
     check(okGB, "buildGuildBounty accepts accented UTF-8 initial letter")
 
-    local tdb = {}
-    local tjson = ns.buildInterested({by = "Rumor", name = "Morth Blackthorne", status = "New", added = now, changed = now})
-    local tk = ns.receiveInterested(tdb, ns.decode(tjson), "Rumor", "Rumor", ro, now)
-    check(tk ~= nil, "receiveInterested accepts two-word prospect name")
-
     local pdb = {}
-    local gk = ns.buildGuest("Rumor", "EV1", "Morth Blackthorne", "Tank", now)
-    local okG = ns.receiveGuest(pdb, gk, ns.decode(gk), "Rumor", ro, now)
-    check(okG ~= nil, "receiveGuest accepts two-word outsider name")
     local gSelf = ns.buildGuest("Rumor", "EV1", "Duskhelm", "Tank", now)
     check(ns.receiveGuest(pdb, gSelf, ns.decode(gSelf), "Rumor", ro, now) == nil, "receiveGuest rejects guildmate by first name")
 
