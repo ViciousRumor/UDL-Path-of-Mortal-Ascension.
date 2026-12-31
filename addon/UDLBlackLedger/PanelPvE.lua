@@ -181,16 +181,16 @@ end
 function G.riteUnpaid(rec)
     if #(rec.with or {}) < 2 then return "No Souls alone" end
     if not ns.medalWorth(rec.place, G.mdLevel()) then return "No Souls this far below your level" end
+    if not G.soulsOn() then return "Souls are off" end
     if not ns.soulTimes(ns.souls(db), "bonedeck", ns.pveNum(db, "deckday"), G.serverNow()) then return "Today's hands are paid" end
-    local most = ns.soulMost("runsday")
-    if most > 0 and ns.soulRoomUsed(ns.souls(db), "runs", G.serverNow()) >= most then return "Today's run Souls are used up" end
 end
 function G.riteReward(rec)
     local why = rec.souls > 0 and G.riteUnpaid(rec) or nil
-    if why then rec.souls = 0 end
-    rec.souls = G.addRunSouls(rec.souls)
+    local want = why and 0 or rec.souls
+    rec.souls = G.addRunSouls(want)
+    local waits = G.soulsWait("rite|" .. tostring(rec.id), want, rec.souls, "Bone Deck", "runs")
     pcall(G.whisperEvent, "rite", {place = rec.place, kept = rec.kept})
-    G.alert("riterecord", "Rite Record: " .. ns.riteRecordLine(rec) .. (why and ". " .. why or ""), {subject = rec.id})
+    G.alert("riterecord", "Rite Record: " .. ns.riteRecordLine(rec) .. (why and ". " .. why or waits), {subject = rec.id})
     if ns.riteMarkWorthy(rec) then G.markEarned(ns.earnMark(db, "chain", time())) end
     G.riteDraw()
 end
@@ -1468,7 +1468,7 @@ end
 -- The final boss is down: pay for each member who ticked and is still here.
 function G.firstPayAll()
     local b = G.gp
-    if not (b and b.done and G.featureOn("firstrun")) then return 0 end
+    if not (b and b.done and G.featureOn("firstrun") and G.soulsOn()) then return 0 end
     local d, n = b.done, 0
     local began = d.began or d.start   -- 0.253.0: a run left and entered again is one run, not an earlier one
     local function pay(name, tick, mine)
@@ -3229,7 +3229,7 @@ function G.onCapAsk(a)
 end
 -- The end of a battleground, win or lose.
 function G.capMatch(names)
-    if not G.capOn() or G.capPaid then return nil end
+    if not G.capOn() or not G.soulsOn() or G.capPaid then return nil end
     G.capPaid = true
     -- 0.253.0: a reload on the final scoreboard forgets capPaid, and the same match paid again.
     local b, now, first = ns.capBook(db), G.serverNow(), not G.capAsked
@@ -3239,8 +3239,9 @@ function G.capMatch(names)
     local who, left = ns.capBonus(db, (G.capMe()), names or G.groupGuildmates(), G.today(), G.serverNow())
     if not who then return nil end
     local souls = ns.pveNum(db, "capsouls")
-    local got = G.addSouls(souls) or 0
-    G.alert("capbonus", ("You are capped and helped %s%s. %d more today"):format(who, got > 0 and ": " .. ns.plural(got, "bonus Soul") or "", left))
+    local got = G.addSoulsOnce(souls) or 0
+    local waits = G.soulsWait("cap|" .. tostring(now), souls, got, "Past the cap", "all")
+    G.alert("capbonus", ("You are capped and helped %s%s%s. %d more today"):format(who, got > 0 and ": " .. ns.plural(got, "bonus Soul") or "", waits, left))
     return who
 end
 -- Rows for the tracker and the screen: {text, color, id, button}.

@@ -233,13 +233,14 @@ end
 function G.bbQuizPay(place, boss, right, of)
     if right < of then return "All three right pays Souls. Try again any time" end
     if ns.quizDone(db, place, boss) then return "You were already paid for this boss" end
+    if not G.soulsOn() then return "All three right" end
     if ns.pvePaid(db, ns.QUIZ_PAY, G.serverNow()) >= ns.pveNum(db, "quizday") then return "Today's quizzes are paid. " .. ns.backAt(G.serverNow()) end   -- 0.268.0 (Decide 275)
-    if G.soulsFull("runs") then return "Today's Souls are earned. Answer again at " .. ns.dayTurn(G.serverNow()) .. " for the Souls" end
-    local souls = ns.pvePay(db, ns.QUIZ_PAY, G.serverNow(), ns.bossKey(place, boss))
-    if souls <= 0 or not G.soulsOn() then return "All three right" end
+    local want = ns.pvePay(db, ns.QUIZ_PAY, G.serverNow(), ns.bossKey(place, boss))
+    if want <= 0 then return "All three right" end
     ns.pvePart(db, "quiz")[ns.bossKey(place, boss)] = G.serverNow()
-    souls = G.addRunSouls(souls)
-    return "All three right: " .. ns.plural(souls, "Soul") .. ". Once for each boss"
+    local souls = G.addRunSouls(want)
+    local waits = G.soulsWait("quiz|" .. ns.bossKey(place, boss), want, souls, "Boss quiz: " .. tostring(boss), "runs")
+    return "All three right" .. (souls > 0 and ": " .. ns.plural(souls, "Soul") or "") .. waits .. ". Once for each boss"
 end
 
 -- On the boss card ---------------------------------------------------------------------------------------------------------------

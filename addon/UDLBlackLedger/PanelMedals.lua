@@ -175,14 +175,14 @@ function G.rareSlain(name, map)
     if frame and frame:IsShown() then refresh() end
 end
 function G.ztCheck(map)
-    if G.soulsFull() then return nil end   -- 0.230.1: a trophy that comes once waits for a day with room
-    local souls = ns.trophyTake(db, map, G.serverNow())
-    if not souls then return nil end
-    if not G.soulsOn() then souls = 0 end
-    souls = G.addSouls(souls) or 0
-    G.alert("zonetrophy", ("Zone trophy: every rare in %s is dead%s"):format(G.ldZoneNamed(map), souls > 0 and ". " .. ns.plural(souls, "Soul") or ""), {subject = "trophy" .. tostring(map)})
+    if not G.soulsOn() then return nil end
+    local want = ns.trophyTake(db, map, G.serverNow())
+    if not want then return nil end
+    local got = G.addSoulsOnce(want) or 0
+    local waits = G.soulsWait("trophy|" .. tostring(map), want, got, "Zone trophy: " .. G.ldZoneNamed(map), "all")
+    G.alert("zonetrophy", ("Zone trophy: every rare in %s is dead%s%s"):format(G.ldZoneNamed(map), got > 0 and ". " .. ns.plural(got, "Soul") or "", waits), {subject = "trophy" .. tostring(map)})
     if frame and frame:IsShown() then refresh() end
-    return souls
+    return got
 end
 function G.ztHeard(info)
     if info.what ~= "new" then return end

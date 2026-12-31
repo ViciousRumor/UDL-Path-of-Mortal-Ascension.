@@ -1023,7 +1023,14 @@ end
 -- 0.254.0 (owner, Decide 210): Souls that waited for a day with room are paid, under that day's limits.
 function G.soulsSettle()
     local s, now = ns.souls(db), G.serverNow()
-    if not (G.soulsOn() and type(s.owed) == "table" and next(s.owed)) or G.soulsFull() then return 0 end
+    if not G.soulsOn() or G.soulsFull() then return 0 end
+    if G.mdOn and G.mdOn("chartworld") and G.ztCheck then
+        for map in pairs(ns.pvePart(db, "rarelist")) do
+            local t = ns.trophyOf(db, map)
+            if t and not t.done and t.of > 0 and t.n >= t.of then pcall(G.ztCheck, map) end
+        end
+    end
+    if not (type(s.owed) == "table" and next(s.owed)) or G.soulsFull() then return 0 end
     local day, total = ns.dayKey(now), 0
     local paid = ns.soulsSettle(s, function(n, o)
         if o.kind == "firstrun" then
@@ -1035,14 +1042,15 @@ function G.soulsSettle()
                 if o.run and not known then ns.soulTimes(s, "firstrun of " .. tostring(o.run), 1, now) end
                 o.day = day
                 if o.run then
-                    for _, other in ipairs(s.owed) do
-                        if other.kind == "firstrun" and other.run == o.run then other.day = day end
+                    for _, other in pairs(s.owed) do
+                        if type(other) == "table" and other.kind == "firstrun" and other.run == o.run then other.day = day end
                     end
                 end
             end
             return G.addRunSouls(n)
         end
         if o.kind == "runs" then return G.addRunSouls(n) end
+        if o.kind == "unrested" then return ns.unrested(G.addSoulsOnce, n) or 0 end
         return G.addSoulsOnce(n) or 0
     end)
     for _, p in ipairs(paid) do
@@ -8469,14 +8477,16 @@ function G.vwEnd()
     assert(G.vwOn(), "PvP cards is off in Settings, Feature switches")
     if G.vwSample then return "Sample: nothing changes" end
     local r = ns.vowEnd(db, G.serverNow())
-    local full = false
+    local full, waits = false, ""
     if r.souls > 0 then
-        r.souls = ns.earnSouls(ns.souls(db), r.souls, G.serverNow())   -- the record keeps what was paid
-        full = r.souls <= 0
+        local want = r.souls
+        r.souls = G.addSoulsOnce(want) or 0
+        waits = G.soulsWait("pvpcards|" .. tostring(r.at), want, r.souls, "PvP cards", "all")
+        full = r.souls <= 0 and waits == ""
         G.soulSound("legendary")
     end
     G.vwDraw()
-    return ns.vowRecordLine(r) .. (r.souls > 0 and "" or full and ". Today's Souls are earned" .. ". " .. ns.backAt(G.serverNow()) or r.late and ". Today's hands are paid" .. ". " .. ns.backAt(G.serverNow()) or r.kills < ns.VOW_MIN and (". A hand pays from %d kills"):format(ns.VOW_MIN) or "")
+    return ns.vowRecordLine(r) .. (waits ~= "" and waits or r.souls > 0 and "" or full and ". Today's Souls are earned" .. ". " .. ns.backAt(G.serverNow()) or r.late and ". Today's hands are paid" .. ". " .. ns.backAt(G.serverNow()) or r.kills < ns.VOW_MIN and (". A hand pays from %d kills"):format(ns.VOW_MIN) or "")
 end
 function G.vwOffer()
     assert(G.vwOn(), "PvP cards is off in Settings, Feature switches")

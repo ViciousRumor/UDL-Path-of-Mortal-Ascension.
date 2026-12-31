@@ -58,10 +58,12 @@ function G.reapOver(quiet)
     local o = ns.reapEnd(db, G.serverNow(), G.soulsOn())
     if not o then return nil end
     if auto and not (o.first or o.beat) then quiet = true end   -- one you did not start only speaks up for a new best
-    o.souls = G.addSouls(o.souls) or 0   -- what the day's top let through is what is said
-    if not quiet or o.souls > 0 then
+    local want = o.souls
+    o.souls = G.addSouls(want) or 0   -- what the day's top let through is what is said
+    local waits = G.soulsWait("reap|" .. tostring(o.start), want, o.souls, "The Reaping", "all")
+    if not quiet or o.souls > 0 or waits ~= "" then
         local reset = o.souls > 0 and ". " .. ns.backAt(G.serverNow()) or ""
-        G.alert("reaping", ns.reapWords(o) .. reset, {subject = "reap" .. o.start})
+        G.alert("reaping", ns.reapWords(o) .. reset .. waits, {subject = "reap" .. o.start})
     end
     G.reapDraw()
     return o

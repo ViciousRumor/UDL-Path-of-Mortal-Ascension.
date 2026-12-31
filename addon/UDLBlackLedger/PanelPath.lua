@@ -2773,9 +2773,12 @@ end
 function G.whisperPaid(list)
     local w = ns.whispers(db)
     for _, x in ipairs(list) do
-        local got = G.addSoulsOnce(x.souls)
-        G.alert(x.whisper.slot == "seventh" and "whispers" or "whisperdone", ("%s kept: %s%s Devotion streak %d"):format(
-            x.whisper.slot == "seventh" and "The Seventh Whisper" or "Whisper", x.whisper.text, (tonumber(got) or 0) > 0 and " " .. ns.plural(got, "Soul") .. "." or "", w.streak), {subject = tostring(w.day) .. x.whisper.text})
+        local want = x.souls or 0
+        local got = G.addSoulsOnce(want) or 0
+        local waits = G.soulsWait("whisper|" .. tostring(w.day) .. "|" .. tostring(x.whisper.slot), want, got,
+            x.whisper.slot == "seventh" and "The Seventh Whisper" or "Whisper of Myrkul", "all")
+        G.alert(x.whisper.slot == "seventh" and "whispers" or "whisperdone", ("%s kept: %s%s%s Devotion streak %d"):format(
+            x.whisper.slot == "seventh" and "The Seventh Whisper" or "Whisper", x.whisper.text, got > 0 and " " .. ns.plural(got, "Soul") .. "." or "", waits, w.streak), {subject = tostring(w.day) .. x.whisper.text})
     end
     if #list > 0 then
         if w.streak >= ns.WHISPER_MARK then G.markEarned(ns.earnMark(db, "devoted", G.serverNow())) end
@@ -2785,7 +2788,7 @@ function G.whisperPaid(list)
 end
 
 function G.whisperEvent(kind, info)
-    if not (db and G.featureOn("whispers")) or ns.whispers(db).day ~= G.localDay(G.serverNow()) then return end
+    if not (db and G.featureOn("whispers") and G.soulsOn()) or ns.whispers(db).day ~= G.localDay(G.serverNow()) then return end
     G.whisperPaid(ns.whisperEvent(db, kind, info, G.serverNow()))
 end
 

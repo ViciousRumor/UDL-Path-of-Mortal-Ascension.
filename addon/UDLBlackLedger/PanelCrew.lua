@@ -268,13 +268,16 @@ function G.cwLearnDone(name)
     local x, h = G.cwLearnNow()
     local n, need = G.cwAgreed()
     if not x or not b.slowMine or n < need then return 0 end
-    local souls = 0
-    if ns.runBest(db, a.start, "learn", ns.pveNum(db, "learnSouls"), true) > 0 then
-        souls = ns.runBest(db, a.start, "learn", ns.pvePay(db, {key = "learnrun", souls = "learnSouls", per = "day"}, G.serverNow(), "day"))
+    local want, souls, waits = 0, 0, ""
+    if G.soulsOn() and ns.runBest(db, a.start, "learn", ns.pveNum(db, "learnSouls"), true) > 0 then
+        want = ns.runBest(db, a.start, "learn", ns.pvePay(db, {key = "learnrun", souls = "learnSouls", per = "day"}, G.serverNow(), "day"))
     end
-    if souls > 0 then souls = G.addRunSouls(souls) end
+    if want > 0 then
+        souls = G.addRunSouls(want)
+        waits = G.soulsWait("learn|" .. tostring(a.start), want, souls, "Learning run", "runs")
+    end
     local pay = souls > 0 and (": %d Souls. "):format(souls) .. ns.backAt(G.serverNow()) or ""
-    G.alert("learnrun", ("%s learned %s with %s%s"):format(safeText(x.who), ns.CREW_WORD[x.role], safeText(h.who), pay), {subject = "done" .. x.at})
+    G.alert("learnrun", ("%s learned %s with %s%s%s"):format(safeText(x.who), ns.CREW_WORD[x.role], safeText(h.who), pay, waits), {subject = "done" .. x.at})
     return souls
 end
 function G.cwHelperText(h, x)

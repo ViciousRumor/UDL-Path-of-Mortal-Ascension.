@@ -438,12 +438,13 @@ function G.rsBoss(name)
     if not h or h.paid then return nil end
     h.paid = true
     local place, now = ns.placeKey(a.place, a.bosses), G.rsNow()
-    local souls = 0
+    local want = 0
     if G.soulsOn() and ns.runBest(db, a.start, "help", ns.pveNum(db, "helpsouls"), true) > 0 then
-        souls = ns.runBest(db, a.start, "help", ns.pvePay(db, ns.HELP_PAY, now, place .. a.start))
+        want = ns.runBest(db, a.start, "help", ns.pvePay(db, ns.HELP_PAY, now, place .. a.start))
     end
-    souls = G.addRunSouls(souls)
-    G.alert("helping", ("You helped %s finish %s%s"):format(table.concat(h.who, " and "), place, souls > 0 and ". " .. ns.plural(souls, "Soul") or ""), {subject = place .. a.start})
+    local souls = G.addRunSouls(want)
+    local waits = G.soulsWait("help|" .. tostring(place) .. "|" .. tostring(a.start), want, souls, "Helping hand", "runs")
+    G.alert("helping", ("You helped %s finish %s%s%s"):format(table.concat(h.who, " and "), place, souls > 0 and ". " .. ns.plural(souls, "Soul") or "", waits), {subject = place .. a.start})
     local wait = ns.pvePart(db, "helpout")
     wait[#wait+1] = {place = place, who = h.who, start = math.floor(a.start), at = now}
     G.rsDraw()

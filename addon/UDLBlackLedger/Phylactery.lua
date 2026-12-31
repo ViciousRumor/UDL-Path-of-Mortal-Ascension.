@@ -330,19 +330,24 @@ function ns.phylPay(db, account, main, now)
     local p = ns.phylactery(db)
     local n = p.now
     if not n or n.state ~= "done" then return nil end
+    if type(db.ui) == "table" and db.ui.soulsOff == true then return ns.phylReturn(db, "Souls are off", now) end
     if now < ns.phylNextAt(db, account, main) then return ns.phylReturn(db, "your last bonus was less than 12 hours ago", now) end
-    local s, bonus = ns.souls(db), ns.phylBonus(n.stake)
+    local s, want = ns.souls(db), ns.phylBonus(n.stake)
     p.now, p.won, p.paidAt = nil, p.won + 1, now
     p.paid[low(main)] = now
     if account then account.phylPaid = now end
     ns.returnSouls(s, n.stake)
-    bonus = ns.earnSouls(s, bonus, now)   -- 0.230.1: what the day's top let through is what is said
-    p.last = {how = "paid", stake = n.stake, bonus = bonus, at = now, id = n.id}
+    local bonus = ns.unrested and ns.unrested(ns.earnSouls, s, want, now) or ns.earnSouls(s, want, now)
+    local owed = want > bonus and ns.soulsOwe(s, "phyl|" .. tostring(n.id), want - bonus, "Phylactery", "unrested") or 0
+    p.last = {how = "paid", stake = n.stake, bonus = bonus, owed = owed > 0 and owed or nil, at = now, id = n.id}
     for k, w in pairs(n.words) do if w.word == "ok" then p.last.with = n.mates[k] end end
     return p.last
 end
 function ns.phylLastLine(l)
-    if l.how == "paid" then return ("%d Souls back and %d more"):format(l.stake, l.bonus) end
+    if l.how == "paid" then
+        local tail = (tonumber(l.owed) or 0) > 0 and (". %d more wait for a day with room"):format(l.owed) or ""
+        return ("%d Souls back and %d more%s"):format(l.stake, l.bonus, tail)
+    end
     if l.how == "broke" then return ("It broke: %s. %d Souls lost"):format(l.why, l.stake) end
     return ("%d Souls back, no bonus: %s"):format(l.stake, l.why)
 end

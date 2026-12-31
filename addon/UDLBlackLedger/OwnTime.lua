@@ -148,12 +148,21 @@ function ns.restLeft(db, now)
     return ns.pveNum(db, "rest-souls") > 0 and math.max(0, ns.pveNum(db, "rest-most") - (r.got or 0)) or 0, r.till - now
 end
 -- One payment more. The parts of one deed are paid in the same second and count as one payment.
-function ns.restPay(db, now)
+function ns.restOffer(db, now)
     local r, left = ns.rested(db), ns.restLeft(db, now)
     if left <= 0 or r.last == now then return 0 end
-    local n = math.min(left, ns.pveNum(db, "rest-souls"))
-    r.got, r.last = (r.got or 0) + n, now
-    return n
+    return math.min(left, ns.pveNum(db, "rest-souls"))
+end
+function ns.restTake(db, now, actual)
+    actual = math.floor(tonumber(actual) or 0)
+    if actual <= 0 then return 0 end
+    local r = ns.rested(db)
+    r.got, r.last = (r.got or 0) + actual, now
+    return actual
+end
+function ns.restPay(db, now)
+    local n = ns.restOffer(db, now)
+    return n > 0 and ns.restTake(db, now, n) or 0
 end
 -- Every Soul a member earns goes through ns.earnSouls: the kills, G.addSouls and the few that pay by themselves. A stake
 -- that comes back goes through ns.returnSouls, so it never counts. What a wager wins is paid inside ns.unrested.
@@ -163,7 +172,13 @@ function ns.earnSouls(s, n, now)
     local got = earn(s, n, now)
     if got > 0 and not ns.restHold and ns.restBook then
         local db, at = ns.restBook()
-        if db and db.souls == s then earn(s, ns.restPay(db, at), now) end
+        if db and db.souls == s then
+            local want = ns.restOffer(db, at)
+            if want > 0 then
+                local extra = earn(s, want, now)
+                if extra > 0 then ns.restTake(db, at, extra) end
+            end
+        end
     end
     return got
 end

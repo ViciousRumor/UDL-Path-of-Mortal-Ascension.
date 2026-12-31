@@ -231,11 +231,14 @@ function G.ldQuest(id, map, zone)
     local w = G.ldMyWeek()
     if not (w and (w.map and map == w.map or tostring(zone):lower() == w.name:lower())) then return 0 end
     local now = G.serverNow()
-    local n = ns.pvePay(db, ns.ZONE_PAY, now, "q" .. tostring(id))
-    if n > 0 then
-        n = G.addSouls(n) or 0
-        if n <= 0 then return 0 end   -- the day is full, and that has its own alert
-        G.alert("zonequest", ("%s for a quest in %s, the Zone of the week. %d of %d today"):format(ns.plural(n, "Soul"), w.name, ns.pvePaid(db, ns.ZONE_PAY, now), ns.pveNum(db, "zoneQuests")), {subject = "q" .. tostring(id)})
+    local want = ns.pvePay(db, ns.ZONE_PAY, now, "q" .. tostring(id))
+    local n = 0
+    if want > 0 then
+        n = G.addSouls(want) or 0
+        local waits = G.soulsWait("zoneq|" .. tostring(id), want, n, "Zone of the week", "all")
+        if n > 0 or waits ~= "" then
+            G.alert("zonequest", ("%s for a quest in %s, the Zone of the week. %d of %d today%s"):format(n > 0 and ns.plural(n, "Soul") or "Quest", w.name, ns.pvePaid(db, ns.ZONE_PAY, now), ns.pveNum(db, "zoneQuests"), waits), {subject = "q" .. tostring(id)})
+        end
     end
     return n
 end
@@ -310,11 +313,14 @@ function G.ldCampTick()
 end
 function G.ldCampPay(with)
     if not G.soulsOn() then return 0 end
-    local n = ns.pvePay(db, ns.CAMP_PAY, G.serverNow(), "day")
-    if n > 0 then
-        n = G.addSouls(n) or 0
-        local pay = n > 0 and ": " .. ns.plural(n, "Soul") .. ". " .. ns.backAt(G.serverNow()) or ""
-        G.alert("guildcamp", "You sat at a campfire with " .. with .. pay, {subject = "paid"})
+    local now = G.serverNow()
+    local want = ns.pvePay(db, ns.CAMP_PAY, now, "day")
+    local n = 0
+    if want > 0 then
+        n = G.addSouls(want) or 0
+        local waits = G.soulsWait("camp|" .. ns.dayKey(now), want, n, "Guild campfire", "all")
+        local pay = n > 0 and ": " .. ns.plural(n, "Soul") .. ". " .. ns.backAt(now) or ""
+        G.alert("guildcamp", "You sat at a campfire with " .. with .. pay .. waits, {subject = "paid"})
         G.ldCampDraw()
     end
     return n

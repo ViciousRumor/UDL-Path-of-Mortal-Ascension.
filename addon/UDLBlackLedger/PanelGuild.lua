@@ -2292,16 +2292,18 @@ function G.draftPick(name)
 end
 
 function G.draftPayout(week)
+    if not G.soulsOn() then return end
     local pay = ns.draftPay(db, week, me)
     if not pay then return end
     local champion, points = ns.draftChampion(db, week)
-    local got = G.addSouls(pay.souls)
+    local got = G.addSoulsOnce(pay.souls) or 0
+    local waits = G.soulsWait("draft|" .. tostring(week), pay.souls, got, "Myrkul's Draft", "all")
     if pay.champion then
         G.markEarned(ns.earnMark(db, "draftchampion", G.serverNow(), "week" .. week))
-        G.alert("draftchampion", ("You are Draft Champion with %s%s"):format(ns.plural(points, "point"), G.soulsSaid(got)), {subject = "champ" .. week})
+        G.alert("draftchampion", ("You are Draft Champion with %s%s%s"):format(ns.plural(points, "point"), G.soulsSaid(got), waits), {subject = "champ" .. week})
     else
-        G.alert("draftchampion", ("Draft Champion: %s with %s%s"):format(champion, ns.plural(points, "point"),
-            pay.drafted > 0 and (". You were drafted %d time%s%s"):format(pay.drafted, pay.drafted == 1 and "" or "s", (tonumber(got) or 0) > 0 and ": " .. ns.plural(got, "Soul") or "") or ""), {subject = "champ" .. week})
+        G.alert("draftchampion", ("Draft Champion: %s with %s%s%s"):format(champion, ns.plural(points, "point"),
+            pay.drafted > 0 and (". You were drafted %d time%s%s"):format(pay.drafted, pay.drafted == 1 and "" or "s", got > 0 and ": " .. ns.plural(got, "Soul") or "") or "", waits), {subject = "champ" .. week})
     end
 end
 
@@ -2318,8 +2320,17 @@ function G.onGameHeard(kind, r, own)
             local on = G.featureOn("oracle")
             if r.won then
                 G.returnSouls(r.staked)
-                local got = G.addSouls(r.souls - r.staked) or 0
-                if on then G.alert("oraclepaid", ("The bones said %s. Your %d Souls return as %d"):format(r.p.result == "yes" and "Yes" or "No", r.staked, r.staked + got), {subject = r.p.id}) end
+                local win, got, waits = math.max(0, (r.souls or 0) - (r.staked or 0)), 0, ""
+                if win > 0 then
+                    if G.soulsOn() then
+                        got = ns.unrested(G.addSoulsOnce, win) or 0
+                        waits = G.soulsWait("oracle|" .. tostring(r.p.id), win, got, "Oracle of Bones", "unrested")
+                    else
+                        local mineStake = r.p and r.p.stakes and r.p.stakes[mine]
+                        if mineStake then mineStake.unpaidWin = win end
+                    end
+                end
+                if on then G.alert("oraclepaid", ("The bones said %s. Your %d Souls return as %d%s"):format(r.p.result == "yes" and "Yes" or "No", r.staked, r.staked + got, waits), {subject = r.p.id}) end
                 local rec = ns.games(db).seer[mine]
                 if rec and rec.right >= ns.SEER_MARK then G.markEarned(ns.earnMark(db, "seer", G.serverNow())) end
             elseif on then
@@ -2364,6 +2375,12 @@ function G.gamesTick()
     G.gamesFrom = G.gamesFrom or now
     for _, p in pairs(g.oracle) do
         local s = p.stakes[ns.shortName(me)]
+        if s and s.unpaidWin and s.unpaidWin > 0 and G.soulsOn() then
+            local win = s.unpaidWin
+            s.unpaidWin = nil
+            local got = ns.unrested(G.addSoulsOnce, win) or 0
+            G.soulsWait("oracle|" .. tostring(p.id), win, got, "Oracle of Bones", "unrested")
+        end
         if s and not s.paid and not p.result and now - G.gamesFrom >= 300 and now > p.closes + ns.ORACLE_REFUND_DAYS * 86400 then
             s.paid = true
             G.returnSouls(s.souls)
