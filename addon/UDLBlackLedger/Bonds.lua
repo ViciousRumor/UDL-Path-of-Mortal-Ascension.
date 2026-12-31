@@ -184,6 +184,7 @@ local function receiveUnpact(b, db, by, now)
     if not p then return nil, "no pact to break" end
     -- A break told again, from before the pact that stands now: 7 days lie between them.
     if (p.since or 0) - now > 86400 then return nil, "a newer pact stands" end
+    if ns.syncEarnedTitles then ns.syncEarnedTitles(db, now) end
     b.pairs[pairKey(p.a, p.b)] = nil
     b.claims[short(partner):lower()] = nil
     b.broke[by:lower()] = now

@@ -20,7 +20,7 @@ local SKIP = {backupPrevious = true, restoreParts = true}
 -- empty record in a list goes too, while an empty entry under a name stays: an event nobody signed up for has one.
 ns.SAVED_BOOKS, ns.SAVED_ROWS = {}, {}
 for name in ([[sceneDrafts typed ads after askSeen avengers avoid awayMemo backupPrevious banner birthdays blacklist bloodMoon board bonds bountyPending
-    bountyRule bringme camp cap chronicleDrafts chronicleOptOut cityRaid company creditsIssued crown daily decreeDraft duels entryDrafts epicCredit
+    bountyRule bringme camp cap chronicleDrafts chronicleOptOut cityRaid company creditsIssued crown daily decreeDraft duels earnedTitles entryDrafts epicCredit
     epicDone escortPairs escorts evidenceCodes evidenceDrafts fillin firstRuns firstSteps folded frames games gameTest gatekeeper gather gatesOpened
     ghost ghostCleared ghostMine goals goodStrangers grounds guests guildSetup guildWar handbookRead heard hunt hunted intel jobLists joinedOn
     judgmentRecords kept keptKnown keptTold keyBook killTest knownMembers lastSeen lastSession lastWords lean left lfg likely linesVotes logState marks
@@ -119,6 +119,7 @@ function ns.mendSaved(db)
         db.restoredAt, n = nil, n + 1
     end
     if db.ui then for k, kind in pairs(ns.SAVED_UI) do n = n + mend(db.ui, k, kind) end end
+    if ns.afterClean then ns.afterClean(db) end
     return db, n
 end
 

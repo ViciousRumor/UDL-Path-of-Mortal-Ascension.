@@ -225,6 +225,12 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
         local why = ns.undoRefused(entry.status, record, sender, roster, credited)
         if why then return nil, why end
         local undone = ns.isUndo(entry.status, record.status)
+        if entry.judgment and entry.judgment ~= minified then
+            entry.priorJudgments = type(entry.priorJudgments) == "table" and entry.priorJudgments or {}
+            local seen = false
+            for _, pj in ipairs(entry.priorJudgments) do if pj == entry.judgment then seen = true; break end end
+            if not seen then entry.priorJudgments[#entry.priorJudgments + 1] = entry.judgment end
+        end
         entry.judgment, entry.status = minified, record.status
         local pkt = ns.jsonPart(minified, "packet")
         local rev = pkt and ns.jsonPart(pkt, "review")
@@ -264,14 +270,20 @@ function ns.receiveEpicPetition(db, json, record, sender, me, roster)
     -- 0.228.0: only an Epic Quest whose sealed approval this addon holds can be offered.
     local on = db.epics and db.epics[c.draftId]
     if not (on and on.review) then return nil, "no approved Epic Quest on file here" end
-    -- It is the Squire's own, and chapters that were sent back are not offered. An offering that was sent back may come again (0.253.0).
-    if not ns.sameName(on.character, sender) or on.status == "Revision required" and not on.judgment or on.status == "Rejected" then return nil, "no approved Epic Quest on file here" end
+    -- It is the Squire's own, and chapters that were sent back or rejected are not offered. An offering that was sent back or rejected may come again.
+    if not ns.sameName(on.character, sender) or (on.status == "Revision required" or on.status == "Rejected") and not on.judgment then return nil, "no approved Epic Quest on file here" end
     local okRev, keptRev = pcall(ns.decode, on.review)
     if not (okRev and type(keptRev) == "table" and ns.sameRecord and ns.sameRecord(r, keptRev)) then
         return nil, "offering does not match the approved Epic Quest"
     end
     local entry, offering = on, ns.minify(json)
     if entry.status == "Verified" or entry.judgment and ns.jsonPart(entry.judgment, "packet") == offering then return "epic", c.draftId end
+    if entry.judgment then
+        entry.priorJudgments = type(entry.priorJudgments) == "table" and entry.priorJudgments or {}
+        local seen = false
+        for _, pj in ipairs(entry.priorJudgments) do if pj == entry.judgment then seen = true; break end end
+        if not seen then entry.priorJudgments[#entry.priorJudgments + 1] = entry.judgment end
+    end
     entry.petition, entry.status, entry.judgment = offering, "Offered", nil
     return "epic", c.draftId
 end

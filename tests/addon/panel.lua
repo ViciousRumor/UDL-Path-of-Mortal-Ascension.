@@ -25236,8 +25236,9 @@ end
         check(not takeTo(dM, "Morth", "udl.concern", {pid = "Player-1-AAAA", id = "c1", text = "Loot rules were not followed"}, "Vigil"), "a Knight who is not the Gatekeeper keeps none")
         check(#ns.concernsIn(dR) == 1 and #ns.concernsIn(dM) == 0, "only a reader holds it")
         dM.gatekeeper = {name = "Morth", at = t}
-        check(takeTo(dM, "Morth", "udl.concern", {pid = "Player-1-AAAA", id = "c1", text = "Loot rules were not followed"}, "Vigil"), "the named Gatekeeper keeps it")
-        check(ns.concernReaders(dM, r, true).Morth and ns.concernReaders(dM, r, true).Rumor and not ns.concernReaders(dM, r, true).Kell, "it goes to readers who are online")
+        check(ns.gatekeeperName(dM, r) == nil and not takeTo(dM, "Morth", "udl.concern", {pid = "Player-1-AAAA", id = "c1", text = "Loot rules were not followed"}, "Vigil"), "a Knight named as Gatekeeper counts as empty and keeps no concern")
+        dM.gatekeeper = {name = "Kell", at = t}
+        check(ns.gatekeeperName(dM, r) == "Kell" and ns.concernReaders(dM, r, true).Rumor and not ns.concernReaders(dM, r, true).Kell and not ns.concernReaders(dM, r, true).Morth, "an Officer holds the Gatekeeper seat and concerns go to online Inner Council")
         check(ns.concernReaders(dM, r).Kell and not ns.concernReaders(dM, r).Vigil, "and to no one else")
         ns.pvePart(dV, "concernsOut").c1 = {text = "Loot rules were not followed", at = t}
         check(not takeTo(dV, "Vigil", "udl.concern-ack", {id = "c1"}, "Two Words"), "only a reader can say Received")

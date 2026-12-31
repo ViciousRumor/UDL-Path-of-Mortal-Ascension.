@@ -327,13 +327,23 @@ function ns.rulings(db)
     db.peopleVotes = type(db.peopleVotes) == "table" and db.peopleVotes or {}
     return db.rulings
 end
+local function isOfficer(roster, name)
+    if type(roster) ~= "table" or type(name) ~= "string" or name == "" then return false end
+    local m = ns.rosterEntry and ns.rosterEntry(roster, name) or roster[name]
+    if not m then
+        local want = low(name)
+        for rname, row in pairs(roster) do if low(rname) == want then m = row; break end end
+    end
+    return type(m) == "table" and m.rank == "Inner Council" and m.seat == "Officer"
+end
 function ns.checkPeopleRecord(db, r, roster)
     if r.version ~= 1 or type(r.id) ~= "string" or #r.id > 24 or type(r.at) ~= "number" then return nil, "invalid record" end
     if r.schema == "udl.ruling" then
         if not (clean(r.title, 60) == r.title and clean(r.text, 240) == r.text and clean(r.reason, 240) == r.reason) then return nil, "invalid ruling" end
         if r.discipline and ns.namesIn(r.title .. " " .. r.text .. " " .. r.reason, roster) then return nil, "a discipline ruling never names a member" end
     else
-        if type(r.name) ~= "string" or (r.name ~= "" and not (roster and roster[r.name])) then return nil, "not a guild member" end
+        if type(r.name) ~= "string" then return nil, "invalid record" end
+        if r.name ~= "" and not isOfficer(roster, r.name) then return nil, "only an Officer can hold the Gatekeeper seat" end
     end
     return true
 end
@@ -421,7 +431,9 @@ end
 function ns.gatekeeperName(db, roster)
     local g = db.gatekeeper
     if not (g and g.name) then return nil end
-    for rname in pairs(roster or {}) do if low(rname) == low(g.name) then return rname end end
+    for rname in pairs(roster or {}) do
+        if low(rname) == low(g.name) and isOfficer(roster, rname) then return rname end
+    end
     return nil
 end
 
@@ -517,16 +529,49 @@ ns.addPveRecord("udl.concern-ack", {feature = "concerns", heard = "concernHeard"
     c.received = c.received or math.min(r.at, ctx.now)
     return r.id, "received"
 end})
+ns.addPveRecord("udl.concern-close", {feature = "concerns", heard = "concernHeard", label = "Concern closed", take = function(db, r, ctx)
+    if type(r.id) ~= "string" or #r.id > 24 then return nil, "invalid concern" end
+    local sender = ctx.roster and (ns.rosterEntry and ns.rosterEntry(ctx.roster, ctx.who) or ctx.roster[ctx.who])
+    if not (sender and sender.rank == "Inner Council") then return nil, "only Inner Council closes a concern" end
+    local at = math.min(r.at, ctx.now)
+    local hit = false
+    local all = ns.pvePart(db, "concerns")
+    local direct = type(r.pid) == "string" and all[r.pid .. "#" .. r.id]
+    if direct then
+        direct.closed, direct.closedBy = direct.closed or at, direct.closedBy or ctx.who
+        hit = true
+    else
+        for _, c in pairs(all) do
+            if type(c) == "table" and c.id == r.id and (type(r.pid) ~= "string" or c.pid == r.pid) then
+                c.closed, c.closedBy = c.closed or at, c.closedBy or ctx.who
+                hit = true
+            end
+        end
+    end
+    local out = ns.pvePart(db, "concernsOut")
+    local mine = out[r.id]
+    if mine then
+        mine.closed = mine.closed or at
+        mine.received = mine.received or mine.closed
+        hit = true
+    end
+    if not hit then return nil, "no such concern" end
+    return r.id, "closed"
+end})
 -- The sender's own list, newest first.
 function ns.concernsOut(db)
     local out = {}
-    for id, c in pairs(ns.pvePart(db, "concernsOut")) do out[#out + 1] = {id = id, text = c.text, at = c.at, sent = c.sent, received = c.received} end
+    for id, c in pairs(ns.pvePart(db, "concernsOut")) do out[#out + 1] = {id = id, text = c.text, at = c.at, sent = c.sent, received = c.received, closed = c.closed} end
     table.sort(out, function(a, b) return a.at > b.at end)
     return out
 end
-function ns.concernsIn(db)
+function ns.concernsIn(db, includeClosed)
     local out = {}
-    for key, c in pairs(ns.pvePart(db, "concerns")) do out[#out + 1] = {key = key, pid = c.pid, from = ns.nameOfId(db, c.pid) or c.from, text = c.text, at = c.at} end
+    for key, c in pairs(ns.pvePart(db, "concerns")) do
+        if includeClosed or not c.closed then
+            out[#out + 1] = {key = key, id = c.id, pid = c.pid, from = ns.nameOfId(db, c.pid) or c.from, text = c.text, at = c.at, closed = c.closed}
+        end
+    end
     table.sort(out, function(a, b) return a.at > b.at end)
     return out
 end

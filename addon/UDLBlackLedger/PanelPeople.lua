@@ -203,15 +203,37 @@ function G.concernSend()
     local P = G.subPanes.myrecord.concern
     local text = ns.cleanLine(P.box:GetText() or "", ns.CONCERN_TEXT)
     assert(text, "Type your concern first, up to " .. ns.CONCERN_TEXT .. " letters.")
-    local out, open = ns.pvePart(db, "concernsOut"), 0
-    for _, c in pairs(out) do if not c.received then open = open + 1 end end
-    assert(open < ns.CONCERN_OPEN, "You have " .. ns.CONCERN_OPEN .. " concerns waiting. They will be read first.")
     local now = G.serverNow()
+    local out, open = ns.pvePart(db, "concernsOut"), 0
+    for id, c in pairs(out) do
+        if (tonumber(c.at) or 0) + 90 * 86400 < now then out[id] = nil
+        elseif not c.closed then open = open + 1 end
+    end
+    assert(open < ns.CONCERN_OPEN, "You already have " .. ns.CONCERN_OPEN .. " open concerns. Wait until Inner Council closes one before sending another.")
     out[("%x%x"):format(now % 1048576, math.random(4095))] = {text = text, at = now}
     P.box:SetText("")
     local sent = G.concernFlush()
     refresh()
-    return sent > 0 and "Sent. Only the Gatekeeper and Inner Council can read it." or "Held. It goes when one of them is online."
+    local gate = ns.gatekeeperName(db, roster)
+    return sent > 0 and (gate and "Sent. Only the Gatekeeper and Inner Council can read it." or "Sent. Only Inner Council can read it.")
+        or "Held. It goes when Inner Council is online."
+end
+function G.concernClose(key)
+    assert(myRank() == "Inner Council", "Only Inner Council closes a concern")
+    local all = ns.pvePart(db, "concerns")
+    local c = all[key]
+    assert(c and not c.closed, "That concern is already closed")
+    local now = G.serverNow()
+    c.closed, c.closedBy = now, me
+    local to = ns.concernReaders(db, roster, false)
+    local from = ns.nameOfId(db, c.pid) or c.from
+    if from then to[from] = true end
+    for name in pairs(to) do if ns.sameName(name, me) then to[name] = nil end end
+    if courier and next(to) then
+        pcall(G.pvePost, "udl.concern-close", {id = c.id, pid = c.pid, at = now}, to)
+    end
+    refresh()
+    return "Concern closed. A place is free for the member."
 end
 function G.concernHeard(info)
     if type(info) ~= "table" then return end
@@ -247,7 +269,7 @@ function G.concernPane()
         local line = hide and "Hidden in streamer mode" or safeText(c.text)
         while at[line] do line = line .. "|r" end
         at[line] = c
-        lines[#lines + 1] = (c.received and "[x] " or "[ ] ") .. line
+        lines[#lines + 1] = (c.closed and "[Closed] " or c.received and "[x] " or "[ ] ") .. line
     end
     if #mine == 0 then lines[#lines + 1] = "• None sent. Type below and select Send concern" end
     -- A Gatekeeper who is not on Inner Council has no Watch screen, so reads here.
@@ -474,9 +496,17 @@ function G.concernGroup()
     for _, c in ipairs(ns.concernsIn(db)) do
         local name = G.peopleName(c.from) or c.from
         local cells, sort = G.memberCells(name, ns.displayDate(c.at), c.at)
-        rows[#rows + 1] = {id = "concern" .. c.key, cells = cells, sort = sort, detail = safeText(c.text)}
+        rows[#rows + 1] = {
+            id = "concern" .. c.key, cells = cells, sort = sort, detail = safeText(c.text),
+            act = myRank() == "Inner Council" and {"Close", function()
+                local ok, msg = pcall(G.concernClose, c.key)
+                status:SetText(safeText(ok and msg or ns.plainError(msg)))
+                refresh()
+            end} or nil,
+        }
     end
-    return {title = "Concerns raised. Private to the Gatekeeper and Inner Council", empty = "none", rows = rows}
+    local gate = ns.gatekeeperName(db, roster)
+    return {title = gate and "Concerns raised. Private to the Gatekeeper and Inner Council" or "Concerns raised. Private to Inner Council", empty = "none", rows = rows}
 end
 function G.gatekeeperPropose()
     assert(courier, "Not ready yet. Try again in a moment.")
@@ -485,6 +515,10 @@ function G.gatekeeperPropose()
     local name = typed ~= "" and G.peopleName(typed) or ""
     assert(name, typed .. " is not on the guild roster.")
     assert(name ~= "" or ns.gatekeeperName(db, roster), "Nobody is Gatekeeper. Write a member's name first")
+    if name ~= "" then
+        local m = roster[name]
+        assert(m and m.rank == "Inner Council" and m.seat == "Officer", "Only an Officer can hold the Gatekeeper seat")
+    end
     propose(ns.buildGatekeeper(me, name, G.serverNow()), {}, "Gatekeeper")
     G.gateBox:SetText("")
     return sealMessage(name ~= "" and (name .. " as Gatekeeper") or "No Gatekeeper")

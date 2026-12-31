@@ -2415,7 +2415,7 @@ function refreshEpic()
     local row = rows[epicIndexSel]
     local epic = row and db.epics and db.epics[row.draftId] or {}
     local mentorMode = row and not row.own
-    local squireMode = row and row.own and (epic.status == "Approved" or (epic.status == "Revision required" and (epic.petition or epic.judgment)))
+    local squireMode = row and row.own and (epic.status == "Approved" or ((epic.status == "Revision required" or epic.status == "Rejected") and (epic.petition or epic.judgment)))
     -- 0.254.0 (owner, Decide 205): approved chapters stand, so the Mentor's writing box is put away until they are sent back.
     local standing = mentorMode and ns.chaptersStand(epic)
     if standing then mentorMode = false end

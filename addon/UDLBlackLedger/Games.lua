@@ -255,6 +255,7 @@ function ns.draftPay(db, week, me)
 end
 -- 0.253.0: a prophecy that still holds your own stake stays until the stake is paid or returned, however long you were away.
 function ns.draftTrim(db, now, me)
+    if ns.syncEarnedTitles then ns.syncEarnedTitles(db, now) end
     local g, oldest = ns.games(db), ns.mondayWeek(now) - 8
     for w in pairs(g.draft) do if w <= oldest then g.draft[w] = nil end end
     for id, p in pairs(g.oracle) do local mine = me and p.stakes[short(me)]; if mine and not mine.paid and not p.result then mine = true elseif (p.result and p.sealedAt < now - 30 * 86400) or p.closes < now - 30 * 86400 then g.oracle[id] = nil end end

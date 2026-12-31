@@ -181,8 +181,7 @@ function G.afterPane(view)
     if G.practice and not G.practice.afterLast then
         G.practice.afterLast = {place = "Warsong Gulch", ended = now - 120}
         local all = ns.afterPart(db)
-        all["n:sample one|Warsong Gulch|" .. (now - 120)] = {pid = "n:sample one", place = "Warsong Gulch", ended = now - 120, well = 1, wrong = 2}
-        all["n:sample two|Warsong Gulch|" .. (now - 100)] = {pid = "n:sample two", place = "Warsong Gulch", ended = now - 100, well = 1, wrong = 4}
+        all["Warsong Gulch|" .. tostring(math.floor((now - 120) / ns.AFTER_SAME))] = {place = "Warsong Gulch", ended = now - 120, n = 2, well = {[1] = 2}, wrong = {[2] = 1, [4] = 1}}
     end
     local fight = G.afterFight()
     G.afterPick = G.afterPick or {}

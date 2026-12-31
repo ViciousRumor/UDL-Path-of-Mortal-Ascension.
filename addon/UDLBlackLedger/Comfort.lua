@@ -161,36 +161,111 @@ ns.AFTER_WRONG = {"Split up", "No target calls", "Lost the objectives", "Healers
 ns.AFTER_WINDOW = 2 * 3600      -- seconds after a fight in which answers are taken
 ns.AFTER_SAME = 1200            -- answers for one place within this many seconds are one fight
 ns.AFTER_KEEP = 14              -- days
-function ns.afterPart(db) return ns.pvePart(db, "after") end
-local function place(text)
+ns.AFTER_MOST = 80              -- maximum fights kept in db.pve.after
+-- Memory-only per-member vote deduplication: never written to SavedVariables.
+local afterSeen = setmetatable({}, {__mode = "k"})
+local function afterPlace(text)
     text = type(text) == "string" and text:gsub("[%c|]", " "):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "") or ""
     return text ~= "" and #text <= 40 and text or nil
 end
--- One answer a member and fight. Kept by the sender's ID so a second answer replaces the first. The ID is never shown.
+local function afterFightKey(where, ended)
+    return where .. "|" .. tostring(math.floor((tonumber(ended) or 0) / ns.AFTER_SAME))
+end
+local function afterFindFight(all, where, ended)
+    for k, e in pairs(all) do
+        if type(e) == "table" and type(e.well) == "table" and e.place == where and math.abs((e.ended or 0) - ended) <= ns.AFTER_SAME then
+            return k, e
+        end
+    end
+    local k = afterFightKey(where, ended)
+    local e = {place = where, ended = ended, n = 0, well = {}, wrong = {}}
+    all[k] = e
+    return k, e
+end
+local function afterCap(all, now)
+    local cutoff = now and (now - ns.AFTER_KEEP * DAY) or nil
+    local rows = {}
+    for k, e in pairs(all) do
+        if type(e) ~= "table" or type(e.well) ~= "table" or type(e.wrong) ~= "table" or type(e.place) ~= "string"
+            or (cutoff and (tonumber(e.ended) or 0) < cutoff) then
+            all[k] = nil
+        else
+            rows[#rows + 1] = {at = tonumber(e.ended) or 0, key = k, drop = function() all[k] = nil end}
+        end
+    end
+    if #rows > ns.AFTER_MOST and ns.newestStay then ns.newestStay(rows, ns.AFTER_MOST) end
+end
+-- Clean any legacy per-voter entries containing pid/name/by into anonymous fight aggregates.
+function ns.afterClean(db, now)
+    if type(db) ~= "table" or type(db.pve) ~= "table" or type(db.pve.after) ~= "table" then return end
+    local all = db.pve.after
+    local legacy = {}
+    for k, e in pairs(all) do
+        if type(e) ~= "table" then
+            all[k] = nil
+        elseif e.pid ~= nil or e.name ~= nil or e.by ~= nil or type(e.well) == "number" then
+            legacy[#legacy + 1] = {k = k, e = e}
+        end
+    end
+    for _, item in ipairs(legacy) do
+        all[item.k] = nil
+        local e = item.e
+        local w, r = tonumber(e.well), tonumber(e.wrong)
+        local where, ended = afterPlace(e.place), tonumber(e.ended)
+        if where and ended and ns.AFTER_WELL[w or 0] and ns.AFTER_WRONG[r or 0] then
+            local _, f = afterFindFight(all, where, ended)
+            f.n = (f.n or 0) + 1
+            f.well[w] = (f.well[w] or 0) + 1
+            f.wrong[r] = (f.wrong[r] or 0) + 1
+            if ended > (f.ended or 0) then f.ended = ended end
+        end
+    end
+    afterCap(all, now)
+end
+function ns.afterPart(db)
+    local all = ns.pvePart(db, "after")
+    ns.afterClean(db)
+    return all
+end
+-- One answer a member and fight. No names or IDs are stored in db.pve.after.
 ns.addPveRecord("udl.after", {feature = "afterfight", keep = ns.AFTER_KEEP * DAY, heard = "afterHeard", label = "After the fight",
     id = function(r) return tostring(r.pid) .. "|" .. tostring(r.place) .. "|" .. tostring(r.ended) end, take = function(db, r, ctx)
-    local where, pid = place(r.place), ns.idOk and ns.idOk(r.pid) and r.pid or nil
+    local where, pid = afterPlace(r.place), ns.idOk and ns.idOk(r.pid) and r.pid or nil
     local well, wrong, ended = tonumber(r.well), tonumber(r.wrong), tonumber(r.ended)
     if not where or not pid or not ended or not ns.AFTER_WELL[well or 0] or not ns.AFTER_WRONG[wrong or 0] then return nil, "invalid answer" end
     if ended > ctx.now + 300 or ended + ns.AFTER_KEEP * DAY < ctx.now or r.at > ended + ns.AFTER_WINDOW + 3600 then return nil, "out of time" end
     if not ns.idBind(db, pid, ctx.who, ctx.roster) then return nil, "that ID belongs to another member" end
     local all = ns.afterPart(db)
-    for k, e in pairs(all) do if type(e) ~= "table" or (e.ended or 0) + ns.AFTER_KEEP * DAY < ctx.now then all[k] = nil end end
-    -- One answer for each member and fight: an earlier one for the same fight goes.
-    for k, e in pairs(all) do
-        if e.pid == pid and e.place == where and math.abs(e.ended - ended) <= ns.AFTER_SAME then all[k] = nil end
+    local fk, f = afterFindFight(all, where, ended)
+    local seen = afterSeen[db]
+    if not seen then seen = {}; afterSeen[db] = seen end
+    seen[fk] = seen[fk] or {}
+    local whoKey = tostring(ctx.who or pid):lower()
+    local prev = seen[fk][whoKey]
+    if prev then
+        if prev.well and (f.well[prev.well] or 0) > 0 then f.well[prev.well] = f.well[prev.well] - 1 end
+        if prev.wrong and (f.wrong[prev.wrong] or 0) > 0 then f.wrong[prev.wrong] = f.wrong[prev.wrong] - 1 end
+    else
+        f.n = (f.n or 0) + 1
     end
-    all[pid .. "|" .. where .. "|" .. ended] = {pid = pid, place = where, ended = ended, well = well, wrong = wrong}
-    return pid, "after"
+    f.well[well] = (f.well[well] or 0) + 1
+    f.wrong[wrong] = (f.wrong[wrong] or 0) + 1
+    if ended > (f.ended or 0) then f.ended = ended end
+    seen[fk][whoKey] = {well = well, wrong = wrong, ended = ended}
+    if ctx.own then
+        db.pve.afterOwn = {place = where, ended = ended, well = well, wrong = wrong}
+    end
+    afterCap(all, ctx.now)
+    return fk, "after"
 end})
 -- The answers for one fight: the same place, ended within the window of each other.
 function ns.afterTally(db, where, ended)
     local well, wrong, n = {}, {}, 0
     for _, e in pairs(ns.afterPart(db)) do
         if type(e) == "table" and e.place == where and math.abs((e.ended or 0) - ended) <= ns.AFTER_SAME then
-            n = n + 1
-            well[e.well] = (well[e.well] or 0) + 1
-            wrong[e.wrong] = (wrong[e.wrong] or 0) + 1
+            n = n + (tonumber(e.n) or 0)
+            for i, c in pairs(e.well or {}) do well[i] = (well[i] or 0) + (tonumber(c) or 0) end
+            for i, c in pairs(e.wrong or {}) do wrong[i] = (wrong[i] or 0) + (tonumber(c) or 0) end
         end
     end
     return {n = n, well = well, wrong = wrong}
@@ -208,15 +283,14 @@ function ns.afterWeek(db, now, days)
     local well, wrong, n = {}, {}, 0
     for _, e in pairs(ns.afterPart(db)) do
         if type(e) == "table" and (e.ended or 0) + (days or 7) * DAY >= now then
-            n = n + 1
-            well[e.well] = (well[e.well] or 0) + 1
-            wrong[e.wrong] = (wrong[e.wrong] or 0) + 1
+            n = n + (tonumber(e.n) or 0)
+            for i, c in pairs(e.well or {}) do well[i] = (well[i] or 0) + (tonumber(c) or 0) end
+            for i, c in pairs(e.wrong or {}) do wrong[i] = (wrong[i] or 0) + (tonumber(c) or 0) end
         end
     end
     return {n = n, well = well, wrong = wrong}
 end
 function ns.afterMine(db, pid, where, ended)
-    for _, e in pairs(ns.afterPart(db)) do
-        if type(e) == "table" and e.pid == pid and e.place == where and math.abs((e.ended or 0) - ended) <= ns.AFTER_SAME then return e end
-    end
+    local own = type(db) == "table" and type(db.pve) == "table" and db.pve.afterOwn
+    if type(own) == "table" and own.place == where and math.abs((own.ended or 0) - ended) <= ns.AFTER_SAME then return own end
 end

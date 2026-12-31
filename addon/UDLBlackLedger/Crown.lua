@@ -37,9 +37,10 @@ local function bump(t, week, name, n)
     t[week] = type(t[week]) == "table" and t[week] or {}
     t[week][name] = (t[week][name] or 0) + (n or 1)
 end
-local function endReign(c, now, how)
+local function endReign(db, c, now, how)
     if not c.holder then return end
     table.insert(c.reigns, 1, {name = c.holder, from = c.since or now, to = now, how = how})
+    if ns.syncEarnedTitles then ns.syncEarnedTitles(db, now) end
     keep(c.reigns, 40)
     c.holder, c.since, c.status = nil, nil, nil
 end
@@ -74,7 +75,7 @@ function ns.crownLeft(db, now)
     local c = ns.crown(db)
     if not c.holder then return nil end
     local name = c.holder
-    endReign(c, now, "left")
+    endReign(db, c, now, "left")
     c.lost = nil
     return {kind = "left", name = name}
 end
@@ -110,7 +111,7 @@ function ns.crownNoteEvent(db, record, sender, now, me, gone)
         end
     elseif record.kind == "death" then
         if c.holder and same(c.holder, by) then
-            endReign(c, now, "stolen")
+            endReign(db, c, now, "stolen")
             c.thief, c.stolen = enemy, now
             out[#out+1] = {kind = "stolen", name = by, thief = enemy}
         end
