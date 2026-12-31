@@ -135,10 +135,19 @@ function ns.receiveInterested(db, record, sender, me, roster, now, localEdit)
     local e = clean(record)
     if not e then return nil, "no name" end
     if e.changed <= 0 or e.changed > now + 600 then return nil, "from the future" end
+    if e.claimed > 0 and (e.claimed > e.changed or e.claimed < e.added or e.claimed < now - ns.TALK_KEEP) then
+        return nil, "invalid claim time"
+    end
     if e.status ~= "Do not contact" and now - e.changed > ns.TALK_KEEP then return nil, "too old" end
     local b, k = ns.talkBook(db), low(e.name)
     local old = b.people[k]
-    if old and old.status == "Do not contact" and e.status == "Joined" then return nil, "Do not contact" end
+    if old and old.added and old.added > 0 and e.claimed > 0 and e.claimed < old.added then
+        return nil, "invalid claim time"
+    end
+    if old and old.status == "Do not contact" and e.status ~= "Do not contact" then
+        local senderRank = roster[sender] and roster[sender].rank
+        if senderRank ~= "Inner Council" or e.status == "Joined" then return nil, "Do not contact" end
+    end
     e = resolve(old, e, localEdit)
     if not e then return nil, "already newer" end
     b.people[k] = e

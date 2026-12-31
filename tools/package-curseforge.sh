@@ -8,5 +8,5 @@ version=$(sed -n 's/^## Version: //p' addon/UDLBlackLedger/UDLBlackLedger.toc | 
 out="dist/UDLBlackLedger-$version.zip"
 mkdir -p dist
 rm -f "$out"
-(cd addon && zip -qr "../$out" UDLBlackLedger -x '*.DS_Store' -x '*/.*')
+(cd addon && zip -qr "../$out" UDLBlackLedger -x '*.DS_Store' -x '*/.*' -x 'UDLBlackLedger/Watch-Inbox.ps1' -x 'UDLBlackLedger/Start-Inbox.cmd')
 echo "$out"

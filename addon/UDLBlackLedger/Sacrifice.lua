@@ -70,7 +70,7 @@ ns.DUNGEON_BOSSES = {
 
 -- The game may name an instance a little differently from the list: "The Deadmines", "Blackrock Spire".
 ns.DUNGEON_ALIASES = {["Blackrock Spire"] = "Lower Blackrock Spire", ["The Temple of Atal'Hakkar"] = "Sunken Temple",
-    ["Temple of Atal'Hakkar"] = "Sunken Temple"}
+    ["Temple of Atal'Hakkar"] = "Sunken Temple", ["Excavation Site"] = "Excavation Site: Wetlands"}
 local function plain(name) return (tostring(name or ""):gsub("^The ", "")):lower() end
 local UBRS_BOSSES = {}
 for _, b in ipairs(ns.DUNGEON_BOSSES["Upper Blackrock Spire"].bosses) do UBRS_BOSSES[b:lower()] = true end

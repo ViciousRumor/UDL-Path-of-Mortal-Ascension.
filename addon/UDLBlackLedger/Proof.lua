@@ -52,7 +52,7 @@ function ns.proofStatus(db, r)
     if r.state ~= "Captured" then return r.state == "Pending" and "Waiting" or "Failed" end
     local id = r.questId
     local j = id and db.judgments and db.judgments[id]
-    if j and j.status == "Verified" then return "Verified" end
+    if (j and j.status == "Verified") or (id and db.credits and db.credits[id]) then return "Verified" end
     local sent = id and db.sentPetitions and db.sentPetitions[id]
     if sent then
         local at = db.sentAt and tonumber(db.sentAt[id])

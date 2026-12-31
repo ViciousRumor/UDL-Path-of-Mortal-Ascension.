@@ -110,7 +110,7 @@ function ns.receivePve(db, json, record, sender, me, roster, now)
     local def = ns.PVE_RECORDS[record.schema]
     if record.version ~= 1 or not ns.sameName(record.by, sender) then return nil, "not the sender's own record" end
     local at, member = tonumber(record.at), roster[sender]
-    if not at or at > now + 600 then return nil, "invalid time" end
+    if not at or at <= 0 or at > now + 600 then return nil, "invalid time" end
     if not member then return nil, "not a guild member" end
     if def.council and member.rank ~= "Inner Council" then return nil, "only Inner Council does this" end
     local who = ns.shortName(sender)

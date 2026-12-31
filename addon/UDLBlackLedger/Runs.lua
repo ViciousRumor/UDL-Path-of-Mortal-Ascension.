@@ -234,6 +234,20 @@ local function sameParty(g, r)
     return ns.sameName(g.by, r.by) or ranWith(g, r.by) or ranWith(r, g.by)
 end
 
+local function knownDungeonBoss(place, boss)
+    if not (ns.DUNGEON_BOSSES and ns.dungeonName) then return true end
+    local dn = ns.dungeonName(place)
+    local def = dn and ns.DUNGEON_BOSSES[dn]
+    if not def then return true end
+    local want = tostring(boss or ""):lower()
+    for _, b in ipairs(def.bosses or {}) do if tostring(b):lower() == want then return true end end
+    for _, w in ipairs(def.wings or {}) do
+        if w.final and tostring(w.final):lower() == want then return true end
+        for _, b in ipairs(w.bosses or {}) do if tostring(b):lower() == want then return true end end
+    end
+    return false
+end
+
 local function runAgrees(g, r)
     if not sameParty(g, r) or not ns.runOverlap(g, r) then return false end
     if math.abs(g.start - r.start) >= 600 and not sameEnd(g, r, r.by) then return false end
@@ -243,7 +257,10 @@ local function runAgrees(g, r)
     local have = {}
     for _, name in ipairs(smaller) do have[name] = true end
     for _, name in ipairs(larger) do
-        if ns.isFinalBoss and ns.isFinalBoss(r.place, name) and not have[name] then return false end
+        if not have[name] then
+            if ns.isFinalBoss and ns.isFinalBoss(r.place, name) then return false end
+            if not knownDungeonBoss(r.place, name) then return false end
+        end
         have[name] = nil
     end
     return not next(have)
@@ -258,8 +275,14 @@ function ns.receiveRun(db, record, sender, roster, now)
     -- Several members of one group report the same run: keep one, with everyone who reported it.
     local start = tonumber(record.start) or 0
     if not (start >= 0 and start <= (tonumber(now) or 0) + 86400) then start = 0 end
-    local bosses, with = {}, {}
-    for i, b in ipairs(record.bosses) do if i <= 30 and type(b) == "string" then bosses[#bosses+1] = b:sub(1, 60) end end
+    local bosses, with, seenBoss = {}, {}, {}
+    for i, b in ipairs(record.bosses) do
+        if i <= 30 and type(b) == "string" then
+            local bn = b:sub(1, 60)
+            local bk = bn:lower()
+            if bn ~= "" and not seenBoss[bk] then seenBoss[bk] = true; bosses[#bosses+1] = bn end
+        end
+    end
     local minutes = math.min(9999, math.max(1, math.floor(tonumber(record.minutes) or 1)))
     local deaths = math.min(9999, math.max(0, math.floor(tonumber(record.deaths) or 0)))
     for i, n in ipairs(record.with) do if i <= 40 and type(n) == "string" then with[#with+1] = n:sub(1, 40) end end
@@ -301,8 +324,10 @@ function ns.receiveRun(db, record, sender, roster, now)
     local fuller = #bosses > #first.bosses or #bosses == #first.bosses and start < first.start
     if fuller then
         first.first, first.start = first.start, start
-        first.bosses, first.minutes, first.deaths = bosses, minutes, deaths
+        first.bosses = bosses
     end
+    first.minutes = math.max(first.minutes or 1, minutes)
+    first.deaths = math.max(first.deaths or 0, deaths)
     if not ranWith(first, who) and #first.with < 40 then first.with[#first.with+1] = who end
     for _, n in ipairs(with) do
         if #first.with < 40 and not ns.sameName(first.by, n) and not ranWith(first, n) then first.with[#first.with+1] = n end

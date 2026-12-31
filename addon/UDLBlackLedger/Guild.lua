@@ -167,7 +167,7 @@ function ns.receiveRecruit(db, json, record, sender, me, roster)
     end
     if not entry then return nil, "no such activity here" end
     if record.schema == "udl.recruit-report" then
-        if not ns.sameName(record.recruit, sender) then return nil, "not the Recruit's own report" end
+        if not (ns.sameName(record.recruit, sender) and ns.sameName(entry.recruit, sender)) then return nil, "not the Recruit's own report" end
         entry.report, entry.reportedAt = record.report, record.reportedAt
         return "activity-report", record.id
     elseif record.schema == "udl.recruit-ack" then

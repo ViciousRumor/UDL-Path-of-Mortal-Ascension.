@@ -25,9 +25,10 @@ local oldNote = ns.noteWarEvent
 function ns.noteWarEvent(db, record, sender, now)
     local a, b = oldNote(db, record, sender, now)
     if a and type(record) == "table" and record.kind == "kill" then
-        local list, at, who = ns.matchKills(db), tonumber(record.at) or tonumber(now) or 0, short(sender)
+        local at = tonumber(record.at) or (ns.isoToTime and ns.isoToTime(record.at)) or tonumber(now) or 0
+        local list, who = ns.matchKills(db), short(sender)
         local known = false
-        for _, k in ipairs(list) do if k.by == who and k.at == at then known = true end end
+        for _, k in ipairs(list) do if k.by == who and k.at == at then known = true; break end end
         if not known then
             table.insert(list, 1, {by = who, zone = tostring(record.zone or ""), at = at})
             while #list > ns.MATCH_KEEP do table.remove(list) end
@@ -85,10 +86,10 @@ function ns.logLines(db, questId, since)
 end
 -- From evidence text: the match names for each log id, and how many log lines there are.
 function ns.parseMatches(evidence)
-    local text = tostring(evidence or "")
+    local text = "\n" .. tostring(evidence or "")
     local found, matched, total = {}, 0, 0
-    for _ in text:gmatch("%[BL%-LOG %x+%]") do total = total + 1 end
-    for id, n, names in text:gmatch("%[BL%-MATCH (%x+)%] Matched by (%d+) guildmates?: ([^\n]*)") do
+    for _ in text:gmatch("\n%[BL%-LOG %x+%]") do total = total + 1 end
+    for id, n, names in text:gmatch("\n%[BL%-MATCH (%x+)%] Matched by (%d+) guildmates?: ([^\n]*)") do
         local list = {}
         for name in names:gmatch("[^,%s]+") do if #list < 10 then list[#list+1] = name end end
         if not found[id] and #list > 0 then matched = matched + 1 end
@@ -261,11 +262,16 @@ function ns.receiveLastWord(db, record, sender, roster, now, me)
     if not rec then return nil, "unknown last word" end
     if record.kind == "claim" then
         if ns.sameName(by, rec.by) then return nil, "nobody avenges themselves" end
+        if at > now + 300 then return nil, "dated in the future" end
         -- An ended word takes no claim, but for one: the owner's addon paid the stake back and then hears of a
         -- kill from before that. The owner's addon alone holds back and endedAt.
         if rec.ended and not rec.claim and not (rec.back and rec.endedAt and at < rec.endedAt) then return "lastword-old", rec end
+        if rec.settled or rec.paid then return "lastword-old", rec end
         if at < rec.at or at > rec.at + ns.LASTWORD_SECONDS then return nil, "outside its day" end
-        if rec.claim and (rec.claim.at < at or (rec.claim.at == at and rec.claim.by <= by)) then return "lastword-old", rec end
+        if rec.claim then
+            if rec.claim.at < at or (rec.claim.at == at and rec.claim.by <= by) then return "lastword-old", rec end
+            if at < rec.claim.at - 30 then return "lastword-old", rec end
+        end
         rec.claim = {by = by, at = at}
         return "lastword-claim", rec
     elseif record.kind == "end" then

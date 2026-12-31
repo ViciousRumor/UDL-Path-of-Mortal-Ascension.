@@ -382,11 +382,29 @@ function ns.receiveRite(db, record, sender, roster, now, me)
         if not ns.sameName(rec.leader, sender) then return nil, "only the leader sends a Rite Record" end
         -- 0.253.0: only the one who dealt your hand closes it, and pays its Souls.
         if hand and hand.id == id and not ns.sameName(hand.leader, sender) then return nil, "only the leader sends a Rite Record" end
-        for _, k in ipairs(split(record.cards)) do if ns.riteCard(k) and not has(rec.cards, k) then rec.cards[#rec.cards+1] = k end end
+        local rawCards = split(record.cards)
+        local maxCards = ns.RITE_HAND_MAX + (has(rawCards, "coin") and 1 or 0)
+        for _, k in ipairs(rawCards) do
+            if ns.riteCard(k) and #rec.cards < maxCards and not has(rec.cards, k) then rec.cards[#rec.cards+1] = k end
+        end
         for _, k in ipairs(split(record.kept)) do if has(rec.cards, k) and not has(rec.kept, k) then rec.kept[#rec.kept+1] = k end end
         for i, n in ipairs(split(record.party)) do if i <= 40 then rec.with[#rec.with+1] = n:sub(1, 40) end end
+        -- Validate Weekly Rite claim against deterministic weekly schedule.
+        if rec.week then
+            local wk = ns.weeklyRite and ns.weeklyRite(rec.week)
+            local wkPlace = wk and listed(rec.place) == listed(wk.place)
+            if not (wk and wkPlace and ns.sameCards(rec.cards, wk.cards)) then rec.week = nil end
+        end
         -- 0.268.0 (owner, Decide 293): the place of your own hand is what this addon knows. A door hand you never took in has none.
         local yours = hand ~= nil and hand.id == id
+        if yours then
+            rec.deaths = math.max(rec.deaths, math.floor(tonumber(hand.deaths) or 0))
+            if type(hand.broken) == "table" then
+                for i = #rec.kept, 1, -1 do
+                    if hand.broken[rec.kept[i]] then table.remove(rec.kept, i) end
+                end
+            end
+        end
         local checkPlace = yours and (ns.dungeonCouldBe and ns.dungeonCouldBe(hand.place, listed(rec.place)) and rec.place or hand.place) or rec.place
         local bosses, why = ns.riteBossesHeard(checkPlace, rec.bosses, rec.minutes, yours and (hand.liveAt or hand.lockedAt) or nil, now)
         if bosses and yours and (hand.live or hand.accepted[ns.shortName(me or "")]) and not ranHere(db, hand, rec, now) then

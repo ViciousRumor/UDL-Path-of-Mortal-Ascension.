@@ -833,7 +833,7 @@ end
 -- A deed for the guild feed: kept here, and sent unless guild shouts are off.
 function G.shareSoul(kind, fields)
     local json = ns.buildSoul(me, kind, fields, G.serverNow())
-    ns.noteSoul(db, ns.decode(json), me, time())
+    ns.noteSoul(db, ns.decode(json), me, G.serverNow())
     if courier and G.guildOK() and (kind == "bank" or kind == "hunger" or db.ui.soulShouts ~= false) then courier.broadcast(json) end
 end
 
@@ -2719,7 +2719,7 @@ function G.buildFightSettings(ui)
 end
 
 function G.myEscort()
-    for _, e in ipairs(ns.openEscorts(db, time())) do if ns.sameName(e.by, me) then return e end end
+    for _, e in ipairs(ns.openEscorts(db, G.serverNow())) do if ns.sameName(e.by, me) then return e end end
 end
 
 function G.huntedTraitText(f)
@@ -3840,8 +3840,7 @@ function G.wardenTick(now)
             else
                 spot = true
                 local map, x, y = G.myMapSpot()
-                local mw, mh
-                if C_Map and C_Map.GetMapWorldSize then mw, mh = C_Map.GetMapWorldSize(c.map) end
+                local mw, mh = G.battleSize(c.map)
                 local d = map == c.map and ns.yardsApart(mw, mh, x, y, c.x, c.y)
                 near = d ~= nil and d ~= false and d <= ns.WARDEN_RANGE
             end
@@ -4073,8 +4072,7 @@ function G.lurePulse(l)
     local bite = l.bite or {}
     if not db.ui.bondZoneOnly and bite.map and bite.x and bite.y then
         local map, x, y = G.myMapSpot()
-        local w, h
-        if C_Map and C_Map.GetMapWorldSize then w, h = C_Map.GetMapWorldSize(bite.map) end
+        local w, h = G.battleSize(bite.map)
         local d = map == bite.map and ns.yardsApart(w, h, x, y, bite.x, bite.y)
         if d then return ns.lurePulse(d, ns.bearing((bite.x - x) * w, (bite.y - y) * h), l.zone) end
     end
@@ -5362,7 +5360,7 @@ function G.buildSightSettings(ui)
     G.settingChoice("Splash color", "Bone", function() sp().color = ns.cycleNext(ns.SPLASH_COLORS, sp().color, "key") end,
         function() return "The color of its lines", ns.splashPick(ns.SPLASH_COLORS, sp().color).name end)
     -- One button for each line, six to a row.
-    local lineButtons, rLines = {}, nil
+    local lineButtons, rLines, _ = {}, nil, nil
     for i, p in ipairs(ns.SPLASH_PIECES) do
         local col = (i - 1) % 6
         if col == 0 then _, rLines = G.settingRow(i == 1 and "Splash lines" or i == 7 and "Dim is off" or "") end
@@ -6033,7 +6031,13 @@ function G.battleRematch(b)
 end
 
 -- Scoring ----------------------------------------------------------------------------------------------------------
-function G.battleSize(map) if C_Map and C_Map.GetMapWorldSize then return C_Map.GetMapWorldSize(map) end end
+function G.battleSize(map)
+    if C_Map and C_Map.GetMapWorldSize then
+        local ok, w, h = pcall(C_Map.GetMapWorldSize, map)
+        if ok and w and h and w > 0 and h > 0 then return w, h end
+    end
+    return nil, nil
+end
 -- The battle you stand in now. at and spot: when and where, for a death read a moment later.
 function G.battleHere(at, spot, zone)
     if not (db and G.battleOn()) or G.instanceKind() then return nil end
@@ -7205,7 +7209,7 @@ function G.helpedAsk(name, clicked)
     return box
 end
 function G.helpedSend(name)
-    if G.practice then G.practiceSay("you whisper " .. name .. ": " .. G.helpLine()) else SendChatMessage(G.helpLine(), "WHISPER", nil, name) end
+    if G.practice then G.practiceSay("you whisper " .. name .. ": " .. G.helpLine()) else assert(G.sendChat(G.helpLine(), "WHISPER", nil, name), "Chat is not available right now") end
     ns.helpedNote(db, name, G.serverNow())
     local b = ns.adBook(db)
     b.kind = type(b.kind) == "table" and b.kind or {}
@@ -8167,18 +8171,19 @@ function G.vwBroke(keys)
     if #keys > 0 then G.vwDraw() end
 end
 function G.vwTick()
-    if not G.vwOn() then return end
+    if not (db and db.ui) then return end
     local b, now = ns.vowBook(db), G.serverNow()
-    if ns.vowOffer(db, now) == nil and G.vwOffered then G.vwOffered = nil; G.vwDraw() end
+    if G.vwOn() and ns.vowOffer(db, now) == nil and G.vwOffered then G.vwOffered = nil; G.vwDraw() end
     local h = b.hand
     if not h then return end
     local nightWas = ns.vowHas(ns.vowKept(h, h.seen or now), "night")
     G.vwBroke(ns.vowTick(h, {group = G.groupSize() > 0, town = IsResting and IsResting() == true, inside = G.instanceKind() ~= nil}, now))
-    if not nightWas and ns.vowHas(ns.vowKept(h, now), "night") then G.alert("cardkept", "Long Night kept: one hour outside"); G.vwDraw() end
-    if now - h.at > ns.VOW_LASTS then G.vwEnd() end
+    if G.vwOn() and not nightWas and ns.vowHas(ns.vowKept(h, now), "night") then G.alert("cardkept", "Long Night kept: one hour outside"); G.vwDraw() end
+    if G.vwOn() and now - h.at > ns.VOW_LASTS then G.vwEnd() end
 end
 -- Your kill, after its Souls. Returns a line for the kill's own announcement.
 function G.vwKill(level, gain)
+    if G.instanceKind() then return nil end
     local h = G.vwOn() and not G.vwSample and ns.vowBook(db).hand
     if not h then return nil end
     if level then G.can.levelSeen = true end
@@ -8193,6 +8198,7 @@ function G.vwTake(cards)
     assert(G.vwOn(), "PvP cards is off in Settings, Feature switches")
     if G.vwSample then return "Sample: nothing changes" end
     cards = cards or ns.vowBook(db).draft
+    assert(not G.instanceKind(), "PvP cards are for open-world PvP")
     assert(not (ns.vowHas(cards, "alone") and G.groupSize() > 0), "Lone Grave is for hunting alone. Leave your group first")
     assert(not (ns.vowHas(cards, "night") and G.instanceKind()), "Long Night starts outside")
     local h = ns.vowStart(db, cards, G.serverNow())
@@ -10030,6 +10036,7 @@ end
 function G.glHeard(r, b)
     local a = r.kind == "ask" and b.asks[r.by:lower()] or nil
     if not (a and a.layer) then return false end
+    if not (r.to and ns.sameName(r.to, me)) then b.asks[r.by:lower()] = nil; return true end
     if not G.glOn() or db.ui.layerAskOff then b.asks[r.by:lower()] = nil; return true end
     if G.instanceKind() or G.bmRoom() ~= "room" then
         b.asks[r.by:lower()] = nil
@@ -10390,7 +10397,9 @@ function G.framesOn() return db and db.ui and G.featureOn("portraitframes") or f
 function G.frameOf(name)
     if G.frameSample then return ns.FRAME_BY[G.frameSample] end
     if ns.sameName(name, me) then return ns.myFrame(db) end
-    return type(db.frames) == "table" and ns.FRAME_BY[db.frames[ns.shortName(name)]] or nil
+    local key = type(db.frames) == "table" and db.frames[ns.shortName(name)] or nil
+    if key and ns.frameConfirmed and not ns.frameConfirmed(db, name, key, G.serverNow()) then return nil end
+    return key and ns.FRAME_BY[key] or nil
 end
 -- The game draws a face only for you, your target and your group. Everyone else shows their class.
 function G.frameUnit(name)

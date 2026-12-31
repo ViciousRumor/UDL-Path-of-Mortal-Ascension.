@@ -1189,6 +1189,7 @@ function G.rlGroupHeard(text, sender)
         if not (m and event and (m.rank == "Inner Council"
             or ns.reserveRule(rule.rule) and (ns.sameName(rule.org, who) or (leadKey and ns.sameName(rule.org, leadKey)) or ns.raidJob(db, event, who, "loot") or (leadKey and ns.raidJob(db, event, leadKey, "loot"))))) then return nil end
         if G.rl and G.rl.token == r.token then return r.kind end
+        if r.rule ~= rule.rule then return nil end
         if r.rule == "souls" and not (m.rank == "Inner Council" and rule.rule == "souls") then return nil end   -- Souls are only asked under a Souls roll
         -- A new item from the same leader: the old roll is over. From 0.252.0 on, the leader said its winner before this, so
         -- no winner is paid back. An older addon may have lost that word: then the loot book or the leader's leaving ends it.

@@ -124,20 +124,24 @@ function ns.readiness(input)
     local met = ns.serviceMet(rank, input.entry)
     add("Minimum service: " .. (rank == "Initiate" and "30 days" or "3 months"), met and met <= today,
         met and (met <= today and ("served since " .. met) or ("earliest possible on " .. met)) or "The day this rank was reached is unknown")
-    local mandatory, oaths, mv, ov, favor = 0, 0, 0, 0, 0
+    local mandatory, oaths, mv, ov, mf, of, favor = 0, 0, 0, 0, 0, 0, 0
     for _, id in ipairs(input.quests or {}) do
         local quest = ns.catalog[id]
-        local ok = input.verified and input.verified[id]
+        local cr = (input.credited and input.credited[id]) or 0
+        local ok = (input.verified and input.verified[id]) or cr > 0
         if quest.category == "Mandatory" then
             mandatory = mandatory + 1; if ok then mv = mv + 1 end
+            mf = mf + cr
         else
             oaths = oaths + 1; if ok then ov = ov + 1 end
+            of = of + cr
         end
-        favor = favor + ((input.credited and input.credited[id]) or 0)
+        favor = favor + cr
     end
     add(input.quests and ("Mandatory quests verified: %d / %d"):format(mv, mandatory) or "Mandatory quests verified: needs an approved Path", input.quests and mv == mandatory)
     add(input.quests and ("Sworn Oaths verified: %d / %d"):format(ov, oaths) or "Sworn Oaths verified: needs an approved Path", input.quests and ov == oaths)
-    add(("Oath Favor authorized: %d / %d"):format(favor, target.oathFavor), favor >= target.oathFavor)
+    local favorOk = mf >= target.mandatory and of >= target.oath and favor >= target.oathFavor
+    add(("Oath Favor authorized: %d / %d"):format(favor, target.oathFavor), favorOk)
     if rank == "Squire" then
         add("Epic Quest verified by Inner Council", input.epicVerified, input.epicVerified and "Verified" or "Not yet verified")
     end
@@ -159,12 +163,18 @@ end
 -- 0.253.0: a member's approved Path of a rank, the newest when Inner Council approved more than one. Returns its key and draft.
 function ns.approvedPlan(db, character, rank)
     local key, draft, at
+    local member = db.members and db.members[tostring(character or ""):lower()]
+    local resetAt = member and type(member.resetAt) == "string" and member.resetAt or nil
     for k, entry in pairs(db.received or {}) do
         if entry.status == "Approved" and ns.sameName(entry.character, character) and entry.rank == rank then
             local ok, d = pcall(ns.decode, entry.plan)
             local okD, decided = pcall(ns.decode, entry.decision or "")
-            local when = (okD and type(decided.review) == "table" and tostring(decided.review.recordedAt) or "") .. "|" .. tostring(k)
-            if ok and type(d) == "table" and (not at or when > at) then key, draft, at = k, d, when end
+            local recAt = okD and type(decided.review) == "table" and tostring(decided.review.recordedAt) or ""
+            local when = recAt .. "|" .. tostring(k)
+            if ok and type(d) == "table" and (not resetAt or (recAt ~= "" and recAt >= resetAt) or (type(d.createdAt) == "string" and d.createdAt >= resetAt))
+                and (not at or when > at) then
+                key, draft, at = k, d, when
+            end
         end
     end
     return key, draft
@@ -183,7 +193,7 @@ function ns.councilReadiness(db, character, rank)
     end
     local verified, credited = {}, {}
     for _, entry in pairs(db.petitions or {}) do
-        if ns.deedCounts(entry, character, rank, draftId, draft) then
+        if ns.deedCounts(entry, character, rank, draftId, draft, member.resetAt) then
             if entry.status == "Verified" then verified[entry.questId] = true end
             if entry.credit then credited[entry.questId] = ns.questFavor(entry.questId, picks) end
         end
@@ -211,7 +221,7 @@ function ns.rankKeptAt(db, member, key)
 end
 
 -- Keep an admission or promotion. Returns kind, key, or nil and the reason.
-function ns.receiveRank(db, record, sender, me, roster)
+function ns.receiveRank(db, record, sender, me, roster, rawJson)
     local m = ns.rosterEntry and ns.rosterEntry(roster, sender) or (roster and roster[sender])
     local senderRank = m and m.rank
     if senderRank ~= "Inner Council" then return nil, "sender is not Inner Council" end
@@ -261,18 +271,27 @@ function ns.receiveRank(db, record, sender, me, roster)
     -- 0.253.0: a promotion from before the day the member started again is of their old time, however late it comes.
     if held > 0 and held < want and (tostring(entryDay) < tostring(member.entry or "") or older) then return "promotion", key end
     if held == want or (held > want and tostring(entryDay) <= tostring(member.entry or db.rankEntry or "") and not newer) then return record.schema == "udl.admission" and "admission" or "promotion", key end
+    local readmit = held > want
     member.rank, member.entry, member.met, member.at = rank, entryDay, nil, at
-    member.mentor = type(record.mentor) == "string" and record.mentor or member.mentor
+    if readmit then
+        member.mentor, member.epicVerified, member.resetAt = nil, nil, at ~= "" and at or (tostring(entryDay) .. "T00:00:00.000Z")
+    else
+        member.mentor = type(record.mentor) == "string" and record.mentor or member.mentor
+    end
+    if type(rawJson) == "string" then
+        member.records = type(member.records) == "table" and member.records or {}
+        member.records[rank .. "|" .. tostring(entryDay)] = rawJson
+    end
     db.members[key] = member
     if ns.sameName(record.character, me) then
         -- 0.253.0: also for one who left as a Squire and starts again as an Initiate. The old Path is not the new rank's.
-        if record.schema == "udl.promotion" or db.path and db.path.rank ~= rank then
+        if record.schema == "udl.promotion" or readmit or db.path and db.path.rank ~= rank then
             -- The finished rank's Path and Favor are kept in history; Favor starts again at the new rank.
             db.history = db.history or {}
             db.history[#db.history+1] = {rank = db.path and db.path.rank or record.previousRank, path = db.path, judgments = db.judgments,
                 credits = db.credits, promotedOn = record.effectiveOn or record.admittedOn}
             db.path, db.judgments, db.credits, db.myPlan, db.planChoices, db.sentPetitions = nil, {}, {}, nil, nil, nil
-            db.planPicks, db.epicDone, db.pathUndone = nil, nil, nil
+            db.planPicks, db.epicDone, db.pathUndone, db.carriedJudgments = nil, nil, nil, nil
             db.epicVerified, db.epicCredit = nil, nil
             db.mentor = member.mentor
         end

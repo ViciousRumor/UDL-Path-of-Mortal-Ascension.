@@ -35,11 +35,22 @@ local function sameRecord(a, b)
     for k in pairs(b) do if a[k] == nil then return false end end
     return true
 end
+ns.sameRecord = sameRecord
 function ns.unsealedImportAllowed(record, db)
     if not ns.needsSeals(record) then return true end
     local review = (type(record.review) == "table" and record.review) or (type(record.authorization) == "table" and record.authorization) or {}
     local at = review.recordedAt or record.recordedAt
-    if type(at) ~= "string" or at >= ns.SEAL_RULE_FROM then return false end
+    if type(at) ~= "string" or not at:find("^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%d") or at >= ns.SEAL_RULE_FROM then return false end
+    if record.schema == "udl.deed-review" then
+        local qid = type(record.petition) == "table" and record.petition.questId
+        if type(qid) ~= "string" or qid == "" then return false, "Invalid deed judgment" end
+        local kept = db and db.judgmentRecords and db.judgmentRecords[qid]
+        if type(kept) == "string" then
+            local ok, verified = pcall(ns.decode, kept)
+            if ok and sameRecord(record, verified) then return true end
+        end
+        return false, "This old judgment needs a matching Inner Council judgment. Recover your records first"
+    end
     if record.schema ~= "udl.ascension-council-review" then return true end
     local key = type(record.draft) == "table" and record.draft.draftId
     if type(key) ~= "string" or key == "" then return false, "Invalid Path draft" end
@@ -267,14 +278,18 @@ function ns.receiveSeal(db, record, sender, me, roster)
     -- 0.254.0: a proposal its maker withdrew stays withdrawn. One withdrawn before it arrived here is known by its maker.
     if entry and entry.withdrawn then
         if entry.json or ns.sameName(entry.withdrawn, ns.reviewerOf(inner)) then
+            local trial = {json = entry.json or record.record, sealers = {}}
+            for k, v in pairs(entry.sealers or {}) do trial.sealers[k] = v end
+            recordSealer(trial, sealerName, seat, roster)
+            -- The third seal and the withdrawal crossed on the way. It took effect where the third seal was given, so it does on every addon.
+            -- Do not accumulate rejected seals onto a withdrawn proposal that had fewer than two seals.
+            if not ns.sealsComplete(trial, roster) then return nil, "this proposal was withdrawn" end
             if not entry.json then
                 entry.json, entry.schema, entry.subject = record.record, inner.schema, ns.subjectOf(inner)
-                entry.sealers, entry.to = {}, {}
+                entry.to = {}
             end
+            entry.sealers = trial.sealers
             for _, name in ipairs(record.to) do entry.to[name] = true end
-            recordSealer(entry, sealerName, seat, roster)
-            -- The third seal and the withdrawal crossed on the way. It took effect where the third seal was given, so it does on every addon.
-            if not ns.sealsComplete(entry, roster) then return nil, "this proposal was withdrawn" end
             entry.withdrawn, entry.done, entry.hold, entry.heldBack = nil, nil, entry.heldBack, nil
             if ns.sealCrossed then pcall(ns.sealCrossed, entry) end
         else

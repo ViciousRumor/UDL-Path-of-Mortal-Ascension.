@@ -54,9 +54,12 @@ function ns.ghostBeaten(db, run, boss, s)
         if not ns.isFinalBoss(run.place, boss) then return nil end
     else for _, x in pairs(place) do if x.s > best.s then return nil end end end
     -- The clock starts at the door, so a run left half done does not start a new one.
-    local last = ns.runs(db).list[1]
-    if last and last.place == run.place and run.start - ((last.start or 0) + (last.minutes or 0) * 60) < ns.MEDAL_AGAIN then
-        local ended = #last.bosses == 0
+    local last
+    for _, cand in ipairs(ns.runs(db).list) do
+        if cand.place == run.place and #(cand.bosses or {}) > 0 then last = cand; break end
+    end
+    if last and run.start - ((last.start or 0) + (last.minutes or 0) * 60) < ns.MEDAL_AGAIN then
+        local ended = false
         for _, b in ipairs(last.bosses) do if plain(b) == plain(boss) then ended = true end end
         if not ended then return nil end
     end

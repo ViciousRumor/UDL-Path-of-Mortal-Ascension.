@@ -155,7 +155,7 @@ end
 function ns.keepOld(db, me, now)
     if db.keptOld then return end
     db.keptOld = true
-    if db.ui and db.ui.chronicleOut then ns.keep(db, ns.buildOptOut(me, true), now) end
+    if db.ui and db.ui.chronicleOut then ns.keep(db, ns.buildOptOut(me, true, now), now) end
     local b = db.birthdays and db.birthdays[low(me)]
     if b then ns.keep(db, ns.buildBirthday(me, b.month or 0, b.day or 0, b.at), now) end
     for class, list in pairs(ns.tips(db)) do
@@ -182,7 +182,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if have then
         -- An empty Unfinished business list heard again still takes off a list shared in between.
         if have.f == print1(json) and r.schema ~= "udl.tourney-move" and r.schema ~= "udl.unfinished" then return "kept-known", key end
-        if tonumber(r.at) and have.at and tonumber(r.at) < have.at and r.auto ~= true then return "kept-known", key end
+        if have.at and (not tonumber(r.at) or tonumber(r.at) < have.at) and r.auto ~= true then return "kept-known", key end
     end
     local kind, reason, reply = ns.keptReceive(db, json, sender, me, roster, sealed)
     if kind and kind ~= "game-none" then

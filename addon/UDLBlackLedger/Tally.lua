@@ -131,8 +131,9 @@ function ns.tallySoulBoard(db, me, roster, now)
         local t = ns.tallyOf(db, name, me, false)
         if t then
             local m = ns.tallyBook(db).members[low(name)]
-            local less = math.min(ns.phylUnproven(db, name, now), t.held)
-            out[#out+1] = {name = short(name), held = t.held - less, earned = math.max(0, t.earned - less), unproven = less,
+            local raw = ns.phylUnproven(db, name, now)
+            local less = math.min(raw, t.held)
+            out[#out+1] = {name = short(name), held = t.held - less, earned = math.max(0, t.earned - raw), unproven = raw,
                 jump = m and m.jump and now - m.jump.at < ns.TALLY_JUMP_KEEP and m.jump.line or nil, check = m and m.check or nil}
         end
     end

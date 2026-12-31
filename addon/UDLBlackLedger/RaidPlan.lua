@@ -30,9 +30,9 @@ function ns.raidOrg(db, event)
     return e and e.organizer or r and r.org or nil
 end
 -- Who may lead a raid's plan: its organizer or Inner Council.
-function ns.raidLeadOf(db, event, who, rank, org)
+function ns.raidLeadOf(db, event, who, rank)
     if rank == "Inner Council" then return true end
-    org = ns.raidOrg(db, event) or org
+    local org = ns.raidOrg(db, event)
     return org ~= nil and ns.sameName(org, who)
 end
 local function newer(old, r, ctx) return not old or r.at > old.at or r.at == old.at and ctx.who:lower() < tostring(old.by):lower() end
@@ -204,7 +204,9 @@ end
 -- Shared lead ------------------------------------------------------------------------------------------------------------
 ns.addPveRecord("udl.raid-jobs", {feature = "raidplan", keep = 14 * 86400, heard = "rpJobsHeard", id = function(r) return r.event end, take = function(db, r, ctx)
     if not (base(r) and type(r.jobs) == "table") then return nil, "invalid raid jobs" end
-    if not ns.raidLeadOf(db, r.event, ctx.who, ctx.rank, r.org) then return nil, "only the raid's organizer or Inner Council hands out jobs" end
+    local knownOrg = ns.raidOrg(db, r.event)
+    local mayLead = ns.raidLeadOf(db, r.event, ctx.who, ctx.rank) or (not knownOrg and r.org ~= nil and ns.sameName(r.org, ctx.who))
+    if not mayLead then return nil, "only the raid's organizer or Inner Council hands out jobs" end
     local all = ns.pvePart(db, "jobs")
     trim(all, ctx.now)
     -- 0.252.0: while nobody knows who the organizer is, a member's word is kept as a claim, five raids for each member. It

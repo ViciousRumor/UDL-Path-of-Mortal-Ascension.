@@ -120,16 +120,17 @@ function ns.buildPoll(input)
         if t ~= "" then options[#options+1] = ns.quote(t) end
     end
     assert(#options >= 2 and #options <= 6, "Give two to six choices, separated by commas")
-    local at = ns.timestamp(input.clock)
+    local at = type(input.postedAt) == "string" and input.postedAt or ns.timestamp(input.clock)
+    local closedAt = input.closed and ns.timestamp(input.clock) or nil
     local id = input.id or ("PL-%s-%s"):format(key(input.by), at:gsub("[^%d]", ""))
     return "{" .. table.concat({'"schema":"udl.poll"', '"version":1', '"id":' .. ns.quote(id), '"question":' .. ns.quote(q),
         '"options":[' .. table.concat(options, ",") .. "]", '"by":' .. ns.quote(input.by), '"postedAt":' .. ns.quote(at),
-        '"closed":' .. (input.closed and "true" or "false")}, ",") .. "}"
+        '"closed":' .. (input.closed and "true" or "false") .. (closedAt and (',"closedAt":' .. ns.quote(closedAt)) or "")}, ",") .. "}"
 end
 function ns.closePoll(p, clock)
     local opts = {}
     for _, o in ipairs(p.options) do opts[#opts+1] = o end
-    return ns.buildPoll({id = p.id, question = p.question, options = table.concat(opts, ","), by = p.by, closed = true, clock = clock})
+    return ns.buildPoll({id = p.id, question = p.question, options = table.concat(opts, ","), by = p.by, postedAt = p.postedAt, closed = true, clock = clock})
 end
 function ns.buildVote(pollId, voter, choice, clock, previous)
     local stamp = ns.timestamp(clock)
@@ -146,9 +147,12 @@ end
 function ns.pollResults(db, poll)
     local counts, byPerson = {}, {}
     for i = 1, #poll.options do counts[i] = 0 end
+    local cutoff = poll.closed and type(poll.closedAt) == "string" and poll.closedAt or nil
     for voter, v in pairs(db.votes and db.votes[poll.id] or {}) do
-        local person = key(ns.mainOf(db, voter))
-        if not byPerson[person] or byPerson[person].votedAt < v.votedAt then byPerson[person] = v end
+        if not cutoff or tostring(v.votedAt or "") <= cutoff then
+            local person = key(ns.mainOf(db, voter))
+            if not byPerson[person] or byPerson[person].votedAt < v.votedAt then byPerson[person] = v end
+        end
     end
     local total = 0
     for _, v in pairs(byPerson) do
@@ -330,7 +334,9 @@ function ns.receiveCommunity(db, json, record, sender, me, roster)
         if old and not ns.sameName(old.by, record.by) then return nil, "poll belongs to someone else" end
         if old and (old.closed or not record.closed) then return "poll", record.id end
         db.polls[record.id] = {json = ns.minify(json), id = record.id, question = record.question, options = record.options,
-            by = record.by, postedAt = record.postedAt, closed = record.closed == true}
+            by = record.by, postedAt = old and old.postedAt or record.postedAt,
+            closedAt = record.closed == true and (type(record.closedAt) == "string" and record.closedAt or record.postedAt) or nil,
+            closed = record.closed == true}
         return "poll", record.id
     elseif record.schema == "udl.vote" then
         if not (type(record.pollId) == "string" and type(record.choice) == "number" and type(record.votedAt) == "string") then
@@ -399,7 +405,7 @@ function ns.myCommunityRecords(db, me)
     -- votes on open polls, and news of the last 7 days that is still on the list. Older news is dropped here.
     local monthAgo, weekAgo = ns.timestamp(time() - 30 * 86400), ns.timestamp(time() - 7 * 86400)
     for _, p in pairs(db.polls or {}) do
-        if ns.sameName(p.by, me) and (not p.closed or tostring(p.postedAt or "") >= monthAgo) then out[#out+1] = p.json end
+        if ns.sameName(p.by, me) and (not p.closed or tostring(p.closedAt or p.postedAt or "") >= monthAgo) then out[#out+1] = p.json end
     end
     for id, votes in pairs(db.votes or {}) do
         local v = votes[key(me)]

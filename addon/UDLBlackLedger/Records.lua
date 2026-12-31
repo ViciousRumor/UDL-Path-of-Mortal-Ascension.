@@ -141,7 +141,10 @@ function ns.checkPlan(draft)
     for _, key in ipairs({"draftId", "character", "createdAt"}) do
         assert(nonempty(draft[key], 200), "Path draft is missing " .. key)
     end
-    if draft.rank == "Squire" then assert(nonempty(draft.mentor, 100), "Choose your Knight Mentor first. A Squire's Path names one") end
+    if draft.rank == "Squire" then
+        assert(nonempty(draft.mentor, 100), "Choose your Knight Mentor first. A Squire's Path names one")
+        assert(not ns.sameName(draft.mentor, draft.character), "You cannot be your own Knight Mentor")
+    end
     local seen = {}
     local function ids(value, category)
         assert(type(value) == "table", "Path draft is missing its quests")
@@ -172,7 +175,12 @@ function ns.checkPlan(draft)
     end
     ids(draft.electiveQuestIds, "Elective")
     if draft.mandatoryPicks == true then
-        for _, id in ipairs(draft.electiveQuestIds) do assert(not ns.catalog[id].retired, "A Sworn Oath on this Path is no longer offered") end
+        local chosen = {}
+        for _, id in ipairs(draft.electiveQuestIds) do
+            assert(not ns.catalog[id].retired, "A Sworn Oath on this Path is no longer offered")
+            chosen[id] = true
+        end
+        if ns.treeValid then assert(ns.treeValid(draft.rank, chosen), "Sworn Oaths must follow the Bone Tree") end
     end
     local favor = 0
     for _, id in ipairs(draft.electiveQuestIds) do favor = favor + ns.catalog[id].favor end
@@ -333,12 +341,17 @@ function ns.plannedOathFavor(rank, electiveFavor, picks)
 end
 
 -- 0.228.0: true when the decision kept here is newer than this one, so one that arrives late never replaces it.
-local function keptIsNewer(keptJson, record)
+local function keptIsNewer(keptJson, record, roster)
     if type(keptJson) ~= "string" then return false end
     local ok, kept = pcall(ns.decode, keptJson)
     local a = ok and type(kept) == "table" and type(kept.review) == "table" and kept.review.recordedAt
     local b = type(record.review) == "table" and record.review.recordedAt
-    return type(a) == "string" and type(b) == "string" and a > b
+    if not (type(a) == "string" and type(b) == "string" and a > b) then return false end
+    if ns.needsSeals and ns.needsSeals(record) and not ns.needsSeals(kept)
+        and not (roster and ns.archLich and ns.archLich(roster, kept.review.reviewer)) then
+        return false
+    end
+    return true
 end
 
 ns.keptIsNewer = keptIsNewer
@@ -370,10 +383,19 @@ ns.petitionKey = petitionKey
 
 -- 0.254.0 (owner, Decide 203): Inner Council counts a member's deed for the newest approved Path of a rank, and one
 -- from an earlier Path of that rank where the newest holds the quest too. plan: the newest Path's decoded draft.
-function ns.deedCounts(entry, character, rank, draftId, plan)
+function ns.deedCounts(entry, character, rank, draftId, plan, since)
     if not (draftId and ns.sameName(entry.character, character)) then return false end
     if entry.draftId == draftId then return true end
     if entry.rank ~= rank or type(plan) ~= "table" then return false end
+    if type(since) == "string" and since ~= "" then
+        local at
+        if type(entry.judgment) == "string" then
+            local okJ, j = pcall(ns.decode, entry.judgment)
+            if okJ and type(j) == "table" and type(j.review) == "table" and type(j.review.recordedAt) == "string" then at = j.review.recordedAt end
+        end
+        if not at and type(entry.receivedAt) == "number" then at = ns.timestamp(entry.receivedAt) end
+        if at and at < since then return false end
+    end
     for _, list in ipairs({plan.mandatoryQuestIds, plan.electiveQuestIds}) do
         for _, id in ipairs(type(list) == "table" and list or {}) do if id == entry.questId then return true end end
     end
@@ -449,10 +471,10 @@ function ns.favorSummary(db)
             local mandatory = quest.category == "Mandatory"
             if mandatory then s.mandatoryCount = s.mandatoryCount + 1 else s.oathCount = s.oathCount + 1 end
             local judgment = db.judgments and db.judgments[id]
-            if judgment and judgment.status == "Verified" then
+            local credit = db.credits and db.credits[id]
+            if (judgment and judgment.status == "Verified") or credit then
                 if mandatory then s.mandatoryVerified = s.mandatoryVerified + 1 else s.oathVerified = s.oathVerified + 1 end
             end
-            local credit = db.credits and db.credits[id]
             if credit then
                 local favor = ns.questFavor(id, path.picks)
                 if mandatory then s.mandatory = s.mandatory + favor else s.oath = s.oath + favor end
@@ -573,9 +595,13 @@ function ns.recordDated(record, now)
     local iso = ns.timestamp(limit)
     -- A decision's own date decides which one is kept, so it cannot lie ahead either.
     local part = record.review
-    if type(part) == "table" and type(part.recordedAt) == "string" and part.recordedAt:find("^%d%d%d%d%-%d%d%-%d%dT") and part.recordedAt > iso then return false end
+    if type(part) == "table" and part.recordedAt ~= nil then
+        if type(part.recordedAt) ~= "string" or not part.recordedAt:find("^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%d") or part.recordedAt > iso then return false end
+    end
     part = record.authorization
-    if type(part) == "table" and type(part.recordedAt) == "string" and part.recordedAt:find("^%d%d%d%d%-%d%d%-%d%dT") and part.recordedAt > iso then return false end
+    if type(part) == "table" and part.recordedAt ~= nil then
+        if type(part.recordedAt) ~= "string" or not part.recordedAt:find("^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%d") or part.recordedAt > iso then return false end
+    end
     for key, v in pairs(record) do
         if type(key) == "string" and (ns.MADE_KEYS[key] or key:find("%l+At$")) then
             -- 0.228.0: a number written as text is checked as a number, and a date key ending in At holds a date or nothing.
@@ -651,7 +677,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
     if record.schema == "udl.rank-progress" then return ns.receiveCap(db, record, sender, me, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.queue-ask" then return ns.receiveCapAsk(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.newcomer" then return ns.receiveNewcomer(db, record, sender, me, roster) end
-    if record.schema == "udl.newcomer-take" then return ns.receiveLeftTake(db, json, record, sender, me, roster) end
+    if record.schema == "udl.newcomer-take" then return ns.receiveLeftTake(db, json, record, sender, me, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.newcomer-rule" then return ns.receiveLeftRule(db, json, record, sender, roster) end
     if ns.MERCY_SCHEMAS[record.schema] then
         local now = GetServerTime and GetServerTime() or time()
@@ -715,7 +741,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
     if record.schema == "udl.birthday" then return ns.receiveBirthday(db, record, sender, roster) end
     if record.schema == "udl.warfront" then return ns.receiveWarfront(record, sender, roster, time()) end
     if record.schema == "udl.ferry" then return ns.receiveFerry(record, sender, me, roster, time()) end
-    if record.schema == "udl.soul" then return ns.receiveSoul(db, record, sender, roster, time()) end
+    if record.schema == "udl.soul" then return ns.receiveSoul(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.war-event" or record.schema == "udl.kos" then return ns.receiveWar(db, json, record, sender, me, roster, GetServerTime and GetServerTime() or time()) end
     if ns.KOS_SCHEMAS[record.schema] then return ns.receiveKos(db, json, record, sender, me, roster) end
     if record.schema == "udl.recover-bundle" then return ns.receiveRecoverBundle(db, record, sender, me, roster) end
@@ -729,9 +755,12 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
         if not senderMember then return nil, "not a guild member" end
         if not ns.sameName(record.character, sender) then return nil, "not the sender's own Path" end
         -- 0.267.0 (Decide 272): a Path is for the rank its sender holds on the roster.
-        -- A Recruit whom Inner Council admitted walks the Initiate's Path before the game rank changes.
+        -- A Recruit whom Inner Council admitted walks the Initiate's Path, and a member promoted by Inner Council
+        -- walks the new rank's Path before the game rank changes.
+        local mem = db.members and db.members[tostring(sender):lower()]
         local holds = senderRank == "Recruit" and not ns.unadmittedRecruit(db, sender, roster) and "Initiate" or senderRank
-        if holds and record.rank ~= holds then return nil, "the Path is not for the sender's rank" end
+        if mem and mem.rank and (ns.RANK_ORDER[mem.rank] or 0) > (ns.RANK_ORDER[holds or ""] or 0) then holds = mem.rank end
+        if not holds or record.rank ~= holds then return nil, "the Path is not for the sender's rank" end
         local asCouncil = myRank == "Inner Council"
         local asMentor = record.rank == "Squire" and ns.sameName(record.mentor, me)
         if not asCouncil and not asMentor then return nil, "not for this character" end
@@ -783,7 +812,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
         local key = draft.draftId
         if ns.sameName(draft.character, me) then
             db.decisions = db.decisions or {}
-            if db.decisions[key] and keptIsNewer(db.decisions[key].json, record) then return "decision", key end
+            if db.decisions[key] and keptIsNewer(db.decisions[key].json, record, roster) then return "decision", key end
             local mine = db.path and db.path.id == key
             local why = ns.undoRefused(mine and "Approved" or db.decisions[key] and db.decisions[key].status, record, sender, roster)
             if why then return nil, why end
@@ -806,7 +835,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
             db.received[key] = entry
         end
         if entry and (entry.asMentor or myRank == "Inner Council") then
-            if keptIsNewer(entry.decision, record) then return "decision", key end
+            if keptIsNewer(entry.decision, record, roster) then return "decision", key end
             local why = ns.undoRefused(entry.status, record, sender, roster)
             if why then return nil, why end
             entry.decision, entry.status = ns.minify(json), record.status
@@ -822,6 +851,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
         -- Recruits earn no Favor: deed evidence waits until Inner Council admits the member as an Initiate.
         if ns.unadmittedRecruit(db, sender, roster) then return nil, "sender is a Recruit, not yet admitted" end
         local path = db.received and db.received[record.draftId]
+        if path and not ns.sameName(path.character, sender) then return nil, "that Path belongs to another member" end
         local pathApproved = path and path.status == "Approved" or false
         if pathApproved then
             local okPlan, draft = pcall(ns.decode, path.plan)
@@ -837,8 +867,14 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
         local key = petitionKey(record)
         local entry = db.petitions[key] or {}
         if entry.status == "Verified" then return "petition", key end
+        local fresh = ns.minify(json)
+        if entry.json == fresh then
+            entry.pathApproved = pathApproved
+            return "petition", key
+        end
         local first = entry.from == nil
-        entry.json, entry.from, entry.receivedAt = ns.minify(json), sender, time()
+        if entry.json and entry.json ~= fresh then entry.examinations = nil end
+        entry.json, entry.from, entry.receivedAt = fresh, sender, time()
         entry.character, entry.rank, entry.questId, entry.draftId = trim(record.character), record.rank, record.questId, record.draftId
         -- 0.228.0: evidence that arrives after its own judgment keeps that judgment. New evidence clears it.
         local judged = entry.judgment and select(2, pcall(ns.decode, entry.judgment))
@@ -879,15 +915,33 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
             return nil, "invalid judgment"
         end
         if ns.sameName(p.character, me) then
-            if not (db.path and db.path.id == p.draftId) then return nil, "no matching approved Path" end
-            local ok, id, judgment = pcall(ns.judgment, db.path, record)
+            local targetPath = db.path and db.path.id == p.draftId and db.path or nil
+            local carried = false
+            if not targetPath and db.path and db.path.rank == p.rank and db.decisions and db.decisions[p.draftId]
+                and db.decisions[p.draftId].status == "Approved" and type(db.decisions[p.draftId].json) == "string" then
+                local onCurrent = false
+                for _, qid in ipairs(db.path.quests or {}) do if qid == p.questId then onCurrent = true; break end end
+                local heldHere = db.judgments and db.judgments[p.questId]
+                if onCurrent and (record.status == "Verified" or (heldHere and heldHere.from == p.draftId)) then
+                    local okDec, decObj = pcall(ns.decode, db.decisions[p.draftId].json)
+                    local okOld, oldPath = false, nil
+                    if okDec then okOld, oldPath = pcall(ns.approvedPath, decObj, me) end
+                    if okOld then targetPath, carried = oldPath, true end
+                end
+            end
+            if not targetPath then return nil, "no matching approved Path" end
+            local ok, id, judgment = pcall(ns.judgment, targetPath, record)
             if not ok then return nil, "judgment does not match the Path" end
-            local held = db.judgments[id]
+            if carried then judgment.from = p.draftId end
+            local held = db.judgments and db.judgments[id]
             local why = held and held.recordedAt < judgment.recordedAt and ns.undoRefused(held.status, record, sender, roster, db.credits and db.credits[id])
             if why then return nil, why end
             if ns.storeJudgment(db, id, judgment) then
                 db.judgmentRecords = db.judgmentRecords or {}
                 db.judgmentRecords[id] = ns.minify(json)
+                if carried and judgment.status ~= "Verified" and db.carriedJudgments and db.carriedJudgments[p.rank] then
+                    db.carriedJudgments[p.rank][id] = nil
+                end
             end
             return "judgment", id
         end
@@ -896,7 +950,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
             local key = petitionKey(p)
             local entry = db.petitions[key] or {json = ns.jsonPart(ns.minify(json), "petition"), character = trim(p.character),
                 rank = p.rank, questId = p.questId, draftId = p.draftId, receivedAt = time()}
-            if keptIsNewer(entry.judgment, record) then return "judgment", key end
+            if keptIsNewer(entry.judgment, record, roster) then return "judgment", key end
             local why = ns.undoRefused(entry.status, record, sender, roster, entry.credit or db.creditsIssued and db.creditsIssued[key])
             if why then return nil, why end
             -- 0.253.0: a decision on older evidence, heard after the member sent new evidence, leaves the new evidence waiting.
@@ -1014,7 +1068,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
     elseif record.schema == "udl.chronicle" or record.schema == "udl.chronicle-comment" or record.schema == "udl.chronicle-share" then
         return ns.receiveChronicle(db, json, record, sender, me, roster)
     elseif record.schema == "udl.admission" or record.schema == "udl.promotion" then
-        return ns.receiveRank(db, record, sender, me, roster)
+        return ns.receiveRank(db, record, sender, me, roster, ns.minify(json))
     end
     return nil, "unsupported record"
 end

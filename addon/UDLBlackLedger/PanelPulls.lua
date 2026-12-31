@@ -322,7 +322,7 @@ function G.bpGroupHeard(text, sender)
     local g = G.groupBook()
     if mine then
         for k, m in pairs(g.out) do if m.text == text then g.out[k] = nil end end
-    elseif G.bpOn("breather") then
+    elseif G.bpOn("breather") and G.inGuild(ns.shortName(sender)) and ns.runs(db).active then
         -- Someone counted the last wipe before you did: the vote is yours too.
         local boss = not G.bpRoundNow() and (G.rrNext()) or nil
         local r = G.bpRoundNow()

@@ -195,9 +195,9 @@ end
 function ns.parseLogLines(evidence)
     local found = {}
     -- Logs copied from versions before 0.60.0 used a middle dot between their parts.
-    local text = tostring(evidence):gsub(" \194\183 ", " - ")
+    local text = ("\n" .. tostring(evidence or "")):gsub(" \194\183 ", " - ")
     for id, y, mo, d, h, mi, detail, rest in text:gmatch(
-        "%[BL%-LOG (%x+)%] (%d+)%-(%d+)%-(%d+) (%d+):(%d+) %- ([^\n]-) %- ([^\n]*)") do
+        "\n%[BL%-LOG (%x+)%] (%d+)%-(%d+)%-(%d+) (%d+):(%d+) %- ([^\n]-) %- ([^\n]*)") do
         local with = {}
         local names = rest:match("with UDL: (.*)$")
         if names then for name in names:gmatch("[^,%s]+") do with[#with+1] = name end end

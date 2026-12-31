@@ -116,7 +116,7 @@ function ns.battleFact(b, me, kind, enemy, guild, at, sure)
     if at < b.start or at > ns.battleEnds(b) then return false end
     local t = ns.battleMine(b, me, at)
     if #t.list >= ns.BATTLE_FACTS then return false end
-    t.list[#t.list+1] = {k = kind == "kill" and "k" or "d", e = ns.shortName(enemy):gsub("[^%w'%-]", ""):sub(1, 24), t = math.floor(at - b.start)}
+    t.list[#t.list+1] = {k = kind == "kill" and "k" or "d", e = ns.shortName(enemy):gsub("[%s%c:;]", ""):sub(1, 36), t = math.floor(at - b.start)}
     t.at = math.max(t.at + 1, math.floor(at))
     return true
 end
@@ -146,14 +146,14 @@ function ns.receiveTally(db, r, sender, roster, now)
     local b = ns.battles(db)[tostring(r.id)]
     if not b or b.status ~= "Accepted" then return nil, "no such battle" end
     local at = tonumber(r.at)
-    if not at or at > now + 600 or now < b.start - 60 then return nil, "invalid time" end
+    if not at or at > now + 600 or now < b.start - 60 or now > ns.battleEnds(b) + 14 * 86400 then return nil, "invalid time" end
     b.tally = type(b.tally) == "table" and b.tally or {}
     local old = b.tally[low(sender)]
-    if old and old.at >= at then return "tally-known", b.id end
+    if old and (old.done or old.at >= at) then return "tally-known", b.id end
     local list = {}
     for k, e, t in tostring(r.list or ""):gmatch("([kd]):([^:;]*):(%d+)") do
         t = tonumber(t)
-        if #list < ns.BATTLE_FACTS and e ~= "" and t <= b.minutes * 60 then list[#list+1] = {k = k, e = e:sub(1, 24), t = t} end
+        if #list < ns.BATTLE_FACTS and e ~= "" and t <= b.minutes * 60 then list[#list+1] = {k = k, e = e:sub(1, 36), t = t} end
     end
     b.tally[low(sender)] = {by = ns.shortName(sender), at = at, done = tonumber(r.done) == 1 or nil, list = list}
     return "battle-tally", b.id

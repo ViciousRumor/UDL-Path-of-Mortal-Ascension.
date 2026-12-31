@@ -123,7 +123,7 @@ function ns.noteGank(db, record, sender, now, private)
     local key = tostring(sender):lower() .. "|" .. record.kind .. "|" .. at
     if i.seenGank[key] then return "gank", key end
     i.seenGank[key] = at
-    if ns.noteHarm and record.enemy ~= "" and record.kind ~= "wraith" then ns.noteHarm(record.enemy, sender, record.kind, now or at) end
+    if ns.noteHarm and record.enemy ~= "" and record.kind ~= "wraith" then ns.noteHarm(record.enemy, sender, record.kind, at) end
     table.insert(i.ganks, 1, {by = ns.shortName(sender), kind = record.kind, enemy = type(record.enemy) == "string" and record.enemy ~= "" and record.enemy or nil,
         mapID = map, x = x and x / 10000, y = y and y / 10000, zone = record.zone, at = at, private = private})
     while #i.ganks > ns.GANK_KEEP do table.remove(i.ganks) end

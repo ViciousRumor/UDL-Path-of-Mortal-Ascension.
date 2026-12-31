@@ -500,7 +500,7 @@ function G.ldLeave()
 end
 function G.ldBoundHeard(info)
     local b, mine = ns.pvePart(db, "bound")[info.key], ns.pvePart(db, "bound")[ns.lowName(me)]
-    if b and mine and mine.on and b.group == mine.group and not G.practice then
+    if b and mine and mine.on and b.group == mine.group and not G.practice and G.serverNow() - (mine.at or 0) <= 60 then
         -- Two may join at the same moment. Whoever came sixth steps out.
         local _, late = ns.boundIn(db, mine.group)
         for _, x in ipairs(late) do

@@ -5138,7 +5138,7 @@ function G.adPost(text, key)
     else
         local id = ns.findChannel(spec.channel, GetChannelName)
         assert(id, "You are not in the " .. spec.label .. " channel here")
-        SendChatMessage(text, "CHANNEL", nil, id)
+        assert(G.sendChat(text, "CHANNEL", nil, id), "Chat is not available right now")
     end
     G.lastPost[key] = time()
     if ns.AD_SHARED[key] then
@@ -5380,7 +5380,7 @@ function G.sermonSay()
     assert(l, "You have no more lines")
     assert(turn, "It is not your turn yet")
     if G.practice then G.practiceSay((l.emote and "you emote: " or "you say: ") .. l.text)
-    else SendChatMessage(l.text, l.emote and "EMOTE" or "SAY") end
+    else assert(G.sendChat(l.text, l.emote and "EMOTE" or "SAY"), "Chat is not available right now") end
     G.sermonCue(l.n)
     return "Said. The next speaker is told"
 end
@@ -5702,7 +5702,7 @@ function G.talkSend(e, text)
     if last and last.name == e.name and last.text == text and now >= last.at and now - last.at < .5 then
         return "Already sent to " .. e.name
     end
-    if G.practice then G.practiceSay("you whisper " .. e.name .. ": " .. text) else SendChatMessage(text, "WHISPER", nil, e.name) end
+    if G.practice then G.practiceSay("you whisper " .. e.name .. ": " .. text) else assert(G.sendChat(text, "WHISPER", nil, e.name), "Chat is not available right now") end
     G.talkLastSend = {name = e.name, text = text, at = now}
     if e.status == "New" then G.talkPut(e, {status = "Talking"}) end
     return "Sent to " .. e.name
@@ -6107,8 +6107,8 @@ function G.pastBack()
         if e and e.status ~= "Back" and e.status ~= "Off" and not (db.pastAsked or {})[e.name:lower()] and not G.inCombat then
             local box = G.askOne({key = "pastback", title = e.name .. " is back", line = ns.pastWelcome(e),
                 buttons = {{"Send to guild chat", function()
+                    if G.practice then G.practiceSay("in guild chat: " .. ns.pastWelcome(e)) else assert(G.sendChat(ns.pastWelcome(e), "GUILD"), "Chat is not available right now") end
                     G.askDone("pastback")
-                    if G.practice then G.practiceSay("in guild chat: " .. ns.pastWelcome(e)) else SendChatMessage(ns.pastWelcome(e), "GUILD") end
                     G.pastPut(e, {status = "Back"})
                     return "Welcome sent"
                 end}, {"Not now", function() G.askDone("pastback"); G.pastPut(e, {status = "Back"}); return e.name .. " is marked Back" end}}})

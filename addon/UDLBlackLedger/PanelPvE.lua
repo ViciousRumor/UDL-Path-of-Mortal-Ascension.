@@ -210,6 +210,17 @@ function G.riteClose(recap)
     local record
     for _, g in ipairs(ns.guildRecords(db)) do if g.place == hand.place then record = {minutes = g.minutes, bosses = #g.bosses} end end
     local rec = ns.riteClose(hand, run, record, now)
+    if ns.riteBossesHeard then
+        local okBosses, whyBosses = ns.riteBossesHeard(rec.place, rec.bosses, rec.minutes, hand.liveAt or hand.lockedAt, now)
+        if not okBosses then
+            r.hand = nil
+            if G.riteDraw then G.riteDraw() end
+            return "Rite Record not kept: " .. tostring(whyBosses)
+        end
+        rec.bosses = okBosses
+        if okBosses == 0 then rec.cleared = nil end
+        if ns.riteSouls then rec.souls = ns.riteSouls(rec) end
+    end
     local json = ns.buildBoneRite(me, "record", ns.riteRecordFields(rec), now)
     local to = {}
     for _, n in ipairs(hand.party) do if not ns.sameName(n, me) then to[n] = true end end
@@ -772,7 +783,7 @@ function G.summonAsk()
     local need, locks = G.summonState()
     assert(#need > 0, "Everyone is here")
     assert(#locks > 0, "No warlock in the group is here")
-    SendChatMessage(("%s, please summon %s."):format(locks[1], table.concat(need, ", ")), (IsInRaid and IsInRaid()) and "RAID" or "PARTY")
+    assert(G.sendChat(("%s, please summon %s."):format(locks[1], table.concat(need, ", ")), (IsInRaid and IsInRaid()) and "RAID" or "PARTY"), "Chat is not available right now")
     return "Asked " .. locks[1]
 end
 
@@ -2068,7 +2079,7 @@ function G.gatherSay(name)
     for _, s in ipairs(m.strangers) do
         if ns.sameName(s.name, name) then
             assert(not s.said, "You whispered them already")
-            if not G.practice then SendChatMessage(ns.gatherWhisper(m.title), "WHISPER", nil, s.name) end
+            if not G.practice then assert(G.sendChat(ns.gatherWhisper(m.title), "WHISPER", nil, s.name), "Chat is not available right now") end
             s.said = true
             G.gatherDraw()
             return (G.practice and "In the real game this whispers " or "Whispered ") .. s.name
@@ -2372,7 +2383,7 @@ function G.fillWhisperTo(name)
     local m = assert(ns.fillBook(db).mine, "You are not looking for a fill-in")
     for _, r in ipairs(G.fillWho()) do
         if ns.sameName(r.name, name) then
-            if not G.practice then SendChatMessage(ns.fillWhisper(m.place, r.role, r.state), "WHISPER", nil, roster[r.name] and roster[r.name].full or r.name) end
+            if not G.practice then assert(G.sendChat(ns.fillWhisper(m.place, r.role, r.state), "WHISPER", nil, roster[r.name] and roster[r.name].full or r.name), "Chat is not available right now") end
             m.asked[r.name:lower()] = r.name
             m.told = m.told or {}; m.told[r.name:lower()] = true
             G.fillDraw()
@@ -3151,7 +3162,7 @@ function G.capScreen()
     local rows = G.capRows(5)
     for _, r in ipairs(G.qpRows(4)) do rows[#rows+1] = r end
     rows[#rows+1] = G.qpOwnRow()
-    local capped, byHand
+    local capped, byHand, _
     if G.capOn() then capped, _, _, byHand = G.capMe() end
     if byHand and G.capPlays() then rows[#rows+1] = {capped and "You ticked I am capped. Select to take it back" or "Reached the weekly rank cap? Select to tick I am capped", nil, "caphand:"} end
     while #rows > #G.lfgRows do table.remove(rows) end
@@ -3719,7 +3730,7 @@ function G.guestTick()
         local function say(text, status)
             local contact = G.talkGet(g.name)
             if contact and contact.status == "Do not contact" then G.askDone("guest"); return "Do not contact. Nothing was sent" end
-            if G.practice then G.practiceSay("you whisper " .. g.name .. ": " .. text) else SendChatMessage(text, "WHISPER", nil, g.name) end
+            if G.practice then G.practiceSay("you whisper " .. g.name .. ": " .. text) else assert(G.sendChat(text, "WHISPER", nil, g.name), "Chat is not available right now") end
             local t = G.talkOn() and G.talkGet(g.name)
             if t and t.status ~= "Joined" and t.status ~= "Do not contact" then pcall(G.talkPut, t, {status = status}) end
             G.askDone("guest")

@@ -100,28 +100,75 @@ end
 
 -- 0.202.0: one object out of a record's text, by its name. Braces inside a member's own words do not count.
 function ns.jsonPart(text, key)
-    local _, start = text:find('"' .. key .. '":{', 1, true)
-    if not start then return nil end
-    local pos, depth = start, 0
-    while true do
-        local at = text:find('["{}]', pos)
-        if not at then return nil end
-        local ch = text:sub(at, at)
-        pos = at + 1
-        if ch == '{' then depth = depth + 1
-        elseif ch == '}' then
-            depth = depth - 1
-            if depth == 0 then return text:sub(start, at) end
-        else
-            while true do
-                local stop = text:find('["\\]', pos)
-                if not stop then return nil end
-                pos = stop + 1
-                if text:sub(stop, stop) == '"' then break end
-                pos = pos + 1
+    if type(text) ~= "string" or type(key) ~= "string" then return nil end
+    local len = #text
+    local function skipWs(p)
+        while p <= len do
+            local b = text:byte(p)
+            if b ~= 32 and b ~= 9 and b ~= 10 and b ~= 13 then break end
+            p = p + 1
+        end
+        return p
+    end
+    local function skipStr(p)
+        p = p + 1
+        while p <= len do
+            local stop = text:find('["\\]', p)
+            if not stop then return nil end
+            if text:sub(stop, stop) == '"' then return stop + 1 end
+            p = stop + 2
+        end
+        return nil
+    end
+    local function skipCompound(p)
+        local depth = 0
+        while p <= len do
+            local at = text:find('["{}%[%]]', p)
+            if not at then return nil end
+            local ch = text:sub(at, at)
+            if ch == '"' then
+                p = skipStr(at)
+                if not p then return nil end
+            elseif ch == '{' or ch == '[' then
+                depth = depth + 1; p = at + 1
+            else
+                depth = depth - 1; p = at + 1
+                if depth == 0 then return p end
             end
         end
+        return nil
     end
+    local pos = skipWs(1)
+    if text:sub(pos, pos) ~= '{' then return nil end
+    pos = skipWs(pos + 1)
+    while pos <= len do
+        local ch = text:sub(pos, pos)
+        if ch == '}' then return nil end
+        if ch ~= '"' then return nil end
+        local keyEnd = skipStr(pos)
+        if not keyEnd then return nil end
+        local rawKey = text:sub(pos + 1, keyEnd - 2)
+        pos = skipWs(keyEnd)
+        if text:sub(pos, pos) ~= ':' then return nil end
+        pos = skipWs(pos + 1)
+        local valCh = text:sub(pos, pos)
+        if rawKey == key and valCh == '{' then
+            local stop = skipCompound(pos)
+            return stop and text:sub(pos, stop - 1) or nil
+        end
+        if valCh == '"' then
+            pos = skipStr(pos)
+        elseif valCh == '{' or valCh == '[' then
+            pos = skipCompound(pos)
+        else
+            local stop = text:find('[,}%s]', pos)
+            pos = stop or (len + 1)
+        end
+        if not pos then return nil end
+        pos = skipWs(pos)
+        if text:sub(pos, pos) == ',' then pos = skipWs(pos + 1) end
+    end
+    return nil
 end
 
 function ns.quote(value)

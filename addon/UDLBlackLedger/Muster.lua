@@ -215,9 +215,10 @@ function ns.receiveCatchup(db, record, sender, me, roster, now, asked)
         end
         ns.kosSettle(db)
     end
+    local isCouncil = roster[sender] and roster[sender].rank == "Inner Council"
     for part in tostring(record.marks or ""):gmatch("[^;]+") do
         local by, kind, enemy, map, x, y, zone, at = part:match("^(.-)~(%a+)~(.-)~(%d+)~(%d+)~(%d+)~(.-)~(%d+)$")
-        if by and by ~= "" and marked < ns.CATCHUP_MARKS then
+        if by and by ~= "" and (isCouncil or ns.sameName(by, sender)) and marked < ns.CATCHUP_MARKS then
             local i = ns.intel(db)
             local key = by:lower() .. "|" .. kind .. "|" .. at
             local known = i.seenGank[key]

@@ -456,6 +456,7 @@ function ns.noteSoul(db, record, sender, now)
     if g.seen[key] then return "soul", record end
     g.seen[key] = at
     for k, t in pairs(g.seen) do if t < (now or at) - 14 * 86400 then g.seen[k] = nil end end
+    for id, h in pairs(g.hunger) do if (h.at or 0) < (now or at) - 14 * 86400 then g.hunger[id] = nil end end
     if kind == "bank" then
         local amount = math.max(0, math.min(ns.SOUL_REPORT, math.floor(tonumber(record.amount) or 0)))
         local wk = weekKey(at)
@@ -471,6 +472,7 @@ function ns.noteSoul(db, record, sender, now)
         local window = ns.hungerNow(at)
         if not window or window.id ~= id then return nil, "invalid Hunger" end
         local w = g.hunger[id]
+        if w and now and at < now - 60 then return "soul", record end
         if not w or at < w.at or (at == w.at and name < w.by) then g.hunger[id] = {by = name, at = at} end
     end
     table.insert(g.feed, 1, {by = name, kind = kind, enemy = record.enemy, zone = record.zone, tier = record.tier,

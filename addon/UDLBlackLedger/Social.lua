@@ -431,7 +431,7 @@ local function forgetOldQuestions(db, now)
     for id, q in pairs(db.questions or {}) do if (q.seen or 0) < now - 14 * DAY then db.questions[id] = nil end end
 end
 
-ns.QUESTIONS_MOST, ns.THANKS_WEEKS = 50, 8
+ns.QUESTIONS_MOST, ns.THANKS_WEEKS = 50, 2
 -- Shared summaries, goals and thanks from other members.
 function ns.receiveSocial(db, json, record, sender, me, roster, now)
     now = now or time()

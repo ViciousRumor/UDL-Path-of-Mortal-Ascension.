@@ -141,15 +141,19 @@ function ns.ranWith(db, name)
 end
 ns.addPveRecord("udl.vouch", {feature = "vouches", keep = 90 * DAY, heard = "peopleHeard", label = "Vouch",
     id = function(r) return low(tostring(r.forName)) .. "|" .. tostring(r.role) .. "|" .. tostring(r.place) end, take = function(db, r, ctx)
-    if not ns.VOUCH_ROLES[r.role] or type(r.place) ~= "string" or r.place == "" or #r.place > 48 or r.place:find("[%c|]") then return nil, "invalid vouch" end
+    if not ns.VOUCH_ROLES[r.role] or type(r.place) ~= "string" then return nil, "invalid vouch" end
+    local place = r.place:gsub("^%s+", ""):gsub("%s+$", "")
+    if place == "" or #place > 48 or place:find("[%c|]") then return nil, "invalid vouch" end
     if type(r.forName) ~= "string" or not ctx.roster[r.forName] then return nil, "not a guild member" end
-    if low(r.forName) == low(ctx.who) then return nil, "nobody vouches for themselves" end
+    if low(r.forName) == low(ctx.who) or (ns.mainOf and ns.sameName(ns.mainOf(db, r.forName), ns.mainOf(db, ctx.who))) then
+        return nil, "nobody vouches for themselves"
+    end
     local pid, why = ns.idBind(db, r.pid, ctx.who, ctx.roster)
     if not pid then return nil, why end
     local key = ns.idOf(db, r.forName)
     local all = ns.pvePart(db, "vouches")
     all[key] = type(all[key]) == "table" and all[key] or {}
-    local slot = r.role .. "|" .. r.place
+    local slot = r.role .. "|" .. place
     all[key][slot] = type(all[key][slot]) == "table" and all[key][slot] or {}
     local old = all[key][slot][pid]
     if old and old.at >= r.at then return key, "known" end
@@ -167,9 +171,18 @@ end})
 -- Each role and place a member is vouched for, with how many vouch.
 function ns.vouchesFor(db, name)
     local out = {}
+    local targetMain = ns.mainOf and low(ns.mainOf(db, name)) or low(name)
     for slot, by in pairs(ns.pvePart(db, "vouches")[ns.idOf(db, name)] or {}) do
-        local n = 0
-        for _, v in pairs(by) do if not v.off then n = n + 1 end end
+        local n, seenMain = 0, {}
+        for _, v in pairs(by) do
+            if not v.off then
+                local m = ns.mainOf and low(ns.mainOf(db, v.name)) or low(v.name)
+                if m ~= targetMain and not seenMain[m] then
+                    seenMain[m] = true
+                    n = n + 1
+                end
+            end
+        end
         local role, place = slot:match("^(%a+)|(.+)$")
         if n > 0 and role then out[#out + 1] = {role = role, place = place, n = n, vouched = n >= ns.VOUCH_NEED} end
     end
@@ -509,10 +522,11 @@ function ns.memberFigures(db, roster, character, viewer, today)
     end
     if onPath and viewer == "Inner Council" then
         local draftId, draft = ns.approvedPlan(db, who, rank)
+        local keptM = db.members and (db.members[low(who)] or db.members[tostring(character or ""):lower()])
         if draftId then
             local picks, favor, verified, paid, told = type(draft) == "table" and draft.mandatoryPicks == true, 0, 0, {}, {}
             for _, entry in ipairs(mine) do
-                if ns.deedCounts(entry, who, rank, draftId, draft) then
+                if ns.deedCounts(entry, who, rank, draftId, draft, keptM and keptM.resetAt) then
                     if entry.status == "Verified" and not told[entry.questId] then told[entry.questId] = true; verified = verified + 1 end
                     if entry.credit and not paid[entry.questId] then paid[entry.questId] = true; favor = favor + ns.questFavor(entry.questId, picks) end
                 end

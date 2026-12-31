@@ -89,7 +89,12 @@ end
 function ns.pathIsNext(db, path, me, guildRank)
     local held, order = db.path, ns.RANK_ORDER
     if held and held.rank == path.rank and held.id ~= path.id and (held.recordedAt or "") > path.recordedAt then return false end
-    return (order[path.rank] or 0) >= (order[ns.rankAhead(db, me, guildRank) or guildRank or ""] or 0)
+    local eff = ns.rankAhead(db, me, guildRank) or guildRank
+    local floor = order[eff or ""] or 0
+    if db.udlRank and (order[db.udlRank] or 0) > floor then floor = order[db.udlRank] end
+    local m = db.members and me and db.members[tostring(me):lower()]
+    if m and m.rank and (order[m.rank] or 0) > floor then floor = order[m.rank] end
+    return (order[path.rank] or 0) >= floor
 end
 
 function ns.storePath(db, path)
@@ -97,9 +102,21 @@ function ns.storePath(db, path)
         -- 0.254.0 (owner, Decide 203): a new Path of the same rank keeps the quests Inner Council verified, where it holds them too.
         local old, kept, on = db.path or db.pathUndone, {}, {}
         for _, id in ipairs(path.quests or {}) do on[id] = true end
-        if old and old.rank == path.rank and old.id ~= path.id then
+        if old and old.rank ~= path.rank then
+            db.carriedJudgments = nil
+        elseif old and old.rank == path.rank and old.id ~= path.id then
+            db.carriedJudgments = type(db.carriedJudgments) == "table" and db.carriedJudgments or {}
+            local pool = type(db.carriedJudgments[path.rank]) == "table" and db.carriedJudgments[path.rank] or {}
+            db.carriedJudgments[path.rank] = pool
             for id, j in pairs(db.judgments or {}) do
-                if on[id] and j.status == "Verified" then j.from = j.from or old.id; kept[id] = j end
+                if j.status == "Verified" then
+                    j.from = j.from or old.id
+                    pool[id] = j
+                    if on[id] then kept[id] = j end
+                end
+            end
+            for id, j in pairs(pool) do
+                if on[id] and not kept[id] and type(j) == "table" and j.status == "Verified" then kept[id] = j end
             end
             for id, c in pairs(db.credits or {}) do
                 if on[id] and ns.questFavor then c.favor = ns.questFavor(id, path.picks) end
@@ -107,6 +124,10 @@ function ns.storePath(db, path)
         elseif old and old.rank == path.rank then
             -- The same Path approved again after the Arch Lich took its approval back.
             for id, j in pairs(db.judgments or {}) do if on[id] and j.status == "Verified" then kept[id] = j end end
+            local pool = db.carriedJudgments and db.carriedJudgments[path.rank]
+            for id, j in pairs(pool or {}) do
+                if on[id] and not kept[id] and type(j) == "table" and j.status == "Verified" then kept[id] = j end
+            end
         end
         db.judgments, db.pathUndone = kept, nil
         -- 0.253.0: what was sent for the old Path is not sent for this one.
@@ -173,7 +194,7 @@ function ns.importInbox(db, character, records)
             and draft.character:lower() == character:lower() then
             local ok, path = pcall(ns.approvedPath, row, character)
             if ok and (not ns.unsealedImportAllowed or not ns.unsealedImportAllowed(row, db)) then ok = false end
-            if ok and db.path and not ns.pathIsNext(db, path, character, db.path.rank) then ok = false end
+            if ok and not ns.pathIsNext(db, path, character, db.path and db.path.rank or nil) then ok = false end
             if ok then
                 if not newest or (newest.recordedAt or "") < path.recordedAt then
                     newest = path
@@ -193,7 +214,7 @@ function ns.importInbox(db, character, records)
             if type(petition) == "table" and petition.character == db.path.character
                 and petition.draftId == db.path.id then
                 local ok, id, judgment = pcall(ns.judgment, db.path, row)
-                if ok and ns.unsealedImportAllowed and not ns.unsealedImportAllowed(row) then ok = false end
+                if ok and ns.unsealedImportAllowed and not ns.unsealedImportAllowed(row, db) then ok = false end
                 if ok then
                     if ns.storeJudgment(db, id, judgment) then imported = imported + 1 end
                 else

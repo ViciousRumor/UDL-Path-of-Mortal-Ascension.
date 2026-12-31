@@ -367,12 +367,15 @@ end
 -- to look like the addon's own are dropped first, so the log goes as the game recorded it and none can be left out.
 function G.sendEvidenceText(text, questId)
     text = G.withCode(text)
-    if not G.featureOn("fulllog") then return text end
     local kept = {}
     for line in (text .. "\n"):gmatch("([^\n]*)\n") do
-        if not line:find("^%s*%[BL%-") and line ~= "Game log:" then kept[#kept+1] = line end
+        if not line:find("^%s*%[BL%-") and line ~= "Game log:" then
+            line = line:gsub("%[BL%-LOG[^%]]*%]", ""):gsub("%[BL%-MATCH[^%]]*%]", "")
+            kept[#kept+1] = line
+        end
     end
     text = table.concat(kept, "\n"):gsub("%s+$", "")
+    if not G.featureOn("fulllog") then return text end
     local lines = ns.logLines(db, questId, db.path and db.path.storedAt or 0)
     if #lines > 0 then text = text .. "\n\nGame log:\n" .. table.concat(lines, "\n") end
     return text
@@ -400,6 +403,7 @@ end
 -- run (0.257.0): {start, place, line} when the proof is of a run that just ended. The stamp shows its line.
 function G.captureProof(questId, source, run)
     if not db then return end
+    assert(G.guildOK(), G.guildWhy())
     assert(Screenshot, "The game does not offer screenshots here")
     if G.proof and G.proof.mode == "stamp" then return "A proof is being taken. Wait a moment." end
     local info = G.proofQuestFor(questId)
@@ -678,6 +682,7 @@ end
 function G.verifiedSet()
     local set = {}
     for id, j in pairs(db.judgments or {}) do if j.status == "Verified" then set[id] = true end end
+    for id in pairs(db.credits or {}) do set[id] = true end
     return set
 end
 
@@ -2597,9 +2602,9 @@ function G.crownWhere(c)
             if ns.sameName(name, c.holder) and p.mapID and p.x and p.y then
                 local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(p.mapID)
                 local map, x, y = G.myMapSpot()
-                local w, h
-                if C_Map and C_Map.GetMapWorldSize then w, h = C_Map.GetMapWorldSize(p.mapID) end
-                local d = map == p.mapID and ns.yardsApart(w, h, x, y, p.x, p.y)
+                local okW, w, h
+                if C_Map and C_Map.GetMapWorldSize then okW, w, h = pcall(C_Map.GetMapWorldSize, p.mapID) end
+                local d = map == p.mapID and okW and ns.yardsApart(w, h, x, y, p.x, p.y) or nil
                 return (info and info.name or "") .. (d and (", %d yards away"):format(math.floor(d + 0.5)) or ""), p
             end
         end
@@ -2640,9 +2645,10 @@ function G.memberYards(name)
     for who, p in pairs(G.gm and G.gm.members or {}) do
         if ns.sameName(who, name) and p.mapID and p.x and p.y then
             local map, x, y = G.myMapSpot()
-            local w, h
-            if C_Map and C_Map.GetMapWorldSize then w, h = C_Map.GetMapWorldSize(p.mapID) end
-            return map == p.mapID and ns.yardsApart(w, h, x, y, p.x, p.y) or (map and 9999 or nil), p
+            local okW, w, h
+            if C_Map and C_Map.GetMapWorldSize then okW, w, h = pcall(C_Map.GetMapWorldSize, p.mapID) end
+            if map == p.mapID then return okW and ns.yardsApart(w, h, x, y, p.x, p.y) or nil, p end
+            return map and 9999 or nil, p
         end
     end
     return nil
@@ -3140,6 +3146,7 @@ function G.journeyText(stage, rank)
 end
 
 function G.linkClick(link)
+    if not G.guildOK() then return nil end
     local kind, id = ns.linkParse(link)
     if not kind or not (db and G.featureOn("chatlinks")) then return nil end
     G.can.links = (G.can.links or 0) + 1
@@ -3582,6 +3589,7 @@ function G.askRecovery()
     db.recovery = type(db.recovery) == "table" and db.recovery or {}
     db.recovery.askedAt = time()
     courier.post(ns.buildRecoverRequest(me, time()), to, "Recovery request")
+    if G.sendHello then pcall(G.sendHello) end
     return ("Asked %d Inner Council member%s online for your official records. For approvals, two must send it, including the Arch Lich."):format(n, n == 1 and "" or "s")
 end
 

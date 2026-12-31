@@ -73,7 +73,10 @@ function ns.receiveExamination(db, json, record, sender, myRank, senderRank)
     if senderRank ~= "Knight" then return nil, "sender is not a Knight" end
     if not validExamination(record) then return nil, "invalid examination" end
     if not ns.sameName(record.examiner.knight, sender) then return nil, "not the sender's own examination" end
-    if ns.sameName(record.petition.character, sender) then return nil, "a Knight does not examine their own deed" end
+    if ns.sameName(record.petition.character, sender)
+        or (ns.mainOf and ns.sameName(ns.mainOf(db, record.petition.character), ns.mainOf(db, sender))) then
+        return nil, "a Knight does not examine their own deed"
+    end
     if myRank ~= "Inner Council" then return nil, "not for this character" end
     db.petitions = db.petitions or {}
     local p = record.petition

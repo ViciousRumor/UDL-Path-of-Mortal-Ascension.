@@ -160,7 +160,8 @@ function ns.trespassTowns(nodes, w, h)
         if n.side == 2 then
             local shared = false
             for _, o in ipairs(nodes) do
-                if o.side ~= 2 and (o.name == n.name or w and h and ns.yardsApart(w, h, n.x, n.y, o.x, o.y) <= ns.TRESPASS_SHARED) then shared = true end
+                local d = o.side ~= 2 and w and h and ns.yardsApart(w, h, n.x, n.y, o.x, o.y)
+                if o.side ~= 2 and (o.name == n.name or (d and d <= ns.TRESPASS_SHARED)) then shared = true end
             end
             for _, l in ipairs(ns.ALLIANCE_LEADERS) do if tostring(l.city):find(n.name, 1, true) == 1 then shared = true end end   -- a capital counts by its own zone
             if not shared then out[#out+1] = n end

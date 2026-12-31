@@ -291,7 +291,14 @@ function ns.receiveFill(db, record, sender, roster, now)
     -- The one who steps outside asks. The yes goes to them and to the group's leader, who invites.
     local m = ns.fillBook(db).mine
     if record.kind == "yes" and record.lead == true and m and ns.fillDungeon(m.place) and ns.samePlace(m.place, record.place) and roster[sender] then
-        m.asked[low(sender)] = m.asked[low(sender)] or ns.shortName(sender)
+        local from, to = ns.fillRange(m.place)
+        local lvl = tonumber(roster[sender].level) or 0
+        local roleWanted = false
+        for _, g in ipairs(m.gone or {}) do if type(g) == "table" and g.role == record.role then roleWanted = true; break end end
+        for _, r in ipairs(m.needs or {}) do if r == record.role then roleWanted = true; break end end
+        if roleWanted and (not from or lvl <= 0 or (lvl >= from and (not to or lvl <= to + 5))) then
+            m.asked[low(sender)] = m.asked[low(sender)] or ns.shortName(sender)
+        end
     end
     local kind, what = receiveFill(db, record, sender, roster, now)
     if kind and type(what) == "table" and what.kind == "ask" and ns.fillDungeon(what.place) then

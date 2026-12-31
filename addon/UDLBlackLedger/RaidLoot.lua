@@ -191,7 +191,9 @@ local REFUSAL = "udl.reserve-refusal"
 ns.PVE_MOST[REFUSAL] = {part = "reserveRefusals", under = "", most = 400}
 local function refused(db, event, rule, who, at)
     local row = (ns.pvePart(db, "reserveRefusals")[event] or {})[low(who)]
-    if not (row and rule and row.starts == rule.starts and row.at == at) then return false end
+    if not (row and rule and row.starts == rule.starts) then return false end
+    local matched = row.at == at or (type(row.ats) == "table" and row.ats[at] ~= nil)
+    if not matched then return false end
     local original = (ns.pvePart(db, "reserves")[event] or {})[low(who)]
     if original and original.at == at and original.seenAt and original.seen then
         return (ns.whenToMinutes(original.seen) - ns.whenToMinutes(rule.starts)) * 60 > ns.lateGrace()
@@ -246,19 +248,26 @@ local function rememberRefusal(db, r, ctx)
     local rule = ns.raidRule(db, r.event)
     if rule and rule.starts ~= r.starts then return nil, "different raid start" end
     local all, key = ns.pvePart(db, "reserveRefusals"), low(r.subject)
+    local wKey = key .. ":" .. tostring(r.reservedAt)
     local row = all[r.event]
-    local prior = row and row._witnesses and row._witnesses[key]
-    if prior and (prior.at or 0) < ctx.now - REFUSAL_KEEP then removeWitness(all, r.event, row, key) end
+    local prior = row and row._witnesses and row._witnesses[wKey]
+    if prior and (prior.at or 0) < ctx.now - REFUSAL_KEEP then removeWitness(all, r.event, row, wKey) end
     all[r.event] = all[r.event] or {}
     local old = all[r.event][key]
-    if old and old.starts == r.starts and old.at >= r.reservedAt then return r.event, "known" end
-    if not ns.refusalAgreed(all[r.event], key, r.starts .. ":" .. r.reservedAt, ctx.who, ctx.roster, ctx.direct) then
-        all[r.event]._witnesses[key].at = r.at
+    if old and old.starts == r.starts and (old.at == r.reservedAt or (type(old.ats) == "table" and old.ats[r.reservedAt] ~= nil)) then
+        return r.event, "known"
+    end
+    if not ns.refusalAgreed(all[r.event], wKey, r.starts .. ":" .. r.reservedAt, ctx.who, ctx.roster, ctx.direct) then
+        all[r.event]._witnesses[wKey].at = r.at
         ns.trimReserveReports(db, ctx.now)
         return r.event, "pending"
     end
-    all[r.event][key] = {at = r.reservedAt, starts = r.starts, reported = r.at}
-    removeWitness(all, r.event, all[r.event], key)
+    local ats = old and old.starts == r.starts and type(old.ats) == "table" and old.ats or {}
+    if old and old.starts == r.starts and old.at then ats[old.at] = ats[old.at] or old.reported or old.at end
+    ats[r.reservedAt] = r.at
+    local topAt = old and old.starts == r.starts and old.at and old.at > r.reservedAt and old.at or r.reservedAt
+    all[r.event][key] = {at = topAt, ats = ats, starts = r.starts, reported = r.at}
+    removeWitness(all, r.event, all[r.event], wKey)
     ns.trimReserveReports(db, ctx.now)
     ns.pveTrim(db, REFUSAL, r.subject)
     return r.event, "new"
@@ -291,8 +300,9 @@ ns.addPveRecord("udl.raid-reserve", {feature = "raidloot", keep = 45 * 86400, he
     local rule = ns.raidRule(db, r.event)
     if rule and r.when >= rule.starts then return nil, "The raid has started, so reserves are closed" end
     -- 0.254.0 (owner, Decide 216): the time a reserve names is not enough. seen: when it arrived, by this addon's own clock.
-    local seen = not ctx.own and ns.realmWhen and ns.realmWhen() or nil
-    if seen and not ns.validWhen(seen) then seen = nil end
+    local realm = ns.realmWhen and ns.realmWhen() or nil
+    if realm and not ns.validWhen(realm) then realm = nil end
+    local seen = (not ctx.own or (realm and (not rule or realm < rule.starts))) and realm or nil
     local kept = (ns.pvePart(db, "reserves")[r.event] or {})[low(ctx.who)]
     if kept and kept.at >= r.at then return r.event, "known" end
     if refused(db, r.event, rule, ctx.who, r.at) then return nil, ns.LATE_RESERVE end

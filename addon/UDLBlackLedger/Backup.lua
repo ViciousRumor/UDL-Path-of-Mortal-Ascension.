@@ -325,7 +325,11 @@ function ns.receiveRecoverRequest(db, record, sender, me, roster, now)
     local key = tostring(record.character):lower() .. (path and ":path" or "")
     if (db.recoverAnswered[key] or 0) > now - 600 then return nil, "answered within the last ten minutes" end
     db.recoverAnswered[key] = now
-    local decisions, judgments, credits = {}, {}, {}
+    local ranks, decisions, judgments, credits, extras = {}, {}, {}, {}, {}
+    local member = not path and db.members and db.members[tostring(sender):lower()]
+    if member and type(member.records) == "table" then
+        for _, raw in pairs(member.records) do if type(raw) == "string" then ranks[#ranks+1] = raw end end
+    end
     for id, entry in pairs(db.received or {}) do
         if (not path or id == path and entry.status == "Approved") and ns.sameName(entry.character, sender) and entry.decision then decisions[#decisions+1] = entry.decision end
     end
@@ -335,8 +339,23 @@ function ns.receiveRecoverRequest(db, record, sender, me, roster, now)
             if entry.credit then credits[#credits+1] = entry.credit end
         end
     end
+    if not path then
+        for _, entry in pairs(db.epics or {}) do
+            if type(entry) == "table" and ns.sameName(entry.character, sender) then
+                if entry.review then extras[#extras+1] = entry.review end
+                if entry.judgment then extras[#extras+1] = entry.judgment end
+                if entry.credit then extras[#extras+1] = entry.credit end
+            end
+        end
+        for _, deed in pairs(db.campaignDeeds or {}) do
+            if type(deed) == "table" and ns.sameName(deed.character, sender) then
+                if deed.judgment then extras[#extras+1] = deed.judgment end
+                if deed.credit then extras[#extras+1] = deed.credit end
+            end
+        end
+    end
     local list = {}
-    for _, group in ipairs({decisions, judgments, credits}) do
+    for _, group in ipairs({ranks, decisions, judgments, credits, extras}) do
         table.sort(group)
         for _, json in ipairs(group) do list[#list+1] = ns.quote(json) end
     end
@@ -366,7 +385,15 @@ local function signer(record)
     return type(r) == "table" and r.reviewer or nil
 end
 ns.RECOVER_WAIT = 3600   -- seconds an asked recovery stays open
-local ORDER = {["udl.ascension-council-review"] = 1, ["udl.deed-review"] = 2, ["udl.favor-credit"] = 3}
+local ORDER = {
+    ["udl.admission"] = 1, ["udl.promotion"] = 2,
+    ["udl.ascension-council-review"] = 3, ["udl.deed-review"] = 4, ["udl.favor-credit"] = 5,
+    ["udl.epic-review"] = 6, ["udl.epic-judgment"] = 7, ["udl.campaign-judgment"] = 8,
+}
+local function recordAt(r)
+    local rv = type(r.review) == "table" and r.review or type(r.authorization) == "table" and r.authorization
+    return type(rv) == "table" and type(rv.recordedAt) == "string" and rv.recordedAt or ""
+end
 
 -- The member's side. A record is restored once two different Inner Council members have sent it, so no single
 -- officer can write a member's records alone. 0.228.0: the officer who signed a record no longer restores it alone when
@@ -423,6 +450,8 @@ function ns.receiveRecoverBundle(db, record, sender, me, roster)
     end
     table.sort(ready, function(a, b)
         if ORDER[a.record.schema] ~= ORDER[b.record.schema] then return ORDER[a.record.schema] < ORDER[b.record.schema] end
+        local ta, tb = recordAt(a.record), recordAt(b.record)
+        if ta ~= tb then return ta < tb end
         return a.json < b.json
     end)
     local restored = 0

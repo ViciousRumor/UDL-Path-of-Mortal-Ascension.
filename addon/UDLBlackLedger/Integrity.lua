@@ -118,11 +118,12 @@ function ns.integrityReport(db, entry, petitions, roster)
                 needed = true
                 local m = ns.rosterEntry(roster, name)
                 local rank = m and m.rank
-                if answers[name] == true and SENIOR[rank] then met = true end
+                local samePerson = ns.sameName(ns.mainOf(db, name), ns.mainOf(db, member))
+                if answers[name] == true and SENIOR[rank] and not samePerson then met = true end
                 if not seen[key(name)] then
                     seen[key(name)] = true
                     local notes = {}
-                    if ns.sameName(ns.mainOf(db, name), ns.mainOf(db, member)) then notes[#notes+1] = "the member's own alt" end
+                    if samePerson then notes[#notes+1] = "the member's own alt" end
                     if CANDIDATE[rank] then notes[#notes+1] = "a fellow candidate (" .. rank .. ")" end
                     if not rank then notes[#notes+1] = "not a ranked guild member" end
                     local forMember = counts[key(name)] and counts[key(name)][key(member)] or 0
@@ -148,6 +149,22 @@ function ns.integrityReport(db, entry, petitions, roster)
     if needed then
         lines[#lines+1] = met and "Witness rule met: a Knight or Inner Council member confirms it."
             or "Witness rule NOT met: this evidence names guildmates, so a Knight or Inner Council member must confirm it (a witness answer, or attendance they took) before it can be verified."
+    end
+    -- Bone Tree check: warn if an Elective Oath was submitted while its row or chain is still locked.
+    local q = entry.questId and ns.catalog and ns.catalog[entry.questId]
+    if q and q.category == "Elective" and ns.treeOpenFor and entry.draftId then
+        local planEntry = db.received and db.received[entry.draftId]
+        local okPl, draft = pcall(ns.decode, planEntry and planEntry.plan or "")
+        if okPl and type(draft) == "table" then
+            local ver = {}
+            for _, other in ipairs(petitions or {}) do
+                if other.status == "Verified" and ns.deedCounts and ns.deedCounts(other, member, entry.rank, entry.draftId, draft) then
+                    ver[other.questId] = true
+                end
+            end
+            local open, why = ns.treeOpenFor(entry.rank, entry.questId, ver, draft.mandatoryQuestIds)
+            if not open then lines[#lines+1] = "Bone Tree: " .. tostring(why or "this Oath's row is not open yet.") end
+        end
     end
     return lines, needed, met
 end

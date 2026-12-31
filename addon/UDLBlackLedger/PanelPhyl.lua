@@ -61,11 +61,9 @@ function G.phylSpot()
     local a, state, last = ns.runs(db).active, kind == "pvp" and G.phylMatch() or nil, nil
     -- Your last visit here, if a boss fell in it: a run left unfinished is not picked up again.
     for _, rc in ipairs(ns.runs(db).list) do
-        if rc.place == place then
-            if #rc.bosses > 0 then
-                last = {place = place, at = (rc.start or 0) + (rc.minutes or 0) * 60, finished = false}
-                for _, b in ipairs(rc.bosses) do if ns.isFinalBoss(place, b) then last.finished = true end end
-            end
+        if rc.place == place and #rc.bosses > 0 then
+            last = {place = place, at = (rc.start or 0) + (rc.minutes or 0) * 60, finished = false}
+            for _, b in ipairs(rc.bosses) do if ns.isFinalBoss(place, b) then last.finished = true end end
             break
         end
     end

@@ -31,9 +31,12 @@ function ns.cityCount(db, zone, now)
     return n, first and first + ns.CITY_WINDOW or nil
 end
 -- A kill the guild heard of. Returns "done" with the city when it was the tenth, or "counted".
-function ns.cityHear(db, record, now)
+function ns.cityHear(db, record, sender, now)
+    if type(sender) == "number" and now == nil then now, sender = sender, nil end
     local mates, zone = tonumber(record.city), record.zone
-    if record.kind ~= "kill" or record.bg or record.inst or not mates or mates < ns.CITY_MATES or mates > 40 or not ns.leaderCity(zone) then return nil end
+    if record.kind ~= "kill" or record.bg or record.inst or tonumber(record.duel) == 1
+        or not mates or mates < ns.CITY_MATES or mates > 40 or not ns.leaderCity(zone) then return nil end
+    if sender and ns.cityWith and not ns.cityWith(sender) then return nil end
     local b = ns.cityBook(db)
     for key, k in pairs(b.kills) do if now - k.at >= ns.CITY_WINDOW or k.at > now + 600 then b.kills[key] = nil end end
     local key = zone .. "|" .. ns.shortName(tostring(record.enemy or "")):lower()
@@ -54,7 +57,7 @@ local oldNote = ns.noteWarEvent
 function ns.noteWarEvent(db, record, sender, now)
     local a, b = oldNote(db, record, sender, now)
     if a and type(record) == "table" and record.city and ns.cityHook then
-        local what, zone = ns.cityHear(db, record, now)
+        local what, zone = ns.cityHear(db, record, sender, now)
         if what then ns.cityHook(db, what, zone, sender, now) end
     end
     return a, b
@@ -104,6 +107,33 @@ end
 function ns.myFrame(db)
     for _, f in ipairs(ns.framesHeld(db)) do if f.key == (db.ui and db.ui.markFrame) then return f end end
     return nil
+end
+-- Whether this addon's own guild records confirm another member holds a verifiable portrait frame.
+function ns.frameConfirmed(db, name, key, now)
+    if not key or not ns.FRAME_BY[key] then return false end
+    if key == "crown" then
+        local c = db and db.crown
+        if type(c) ~= "table" then return false end
+        if c.holder and ns.sameName(c.holder, name) then return true end
+        for _, r in ipairs(c.reigns or {}) do if type(r) == "table" and ns.sameName(r.by, name) then return true end end
+        return false
+    elseif key == "crypt" then
+        local rites = db and db.rites
+        if type(rites) ~= "table" then return false end
+        for _, list in ipairs({rites.guild or {}, rites.records or {}, rites.mine or {}}) do
+            for _, rec in ipairs(list) do
+                if type(rec) == "table" then
+                    local inRun = ns.sameName(rec.leader, name)
+                    if not inRun then
+                        for _, n in ipairs(rec.with or {}) do if ns.sameName(n, name) then inRun = true; break end end
+                    end
+                    if inRun and (#(rec.kept or {}) >= (ns.RITE_CHAIN_CARDS or 5) or rec.week) then return true end
+                end
+            end
+        end
+        return false
+    end
+    return true
 end
 -- None, then each frame I hold, and around again.
 function ns.nextFrame(db)

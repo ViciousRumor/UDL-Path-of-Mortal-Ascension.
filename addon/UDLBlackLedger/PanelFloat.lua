@@ -901,9 +901,11 @@ function G.stPickRow(s, p, spec, name, room, at, y, wide)
 end
 -- Keys and pins ------------------------------------------------------------------------------------------------------
 function G.pinGo(i)
+    if not G.guildOK() then print("|cffbb9a6eBlack Ledger:|r " .. tostring(G.guildWhy())) return end
     local key = db and db.ui.pins[i]
     if not key then print("|cffbb9a6eBlack Ledger:|r No screen is pinned as number " .. i .. ". Pin one in Settings, Keys") return end
     if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+    if not frame:IsShown() then return end
     G.reach(key)
 end
 function G.pinMove(i)

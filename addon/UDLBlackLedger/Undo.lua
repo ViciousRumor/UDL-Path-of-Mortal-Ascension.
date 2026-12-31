@@ -73,7 +73,7 @@ function ns.journalUndo(changes)
         if same then
             for k in next, c.after do if c.before[k] == nil then t[k] = nil end end
             for k, v in next, c.before do t[k] = v end
-        elseif isList(t) and isList(c.before) and isList(c.after) and #t > 0 then
+        elseif isList(t) and isList(c.before) and isList(c.after) and (#t > 0 or #c.before > 0) then
             mendList(c)
         else
             -- Only the keys this action changed, and only while they still hold what it wrote.

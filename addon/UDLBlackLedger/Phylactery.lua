@@ -176,7 +176,11 @@ function ns.phylLogGroup(r, people, now)
         local k = low(m.name)
         local w = r.with[k] or {from = now}
         r.with[k], w.to = w, now
-        if m.dead then w.died = now end
+        if m.dead then
+            w.died = now
+            w.deaths = type(w.deaths) == "table" and w.deaths or {}
+            if w.deaths[#w.deaths] ~= now then w.deaths[#w.deaths+1] = now end
+        end
     end
 end
 -- What this addon saw of a guildmate's run: "ok", "died" or "no". a: what they asked.
@@ -190,6 +194,9 @@ function ns.phylWitness(db, a, who, main, now)
             local w = r.with[low(who)]
             if not w then return "no" end
             if w.died and w.died >= first - 5 and w.died <= finish + 2 then return "died" end
+            if type(w.deaths) == "table" then
+                for _, dt in ipairs(w.deaths) do if dt >= first - 5 and dt <= finish + 2 then return "died" end end
+            end
             if w.from > first + ns.PHYL_NEAR or w.to < finish - ns.PHYL_NEAR then return "no" end
             if a.kind == "pvp" then
                 if not (r.over and math.abs(r.over - finish) <= ns.PHYL_NEAR and r.began and made <= r.began + ns.PHYL_NEAR) then return "no" end

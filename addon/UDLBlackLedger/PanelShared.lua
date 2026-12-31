@@ -2795,11 +2795,18 @@ end
 
 -- Chat lines go at once: the game lists SendChatMessage as restricted, and may drop a line that comes after your click.
 -- With Chat lines set to wait in Settings (ui.undoChat), guild, party and raid lines wait with the rest.
+function G.sendChat(text, kind, lang, target)
+    if G.chatLocked and G.chatLocked() then return false end
+    local send = rawget(ns.panelEnv, "SendChatMessage") or (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+    if type(send) ~= "function" then return false end
+    local ok = pcall(send, text, kind, lang, target)
+    return ok
+end
 function G.chatLine(text, kind)
     if G.undoOn and not G.undoOn.now and db.ui.undoChat and (kind == "GUILD" or kind == "PARTY" or kind == "RAID") then
         local list = G.undoOn.chat
         list[#list+1] = {text, kind}
-    else SendChatMessage(text, kind) end
+    else G.sendChat(text, kind) end
 end
 
 function G.undoLetGo(p)
@@ -3289,9 +3296,9 @@ function G.bfWhere(name)
     local map, x, y = G.myMapSpot()
     if not (p and map) then return nil end
     local px, py = G.gm.onMap(p, map)
-    local w, h
-    if C_Map and C_Map.GetMapWorldSize then w, h = C_Map.GetMapWorldSize(map) end
-    if not (px and w and h) then return nil end
+    local okW, w, h
+    if C_Map and C_Map.GetMapWorldSize then okW, w, h = pcall(C_Map.GetMapWorldSize, map) end
+    if not (px and okW and w and h and w > 0 and h > 0) then return nil end
     local east, north = (px - x) * w, -(py - y) * h
     local word, angle = ns.compassWord(east, north)
     return math.sqrt(east * east + north * north), word, angle, {mapID = p.mapID, x = p.x, y = p.y, name = ns.shortName(name)}
@@ -5559,6 +5566,7 @@ end
 -- /bl alert and a few letters of its name: opens that alert's choices.
 function G.alertCmd(rest)
     if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end   -- 0.253.0: it said the Alert center is open with the window closed
+    if not frame:IsShown() then return end
     local want = tostring(rest or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if want == "reset" then return G.resetAlerts() end
     if want ~= "" then
@@ -6065,6 +6073,7 @@ function G.tourStart()
     local keys = G.tourList()
     assert(#keys > 0, "No screens to walk")
     if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+    if not frame:IsShown() then return end
     G.tour = {keys = keys, at = 1}
     db.ui.tourOffered = true
     showView(keys[1])
@@ -6298,6 +6307,7 @@ function G.onLauncherClick(mouse)
     if mouse == "RightButton" and G.menuRight() then return
     elseif mouse == "RightButton" then
         if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+        if not frame:IsShown() then return end
         G.openTab("settings")
     else
         SlashCmdList.UDLBLACKLEDGER()
@@ -8573,8 +8583,9 @@ function G.helperRead(op, index, size)
         return c
     end
     local real, people, wire, since = db, roster, courier, G.speedFrom
-    local nav, view, hist, shown = G.nav, activeView, G.history, frame:IsShown()
+    local nav, view, hist, shown, savedCan = G.nav, activeView, G.history, frame:IsShown(), G.can
     local wasPrint, wasTimer = rawget(ns.panelEnv, "print"), rawget(ns.panelEnv, "C_Timer")
+    G.can = copy(savedCan or {})
     local function quiet() end
     local function diagnostics()
         local failed, flags = {}, {}
@@ -8736,7 +8747,7 @@ function G.helperRead(op, index, size)
     end
     rawset(ns.panelEnv, "print", wasPrint)
     rawset(ns.panelEnv, "C_Timer", wasTimer)
-    G.measuring, G.nav, activeView, G.history = nil, nav, view, hist
+    G.measuring, G.nav, activeView, G.history, G.can = nil, nav, view, hist, savedCan
     G.account = account
     db, roster, courier, G.speedFrom = real, people, wire, since
     for k,value in pairs(samples) do G[k]=value end

@@ -188,8 +188,10 @@ function ns.receiveEscort(db, record, sender, roster, me, now, groupedWith)
     local all = ns.escorts(db)
     if record.schema == "udl.escort" then
         if type(record.id) ~= "string" then return nil, "invalid record" end
+        local practice = ns.panel and ns.panel.practiceSends and ns.panel.practiceSends()
+        local lvl = (not practice and tonumber(member.level) and tonumber(member.level) > 0) and tonumber(member.level) or (tonumber(record.level) or 0)
         all[record.id] = all[record.id] or {id = record.id, by = short(sender), from = tostring(record.from):sub(1, 60), to = tostring(record.to):sub(1, 60),
-            level = tonumber(record.level) or 0, at = tonumber(record.at) or now, escorts = {}, state = "Open"}
+            level = lvl, at = tonumber(record.at) or now, escorts = {}, state = "Open"}
         for k, e in pairs(all) do if (e.at or 0) < now - 86400 then all[k] = nil end end
         -- 0.253.0: one traveller asks only so often.
         local rows = {}

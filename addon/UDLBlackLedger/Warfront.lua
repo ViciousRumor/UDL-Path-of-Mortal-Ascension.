@@ -95,7 +95,7 @@ function ns.warfrontChanges(prev, sites, guild)
         local p = prev and prev[s.key]
         local ours = sameGuild(s.holder, guild)
         if prev then
-            if s.status == "held" and ours and not (p and p.status == "held" and sameGuild(p.holder, guild)) then
+            if s.status == "held" and ours and not (p and sameGuild(p.holder, guild)) then
                 events[#events+1] = {kind = "captured", site = s}
             elseif s.status == "in_progress" and ours and not (p and p.status == "in_progress") then
                 events[#events+1] = {kind = "attacked", site = s}

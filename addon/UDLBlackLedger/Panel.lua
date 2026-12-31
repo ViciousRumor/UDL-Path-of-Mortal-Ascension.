@@ -1391,7 +1391,7 @@ function G.notice(kind, text)
 end
 
 -- 0.253.0: the screens only some ranks have. One that is open when the rank goes, or was kept from before a reload, closes.
-G.RANK_SCREENS = {examine = {Knight = true}}
+G.RANK_SCREENS = {examine = {Knight = true}, blooding = {["Inner Council"] = true, Knight = true, Squire = true}}
 for _, key in ipairs({"council", "deeds", "ranks", "trials", "operations", "cdeeds", "orderexams", "ordermentor", "seals", "watch", "membernotes", "rosterbook", "postnotice"}) do
     G.RANK_SCREENS[key] = {["Inner Council"] = true}
 end
@@ -1477,6 +1477,7 @@ function G.shutWho(key)
     local title, may = G.titles[key] or "That screen", G.RANK_SCREENS[key]
     if G.RIGHT_WHO[key] then return title .. " is closed. It is for " .. G.RIGHT_WHO[key] end
     if not may then return title .. " is not for your guild rank" end
+    if may.Squire then return title .. " is for Squires, Knights and Inner Council" end
     return title .. " is for " .. (may.Knight and (may["Inner Council"] and "Knights and Inner Council" or "Knights") or "Inner Council")
 end
 
@@ -2011,7 +2012,7 @@ G.sayCodeButton = action(views.evidence, 466, 80, "Say code", function()
     assert(current(), "No approved Path yet. Plan yours, and Inner Council seals it")
     local code = db.evidenceCodes and db.evidenceCodes[db.path.id .. "/" .. current()]
     assert(code, "Open the quest's evidence first")
-    SendChatMessage("Black Ledger evidence code " .. code, "SAY")
+    assert(G.sendChat("Black Ledger evidence code " .. code, "SAY"), "Chat is not available right now")
     return "Code said in /say. Take your screenshot with it showing in chat."
 end)
 G.byHandButton = action(views.evidence, 0, 84, "By hand", function() return G.toggleByHand() end)
@@ -3152,7 +3153,7 @@ G.blPostButton = action(views.wars, 490, 110, "Post in General", function()
     local text = ("<Undead Lords> Black List: %s. Myrkul waits."):format(table.concat(names, ", "))
     local channel = ns.findChannel("General", GetChannelName)
     assert(channel, "Join General first")
-    SendChatMessage(text:sub(1, 255), "CHANNEL", nil, channel)
+    assert(G.sendChat(text:sub(1, 255), "CHANNEL", nil, channel), "Chat is not available right now")
     return "Black List posted in General."
 end)
 G.blPostButton:Hide()
@@ -3332,7 +3333,7 @@ G.avengeThank = action(views.souls, 288, 130, "Thank avenger", function()
     assert(courier and G.guildOK(), G.guildWhy())
     a.thanked = true
     local json = ns.buildThanks(me, a.by, "Avenged me against " .. a.enemy, time())
-    ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
+    G.logDeed("thanks", "Thanked " .. a.by, {name = a.by})
     courier.post(json, {[ns.shortName(a.by)] = true}, "Thanks")
     refresh()
     return "Thanks sent to " .. a.by .. "."
@@ -3689,13 +3690,13 @@ G.esTo = G.bottomField(views.lfg, "UDLBlackLedgerEscortTo", 224, 40, 110, "To")
 G.esTo.label:SetPoint("BOTTOMLEFT", views.lfg, "BOTTOMLEFT", 198, 44)
 G.esWidgets = {G.esList, G.esFrom, G.esFrom.label, G.esTo, G.esTo.label,
     action(views.lfg, 380, 110, "Escort needed", function()
-        G.esSend(ns.buildEscort(me, G.esFrom:GetText(), G.esTo:GetText(), G.esLevel(true), time()))
+        G.esSend(ns.buildEscort(me, G.esFrom:GetText(), G.esTo:GetText(), G.esLevel(true), G.serverNow()))
         G.esFrom:SetText(""); G.esTo:SetText("")
         return "Guildmates see you need an escort."
     end, 31),
     action(views.lfg, 494, 70, "Take", function()
         local low = false
-        for _, e in ipairs(ns.openEscorts(db, time())) do
+        for _, e in ipairs(ns.openEscorts(db, G.serverNow())) do
             -- 0.253.0: one you are too low for does not stand in the way of the next.
             local mine = not ns.sameName(e.by, me) and not e.escorts[ns.shortName(me)]
             local may = mine and ns.mayEscort(e, roster[me] and roster[me].level)
@@ -3714,7 +3715,7 @@ G.esWidgets = {G.esList, G.esFrom, G.esFrom.label, G.esTo, G.esTo.label,
         for name in pairs(e.escorts) do
             -- 0.268.0 (owner, Decide 293): the journey took time. An escort who took it under 3 minutes ago is not counted.
             if G.groupedWith(name) then   -- 0.261.0: or /bl practice group
-                if ns.escortWith(e, name, time()) < ns.ESCORT_MIN_SECONDS then soon = true
+                if ns.escortWith(e, name, G.serverNow()) < ns.ESCORT_MIN_SECONDS then soon = true
                 elseif not ns.escortMoved(e, name) then waiting = true
                 else list[#list+1] = name end
             end
@@ -3734,7 +3735,7 @@ function G.refreshLfg()
     for _, w in ipairs(G.esWidgets) do w:SetShown(on) end
     if not on then return end
     local lines = {}
-    for i, e in ipairs(ns.openEscorts(db, time())) do
+    for i, e in ipairs(ns.openEscorts(db, G.serverNow())) do
         if i > 3 then break end
         local n = 0
         for _ in pairs(e.escorts) do n = n + 1 end
@@ -3743,7 +3744,7 @@ function G.refreshLfg()
     G.esList:SetText(#lines > 0 and table.concat(lines, "\n") or "")
     -- 0.202.0: Take and Arrived show only when there is an escort to take, or one of yours to end.
     local take = false
-    for _, e in ipairs(ns.openEscorts(db, time())) do
+    for _, e in ipairs(ns.openEscorts(db, G.serverNow())) do
         if not ns.sameName(e.by, me) and not e.escorts[ns.shortName(me)] then take = true end
     end
     G.esWidgets[7]:SetShown(take)
@@ -4687,7 +4688,7 @@ G.once(function()
         if event == "QUEST_TURNED_IN" then
             local title = G.kyTitles and G.kyTitles[a]
             if not title and C_QuestLog and C_QuestLog.GetTitleForQuestID then local ok, t = pcall(C_QuestLog.GetTitleForQuestID, a); title = ok and t or nil end
-            if db and type(title) == "string" and ns.attuneTurnedIn(db, title) then G.kyDirty = true end
+            if db and type(title) == "string" and ns.attuneTurnedIn(db, title, a) then G.kyDirty = true end
         elseif event == "QUEST_LOG_UPDATE" then
             -- Titles by id, kept for the turn-in: the quest has left the log by then.
             G.kyTitles = G.kyTitles or {}
@@ -4806,8 +4807,8 @@ function G.onHonorKillGained(gain)
     if not ok then error(err, 0) end
     local m = G.featureOn("bloodmoon") and not G.instanceKind() and ns.bloodMoonNow(db, G.serverNow())
     if m and (m.mine or 0) < ns.BLOODMOON_SOULS_MAX then
-        m.mine = (m.mine or 0) + ns.BLOODMOON_SOULS
-        G.addBonusSouls(ns.BLOODMOON_SOULS, true)
+        local got = G.addBonusSouls(ns.BLOODMOON_SOULS)
+        if got and got > 0 then m.mine = (m.mine or 0) + got end
     end
     if m and G.drawTracker then pcall(G.drawTracker, "bloodmoon") end
 end
@@ -5848,6 +5849,7 @@ end)
 G.CHAT_TAG_EVENTS = {"CHAT_MSG_GUILD", "CHAT_MSG_OFFICER", "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER", "CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER",
     "CHAT_MSG_WHISPER", "CHAT_MSG_INSTANCE_CHAT", "CHAT_MSG_INSTANCE_CHAT_LEADER"}
 function G.chatFilter(_, _, msg, author, ...)
+    if not G.guildOK() then return false end
     local ok, tag = pcall(G.altTag, author)
     if ok and tag and G.readable(msg) and type(msg) == "string" then return false, tag .. msg, author, ... end
     return false
@@ -6089,7 +6091,7 @@ G.attachDatePicker(UDLBlackLedgerOpEnd)
 action(views.judgments, 0, 136, "Import judgment", function()
     assert(current(), "No approved Path yet. Plan yours, and Inner Council seals it")
     local pasted = ns.decode(judgmentInput:GetText())
-    assert(ns.unsealedImportAllowed(pasted), ns.UNSEALED_IMPORT)
+    assert(ns.unsealedImportAllowed(pasted, db), ns.UNSEALED_IMPORT)
     local id, judgment = ns.judgment(db.path, pasted)
     assert(ns.storeJudgment(db, id, judgment), "This judgment or a newer one is already loaded")
     for index, questId in ipairs(db.path.quests) do
@@ -6244,7 +6246,24 @@ action(views.deeds, 296, 130, "Send judgment", function()
     G.reviewCheck(deedNotes, "deeds", G.reviewOwner(row))
     G.reviewCheck(deedReference, "deedsRef", G.reviewOwner(row))
     G.undoCheck(row.entry.status, judgmentOutcomes[judgmentIndex], row.entry.credit or row.entry.creditProposed or db.creditsIssued and db.creditsIssued[row.key], "deed")
-    if judgmentOutcomes[judgmentIndex] == "Verified" then G.assertWitnessRule(row.entry) end
+    if judgmentOutcomes[judgmentIndex] == "Verified" then
+        G.assertWitnessRule(row.entry)
+        local q = row.entry.questId and ns.catalog and ns.catalog[row.entry.questId]
+        if q and q.category == "Elective" and ns.treeOpenFor and row.entry.draftId then
+            local planEntry = db.received and db.received[row.entry.draftId]
+            local okPl, draft = pcall(ns.decode, planEntry and planEntry.plan or "")
+            if okPl and type(draft) == "table" then
+                local ver = {}
+                for _, other in pairs(db.petitions or {}) do
+                    if other.status == "Verified" and ns.deedCounts and ns.deedCounts(other, row.entry.character, row.entry.rank, row.entry.draftId, draft) then
+                        ver[other.questId] = true
+                    end
+                end
+                local open, why = ns.treeOpenFor(row.entry.rank, row.entry.questId, ver, draft.mandatoryQuestIds)
+                assert(open, why or "This Sworn Oath is not open on the Bone Tree yet")
+            end
+        end
+    end
     local json = ns.buildJudgment(row.entry.json, {outcome = judgmentOutcomes[judgmentIndex],
         reference = G.refText(deedReference, row.entry.character), notes = deedNotes:GetText(), reviewer = me,
         picks = ns.pathPicked(db, ns.decode(row.entry.json).draftId)})
@@ -6403,6 +6422,8 @@ action(views.trials, 296, 130, "Send to Squire", function()
     G.undoCheck(offered and row.entry.status or okKept and type(keptReview) == "table" and keptReview.status or row.entry.status, choices[trialOutcome],
         row.entry.credit or row.entry.creditProposed or db.creditsIssued and db.creditsIssued["epic|" .. row.draftId], "Epic Quest")
     local input = {outcome = choices[trialOutcome], reviewer = me, reference = G.refText(trialReference, row.entry.character), notes = trialNotes:GetText()}
+    if offered then assert(type(row.entry.petition) == "string", "The Squire's offering has not arrived here yet")
+    else assert(type(row.entry.customization) == "string", "The Mentor's chapters have not arrived here yet") end
     local json = offered and ns.buildEpicJudgment(row.entry.petition, input) or ns.buildEpicReview(row.entry.customization, input)
     local members = {[ns.shortName(row.entry.character)] = true}
     if row.entry.mentor then members[row.entry.mentor] = true end
@@ -6647,6 +6668,7 @@ action(views.cdeeds, 296, 200, "Send campaign judgment", function()
     assert(row, "Select a campaign deed first")
     local outcomes = {"Verified", "Revision required", "Rejected"}
     G.undoCheck(row.deed.status, outcomes[cdeedOutcome], row.deed.credit or row.deed.creditProposed or db.creditsIssued and db.creditsIssued["campaign|" .. row.key], "campaign deed")
+    assert(type(row.deed.petition) == "string", "The member's petition has not arrived here yet")
     local json = ns.buildCampaignJudgment(row.deed.petition, row.deed.testimony, {outcome = outcomes[cdeedOutcome], reviewer = me,
         reference = G.refText(UDLBlackLedgerCDeedReference, row.deed.character), notes = UDLBlackLedgerCDeedNotes:GetText()})
     local members = {[ns.shortName(row.deed.character)] = true, [row.deed.leader] = true}
@@ -7887,18 +7909,23 @@ end
 _G.BINDING_NAME_UDLBLACKLEDGER_PROOF = "Capture proof for your current Oath"
 _G.BINDING_NAME_UDLBLACKLEDGER_PHYLACTERY = "Open the Phylactery"
 function _G.UDLBlackLedger_CaptureProof(fromKey)
+    if not G.guildOK() then print("|cffbb9a6eBlack Ledger:|r " .. tostring(G.guildWhy())) return end
     local prior = G.playFacts and G.proof
     local ok, msg = pcall(function() return G.captureProof(db and db.path and current() or nil, "key") end)
     if G.playFacts and fromKey == true and ok and G.proof and G.proof ~= prior then pcall(G.actionSeen, "proofKey") end
     if type(msg) == "string" and msg ~= "" then print("|cffbb9a6eBlack Ledger:|r " .. (ok and msg or ns.plainError(msg))) end
 end
 function _G.UDLBlackLedger_Phylactery()
+    if not G.guildOK() then print("|cffbb9a6eBlack Ledger:|r " .. tostring(G.guildWhy())) return end
     G.slash.phylactery("")
     if G.playFacts then pcall(G.actionSeen, "box") end
 end
 -- 0.105.0: the one search has one key, and /bl search.
 _G.BINDING_NAME_UDLBLACKLEDGER_SEARCH = "Search the Black Ledger"
-function _G.UDLBlackLedger_Search() G.searchOpen("") end
+function _G.UDLBlackLedger_Search()
+    if not G.guildOK() then print("|cffbb9a6eBlack Ledger:|r " .. tostring(G.guildWhy())) return end
+    G.searchOpen("")
+end
 ns.addTest({key = "search", about = "Search for phylactery: the action, and a switch you can change in the result", run = function()
     G.searchOpen("phylactery")
     local n = #(G.findResults or {})
@@ -8225,6 +8252,7 @@ function G.runExtra(out, max)
 end
 G.oldEzChatFilter = G.chatFilter
 function G.chatFilter(self, event, msg, author, ...)
+    if not G.guildOK() then return false end
     local changed
     if db and db.ui and G.readable(msg) and type(msg) == "string" and msg:find("[UDL ", 1, true) and G.featureOn("chatlinks") then
         local ok, new, n, runs = pcall(ns.linkify, msg, G.readable(author) and type(author) == "string" and author or nil)
@@ -8421,10 +8449,13 @@ afterReceive = function(kind, reason)
                 .. " by " .. tostring(e.organizer) .. ". Open the Calendar in /blackledger.")
         end
     elseif kind == "bounty-claim" and courier and reason then
-        -- Named as a witness? Confirm only if this character's own combat log saw that killing blow.
+        -- Named as a witness? Confirm only if this character's own combat log saw that killing blow recently.
+        local claimId = tostring(reason):match("|([^|]+)$") or reason
         for _, b in pairs(db.bounties or {}) do
-            local c = b.claims and b.claims[reason]
-            if c and c.witnesses[ns.bountyName(me)] == false then
+            local c = b.claims and b.claims[claimId]
+            local kAt = c and ns.stampTime and ns.stampTime(c.killedAt)
+            local recent = not kAt or math.abs(G.serverNow() - kAt) <= 300
+            if c and recent and c.witnesses[ns.bountyName(me)] == false then
                 -- An honorable-kill claim: this character also got the honorable kill just now and saw the target.
                 local sawIt = G.seenTarget and G.seenTarget[ns.bountyName(b.target)] and time() - G.seenTarget[ns.bountyName(b.target)] < 300
                 local alsoHK = db.recentHK and time() - db.recentHK < 120
@@ -8439,7 +8470,9 @@ afterReceive = function(kind, reason)
                     end
                 end
             end
-            if c and not ns.sameName(c.hunter, me) then
+            local annKey = "bclaim:" .. tostring(b.id) .. ":" .. tostring(claimId)
+            if c and recent and not G.announced[annKey] and not ns.sameName(c.hunter, me) then
+                G.announced[annKey] = true
                 G.notice("bounties", "Black Ledger: " .. tostring(c.hunter) .. " claimed the bounty on " .. tostring(b.target) .. ".")
             end
         end
@@ -8558,6 +8591,7 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
             if id then G.autoProof(id, "level " .. lvl) end
         end)
     end
+    if event == "LOOT_OPENED" then pcall(G.ntLootOpen); return end
     if event == "CHAT_MSG_LOOT" then pcall(G.onGearLoot, loaded); pcall(G.rlLoot, loaded) end
     if event == "CHAT_MSG_SYSTEM" then pcall(G.onSystemLine, loaded); return end
     if G.runEvents[event] then pcall(G.onRunEvent, event, loaded, text, channel, sender, ...) end
@@ -8659,6 +8693,8 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
                 end
             end)
         end
+        G.inCombat = (InCombatLockdown and InCombatLockdown() == true) or (UnitAffectingCombat and UnitAffectingCombat("player") == true) or false
+        ns.cityWith = G.cityWith
         pcall(G.phylLogin)
         startCourier()
         pcall(G.typedBack)
@@ -8667,6 +8703,7 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
         pcall(self.RegisterEvent, self, "SCREENSHOT_SUCCEEDED")
         pcall(self.RegisterEvent, self, "SCREENSHOT_FAILED")
         pcall(self.RegisterEvent, self, "UNIT_SPELLCAST_SUCCEEDED")
+        pcall(self.RegisterEvent, self, "LOOT_OPENED")
         pcall(self.RegisterEvent, self, "PLAYER_GUILD_UPDATE")
         self:RegisterEvent("PLAYER_REGEN_DISABLED")
         self:RegisterEvent("PLAYER_REGEN_ENABLED")

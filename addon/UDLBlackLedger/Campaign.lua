@@ -263,6 +263,7 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         local key = assignmentKey(a)
         local deed = deeds[key]
         if not deed or not deed.petition then return nil, "no matching petition here" end
+        if deed.status == "Verified" then return nil, "campaign deed is already verified" end
         -- 0.228.0: the Knight this addon holds as the deed's leader testifies, and nobody else.
         if not ns.sameName(deed.leader, sender) or (senderRank ~= "Knight" and senderRank ~= "Inner Council") then return nil, "only the appointed Knight testifies" end
         deed.testimony = minified
@@ -273,18 +274,24 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         if senderRank ~= "Inner Council" or not (type(r) == "table" and r.role == "Inner Council" and ns.sameName(r.reviewer, sender)) then
             return nil, "sender is not Inner Council"
         end
-        if type(a) ~= "table" then return nil, "invalid judgment" end
+        if type(a) ~= "table" or not (record.status == "Verified" or record.status == "Revision required" or record.status == "Rejected") or record.favorAwarded ~= false then return nil, "invalid judgment" end
         if not (ns.sameName(a.character, me) or ns.sameName(a.leader, me) or myRank == "Inner Council") then
             return nil, "not for this character"
         end
         local key = assignmentKey(a)
         -- 0.253.0: a judgment that comes late never undoes a newer one.
-        if deeds[key] and ns.keptIsNewer(deeds[key].judgment, record) then return "campaign-judgment", key end
+        if deeds[key] and ns.keptIsNewer(deeds[key].judgment, record, roster) then return "campaign-judgment", key end
         local deed = deeds[key] or {character = a.character, questId = a.questId, campaign = a.campaign, leader = a.leader,
             operationCreatedAt = a.operationCreatedAt}
-        if ns.keptIsNewer(deed.judgment, record) then return "campaign-judgment", key end
+        if ns.keptIsNewer(deed.judgment, record, roster) then return "campaign-judgment", key end
         local why = ns.undoRefused(deed.status, record, sender, roster, deed.credit or db.creditsIssued and db.creditsIssued["campaign|" .. key])
         if why then return nil, why end
+        local petJson = ns.jsonPart(minified, "petition")
+        local asgJson = petJson and ns.jsonPart(petJson, "assignment")
+        local witJson = ns.jsonPart(minified, "testimony")
+        if not deed.petition and petJson then deed.petition = petJson end
+        if not deed.assignment and asgJson then deed.assignment = asgJson end
+        if not deed.testimony and witJson then deed.testimony = witJson end
         deed.judgment, deed.status = minified, record.status
         deeds[key] = deed
         return "campaign-judgment", key

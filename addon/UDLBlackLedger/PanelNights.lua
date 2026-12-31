@@ -256,7 +256,15 @@ end
 -- Guild contest. ------------------------------------------------------------------------------------------------------------------------
 function G.ntFished()
     if G.practice then return true end
+    if G.ntFishLoot == false then return false end
     return G.ntFishAt ~= nil and time() - G.ntFishAt <= 35
+end
+function G.ntLootOpen()
+    if IsFishingLoot then
+        local ok, fish = pcall(IsFishingLoot)
+        G.ntFishLoot = ok and fish == true or false
+        if not G.ntFishLoot then G.ntFishAt = nil end
+    end
 end
 -- Your own cast: a fishing line stays out for half a minute at most. Any other cast ends it.
 function G.ntCast(unit, a, b)
@@ -264,6 +272,7 @@ function G.ntCast(unit, a, b)
     local id = tonumber(b) or tonumber(a)
     local ok, name = pcall(C_Spell and C_Spell.GetSpellName or GetSpellInfo or error, id)
     G.ntFishAt = ok and G.readable(name) and name == "Fishing" and time() or nil
+    if G.ntFishAt then G.ntFishLoot = nil end
 end
 function G.ntLoot(text)
     if not (G.evAny("contest") and type(text) == "string" and G.readable(text)) then return end
@@ -631,6 +640,10 @@ function G.ntCtx(ctx)
         if i == 0 or UnitExists and UnitExists(unit) and not (UnitIsUnit and G.readableOr(UnitIsUnit(unit, "player"))) then
             local class = UnitClass and select(2, UnitClass(unit))
             if G.readable(class) and class then ctx.classes[#ctx.classes+1] = class end
+            if UnitIsGroupLeader and G.readableOr(UnitIsGroupLeader(unit)) then
+                local lvl = UnitLevel and tonumber(G.readableOr(UnitLevel(unit)))
+                if lvl and lvl > 0 then ctx.lead = lvl end
+            end
         end
     end
     return ctx

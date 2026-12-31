@@ -2921,8 +2921,8 @@ G.oldCwRunOver = G.rpRunOver
 function G.rpRunOver(recap) pcall(G.cwRunOver, recap); return G.oldCwRunOver(recap) end
 -- Thanks of Daily tasks, counted by kind.
 G.oldCwSocial = ns.receiveSocial
-function ns.receiveSocial(d, json, record, sender, who, list)
-    local kind, what = G.oldCwSocial(d, json, record, sender, who, list)
+function ns.receiveSocial(d, json, record, sender, who, list, now)
+    local kind, what = G.oldCwSocial(d, json, record, sender, who, list, now)
     if kind == "thanks" and d == ns.pveDb() then pcall(G.cwThanked, sender, record.reason) end
     return kind, what
 end

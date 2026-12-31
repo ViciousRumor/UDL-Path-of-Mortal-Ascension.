@@ -179,6 +179,9 @@ function ns.noteWarEvent(db, record, sender, now)
     elseif record.kind == "kill" then
         e.weKilled = e.weKilled + 1
         e.week[week].weKilled = e.week[week].weKilled + 1
+        e.lastKillAt, e.lastKillBy = now, short(sender)
+        e.lastKillBg = tonumber(record.bg) == 1 or nil
+        e.lastKillDuel = tonumber(record.duel) == 1 or nil
     end
     e.lastSeen, e.lastZone, e.lastBy = now, record.zone, short(sender)
     e.lastBg = tonumber(record.bg) == 1 or nil   -- 0.255.0: for a war tag on this report (Wars.lua)

@@ -140,6 +140,16 @@ local function adopt(db, r, now)
             return "blacklist-added", r.name
         end
         for i = #list, 1, -1 do if ns.sameName(list[i].name, r.name) then table.remove(list, i) end end
+        if type(db.kept) == "table" then
+            for k, entry in pairs(db.kept) do
+                if type(entry) == "table" and type(entry.json) == "string" and entry.json:find('"udl.blacklist"', 1, true) then
+                    local okB, old = pcall(ns.decode, entry.json)
+                    if okB and type(old) == "table" and old.schema == "udl.blacklist" and old.op == "add" and tostring(old.season) == key and ns.sameName(old.name, r.name) then
+                        db.kept[k] = nil
+                    end
+                end
+            end
+        end
         return "blacklist-removed", r.name
     end
 end
@@ -274,12 +284,12 @@ function ns.receiveWarTag(db, record, sender, roster, now)
     -- Only a kill this member reported in the last 10 minutes, of an enemy whose guild was not shown.
     local g = db.guildWar
     local e = type(g) == "table" and type(g.enemies) == "table" and g.enemies[short(record.enemy)]
-    if not e or not ns.sameName(e.lastBy or "", short(sender)) or (e.lastSeen or 0) < now - 600 then return nil, "no such kill" end
+    if not e or e.lastKillDuel or not ns.sameName(e.lastKillBy or "", short(sender)) or (e.lastKillAt or 0) < now - 600 then return nil, "no such kill" end
     if trim(e.guild) ~= "" then return nil, "the game showed this enemy's guild" end
     if not ns.warOn(db, record.guild) then return nil, "no war on that guild" end
     e.guild = trim(record.guild)
     -- 0.255.0: a tag is for the kill that was told, so a kill in a battleground stays one.
-    return "war-tag", ns.warNoteEvent(db, {kind = "kill", enemy = record.enemy, guild = record.guild, zone = record.zone, bg = e.lastBg and 1 or nil}, sender, now)
+    return "war-tag", ns.warNoteEvent(db, {kind = "kill", enemy = record.enemy, guild = record.guild, zone = record.zone, bg = e.lastKillBg and 1 or nil}, sender, now)
 end
 
 -- Black List sightings reach the guild like a Kill on Sight alert.

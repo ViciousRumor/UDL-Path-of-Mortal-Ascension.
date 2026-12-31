@@ -543,9 +543,12 @@ function G.rsWhisper(item, p)
     G.rsTold = G.rsTold or {}
     assert(not G.rsTold[item.name .. p.name], p.name .. " has been whispered about " .. item.name)
     local text = ("I found %s and cannot use it. Do you want it?"):format(item.link or "[" .. item.name .. "]")
+    if G.practice then
+        G.rsTold[item.name .. p.name] = true
+        return "In the real game this whispers " .. p.name .. ": " .. text
+    end
+    assert(G.sendChat(text, "WHISPER", nil, p.full or p.name), "Chat is not available right now")
     G.rsTold[item.name .. p.name] = true
-    if G.practice then return "In the real game this whispers " .. p.name .. ": " .. text end
-    SendChatMessage(text, "WHISPER", nil, p.full or p.name)
     return "Whispered " .. p.name .. " about " .. item.name
 end
 

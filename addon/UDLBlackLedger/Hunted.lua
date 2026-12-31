@@ -438,7 +438,7 @@ function ns.receiveHunted(db, record, sender, me, roster, now)
         local c = ns.crown(db)
         c.holder, c.thief = str(cr.holder) and short(str(cr.holder)) or nil, str(cr.thief) and short(str(cr.thief)) or nil
         c.since, c.stolen = c.holder and num(cr.since) or nil, c.thief and num(cr.stolen) or nil
-        if c.holder then c.thief, c.stolen = nil, nil end
+        if c.holder then c.thief, c.stolen = nil, nil else c.status, c.lost = nil, nil end
     end
     return "hunted-ladder", short(sender)
 end

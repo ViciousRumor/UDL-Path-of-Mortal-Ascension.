@@ -83,7 +83,7 @@ end
 -- gone(name): true for one who is no longer in the guild. Asked at each kill, so every addon frees the Crown at the same event.
 function ns.crownNoteEvent(db, record, sender, now, me, gone)
     local out = {}
-    if tonumber(record.bg) == 1 then return out end
+    if tonumber(record.bg) == 1 or tonumber(record.inst) == 1 or tonumber(record.duel) == 1 then return out end
     local c = ns.crown(db)
     local enemy = short(record.enemy)
     if enemy == "" then return out end
@@ -228,7 +228,7 @@ function ns.receiveCrown(db, record, sender, roster, now)
     if record.kind == "status" then
         if not same(c.holder, by) then return nil, "not the holder" end
         c.status = {zone = type(record.zone) == "string" and record.zone:sub(1, 60) or nil, at = now}
-        local g = math.max(0, math.min(100000, math.floor(tonumber(record.glory) or 0)))
+        local g = math.max(0, math.min(10080, math.floor(tonumber(record.glory) or 0)))
         local week = ns.weekKey(now)
         c.glory[week] = type(c.glory[week]) == "table" and c.glory[week] or {}
         c.glory[week][by] = math.max(c.glory[week][by] or 0, g)
@@ -246,7 +246,7 @@ end
 
 -- Yards between two points on one map, from the map's size in yards.
 function ns.yardsApart(w, h, x1, y1, x2, y2)
-    if not (w and h and x1 and y1 and x2 and y2) then return nil end
+    if not (w and h and w > 0 and h > 0 and x1 and y1 and x2 and y2) then return nil end
     return math.sqrt(((x1 - x2) * w) ^ 2 + ((y1 - y2) * h) ^ 2)
 end
 -- The Wraith Walk ------------------------------------------------------------------------------------------------

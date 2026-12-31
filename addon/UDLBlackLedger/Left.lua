@@ -72,9 +72,13 @@ end
 function ns.buildLeftTake(me, name, now)
     return '{"schema":"udl.newcomer-take","version":1,"by":' .. ns.quote(me) .. ',"name":' .. ns.quote(name) .. ',"at":' .. math.floor(now) .. "}"
 end
-function ns.receiveLeftTake(db, json, record, sender, me, roster)
-    if not roster[sender] or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
+function ns.receiveLeftTake(db, json, record, sender, me, roster, now)
+    local senderMember = roster[sender]
+    if not senderMember or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
+    if ns.sameName(record.name, sender) then return nil, "nobody takes themselves" end
     if ns.sameName(record.name, me) then return nil, "not for you" end
+    local senderRank = senderMember.rank
+    if senderRank ~= "Knight" and senderRank ~= "Inner Council" then return nil, "only Knights and Inner Council take newcomers" end
     local rank = roster[me] and roster[me].rank
     local b, k = ns.leftBook(db), low(record.name)
     if rank ~= "Knight" and rank ~= "Inner Council" and not b.members[k] then return nil, "not for you" end
@@ -82,8 +86,11 @@ function ns.receiveLeftTake(db, json, record, sender, me, roster)
     local known = false
     for name in pairs(roster) do if low(name) == k then known = true end end
     if not known then return nil, "not a guild member" end
-    local old, at = b.taken[k], tonumber(record.at) or 0
-    if old and (old.at < at or old.at == at and low(old.by) <= low(sender)) then return nil, "taken already" end
+    local at = tonumber(record.at)
+    now = now or (GetServerTime and GetServerTime() or time())
+    if not at or at <= 0 or at > now + 600 then return nil, "invalid time" end
+    local old = b.taken[k]
+    if old and (old.at < at or old.at == at and low(old.by) <= low(sender) or (old.at - at) > 300) then return nil, "taken already" end
     b.taken[k] = {by = short(sender), name = short(record.name), at = at, json = json}
     return "newcomer-take", b.taken[k]
 end

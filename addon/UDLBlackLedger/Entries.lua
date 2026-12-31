@@ -78,7 +78,7 @@ function ns.prefillRecord(db, character, roster)
     -- 0.254.0: a quest counts once, also when an earlier Path of this rank and the newest both hold a deed for it.
     local told, paid = {}, {}
     for _, entry in pairs(db.petitions or {}) do
-        if ns.deedCounts(entry, character, rank, draftId, quests) then
+        if ns.deedCounts(entry, character, rank, draftId, quests, member.resetAt) then
             local quest = ns.catalog[entry.questId]
             if quest and entry.status == "Verified" and quest.category == "Mandatory" and not told[entry.questId] then
                 told[entry.questId] = true

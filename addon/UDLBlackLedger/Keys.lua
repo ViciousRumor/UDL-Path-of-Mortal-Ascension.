@@ -85,7 +85,13 @@ function ns.attuneTick(db, key, step)
     return b.ticks[key][step] == true
 end
 -- A quest was turned in. Returns true when a walkthrough uses that name.
-function ns.attuneTurnedIn(db, title)
+function ns.attuneTurnedIn(db, title, questId)
+    if title == "Seal of Ascension" and tonumber(questId) == 4742 then
+        local b = ns.keyBook(db)
+        b.ticks.ubrs = type(b.ticks.ubrs) == "table" and b.ticks.ubrs or {}
+        b.ticks.ubrs[5] = true
+        return true
+    end
     for _, w in ipairs(ns.ATTUNEMENTS or {}) do
         for _, s in ipairs(w.steps) do
             if s.quest == title then ns.keyBook(db).turned[title] = true; return true end

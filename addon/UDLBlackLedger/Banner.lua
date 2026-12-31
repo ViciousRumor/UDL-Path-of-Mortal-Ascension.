@@ -74,7 +74,13 @@ function ns.receiveBanner(db, json, record, sender, roster, now)
             end
         end
         if downBy[by] and at <= downBy[by] then return "banner-old" end
-        if cur and cur.by ~= by and cur.at <= at then return nil, cur.by .. "'s Banner is up. One Banner at a time" end
+        if cur and cur.by ~= by then
+            local curM = ns.rosterEntry and ns.rosterEntry(roster, cur.by) or roster[cur.by]
+            local curIC = curM and curM.rank == "Inner Council"
+            if (curIC and member.rank ~= "Inner Council") or cur.at <= at or (cur.at - at) > 15 then
+                return nil, cur.by .. "'s Banner is up. One Banner at a time"
+            end
+        end
         if cur and cur.by == by and cur.at >= at then return "banner-old" end
         db.banner = {by = by, at = at, json = json, downBy = next(downBy) and downBy or nil}
         return "banner-raise", by

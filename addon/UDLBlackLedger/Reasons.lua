@@ -130,9 +130,9 @@ ns.addPveRecord("udl.wanted", {feature = "wantedgear", keep = ns.WANTS_KEEP, hea
     return ctx.who, "new"
 end})
 -- Everyone's lists: {{name, list}}. Yours comes from your own book, so it is right even when you keep it private.
-function ns.wantedAll(db, now)
+function ns.wantedAll(db, now, force)
     local out, me = {}, ns.me and low(ns.me)
-    if not on(db, "wantedgear") then return out end
+    if not force and not on(db, "wantedgear") then return out end
     if me and #ns.wants(db) > 0 then out[1] = {name = short(ns.me), list = ns.wants(db), own = true} end
     for name, m in pairs(ns.pvePart(db, "wanted")) do
         if low(name) ~= me and #(m.list or {}) > 0 and (not now or m.at > now - ns.WANTS_KEEP) then out[#out+1] = {name = name, list = m.list} end
@@ -141,10 +141,10 @@ function ns.wantedAll(db, now)
     return out
 end
 -- Who wants something from this place: {{name, item, id, boss, runs}}, the longest wait first.
-function ns.wantedBy(db, place, now)
+function ns.wantedBy(db, place, now, force)
     local out = {}
     place = ns.placeKey(place)
-    for _, m in ipairs(ns.wantedAll(db, now)) do
+    for _, m in ipairs(ns.wantedAll(db, now, force)) do
         for _, w in ipairs(m.list) do if w.place == place then out[#out+1] = {name = m.name, item = w.name, id = w.id, boss = w.boss, runs = w.runs or 0, own = m.own} end end
     end
     table.sort(out, function(a, b)
@@ -209,7 +209,7 @@ function ns.dungeonReasons(db, name, place, all)
     if not (all or on(db, "wantedgear")) then return out end
     if own and ns.ownReasons then for _, r in ipairs(ns.ownReasons(place) or {}) do reason(out, r.key, r.text, r.n) end end
     local n, first = 0, nil
-    for _, w in ipairs(ns.wantedBy(db, place)) do if ns.sameName(w.name, name) then n = n + 1; first = first or w end end
+    for _, w in ipairs(ns.wantedBy(db, place, nil, all)) do if ns.sameName(w.name, name) then n = n + 1; first = first or w end end
     if n == 1 then reason(out, "wanted", first.item .. (first.runs > 0 and " (" .. ns.plural(first.runs, "run") .. " without it)" or ""), 1)
     elseif n > 1 then reason(out, "wanted", n .. (own and " items you want" or " wanted items"), n) end
     local left
@@ -266,6 +266,16 @@ end
 ns.addPveRecord("udl.helped", {feature = "helpinghand", keep = 8 * 86400, heard = "rsHelpHeard", id = function(r) return tostring(r.start) end, take = function(db, r, ctx)
     local start = tonumber(r.start)
     if type(r.who) ~= "table" or #r.who == 0 or #r.who > 4 or type(r.place) ~= "string" or not start then return nil, "not a run" end
+    if ns.DUNGEON_BOSSES and ns.dungeonName and not ns.dungeonName(r.place) then return nil, "not a listed dungeon" end
+    if start <= 0 or start > r.at or r.at - start > 12 * 3600 then return nil, "invalid run time" end
+    local validMate = false
+    for _, w in ipairs(r.who) do
+        if type(w) ~= "string" or ns.sameName(w, ctx.who) or not (ctx.roster and (ns.rosterEntry and ns.rosterEntry(ctx.roster, w) or ctx.roster[w])) then
+            return nil, "invalid guildmate"
+        end
+        validMate = true
+    end
+    if not validMate then return nil, "invalid guildmate" end
     local week = ns.resetWeekStart(r.at)
     if week < ns.resetWeekStart(ctx.now) - ns.WEEK then return nil, "too old" end
     local b = ns.helpWeek(db, week)
@@ -274,8 +284,9 @@ ns.addPveRecord("udl.helped", {feature = "helpinghand", keep = 8 * 86400, heard 
     b[low(ctx.who)] = m
     local day, id = ns.dayKey(r.at), tostring(math.floor(start))
     if m.runs[id] then return ctx.who, "known" end
-    -- No more in one day than anyone can earn.
-    if (m.days[day] or 0) >= 3 then return ctx.who, "enough" end
+    -- No more in one day than the configured daily limit allows.
+    local cap = math.max(1, math.min(3, ns.pveNum and tonumber(ns.pveNum(db, "helpday")) or 3))
+    if (m.days[day] or 0) >= cap then return nil, "enough" end
     m.runs[id], m.days[day], m.n = true, (m.days[day] or 0) + 1, m.n + 1
     return ctx.who, "new"
 end})

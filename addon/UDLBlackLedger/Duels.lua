@@ -198,13 +198,22 @@ function ns.takeTourneyCopy(db, record, sender, roster, now, me)
     if not kind then return nil, "invalid tournament" end
     local t = scratch.tourneys[record.id]
     if t.state ~= "Sign-ups" and t.state ~= "Running" then return "tourney-known", record.id end
+    local function trusted(name)
+        local m = roster[name]
+        return m and (m.rank == "Inner Council" or m.rank == "Knight")
+    end
+    local function inBracket(name)
+        for _, f in ipairs(t.fighters or {}) do if ns.sameName(f, name) then return true end end
+        return false
+    end
+    if not trusted(sender) and not inBracket(sender) then return nil, "only participants, Knights or Inner Council restore a bracket" end
     local copy = ns.buildTourneyState(t)
     ns.cupCopies = ns.cupCopies or setmetatable({}, {__mode = "k"})
     local waiting = ns.cupCopies[db] or {}
     ns.cupCopies[db] = waiting
     for member, other in pairs(waiting) do
         if other.at < now - 600 or not roster[member] then waiting[member] = nil
-        elseif not ns.sameName(member, sender) and other.copy == copy then
+        elseif not ns.sameName(member, sender) and other.copy == copy and (trusted(sender) or trusted(member)) then
             ns.tourneys(db)[t.id] = t
             ns.cupCopies[db] = nil
             return "tourney", t.id
