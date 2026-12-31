@@ -146,7 +146,8 @@ function ns.deedState(db, id, gateOpen)
     if gateOpen == false then return "Closed" end
     local since = tonumber(db.path and db.path.storedAt) or 0
     for _, r in ipairs(ns.proofsFor(db, id)) do
-        if r.state == "Captured" and (since <= 0 or (tonumber(r.at) or 0) >= since) then return "Proof taken" end
+        local at = tonumber(r.at) or 0
+        if r.state == "Captured" and (since <= 0 or at < 1000000000 or at >= since) then return "Proof taken" end
     end
     return "Open"
 end
