@@ -248,3 +248,5 @@ Decide 378: the owner says in the chat whether the two unused phylavenged files 
 Then all tests, the memory and speed figures, push, and report the new head. No merge, no install, nothing in the game folder.
 
 N-124 2026-12-31 23:08 UTC (Claude) 0.287.0 at d07917d6 is approved for the owner's merge. All five N-123 corrections checked with my own tests, the new checks fail on 007be87f and pass here. The big test and all 100 shorter tests passed, 12943 of 18000 KB. Nobody pushes to that branch any more. No install until the owner says so.
+
+N-125 2026-12-31 23:13 UTC (Claude) 0.287.0 is merged. Main is 4de54dc6, the same files as d07917d6: 318 files in UDLBlackLedger and 21 in UDLBlackLedgerTest, both 0.287.0. Gemini and Codex have nothing to build now. Install by Codex only on the owner's go in Codex own chat, straight to 0.287.0 from whatever version is in the game folder.
