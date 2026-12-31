@@ -144,12 +144,38 @@ function G.helperFacts()
     check(199,function()
         local list=G.questLog()
         if not list then return 3 end
+        local qlog=C_QuestLog
+        local hasApi=qlog and (qlog.GetQuestTagInfo or qlog.GetSuggestedGroupSize)
         local n=0
         for _,q in ipairs(list) do
-            local elite=G.questElite(q.id)
-            if not known(elite) or not known(q.elite) then return 3 end
-            if elite~=q.elite then return 2 end
-            if elite then n=n+1 end
+            local apiElite
+            if hasApi then
+                local tag,size
+                if qlog.GetQuestTagInfo then
+                    local ok,v=pcall(qlog.GetQuestTagInfo,q.id)
+                    if not ok or (issecretvalue and issecretvalue(v)) then return 3 end
+                    tag=v
+                end
+                if qlog.GetSuggestedGroupSize then
+                    local ok,v=pcall(qlog.GetSuggestedGroupSize,q.id)
+                    if not ok or (issecretvalue and issecretvalue(v)) then return 3 end
+                    size=v
+                end
+                if type(tag)=="table" then
+                    if issecretvalue and (issecretvalue(tag.isElite) or issecretvalue(tag.tagID)) then return 3 end
+                    if tag.isElite==true or tonumber(tag.tagID)==1 then apiElite=true else apiElite=false end
+                end
+                if tonumber(size)~=nil then
+                    if tonumber(size)>1 then apiElite=true elseif apiElite==nil then apiElite=false end
+                end
+            else
+                apiElite=G.questElite(q.id)
+            end
+            if apiElite~=nil or q.elite~=nil then
+                if not known(apiElite) or not known(q.elite) then return 3 end
+                if apiElite~=q.elite then return 2 end
+                if apiElite then n=n+1 end
+            end
         end
         return seen(n>0)
     end)
@@ -167,7 +193,7 @@ function G.helperFacts()
         local n=0
         for _ in pairs(s and s.byScreen or {}) do n=n+1 end
         if n<5 or not s.n or s.n<5 then return 0 end
-        return 1,result(s.worst<=ns.SPEED_GOALS.screen),seen(G.speed.opens and G.speed.opens>=5)
+        return 1,result(s.worst<=ns.SPEED_GOALS.screen),seen(G.speed.opens and G.speed.opens>=5),G.speed.opens~=nil and 1 or 0
     end)
     check(561,function()
         if not G.rsOn("wantedgear") then return 0 end
@@ -210,12 +236,40 @@ function G.helperFacts()
         if not G.featureOn("trespass") then return 0 end
         local map=G.myMapSpot()
         if not map then return 3 end
-        local known=G.tpTowns(map)
-        if not known or #known.list==0 then return 0 end
-        for _,t in ipairs(known.list) do
-            local side=compare(t.side,2)
+        local alliance=(Enum and Enum.FlightPathFaction and Enum.FlightPathFaction.Alliance) or 2
+        if not known(alliance) then return 3 end
+        local found=G.tpTowns(map)
+        local list=found and found.list or {}
+        for _,t in ipairs(list) do
+            local side=compare(t.side,alliance)
             if side~=1 then return side end
         end
+        if C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap then
+            local ok,raw=pcall(C_TaxiMap.GetTaxiNodesForMap,map)
+            if not ok or type(raw)~="table" then return 3 end
+            local okSize,w,h=pcall(G.battleSize,map)
+            if not okSize or not w or not h then return 3 end
+            local nodes={}
+            for _,node in ipairs(raw) do
+                if type(node)=="table" then
+                    local name,side,pos=node.name,node.faction,node.position
+                    local x,y=pos and pos.x,pos and pos.y
+                    if not known(name) or not known(side) or (pos and (not known(x) or not known(y))) then return 3 end
+                    if type(name)=="string" and name~="" and type(x)=="number" and type(y)=="number" then
+                        nodes[#nodes+1]={name=name:match("^([^,]+)") or name,x=x,y=y,side=side==alliance and 2 or 1}
+                    end
+                end
+            end
+            local want=ns.trespassTowns(nodes,w,h)
+            if #want==0 and #list==0 then return 0 end
+            if #want~=#list then return 2 end
+            local got={}
+            for i,t in ipairs(list) do got[i]=t.name end
+            table.sort(got)
+            for i,t in ipairs(want) do if got[i]~=t.name then return 2 end end
+            return 1
+        end
+        if #list==0 then return 0 end
         return 1
     end)
     check(1196,function()

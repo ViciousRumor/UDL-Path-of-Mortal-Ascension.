@@ -8987,7 +8987,8 @@ function G.helperRead(op, index, size)
     local book = copy(G.practice and G.practice.account or UDLBlackLedgerAccountDB or {})
     local samples={}
     for k,value in pairs(G) do
-        if type(k)=="string" and k:find("Sample") and type(value)~="function" then samples[k]=value end
+        if type(k)=="string" and k:find("Sample") and type(value)~="function"
+            and not (op=="automatic" and k=="gtSample") then samples[k]=value end
     end
     for k in pairs(samples) do G[k]=nil end
     db, roster, courier = copy(real), copy(people), nil
@@ -9268,7 +9269,7 @@ function G.helperEvents()
         e.dOther=bit(book(rites.hand).live and not book(rites.hand).mine)
         e.dAfterReady=bit(f.readyBase~=nil and e.readyRead>f.readyBase)
         if e.dStart>0 then
-            e.dHand=num(book(rites.hand).liveAt)
+            e.dHand=num(book(rites.hand).liveAt or book(rites.hand).lockedAt)
             if e.readyRead>0 and e.readyRead~=f.readyChecked then
                 f.readyChecked=e.readyRead
                 pcall(function()
@@ -9306,7 +9307,7 @@ function G.helperEvents()
             local bosses=#book(rc.bosses)
             local rec=book(book(rites.records)[1])
             local def=ns and book(ns.DUNGEON_BOSSES)[rc.place]
-            if def and rec.start==rc.start and rec.place==rc.place and bosses>0 and #def.bosses>0 then
+            if def and (rec.start==rc.start or (f.riteMatched and f.riteMatched==rc.start)) and rec.place==rc.place and bosses>0 and #def.bosses>0 then
                 e.dExpected=math.min(bosses,#def.bosses)
                 e.dCount=rec.bosses
                 e.dMinutes=rc.minutes
@@ -9356,7 +9357,8 @@ function G.helperEvents()
             and next(book(now.mates)) and num(now.fights)>=ns.PHYL_FIGHTS and (now.state=="in" or now.state=="done"))
         e.bgDone,e.bgSpent=bit(now.state=="done"),num(souls.spent)
         e.bgLimited=0
-        if e.funded==1 and e.bgPaid>0 and time()-e.bgPaid<30 and e.bonus<math.floor(e.returned/2) and ns and ns.soulMost then
+        local nowAt=(G.serverNow and G.serverNow()) or (GetServerTime and GetServerTime()) or time()
+        if e.funded==1 and e.bgPaid>0 and nowAt-e.bgPaid>=-5 and nowAt-e.bgPaid<30 and e.bonus<math.floor(e.returned/2) and ns and ns.soulMost then
             local day,week=ns.soulMost("soulsday"),ns.soulMost("soulsweek")
             e.bgLimited=bit(ns.soulsShut or day>0 and ns.soulRoomUsed(souls,"all",last.at)>=day
                 or week>0 and ns.earnedSince(souls,ns.mondayStart(ns.mondayWeek(last.at)))>=week)
@@ -9450,7 +9452,10 @@ function G.helperEvents()
         e.wPet=num(can.petKills)
         local last=book(book(war.kills)[1])
         e.wKill=num(last.at)
-        if last.enemy and UnitName and time()-e.wKill<=15 then
+        local pf=book(G.playFacts)
+        if last.enemy and pf.killAt==e.wKill and (pf.killUnit=="target" or pf.killUnit=="pettarget") then
+            e["wMatch"..pf.killUnit]=1
+        elseif last.enemy and UnitName and time()-e.wKill<=15 then
             for _,unit in ipairs({"target","pettarget"}) do
                 local ok,name=pcall(UnitName,unit)
                 if ok and G.readable(name) and type(name)=="string" and name~="" then

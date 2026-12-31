@@ -35,7 +35,7 @@ end
 -- or error message leaves this function.
 function ns.helperMeasure(root, frame, G, ui, refresh)
     local m = {clip=0, shortened=0, white=0, wide=0, scroll=0, tip=0, unread=0, measured=0, details={}}
-    local labels, visited, controls, shorter = {}, {}, {}, {}
+    local visited, controls, shorter = {}, {}, {}
     local function read(v)
         if issecretvalue and issecretvalue(v) then error("blocked") end
         return v
@@ -127,7 +127,6 @@ function ns.helperMeasure(root, frame, G, ui, refresh)
             if not text or text=="" then return end
             local why,width,w,high,h = label(x)
             m.measured = m.measured+1
-            labels[#labels+1] = px(width).."."..px(high).."."..px(w)
             if why>0 then
                 -- The native caption is also a region. It still matters if
                 -- the caption itself is clipped, even on its own button.
@@ -219,7 +218,7 @@ function ns.helperMeasure(root, frame, G, ui, refresh)
     end
     -- A deliberate shortening must never displace a warning.
     for i=1,math.min(#shorter,32-#m.details) do m.details[#m.details+1]=shorter[i] end
-    m.labels = table.concat(labels,",")
+    m.labels = m.measured > 0 and tostring(m.measured) or ""
     m.motion = (G.lookNow and G.lookNow().motion or not G.lookNow and ui.skinMotion) and 1 or 0
     m.order = next(ui.order or {}) and 1 or 0
     return m

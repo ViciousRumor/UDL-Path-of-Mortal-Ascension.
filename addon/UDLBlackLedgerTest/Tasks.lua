@@ -374,3 +374,10 @@ function H.eligible(id, choice, forCount)
     local ok, yes = pcall(available, q, choice, forCount)
     return ok and yes or false
 end
+
+-- Compact unused prose fields in H.rows after load to reduce resident memory.
+for i, r in ipairs(H.rows) do
+    local g = H.groups[r[1]]
+    local exp = (g == "B" or g == "C") and r[4] and #r[4] <= 66 and r[4] or nil
+    H.rows[i] = exp and {r[1], nil, nil, exp} or {r[1]}
+end

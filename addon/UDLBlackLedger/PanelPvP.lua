@@ -449,7 +449,16 @@ function G.onGameTest(event, a, b)
     -- Three good links are proof enough, and then chat is no longer looked at.
     if event == "CHAT_MSG_CHANNEL" then
         local r = db.gameTest and db.gameTest.links
-        if r and (r.yes or 0) >= 3 then return end
+        if r and (r.yes or 0) >= 3 then
+            if G.playFacts and not G.practice then
+                if not G.readable(a) then G.can.linksExtraNo = (G.can.linksExtraNo or 0) + 1
+                else
+                    local id = ns.questLinkIn(a)
+                    if id then G.can.linksExtraYes = (G.can.linksExtraYes or 0) + 1; G.can.linksExtraLast = id end
+                end
+            end
+            return
+        end
         if not G.readable(a) then return G.gameNote("links", false) end
         local id = ns.questLinkIn(a)
         if id then G.gameNote("links", true, id) end
@@ -600,7 +609,11 @@ end
 function G.gameTestCmd(rest)
     if not G.featureOn("gametests") then return "Game tests are off in Settings, Feature switches" end
     local word = tostring(rest or ""):lower():match("^%s*(%S*)")
-    if word == "reset" then db.gameTest, G.gameScoreAt = nil, nil; return "The game tests count again from now" end
+    if word == "reset" then
+        db.gameTest, G.gameScoreAt = nil, nil
+        if G.can then G.can.whisperExtraYes, G.can.whisperExtraNo, G.can.linksExtraYes, G.can.linksExtraNo, G.can.linksExtraLast = nil, nil, nil, nil, nil end
+        return "The game tests count again from now"
+    end
     if word == "group" then return G.groupTest() end
     if word == "elite" then return G.eliteTest() end
     if word == "raidid" then return G.raidIdTest() end
@@ -7500,7 +7513,13 @@ end
 function G.whisperTest(sender)
     if G.instanceKind() then return end
     local r = db.gameTest and db.gameTest.whisper
-    if r and (r.yes or 0) >= 3 then return end
+    if r and (r.yes or 0) >= 3 then
+        if G.playFacts and not G.practice then
+            if G.readable(sender) and tostring(sender) ~= "" then G.can.whisperExtraYes = (G.can.whisperExtraYes or 0) + 1
+            else G.can.whisperExtraNo = (G.can.whisperExtraNo or 0) + 1 end
+        end
+        return
+    end
     G.gameNote("whisper", G.readable(sender) and tostring(sender) ~= "")
 end
 
@@ -9094,7 +9113,7 @@ function G.payEvent(event)
     end
     G.paySent, G.payFilled, G.paySay = nil, nil, nil
     G.payAt = event == "MAIL_SHOW" or nil
-    if G.payAt then G.can.mailbox = true end
+    if G.payAt then G.can.mailbox = true; G.can.mailOpens = (G.can.mailOpens or 0) + 1 end
     G.payDraw()
 end
 -- The game's mailbox speaks here. In practice only opening and closing are kept in mind.

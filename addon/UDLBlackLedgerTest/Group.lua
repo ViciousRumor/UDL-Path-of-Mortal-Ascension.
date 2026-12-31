@@ -25,7 +25,7 @@ local function sync()
     for i=1,3 do send("DATA",i,state.values[i]) end
 end
 local function receive(msg)
-    if not state or #msg>64 then return end
+    if not state or type(msg)~="string" or (issecretvalue and issecretvalue(msg)) or #msg>64 then return end
     local code,run,kind,i,v=msg:match("^TEST:(T[1-9]):(%d+):([A-Z]+):(%d+):(%d+)$")
     if not code or code==H.code then return end
     run,i,v=tonumber(run),tonumber(i),tonumber(v)
@@ -63,9 +63,11 @@ local function receive(msg)
     end
     summary()
 end
-f:SetScript("OnEvent",function(_,ev,tag,msg,channel)
+local function onEvent(_,ev,tag,msg,channel)
     if not state then return end
-    if ev=="CHAT_MSG_ADDON" and tag==prefix and channel=="GUILD" then receive(msg)
+    if ev=="CHAT_MSG_ADDON" then
+        if issecretvalue and (issecretvalue(tag) or issecretvalue(msg) or issecretvalue(channel)) then return end
+        if tag==prefix and channel=="GUILD" then receive(msg) end
     elseif ev=="PLAYER_ENTERING_WORLD" then
         if state.deferred and not instance() then
             state.peers={}
@@ -73,7 +75,8 @@ f:SetScript("OnEvent",function(_,ev,tag,msg,channel)
             send("HELLO"); sync(); summary()
         else send("HELLO") end
     end
-end)
+end
+f:SetScript("OnEvent",function(...) pcall(onEvent,...) end)
 function H.group(on)
     if not on then
         f:UnregisterAllEvents()
@@ -81,7 +84,11 @@ function H.group(on)
         return
     end
     local api=C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix or RegisterAddonMessagePrefix
-    if not api or (not H.registered and api(prefix)==false) then H.groupText="The game could not register the helper channel."; return end
+    if not api then H.groupText="The game could not register the helper channel."; return end
+    if not H.registered then
+        local ok,res=pcall(api,prefix)
+        if not ok or res==false then H.groupText="The game could not register the helper channel."; return end
+    end
     H.registered=true
     local run=GetServerTime and GetServerTime() or time()
     state={run=run,values={},peers={},received=0,held=0,recovered=0}

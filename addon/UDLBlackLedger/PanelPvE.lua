@@ -323,7 +323,14 @@ function G.onRiteHeard(kind, info, sender)
         if info.mine then G.alert("riterecord", "Rite Record not counted: " .. tostring(info.why), {subject = info.rec.id}) end
     elseif kind == "rite-record" then
         local rec = info.rec
-        if info.mine then G.riteReward(rec)
+        if info.mine then
+            if G.playFacts and not G.practice and type(rec) == "table" then
+                local runs = ns.runs(db)
+                local r = (runs.active and runs.active.place == rec.place and runs.active)
+                    or (runs.list and runs.list[1] and runs.list[1].place == rec.place and runs.list[1])
+                G.playFacts.riteMatched = (r and r.start) or rec.start
+            end
+            G.riteReward(rec)
         elseif info.new and rec.week == ns.riteWeek(time()) and not rec.replay and G.featureOn("weeklyrite") then
             G.alert("weeklyrite", ("Weekly Rite: %s finished. %d of %d cards kept, %d min"):format(ns.riteParty(rec), #rec.kept, #rec.cards, rec.minutes), {subject = rec.id})
         end

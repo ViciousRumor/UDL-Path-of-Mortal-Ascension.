@@ -17,12 +17,13 @@ local function apart(a,b)
     return above(a,b) or above(b,a) or a:GetRight() <= b:GetLeft()+.5 or b:GetRight() <= a:GetLeft()+.5
 end
 local function fits(t)
-    local label = t.GetFontString and t:GetFontString() or t
+    local label = t.GetFontString and t:GetFontString() or t.label or t
     if label.IsTruncated then
         local cut = label:IsTruncated()
         if cut==-1 then return end
         if cut ~= nil then return not cut end
     end
+    if not label.GetUnboundedStringWidth then return end
     local width = label:GetUnboundedStringWidth()
     local room=t:GetWidth()
     if width and width > 0 and room and room>0 then return width <= room+.5 end
@@ -195,11 +196,21 @@ local function page(key,size,out)
         end
     elseif key=="home" and size==22 then
         local tile=G.homeTiles and G.homeTiles[2]
-        if visible(tile) and visible(tile.groups) then
-            local link=tile.groups
-            put(out,1390,db.ui.compact and 1 or 2,link:GetRight()<=tile:GetRight() and link:GetBottom()>tile:GetBottom()+20
-                and link:GetLeft()>=tile:GetLeft()+10+tile.value:GetWidth())
-            -- Removing a link after finishing needs a real transition.
+        if visible(tile) then
+            local val = tile.value and tile.value.GetText and tile.value:GetText()
+            local done, total
+            if not (issecretvalue and issecretvalue(val)) and (not G.readable or G.readable(val)) and type(val) == "string" then
+                done, total = val:match("^(%d+) of (%d+) done$")
+            end
+            done, total = tonumber(done), tonumber(total)
+            if visible(tile.groups) then
+                local link=tile.groups
+                put(out,1390,db.ui.compact and 1 or 2,link:GetRight()<=tile:GetRight() and link:GetBottom()>tile:GetBottom()+20
+                    and link:GetLeft()>=tile:GetLeft()+10+tile.value:GetWidth())
+                if done and total and total > 0 and done >= total then put(out, 1390, 3, false) end
+            elseif done and total and total > 0 and done >= total then
+                put(out, 1390, 3, true)
+            end
         end
     end
 end

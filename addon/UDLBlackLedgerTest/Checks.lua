@@ -224,7 +224,7 @@ H.rows = {
 {1092,3,"Announce a duel from a dungeon.","It says The guild is told when you leave."},
 {1093,3,"Send the weekly Chronicle with a headline inside a dungeon.","It says The guild is told when you leave."},
 {1094,3,"Send a question to the guild from a dungeon.","Your question waits. The guild is told when you leave."},
-{1151,3,"Accept a Bone Deck hand and finish a listed dungeon with at least a minute per boss.","The Rite Record counts bosses up to the dungeon's list."},
+{1151,3,"Accept a Bone Deck hand and finish a listed dungeon with at least 30 seconds per boss.","The Rite Record counts bosses up to the dungeon's list."},
 {1152,3,"Leave the hand unanswered while the leader finishes a valid run.","It says the hand was not accepted in time. Nobody gets a Rite Record, Souls or a Chain mark from it."},
 {1162,3,"Read Guild records after a group clear.","The line names the participants without naming the reporting member as leader."},
 {1174,3,"Finish a dungeon and read the recap.","The line begins Black Ledger: Run complete."},

@@ -3,63 +3,63 @@ local _,H=...
 -- settled Ledger reading. One-sided evidence never settles a check.
 H.eventRows={}
 local rows=H.eventRows
-local function rule(id,key,other,why)
-    rows[id]={key,other,why}
+local function rule(id,key,other)
+    rows[id]={key,other}
 end
-rule(882,"done","seals","Seals completed and pending. Check each seat and realm line.")
-rule(1434,"retry","path","Pending Path recovery state. Confirm online seats and that no vote was repeated.")
-rule(405,"callHeard","frames","Call count and trackers. Check the banner and audio.")
-rule(398,"samelayer","samelayerShown","Layer alert and tracker. Confirm invite delivery and visibility.")
-rule(411,"bountynear","open","Near alert and open bounties. Confirm flash and coin.")
-rule(429,"riseready","riseliving","Resurrection alerts. Compare countdowns and actual resurrection.")
-rule(517,"zonedanger","frames","Zone warning and visible frames. Check timing, map points and tooltip.")
-rule(537,"layerRequested","samelayerShown","Layer request and tracker. Check actual group and layer.")
-rule(927,"goals","outbox","New goal entry. Check the offline interval and displayed goal.")
-rule(928,"tourneys","outbox","Tournament entry added. Verify sign-up and offline interval.")
-rule(939,"raidrule","frames","Loot rule alert. Check agreement and button access.")
-rule(943,"contest","frames","Contest alert. Verify both copies and winner after the stated delay.")
-rule(944,"raiditem","frames","Raid item alert. Check link, tooltips and dismissal.")
-rule(952,"notices","outbox","Notice count. Confirm sender reload and delivery exactly once.")
-rule(1113,"received","seals","Received Path count. Verify rank and the specific Path.")
-rule(1147,"owed","paid","Claim count. Confirm the same hunter keeps the claim.")
-rule(434,"handLive","whispers","Hand locked and instance whispers. Check the reported delivery state.")
-rule(441,"ritebroken","handLive","Broken card alert. Check the card, potion and second copy.")
-rule(448,"turnin","runs","Turn-in alert and runs. Check objective, giver and waypoint.")
-rule(450,"readycheck","frames","Readiness alert. Verify timer source and bag warning.")
-rule(467,"lootrule","frames","Loot rule alert. Check placement by the roll window.")
-rule(668,"raidvote","frames","Vote alert. Check the intended Officer received the vote.")
-rule(669,"raidagain","frames","Follow-up raid alert. Check the boss, reset and next event.")
-rule(671,"bossjob","runShown","Boss job alert and run tracker. Check the actual assignments.")
-rule(672,"lastpull","runShown","Last pull warning and tracker. Check combat timing.")
-rule(676,"briefing","dungeonShown","Briefing alert and tracker. Verify the boss and place.")
-rule(686,"fillneeded","fillask","Fill-in alerts. Compare the inside instruction and outside request.")
-rule(1151,"rites","bonedeck","Rite records and paid hands. Verify boss limit and elapsed time.")
-rule(1435,"hand","handLive","Hand appeared. Check leader, prior loss and response buttons.")
-rule(1451,"ghost","waitingGhost","Confirmed and waiting boss times. Compare exact seconds on three copies.")
-rule(419,"openfight","openfightNo","Group test reply after open-world combat and a measured delay.")
-rule(460,"group","fight","Both between-pull and combat tests must get timed replies.")
-rule(463,"raidid","raididNo","Raid lockout read result. Confirm the correct raid and name.")
-rule(474,"bgfired","bgmine","Personal battleground killing blow and Ledger attacker, victim and name counters.")
-rule(706,"won","held","New Phylactery payout, matching stake, half bonus and balance increase.")
-rule(736,"over","matchgoal","Final score, goal credit and Souls earned or matching reason.")
-rule(1398,"list","pick","Final scoreboard, eligible candidates and displayed kill counts.")
-rule(1400,"pick","list","Candidate index and list length. Verify each score and wraparound.")
-rule(1401,"confirm","people","Confirmation closed and contact count. Verify Cancel and unchanged contact list.")
-rule(1402,"people","confirm","New contact following candidate review. Verify status and no external contact.")
-rule(1403,"pane","review","Pane visibility and review control. Verify rank and permissions.")
-rule(1404,"list","pane","List cleared. Verify duration and empty wording.")
-rule(1405,"confirm","pane","Confirmation opened. Verify long text and layout.")
-rule(1406,"pane","list","Review disappeared. Check policy change and refusal of the old choice.")
-rule(515,"paid","owed","Paid and outstanding claims after mail. Verify amount and recipient.")
-rule(538,"paid","owed","Two payments after mail. Verify combined amount and same recipient.")
-rule(456,"bosses","dungeonShown","Boss count and tracker. Check final corpse and sacrifice prompt.")
-rule(674,"recap","bosses","Death recap available. Check cause and boss card.")
-rule(678,"runShown","runBosses","Current run tracker and bosses. Verify the timer and boss label.")
-rule(955,"guildRuns","party","Guild run change. Verify a late join or rejoin.")
-rule(1003,"proofs","runs","Proof and run counts. Check automatic save or prompt and column.")
-rule(1162,"guildRuns","medals","Guild runs and medal count. Verify participants and wording.")
-rule(1174,"runs","runBosses","Run stored. Verify recap wording.")
-rule(1445,"waitingRuns","guildRuns","Waiting and confirmed guild runs. Verify both reporters and solo behavior.")
+rule(882,"done","seals")
+rule(1434,"retry","path")
+rule(405,"callHeard","frames")
+rule(398,"samelayer","samelayerShown")
+rule(411,"bountynear","open")
+rule(429,"riseready","riseliving")
+rule(517,"zonedanger","frames")
+rule(537,"layerRequested","samelayerShown")
+rule(927,"goals","outbox")
+rule(928,"tourneys","outbox")
+rule(939,"raidrule","frames")
+rule(943,"contest","frames")
+rule(944,"raiditem","frames")
+rule(952,"notices","outbox")
+rule(1113,"received","seals")
+rule(1147,"owed","paid")
+rule(434,"handLive","whispers")
+rule(441,"ritebroken","handLive")
+rule(448,"turnin","runs")
+rule(450,"readycheck","frames")
+rule(467,"lootrule","frames")
+rule(668,"raidvote","frames")
+rule(669,"raidagain","frames")
+rule(671,"bossjob","runShown")
+rule(672,"lastpull","runShown")
+rule(676,"briefing","dungeonShown")
+rule(686,"fillneeded","fillask")
+rule(1151,"rites","bonedeck")
+rule(1435,"hand","handLive")
+rule(1451,"ghost","waitingGhost")
+rule(419,"openfight","openfightNo")
+rule(460,"group","fight")
+rule(463,"raidid","raididNo")
+rule(474,"bgfired","bgmine")
+rule(706,"won","held")
+rule(736,"over","matchgoal")
+rule(1398,"list","pick")
+rule(1400,"pick","list")
+rule(1401,"confirm","people")
+rule(1402,"people","confirm")
+rule(1403,"pane","review")
+rule(1404,"list","pane")
+rule(1405,"confirm","pane")
+rule(1406,"pane","list")
+rule(515,"paid","owed")
+rule(538,"paid","owed")
+rule(456,"bosses","dungeonShown")
+rule(674,"recap","bosses")
+rule(678,"runShown","runBosses")
+rule(955,"guildRuns","party")
+rule(1003,"proofs","runs")
+rule(1162,"guildRuns","medals")
+rule(1174,"runs","runBosses")
+rule(1445,"waitingRuns","guildRuns")
 
 local area,finished,reviewed,matchStatus
 local current,base,seen,scheduled,started,group,fight,ticker
@@ -77,6 +77,9 @@ end
 -- observations (such as a layer request) belong to the previous area.
 local boundaryRows={}
 for _,id in ipairs({517,456,674,955,1003,1151,1162,1174,1445,1451}) do boundaryRows[id]=rows[id] end
+local function serverNow()
+    return GetServerTime and GetServerTime() or time()
+end
 local function battleground(ctx)
     return ctx==4 and IsInInstance and select(2,IsInInstance())=="pvp"
 end
@@ -103,7 +106,7 @@ local function settle(checks)
     local bg=not checks and battleground(H.context())
     if bg and ev.PVP_MATCH_ACTIVE then finished,reviewed,matchStatus=nil,nil,nil end
     if bg and ev.complete then finished,reviewed=ev.complete,nil end
-    if finished and (not bg or time()-finished>60) then finished=nil end
+    if finished and (not bg or serverNow()-finished>60) then finished=nil end
     if bg and ev.match and b.bgState and b.bgState~=-2 then
         local status=b.bgState==-1 and 2 or b.bgState>=0 and b.bgState<=5 and b.bgState==b.bgRead and 1 or 3
         if status~=matchStatus and (not matchStatus or status~=3) then
@@ -144,12 +147,17 @@ local function settle(checks)
                 end
             else group,fight=nil,nil end
         elseif id==474 then
-            if bg and ev.blow and ev.parties==1 and a.bgOn==1 and b.bgOn==1 then
-                local fired,mine=b.bgfired-a.bgfired,b.bgmine-a.bgmine
-                local flags=(b.bgattacker>a.bgattacker and 1 or 0)+(b.bgvictim>a.bgvictim and 2 or 0)+(b.bgname>a.bgname and 4 or 0)
-                local counted=fired==1 and mine==1 and b.bgplayers-a.bgplayers==1 and 1 or 2
-                local read=b.bgattacker-a.bgattacker==1 and b.bgvictim-a.bgvictim==1 and b.bgname-a.bgname>=0 and b.bgname-a.bgname<=1 and 1 or 2
-                proof(id,steps(id,counted,read),1,fired,mine,flags)
+            if bg and ev.parties==1 and a.bgOn==1 and b.bgOn==1 then
+                if ev.blow then
+                    local fired,mine=b.bgfired-a.bgfired,b.bgmine-a.bgmine
+                    local flags=(b.bgattacker>a.bgattacker and 1 or 0)+(b.bgvictim>a.bgvictim and 2 or 0)+(b.bgname>a.bgname and 4 or 0)
+                    local counted=fired==1 and mine==1 and b.bgplayers-a.bgplayers==1 and 1 or 2
+                    local read=b.bgattacker-a.bgattacker==1 and b.bgvictim-a.bgvictim==1 and b.bgname-a.bgname>=0 and b.bgname-a.bgname<=1 and 1 or 2
+                    proof(id,steps(id,counted,read),1,fired,mine,flags)
+                elseif ev.blowSecret and b.bgfired-a.bgfired==1 and (b.bgattacker==a.bgattacker or b.bgvictim==a.bgvictim) then
+                    local flags=(b.bgattacker>a.bgattacker and 1 or 0)+(b.bgvictim>a.bgvictim and 2 or 0)
+                    proof(id,steps(id,3,2),1,1,0,flags)
+                end
             end
         elseif id==706 then
             if bg and a.bgReady==1 and (a.bgDone==1 or ev.complete) and b.funded==1 and b.bgPaid>a.bgPrior
@@ -234,7 +242,8 @@ end
 local relevant={}
 for k in ("PLAYER_ENTERING_WORLD ZONE_CHANGED_NEW_AREA MAIL_SEND_SUCCESS GROUP_ROSTER_UPDATE PARTY_KILL PVP_MATCH_ACTIVE PVP_MATCH_COMPLETE UPDATE_BATTLEFIELD_SCORE ENCOUNTER_START ENCOUNTER_END BOSS_KILL PLAYER_DEAD PLAYER_UNGHOST PLAYER_TARGET_CHANGED READY_CHECK NAME_PLATE_UNIT_ADDED UNIT_FLAGS MAIL_SHOW TAXIMAP_OPENED PLAYER_FLAGS_CHANGED SCREENSHOT_SUCCEEDED SCREENSHOT_FAILED UPDATE_MOUSEOVER_UNIT PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED CHAT_MSG_ADDON CHAT_MSG_LOOT PLAYER_PVP_KILLS_CHANGED BAG_UPDATE_DELAYED START_LOOT_ROLL START_PLAYER_COUNTDOWN UNIT_SPELLCAST_SUCCEEDED"):gmatch("%S+") do relevant[k]=true end
 function H.watch(event,a,b)
-    if not seen or not relevant[event] or event=="CHAT_MSG_ADDON" and a~="UDLBL1" then return end
+    if not seen or not relevant[event] or event=="CHAT_MSG_ADDON"
+        and ((issecretvalue and issecretvalue(a)) or a~="UDLBL1") then return end
     local ctx=H.context()
     if event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA" then
         -- The Ledger may already have recorded the warning or closed the run.
@@ -258,13 +267,17 @@ function H.watch(event,a,b)
     elseif event=="BOSS_KILL" or event=="ENCOUNTER_END" then seen.boss=true
     elseif event=="ENCOUNTER_START" then seen.pull=true
     elseif event=="PLAYER_DEAD" then seen.dead=true
-    elseif event=="PVP_MATCH_COMPLETE" and seen.match then seen.complete=time()
+    elseif event=="PVP_MATCH_COMPLETE" and seen.match then seen.complete=serverNow()
     elseif event=="PLAYER_REGEN_DISABLED" and ctx==1 then seen.combat=true
     elseif event=="PARTY_KILL" and seen.match then
         seen.parties=(seen.parties or 0)+1
-        local ok,mine=pcall(UnitGUID,"player")
-        if ok and not (issecretvalue and (issecretvalue(a) or issecretvalue(b) or issecretvalue(mine)))
-            and type(a)=="string" and type(b)=="string" and b:match("^Player%-") and a==mine and b~=mine then seen.blow=true end
+        if issecretvalue and (issecretvalue(a) or issecretvalue(b)) then
+            seen.blowSecret=true
+        else
+            local ok,mine=pcall(UnitGUID,"player")
+            if ok and not (issecretvalue and issecretvalue(mine))
+                and type(a)=="string" and type(b)=="string" and b:match("^Player%-") and a==mine and b~=mine then seen.blow=true end
+        end
     end
     if scheduled and event~="PVP_MATCH_COMPLETE" then return end
     local token={}

@@ -888,9 +888,14 @@ function G.onHonorKillGained(gain)
     local myLvl = G.safeVal(UnitLevel, "player")
     local tags = victim and ns.killTags(myLvl, G.intelLevel((G.killUnit or "target"))) or {}
     local streak, named
+    local now = time()
     for i = 1, math.max(1, gain or 1) do
-        streak, named = ns.warKill(db, time(), i == 1 and victim or nil, i == 1 and victim and class or nil, zone, i == 1 and victim and guild or nil,
+        streak, named = ns.warKill(db, now, i == 1 and victim or nil, i == 1 and victim and class or nil, zone, i == 1 and victim and guild or nil,
             i == 1 and tags or nil)
+    end
+    if G.playFacts and not G.practice and not G.measuring then
+        G.playFacts.killAt = now
+        G.playFacts.killUnit = victim and (G.killUnit or "target") or nil
     end
     -- The Hierarchy of the Hunted: the victim's tier before this kill sets the bonus Souls.
     local huTier = victim and G.featureOn("hunted") and G.huntedCounts() and ns.huntedTier(db, victim) or 0
@@ -8860,12 +8865,24 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
                 if op == "counter" then
                     local can = G.can or {}
                     if i == 433 then return can.bossEvents or 0, 0 end
-                    if i == 503 then return can.mailbox and _G.SendMailNameEditBox and _G.SendMailMoneyGold and 1 or 0, 0 end
+                    if i == 503 then
+                        local okMail = _G.SendMailNameEditBox and _G.SendMailMoneyGold
+                        return okMail and (can.mailOpens or (can.mailbox and 1 or 0)) or 0, not okMail and (can.mailOpens or 0) or 0
+                    end
                     if i == 338 then return can.rareClass and 1 or 0, 0 end
                     if i == 302 then return can.enemyLevels or 0, 0, can.enemiesSeen or 0 end
                     if not keys[i] or not G.featureOn("gametests") then return end
                     local r = (db.gameTest or {})[keys[i]] or {}
-                    return tonumber(r.yes) or 0, tonumber(r.no) or 0, tonumber(r.last) or 0
+                    local yes, no, last = tonumber(r.yes) or 0, tonumber(r.no) or 0, tonumber(r.last) or 0
+                    if i == 215 then
+                        yes = yes + (can.whisperExtraYes or 0)
+                        no = no + (can.whisperExtraNo or 0)
+                    elseif i == 483 then
+                        yes = yes + (can.linksExtraYes or 0)
+                        no = no + (can.linksExtraNo or 0)
+                        if can.linksExtraLast then last = can.linksExtraLast end
+                    end
+                    return yes, no, last
                 end
                 if type(op) == "string" and (not i or type(i)=="number") and (not size or type(size)=="number") then
                     return G.helperRead(op,i,size)

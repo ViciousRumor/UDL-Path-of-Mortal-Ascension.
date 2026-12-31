@@ -48,11 +48,15 @@ function H.captureReload()
         H.note(80,H.version,unpack(t,1,7))
     end
 end
+local function applyReload(id,row,force)
+    if force and H.steps[id] and not H.retry(id) then return end
+    put(id,row,406)
+end
 local function reloaded(t)
     if t[1]~=H.version then return end
     put(900,{unpack(t,2,6)},406)
-    put(980,{t[7],t[8]},406)
-    put(1132,{t[9],t[10]},406)
+    if t[7]==1 then put(980,{t[7],t[8]},406) end
+    if t[9]==1 then put(1132,{t[9],t[10]},406) end
 end
 -- A report spans the account, but drafts and the last form are per
 -- character. Only the first world entry can confirm a UI reload.
@@ -62,7 +66,8 @@ function H.reloadWorld(isReload)
     pendingReload=nil
     if not v or isReload~=true then return end
     H.note(81,unpack(v))
-    reloaded(v)
+    if v[7]==1 then applyReload(980,{v[7],v[8]},true) end
+    if v[9]==1 then applyReload(1132,{v[9],v[10]},true) end
 end
 function H.compareReload(waitForWorld)
     pendingReload=nil
@@ -81,15 +86,17 @@ function H.compareReload(waitForWorld)
     end
     v[7],v[8]=old[7],restored(old[7],now[6],now[8])
     v[9],v[10]=old[8],restored(old[8],now[7],now[9])
-    for _,id in ipairs({900,980,1132}) do
-        if H.steps[id] and not H.retry(id) then return end
-    end
+    local keep=v
     if waitForWorld then
         pendingReload=v
-        v={v[1],v[2],v[3],v[4],v[5],v[6],0,0,0,0}
+        keep={v[1],v[2],v[3],v[4],v[5],v[6],0,0,0,0}
     end
-    H.note(81,unpack(v))
-    reloaded(v)
+    H.note(81,unpack(keep))
+    applyReload(900,{unpack(keep,2,6)},true)
+    if not waitForWorld then
+        if v[7]==1 then applyReload(980,{v[7],v[8]},true) end
+        if v[9]==1 then applyReload(1132,{v[9],v[10]},true) end
+    end
 end
 
 local function measured(r)
@@ -193,6 +200,14 @@ local function probe(id,s,t)
         return {t[1],s.warned>0 and 2 or s.complete and 1 or 3}
     elseif id==179 then
         return {t[1],t[2],t[3],fit(page("plan"))}
+    elseif id==199 then
+        if t[1]==2 then return {2} end
+        if d[1] and d[2] and d[1]>=0 and d[2]>=0 then
+            if d[2]>0 and d[1]==0 then return {2} end
+            if d[1]>0 and d[2]==0 and d[3] and d[3]>0 then return {1} end
+            if d[1]>0 and d[2]>0 then return {3} end
+        end
+        return t
     elseif id==236 then
         local answers={}
         for _,key in ipairs({"home","plan","calendar","settings","deeds"}) do
@@ -200,7 +215,7 @@ local function probe(id,s,t)
         end
         return answers
     elseif id==496 then
-        return {t[1],t[2],t[3]}
+        return t[4]==0 and {0,0,0} or {t[1],t[2],t[3]}
     elseif id==1136 then
         -- Sending the evidence code is not proof of local chat delivery.
         return {3}
@@ -211,10 +226,12 @@ local function probe(id,s,t)
         return {readable(d[1]),readable(d[2])}
     elseif id==1487 then
         local outdoors=H.context()==1 and IsOutdoors and IsOutdoors()
-        return {yes(outdoors and H.notes[3] and not H.notes[60000]),d[1] and d[1]>0 and 1 or 3}
+        return {yes(outdoors and H.notes[3] and not H.notes[60000]),
+            d[1]==1 and 1 or d[1]==2 and (outdoors and 2 or 0) or 3}
     end
     return t
 end
+local multiState={[1227]=true,[1229]=true,[1387]=true,[1460]=true,[1390]=true}
 function H.scanChecks(s)
     local facts=read("automatic") or {}
     local screens=s.screens or {}
@@ -224,19 +241,65 @@ function H.scanChecks(s)
     reloaded(reload)
     for id in pairs(required) do
         local existing=H.steps[id]
-        if not existing or not next(existing) then
-            local v,reason
-            if id==238 or id==577 or id==580 then
-                reason=405
-            elseif id==900 or id==980 or id==1132 then
-                reason=406
-            elseif cards[id] then
+        local empty=not existing or not next(existing)
+        if id==238 or id==577 or id==580 then
+            if empty then put(id,nil,405) end
+        elseif id==900 or id==980 or id==1132 then
+            if empty then put(id,nil,406) end
+        else
+            local v
+            if cards[id] then
                 v=cards[id].row
             else
                 local ok,row=pcall(probe,id,s,facts[id==169 and 137 or id] or {})
                 if ok then v=row end
             end
-            put(id,v,reason)
+            if id==1390 and v and v[3]==1 then
+                local sawLink=existing and ((existing[1] and existing[1].answer~=3)
+                    or (existing[2] and existing[2].answer~=3))
+                if not sawLink then v={v[1],v[2]} end
+            end
+            if empty then
+                put(id,v)
+            elseif multiState[id] then
+                if v then
+                    local conflict,fresh=false,false
+                    for i=1,required[id] do
+                        local x=v[i]
+                        if x==1 or x==2 then
+                            local cur=existing[i]
+                            if cur and cur.answer~=3 then
+                                if cur.answer~=x then conflict=true end
+                            else
+                                fresh=true
+                            end
+                        end
+                    end
+                    if conflict then
+                        if H.retry(id) then put(id,v) end
+                    elseif fresh then
+                        for i=1,required[id] do
+                            local x=v[i]
+                            if x==1 or x==2 then
+                                H.step(id,i,1,x,x==1 and 401 or 402,required[id])
+                            end
+                        end
+                    end
+                end
+            else
+                local changed,partial,failed,answered=false,false,false,false
+                for i=1,required[id] do
+                    local x=v and v[i]
+                    local a=(x==1 or x==2) and x or 3
+                    if a==2 then failed=true elseif a==3 then partial=true end
+                    local cur=existing[i]
+                    if not cur or cur.answer~=a then changed=true end
+                    if cur and cur.answer~=3 then answered=true end
+                end
+                if changed and not (partial and not failed and H.verdict(id)~=3) then
+                    if not answered or H.retry(id) then put(id,v) end
+                end
+            end
         end
     end
 end
