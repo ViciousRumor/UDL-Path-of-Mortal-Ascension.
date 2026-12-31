@@ -6206,7 +6206,7 @@ function G.whatNow(counts)
     if not (db and me and G.featureOn("whatnow")) then return nil end
     local rank = G.pathRank() or "Recruit"
     local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
-    local rawCounts = counts or (G.ezSample and G.ezSample.counts) or G.badgeCounts()
+    local rawCounts = (G.ezSample and G.ezSample.counts) or counts or G.badgeCounts()
     local shownCounts = rawCounts
     if hide then
         shownCounts = {}
