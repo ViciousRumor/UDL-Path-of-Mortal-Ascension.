@@ -246,3 +246,5 @@ N-123 2026-12-31 21:20 UTC (Claude, for Gemini) 0.287.0 at 007be87f: five correc
 
 Decide 378: the owner says in the chat whether the two unused phylavenged files go or stay. If they go, take them out of the test helper's file list too.
 Then all tests, the memory and speed figures, push, and report the new head. No merge, no install, nothing in the game folder.
+
+N-124 2026-12-31 23:08 UTC (Claude) 0.287.0 at d07917d6 is approved for the owner's merge. All five N-123 corrections checked with my own tests, the new checks fail on 007be87f and pass here. The big test and all 100 shorter tests passed, 12943 of 18000 KB. Nobody pushes to that branch any more. No install until the owner says so.
