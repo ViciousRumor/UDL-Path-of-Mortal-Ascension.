@@ -75,7 +75,8 @@ runCheck("observer_and_match_two_word_names", function()
         kills = function() return 0 end,
     })
     local mates = obs.guildmates()
-    check(#mates == 1 and mates[1] == "Morth Grave", "guildmates resolves unique two-word mate and skips self & ambiguous first name")
+    check(#mates == 2 and mates[1] == "Duskhelm Ashgrave" and mates[2] == "Morth Grave",
+        "guildmates resolves unique two-word members and skips ambiguous first name")
 
     local parsed = ns.parseLogLines("[BL-LOG 1001] 2026-12-31 12:00 - Boss defeated: Edwin VanCleef - with UDL: Duskhelm Ashgrave, Morth Grave")
     check(#parsed == 1 and #parsed[1].with == 2 and parsed[1].with[1] == "Duskhelm Ashgrave" and parsed[1].with[2] == "Morth Grave",

@@ -29,9 +29,6 @@ function ns.newObserver(db, env)
     -- the group shows first names, so a first name matches too.
     local function guildmates()
         local roster, names, seen = env.roster and env.roster() or {}, {}, {}
-        local me = env.me and env.me()
-        if not readable(me) then me = nil end
-        local meKey = me and ns.rosterEntry and select(2, ns.rosterEntry(roster, me))
         for _, name in ipairs(env.group and env.group() or {}) do
             if readable(name) and type(name) == "string" then
                 local m, k
@@ -41,7 +38,7 @@ function ns.newObserver(db, env)
                     local short = ns.shortName(name)
                     if roster[short] then m, k = roster[short], short end
                 end
-                if m and k and not seen[k] and not (me and (ns.sameName(k, me) or (meKey and k == meKey))) then
+                if m and k and not seen[k] then
                     seen[k] = true
                     names[#names+1] = k
                 end
