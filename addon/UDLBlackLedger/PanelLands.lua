@@ -489,6 +489,8 @@ end
 function G.ldJoin()
     local a = assert(G.ldAskNow(), "That invitation is over")
     assert(#(ns.boundIn(db, a.group)) < ns.BOUND_MOST, "Their Bound five is full")
+    local mine = ns.pvePart(db, "bound")[ns.lowName(me)]
+    if mine and mine.on and mine.group ~= a.group then G.ldBoundPost(mine.group, false) end
     ns.pve(db).boundask = nil
     G.ldBoundPost(a.group, true)
     return "You level together with " .. a.name

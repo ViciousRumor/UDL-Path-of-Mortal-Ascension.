@@ -86,9 +86,10 @@ function ns.skinOf(ui, on)
 end
 
 function ns.skinLine(ui, on)
+    local active = on ~= false and ui or nil
     local s = ns.skinOf(ui, on)
-    return ("Look: corners %d%%, shadow %s, motion %s, accent %s"):format(tonumber(ui and ui.skinCorner) or 100,
-        s.shadow and "on" or "off", s.motion and "on" or "off", ui and ui.accent or "as designed")
+    return ("Look: corners %d%%, shadow %s, motion %s, accent %s"):format(tonumber(active and active.skinCorner) or 100,
+        s.shadow and "on" or "off", s.motion and "on" or "off", active and active.accent or "as designed")
 end
 
 -- A box of nine pieces. region: what it covers (a frame or one of its textures).

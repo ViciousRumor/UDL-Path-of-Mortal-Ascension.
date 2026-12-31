@@ -161,9 +161,10 @@ function ns.dungeonProgress(db)
     if def.wings then
         -- The wing boss to offer now: one that fell on this run and is not yet offered.
         for _, w in ipairs(def.wings) do
-            local offered = saved.offered[w.final] ~= nil
+            local offered = saved.offered[w.final] ~= nil or (type(a.offered) == "table" and a.offered[w.final] ~= nil)
             p.wings[#p.wings+1] = {name = w.name, final = w.final, down = down[w.final] == true, offered = offered}
             if now[w.final] and not offered and not p.final then p.final, p.wing = w.final, w.name end
+            if now[w.final] and offered then p.wingSacrificed = true end
         end
         p.finalDown = p.final ~= nil
         p.sacrificed = false
@@ -215,7 +216,7 @@ end
 function ns.sacrificeButton(db, target, needTarget, hotkey)
     local p = ns.dungeonProgress(db)
     if not p then return nil end
-    if p.sacrificed and not p.wings then
+    if (p.sacrificed and not p.wings) or (p.wings and not p.final and p.wingSacrificed) then
         return {state = "done", label = "Add your screenshot", enabled = true, hint = "Last step. Then it goes to Inner Council"}
     end
     local ok, why = ns.canSacrifice(db)

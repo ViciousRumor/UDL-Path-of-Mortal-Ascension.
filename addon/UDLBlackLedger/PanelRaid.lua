@@ -316,6 +316,10 @@ function G.boxFill()
     if not s then return end
     local ok, rows = pcall(s.rows)
     if not ok or not rows then return G.boxHide() end
+    local W = tonumber(s.width) or 390
+    f:SetWidth(W)
+    f.title:SetWidth(W - 44)
+    f.line:SetWidth(W - 24)
     G.headFont(f.title)
     f.title:SetText(type(s.title) == "function" and s.title() or s.title)
     G.itemTitle(f, s.item and s.item())
@@ -331,7 +335,7 @@ function G.boxFill()
     local max, fixed, list = 12, 0, {}
     for _, r in ipairs(rows) do if r.stay then fixed = fixed + 1 end end
     -- A row marked more = true belongs to the one above it, and both stand on one page.
-    local per, pages, used, on = max - fixed, 1, 0, {}
+    local per, pages, used, on = math.max(1, max - fixed), 1, 0, {}
     for i, r in ipairs(rows) do
         if not r.stay then
             local n = 1
@@ -345,7 +349,7 @@ function G.boxFill()
     if pages > 1 then
         list[#list+1] = {text = ("Page %d of %d"):format(f.page, pages), buttons = {{"Back", function() f.page = f.page - 1 end}, {"More", function() f.page = f.page + 1 end}}}
     end
-    local y, W, main = 32 + down, 390, G.boxMain(list)
+    local y, main = 32 + down, G.boxMain(list)
     -- 0.182.1: one width for the buttons beside the lines. Too wide for the box: one width for each place from the right.
     local count, wide, places, quarter, names = 0, 52, {}, 1, 0
     for _, r in ipairs(list) do
@@ -360,7 +364,7 @@ function G.boxFill()
             end
         end
     end
-    local same = count * (wide + 4) <= 240
+    local same = count * (wide + 4) <= W - 150
     if line then y = y + math.max(14, (tonumber((f.line:GetStringHeight())) or 12) + 4) end
     for i, r in ipairs(list) do
         local row = G.boxRow(i)
@@ -370,7 +374,10 @@ function G.boxFill()
             if not x.used and x.of ~= s then x.of = s; x:SetText(r.value or "") end
             x.used = true
             btns = r.ok and {{r.ok, r.fn, r.closes, nil, r.tip, main = main == r}} or {}
-            x.enter = r.ok and function() G.pveDo(r.fn); G.boxFill() end or nil
+            x.enter = r.ok and function()
+                local done = G.pveDo(r.fn)
+                if done and r.closes and G.box and G.box.spec == s then G.boxHide() else G.boxFill() end
+            end or nil
             r.text = r.hint
         end
         local full = not r.text and #btns > 0
@@ -405,7 +412,7 @@ function G.boxFill()
             x:Show()
             pcall(G.skinInput, x)
         else row.fs:SetWidth(math.max(1, room)) end
-        if row.fs.SetWordWrap then row.fs:SetWordWrap(r.item ~= nil) end   -- a long item name takes a second line
+        if row.fs.SetWordWrap then row.fs:SetWordWrap(not r.input) end
         row.fs:SetText(r.text or "")
         local c = r.color or ns.MODERN_COLORS.text
         row.fs:SetTextColor(c[1], c[2], c[3])
@@ -483,14 +490,18 @@ function G.eventRows(e)
         local ok, rows = pcall(G[name], e)
         for _, r in ipairs(ok and rows or {}) do r.detail = true; r.text = "    " .. r.text; out[#out+1] = r end
     end
+    local size = tonumber(db and db.ui and db.ui.textSize) or 12
+    local perChar = math.max(6.5, size * 0.62)
     local wide = 72
-    for _, r in ipairs(out) do for _, d in ipairs(r.buttons or {}) do wide = math.max(wide, 14 + 6 * #d[1]) end end
+    for _, r in ipairs(out) do for _, d in ipairs(r.buttons or {}) do wide = math.max(wide, math.ceil(16 + perChar * #d[1])) end end
     for _, r in ipairs(out) do if r.buttons then r.buttons.wide = wide end end
     return out
 end
 function G.calButtons(row, list)
     row.btns = row.btns or {}
-    local right = 0
+    local size = tonumber(db and db.ui and db.ui.textSize) or 12
+    local btnH = math.max(15, math.ceil(size + 5))
+    local right, shared = 0, list and list.wide
     for i, d in ipairs(list or {}) do
         local b = row.btns[i]
         if not b then
@@ -505,10 +516,11 @@ function G.calButtons(row, list)
             b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
             row.btns[i] = b
         end
-        local w = list.wide or 14 + 6 * #d[1]
         b.run, b.tip = d[2], d[3]
         b:SetText(d[1])
-        b:SetSize(w, 15)
+        local measured = G.wordsWidth and G.wordsWidth(b) or (math.max(6.5, size * 0.62) * #d[1])
+        local w = math.max(shared or 72, math.ceil(measured + 16))
+        b:SetSize(w, btnH)
         b:ClearAllPoints()
         b:SetPoint("TOPRIGHT", row, "TOPRIGHT", -(right + 2), 0)
         b:Show()
@@ -1075,7 +1087,9 @@ function G.rlItemBox()
             local rolled, said = G.rlMyPay(up)
             out[1] = {text = said
                 or ("%s: %d Souls to roll. You have %d. Only the winner pays"):format(up.top and "Top item" or "Item", up.price, ns.souls(db).held)}
-            out[2] = {buttons = {{"Pay and roll", G.rlPayRoll, nil, rolled}, {"Pass", function() return G.rlNeed(false) end, true, mine == false}}}
+            local btns = {{"Pay and roll", G.rlPayRoll, nil, rolled}}
+            if not rolled then btns[2] = {"Pass", function() return G.rlNeed(false) end, true, mine == false} end
+            out[2] = {buttons = btns}
         elseif ns.reserveRule(up.rule) then
             local named = open
             for _, x in ipairs(rows) do named = named or ns.sameName(x.who, me) end
@@ -1092,7 +1106,11 @@ function G.rlItemBox()
 end
 function G.rlNeed(yes)
     local up = assert(G.rl, "No item is up")
-    up.need[ns.lowName(me)] = yes
+    local k = ns.lowName(me)
+    if not yes and up.rule == "souls" and up.paid[k] and not G.rlAgain(G.rlRows()) then
+        error("You already paid and rolled for this item")
+    end
+    up.need[k] = yes
     if not yes then up.toRoll = nil end
     if not G.practice then G.groupSay("raidneed", ns.raidItemText("need", up.token, yes)) end
     G.groupDraw()
@@ -1210,7 +1228,12 @@ function G.rlGroupHeard(text, sender)
         if hold and hold.token == r.token and (r.kind == "won" or r.kind == "over") and ns.sameName(hold.lead or "", ns.shortName(sender)) then G.rlSettle(r.token, r.kind == "won" and r.who or nil) return r.kind end
         return nil
     elseif r.kind == "need" then
-        if not (G.rl.rule == "souls" and r.yes) then G.rl.need[ns.lowName(sender)] = r.yes end   -- under a Souls roll only paying asks for it
+        local k = ns.lowName(sender)
+        if G.rl.rule == "souls" then
+            if not r.yes and (not G.rl.paid[k] or G.rlAgain(G.rlRows())) then G.rl.need[k] = false end
+        else
+            G.rl.need[k] = r.yes
+        end
         G.boxFill()
     elseif r.kind == "paid" then
         local k = ns.lowName(sender)
@@ -1221,7 +1244,8 @@ function G.rlGroupHeard(text, sender)
     elseif not ns.sameName(ns.shortName(sender), G.rl.lead or "") then return nil   -- 0.231.0: only its leader ends an item
     else
         if G.rl.rule == "souls" then G.rlSettle(r.token, r.kind == "won" and r.who or nil) end
-        G.rl = nil; G.boxHide("raiditem")
+        if G.rlPendingVote and G.rlPendingVote.token == r.token then G.rlPendingVote = nil end
+        G.rl = nil; G.boxHide("raiditem"); G.boxHide("raidvote")
     end
     G.groupDraw()
     return r.kind
@@ -1249,6 +1273,21 @@ function G.rlVote(who)
     up.votes[ns.lowName(me)] = who
     return "You vote for " .. who
 end
+function G.rlVoteOpen()
+    local v = G.rlPendingVote
+    if not (v and G.rlOn() and G.pveIC()) then return nil end
+    return G.pveBox({key = "raidvote", title = "Your vote: " .. safeText(v.item), item = function() return G.rl and G.rl.token == v.token and G.rl or {item = v.item} end, line = "Only " .. v.who .. " sees your vote", rows = function()
+        local out = {}
+        for _, n in ipairs(v.names) do
+            out[#out+1] = {text = safeText(n), buttons = {{"Vote", function()
+                if G.rlPendingVote and G.rlPendingVote.token == v.token then G.rlPendingVote = nil end
+                G.pvePost("udl.raid-vote", {token = v.token, pick = tostring(n)}, {[v.who] = true})
+                return "Your vote went to " .. v.who .. " alone"
+            end, true}}}
+        end
+        return out
+    end}) or true
+end
 function G.rlVoteHeard(info)
     local r = info.record
     if info.own or not G.rlOn() or not G.pveIC() then return end
@@ -1257,18 +1296,13 @@ function G.rlVoteHeard(info)
         return
     end
     if type(r.names) ~= "table" then return end
+    G.rlPendingVote = {token = r.token, item = r.item, names = r.names, who = info.who}
     G.alert("raidvote", info.who .. " asks for your vote on " .. safeText(r.item), {subject = r.token})
     if not ns.alertConf(db.ui, "raidvote").on then return end
-    G.pveBox({key = "raidvote", title = "Your vote: " .. safeText(r.item), item = function() return G.rl and G.rl.token == r.token and G.rl or {item = r.item} end, line = "Only " .. info.who .. " sees your vote", rows = function()
-        local out = {}
-        for _, n in ipairs(r.names) do
-            out[#out+1] = {text = safeText(n), buttons = {{"Vote", function()
-                G.pvePost("udl.raid-vote", {token = r.token, pick = tostring(n)}, {[info.who] = true})
-                return "Your vote went to " .. info.who .. " alone"
-            end, true}}}
-        end
-        return out
-    end})
+    if G.inCombat or (InCombatLockdown and InCombatLockdown()) or G.handsOn() then
+        return G.handsAdd("raidvote", "Vote: " .. safeText(r.item), G.rlVoteOpen)
+    end
+    G.rlVoteOpen()
 end
 
 -- Raid points ----------------------------------------------------------------------------------------------------------
@@ -2020,7 +2054,7 @@ function G.rpAgainHeard(info)
     local function show() return G.pveBox({key = "raidagain", title = a.title, line = ("%s. Left: %s"):format(ns.displayDate(a.starts, true), G.rpNames(a.left)), rows = function()
         return {{text = "You were there the first night. Come again?"}, {buttons = {{"Coming", answer("Coming"), true}, {"Tentative", answer("Tentative"), true}, {"Not this time", answer("Declined"), true}}}}
     end}) or true end
-    if G.handsOn() then local x = G.handsAdd("raidagain", "Come again? " .. safeText(a.title), show); x.event = info.key; return x end
+    if G.inCombat or (InCombatLockdown and InCombatLockdown()) or G.handsOn() then local x = G.handsAdd("raidagain", "Come again? " .. safeText(a.title), show); if x then x.event = info.key end; return x end
     show()
 end
 function G.signFor(event, word)
@@ -2171,9 +2205,11 @@ function G.rbAskHeard(info)
     if not (x and G.rbOn()) then return end
     G.alert("raidbuddy", ("%s goes on a first raid, %s, and asks you to be their buddy"):format(safeText(x.who), safeText(x.title)), {subject = info.key .. x.at})
     if not ns.alertConf(db.ui, "raidbuddy").on then return end   -- the event asks too
-    G.pveBox({key = "buddyask", title = x.who .. " asks for a raid buddy", line = x.title .. ", " .. ns.displayDate(x.starts, true), rows = function()
+    local function show() return G.pveBox({key = "buddyask", title = x.who .. " asks for a raid buddy", line = x.title .. ", " .. ns.displayDate(x.starts, true), rows = function()
         return {{text = "Their first raid. You answer their questions"}, {buttons = {{"Yes", function() return G.rbAnswer(x, true) end, true}, {"Not this time", function() return G.rbAnswer(x, false) end, true}}}}
-    end})
+    end}) or true end
+    if G.inCombat or (InCombatLockdown and InCombatLockdown()) or G.handsOn() then return G.handsAdd("buddyask", safeText(x.who) .. " asks for a raid buddy", show) end
+    show()
 end
 function G.rbAnswer(x, yes)
     x.state = yes and "yes" or nil

@@ -194,7 +194,7 @@ function ns.tierState(db, log)
         if now[key(s.name)] then have, on = math.max(have, i - 1), true end
     end
     local own = tonumber(ns.pvePart(db, "tierown").at)
-    if own then have, on = math.max(have, math.min(#steps, own - 1)), true end
+    if own then have, on = math.max(have, math.max(0, math.min(#steps, own - 1))), true end
     return {have = have, total = #steps, step = steps[have + 1], on = on, done = #steps > 0 and have >= #steps}, steps
 end
 ns.addPveRecord("udl.tier-step", {feature = "tiercrew", keep = 30 * 86400, heard = "ulHeard", id = function() return "me" end, take = function(db, r, ctx)

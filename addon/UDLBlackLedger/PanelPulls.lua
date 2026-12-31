@@ -285,10 +285,11 @@ function G.bpFill(f, b, put, w)
     local row, n = 0, 0
     local function head(text)
         local titleMore = math.max(0, math.ceil((tonumber((f.title:GetStringHeight())) or 0) - 18))
+        local lineMore = math.max(0, math.ceil((tonumber((f.line:GetStringHeight())) or 0) - 16))
         n = n + 1
         f.heads[n] = f.heads[n] or f:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
         f.heads[n]:ClearAllPoints()
-        f.heads[n]:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -46 - titleMore - row * 24)
+        f.heads[n]:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -46 - titleMore - lineMore - row * 24)
         f.heads[n]:SetText(text)
         f.heads[n]:Show()
         row = row + .75

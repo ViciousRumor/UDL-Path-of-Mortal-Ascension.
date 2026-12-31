@@ -348,7 +348,7 @@ function ns.phylLastLine(l)
 end
 -- The rules, as the popup shows them.
 ns.PHYL_RULES = {
-    {"Pays your stake back and half as much again"},
+    {"Pays your stake back plus up to half more, rounded down"},
     {"Battleground: when it finishes. Make this before it starts", "good"},
     {"Dungeon: when the end boss dies. Make this before the first boss", "good"},
     {"Raid: when a boss dies. Make this before the first boss", "good"},
@@ -356,7 +356,7 @@ ns.PHYL_RULES = {
     {"You must be alive, there and fighting, with a guildmate from start to finish", "good"},
     {"You lose it if you die, leave early or turn the Black Ledger off", "bad"},
     {"Only the stake back if no guildmate's addon confirms it", "warn"},
-    {"Only the stake back if someone is 5 levels above the dungeon", "warn"},
+    {"Only the stake back if someone is more than 5 levels above the dungeon", "warn"},
     {"One bonus every 12 hours for all your characters", "warn"},
 }
 ns.PRACTICE_PHYL = {"make", "enter", "win", "paid", "break"}

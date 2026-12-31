@@ -174,6 +174,11 @@ function ns.zoneWord(realmNow, utc)
     local mar, nov = 14 - (ns.weekday(y, 3, 7) + 7) % 7, 7 - (ns.weekday(y, 11, 7) + 7) % 7
     -- The clocks change at 2 in the night, so the hours before it still belong to the old time.
     local h = tonumber(tostring(realmNow):match(" (%d+):")) or 12
+    if m == 11 and d == nov and h == 1 then
+        if hours == -4 then return "ET" end
+        if hours == -8 then return "PT" end
+        return "realm time"
+    end
     local summer = (m > 3 and m < 11) or (m == 3 and (d > mar or d == mar and h >= 3)) or (m == 11 and (d < nov or d == nov and h < 2))
     return ({[-5] = "ET", [-6] = "CT", [-7] = "MT", [-8] = "PT"})[hours - (summer and 1 or 0)] or "realm time"
 end

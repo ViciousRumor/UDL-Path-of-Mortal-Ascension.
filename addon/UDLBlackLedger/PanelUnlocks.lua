@@ -30,7 +30,7 @@ end
 function G.ulHas(name)
     if not name or name == "" then return false end
     if G.practice then return (G.practice.ulItems or {})[ns.unlockKey(name)] == true end
-    local count = C_Item and C_Item.GetItemCount
+    local count = (C_Item and C_Item.GetItemCount) or _G.GetItemCount
     if not count then return false end
     local ok, n = pcall(count, name)
     return ok and G.readable(n) and (tonumber(n) or 0) > 0
@@ -189,10 +189,16 @@ function G.ulSkills()
     local out = {}
     pcall(function()
         local api = C_SkillInfo
-        if not (api and api.GetNumSkillLines and api.GetSkillLineInfo) then return end
-        for i = 1, tonumber(G.readableOr(api.GetNumSkillLines())) or 0 do
-            local info = api.GetSkillLineInfo(i)
-            if type(info) == "table" and G.readable(info.name) and G.readable(info.rank) and not info.isHeader and ns.DOOR_SKILLS[info.name] then out[info.name] = tonumber(info.rank) end
+        if api and api.GetNumSkillLines and api.GetSkillLineInfo then
+            for i = 1, tonumber(G.readableOr(api.GetNumSkillLines())) or 0 do
+                local info = api.GetSkillLineInfo(i)
+                if type(info) == "table" and G.readable(info.name) and G.readable(info.rank) and not info.isHeader and ns.DOOR_SKILLS[info.name] then out[info.name] = tonumber(info.rank) end
+            end
+        elseif _G.GetNumSkillLines and _G.GetSkillLineInfo then
+            for i = 1, tonumber(G.readableOr(_G.GetNumSkillLines())) or 0 do
+                local name, isHeader, _, rank = _G.GetSkillLineInfo(i)
+                if G.readable(name) and G.readable(rank) and not G.readableOr(isHeader) and ns.DOOR_SKILLS[name] then out[name] = tonumber(rank) end
+            end
         end
     end)
     G.can.ulSkills = next(out) ~= nil or G.can.ulSkills
@@ -297,9 +303,12 @@ function G.ulAskHeard(info)
     local x = ns.pvePart(db, "helpasks")[info.key]
     if not (x and G.ulOn("tiercrew")) then return end
     G.alert("questhelp", ("%s asks for help with %s"):format(safeText(x.who), safeText(x.title)), {subject = info.key .. x.at})
-    G.pveBox({key = "ulhelp", title = x.who .. " asks for help", line = x.title .. (x.place ~= "" and ", " .. x.place or ""), rows = function()
+    if not ns.alertConf(db.ui, "questhelp").on then return end
+    local function show() return G.pveBox({key = "ulhelp", title = x.who .. " asks for help", line = x.title .. (x.place ~= "" and ", " .. x.place or ""), rows = function()
         return {{text = "A class quest that needs a group"}, {buttons = {{"I can help", function() return G.ulAnswer(x, true) end, true}, {"Not now", function() return G.ulAnswer(x, false) end, true}}}}
-    end})
+    end}) or true end
+    if G.inCombat or (InCombatLockdown and InCombatLockdown()) or G.handsOn() then return G.handsAdd("ulhelp", safeText(x.who) .. " asks for help", show) end
+    show()
 end
 function G.ulAnswer(x, yes)
     ns.pvePart(db, "helpasks")[ns.lowName(x.who) .. "|" .. ns.unlockKey(x.title)] = nil
@@ -310,11 +319,11 @@ function G.ulAnswerHeard(info)
     local x = ns.pvePart(db, "helpasked")[info.key]
     if not (x and G.ulOn("tiercrew")) then return end
     G.alert("questhelp", x.answer == "yes" and ("%s helps with %s"):format(safeText(x.who), safeText(x.title)) or safeText(x.who) .. " cannot help now", {subject = info.key .. x.answer})
-    if x.answer == "yes" then
+    if x.answer == "yes" and ns.alertConf(db.ui, "questhelp").on then
         local function show() return G.pveBox({key = "ulhelped", title = x.who .. " can help", line = x.title, rows = function()
             return {{buttons = {{"Invite", function() return G.questInvite(x.who) end, true}, {"Later", function() end, true}}}}
         end}) or true end
-        if G.handsOn() then return G.handsAdd("ulhelped", safeText(x.who) .. " can help", show) end
+        if G.inCombat or (InCombatLockdown and InCombatLockdown()) or G.handsOn() then return G.handsAdd("ulhelped", safeText(x.who) .. " can help", show) end
         show()
     end
 end
@@ -333,12 +342,22 @@ function G.ulTierBox()
         for i, x in ipairs(steps) do
             local now = s.on and i == s.have + 1
             out[#out+1] = {text = safeText(("%d. %s"):format(i, x.name)), color = i <= s.have and G.ulMuted() or now and G.ulGold() or nil,
-                buttons = {{now and "Now" or i <= s.have and "Done" or "Set", function() ns.pvePart(db, "tierown").at = i; G.ulAt = nil; return "Your step: " .. x.name end}}}
+                buttons = {{now and "Now" or i <= s.have and "Done" or "Set", function()
+                    ns.pvePart(db, "tierown").at = i
+                    G.ulAt = nil
+                    local after = ns.tierState(db, G.ulLog())
+                    if after.have > i - 1 then return "Your quest log is already ahead of " .. x.name end
+                    return "Your step: " .. x.name
+                end}}}
             if now then
-                for _, r in ipairs(ns.stepRuns(x, G.ulClassOf(me))) do out[#out+1] = {text = "      " .. safeText((r.boss and r.boss .. ", " or "") .. r.place)} end
-                if x.note then out[#out+1] = {text = "      " .. safeText(x.note)} end
-                if x.gold then out[#out+1] = {text = ("      The game asks %d gold for it"):format(x.gold)} end
+                for _, r in ipairs(ns.stepRuns(x, G.ulClassOf(me))) do out[#out+1] = {more = true, text = "      " .. safeText((r.boss and r.boss .. ", " or "") .. r.place)} end
+                if x.note then out[#out+1] = {more = true, text = "      " .. safeText(x.note)} end
+                if x.gold then out[#out+1] = {more = true, text = ("      The game asks %d gold for it"):format(x.gold)} end
             end
+        end
+        if #steps > 0 then
+            out[#out+1] = {text = "All steps finished", color = s.done and G.ulGold() or G.ulMuted(),
+                buttons = {{s.done and "Done" or "Finish", function() ns.pvePart(db, "tierown").at = #steps + 1; G.ulAt = nil; return "Tier 0.5 chain marked finished" end}}}
         end
         return out
     end})
@@ -471,7 +490,10 @@ function G.ulHeadTick()
             said[k] = true
             if not G.ulHeadSet(x) then
                 G.alert("headturn", ("You hold the %s. Set a time to turn it in"):format(safeText(x.name)), {subject = "held" .. k})
-                G.ulHeadBox(x)
+                if ns.alertConf(db.ui, "headturn").on then
+                    local function show() G.ulHeadBox(x); return true end
+                    if G.inCombat or (InCombatLockdown and InCombatLockdown()) or G.handsOn() then G.handsAdd("ulhead", "Turn in: " .. safeText(x.name), show) else show() end
+                end
             end
         end
     end
@@ -508,13 +530,22 @@ end
 function G.ulStanding(name)
     if G.practice then return (G.practice.ulRep or {})[ns.unlockKey(name)] end
     local api, out = C_Reputation, nil
-    if not (api and api.GetNumFactions and api.GetFactionDataByIndex) then return nil end
     pcall(function()
-        for i = 1, tonumber(G.readableOr(api.GetNumFactions())) or 0 do
-            local f = api.GetFactionDataByIndex(i)
-            if type(f) == "table" and G.readable(f.name) and ns.unlockKey(f.name) == ns.unlockKey(name) and (not f.isHeader or f.isHeaderWithRep) and G.readable(f.reaction) and G.readable(f.currentStanding) then
-                local from, to = tonumber(f.currentReactionThreshold) or 0, tonumber(f.nextReactionThreshold) or 0
-                out = {standing = f.reaction, have = f.currentStanding - from, max = f.reaction < 8 and to - from or 0}
+        if api and api.GetNumFactions and api.GetFactionDataByIndex then
+            for i = 1, tonumber(G.readableOr(api.GetNumFactions())) or 0 do
+                local f = api.GetFactionDataByIndex(i)
+                if type(f) == "table" and G.readable(f.name) and ns.unlockKey(f.name) == ns.unlockKey(name) and (not f.isHeader or f.isHeaderWithRep) and G.readable(f.reaction) and G.readable(f.currentStanding) then
+                    local from, to = tonumber(f.currentReactionThreshold) or 0, tonumber(f.nextReactionThreshold) or 0
+                    out = {standing = f.reaction, have = f.currentStanding - from, max = f.reaction < 8 and to - from or 0}
+                end
+            end
+        elseif _G.GetNumFactions and _G.GetFactionInfo then
+            for i = 1, tonumber(G.readableOr(_G.GetNumFactions())) or 0 do
+                local fname, _, standing, barMin, barMax, barVal, _, _, isHeader, _, hasRep = _G.GetFactionInfo(i)
+                if G.readable(fname) and ns.unlockKey(fname) == ns.unlockKey(name) and (not G.readableOr(isHeader) or G.readableOr(hasRep)) and G.readable(standing) and G.readable(barVal) then
+                    local from, to = tonumber(G.readableOr(barMin)) or 0, tonumber(G.readableOr(barMax)) or 0
+                    out = {standing = standing, have = barVal - from, max = standing < 8 and to - from or 0}
+                end
             end
         end
     end)
@@ -639,7 +670,11 @@ function G.ulDaySet(d)
             local name, when = d and d.name or G.boxText("UlDay"):gsub("^%s+", ""):gsub("%s+$", ""), G.boxText("UlDayWhen"):gsub("^%s+", ""):gsub("%s+$", "")
             assert(ns.unlockKey(name) ~= "", "Type a name first")
             if #when == 10 then when = when .. " 00:00" end
-            assert(ns.validWhen(when), "Type the day and time as 2027-01-31 18:00")
+            if off then
+                if not ns.validWhen(when) then when = d and d.when or "2027-01-01 00:00" end
+            else
+                assert(ns.validWhen(when), "Type the day and time as 2027-01-31 18:00")
+            end
             G.pvePost("udl.day-one", {name = name:sub(1, 60), when = when, size = s.size, off = off or nil, at = G.ulLater("dayone", ns.unlockKey(name))})
             G.boxHide()
             return off and "Taken off the Calendar" or name .. ": " .. ns.displayDate(when, true)

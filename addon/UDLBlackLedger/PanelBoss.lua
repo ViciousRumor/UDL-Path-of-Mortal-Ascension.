@@ -78,7 +78,7 @@ function G.bbLong(out, row, most)
     end
     row.text = parts[1]
     out[#out+1] = row
-    for i = 2, #parts do out[#out+1] = {text = parts[i], color = row.color} end
+    for i = 2, #parts do out[#out+1] = {text = parts[i], color = row.color, more = true} end
 end
 
 -- After a kill ----------------------------------------------------------------------------------------------------------------

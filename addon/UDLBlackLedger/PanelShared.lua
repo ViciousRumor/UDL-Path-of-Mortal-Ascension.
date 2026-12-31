@@ -633,6 +633,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 end
                 if r.rule then r.rule:SetShown(line and true or false) end
                 local h = tableH or math.max((k == "quest" and 26) or (k == "header" and 22) or 18 - near * 2, textHeight(r.text, r.text:GetText(), math.max(20, width - indent - rightPad), cards and k == "header" and headFont or font, (size or 12) + ((k == "title" or k == "quest") and 2 or k == "header" and (cards and headFont and -1 or 1) or 0), flags) + 6 - near * 2)
+                if r.second and r.second:IsShown() then h = math.max(h, (tonumber((r.second:GetHeight())) or 15) + math.max(3, 3 - (r.beside or 0)) + 3) end
                 r:SetHeight(h)
                 r:Show()
                 y = y + h + (k == "header" and 2 or 0)
@@ -1736,9 +1737,9 @@ end
 
 function G.foldOffer(force)
     if not (db and db.ui and G.featureOn("foldaway")) then return nil end
-    local list = G.foldCandidatesNow()
-    local trackers = G.foldTrackersNow()
-    if force and #list == 0 and #trackers == 0 then list, trackers = {"sample"}, {"sample"} end
+    local list, trackers
+    if force then list, trackers, G.foldSample = {"sample"}, {"sample"}, true
+    else list, trackers, G.foldSample = G.foldCandidatesNow(), G.foldTrackersNow(), nil end
     if #list == 0 and #trackers == 0 then return nil end
     G.foldList, G.foldTrackerList = list, trackers
     local f = G.foldFrame
@@ -1786,6 +1787,11 @@ function G.foldOffer(force)
 end
 
 function G.foldAnswer(yes)
+    if G.foldSample then
+        G.foldSample, G.foldList, G.foldTrackerList = nil, nil, nil
+        if G.foldFrame then G.foldFrame:Hide() end
+        return yes and "Sample: 1 screen and 1 tracker would be folded away. Yours stayed" or "Sample closed. Yours stayed"
+    end
     local list = {}
     for _, key in ipairs(G.foldList or {}) do if key ~= "sample" then list[#list+1] = key end end
     local trackers = {}
@@ -2268,17 +2274,31 @@ function G.lookIcons()
     G.lookIcon(G.gear, "gear", G.gear and G.gear.icon, 16)
     G.lookIcon(G.calPrev, "left", G.calPrev and G.calPrev.label)
     G.lookIcon(G.calNext, "right", G.calNext and G.calNext.label)
+    for b in pairs(G.lookCloses or {}) do G.lookClose(b) end
 end
 
 -- The game's own close button on a pop-up: the addon's x in its place.
 function G.lookClose(b, size)
-    if type(b) ~= "table" or b.lookIcon or not b.GetNormalTexture or b.GetText and tostring(b:GetText() or "") ~= "" then return end
+    if type(b) ~= "table" or not b.GetNormalTexture or b.GetText and tostring(b:GetText() or "") ~= "" then return end
+    G.lookCloses = G.lookCloses or {}
+    G.lookCloses[b] = true
     G.lookIcon(b, "close", nil, 12)
-    if not b.lookIcon then return end
     if size then b:SetSize(size, size) end
-    for _, get in ipairs({"GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture"}) do
-        local t = b[get] and b[get](b)
-        if type(t) == "table" and t.Hide then t:Hide(); t:SetAlpha(0) end
+    local function sync()
+        local active = G.lookNow().icons and true or false
+        if b.lookIcon then b.lookIcon:SetShown(active) end
+        for _, get in ipairs({"GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture"}) do
+            local t = b[get] and b[get](b)
+            if type(t) == "table" and t.Hide and t.Show then
+                if active then t:Hide(); if t.SetAlpha then t:SetAlpha(0) end
+                else t:Show(); if t.SetAlpha then t:SetAlpha(1) end end
+            end
+        end
+    end
+    sync()
+    if not b.lookCloseHooked then
+        b.lookCloseHooked = true
+        G.skinEvents(b, sync)
     end
 end
 -- A floating panel (the gear list, search results, the splash, a menu): fill, border and shadow.
@@ -2596,12 +2616,16 @@ function G.pickIcon(group, key, anchor)
         p.preview:SetPoint("TOPLEFT", 10, -8)
         p.title = p:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
         p.title:SetPoint("TOPLEFT", 48, -8)
+        p.title:SetJustifyH("LEFT")
         p.now = p:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         p.now:SetPoint("TOPLEFT", 48, -25)
+        p.now:SetJustifyH("LEFT")
         p.back = G.menuButton(p, "<", 26, function() G.iconStep(-1) end)
         p.back:SetPoint("TOPRIGHT", p, "TOPRIGHT", -38, -10)
         p.next = G.menuButton(p, ">", 26, function() G.iconStep(1) end)
         p.next:SetPoint("TOPRIGHT", p, "TOPRIGHT", -10, -10)
+        p.title:SetPoint("TOPRIGHT", p.back, "TOPLEFT", -6, 2)
+        p.now:SetPoint("TOPRIGHT", p.back, "TOPLEFT", -6, -15)
         p.cells = {}
         for i, icon in ipairs(ns.iconSheet()) do
             local b = CreateFrame("Button", nil, p)
@@ -2620,17 +2644,18 @@ function G.pickIcon(group, key, anchor)
         end
         local y = -46 - math.ceil(#p.cells / 12) * 28 - 4
         p.box = CreateFrame("EditBox", "UDLBlackLedgerIconName", p, "InputBoxTemplate")
-        p.box:SetSize(214, 20)
+        p.box:SetSize(178, 20)
         p.box:SetPoint("TOPLEFT", 16, y)
         if p.box.SetAutoFocus then p.box:SetAutoFocus(false) end
-        p.use = G.menuButton(p, "Use spell or item", 108, function()
+        if G.skinInput then pcall(G.skinInput, p.box) end
+        p.use = G.menuButton(p, "Use spell or item", 144, function()
             local tex, name = G.mkResolve(p.box:GetText())
             if not tex then p.now:SetText("The game knows no spell or item by that name") return end
             p.box:SetText("")
             if p.box.ClearFocus then p.box:ClearFocus() end
             G.iconUse({icon = "typed", tex = tex, label = name})
         end)
-        p.use:SetPoint("TOPLEFT", 236, y)
+        p.use:SetPoint("TOPLEFT", 200, y)
         y = y - 26
         p.reset = G.menuButton(p, "Reset", 109, function() G.iconUse(nil) end)
         p.reset:SetPoint("TOPLEFT", 10, y)
@@ -2655,7 +2680,10 @@ function G.pickIcon(group, key, anchor)
         p:ClearAllPoints()
         p:SetPoint("CENTER")
     end
+    local lvl = (anchor and anchor.GetFrameLevel and anchor:GetFrameLevel() or 20) + 10
+    if p.SetFrameLevel then p:SetFrameLevel(lvl) end
     p:Show()
+    if p.Raise then pcall(p.Raise, p) end
     G.pickIconDraw()
     return p
 end
@@ -2952,7 +2980,7 @@ function G.undoNow()
     -- Undo restores tables in place, bypassing the usual record writers.
     ns.unfinChanged(p.db)
     ns.wantedChanged(p.db)
-    if p.setting then G.saveShared(); pcall(G.layout); pcall(G.refreshSettings); G.lookRedraw() end
+    if p.setting then G.saveShared(); pcall(G.layout); pcall(G.refreshSettings); G.lookRedraw(); pcall(G.piecesDraw); pcall(G.refreshMiniBar) end
     refresh()
     if G.nav and G.nav.view == p.view and evidenceKey == p.key then
         for _, b in ipairs(p.boxes) do if b[1]:GetText() == "" then b[1]:SetText(b[2]) end end
@@ -4140,7 +4168,25 @@ function G.decreeBox(parent, key, multi, height)
     bg:SetTexture("Interface\\Buttons\\WHITE8X8")
     bg:SetVertexColor(.10, .08, .09, 1)
     local box
-    if multi then box = CreateFrame("EditBox", "UDLBlackLedgerDecree_" .. key, parent)
+    if multi then
+        local scroll = CreateFrame("ScrollFrame", "UDLBlackLedgerDecreeScroll_" .. key, parent)
+        if scroll.SetClipsChildren then scroll:SetClipsChildren(true) end
+        scroll:SetPoint("TOPLEFT", bg, "TOPLEFT", 2, -2)
+        scroll:SetPoint("BOTTOMRIGHT", bg, "BOTTOMRIGHT", -2, 2)
+        scroll:EnableMouse(true)
+        box = CreateFrame("EditBox", "UDLBlackLedgerDecree_" .. key, scroll)
+        scroll:SetScrollChild(box)
+        scroll:SetScript("OnMouseDown", function() if box.SetFocus then box:SetFocus() end end)
+        scroll:SetScript("OnSizeChanged", function(_, sw) if type(sw) == "number" and sw > 40 then box:SetWidth(sw - 4) end end)
+        box:SetScript("OnCursorChanged", function(_, _, y, _, h)
+            local viewH = tonumber((scroll:GetHeight())) or (height or 60)
+            local top = -(tonumber(y) or 0)
+            local bot = top + (tonumber(h) or 14)
+            local cur = scroll.GetVerticalScroll and tonumber((scroll:GetVerticalScroll())) or 0
+            if top < cur then scroll:SetVerticalScroll(math.max(0, top))
+            elseif bot > cur + viewH then scroll:SetVerticalScroll(math.max(0, bot - viewH)) end
+        end)
+        box.scroll = scroll
     else box = CreateFrame("EditBox", "UDLBlackLedgerDecree_" .. key, parent, "InputBoxTemplate") end
     box:SetAutoFocus(false)
     box:SetFontObject(UDLFontChat)
@@ -4574,7 +4620,7 @@ function G.defaults()
 end
 
 function G.openTab(key)
-    local view = key == "settings" and "settings" or key == "pvp" and G.featureOn("warroom") and "warroom" or nil
+    local view = key == "settings" and "settings" or key == "pvp" and G.featureOn("warroom") and not (db and db.ui and db.ui.hidden and db.ui.hidden.warroom) and "warroom" or nil
     if G.nav and (G.nav.tab ~= key or G.nav.view ~= view) then
         G.history[#G.history+1] = {tab = G.nav.tab, view = G.nav.view}
         if #G.history > 30 then table.remove(G.history, 1) end
@@ -4629,6 +4675,8 @@ function G.moveOpenCard(step)
     local key = G.nav and G.nav.view
     local tabKey = key and G.tabOf[key]
     if not tabKey then return end
+    local host = ns.mergeHost(db.ui, key)
+    if host then status:SetText((G.titles[key] or key) .. " is inside " .. (G.titles[host] or host) .. ". Move that screen instead."); return end
     for _, tab in ipairs(G.TABS) do
         if tab.key == tabKey then
             local list = G.tabCards(tab)
@@ -4653,6 +4701,8 @@ end
 function G.hideOpenCard()
     local key = G.nav and G.nav.view
     if not key or key == "settings" then return end
+    local host = ns.mergeHost(db.ui, key)
+    if host then status:SetText((G.titles[key] or key) .. " is inside " .. (G.titles[host] or host) .. ". Hide that screen instead."); return end
     db.ui.hidden[key] = true
     G.goBack()
     status:SetText(G.titles[key] .. " is hidden. Settings, Look brings it back.")
@@ -5040,10 +5090,11 @@ function G.layout()
         local tools = open ~= "settings" and ui.screenTools and true or false
         G.toolsToggle:SetShown(open ~= "settings")
         G.toolsToggle:SetText(ui.screenTools and "Options -" or "Options +")
+        local merged = ns.mergeHost(ui, open) ~= nil
         G.pin:SetShown(tools)
-        G.hideCard:SetShown(tools)
-        G.moveLeft:SetShown(tools)
-        G.moveRight:SetShown(tools)
+        G.hideCard:SetShown(tools and not merged)
+        G.moveLeft:SetShown(tools and not merged)
+        G.moveRight:SetShown(tools and not merged)
         G.pin:SetText(G.isPinned(open) and "Unpin" or "Pin to Home")
     end
     -- 0.104.0: the one screen shape. The gear, the main button and the empty state follow the open screen.
@@ -5624,7 +5675,7 @@ function G.ownBanner(text, color, again)
         f = CreateFrame("Frame", "UDLBlackLedgerBanner", UIParent)
         f.wait = {}
         f:SetSize(700, 60)
-        f:SetFrameStrata("HIGH")
+        f:SetFrameStrata("DIALOG")
         f:EnableMouse(false)
         f.text = f:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge")
         f.text:SetPoint("CENTER")
@@ -5662,7 +5713,7 @@ function G.alertMenuRows()
         {"Sound", function(_, key) return ns.alertSoundName(ui, key) end,
             function(_, key) local s = ns.alertSoundNext(ui, key); if s then G.playSound(s) end end},
         {"Myrkul's spoken line", function(c, key) return not (ns.VOICE[key] or key == "wraithwalk") and "None recorded" or c.voice ~= false and "On" or "Off" end,
-            function(c) c.voice = c.voice == false end},
+            function(c, key) if not (ns.VOICE[key] or key == "wraithwalk") then return end; c.voice = c.voice == false end},
         {"Banner", function(c) return c.banner and "On" or "Off" end, flip("banner")},
         {"Banner color", function(c) return (ns.pickOf(ns.ALERT_COLORS, c.color) or ns.ALERT_COLORS[1]).name end,
             function(c) c.color = ns.nextPick(ns.ALERT_COLORS, c.color or "game") end},
@@ -5678,6 +5729,9 @@ function G.alertMenuDraw()
     local c, def = ns.alertConf(db.ui, m.key), ns.ALERT_BY[m.key]
     m.title:SetText(def.name)
     for i, r in ipairs(G.alertMenuRows()) do m.rows[i]:SetText(r[2](c, m.key)) end
+    local hasVoice = (ns.VOICE[m.key] or m.key == "wraithwalk") and true or false
+    if m.rows[3].SetEnabled then m.rows[3]:SetEnabled(hasVoice) end
+    if m.rows[3].SetAlpha then m.rows[3]:SetAlpha(hasVoice and 1 or .5) end
     local color = ns.alertColor(db.ui, m.key) or ns.ALERT_COLORS[4].rgb
     local quiet = ns.alertLevel(db.ui, m.key) ~= "Full"
     m.preview:SetText((quiet or not c.banner) and "No banner is shown" or "Its banner looks like this")
@@ -5855,8 +5909,9 @@ function G.saveShared()
     -- 0.253.0: a choice put back to the first one is stored as nothing, so it is noted for the other characters.
     account.unset = {}
     for _, key in ipairs(G.SHARED_KEYS) do
-        account.ui[key] = db.ui[key]
-        if db.ui[key] == nil then account.unset[key] = true end
+        local v = db.ui[key]
+        account.ui[key] = type(v) == "table" and ns.copyTable(v) or v
+        if v == nil then account.unset[key] = true end
     end
 end
 
@@ -5876,7 +5931,7 @@ function G.loadShared()
             if (key ~= "scale" or value >= .6 and value <= 2)
                 and (key ~= "opacity" or value >= .2 and value <= 1)
                 and (key ~= "textSize" or value >= 9 and value <= 22) then
-                db.ui[key] = value
+                db.ui[key] = kind == "table" and ns.copyTable(value) or value
             end
         end
     end
@@ -5884,6 +5939,7 @@ end
 
 -- Hide in combat, open on login, event reminders and big alerts.
 function G.onCombat(starting)
+    G.lastActive = time()
     if starting then G.cancelDrag() end
     if not (db and db.ui) then return end
     G.inCombat = starting
@@ -5920,7 +5976,10 @@ function G.publishRows(owner, sheet)
     if sheet == owner then return end
     local old = owner.frontRows
     if old then old.content:Hide()
-    else for _, r in ipairs(owner.rows) do r:Hide() end end
+    else
+        for _, r in ipairs(owner.rows) do r:Hide() end
+        if owner.content and owner.content.lookCards then G.lookCardsHide(owner.content, 1) end
+    end
     owner.frontRows, owner.backRows, owner.rows = sheet, old, sheet.rows
     sheet.content:Show()
 end
@@ -6241,7 +6300,7 @@ function G.tourDraw()
         bar.next:SetText(t.at >= #t.keys and "Finish" or "Next screen")
     end
     -- The bar is as tall as its words, so no fact is cut.
-    local room = (tonumber((frame:GetWidth())) or 736) - 48 - 216
+    local room = math.max(120, (tonumber((frame:GetWidth())) or 736) - 2 * inset - 48 - 216)
     bar.text:SetWidth(room)
     local tall = tonumber((bar.text:GetStringHeight())) or 0
     if tall <= 14 then tall = math.ceil((tonumber((bar.text:GetStringWidth())) or 0) / room) * 13 end
@@ -6330,7 +6389,8 @@ end
 -- The display bar: Souls, Favor and what is waiting, for Titan Panel, ElvUI and other data bars.
 function G.barText()
     local s = ns.souls(db)
-    local f = ns.favorSummary(db)
+    local path = G.walkedPath()
+    local f = path and ns.favorSummary(db)
     local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
     local waiting = 0
     for k, n in pairs(G.counts or G.badgeCounts()) do if not (hide and hide[k]) then waiting = waiting + n end end
@@ -6622,6 +6682,7 @@ function G.playAs(who)
         G.sermonBox.shownScene = nil
     end
     db, me, roster, courier = P.dbs[c.name], c.name, P.roster, P.couriers[c.name]
+    selected = 1
     ns.chronDraftLoaded = nil
     P.as, ns.me = c, c.name
     pcall(G.payReset)
@@ -6651,6 +6712,7 @@ function G.endPractice()
     pcall(G.practiceRunOut, P)
     G.undoSettle()
     db, me, roster, courier = P.real.db, P.real.me, P.real.roster, P.real.courier
+    selected = 1
     for _, pdb in pairs(P.dbs or {}) do if type(pdb) == "table" then pdb.ui = nil end end
     local pstore = G.practiceStore and G.practiceStore()
     if pstore and type(pstore.personas) == "table" then
@@ -6685,6 +6747,8 @@ function G.endPractice()
         for _, item in ipairs(P.heard) do kept[#kept + 1] = item end
         G.heardLate, G.heardAt = kept, nil
     end
+    pcall(G.piecesDraw)
+    pcall(G.refreshMiniBar)
     if frame:IsShown() then refresh() else pcall(G.layout) end
     return true, "Practice is over. You are yourself again, and your records come in as usual."
 end
@@ -6750,6 +6814,10 @@ function G.practiceKeep(P)
     for key, value in pairs(ui) do keep[key] = value end
     local copy = ns.copyTable(ui)
     for key, value in pairs(copy) do ui[key] = value end
+    if type(keep.ldbIcon) == "table" then
+        P.real.ldbIcon = ns.copyTable(keep.ldbIcon)
+        ui.ldbIcon = keep.ldbIcon
+    end
     local account = UDLBlackLedgerAccountDB or {}
     P.account = ns.copyTable({shared = account.shared, ui = account.ui, unset = account.unset,
         profiles = account.profiles, characters = account.characters})
@@ -6769,6 +6837,10 @@ function G.practiceGiveBack(P)
     if not keep then return end
     for key in pairs(ui) do ui[key] = nil end
     for key, value in pairs(keep) do ui[key] = value end
+    if type(ui.ldbIcon) == "table" and type(P.real.ldbIcon) == "table" then
+        for k in pairs(ui.ldbIcon) do ui.ldbIcon[k] = nil end
+        for k, v in pairs(P.real.ldbIcon) do ui.ldbIcon[k] = v end
+    end
     pcall(G.restoreWindowPoint)
     pcall(G.fontObjects)
     pcall(G.paletteSync)
@@ -7572,7 +7644,7 @@ function G.check(read)
     end)
     local libs, found = read(113, G.libs) or {}, {}
     if G.ldbIcon then found[#found+1] = "minimap collectors (LibDBIcon)" end
-    if not G.ldbIcon and read(113, ns.otherReady, "databar") then found[#found+1] = "data bars (LibDataBroker)" end
+    if read(113, ns.otherReady, "databar") then found[#found+1] = "data bars (LibDataBroker)" end
     if libs.pins then found[#found+1] = "shared map pins (HereBeDragons)" end
     if libs.ctl then found[#found+1] = "shared message pacing (ChatThrottleLib)" end
     read(882, function()
@@ -8340,11 +8412,15 @@ function G.rowSecond(r, s, pad)
         r.second = b
         if G.skin then pcall(G.skin, b) end
     end
-    local w = 14 + 6 * #s.text
-    w = w <= 64 and 64 or w <= 92 and 92 or math.max(120, w)
+    local fs = b.GetFontString and b:GetFontString()
+    local size = select(2, fs and fs.GetFont and fs:GetFont()) or (db and db.ui and db.ui.textSize) or 12
     b.run, b.tip = s.run, s.tip
     b:SetText(s.text)
-    b:SetSize(w, 15)
+    local tw = G.wordsWidth and G.wordsWidth(b) or (fs and fs.GetStringWidth and tonumber((fs:GetStringWidth()))) or (6 * #s.text)
+    local w = math.ceil(tw) + 16
+    w = w <= 64 and 64 or w <= 92 and 92 or math.max(120, w)
+    local bh = math.max(15, math.ceil((tonumber(size) or 12) + 5))
+    b:SetSize(w, bh)
     b:ClearAllPoints()
     b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -(pad + 2), (r.beside or 0) - 3)
     b:Show()

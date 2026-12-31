@@ -224,6 +224,12 @@ function ns.buildPlan(input)
         local ok, bad = ns.treeValid(rank, set)
         if not ok then
             local q = ns.catalog[bad]
+            if ns.treeChainOk then
+                local linked, prev = ns.treeChainOk(bad, set)
+                if not linked then
+                    error(("Add %s first. %s follows it."):format(tostring(prev and prev.name or q.after), q.name), 0)
+                end
+            end
             error(("%s sits in the %d Favor row of %s, which is not open yet. Add Oaths below it first."):format(
                 q.name, q.favor, ns.TREE_BRANCHES[ns.branchOf(q.activity)].name), 0)
         end

@@ -299,7 +299,8 @@ end
 local oldNote = ns.noteWarEvent
 function ns.noteWarEvent(db, record, sender, now)
     local a, b = oldNote(db, record, sender, now)
-    if a and record.kind == "kill" then
+    if a and record.kind == "kill" and tonumber(record.bg) ~= 1 and tonumber(record.inst) ~= 1
+        and not (ns.instanceZone and ns.instanceZone(record.zone)) then
         ns.bloodMoonKill(db, sender, now, tostring(sender):lower() .. "|" .. tostring(record.enemy):lower() .. "|" .. tostring(record.at))
     end
     return a, b

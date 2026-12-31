@@ -34,11 +34,14 @@ function describePetition(entry)
     local ok, p = pcall(ns.decode, entry.json or "")
     ok = ok and type(p) == "table"
     local quest = ns.catalog[entry.questId]
+    local favor = quest and ((entry.character and entry.rank and G.deedFavor(entry)) or quest.favor) or nil
     local rows = {}
     rows[#rows+1] = safeText(quest and quest.name or entry.questId) .. " - " .. safeText(entry.questId)
-        .. (quest and (" - " .. (quest.category == "Elective" and "Sworn Oath" or quest.category) .. " - " .. quest.favor .. " Favor") or "")
+        .. (quest and (" - " .. (quest.category == "Elective" and "Sworn Oath" or quest.category) .. " - " .. favor .. " Favor") or "")
     if G.featureOn("proofstrength") then rows[#rows+1] = G.proofStrengthLine(entry) end
-    rows[#rows+1] = entry.pathApproved and "Approved Path on file." or "This addon has no approved Path for it. Check the Black Ledger first."
+    if not entry.omitPathStatus then
+        rows[#rows+1] = entry.pathApproved and "Approved Path on file." or "This addon has no approved Path for it. Check the Black Ledger first."
+    end
     if quest then
         rows[#rows+1] = "Objectives:"
         for _, objective in ipairs(quest.objectives) do rows[#rows+1] = "  • " .. safeText(objective) end
@@ -178,10 +181,12 @@ function refreshRanks()
     views.ranks.promote:SetShown(row and row.rank ~= "Recruit" or false)
     views.ranks.confirm:SetShown(row and row.rank ~= "Recruit" or false)
     views.ranks.confirm:SetText(rankConfirmed and "I checked this: yes" or "I checked this: no")
-    rankMentorLabel:SetShown(row and row.rank == "Initiate" or false)
-    rankMentor:SetShown(row and row.rank == "Initiate" or false)
-    G.ranksPlace(row and row.rank == "Initiate" or false)
     if not row then
+        rankRefLabel:SetShown(false)
+        rankReference:SetShown(false)
+        rankMentorLabel:SetShown(false)
+        rankMentor:SetShown(false)
+        G.ranksPlace(false, false)
         ranksHeading:SetText("No Recruits, Initiates or Squires")
         ranksDetails("Members with those guild ranks appear here.")
         return
@@ -207,6 +212,13 @@ function refreshRanks()
         end
         ranksDetails(entry .. describeReadiness(ns.councilReadiness(db, row.name, row.rank)))
     end
+    local showRef = views.ranks.admit:IsShown() or views.ranks.promote:IsShown()
+    local showMentor = views.ranks.promote:IsShown() and row.rank == "Initiate"
+    rankRefLabel:SetShown(showRef)
+    rankReference:SetShown(showRef)
+    rankMentorLabel:SetShown(showMentor)
+    rankMentor:SetShown(showMentor)
+    G.ranksPlace(showMentor, showRef)
 end
 
 function refreshTrials()
@@ -298,7 +310,7 @@ function refreshSeals()
         .. (ns.canWithdraw(row.entry, me) and "\nYou proposed it. Withdraw takes it back while a seal is missing." or ""))
         or ("Approvals and Favor take effect once the Arch Lich and two Officers seal the same record. Your seat: "
             .. tostring(seat or "none") .. "."))
-    views.seals.seal:SetShown(row ~= nil and not sealedByMe(row.entry))
+    views.seals.seal:SetShown(row ~= nil and G.hasSealSeat() and not sealedByMe(row.entry))
     views.seals.withdraw:SetShown(row ~= nil and ns.canWithdraw(row.entry, me) or false)
     views.seals.sealAll:SetShown(G.featureOn("sealall") and #G.sealsWaitingOnMe() > 1)
     if not row then sealDetails(("Approvals and Favor take effect once the Arch Lich and two Officers seal the same record. Your seat: %s.\n\n%s")
@@ -806,9 +818,10 @@ function G.lsSeals(key)
         local mine = sealedByMe(row.entry)
         local arch, officers = ns.sealCount(row.entry)
         local function open() return G.lsOpenPage(key, function() sealIndex = i end) end
+        local canSeal = G.hasSealSeat()
         out[i] = {name = (table.remove(lines, 1) or ""):gsub(" %- ", ": ", 1), sub = (table.concat(lines, ". "):gsub("%.%. ", ". "):gsub(" %- ", ", ")), open = open, done = mine,
             chip = ("%d of %d seals"):format(math.min(arch, ns.SEALS.archLich) + math.min(officers, ns.SEALS.officers), need), mark = mine and "check" or "ring",
-            acts = mine and {{"Open", open}} or {{"Seal it", function() local msg = G.sealRow(row); refresh(); return msg end, "Seal"}}}
+            acts = (mine or not canSeal) and {{"Open", open}} or {{"Seal it", function() local msg = G.sealRow(row); refresh(); return msg end, "Seal"}}}
         -- 0.254.0 (owner, Decide 198): what I proposed, I may take back while a seal is missing.
         if ns.canWithdraw(row.entry, me) then
             out[i].acts = {{"Withdraw proposal", function() local msg = G.sealWithdraw(row); refresh(); return msg end}, {"Open", open}}
@@ -927,7 +940,7 @@ function G.lsRanks(key, ready)
         out[i] = {cells = {safeText(row.name), row.rank, ({Recruit = "Initiate", Initiate = "Squire", Squire = "Knight"})[row.rank], left}, tone = G.lsTone(row.name),
             open = open, acts = {{act, open}}}
     end
-    local spec = {rows = out, heads = {"Who", "Now", "Next", "What is left"}, cols = {0, .274, .397, .52}, foot = "A promotion needs three seals before the game rank changes.",
+    local spec = {rows = out, heads = {"Who", "Now", "Next", "What is left"}, cols = {0, .274, .384, .494}, foot = "A promotion needs three seals before the game rank changes.",
         empty = "No Recruits, Initiates or Squires. Members with those guild ranks appear here."}
     if ready then
         G.stageRows(views.ranks, #list, build, function() ready(spec) end)

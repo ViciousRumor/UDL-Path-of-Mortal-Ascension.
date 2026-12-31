@@ -60,8 +60,10 @@ function G.cwPickStart()
     assert(G.practice or G.groupSize() < 2 or G.fillLeads(), "Only the group leader invites")
     assert(not G.instanceKind(), "Leave the dungeon first")
     local n, room = 0, 4 - math.max(0, (G.practice and 1 or G.groupSize()) - 1)
+    local grouped = {}
+    for _, mate in ipairs(G.groupMates() or {}) do grouped[ns.lowName(mate)] = true end
     for _, who in ipairs(x.who) do
-        if not ns.sameName(who, me) and G.cwOnline(who) and n < room then
+        if not ns.sameName(who, me) and not grouped[ns.lowName(who)] and G.cwOnline(who) and n < room then
             n = n + 1
             if not G.practice then pcall(G.questInvite, who) end
         end
@@ -394,7 +396,7 @@ function G.cwGoBox()
             return out
         end
         out[1] = {stay = true, buttons = {{"Stay to the end", function() return G.cwGoStay(true) end, false, go and go.stay}, {"Leave after my boss", function() return G.cwGoStay(false) end, false, go and not go.stay}}}
-        for _, x in ipairs(G.cwGoes()) do if x ~= go then out[#out+1] = {stay = true, text = safeText(x.name) .. " " .. safeText(ns.goWords(x)), color = x.stay and {.56, .88, .60} or {.88, .62, .50}} end end
+        for _, x in ipairs(G.cwGoes()) do if x ~= go then out[#out+1] = {text = safeText(x.name) .. " " .. safeText(ns.goWords(x)), color = x.stay and {.56, .88, .60} or {.88, .62, .50}} end end
         out[#out+1] = {text = place .. ":", color = {.847, .773, .655}, buttons = not inside and {{"Elsewhere", function() G.groupBook().cwPlace = nil; G.seatPlace = nil; return "Pick the dungeon" end}} or nil}
         for _, boss in ipairs(ns.DUNGEON_BOSSES[place].bosses) do
             out[#out+1] = {text = "   " .. boss, buttons = {{"I came for it", function() return G.cwGoPick(boss) end, G.cwBack, go and go.boss == boss}}}

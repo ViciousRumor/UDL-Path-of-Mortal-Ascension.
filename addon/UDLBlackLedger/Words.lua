@@ -93,7 +93,7 @@ Inner Council|The guild leaders who admit Recruits, review Paths and judge evide
 Favor|Progress toward your next rank. Only from quests and Oaths Inner Council judges|Path
 War Oath|A Sworn Oath for PvP deeds. Earns Favor when Inner Council verifies it|Path
 Seals|An approval by the Arch Lich and two Officers|Council
-Souls|The guild's currency, from kills, dungeons, groups and events. 50 a day at most. Never Favor|Souls of the Slain
+Souls|Currency from kills, dungeons, groups and events. Inner Council sets the daily cap (50 default). Never Favor|Souls of the Slain
 Prestige mark|A title earned for a deed, like Executioner. Glory only, never Favor|War Season
 Bronze, Silver, Gold|The steps of a mark as you repeat its deed|War Season
 ]=])
@@ -322,7 +322,7 @@ Wanted gear|Items you mark because you want them. The guild sees which dungeon h
 Worth going back|Your reasons to run a dungeon again: quests, gear, keys, the Weekly Rite, a guildmate who needs it|Dungeons and raids
 Bad luck list|How many runs you went without an item you marked. It counts when its boss falls and you do not get it|Dungeons and raids
 Longest wait goes first|A loot rule: whoever waited most runs for an item goes first. The group agrees before the run|Dungeons and raids
-Who can use this|Gear in your bags that your class cannot use, and the guildmates online who can|Shopping list
+Who can use this|Gear in your bags that your class cannot use, and the guildmates online who can|Dungeons and raids
 Helping hand|Joining a dungeon you have no reason to run because a guildmate there has one|Dungeons and raids
 Dungeon mastery|The guild's rank in a dungeon, by clears: Bone, Skull, Grave, Wraith, Soul. It earns no Favor|Dungeons and raids
 Time to play|Pick 30, 60 or 90 minutes and see the dungeons that fit, by the guild's own run times|Dungeons and raids
@@ -355,7 +355,7 @@ One Calling|One class: a Bone Card. The party is all one class|Bone Deck
 Borrowed Hands|New roles: a Bone Card. Everyone plays a role they never play|Bone Deck
 The Least Shall Lead|Lowest leads: a Bone Card. The lowest level member leads the party|Bone Deck
 The Risen Court|Every boss the guild kills is raised to serve Myrkul. See who is raised and who is missing|Saga Book
-Raiser of the Court|A prestige mark. You helped raise a boss of a dungeon whose every boss is raised|Season
+Raiser of the Court|A prestige mark. You helped raise a boss of a dungeon whose every boss is raised|War Season
 First kills|The guild's first kill of each raid boss: who was there, how many pulls and a line from each|Saga Book
 Souls leaderboard|Each member's Souls held now and earned in all, for those who run the Black Ledger|Leaderboard
 Medals|With a guildmate: a banner for a first try, a dungeon with no deaths or a new best time|Souls of the Slain
@@ -380,7 +380,7 @@ Giant's Bane|PvP card: kill only enemies above your level|Bone Deck
 Long Night|PvP card: one hour outside, with no town, inn or instance|Bone Deck
 Queue partner|Two members waiting alone for the same battleground hear of each other and queue as two|Looking for group
 Blind spots|Roads into this week's grounds that nobody watches. Gold on the map when a member is near|Claimed Grounds
-Rise together|Members dead in one place see who is back at their body. One countdown, then each clicks Resurrect|Souls
+Rise together|Members dead in one place see who is back at their body. One countdown, then each clicks Resurrect|Souls of the Slain
 Strike together|A leader marks a spot and a time. Each group sees when to leave so all arrive at once|Guild Map
 Runs with|Enemies you saw together on 3 different days or more. Only names seen in game|Enemy intelligence
 Same layer?|A guildmate beside you on the map but not in sight is likely on another layer. Joining their group fixes it|Guild Map

@@ -431,7 +431,7 @@ end
 function G.ntBingoBox()
     assert(G.ntOn("bingo"), G.pveOffLine("bingo"))
     local picked
-    return G.pveBox({key = "bingo", title = "Guild bingo", line = function()
+    return G.pveBox({key = "bingo", width = 480, title = "Guild bingo", line = function()
         local week = ns.bingoWeek(G.serverNow())
         if not picked then return G.ntBingoLine() .. ". Select a square. " .. ns.weekReset("bingo", G.serverNow()) end   -- 0.268.0 (Decide 274)
         local who = ns.bingoWho(db, week, picked.key)

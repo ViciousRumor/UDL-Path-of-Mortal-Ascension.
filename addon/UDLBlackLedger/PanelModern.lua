@@ -407,7 +407,8 @@ function G.modernHero(parent, top)
     h.words:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
     -- Words too long for one line go in the text face, which is narrower, so nothing is cut short.
     local room = (tonumber(parent:GetWidth()) or 552) - x + right
-    h.words:SetFontObject(G.modernWide(h.words) > room and UDLFontHighlight or UDLFontNormalLarge)
+    h.words:SetFontObject(UDLFontNormalLarge)
+    if G.modernWide(h.words) > room then h.words:SetFontObject(UDLFontHighlight) end
     local rank = path and safeText(path.rank or "") or ""
     h.line:SetText(ring and (("%d of %d Favor"):format(fav.total, fav.target.total) .. (rank ~= "" and (" on the " .. rank .. " Path") or ""))
         or (pick and "Select Open, or this card, to go there." or "Open a tab above to look around."))

@@ -58,7 +58,10 @@ function G.drawRoster(rows, viewerRank)
         row:Show()
         y = y + h
     end
-    local function fontFor(fs) if type(font) == "string" then fs:SetFont(font, math.max(9, (size or 12) - 1), flags) end end
+    local cellSize = math.max(9, (size or 12) - 1)
+    local cellH = math.max(16, cellSize + 2)
+    local baseH = math.max(20 - G.near(3), cellH + 4)
+    local function fontFor(fs) if type(font) == "string" then fs:SetFont(font, cellSize, flags) end end
     for _, g in ipairs(order) do
         local list = groups[g]
         table.sort(list, function(a, b)
@@ -109,7 +112,7 @@ function G.drawRoster(rows, viewerRank)
                     local at = layout[col[1]]
                     fs:SetPoint("TOPLEFT", row, "TOPLEFT", 2 + math.floor(at.x * width), G.near(1) - 3)
                     fs:SetWidth(math.max(8, math.floor(at.w * width) - 8))
-                    fs:SetHeight(14)
+                    fs:SetHeight(cellH)
                 end
                 local cc = G.classColor(r)
                 c.name:SetText(safeText(r.display or r.name) .. (r.main and "  (alt)" or ""))
@@ -141,35 +144,47 @@ function G.drawRoster(rows, viewerRank)
                 end
                 if tally then G.tallyCells(c, r.name) end
                 local more = ns.rosterDetail(r)
-                local h = 20 - G.near(3)
-                if G.rosterOpen[r.name] then
+                local openRow = G.rosterOpen[r.name]
+                G.leftRowButtons(row, openRow and r.name)
+                G.tallyRowButton(row, openRow and r.name)
+                local h = baseH
+                if openRow then
                     if #more == 0 then more = {"Nothing more on record."} end
                     fontFor(row.detail)
                     row.detail:ClearAllPoints()
                     local pic = G.frameRow(row, r)
-                    row.detail:SetPoint("TOPLEFT", row, "TOPLEFT", 18 + pic, -20)
+                    row.detail:SetPoint("TOPLEFT", row, "TOPLEFT", 18 + pic, -baseH)
                     row.detail:SetWidth(width - 24 - pic)
                     row.detail:SetText(safeText(table.concat(more, "\n")))
                     row.detail:SetTextColor(.80, .76, .70)
                     row.detail:Show()
-                    h = math.max(pic > 0 and 72 or 0, 24 + (tonumber((row.detail:GetStringHeight())) or 14))
+                    local detailH = math.max(cellH, math.ceil(tonumber((row.detail:GetStringHeight())) or cellH))
+                    local hasBtn = (row.leftA and row.leftA:IsShown()) or (row.leftB and row.leftB:IsShown()) or (row.tallyB and row.tallyB:IsShown())
+                    if hasBtn then
+                        local btnY = -(baseH + detailH + 4)
+                        if row.leftA and row.leftA:IsShown() then row.leftA:ClearAllPoints(); row.leftA:SetPoint("TOPRIGHT", row, "TOPRIGHT", -4, btnY) end
+                        if row.leftB and row.leftB:IsShown() then row.leftB:ClearAllPoints(); row.leftB:SetPoint("TOPRIGHT", row, "TOPRIGHT", -80, btnY) end
+                        if row.tallyB and row.tallyB:IsShown() then
+                            row.tallyB:ClearAllPoints()
+                            row.tallyB:SetPoint("TOPRIGHT", row, "TOPRIGHT", row.leftA and row.leftA:IsShown() and -156 or -4, btnY)
+                        end
+                    end
+                    h = math.max(pic > 0 and 72 or 0, baseH + detailH + 4 + (hasBtn and 22 or 0))
                 else
                     row.detail:Hide()
+                    G.frameRow(row)
                 end
-                G.leftRowButtons(row, G.rosterOpen[r.name] and r.name)
-                G.tallyRowButton(row, G.rosterOpen[r.name] and r.name)
-                if not G.rosterOpen[r.name] then G.frameRow(row) end
                 row.band:SetVertexColor(1, 1, 1, light and .035 or 0)
                 if not there then place(row, h) return end
                 y = there; place(row, h)
                 row:EnableMouse(true)
                 end
                 -- 0.170.3: in a big guild only the rows in view are written, and the rest as the list is scrolled to them.
-                if not G.pagesWait or G.rosterOpen[r.name] or (y + 20 >= at0 - 200 and y <= at0 + high + 200) then write()
+                if not G.pagesWait or G.rosterOpen[r.name] or (y + baseH >= at0 - 200 and y <= at0 + high + 200) then write()
                 else
                     waiting[#waiting+1] = {y = top, i = used, write = write}
                     if G.rosterRows[used] then G.rosterRows[used]:Hide() end
-                    y = y + 20 - G.near(3)
+                    y = y + baseH
                 end
             end
         end
@@ -262,7 +277,8 @@ function G.calDetails(segments, keepScroll)
         row.text:SetTextColor(c[1], c[2], c[3])
         row.eventIndex, row.where = seg.event, seg.where
         row:EnableMouse(seg.event ~= nil)
-        local h = math.max(14, (tonumber((row.text:GetStringHeight())) or 14) + (seg.band and 6 or 2))
+        local btnH = (seg.buttons and #seg.buttons > 0) and math.max(15, math.ceil((size or 12) + 5)) or 0
+        local h = math.max(14, btnH, (tonumber((row.text:GetStringHeight())) or 14) + (seg.band and 6 or 2))
         h = G.calModernRow(row, seg, h, width, i)
         row:SetHeight(h)
         row:Show()
@@ -1047,6 +1063,8 @@ function G.modernNews(list)
         L.font = label(L.content, 0)
         detailTexts[#detailTexts+1] = L.font
         L.font:Hide()
+        G.appliedText = nil
+        if G.applyFonts then G.applyFonts() end
         L.probe = L.content:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")   -- measures one line of news
         L.probe:Hide()
         G.newsList = L
@@ -1176,7 +1194,9 @@ function G.refreshNews()
 end
 
 function G.sectionNumber(n)
-    for i, s in ipairs(ns.handbook or {}) do if s.title:sub(1, #G.ROMAN[n] + 1) == G.ROMAN[n] .. "." then return i end end
+    local r = G.ROMAN[n]
+    if not r then return 0 end
+    for i, s in ipairs(ns.handbook or {}) do if s.title:sub(1, #r + 1) == r .. "." then return i end end
     return 0
 end
 
@@ -1272,6 +1292,13 @@ function G.refreshHandbook()
         if G.HANDBOOK_LAYOUT[s.id] then body = G.HANDBOOK_LAYOUT[s.id](body) end
         -- A Black Ledger note may introduce a section; it is shown apart from the handbook's own words.
         local note = G.HANDBOOK_NOTES[s.id]
+        if note then
+            local openCard = (s.id == "path-11" and cards.decree) or (s.id == "path-13" and cards.memberrecord)
+                or (s.id == "path-15" and cards.evaluation) or (s.id == "path-20" and cards.readiness)
+            if openCard and not openCard:IsShown() then
+                note = note:gsub("%s*//%s*Select this note to open it%.?", ""):gsub("%s*Select this note to open it%.?", "")
+            end
+        end
         if note and note:sub(1, 1) == ">" then body = body .. "\n\n@@note " .. note:sub(2)
         elseif note then body = "@@note " .. note .. "\n" .. body end
         G.hbDetails(body, function(text)
@@ -1368,7 +1395,7 @@ end
 function G.refreshHandbookPage(page)
     if G.guideAllButton then G.guideAllButton:Hide() end
     G.hbContents:SetShown(true)
-    G.hbBack:SetShown(true)
+    G.hbBack:SetShown(false)
     G.hbNext:SetShown(false)
     local area = UDLBlackLedgerHandbookScroll
     area:ClearAllPoints()
@@ -1466,18 +1493,46 @@ function G.pollsModern(list, p, council, area)
                 widest = math.max(widest, tonumber((b.text:GetStringWidth())) or 0)
             end
         end
-        -- Five or six answers stand in two columns, where the longest fits in one.
-        local two = #p.options > 4 and 34 + widest + 8 <= viewW / 2 - 2 - 52
+        -- Five or six answers stand in two columns, where the longest fits in one or when one column would crowd the bottom form.
+        local maxOptH = math.max(24, (viewH - foot - 6) + y - 6)
+        local two = (#p.options > 4 and 34 + widest + 8 <= viewW / 2 - 2 - 52) or (n > 2 and n * rowH > maxOptH)
+        local rows = two and math.ceil(n / 2) or n
+        if rows * rowH > maxOptH and rows > 0 then
+            rowH = math.max(18, math.floor(maxOptH / rows))
+        end
         local rowW = two and (viewW / 2 - 2) or viewW
         -- The bar starts after the longest answer. Where no bar fits, the answer has the whole row.
         local barX = math.max(math.floor(rowW * .34), 34 + widest + 12)
         local bar = barX <= rowW - 52 - 40
+        if not m.optScroll then
+            m.optScroll = CreateFrame("ScrollFrame", nil, view)
+            if m.optScroll.SetClipsChildren then m.optScroll:SetClipsChildren(true) end
+            m.optChild = CreateFrame("Frame", nil, m.optScroll)
+            m.optChild:SetSize(viewW, 1)
+            m.optScroll:SetScrollChild(m.optChild)
+            if m.optScroll.EnableMouseWheel then
+                m.optScroll:EnableMouseWheel(true)
+                m.optScroll:SetScript("OnMouseWheel", function(self, delta)
+                    local cur = tonumber((self:GetVerticalScroll())) or 0
+                    local maxV = math.max(0, tonumber((self:GetVerticalScrollRange())) or 0)
+                    self:SetVerticalScroll(G.clamp(cur - delta * 18, 0, maxV))
+                end)
+            end
+        end
+        local needH = rows * rowH
+        local clipH = math.min(needH, maxOptH)
+        m.optScroll:ClearAllPoints()
+        m.optScroll:SetPoint("TOPLEFT", view, "TOPLEFT", 0, y)
+        m.optScroll:SetSize(viewW, math.max(1, clipH))
+        m.optChild:SetSize(viewW, math.max(1, needH))
+        m.optScroll:Show()
         for i, b in ipairs(G.pollRows) do
             if p.options[i] then
+                if b.SetParent then b:SetParent(m.optChild) end
                 local right = two and i % 2 == 0
                 b:ClearAllPoints()
-                b:SetPoint("TOPLEFT", view, right and "TOP" or "TOPLEFT", right and 2 or 0, y - (two and math.ceil(i / 2) - 1 or i - 1) * rowH)
-                b:SetPoint("RIGHT", view, two and not right and "CENTER" or "RIGHT", two and not right and -2 or 0, 0)
+                b:SetPoint("TOPLEFT", m.optChild, right and "TOP" or "TOPLEFT", right and 2 or 0, -(two and math.ceil(i / 2) - 1 or i - 1) * rowH)
+                b:SetPoint("RIGHT", m.optChild, two and not right and "CENTER" or "RIGHT", two and not right and -2 or 0, 0)
                 b:SetHeight(rowH)
                 G.modernMark(b.mMark, mine == i and "check" or "ring")
                 b.text:ClearAllPoints()
@@ -1495,7 +1550,9 @@ function G.pollsModern(list, p, council, area)
                 b.mTrack:SetShown(bar); b.mFill:SetShown(bar and share > 0)
             end
         end
-        bottom = y - (two and math.ceil(n / 2) or n) * rowH - 6
+        m.optScroll:UpdateScrollChildRect()
+        if m.optPoll ~= p.id then m.optPoll = p.id; m.optScroll:SetVerticalScroll(0) end
+        bottom = y - clipH - 6
         m.card:ClearAllPoints()
         m.card:SetPoint("TOPLEFT", view, "TOPLEFT", 0, top)
         m.card:SetPoint("BOTTOMRIGHT", view, "TOPRIGHT", 0, bottom)
@@ -1597,7 +1654,7 @@ function G.standGoalBar(g)
     t.fill:SetShown(g.total > 0)
     local y = 2 + lineH + (beside and 4 or 16)
     t.note:SetPoint("TOPLEFT", view, "TOPLEFT", 3, -y)
-    t.note:SetPoint("RIGHT", view, "TOPLEFT", width, 0)
+    t.note:SetPoint("TOPRIGHT", view, "TOPLEFT", width, -y)
     t.note:SetJustifyH("LEFT")
     return -(y + math.max(11, tonumber((t.note:GetStringHeight())) or 11) + 8)
 end
@@ -2882,7 +2939,7 @@ end
 
 function G.welcomeAlert(force)
     if not (db and (force or (myRank() == "Recruit" and not db.welcomeTold and G.featureOn("welcome")))) then return end
-    db.welcomeTold = true
+    if not force then db.welcomeTold = true end
     G.alert("welcome", "Welcome to Undead Lords. Type /bl and open Path, First Steps: Where things are and a preview of Initiate quests", {force = force})
     return true
 end
@@ -3326,6 +3383,8 @@ function G.newTable(opts)
                 local r = t.row(used, sheet)
                 r.group, r.member = false, tostring(g.title) .. "|" .. tostring(item.id)
                 r.itemId = item.id
+                local cellH = math.max(16, math.max(9, (size or 12) - 1) + 2)
+                local baseH = math.max(20 - G.near(3), cellH + 4)
                 for _, col in ipairs(opts.columns) do
                     local fs, at, cell = r.cells[col[1]], layout[col[1]], item.cells[col[1]] or {}
                     if opts.store == "watch" then fs.udlFullOnHover = true end
@@ -3334,16 +3393,16 @@ function G.newTable(opts)
                     fs:ClearAllPoints()
                     fs:SetPoint("TOPLEFT", r, "TOPLEFT", 2 + math.floor(at.x * width), G.near(1) - 3)
                     fs:SetWidth(math.max(8, math.floor(at.w * width) - 8))
-                    fs:SetHeight(14)
+                    fs:SetHeight(cellH)
                     fs:SetText(cell[1] or "")
                     local c = cell[2] or {.92, .88, .82}
                     fs:SetTextColor(c[1], c[2], c[3])
                 end
-                local h = 20 - G.near(3)
+                local h = baseH
                 if t.open and t.open[r.member] and item.detail then
                     fontFor(r.detail)
                     r.detail:ClearAllPoints()
-                    r.detail:SetPoint("TOPLEFT", r, "TOPLEFT", 18, -20)
+                    r.detail:SetPoint("TOPLEFT", r, "TOPLEFT", 18, -baseH)
                     -- 0.257.0: an open row may carry one small button at the right of its details (item.act = {words, run}).
                     local actW = 0
                     if item.act then
@@ -3868,7 +3927,7 @@ function G.buildRecruitRights()
     c.head:SetTextColor(ns.UDL.gold[1], ns.UDL.gold[2], ns.UDL.gold[3])
     c.line = c:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     c.line:SetPoint("TOPLEFT", 8, -22)
-    c.line:SetPoint("RIGHT", c, "RIGHT", -8, 0)
+    c.line:SetPoint("TOPRIGHT", c, "TOPRIGHT", -8, -22)
     c.line:SetJustifyH("LEFT")
     c.knights = G.recruitButton(c, "Knights: all recruit", 170, function() return G.recruitRightsSet("knights") end)
     c.knights:SetPoint("TOPLEFT", 8, -40)
@@ -3954,12 +4013,15 @@ function G.refreshRecruitRights(rank, width, top)
     c:SetPoint("TOPLEFT", G.recruitContent, "TOPLEFT", 0, -top)
     G.paint(c, false)
     local may, why = ns.mayRecruit(db, me, rank)
+    c.line:SetWidth(math.max(80, width - 16))
     c.line:SetText(council and safeText(ns.recruitRightsLine(db)) or ((may and "You may recruit. " or "You may not recruit. ") .. why))
     c.knights:SetShown(council)
     c.name:SetShown(council)
     c.member:SetShown(council)
     c.knights:SetText(ns.recruitRights(db).knights == false and "Knights: none recruit" or "Knights: all recruit")
-    local h = council and 43 + G.cardLine(c, {c.knights, {fill = c.name}, c.member}, 8, -40, width - 16) or 40
+    local lh = math.max(14, math.ceil(tonumber((c.line:GetStringHeight())) or 14))
+    local ctrlY = 22 + lh + 6
+    local h = council and (ctrlY + G.cardLine(c, {c.knights, {fill = c.name}, c.member}, 8, -ctrlY, width - 16) + 4) or (22 + lh + 10)
     c:SetSize(width, h)
     return h + 6 + G.goodStrangers(width, top + h + 6, may)
 end
@@ -3972,7 +4034,7 @@ function G.recruitModernTop(count, council)
     if not line then
         line = view:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
         line:SetPoint("TOPLEFT", view, "TOPLEFT", 2, -1)
-        line:SetPoint("RIGHT", view, "RIGHT", -4, 0)
+        line:SetPoint("TOPRIGHT", view, "TOPRIGHT", -4, -1)
         line:SetJustifyH("LEFT")
         view.mLine = line
     end
@@ -3981,6 +4043,14 @@ function G.recruitModernTop(count, council)
     local top = -26
     if not tabs then
         local C = ns.MODERN_COLORS
+        local broughtOn = (G.featureOn("brought") and ns.BROUGHT_RANKS[myRank() or ""]) or (G.broughtButton and G.broughtButton:IsShown())
+        local rightInset = broughtOn and -80 or -4
+        local viewW = tonumber((view:GetWidth())) or 552
+        if viewW < 200 then viewW = 552 end
+        line:ClearAllPoints()
+        line:SetPoint("TOPLEFT", view, "TOPLEFT", 2, -1)
+        line:SetPoint("TOPRIGHT", view, "TOPRIGHT", rightInset, -1)
+        line:SetWidth(math.max(80, viewW + rightInset - 2))
         G.recruitHeading:SetText("")
         line:SetText(ns.plural(count, "message") .. ". Select a channel under one to post it. Nothing is posted by itself."
             .. (db.recruitLinesAt and (" Guild wording set " .. ns.displayDate(db.recruitLinesAt) .. ".") or ""))
@@ -4460,6 +4530,7 @@ end
 
 function G.updateMinimapButton()
     if G.ldbIcon and db and db.ui then
+        db.ui.ldbIcon = type(db.ui.ldbIcon) == "table" and db.ui.ldbIcon or {}
         db.ui.ldbIcon.hide = db.ui.minimapHidden and true or false
         db.ui.ldbIcon.lock = G.pieceGet("menu", "locked") and true or nil
         -- A collector can stop working after registration. Keep the native button usable.
@@ -4472,6 +4543,11 @@ function G.updateMinimapButton()
             G.ldbIcon = nil
             pcall(function() icon:Hide("UDLBlackLedger") end)
             return G.makeMinimapButton()
+        end
+        if db.ui.ldbIcon.lock then
+            if type(icon.Lock) == "function" then pcall(icon.Lock, icon, "UDLBlackLedger") end
+        else
+            if type(icon.Unlock) == "function" then pcall(icon.Unlock, icon, "UDLBlackLedger") end
         end
         local total = 0
         for _, n in pairs(G.counts or G.badgeCounts()) do total = total + n end
@@ -4905,7 +4981,12 @@ function G.altsText()
     local alts = ns.altsOf(db, me)
     local claims = G.pendingAlts()
     local mine = G.account().characters or {}
-    for i, c in ipairs(claims) do if mine[c:lower()] then claims[i] = c .. " (your account)" end end
+    local realm = GetRealmName and GetRealmName() or ""
+    local suffix = realm ~= "" and ("-" .. realm:lower()) or ""
+    for i, c in ipairs(claims) do
+        local low = c:lower()
+        if (suffix ~= "" and mine[low .. suffix]) or mine[low] then claims[i] = c .. " (your account)" end
+    end
     return "Alts: " .. (#alts > 0 and table.concat(alts, ", ") or "none") .. (#claims > 0 and (" - waiting: " .. table.concat(claims, ", ")) or "")
 end
 
@@ -5941,9 +6022,30 @@ function G.talkBuild()
         local s = G.recruitButton(p, "Save reply", 84, function() return G.replySave(r.key, b:GetText()) end)
         p.replies[i] = {label = l, box = b, save = s, reply = r}
     end
-    p.pastBox = G.talkBox("UDLBlackLedgerPastNames", 300, 4000)
+    p.pastScroll = CreateFrame("ScrollFrame", nil, p)
+    if p.pastScroll.SetClipsChildren then p.pastScroll:SetClipsChildren(true) end
+    p.pastScroll:EnableMouse(true)
+    p.pastBox = G.talkBox("UDLBlackLedgerPastNames", 300, 4000, p.pastScroll)
     p.pastBox:SetMultiLine(true)
     p.pastBox:SetFontObject(UDLFontChat)
+    p.pastScroll:SetScrollChild(p.pastBox)
+    p.pastScroll:SetScript("OnMouseDown", function() p.pastBox:SetFocus() end)
+    if p.pastScroll.EnableMouseWheel then
+        p.pastScroll:EnableMouseWheel(true)
+        p.pastScroll:SetScript("OnMouseWheel", function(self, delta)
+            local cur = tonumber((self:GetVerticalScroll())) or 0
+            local maxV = math.max(0, tonumber((self:GetVerticalScrollRange())) or 0)
+            self:SetVerticalScroll(G.clamp(cur - delta * 18, 0, maxV))
+        end)
+    end
+    p.pastBox:SetScript("OnCursorChanged", function(_, _, cy, _, ch)
+        local top = -(tonumber(cy) or 0)
+        local h = tonumber(ch) or 14
+        local viewH = tonumber((p.pastScroll:GetHeight())) or 44
+        local cur = tonumber((p.pastScroll:GetVerticalScroll())) or 0
+        if top < cur then p.pastScroll:SetVerticalScroll(top)
+        elseif top + h > cur + viewH then p.pastScroll:SetVerticalScroll(top + h - viewH) end
+    end)
     p.pastAdd = G.recruitButton(p, "Add past members", 140, function() return G.pastAdd(p.pastBox:GetText()) end)
     p.pastNote = p:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     p.pastNote:SetText("One on each line: Name, old rank, era or game")
@@ -6046,19 +6148,24 @@ function G.talkPlace(d)
     local col = math.floor((width - 20) / 6)
     for n, list in ipairs(lines) do
         if n == 4 then
-            local half, no = math.floor((width - 44) / 12), table.remove(list)
-            for i, b in ipairs(list) do b:ClearAllPoints(); b:SetPoint("TOPLEFT", 8 + (i - 1) * (half + 4), y); b:SetWidth(half) end
-            no:ClearAllPoints(); no:SetPoint("TOPRIGHT", -8, y); no:SetWidth(4 * half + 12)
+            local no = table.remove(list)
+            local noW = math.max(106, math.min(132, math.ceil(G.wordsWidth(no)) + 16))
+            local dayW = math.max(38, math.floor((width - noW - 28) / 7))
+            for i, b in ipairs(list) do b:ClearAllPoints(); b:SetPoint("TOPLEFT", 8 + (i - 1) * (dayW + 4), y); b:SetWidth(dayW) end
+            no:ClearAllPoints(); no:SetPoint("TOPRIGHT", -8, y); no:SetWidth(math.max(90, width - 7 * (dayW + 4)))
             y = y - 25
         else y = y - (G.cardLine(d, list, 8, y, width)) end
     end
     d.eventLine:ClearAllPoints()
     d.eventLine:SetPoint("TOPLEFT", d.event, "TOPRIGHT", 8, -5)
     d.eventLine:SetWidth(width - d.event:GetWidth() - 8)
-    d.info:ClearAllPoints(); d.info:SetPoint("TOPLEFT", 8, y - 5)
+    local invW = 2 * col + 4
     d.invite:ClearAllPoints(); d.invite:SetPoint("TOPRIGHT", -8, y)
-    d.invite:SetWidth(2 * col + 4)
-    d.high = 26 - y
+    d.invite:SetWidth(invW)
+    d.info:ClearAllPoints(); d.info:SetPoint("TOPLEFT", 8, y - 5)
+    d.info:SetWidth(d.invite:IsShown() and math.max(60, width - invW - 12) or width)
+    local infoH = math.max(20, math.ceil(tonumber((d.info:GetStringHeight())) or 14) + 6)
+    d.high = infoH + 6 - y
     d:SetHeight(d.high)
 end
 function G.adWhen(e)
@@ -6132,11 +6239,18 @@ function G.pastClick(name)
 end
 function G.pastShow(p, on, y, width)
     local list = on and ns.pastList(db) or {}
+    if p.pastScroll then p.pastScroll:SetShown(on) end
     p.pastBox:SetShown(on); p.pastAdd:SetShown(on); p.pastNote:SetShown(on)
     if on then
         p.pastNote:ClearAllPoints(); p.pastNote:SetPoint("TOPLEFT", 8, -y - 4)
-        p.pastBox:SetSize(width - 160, 44)
-        p.pastBox:ClearAllPoints(); p.pastBox:SetPoint("TOPLEFT", 8, -y - 18)
+        if p.pastScroll then
+            p.pastScroll:SetSize(width - 160, 44)
+            p.pastScroll:ClearAllPoints(); p.pastScroll:SetPoint("TOPLEFT", 8, -y - 18)
+            p.pastBox:SetWidth(math.max(40, width - 164))
+        else
+            p.pastBox:SetSize(width - 160, 44)
+            p.pastBox:ClearAllPoints(); p.pastBox:SetPoint("TOPLEFT", 8, -y - 18)
+        end
         p.pastAdd:ClearAllPoints(); p.pastAdd:SetPoint("TOPRIGHT", -8, -y - 18)
         y = y + 68
     end

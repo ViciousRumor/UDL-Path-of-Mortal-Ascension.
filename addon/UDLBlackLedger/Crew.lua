@@ -65,10 +65,13 @@ function ns.roleRanges(db, roster, now)
     for _, r in pairs(by) do
         if r.online >= ns.RANGE_ONLINE then
             local groups = math.max(1, math.floor(r.online / 5))
-            r.tank, r.heal = math.max(0, groups - r.tanks), math.max(0, groups - r.heals)
             -- One member can only do one of the two.
-            local people = r.tanks + r.heals - (r.both or 0)
-            if r.tank == 0 and r.heal == 0 and people < 2 * groups then r.heal = 2 * groups - people end
+            local both = r.both or 0
+            local remT = math.max(0, groups - (r.tanks - both))
+            local remH = math.max(0, groups - (r.heals - both))
+            local useT = math.min(both, remT)
+            local useH = math.min(both - useT, remH)
+            r.tank, r.heal = remT - useT, remH - useH
             r.short = r.tank + r.heal
             out[#out+1] = r
         end

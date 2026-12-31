@@ -425,7 +425,7 @@ G.TRACKERS = {
             if i.code then table.insert(out, 3, {"Evidence code " .. i.code, "gold"}) end
             -- 0.236.0 (idea 237): with no code square, the same facts stand as one text line.
             local line = G.stampFallback and G.stampFallback()
-            if line then out[#out + 1] = {line} end
+            if line then out[#out + 1] = {tostring(line):gsub("|", "||")} end
             return out
         elseif p.mode == "saved" then
             return {{"Proof saved", "gold"}, {p.rec.file}, {"Upload it from your Screenshots folder."}, {"Post it in the proof channel in Discord."},
@@ -1024,6 +1024,7 @@ end
 
 local function makeTracker(def)
     local f = CreateFrame("Frame", "UDLBlackLedgerTracker_" .. def.key, UIParent)
+    f.udlKey = def.key
     f:SetSize(230, 60)
     f:SetFrameStrata("MEDIUM")
     f:SetClampedToScreen(true)
@@ -1117,6 +1118,7 @@ local function makeTracker(def)
         if G.layoutOn or not G.trackerOpt(ui, ui.trackers[def.key], "locked") then self.dragging = true; self:StartMoving(); G.beginDrag(self, def.title) end
     end)
     f:SetScript("OnDragStop", function(self)
+        if not self.dragging then return end
         G.endDrag(self); self:StopMovingOrSizing()
         self.dragging = false
         local point, _, rel, x, y = self:GetPoint(1)
@@ -1221,7 +1223,7 @@ end
 -- the member can hide one part. Alone, a part lends the tracker its title.
 G.PART_FIRST = {intelalert = true, ferry = true}   -- what asks for you now stands on top
 G.PART_HEADS = {wanted = function() return "Most Wanted, top " .. G.wantedCount() end, lastword = function() return "The last word" end}
-G.INSTANCE_OK = {run = true, dungeon = true, hunt = true, marking = true, leaders = true, proof = true, intelalert = true, bountykill = true, souls = true, mapmembers = true}
+G.INSTANCE_OK = {run = true, dungeon = true, hunt = true, marking = true, leaders = true, proof = true, intelalert = true, bountykill = true, souls = true, mapmembers = true, phylactery = true, warband = true}
 -- 0.256.0 (owner, Decide 243): how many trackers stay in a dungeon, raid or battleground, counted from the list above
 -- and from what is added to it later, so the Settings line never names a number by hand.
 function G.instanceStays()
@@ -1578,7 +1580,7 @@ function G.drawTracker(key)
                 lb.questId, lb.part, lb.tip, lb.line = row[3], row.part, row.tip, row[1]
                 lb:SetShown(row[3] ~= nil)
                 if row[3] then
-                    local words = row[4] or (row.part and G.TRACKER_BY[row.part].lineAction)
+                    local words = row[4] or (row.part and G.TRACKER_BY[row.part].lineAction) or def.lineAction
                     if words then lb:SetText(words) end
                     lb:ClearAllPoints()
                     lb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, -23 - tall)
@@ -1639,7 +1641,8 @@ function G.drawTracker(key)
             f.actionHint:Show()
         elseif f.actionHint then f.actionHint:Hide() end
     end
-    local hintH = stated and stated.hint and 26 or 0
+    local sh = stated and stated.hint and f.actionHint and tonumber((f.actionHint:GetStringHeight())) or 0
+    local hintH = stated and stated.hint and math.max(26, math.ceil(sh) + 8) or 0
     if f.listBody then tall = G.fitListWindow(f, width, 24, tall, 4, mini) end
     f:SetSize(mini and (buttons * 20 + 4) or width, mini and 22 or (28 + tall + (action and 28 or 0) + hintH))
     -- Place the tracker only when its saved spot changes, and never while it is being dragged:
@@ -1898,6 +1901,7 @@ G.TRACKER_TOGGLES = {
     {name = "hideInstance", label = "Hide in dungeons, raids and battlegrounds"},
 }
 function G.setTrackerOpt(key, name, value)
+    if name == "hideInstance" and G.INSTANCE_OK[key] then return end
     local ui = G.trackerUi()
     local s = ui and ui.trackers[key]
     if not s then return end
@@ -1978,6 +1982,7 @@ local function trackerMenuMake()
     end
     for _, tg in ipairs(G.TRACKER_TOGGLES) do
         local b = menuButton(m, tg.label, 320, function()
+            if tg.name == "hideInstance" and G.INSTANCE_OK[m.key] then return end
             local value = G.trackerOpt(G.trackerUi(), saved(), tg.name)
             if tg.name == "locked" then value = saved().opts and saved().opts.locked end
             G.setTrackerOpt(m.key, tg.name, not value)
@@ -2085,6 +2090,10 @@ function G.showTrackerOptions(key, anchor)
     local y = -30 - #G.TRACKER_STEPS * 24
     for i = #G.TRACKER_STEPS + 1, #G.TRACKER_STEPS + #G.TRACKER_TOGGLES do
         local b = m.rows[i]
+        local tg = G.TRACKER_TOGGLES[i - #G.TRACKER_STEPS]
+        local lockedInst = tg and tg.name == "hideInstance" and G.INSTANCE_OK[key] and true or false
+        if b.SetEnabled then b:SetEnabled(not lockedInst) end
+        if b.SetAlpha then b:SetAlpha(lockedInst and .65 or 1) end
         local fs = b.GetFontString and b:GetFontString()
         local th = fs and tonumber((fs:GetStringHeight())) or 0
         local bh = th > 16 and math.max(30, math.ceil(th + 8)) or 20
@@ -2790,6 +2799,7 @@ function G.leadLine(what)
 end
 G.bpOldTest = G.gameTestCmd
 function G.gameTestCmd(rest)
+    assert(G.featureOn("gametests"), "In-game tests is off in Settings, Feature switches.")
     if tostring(rest or ""):lower():match("^%s*(%S*)") == "pulls" then return G.bpTestCmd() end
     return G.bpOldTest(rest)
 end

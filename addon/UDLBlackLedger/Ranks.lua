@@ -26,14 +26,18 @@ end
 -- Squire (clamped to the end of a shorter month), the same rule as the websites.
 function ns.serviceMet(rank, entry)
     local y, m, d = parseDay(entry)
-    if not y then return nil end
+    if not y or y < 1970 then return nil end
     if rank == "Initiate" then
         local noon = time({year = y, month = m, day = d, hour = 12})
+        if not noon then return nil end
         return date("%Y-%m-%d", noon + 30 * 86400)
     elseif rank == "Squire" then
         m = m + 3
         while m > 12 do m = m - 12; y = y + 1 end
-        local last = tonumber(date("%d", time({year = m == 12 and y + 1 or y, month = m == 12 and 1 or m + 1, day = 1, hour = 12}) - 86400))
+        local nextMonth = time({year = m == 12 and y + 1 or y, month = m == 12 and 1 or m + 1, day = 1, hour = 12})
+        if not nextMonth then return nil end
+        local last = tonumber(date("%d", nextMonth - 86400))
+        if not last then return nil end
         return ("%04d-%02d-%02d"):format(y, m, math.min(d, last))
     end
 end
@@ -71,10 +75,12 @@ function ns.buildAdmission(input)
     assert(reference ~= "" and #reference <= 4000, "Enter the Black Ledger reference")
     assert(reviewer ~= "", "Reviewer name missing")
     local admittedOn = input.admittedOn or ns.today(input.now)
+    local met = ns.serviceMet("Initiate", admittedOn)
+    assert(met, "Invalid admission date")
     return "{" .. table.concat({
         '"schema":"udl.admission"', '"version":1',
         '"character":' .. ns.quote(character), '"previousRank":"Recruit"', '"rank":"Initiate"',
-        '"admittedOn":' .. ns.quote(admittedOn), '"minimumServiceMet":' .. ns.quote(ns.serviceMet("Initiate", admittedOn)),
+        '"admittedOn":' .. ns.quote(admittedOn), '"minimumServiceMet":' .. ns.quote(met),
         '"review":{"role":"Inner Council","reviewer":' .. ns.quote(reviewer) .. ',"reference":' .. ns.quote(reference)
             .. ',"notes":' .. ns.quote(trim(input.notes)) .. ',"recordedAt":' .. ns.quote(ns.timestamp(input.now)) .. "}",
         '"status":"Admitted"', '"authority":"Unverified manual record"',
@@ -123,7 +129,7 @@ function ns.readiness(input)
     add("Path approved by Inner Council", input.quests ~= nil, input.quests and "Approved Path on file" or "No approved Path")
     local met = ns.serviceMet(rank, input.entry)
     add("Minimum service: " .. (rank == "Initiate" and "30 days" or "3 months"), met and met <= today,
-        met and (met <= today and ("served since " .. met) or ("earliest possible on " .. met)) or "The day this rank was reached is unknown")
+        met and (met <= today and ("met on " .. met) or ("earliest possible on " .. met)) or "The day this rank was reached is unknown")
     local mandatory, oaths, mv, ov, mf, of, favor = 0, 0, 0, 0, 0, 0, 0
     for _, id in ipairs(input.quests or {}) do
         local quest = ns.catalog[id]
@@ -239,8 +245,9 @@ function ns.receiveRank(db, record, sender, me, roster, rawJson)
     end
     local entryDay, rank
     if record.schema == "udl.admission" then
+        local met = ns.serviceMet("Initiate", record.admittedOn)
         if not (record.previousRank == "Recruit" and record.rank == "Initiate" and parseDay(record.admittedOn)
-            and record.minimumServiceMet == ns.serviceMet("Initiate", record.admittedOn)) then
+            and met ~= nil and record.minimumServiceMet == met) then
             return nil, "invalid admission"
         end
         entryDay, rank = record.admittedOn, "Initiate"

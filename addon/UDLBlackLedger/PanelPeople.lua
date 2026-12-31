@@ -45,6 +45,7 @@ function G.subTabs(viewKey, list, heading)
             end
         end
     end
+    view.subTabReserve = #shown >= 2 and (#shown * 66 + 4) or 0
     return G.subTab[viewKey]
 end
 
@@ -69,14 +70,34 @@ function G.subPane(viewKey, id)
         P.head:SetJustifyH("LEFT")
         all[id] = P
         G.skinnedView = nil   -- its buttons and boxes are made now, so the next layout dresses them
+        if G.skinnedOnce then G.skinnedOnce[viewKey] = nil end
     end
     P:ClearAllPoints()
     P:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 4)
     P:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, 0)
+    local reserve = tonumber(view.subTabReserve) or 0
+    if viewKey == "recruitment" and G.broughtButton and G.broughtButton:IsShown() then
+        reserve = math.max(reserve, (tonumber((G.broughtButton:GetWidth())) or 72) + 8)
+    end
+    local pW = tonumber((view:GetWidth())) or 552
+    if pW < 200 then pW = 552 end
+    P.head:ClearAllPoints()
+    P.head:SetPoint("TOPLEFT", P, "TOPLEFT", 2, -5)
+    P.head:SetPoint("TOPRIGHT", P, "TOPRIGHT", -(reserve + 4), -5)
+    P.head:SetWidth(math.max(80, pW - reserve - 6))
     local g = ns.MODERN_COLORS.ground
     P.bg:SetVertexColor(g[1], g[2], g[3], 1)
     P:Show()
     return P, fresh
+end
+
+function G.subPaneFit(P, scrollName, bottom)
+    local area = _G[scrollName]
+    if not (P and area) then return end
+    local top = math.max(24, math.ceil(tonumber((P.head and P.head:GetStringHeight())) or 14) + 10)
+    area:ClearAllPoints()
+    area:SetPoint("TOPLEFT", P, "TOPLEFT", 0, -top)
+    area:SetPoint("BOTTOMRIGHT", P, "BOTTOMRIGHT", -26, bottom or 6)
 end
 
 -- IDs ------------------------------------------------------------------------------------------------------------
@@ -139,6 +160,7 @@ function G.skillPane()
     local mine = ns.skillsOf(db, me)
     local n = ns.skillMatchCount(db, me, roster)
     P.head:SetText(n == 0 and "Tick to teach. Use the button to learn" or (ns.plural(n, "guildmate matches", "guildmates match") .. " you. See Guild Roster"))
+    G.subPaneFit(P, "UDLBlackLedgerSkillScroll", 6)
     -- One row for each tag. The check is what you can teach, the button what you want to learn.
     local lines, at = {"Skills:"}, {}
     for _, t in ipairs(ns.SKILL_TAGS) do
@@ -218,6 +240,7 @@ function G.concernPane()
     G.concernFlush()
     local gate = ns.gatekeeperName(db, roster)
     P.head:SetText(gate and "Private to the Gatekeeper and Inner Council" or "Private. Only Inner Council can read it")
+    G.subPaneFit(P, "UDLBlackLedgerConcernScroll", 36)
     local lines, at, hide = {"Your concerns:"}, {}, G.streaming()
     local mine = ns.concernsOut(db)
     for _, c in ipairs(mine) do
@@ -293,6 +316,7 @@ function G.vouchPane()
         end
     end
     P.head:SetText("Two vouches count. A claim, never proof")
+    G.subPaneFit(P, "UDLBlackLedgerVouchScroll", 6)
     local lines, at, hide = {}, {}, G.streaming()
     local vouched = {}
     for name in pairs(roster) do
@@ -373,8 +397,11 @@ function G.rulingPane()
         P.propose = action(P, 0, 120, "Propose ruling", function() return G.rulingPropose() end)
     end
     local function put(x, point, px, py) x:ClearAllPoints(); x:SetPoint(point, P, point, px, py) end
-    P.back:SetWidth(90); P.find:SetWidth(104); P.search:SetWidth(110); P.kind:SetWidth(112); P.propose:SetWidth(112)
-    put(P.back, "BOTTOMLEFT", 0, 5); put(P.find, "BOTTOMLEFT", 100, 9); put(P.search, "BOTTOMLEFT", 210, 5)
+    local pW = tonumber((P:GetWidth())) or 552
+    if pW < 200 then pW = 552 end
+    local findW = council and math.max(60, math.min(104, pW - 232 - 216 - 6)) or 104
+    P.back:SetWidth(90); P.find:SetWidth(findW); P.search:SetWidth(110); P.kind:SetWidth(112); P.propose:SetWidth(112)
+    put(P.back, "BOTTOMLEFT", 0, 5); put(P.find, "BOTTOMLEFT", 100, 9); put(P.search, "BOTTOMLEFT", 100 + findW + 6, 5)
     for _, x in ipairs({P.title, P.text, P.reason, P.kind, P.propose}) do x:SetShown(council) end
     if council then
         -- Inner Council's row stands over the search row: title, ruling, reason, kind, propose.
@@ -382,12 +409,10 @@ function G.rulingPane()
         put(P.propose, "BOTTOMRIGHT", 0, 5)
         P.kind:ClearAllPoints(); P.kind:SetPoint("RIGHT", P.propose, "LEFT", -4, 0)
         P.kind:SetText(P.discipline and "Discipline: yes" or "Discipline: no")
-        local wide = math.max(120, ((tonumber((P:GetWidth())) or 550) - 170) / 2)
+        local wide = math.max(100, math.floor((pW - 156) / 2))
         P.text:ClearAllPoints(); P.text:SetPoint("LEFT", P.title, "RIGHT", 10, 0); P.text:SetWidth(wide)
         P.reason:ClearAllPoints(); P.reason:SetPoint("LEFT", P.text, "RIGHT", 10, 0); P.reason:SetWidth(wide)
     end
-    local area = _G.UDLBlackLedgerRulingScroll
-    if area then area:SetPoint("BOTTOMRIGHT", P, "BOTTOMRIGHT", -26, council and 66 or 36) end
     if G.practice and not G.practice.rulingSeeded then
         G.practice.rulingSeeded = true
         ns.rulings(db)["sample1"] = {id = "sample1", title = "Sample: loot goes to main characters first", text = "In guild raids a main character rolls before an alt.",
@@ -395,6 +420,7 @@ function G.rulingPane()
     end
     local list = ns.rulingList(db, G.rulingWord)
     P.head:SetText(ns.plural(#list, "ruling") .. (G.rulingWord and G.rulingWord ~= "" and (" with " .. safeText(G.rulingWord)) or "") .. ". Each was sealed by three of Inner Council")
+    G.subPaneFit(P, "UDLBlackLedgerRulingScroll", council and 66 or 36)
     local lines = {}
     for _, r in ipairs(list) do
         lines[#lines + 1] = safeText(r.title) .. ":"
@@ -408,7 +434,7 @@ end
 function G.dutyPage()
     G.subPane("handbook", nil)
     if G.guideAllButton then G.guideAllButton:Hide() end
-    G.hbContents:SetShown(true); G.hbBack:SetShown(true); G.hbNext:SetShown(false)
+    G.hbContents:SetShown(true); G.hbBack:SetShown(false); G.hbNext:SetShown(false)
     local area = UDLBlackLedgerHandbookScroll
     area:ClearAllPoints()
     area:SetPoint("TOPLEFT", views.handbook, "TOPLEFT", 0, -54)
@@ -477,7 +503,10 @@ function G.watchGate()
     if not on then return end
     G.gateButton:ClearAllPoints(); G.gateButton:SetPoint("BOTTOMRIGHT", views.watch, "BOTTOMRIGHT", 0, 5)
     G.gateBox:ClearAllPoints(); G.gateBox:SetPoint("RIGHT", G.gateButton, "LEFT", -6, 0)
-    G.gateLine:ClearAllPoints(); G.gateLine:SetPoint("RIGHT", G.gateBox, "LEFT", -12, 0)
+    G.gateLine:ClearAllPoints()
+    G.gateLine:SetPoint("LEFT", views.watch, "BOTTOMLEFT", 0, 16)
+    G.gateLine:SetPoint("RIGHT", G.gateBox, "LEFT", -10, 0)
+    G.gateLine:SetJustifyH("RIGHT")
     local gate = ns.gatekeeperName(db, roster)
     G.gateLine:SetText("Gatekeeper: " .. (gate and safeText(gate) or "nobody named") .. ". Needs three seals")
 end
@@ -518,9 +547,14 @@ function G.broughtPane()
     local P, fresh = G.subPane("recruitment", "brought")
     if fresh then
         P.page = scrollText(P, "UDLBlackLedgerBroughtScroll", -24, 36)
-        P.pick = action(P, 0, 220, "Source", function() P.source = (P.source or 1) % #G.broughtSources() + 1; refresh() end)
-        P.save = action(P, 224, 150, "Save what brought them", function() return G.broughtSave() end)
+        P.pick = action(P, 0, 200, "Source", function() P.source = (P.source or 1) % #G.broughtSources() + 1; refresh() end)
+        P.save = action(P, 204, 184, "Save what brought them", function() return G.broughtSave() end)
     end
+    local saveW = math.max(184, math.ceil(G.wordsWidth(P.save)) + 20)
+    P.pick:SetWidth(200)
+    P.save:SetWidth(saveW)
+    P.save:ClearAllPoints()
+    P.save:SetPoint("BOTTOMLEFT", P, "BOTTOMLEFT", 204, 5)
     local sources = G.broughtSources()
     P.source = math.min(P.source or 1, #sources)
     P.pick:SetText(sources[P.source])
@@ -532,6 +566,7 @@ function G.broughtPane()
     end
     local now = G.serverNow()
     P.head:SetText("What brought each new member. Counts only, for Knights and above")
+    G.subPaneFit(P, "UDLBlackLedgerBroughtScroll", 36)
     local lines, at, counts = {"Joined, and stayed " .. ns.BROUGHT_STAY .. " days:"}, {}, ns.broughtCounts(db, roster, now)
     for _, c in ipairs(counts) do
         local line = safeText(c.source)
@@ -585,6 +620,7 @@ function G.peopleRecruitDraw()
         b:SetText(tab == "brought" and "Lines" or "Brought")
         b:SetShown(on)
     end
+    view.subTabReserve = on and 80 or 0
     if tab == "brought" then G.broughtPane() else G.subPane("recruitment", nil) end
     return tab
 end

@@ -30,7 +30,8 @@ ns.CHALLENGE_AREAS = {
 
 local function num(v)
     v = tonumber(v)
-    return v and math.floor(v) or nil
+    if not v or v ~= v or v == math.huge or v == -math.huge then return nil end
+    return math.floor(v)
 end
 
 -- Weighted score: the sum of weight times score, divided by 10, as a percent. Nil until every score is in.
@@ -54,7 +55,7 @@ end
 -- More Mandatory Favor than the picks give means a Path from the older fixed list, which keeps its own total.
 function ns.recordTarget(target, fields)
     if not target then return nil end
-    if (num(fields.mandatoryFavor) or 0) > target.mandatory then return ns.PATH_TARGETS[fields.rank].total end
+    if fields.fixedPath or (num(fields.mandatoryFavor) or 0) > target.mandatory then return ns.PATH_TARGETS[fields.rank].total end
     return target.oathFavor + ((num(fields.epicFavor) or 0) > 0 and target.epic or 0)
 end
 function ns.recordTotals(fields)
@@ -67,10 +68,11 @@ end
 function ns.prefillRecord(db, character, roster)
     local key = tostring(character or ""):lower()
     local member = db.members and db.members[key] or {}
-    local rank = member.rank
+    local liveRank
     for name, row in pairs(roster or {}) do
-        if ns.sameName(name, character) and (row.rank == "Initiate" or row.rank == "Squire") then rank = rank or row.rank end
+        if ns.sameName(name, character) and type(row) == "table" and row.rank then liveRank = row.rank; break end
     end
+    local rank = liveRank or member.rank
     local out = {character = character, rank = rank, entry = member.entry, mentor = member.mentor}
     if rank ~= "Initiate" and rank ~= "Squire" then return out end
     local draftId, quests = ns.approvedPlan(db, character, rank)
@@ -104,8 +106,21 @@ function ns.prefillRecord(db, character, roster)
     if quests then
         out.mandatoryDone = table.concat(done, ", ")
         out.mandatoryFavor, out.electiveFavor = tostring(mandatory), tostring(elective)
+        if quests.mandatoryPicks ~= true then out.fixedPath = true end
     end
-    out.epicFavor = (rank == "Squire" and member.epicVerified) and "100" or (rank == "Squire" and "0" or nil)
+    if rank == "Squire" then
+        local epicCredited = (draftId and db.epics and db.epics[draftId] and db.epics[draftId].credit ~= nil)
+            or (draftId and db.creditsIssued and db.creditsIssued["epic|" .. draftId] == true)
+        if not epicCredited and db.epics then
+            for eid, e in pairs(db.epics) do
+                if type(e) == "table" and ns.sameName(e.character, character)
+                    and (e.credit ~= nil or (db.creditsIssued and db.creditsIssued["epic|" .. eid] == true)) then
+                    epicCredited = true; break
+                end
+            end
+        end
+        out.epicFavor = epicCredited and "100" or "0"
+    end
     local met = ns.serviceMet(rank, member.entry)
     if met then out.timeVerified = met <= ns.today() and "Yes" or ("Not before " .. met) end
     return out

@@ -248,6 +248,14 @@ function G.riteReport(key)
     local hand = ns.rites(db).hand
     assert(ns.riteLive(hand), "No Rite is running")
     local open = G.riteWitnessed(hand)
+    if key == "" and #open > 1 then
+        local names = {}
+        for i, k in ipairs(open) do names[i] = ns.riteCard(k).name end
+        G.pickList("Report broken card", "Which witnessed card was broken?", names, nil, function(_, idx)
+            if open[idx] then G.pveDo(G.riteReport, open[idx]) end
+        end)
+        return "Choose which witnessed card was broken"
+    end
     key = key ~= "" and key or open[1]
     assert(key and ns.riteHas(open, key), "No witnessed card to report")
     G.riteBroke(key, ns.shortName(me) .. " reported it broken")
@@ -550,7 +558,8 @@ function G.refreshBoneDeck()
     G.bdWeek:SetText(G.bd.back == 0 and "This week" or G.bd.back == 1 and "Last week" or ("%d weeks ago"):format(G.bd.back))
     local open = live and G.riteWitnessed(r.hand) or {}
     G.bdReport:SetShown(#open > 0)
-    if #open > 0 then G.bdReport:SetText("Broken: " .. ns.riteCard(open[1]).name) end
+    if #open == 1 then G.bdReport:SetText("Broken: " .. ns.riteCard(open[1]).name)
+    elseif #open > 1 then G.bdReport:SetText(("Broken (%d)"):format(#open)) end
 end
 
 function G.riteCmd(rest)
@@ -1564,7 +1573,7 @@ function G.groupFrameMake()
     f.line:SetPoint("TOP", f.title, "BOTTOM", 0, -5)
     f.line:SetWidth(300)
     f.buttons = {}
-    for i = 1, 18 do
+    f.makeButton = function()
         local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
         b:SetHeight(20)
         b:SetScript("OnClick", function(self)
@@ -1573,8 +1582,9 @@ function G.groupFrameMake()
             print("|cffbb9a6eBlack Ledger:|r " .. line .. (line:find("[.!?]$") and "" or "."))
             if ok and (self.closes == true or self.closes and self.closes()) then f:Hide() elseif f:IsShown() then G.groupFill() end
         end)
-        f.buttons[i] = b
+        return b
     end
+    for i = 1, 18 do f.buttons[i] = f.makeButton() end
     f.close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
     f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
     f.close:SetScript("OnClick", function() f:Hide() end)
@@ -1589,12 +1599,16 @@ function G.groupFill()
     local n, more, titleMore = 0, 0, 0   -- more: a question longer than two lines moves its buttons down
     local function titleShift() return math.max(0, math.ceil((tonumber((f.title:GetStringHeight())) or 0) - 18)) end
     local function put(row, col, cols, text, act, closes, on)
-        if n == 0 then titleMore = titleShift() end
+        if n == 0 then
+            titleMore = titleShift()
+            if f.kind ~= "ask" then more = math.max(0, math.ceil((tonumber((f.line:GetStringHeight())) or 0) - 16)) end
+        end
         n = n + 1
+        f.buttons[n] = f.buttons[n] or f.makeButton()
         local b, w = f.buttons[n], math.floor((330 - 20 - (cols - 1) * 4) / cols)
         b:SetWidth(w)
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", f, "TOPLEFT", 10 + (col - 1) * (w + 4), (f.kind == "ask" and -54 - more or -44) - titleMore - (row - 1) * 24)
+        b:SetPoint("TOPLEFT", f, "TOPLEFT", 10 + (col - 1) * (w + 4), (f.kind == "ask" and -54 or -44) - more - titleMore - (row - 1) * 24)
         b:SetText(text)
         b.udlPick, b.udlFirst = on and true or false, false
         b.act, b.closes = act, closes
@@ -3445,13 +3459,13 @@ function G.leftSetRule(key)
     return n[key]
 end
 -- The Roster: Invite and Whisper on an open line that waits.
-function G.leftRowButtons(row, name)
-    if not (name and G.leftWaits(name)) then if row.leftA then row.leftA:Hide(); row.leftB:Hide() end return end
+function G.leftRowButtons(row, name, btnY)
+    if not (name and G.leftWaits(name)) then if row.leftA then row.leftA:Hide(); row.leftB:Hide() end return false end
     if not row.leftA then
         for i, b in ipairs({{"leftA", "Invite", "invite", -4}, {"leftB", "Whisper", "whisper", -80}}) do
             local w = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
             w:SetSize(72, 18)
-            w:SetPoint("TOPRIGHT", row, "TOPRIGHT", b[4], -21)
+            w:SetPoint("TOPRIGHT", row, "TOPRIGHT", b[4], btnY or -21)
             w:SetText(b[2])
             w:SetScript("OnClick", function(self)
                 local ok, msg = pcall(G.leftTake, self.member, b[3])
@@ -3461,7 +3475,11 @@ function G.leftRowButtons(row, name)
             row[b[1]] = w
         end
     end
+    local y = btnY or -21
+    row.leftA:ClearAllPoints(); row.leftA:SetPoint("TOPRIGHT", row, "TOPRIGHT", -4, y)
+    row.leftB:ClearAllPoints(); row.leftB:SetPoint("TOPRIGHT", row, "TOPRIGHT", -80, y)
     for _, w in ipairs({row.leftA, row.leftB}) do w.member = name; w:Show() end
+    return true
 end
 function G.leftSettings()
     local function days(key, text)
@@ -3603,6 +3621,7 @@ function G.companyMake()
     f.reason:SetAutoFocus(false)
     f.reason:SetMaxLetters(ns.AVOID_MAX)
     f.reason:SetScript("OnEscapePressed", f.reason.ClearFocus)
+    if G.skinInput then pcall(G.skinInput, f.reason) end
     f.keep = G.companyButton(f, "Keep private", 173)
     f.share = G.companyButton(f, "Share with the guild", 173)
     f.more = G.companyButton(f, "More", 114)
@@ -3634,12 +3653,12 @@ function G.companyDraw(open)
     c.page = (c.page - 1) % pages + 1
     f.title:SetText(c.mode == "run" and "Who was in your group?" or "Names to avoid")
     f.line:SetText(safeText(c.mode == "run" and (c.place or "Your last run") .. ". Skipping is fine. Nobody you mark is told" or #list == 0 and "No names. Only you see your own marks" or "Shared names leave after 90 days"))
-    local y, rank = -46, myRank()
+    local lineMore = math.max(0, math.ceil((tonumber((f.line:GetStringHeight())) or 0) - 16))
+    local y, rank = -46 - lineMore, myRank()
     for i, r in ipairs(f.rows) do
         local m = list[(c.page - 1) * #f.rows + i]
         r.text:SetShown(m ~= nil); r.one:SetShown(m ~= nil); r.two:SetShown(m ~= nil)
         if m then
-            r.text:ClearAllPoints(); r.text:SetPoint("TOPLEFT", f, "TOPLEFT", 10, y - 4)
             r.one:ClearAllPoints(); r.one:SetPoint("TOPRIGHT", f, "TOPRIGHT", -110, y)
             r.two:ClearAllPoints(); r.two:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, y)
             if c.mode == "run" then
@@ -3657,6 +3676,15 @@ function G.companyDraw(open)
                 r.two:SetShown((rank == "Knight" or rank == "Inner Council") and #ns.avoidReports(db, m.name, G.serverNow()) > 0)
                 r.one.act = function() return G.avoidBack(m.name) end
                 r.two.act = function() return G.avoidRemove(m.name) end
+            end
+            r.text:ClearAllPoints()
+            r.text:SetPoint("TOPLEFT", f, "TOPLEFT", 10, y - 4)
+            if r.one:IsShown() then
+                r.text:SetPoint("RIGHT", r.one, "LEFT", -6, 0)
+            elseif r.two:IsShown() then
+                r.text:SetPoint("RIGHT", r.two, "LEFT", -6, 0)
+            else
+                r.text:SetPoint("RIGHT", f, "RIGHT", -10, 0)
             end
             y = y - 23
         end
@@ -4592,33 +4620,24 @@ function G.runsLook()
     -- 0.257.0: the row stands for the pills, or for Start a run alone while no run is recorded.
     local start = G.startRunOn()
     local bar = pills or start
-    if bar and p then
-        R.set = base - 28
-        area:SetPoint(p, rel, rp, x, R.set)
-    else
-        if held and p then area:SetPoint(p, rel, rp, x, base) end
-        R.set = nil
-    end
-    R.bar:SetShown(bar)
     local info = start and G.startRunStatus()
-    R.startInfo:SetShown(info and true or false)
-    if info then R.startInfo:SetText(info) end
-    R.start:SetShown(bar and start and not info)
-    if bar then
-        R.bar:ClearAllPoints()
-        R.bar:SetPoint("TOPLEFT", view, "TOPLEFT", 0, base)
-        R.bar:SetPoint("RIGHT", view, "RIGHT", part ~= "all" and 0 or -32, 0)   -- it ends where the table ends, or the cards of the list
-    end
+    local viewW = (view.GetLeft and view:GetLeft() and view:GetRight() and (view:GetRight() - view:GetLeft())) or tonumber((view:GetWidth())) or 552
+    if viewW < 300 then viewW = 552 end
+    local barW = viewW - (part ~= "all" and 0 or 32)
+    local startW = 0
     if bar and start and not info then
         G.lsFit(R.start, "Start a run", G.startRunClick)
-        R.start:ClearAllPoints()
-        -- With no pills it stands where the first one would, as a lone button does on every screen.
-        local side = pills and "TOPRIGHT" or "TOPLEFT"
-        R.start:SetPoint(side, R.bar, side, 0, 0)
+        startW = math.ceil(tonumber((R.start:GetWidth())) or 92)
+    elseif bar and info then
+        R.startInfo:SetText(info)
+        startW = math.ceil(tonumber((R.startInfo:GetStringWidth())) or (#info * 7))
     end
+    local barH = 20
+    local pillRowY = 0
+    local startWrap = false
     for _, b in ipairs(R.pills) do if not pills then b:Hide() end end
     if pills then
-        local at = 0
+        local at, rowY = 0, 0
         for i, b in ipairs(R.pills) do
             local shown = have[b.key] == true
             b:SetShown(shown)
@@ -4627,9 +4646,10 @@ function G.runsLook()
                 local w = label and tonumber((label:GetStringWidth())) or 0
                 if w <= 0 then w = #G.RUNS_PARTS[i][2] * 6.5 end
                 w = math.ceil(w) + 24
+                if at > 0 and at + w > barW then at, rowY = 0, rowY - 24 end
                 b:SetWidth(w)
                 b:ClearAllPoints()
-                b:SetPoint("TOPLEFT", R.bar, "TOPLEFT", at, 0)
+                b:SetPoint("TOPLEFT", R.bar, "TOPLEFT", at, rowY)
                 at = at + w + 6
                 -- The chosen pill: the soft red face and a gold line. The others keep the dark face.
                 local chosen = b.key == part
@@ -4640,6 +4660,42 @@ function G.runsLook()
                     b.udlDarkEdge:SetColor(line[1], line[2], line[3], 1)
                 end
             end
+        end
+        pillRowY = rowY
+        if start and startW > 0 and at + startW > barW then startWrap = true end
+        barH = (startWrap and (20 - pillRowY + 24)) or (20 - pillRowY)
+    end
+    R.bar:SetHeight(barH)
+    if bar and p then
+        R.set = base - (barH + 8)
+        area:SetPoint(p, rel, rp, x, R.set)
+    else
+        if held and p then area:SetPoint(p, rel, rp, x, base) end
+        R.set = nil
+    end
+    R.bar:SetShown(bar)
+    R.startInfo:SetShown(info and true or false)
+    R.start:SetShown(bar and start and not info)
+    if bar then
+        R.bar:ClearAllPoints()
+        R.bar:SetPoint("TOPLEFT", view, "TOPLEFT", 0, base)
+        R.bar:SetPoint("TOPRIGHT", view, "TOPRIGHT", part ~= "all" and 0 or -32, base)   -- it ends where the table ends, or the cards of the list
+    end
+    if bar and start and not info then
+        R.start:ClearAllPoints()
+        if not pills then
+            R.start:SetPoint("TOPLEFT", R.bar, "TOPLEFT", 0, 0)
+        elseif startWrap then
+            R.start:SetPoint("TOPLEFT", R.bar, "TOPLEFT", 0, pillRowY - 24)
+        else
+            R.start:SetPoint("TOPRIGHT", R.bar, "TOPRIGHT", 0, pillRowY)
+        end
+    elseif bar and info then
+        R.startInfo:ClearAllPoints()
+        if startWrap then
+            R.startInfo:SetPoint("TOPLEFT", R.bar, "TOPLEFT", 0, pillRowY - 27)
+        else
+            R.startInfo:SetPoint("TOPRIGHT", R.bar, "TOPRIGHT", 0, pillRowY - 3)
         end
     end
     -- The first pill shows the page as it always was. Another one shows its table in the list's place.
@@ -4707,12 +4763,27 @@ function G.runsLook()
         row:SetPoint("TOPLEFT", R.content, "TOPLEFT", 0, -rowY)
         row:SetWidth(W - 2)
         for c, t in ipairs(row.cols) do
+            local colW = math.max(16, math.floor(inner * (cols[c + 1] - cols[c])) - 6)
+            if c >= 2 then
+                t:SetWidth(0)
+                if G.face then
+                    local baseSz = tonumber(db and db.ui and db.ui.textSize) or 12
+                    G.face(t, baseSz, false)
+                end
+            end
             t:SetText(cells[c])
+            if c >= 2 and G.face then
+                local baseSz = tonumber(db and db.ui and db.ui.textSize) or 12
+                local wNow = tonumber(t.GetUnboundedStringWidth and t:GetUnboundedStringWidth() or (G.modernWide and G.modernWide(t)) or t:GetStringWidth()) or 0
+                if wNow > colW and baseSz > 9 then
+                    G.face(t, math.max(9, math.floor(baseSz * colW / wNow)), false)
+                end
+            end
             local tone = c == 1 and C.text or C.muted
             t:SetTextColor(tone[1], tone[2], tone[3])
             t:ClearAllPoints()
             t:SetPoint("LEFT", row, "LEFT", 11 + math.floor(inner * cols[c]), 0)
-            t:SetWidth(math.floor(inner * (cols[c + 1] - cols[c])) - 6)
+            t:SetWidth(colW)
         end
         local height = math.max(24, math.ceil(tonumber((row.cols[1]:GetStringHeight())) or 0) + 6)
         row:SetHeight(height)

@@ -32,7 +32,7 @@ Don't know a word? Select it.
 - Souls are the guild's currency, kept as one total. Dying takes none.
 - Kill combo: kills within 15 minutes of each other count up to 5 times. A death ends it.
 - The Leaderboard shows how many Souls each member has.
-- Tonight's haul: Souls, best moment and closest goal since you logged in. It shows as you log out, on this screen and with /bl haul.
+- Tonight's haul: Souls, best moment and closest goal since you logged in. It shows as you log out, on Souls of the Slain and with /bl haul.
 
 ## Fighting together
 
@@ -43,7 +43,7 @@ Don't know a word? Select it.
 - Warbands: guild battleground groups with role slots and a waiting list. For a quick one, sign up on Looking for group. Its leader invites everyone signed.
 - Debt of Mercy: spare an enemy player for 1 day. The guild sees who asked and why, and each member chooses.
 - Past the cap: at the weekly rank cap, see who still needs rank points, and earn bonus Souls for a battleground beside them.
-- When you help a stranger in the open world, one click on World PvP sends them a friendly line.
+- When you help a stranger in the open world, one click on the tracker offers them a friendly line.
 - Leader calls: Attack, Fall back, Regroup or Hide from your group's leader, large on your screen. Open world only.
 - The Banner: a Knight or Inner Council member raises it. You get an arrow and a distance to them for 30 minutes.
 - Same layer?: a guildmate beside you but not in sight is likely on another layer. Ask for an invite to join theirs.

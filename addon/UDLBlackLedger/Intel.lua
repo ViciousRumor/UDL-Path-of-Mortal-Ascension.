@@ -170,7 +170,10 @@ function ns.fightKiller(f, killer, tags)
     if not f then return end
     local name = killer and ns.shortName(killer) or nil
     f.died, f.killer, f.tags = true, name, tags
-    if f.report then f.report.died, f.report.killer, f.report.tags = true, name, tags end
+    if f.report then
+        f.report.died, f.report.killer, f.report.tags = true, name, tags
+        f.report.outcome = (type(f.report.kills) == "table" and #f.report.kills > 0) and "Traded" or "Lost"
+    end
 end
 
 local function sorted(set)

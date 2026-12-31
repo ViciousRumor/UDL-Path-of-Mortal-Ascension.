@@ -30,6 +30,7 @@ function G.readsPane()
     if fresh then
         P.page = scrollText(P, "UDLBlackLedgerReadsScroll", -24, 36)
         P.back = action(P, 0, 130, "Back to Settings", function() G.readsOpen = nil; refresh() end)
+        if G.skin then pcall(G.skin, P.back) end
     end
     P.head:SetText("What the Black Ledger reads, never reads and shares")
     local lines = {}
@@ -117,7 +118,10 @@ function G.breakAfter()
     if G.practice or not G.featureOn("backbreak") then return end
     local days = ns.breakDays(G.breakSince, time())
     -- This page takes the place of the splash, so the last haul waits for the next one.
-    if days >= ns.BREAK_DAYS then ns.haul(db).last = G.haulHeld; G.breakShow(G.breakInfo(days, G.breakSince)) end
+    if days >= ns.BREAK_DAYS then
+        if G.haulHeld ~= nil then ns.haul(db).last = G.haulHeld; G.haulHeld = nil end
+        G.breakShow(G.breakInfo(days, G.breakSince))
+    end
 end
 
 -- 248 After the fight ------------------------------------------------------------------------------------------------
@@ -189,6 +193,14 @@ function G.afterPane(view)
     end
     P.head:SetText(fight and ("After " .. safeText(fight.place) .. ": tap one of each, then send. No names")
         or "No fight in the last 2 hours. Answers open after a match or guild fight")
+    local scroll = _G["UDLBlackLedgerAfter" .. view .. "Scroll"]
+    if scroll and P.head then
+        local hh = tonumber((P.head:GetStringHeight())) or 0
+        local topY = -math.max(24, math.ceil(hh) + 10)
+        scroll:ClearAllPoints()
+        scroll:SetPoint("TOPLEFT", P, "TOPLEFT", 0, topY)
+        scroll:SetPoint("BOTTOMRIGHT", P, "BOTTOMRIGHT", -26, 36)
+    end
     -- One card a side. The top two answers of the group show their count at the right. No third card, so nothing scrolls.
     local t = fight and ns.afterTally(db, fight.place, fight.ended) or ns.afterWeek(db, now, 7)
     local lines, at = {}, {}

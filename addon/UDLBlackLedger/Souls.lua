@@ -222,6 +222,14 @@ local function room(s)
     if type(s.room) ~= "table" or type(s.room.n) ~= "table" or type(s.room.day) ~= "string" or day > s.room.day then s.room = {day = day, n = {}} end
     return s.room
 end
+function ns.soulRoomFit(s, key, n, most, now)
+    n = math.floor(tonumber(n) or 0)
+    if n <= 0 then return 0 end
+    most = math.floor(tonumber(most) or 0)
+    if most <= 0 then return n end
+    local used = ns.soulRoomUsed(s, key, now)
+    return math.max(0, math.min(n, most - used))
+end
 function ns.soulRoom(s, key, n, most, now)
     n = math.floor(tonumber(n) or 0)
     if n <= 0 then return 0 end
@@ -254,6 +262,11 @@ function ns.earnSouls(s, n, now)
     n = ns.soulRoom(s, "all", n, ns.soulMost("soulsday"), now)
     if n <= 0 then return 0 end
     s.held, s.earned, s.untold = s.held + n, s.earned + n, (tonumber(s.untold) or 0) + n
+    local wk = ns.mondayWeek(now)
+    s.untoldWeeks = type(s.untoldWeeks) == "table" and s.untoldWeeks or {}
+    local ub = type(s.untoldWeeks[wk]) == "table" and s.untoldWeeks[wk] or {n = 0, at = now}
+    ub.n, ub.at = (tonumber(ub.n) or 0) + n, math.max(tonumber(ub.at) or 0, now)
+    s.untoldWeeks[wk] = ub
     local hour = now - now % 3600
     if s.log[1] and s.log[1].at == hour then s.log[1].amount = s.log[1].amount + n
     else

@@ -598,6 +598,7 @@ end
 
 -- /bl gametest shows every test. group and elite run one now. reset counts again.
 function G.gameTestCmd(rest)
+    if not G.featureOn("gametests") then return "Game tests are off in Settings, Feature switches" end
     local word = tostring(rest or ""):lower():match("^%s*(%S*)")
     if word == "reset" then db.gameTest, G.gameScoreAt = nil, nil; return "The game tests count again from now" end
     if word == "group" then return G.groupTest() end
@@ -606,7 +607,6 @@ function G.gameTestCmd(rest)
     if word == "fight" then return G.fightTest() end
     if word == "rank" then return G.rankTest() end
     if word == "guild" then return G.noGuildTest() end
-    if not G.featureOn("gametests") then return "Game tests are off in Settings, Feature switches" end
     for _, l in ipairs(ns.gameTestLines(db)) do print("|cffbb9a6eBlack Ledger:|r " .. l .. ".") end
     return ("%d work, %d blocked, %d in all"):format(ns.gameTestCount(db))
 end
@@ -852,8 +852,9 @@ function G.nearCount(window)
 end
 
 -- A deed for the guild feed: kept here, and sent unless guild shouts are off.
-function G.shareSoul(kind, fields)
-    local json = ns.buildSoul(me, kind, fields, G.serverNow())
+function G.shareSoul(kind, fields, at)
+    local now = tonumber(at) or G.serverNow()
+    local json = ns.buildSoul(me, kind, fields, now)
     ns.noteSoul(db, ns.decode(json), me, G.serverNow())
     if courier and G.guildOK() and (kind == "bank" or kind == "hunger" or db.ui.soulShouts ~= false) then courier.broadcast(json) end
 end
@@ -886,9 +887,37 @@ end
 function G.soulTell(force)
     local s = ns.souls(db)
     local n = tonumber(s.untold) or 0
-    if n <= 0 or G.holdGuild() or not force and time() - (G.soulToldAt or 0) < 300 then return end
-    s.untold, G.soulToldAt = 0, time()
-    G.shareSoul("bank", {amount = n})
+    if n <= 0 or not (courier and G.guildOK()) or G.holdGuild() or not force and time() - (G.soulToldAt or 0) < 300 then return end
+    local buckets, accounted = {}, 0
+    if type(s.untoldWeeks) == "table" then
+        local keys = {}
+        for wk, ub in pairs(s.untoldWeeks) do
+            if type(ub) == "table" and (tonumber(ub.n) or 0) > 0 then keys[#keys + 1] = wk end
+        end
+        table.sort(keys)
+        for _, wk in ipairs(keys) do
+            local ub = s.untoldWeeks[wk]
+            local amt = math.floor(tonumber(ub.n) or 0)
+            if amt > 0 then
+                buckets[#buckets + 1] = {wk = wk, n = amt, at = tonumber(ub.at) or G.serverNow()}
+                accounted = accounted + amt
+            end
+        end
+    end
+    if n > accounted then
+        buckets[#buckets + 1] = {n = n - accounted, at = G.serverNow()}
+    end
+    s.untold, s.untoldWeeks, G.soulToldAt = 0, nil, time()
+    local cap = ns.SOUL_REPORT or 2000
+    for _, b in ipairs(buckets) do
+        local left = b.n
+        while left > 0 do
+            local chunk = math.min(left, cap)
+            G.soulChunkSeq = (G.soulChunkSeq or 0) + 1
+            G.shareSoul("bank", {amount = chunk, id = "b" .. G.soulChunkSeq}, b.at)
+            left = left - chunk
+        end
+    end
 end
 
 -- Revenants: an enemy who has killed a member, seen again.
@@ -1939,10 +1968,20 @@ function G.wfRowLook(r, e, cols, actW)
     local C = ns.MODERN_COLORS
     local font, size, flags = r.text:GetFont()
     if type(font) == "string" then r.wfHeld:SetFont(font, size, flags); r.wfNote:SetFont(font, size, flags) end
+    local placeW = math.max(40, cols[2] - 24)
+    local heldW = math.max(40, cols[3] - cols[2] - 10)
+    r.text:SetWidth(placeW)
+    r.wfHeld:SetWidth(0)
     r.wfHeld:ClearAllPoints(); r.wfHeld:SetPoint("TOPLEFT", r, "TOPLEFT", cols[2], -3)
     r.wfChip:ClearAllPoints(); r.wfChip:SetPoint("LEFT", r, "LEFT", cols[3] + 7, 0)
     r.wfNote:ClearAllPoints(); r.wfNote:SetPoint("LEFT", r.wfChip, "RIGHT", 15, 0)
     r.wfHeld:SetText(safeText(e.held)); r.wfChip:SetText(e.state); r.wfNote:SetText(e.below and "" or safeText(e.note))
+    if G.face and type(size) == "number" then
+        local sz = math.floor(size + .5)
+        local function heldWide() return tonumber(r.wfHeld.GetUnboundedStringWidth and r.wfHeld:GetUnboundedStringWidth() or r.wfHeld:GetStringWidth()) or 0 end
+        while sz > 8 and heldWide() > heldW do sz = sz - 1; G.face(r.wfHeld, sz, false) end
+    end
+    r.wfHeld:SetWidth(heldW)
     r.wfHeld:SetTextColor(C.text[1], C.text[2], C.text[3]); r.wfNote:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
     local look = G.WF_CHIPS[e.state] or {"divider", "muted"}
     local edge, words, fill = C[look[1]], C[look[2]], look[3] and C[look[3]]
@@ -2021,19 +2060,23 @@ function G.refreshWarfront()
     local mark = #shown
     for _, e in ipairs(zones) do if pick == "all" or (pick == "contested" and e.contested) then shown[#shown + 1] = e end end
     -- The columns are as wide as their widest words need, and no narrower than their share of the panel.
-    local W = (tonumber((view:GetWidth())) or 0)
-    if W < 300 then W = 552 end
-    W = W - 33
+    local viewW = (tonumber((view:GetWidth())) or 0)
+    if viewW < 300 then viewW = 552 end
+    local W = viewW - 33
     local wide = {G.wfWide(M.meter, G.WF_HEADS[1]), G.wfWide(M.meter, G.WF_HEADS[2])}
+    local chipW = math.ceil(G.wfWide(M.small, G.WF_HEADS[3] or "State")) + 20
     for _, e in ipairs(shown) do
         wide[1] = math.max(wide[1], G.wfWide(M.meter, e.place)); wide[2] = math.max(wide[2], G.wfWide(M.meter, e.held))
+        chipW = math.max(chipW, math.ceil(G.wfWide(M.small, e.state)) + 20)
     end
     local actW = 0
     for _, e in ipairs(shown) do e.act = G.wfAct(e); if e.act then actW = math.max(actW, math.ceil(G.wfWide(M.meter, e.act[1])) + 30) end end
-    W = W - actW
+    W = math.max(200, W - actW)
     local cols = {18}
-    cols[2] = math.max(math.floor(W * .36), math.ceil(18 + wide[1] + 16))
-    cols[3] = math.max(math.floor(W * .64), math.ceil(cols[2] + wide[2] + 16))
+    local maxC3 = math.max(120, W - chipW)
+    local maxC2 = math.max(70, maxC3 - 64)
+    cols[2] = math.min(maxC2, math.max(math.floor(W * .36), math.ceil(18 + wide[1] + 16)))
+    cols[3] = math.min(maxC3, math.max(math.floor(W * .64), math.ceil(cols[2] + wide[2] + 16)))
     -- A note too long for its row stands on a line of its own under the place.
     for _, e in ipairs(shown) do
         e.below = e.note ~= "" and cols[3] + 14 + G.wfWide(M.small, e.state) + 15 + G.wfWide(M.meter, e.note) > W - 8
@@ -2084,10 +2127,12 @@ function G.refreshWarfront()
         say("Inner Council verifies it. A capture alone earns no Favor.", true)
     end
     -- The pills, the panel, the heads and the list, from the top down.
+    local openW = math.max(120, math.ceil(G.wfWide(M.meter, G.wfOpen:GetText() or "Open Overlord")) + 22)
+    G.wfOpen:SetSize(openW, 22)
     local x = 0
     local need = {}
     for i, b in ipairs(M.pills) do need[i] = math.ceil(G.wfWide(M.meter, b:GetText() or "")) + 22 end
-    need = G.evenWidths(need, (tonumber((view:GetWidth())) or 552) - 126, 5)   -- 0.253.0: one width
+    need = G.evenWidths(need, viewW - openW - 6, 5)   -- 0.253.0: one width
     for i, b in ipairs(M.pills) do
         if ready then
             b:SetSize(need[i], 22)
@@ -2198,6 +2243,13 @@ function G.warData()
     return ns.activeWars(db), ns.blacklistNow(db, time()), db.warHistory or {}
 end
 
+function G.warsFoot()
+    local council = myRank() == "Inner Council"
+    local busy = council and (G.formNow and G.formNow.wars ~= nil or (G.battleOn and G.battleOn() and G.battleMode)) and true or false
+    local one = council and not busy and not (G.warMineButton and G.warMineButton:IsShown()) and true or false
+    return busy and 124 or one and 40 or council and 64 or (G.warMineButton and G.warMineButton:IsShown()) and 40 or 4, council, busy, one
+end
+
 -- Black List posters: WANTED posters across the top, five to a row.
 function G.drawBlackList(list)
     local width = tonumber(views.wars:GetWidth()) or 600
@@ -2206,15 +2258,25 @@ function G.drawBlackList(list)
     -- Use the list's 26 for its scroll bar and 6 for the card inset.
     -- Keep the fractional column width so the final poster ends on the list.
     local w = (width - 26 - 6 - (cols - 1) * gap) / cols
+    local total = math.min(#list, ns.BLACKLIST_MAX)
+    local rawRows = math.ceil(total / cols)
+    local viewH = tonumber(views.wars:GetHeight()) or 0
+    local foot = G.warsFoot()
+    local paged = rawRows > 1 and viewH > 0 and (viewH - (32 + rawRows * (h + gap) + 2) - foot) < 90
+    local page = paged and (G.blPage == 2 and total > cols and 2 or 1) or 1
+    G.blPage = page
+    local fromIdx = paged and ((page - 1) * cols + 1) or 1
+    local toIdx = paged and math.min(total, page * cols) or total
     for i = 1, ns.BLACKLIST_MAX do
-        local e, p = list[i], G.blPosters[i]
+        local e, p = (i >= fromIdx and i <= toIdx) and list[i] or nil, G.blPosters[i]
         if e then
             if not p then
                 p = G.makePoster()
                 G.blPosters[i] = p
             end
+            local slot = paged and (i - fromIdx) or (i - 1)
             p:ClearAllPoints()
-            p:SetPoint("TOPLEFT", views.wars, "TOPLEFT", ((i - 1) % cols) * (w + gap), -32 - math.floor((i - 1) / cols) * (h + gap))
+            p:SetPoint("TOPLEFT", views.wars, "TOPLEFT", (slot % cols) * (w + gap), -32 - math.floor(slot / cols) * (h + gap))
             p:SetSize(w, h)
             p.sub:SetText("BLACK LIST " .. G.ROMAN[i])
             p.name:SetText(safeText(e.name))
@@ -2232,12 +2294,29 @@ function G.drawBlackList(list)
             p:Show()
         elseif p then p:Hide() end
     end
-    local rows = math.ceil(math.min(#list, ns.BLACKLIST_MAX) / cols)
+    if paged then
+        if not G.blPager then
+            local b = CreateFrame("Button", nil, views.wars, "UIPanelButtonTemplate")
+            b:SetSize(130, 22)
+            b:SetScript("OnClick", function() G.blPage = G.blPage == 2 and 1 or 2; G.refreshWars() end)
+            if G.skin then pcall(G.skin, b) end
+            G.blPager = b
+        end
+        G.blPager:SetText(page == 1 and ("Show 6-" .. total .. " >") or "< Show 1-5")
+        G.blPager:ClearAllPoints()
+        G.blPager:SetPoint("TOPRIGHT", views.wars, "TOPRIGHT", -32, -32 - h - 4)
+        G.blPager:Show()
+        pcall(G.paintSkin, G.blPager)
+    elseif G.blPager then
+        G.blPager:Hide()
+    end
+    local rows = paged and 1 or rawRows
     local area = _G.UDLBlackLedgerWarsScroll
     if area then
         area:ClearAllPoints()
-        area:SetPoint("TOPLEFT", views.wars, "TOPLEFT", 0, rows > 0 and -(32 + rows * (h + gap) + 2) or -26)
-        area:SetPoint("BOTTOMRIGHT", views.wars, "BOTTOMRIGHT", -26, myRank() == "Inner Council" and 124 or 40)
+        local topY = rows > 0 and -(32 + rows * (h + gap) + (paged and 22 or 2)) or -26
+        area:SetPoint("TOPLEFT", views.wars, "TOPLEFT", 0, topY)
+        area:SetPoint("BOTTOMRIGHT", views.wars, "BOTTOMRIGHT", -26, foot)
     end
 end
 
@@ -2438,7 +2517,7 @@ function G.groundsTick()
     local _, px, py = G.myMapSpot()
     if px and G.posLast and (math.abs(px - G.posLast[1]) + math.abs(py - G.posLast[2])) > 0.001 then G.lastActive = now end
     if px then G.posLast = {px, py} end
-    if G.fight then G.lastActive = now end
+    if G.fight or G.inCombat or (UnitAffectingCombat and G.readableOr(UnitAffectingCombat("player"))) then G.lastActive = now end
     local server = G.serverNow()
     if G.featureOn("grounds") then
         local zone = G.zoneName()
@@ -3163,9 +3242,10 @@ end
 function G.wraithSay(extra)
     assert(G.featureOn("wraith"), "The Wraith Walk is off in Settings, Feature switches.")
     local walk = G.wraithWalk
-    if extra == "rejoin" or extra == "hold" then
+    local low = tostring(extra or ""):lower()
+    if low == "rejoin" or low == "hold" then
         assert(courier and G.guildOK(), G.guildWhy())
-        local text = extra == "rejoin" and "Rejoining the fight" or "Holding back"
+        local text = low == "rejoin" and "Rejoining the fight" or "Holding back"
         courier.broadcast(ns.buildCrown(me, "wraith", {zone = G.zoneName(), text = text}, time()))
         return text .. ". " .. G.toldGuild()
     end
@@ -3250,13 +3330,21 @@ end
 -- 0.230.0: kill bonuses share one top for the day, and so does what dungeons pay. Returns what was paid.
 function G.addBonusSouls(n, once)
     if not (G.soulsOn() and n and n > 0) or (ns.soulsShut and not once) then return 0 end
-    n = ns.soulRoom(ns.souls(db), "bonus", n, ns.soulMost("bonusday"), G.serverNow())
-    return (once and G.addSoulsOnce(n) or not once and G.addSouls(n)) or 0
+    local s, now, most = ns.souls(db), G.serverNow(), ns.soulMost("bonusday")
+    local fit = ns.soulRoomFit and ns.soulRoomFit(s, "bonus", n, most, now) or n
+    if fit <= 0 then return 0 end
+    local paid = (once and G.addSoulsOnce(fit) or not once and G.addSouls(fit)) or 0
+    if paid > 0 then ns.soulRoom(s, "bonus", paid, most, now) end
+    return paid
 end
 function G.addRunSouls(n)
     if not (G.soulsOn() and n and n > 0) then return 0 end
-    n = ns.soulRoom(ns.souls(db), "runs", n, ns.soulMost("runsday"), G.serverNow())
-    return G.addSouls(n) or 0
+    local s, now, most = ns.souls(db), G.serverNow(), ns.soulMost("runsday")
+    local fit = ns.soulRoomFit and ns.soulRoomFit(s, "runs", n, most, now) or n
+    if fit <= 0 then return 0 end
+    local paid = G.addSouls(fit) or 0
+    if paid > 0 then ns.soulRoom(s, "runs", paid, most, now) end
+    return paid
 end
 -- A stake of yours that comes back.
 function G.returnSouls(n)
@@ -3646,7 +3734,11 @@ end
 function G.watchShift()
     local now = time()
     local t = date("*t", now)
-    return (ns.weekHour(now) - ((t.wday - 1) * 24 + t.hour)) % 168
+    local utcMin = math.floor((now % 604800) / 60)
+    local locMin = ((t.wday - 1) * 24 + t.hour) * 60 + (t.min or 0)
+    local diff = (utcMin - locMin) % (168 * 60)
+    if diff > 84 * 60 then diff = diff - 168 * 60 end
+    return math.floor(diff / 60 + 0.5) % 168
 end
 
 function G.wardenMine() return ns.bonds(db).wardens[ns.shortName(me):lower()] end
@@ -4410,7 +4502,18 @@ function G.bondTick()
         local names = {}
         for _, w in pairs(ns.bonds(db).wardens) do names[#names+1] = w.name end
         table.sort(names)
-        if #names > 0 then pcall(courier.broadcast, ns.buildBond(me, "warden-roll", {text = table.concat(names, ","):sub(1, 200)}, G.serverNow())) end
+        if #names > 0 then
+            local snow, chunk = G.serverNow(), ""
+            for _, wname in ipairs(names) do
+                if chunk ~= "" and #chunk + 1 + #wname > 200 then
+                    pcall(courier.broadcast, ns.buildBond(me, "warden-roll", {text = chunk}, snow))
+                    chunk = wname
+                else
+                    chunk = chunk == "" and wname or (chunk .. "," .. wname)
+                end
+            end
+            if chunk ~= "" then pcall(courier.broadcast, ns.buildBond(me, "warden-roll", {text = chunk}, snow)) end
+        end
     end
     G.bondDraw()
 end
@@ -4674,31 +4777,31 @@ end
 function G.bfCmd(word, rest)
     rest = tostring(rest or "")
     local sub, arg = rest:match("^%s*(%S*)%s*(.-)%s*$")
+    local sl = sub:lower()
     if word == "banner" then
-        if sub == "" then
+        if sl == "" then
             for _, l in ipairs(ns.bannerLines(ns.bannerNow(db, G.serverNow()), G.serverNow(), me, G.bfWhere(db.banner and db.banner.by or ""))) do print("|cffbb9a6eBlack Ledger:|r " .. l) end
             return "Knights and Inner Council: /bl banner raise, /bl banner lower. /bl banner arrow hides or shows the arrow"
         end
-        if sub == "arrow" then db.ui.bannerArrowOff = not db.ui.bannerArrowOff or nil; pcall(G.bannerArrow); return db.ui.bannerArrowOff and "The Banner arrow is hidden" or "The Banner arrow shows" end
+        if sl == "arrow" then db.ui.bannerArrowOff = not db.ui.bannerArrowOff or nil; pcall(G.bannerArrow); return db.ui.bannerArrowOff and "The Banner arrow is hidden" or "The Banner arrow shows" end
         local b = ns.bannerNow(db, G.serverNow())
-        if sub == "raise" and b then error(ns.sameName(b.by, me) and "Your Banner is already up" or "Another Banner is already up", 0) end
-        if sub == "lower" then
+        if sl == "raise" and b then error(ns.sameName(b.by, me) and "Your Banner is already up" or "Another Banner is already up", 0) end
+        if sl == "lower" then
             assert(b, "No Banner is up")
             assert(ns.sameName(b.by, me) or myRank() == "Inner Council", "Only the bearer or Inner Council can lower the Banner")
         end
-        assert(sub == "raise" or sub == "lower", "Type /bl banner raise or /bl banner lower")
+        assert(sl == "raise" or sl == "lower", "Type /bl banner raise or /bl banner lower")
         return G.bannerToggle()
     end
     if word == "layer" then
-        local sl = sub:lower()
         if sl == "invite" then return G.layerInvite(arg ~= "" and arg or nil) end
         if sl == "manual" then db.ui.layerManual = not db.ui.layerManual or nil; return db.ui.layerManual and "Same layer? only asks when you tell it to" or "Same layer? watches for guildmates you cannot see" end
         return G.layerAsk(rest:gsub("^%s+", ""):gsub("%s+$", ""))
     end
-    if sub == "plan" then return G.campPlan(arg) end
-    if sub == "bring" or sub == "drop" then return G.campToggle(arg) end
-    if sub == "strike" then local c = assert(ns.campNow(db, G.serverNow()), "No War Camp is planned"); G.campSend("strike", {id = c.id}); return "The War Camp is called off" end
-    if sub == "go" then local c = assert(ns.campNow(db, G.serverNow()), "No War Camp is planned"); assert(c.pin and G.waypointTo(c.pin), "The camp has no place on the map"); return "Waypoint set to the War Camp" end
+    if sl == "plan" then return G.campPlan(arg) end
+    if sl == "bring" or sl == "drop" then return G.campToggle(arg) end
+    if sl == "strike" then local c = assert(ns.campNow(db, G.serverNow()), "No War Camp is planned"); G.campSend("strike", {id = c.id}); return "The War Camp is called off" end
+    if sl == "go" then local c = assert(ns.campNow(db, G.serverNow()), "No War Camp is planned"); assert(c.pin and G.waypointTo(c.pin), "The camp has no place on the map"); return "Waypoint set to the War Camp" end
     local c = ns.campNow(db, G.serverNow())
     for _, l in ipairs(ns.campLines(c, G.serverNow(), false, G.campMine(c))) do print("|cffbb9a6eBlack Ledger:|r " .. l) end
     return "/bl camp plan 60 and pieces split with ; plans one. /bl camp bring and a piece ticks it. /bl camp go, /bl camp strike"
@@ -5238,11 +5341,31 @@ end
 -- A screen opens from the splash only when this member has it.
 function G.spView(key) if key == "settings" then return key end return key and cards[key] and cards[key]:IsShown() and key or nil end
 
+function G.spRow(f, i)
+    local r = f.rows[i]
+    if r then return r end
+    r = CreateFrame("Button", nil, f.listBody)
+    r:SetHeight(18)
+    r.text = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
+    r.text:SetPoint("LEFT", 0, 0)
+    r.text:SetWidth(426)
+    r.text:SetJustifyH("LEFT")
+    if r.text.SetWordWrap then r.text:SetWordWrap(true) end
+    r:SetScript("OnClick", function(self)
+        local view, open = self.view, self.open
+        G.spHide()
+        if open then pcall(open) elseif view then pcall(G.openView, view) end
+    end)
+    f.rows[i] = r
+    return r
+end
+
 function G.spMake()
     if G.spFrame then return G.spFrame end
     local f = CreateFrame("Button", "UDLBlackLedgerSplash", UIParent)
     f:SetSize(480, 150)
     if f.SetFrameStrata then f:SetFrameStrata("HIGH") end
+    if f.SetClampedToScreen then f:SetClampedToScreen(true) end
     f.bg = f:CreateTexture(nil, "BACKGROUND")
     f.bg:SetAllPoints(f)
     f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
@@ -5264,21 +5387,7 @@ function G.spMake()
     f.sub:SetTextColor(ns.UDL.muted[1], ns.UDL.muted[2], ns.UDL.muted[3])
     G.listWindow(f, "UDLBlackLedgerSplashScroll")
     f.rows = {}
-    for i = 1, #ns.SPLASH_PIECES - 1 do
-        local r = CreateFrame("Button", nil, f.listBody)
-        r:SetHeight(18)
-        r.text = r:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
-        r.text:SetPoint("LEFT", 0, 0)
-        r.text:SetWidth(426)
-        r.text:SetJustifyH("LEFT")
-        if r.text.SetWordWrap then r.text:SetWordWrap(true) end
-        r:SetScript("OnClick", function(self)
-            local view, open = self.view, self.open
-            G.spHide()
-            if open then pcall(open) elseif view then pcall(G.openView, view) end
-        end)
-        f.rows[i] = r
-    end
+    for i = 1, #ns.SPLASH_PIECES - 1 do G.spRow(f, i) end
     f:SetScript("OnClick", function() G.spHide() end)
     f:Hide()
     G.spFrame = f
@@ -5310,7 +5419,7 @@ function G.spShow(given, again)
     local top, y, n = emblem and 64 or 12, 0, 0
     for i = emblem and 2 or 1, #lines do
         n = n + 1
-        local r, line = f.rows[n], lines[i]
+        local r, line = G.spRow(f, n), lines[i]
         if r then
             r:ClearAllPoints()
             r:SetPoint("TOPLEFT", 14, y)
@@ -5402,7 +5511,7 @@ function G.mkCmd(word, rest)
         return "The login splash shows. A click closes it"
     end
     if word == "card" then
-        local piece = rest:match("^%s*(%S*)")
+        local piece = rest:lower():match("^%s*(.-)%s*$")
         for _, p in ipairs(ns.CARD_PIECES) do
             if p.key == piece or p.name:lower() == piece then
                 local on = ns.cardPieceFlip(db.ui, p.key)
@@ -6685,6 +6794,7 @@ function G.onBring(r)
     if type(r) ~= "table" or not (G.bmOn() or G.glOn()) then return end
     local b = ns.bringBook(db)
     if G.glHeard(r, b) then G.bmDraw() return end
+    if (r.kind == "stop" or (r.kind == "sent" and not r.mine)) and G.glOn() then G.askDone("bringme"); G.bmDraw(); return end
     local layer = r.mine and b.mine and b.mine.layer
     if not (layer and G.glOn() or G.bmOn()) then return end
     if r.kind == "ask" and not ns.sameName(r.by, me) then
@@ -6822,7 +6932,7 @@ function G.leadDraw() if G.drawTracker then pcall(G.drawTracker, "leadcalls") en
 
 function G.leadMake(name)
     local f = CreateFrame("Frame", name, UIParent)
-    f:SetFrameStrata("HIGH")
+    f:SetFrameStrata("DIALOG")
     f:EnableMouse(false)
     f.icon = f:CreateTexture(nil, "ARTWORK")
     f.text = f:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge")
@@ -6868,8 +6978,9 @@ function G.leadCall(n)
     assert(G.leadOn(), "Leader calls are off in Settings, Feature switches")
     assert(not G.leadClosed(), "Leader calls work in the open world only. Group messages wait in here")
     local call
+    local low = tostring(n or ""):lower()
     for _, c in ipairs(ns.callList(db.ui)) do
-        if c.n == tonumber(n) or c.kind == n or c.text:lower():gsub("%s", "") == tostring(n):lower():gsub("%s", "") then call = call or c end
+        if c.n == tonumber(n) or c.kind == low or c.text:lower():gsub("%s", "") == low:gsub("%s", "") then call = call or c end
     end
     assert(call, "No such call. Type /bl call for the list")
     assert(G.leadSample or G.practice or G.groupChannel(), "Join a group first")
@@ -7170,6 +7281,7 @@ function G.mercyPress(text)
     return "Type a reason in the box, then select Spare again"
 end
 function G.mercyBack(name)
+    assert(courier, "Not ready yet. Try again in a moment.")
     local m = assert(G.mercyGet(name), tostring(name) .. " is not spared")
     assert(ns.mercyMayEnd(m, me, myRank()), "Only " .. m.by .. ", Knights and Inner Council take this back")
     local json = ns.buildMercyEnd(me, m.name, math.max(G.serverNow(), m.at))
@@ -7866,10 +7978,11 @@ function G.riseTick()
     local c = G.riseCount()
     if c then
         local left = c.ends - now
-        if left ~= G.riseShown then
-            G.riseShown = left
-            pcall(G.leadShow, left > 0 and "wait" or "attack", left > 0 and ("Rise in " .. left) or "RISE")
-            if left == 0 and db.ui.riseSound ~= false then G.soulSound("rush") end
+        local shown = left > 0 and left or 0
+        if shown ~= G.riseShown then
+            G.riseShown = shown
+            pcall(G.leadShow, shown > 0 and "wait" or "attack", shown > 0 and ("Rise in " .. shown) or "RISE")
+            if shown == 0 and db.ui.riseSound ~= false then G.soulSound("rush") end
         end
     end
     G.riseDraw()
@@ -8004,9 +8117,9 @@ end
 function G.skOn() return db and db.ui and me and G.featureOn("strike") or false end
 function G.skDb() return G.skSample or db end
 function G.skNow() return G.skOn() and ns.strikeNow(G.skDb(), G.serverNow()) or nil end
-function G.skDraw()
+function G.skDraw(trackerOnly)
     if G.drawTracker then pcall(G.drawTracker, "banner") end
-    if G.nav and G.nav.view == "guildmap" and frame:IsShown() then G.refreshSoon() end
+    if not trackerOnly and G.nav and G.nav.view == "guildmap" and frame:IsShown() then G.refreshSoon() end
 end
 function G.skLeads(s) return s and (ns.sameName(s.by, me) or myRank() == "Inner Council") or false end
 -- Your group: guildmates in it and you. The slowest decides, and the one who is furthest away.
@@ -8116,7 +8229,7 @@ function G.skTick()
             if now - s.land < 20 then pcall(G.leadShow, "attack", "STRIKE") end
         end
     end
-    G.skDraw()
+    G.skDraw(true)
 end
 function G.onStrike(r)
     if type(r) ~= "table" or not G.skOn() then return end
@@ -8484,7 +8597,7 @@ function G.qpTick()
     -- In a group or a battleground the wait is over.
     if b.mine and not G.practice and (G.groupSize() > 0 or G.instanceKind()) then
         b.mine = nil
-        G.qpSend("off")
+        if not b.private then G.qpSend("off") end
         G.qpSayAt, G.qpOffAt = nil, nil
         G.qpDraw()
     end
@@ -8707,6 +8820,7 @@ end
 function G.rdMove(name)
     assert(G.rdOn(), "Blind spots is off in Settings, Feature switches")
     assert(myRank() == "Inner Council", "Only Inner Council moves a road")
+    assert(G.practice or (courier and G.guildOK()), "Not ready yet. Try again in a moment.")
     local map, x, y = G.myMapSpot()
     local zone = G.zoneName()
     local r = assert(ns.roadNamed(db, zone, name), "No such road here. Type /bl blind to see their names")
@@ -9036,7 +9150,8 @@ function G.payDraw()
     f.line:ClearAllPoints()
     f.line:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -32 - shown * 22)
     f.line:SetText(safeText(say))
-    f:SetHeight(52 + shown * 22)
+    local lineH = math.max(14, math.ceil(tonumber((f.line:GetStringHeight())) or 14))
+    f:SetHeight(38 + shown * 22 + lineH)
     local mail = _G.MailFrame
     if mail and mail:IsShown() then G.cardPlace(f, "mailPayAt", "TOPLEFT", mail, "TOPRIGHT", 8, 0)
     else G.cardPlace(f, "mailPayAt", "CENTER", UIParent, "CENTER", 0, 120) end
@@ -9241,17 +9356,23 @@ function G.flightList(list, map)
     f:Show()
 end
 -- While the map is open the points are read again each second: the game moves and reuses them as you zoom.
-function G.flightTick()
-    if not G.flightOpen then return end
+function G.flightTick(gen)
+    if not G.flightOpen or (gen and gen ~= G.flightGen) then return end
     pcall(G.flightDraw)
-    if C_Timer and C_Timer.After then C_Timer.After(1, function() pcall(G.flightTick) end) end
+    local cur = gen or G.flightGen
+    if C_Timer and C_Timer.After then C_Timer.After(1, function() pcall(G.flightTick, cur) end) end
 end
 function G.onFlightMap(event)
     if event == "TAXIMAP_OPENED" then
         if G.flightOpen then return end
         G.flightOpen = true
-        if C_Timer and C_Timer.After then C_Timer.After(.1, function() pcall(G.flightTick) end) end
-    else G.flightOpen = nil end
+        G.flightGen = (G.flightGen or 0) + 1
+        local gen = G.flightGen
+        if C_Timer and C_Timer.After then C_Timer.After(.1, function() pcall(G.flightTick, gen) end) end
+    else
+        G.flightOpen = nil
+        G.flightGen = (G.flightGen or 0) + 1
+    end
     pcall(G.flightDraw)
 end
 function G.dangerSettings()
@@ -9608,6 +9729,8 @@ function G.campDraw()
     elseif offer == "place" then f.bounty:SetText("Place bounty"); f.bounty:SetPoint("LEFT", f.call, "RIGHT", 8, 0) end
     f.line:SetText(safeText(c.say or offer == "pledge" and "Killed you twice in 5 minutes. An automatic bounty is open"
         or b and ("Killed you twice in 5 minutes. %s put %d gold on them"):format(b.placer, b.gold) or "Killed you twice in 5 minutes. Nothing is sent until you press"))
+    local lineH = math.max(16, math.ceil(tonumber((f.line:GetStringHeight())) or 16))
+    f:SetHeight(math.max(82, 66 + lineH))
     G.can.camp = true
     local okDead, dead = pcall(function() return UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") end)
     if okDead and G.readable(dead) and dead then G.can.campDead = true end
@@ -11080,6 +11203,10 @@ function G.worldpvpModern(wanted)
             local flag = e.kos and (atWar and "Kill on Sight, at war" or "Kill on Sight") or (atWar and "At war" or nil)
             local reward = G.worldpvpReward(e.name)
             local seen = e.lastZone and e.lastZone ~= "" and safeText(e.lastZone) or "Not seen lately"
+            local baseSz = tonumber(db and db.ui and db.ui.textSize) or 12
+            r.cols[3]:SetWidth(0)
+            r.cols[6]:SetWidth(0)
+            if G.face then G.face(r.cols[3], baseSz, false); G.face(r.cols[6], baseSz, false) end
             r.cols[1]:SetText(tostring(first + i))
             r.cols[3]:SetText(seen)
             r.cols[4]:SetText(tostring(e.killedUs))
@@ -11094,8 +11221,8 @@ function G.worldpvpModern(wanted)
             r.cols[5]:SetTextColor(C.text[1], C.text[2], C.text[3])
             r.cols[6]:SetTextColor(C.gold[1], C.gold[2], C.gold[3])
             numWide = math.max(numWide, tonumber((r.cols[1]:GetStringWidth())) or 10)
-            wide[3] = math.max(wide[3], tonumber((r.cols[3]:GetStringWidth())) or 0)
-            wide[6] = math.max(wide[6], tonumber((r.cols[6]:GetStringWidth())) or 0)
+            wide[3] = math.max(wide[3], tonumber(r.cols[3].GetUnboundedStringWidth and r.cols[3]:GetUnboundedStringWidth() or r.cols[3]:GetStringWidth()) or 0)
+            wide[6] = math.max(wide[6], tonumber(r.cols[6].GetUnboundedStringWidth and r.cols[6]:GetUnboundedStringWidth() or r.cols[6]:GetStringWidth()) or 0)
             if reward then anyReward = true end
             r.canTrack = G.worldpvpCanTrack(e.name)
             if r.canTrack then anyTrack = true end
@@ -11128,22 +11255,39 @@ function G.worldpvpModern(wanted)
     if canBounty then xBounty = right; right = right + 58 + 4 end
     if right > pad then right = right + gap - 4 end
     wide[3] = math.min(math.ceil(wide[3]), 150)
-    local fixed = math.ceil(wide[3]) + gap + math.ceil(wide[4]) + gap + math.ceil(wide[5]) + (anyReward and (gap + math.ceil(wide[6])) or 0)
+    wide[4] = math.ceil(wide[4])
+    wide[5] = math.ceil(wide[5])
+    wide[6] = math.ceil(wide[6])
+    local fixed = wide[3] + gap + wide[4] + gap + wide[5] + (anyReward and (gap + wide[6]) or 0)
     local rankWide = math.ceil(headWho)
     local whoWide = W - pad - rankWide - gap - gap - fixed - right
     local folded = whoWide < 120
     if folded then
         rankWide = math.ceil(numWide) + 2
         -- 0.248.0: the columns stand closer, so the longest name fits at the largest text.
-        gap, fixed = 8, fixed - 8 - (anyReward and 4 or 0)
+        gap = 8
+        fixed = wide[3] + gap + wide[4] + gap + wide[5] + (anyReward and (gap + wide[6]) or 0)
         whoWide = W - pad - rankWide - 8 - gap - fixed - right
+    end
+    local minWho = 60
+    if whoWide < minWho then
+        local needTrim = minWho - whoWide
+        local cut3 = math.min(needTrim, math.max(0, wide[3] - 52))
+        wide[3] = wide[3] - cut3
+        needTrim = needTrim - cut3
+        if anyReward and needTrim > 0 then
+            local cut6 = math.min(needTrim, math.max(0, wide[6] - 36))
+            wide[6] = wide[6] - cut6
+        end
+        fixed = wide[3] + gap + wide[4] + gap + wide[5] + (anyReward and (gap + wide[6]) or 0)
+        whoWide = math.max(40, W - pad - rankWide - (folded and 8 or gap) - gap - fixed - right)
     end
     local x = {pad}
     x[2] = pad + rankWide + (folded and 8 or gap)
     x[3] = x[2] + math.max(40, whoWide) + gap
-    x[4] = x[3] + math.ceil(wide[3]) + gap
-    x[5] = x[4] + math.ceil(wide[4]) + gap
-    x[6] = x[5] + math.ceil(wide[5]) + gap
+    x[4] = x[3] + wide[3] + gap
+    x[5] = x[4] + wide[4] + gap
+    x[6] = x[5] + wide[5] + gap
     local shown = n > 0
     M.back:SetShown(shown); M.fill:SetShown(shown); M.edge:SetShown(shown)
     if shown then
@@ -11179,6 +11323,19 @@ function G.worldpvpModern(wanted)
             t:SetShown(k ~= 6 or anyReward)
         end
         r.cols[2]:SetWidth(math.max(40, whoWide))
+        if G.face then
+            local baseSz = tonumber(db and db.ui and db.ui.textSize) or 12
+            for _, colIdx in ipairs(anyReward and {3, 6} or {3}) do
+                local fs = r.cols[colIdx]
+                fs:SetWidth(0)
+                G.face(fs, baseSz, false)
+                local sz = baseSz
+                local function colWide() return tonumber(fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()) or 0 end
+                while sz > 8 and colWide() > wide[colIdx] do sz = sz - 1; G.face(fs, sz, false) end
+            end
+        end
+        r.cols[3]:SetWidth(wide[3])
+        if anyReward then r.cols[6]:SetWidth(wide[6]) end
         r.bounty:ClearAllPoints(); r.track:ClearAllPoints()
         if xBounty then r.bounty:SetPoint("RIGHT", r, "RIGHT", -(xBounty - 1), 0) end
         if xTrack then r.track:SetPoint("RIGHT", r, "RIGHT", -(xTrack - 1), 0) end
@@ -11282,10 +11439,7 @@ function G.warsModern()
             if box then box.drop:SetShown(false); box.fill:SetShown(false); box.edge:SetShown(false) end
         end
     end
-    local council = myRank() == "Inner Council"
-    local busy = council and (G.formNow.wars ~= nil or (G.battleOn() and G.battleMode)) and true or false
-    -- With no war on, Inner Council's three buttons stand on one row.
-    local one = council and not busy and not (G.warMineButton and G.warMineButton:IsShown()) and true or false
+    local foot, council, busy, one = G.warsFoot()
     if (view.mWarsOne or false) ~= one then
         view.mWarsOne = one
         for _, at in ipairs({{G.battleModeButton, 0}, {G.warCouncilButtons[11], 228}}) do
@@ -11294,7 +11448,6 @@ function G.warsModern()
             at[1].udlFit, at[1].udlFitSet = nil, nil
         end
     end
-    local foot = busy and 124 or one and 40 or council and 64 or (G.warMineButton and G.warMineButton:IsShown()) and 40 or 4
     area:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", -26, foot)
 end
 
@@ -11398,11 +11551,12 @@ function G.battlegroundsTable()
             if isHead then head = r else found[#found + 1] = r end
             local font, size, flags = r.text:GetFont()
             for i, t in ipairs(r.bgCols) do
+                t:SetWidth(0)
                 if type(font) == "string" then t:SetFont(font, (tonumber(size) or 12) - (isHead and 2 or 0), flags) end
                 t:SetText(cells[i] or "")
                 local c = (isHead or i == 1) and C.muted or (i == 3 and cells[i] == "Won") and C.gold or C.text
                 t:SetTextColor(c[1], c[2], c[3])
-                if cells[i] then wide[i] = math.max(wide[i], tonumber((t:GetStringWidth())) or (#cells[i] * 6)); most = math.max(most, i) end
+                if cells[i] then wide[i] = math.max(wide[i], tonumber(t.GetUnboundedStringWidth and t:GetUnboundedStringWidth() or t:GetStringWidth()) or (#cells[i] * 6)); most = math.max(most, i) end
             end
             r.bgOpen = not isHead and cells.go or nil
             if r.bgOpen then
@@ -11429,15 +11583,38 @@ function G.battlegroundsTable()
     -- Each column is as wide as its widest words. What is left over is shared out between the columns.
     local W = (tonumber(area and area:GetWidth()) or 520) - 4
     local sum = 0
-    for i = 1, 7 do sum = sum + wide[i] end
+    for i = 1, most do wide[i] = math.ceil(wide[i]); sum = sum + wide[i] end
     local left, right = 18, 12 + goW
-    local gap = math.max(6, math.min(40, math.floor((W - left - right - sum) / math.max(1, most - 1))))
+    local minGap = 6
+    local avail = math.max(120, W - left - right - minGap * math.max(1, most - 1))
+    if sum > avail and sum > 0 then
+        local over = sum - avail
+        if wide[2] > 60 then
+            local trim = math.min(over, wide[2] - 60)
+            wide[2], sum, over = wide[2] - trim, sum - trim, over - trim
+        end
+        if over > 0 and sum > 0 then
+            local ratio = avail / sum
+            sum = 0
+            for i = 1, most do wide[i] = math.max(20, math.floor(wide[i] * ratio)); sum = sum + wide[i] end
+        end
+    end
+    local gap = math.max(minGap, math.min(40, math.floor((W - left - right - sum) / math.max(1, most - 1))))
     for _, r in ipairs(found) do
         local x = left
         r.text:SetText("")
+        local font, size, flags = r.text:GetFont()
+        local baseSz = math.floor((tonumber(size) or 12) - (r == head and 2 or 0) + .5)
         for i, t in ipairs(r.bgCols) do
             t:ClearAllPoints()
             t:SetPoint("TOPLEFT", r, "TOPLEFT", x, r == head and -5 or -3)
+            t:SetWidth(0)
+            if i <= most and type(font) == "string" and baseSz > 8 then
+                local sz = baseSz
+                local function cellWide() return tonumber(t.GetUnboundedStringWidth and t:GetUnboundedStringWidth() or t:GetStringWidth()) or 0 end
+                while sz > 8 and cellWide() > wide[i] do sz = sz - 1; t:SetFont(font, sz, flags) end
+            end
+            t:SetWidth(math.max(16, wide[i]))
             t:SetShown(i <= most)
             x = x + wide[i] + gap
         end
@@ -11723,7 +11900,17 @@ function G.intelModern()
                 chip.lookPill.fill:SetColor(C.control[1], C.control[2], C.control[3], 1)
                 chip.lookPill.edge:SetColor(edge[1], edge[2], edge[3], 1)
             end
-            r.more:SetText(d.more)
+            r.more:SetWidth(0)
+            if G.face then
+                local msz = math.max(8, ts - 1)
+                G.face(r.more, msz, false)
+                r.more:SetText(d.more)
+                local function moreWide() return tonumber(r.more.GetUnboundedStringWidth and r.more:GetUnboundedStringWidth() or r.more:GetStringWidth()) or 0 end
+                while msz > 8 and moreWide() > inner do msz = msz - 1; G.face(r.more, msz, false) end
+            else
+                r.more:SetText(d.more)
+            end
+            r.more:SetWidth(inner)
             r.more:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
             r.more:ClearAllPoints()
             r.more:SetPoint("TOPLEFT", view, "TOPLEFT", 12, -(y + 19))

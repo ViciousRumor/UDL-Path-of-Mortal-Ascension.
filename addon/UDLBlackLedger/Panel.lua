@@ -247,17 +247,18 @@ rankMentorLabel:SetPoint("TOPLEFT", 0, -196)
 rankMentorLabel:SetText("New Squire's Mentor")
 rankMentor = field(views.ranks, 170, -192, 200)
 -- 0.228.0: the reference rows stand just above the buttons, and the list takes all the room above them.
-function G.ranksPlace(withMentor)
+function G.ranksPlace(withMentor, withRef)
     local v, area = views.ranks, _G.UDLBlackLedgerRanksScroll
     local ref = withMentor and 66 or 40
     rankRefLabel:ClearAllPoints(); rankRefLabel:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 0, ref + 4)
     rankReference:ClearAllPoints(); rankReference:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 170, ref)
     rankMentorLabel:ClearAllPoints(); rankMentorLabel:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 0, 44)
     rankMentor:ClearAllPoints(); rankMentor:SetPoint("BOTTOMLEFT", v, "BOTTOMLEFT", 170, 40)
+    local bottom = (withRef == false and not withMentor) and 40 or (ref + 28)
     if area then
         area:ClearAllPoints()
         area:SetPoint("TOPLEFT", v, "TOPLEFT", 0, -26)
-        area:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, ref + 28)
+        area:SetPoint("BOTTOMRIGHT", v, "BOTTOMRIGHT", -26, bottom)
     end
 end
 G.ranksPlace(false)
@@ -583,6 +584,16 @@ function G.refreshCalendar()
     G.postHelp:SetText("A meeting or anything else: set Kind to Other and type a title. Other kinds need no title.\nDay and time are realm time.")
     views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
     views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
+    if G.placePick then
+        local place = UDLBlackLedgerEventPlace:GetText()
+        G.placePick:SetText(place ~= "" and place or G.PLACE_PROMPT)
+    end
+    if G.datePick then
+        if UDLBlackLedgerEventDate:GetText() == "" then UDLBlackLedgerEventDate:SetText(G.realmNow():sub(1, 10)) end
+        if UDLBlackLedgerEventTime:GetText() == "" then UDLBlackLedgerEventTime:SetText("20:00") end
+        G.datePick:SetText(G.dateLabel(UDLBlackLedgerEventDate:GetText()))
+        G.timePick:SetText(G.timeLabel(UDLBlackLedgerEventTime:GetText()))
+    end
     G.huntFormDraw()
     G.postModern()
     -- The grid is drawn only while the Calendar is on screen.
@@ -785,22 +796,6 @@ function G.refreshCalendar()
     G.centerRow(cv, {cv.invite, cv.fill, cv.sermon, G.guestName, cv.guest, cv.bring, cv.here}, top)
     G.calArea:SetPoint("BOTTOMRIGHT", cv, "BOTTOMRIGHT", -26, 8 + 30 * G.calFootN)
     if guest then local _, _, _, gx = G.guestName:GetPoint(1); if type(gx) == "number" then G.guestName:SetPoint("BOTTOMLEFT", cv, "BOTTOMLEFT", gx + 6, top + 8) end end
-    G.postHeading:SetText("New event on the Calendar")
-    G.postHelp:SetText("A meeting or anything else: set Kind to Other and type a title. Other kinds need no title.\nDay and time are realm time.")
-    views.postevent.kind:SetText("Kind: " .. ns.EVENT_KINDS[G.kind])
-    views.postevent.size:SetText("Group size: " .. ns.EVENT_SIZES[G.size])
-    if G.placePick then
-        local place = UDLBlackLedgerEventPlace:GetText()
-        G.placePick:SetText(place ~= "" and place or G.PLACE_PROMPT)
-    end
-    if G.datePick then
-        if UDLBlackLedgerEventDate:GetText() == "" then UDLBlackLedgerEventDate:SetText(G.realmNow():sub(1, 10)) end
-        if UDLBlackLedgerEventTime:GetText() == "" then UDLBlackLedgerEventTime:SetText("20:00") end
-        G.datePick:SetText(G.dateLabel(UDLBlackLedgerEventDate:GetText()))
-        G.timePick:SetText(G.timeLabel(UDLBlackLedgerEventTime:GetText()))
-    end
-    G.huntFormDraw()
-    G.postModern()
 end
 
 -- Bounty Hunter
@@ -845,7 +840,7 @@ G.strangerFrame:SetScript("OnEvent", function(_, event, unit)
 end)
 for _, ev in ipairs({"PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED", "UNIT_FLAGS"}) do pcall(G.strangerFrame.RegisterEvent, G.strangerFrame, ev) end
 G.playerCastFrame = CreateFrame("Frame")
-G.playerCastFrame:SetScript("OnEvent", function(_, _, unit, a, b) if not G.practice then pcall(G.ntCast, unit, a, b) end end)
+G.playerCastFrame:SetScript("OnEvent", function(_, _, unit, a, b) if not G.practice then G.lastActive = time(); pcall(G.ntCast, unit, a, b) end end)
 G.enemyCastFrame = CreateFrame("Frame")
 G.enemyCastFrame:SetScript("OnEvent", function(_, _, unit, a, b) if not G.practice then pcall(G.onIntelCast, unit, a, b) end end)
 function G.syncUnitEvents()
@@ -1066,8 +1061,10 @@ function G.soulKill(victim)
             if db.ui.oddsSound ~= false then G.soulSound("rush") end
         end
     end
-    if not ns.soulsShut then gain = ns.soulRoom(s, "kills", gain, ns.soulMost("killsday"), G.serverNow()) end
-    gain = ns.earnSouls(s, gain, G.serverNow())   -- 0.230.1: what was paid is what is shown and counted
+    local sNow = G.serverNow()
+    local fit = not ns.soulsShut and (ns.soulRoomFit and ns.soulRoomFit(s, "kills", gain, ns.soulMost("killsday"), sNow) or gain) or gain
+    gain = ns.earnSouls(s, fit, sNow)   -- 0.230.1: what was paid is what is shown and counted
+    if not ns.soulsShut and gain > 0 then ns.soulRoom(s, "kills", gain, ns.soulMost("killsday"), sNow) end
     pcall(G.soulsDayCheck)
     if tier.key == "legendary" then G.markEarned(ns.earnMark(db, "soulreaper", now)) end
     table.insert(s.recent, 1, {at = now, enemy = victim and ns.shortName(victim) or nil, race = v.race, class = v.class, rank = v.rank,
@@ -1252,7 +1249,9 @@ mentorNote = editor(views.mentor, "UDLBlackLedgerMentorNote", -232, 48)
 ns.docks.note(views.mentor, _G.UDLBlackLedgerMentorScroll, -200, _G.UDLBlackLedgerMentorNoteScroll, -232, {{mentorNoteLabel, 0, -212, true}})
 
 function current()
-    return db and db.path and db.path.quests[selected]
+    if not (db and db.path and type(db.path.quests) == "table" and #db.path.quests > 0) then return nil end
+    selected = G.clamp(selected or 1, 1, #db.path.quests)
+    return db.path.quests[selected]
 end
 
 -- The Path as a talent tree, like the game's talent calculator. Three panes group the quests by kind of
@@ -1717,9 +1716,35 @@ function G.findIndex()
     if ns.pveGuide and G.featureOn("pveguide") then items[#items+1] = {text = "Dungeon guide", label = "Dungeon guide: what to do in dungeons and raids", kind = "Guide", key = "pve"} end
     for _, s in ipairs(G.settingSections or {}) do if not (s.only and not s.only()) then items[#items+1] = {text = s.text, kind = "Setting", key = s.text} end end
     -- 0.105.0: a switch, a tracker or an alert is changed in the result. Oaths are found too.
-    for _, it in ipairs(ns.searchToggles(db.ui, G.TRACKERS or {}, G.shapeTrackersShown())) do items[#items+1] = it end
+    local rank = myRank() or ""
+    local isIC = rank == "Inner Council"
+    local isRev = isIC or rank == "Knight"
+    local icAlerts = {raidvote = true, onedeep = true, rankready = true, interested = true, goodstranger = true}
+    local revAlerts = {reviewask = true}
+    local icFeatures = {rosterbook = true, guildsetup = true, onedeep = true, sealall = true, councilqueue = true, deedqueue = true, rankready = true, interested = true, recruittalk = true, brought = true, rulings = true, recruitrights = true}
+    local function allowToggle(kind, def)
+        if kind == "Switch" then
+            if icFeatures[def.key] and not isIC then return false end
+            if def.cards and #def.cards > 0 then
+                local any = false
+                for _, c in ipairs(def.cards) do
+                    local gate = G.RANK_SCREENS and G.RANK_SCREENS[c]
+                    if not gate or gate[rank] then any = true; break end
+                end
+                if not any then return false end
+            end
+            return true
+        elseif kind == "Alert" then
+            if icAlerts[def.key] and not isIC then return false end
+            if revAlerts[def.key] and not isRev then return false end
+            return true
+        end
+        return true
+    end
+    for _, it in ipairs(ns.searchToggles(db.ui, G.TRACKERS or {}, G.shapeTrackersShown(), allowToggle)) do items[#items+1] = it end
     local rankNow = db.path and db.path.rank or ({Initiate = "Initiate", Squire = "Squire"})[G.pathRank() or ""]
-    for _, it in ipairs(ns.searchOaths(rankNow)) do items[#items+1] = it end
+    local picks = not db.path or db.path.picks == true
+    for _, it in ipairs(ns.searchOaths(rankNow, picks)) do items[#items+1] = it end
     for name in pairs(roster) do items[#items+1] = {text = name, kind = "Member", key = name} end
     for _, w in ipairs(ns.WORDS or {}) do if not ns.aboutPractice(w[3]) or G.practiceSeen() then items[#items+1] = {text = w[1], label = w[1] .. ": " .. w[2], kind = "Word", key = w[1]} end end
     for _, o in ipairs(ns.OLD_NAMES) do items[#items+1] = {text = o[1], label = o[1] .. ": now under " .. o[2], kind = "Word", key = o[2], rank = 55} end
@@ -1761,6 +1786,7 @@ ns.addTest({key = "alerts", about = "Every alert, once, with sample text", run =
     return n .. " alerts shown" .. (off > 0 and ", " .. off .. " are Off" or "")
 end})
 ns.addTest({key = "find", about = "Search, looking for war", run = function()
+    if not G.featureOn("find") then return "Find a screen is off in Settings, Feature switches." end
     if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
     G.find:SetText("war")
     return #(G.findResults or {}) .. " results for war"
@@ -2566,7 +2592,7 @@ G.RUNS_HEADS = {mine = {"PLACE", "WHEN", "TIME", "BOSSES", "DEATHS", "WITH"}, gu
     fastest = {"PLACE", "WHEN", "TIME", "BOSSES", "LED BY", "WITH"}}
 G.RUNS_COLS = {0, .26, .42, .53, .63, .81, 1}   -- where each column starts, as a share of the panel
 -- 0.257.0: My runs with its Proof column (switch runproof): the same six columns and the chip at the right.
-G.RUNS_PROOF_COLS = {0, .217, .377, .480, .587, .698, .885, 1}
+G.RUNS_PROOF_COLS = {0, .195, .375, .495, .585, .685, .875, 1}
 G.RUNS_PROOF_CHIPS = {Saved = {"gold", "gold"}, None = {"border", "muted"}}
 -- 0.240.0: the columns of Most Wanted on World PvP. Reward stands only while a bounty is open on a listed name.
 G.WORLDPVP_HEADS = {"MOST WANTED", "WHO", "LAST SEEN", "KILLED US", "WE KILLED", "REWARD"}
@@ -2817,7 +2843,6 @@ G.wpDetails = scrollText(views.worldpvp, "UDLBlackLedgerWorldPvpScroll", -26, 72
 -- chooses with the Top buttons (one list at a time). Top 3 shows large posters; 5 and 10 show smaller ones,
 -- five to a row.
 G.WANTED_COUNTS = {3, 5, 10}
-G.ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"}
 -- Top 3 / Top 5 / Top 10, beside the heading.
 G.wantedButtons = {}
 for i, n in ipairs(G.WANTED_COUNTS) do
@@ -3197,7 +3222,7 @@ G.blPostButton = action(views.wars, 490, 110, "Post in General", function()
 end)
 G.blPostButton:Hide()
 ns.warHitHook = G.warHit
-ns.memberClass = function(name) local m = roster[ns.shortName(tostring(name or ""))]; return m and m.class end
+ns.memberClass = function(name) local m = ns.rosterEntry(roster, tostring(name or "")); return m and m.class end
 ns.kosRoster = function() return roster end   -- 0.255.0: Kill on Sight never lists a guildmate (Strikes.lua)
 function G.warReceived(kind, reason)
     if kind == "war-sealed" and courier then
@@ -3403,8 +3428,9 @@ G.rvAskWidgets = {G.rvReviewer, G.rvReviewer.label, G.rvQuestion, G.rvQuestion.l
         for _, d in ipairs(ns.warRecord(db).deaths) do if d.pvp and #deaths < 5 then deaths[#deaths+1] = d end end
         local d = deaths[G.rv.death]
         assert(d, "No death to review")
-        local to = ns.shortName(G.rvReviewer:GetText())
-        local m = roster[to]
+        local typed = tostring(G.rvReviewer:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        local m, key = ns.rosterEntry(roster, typed)
+        local to = key or ns.shortName(typed)
         assert(m and (m.rank == "Knight" or m.rank == "Inner Council" or ns.sameName(to, db.mentor or "")), "Pick your Mentor or a Knight")
         local json = ns.buildReviewAsk(me, to, d, G.rvQuestion:GetText(), time())
         local rec = ns.decode(json)
@@ -4382,7 +4408,7 @@ ns.addTest({key = "oracle", about = "The Bone Games with a sample prophecy, a sa
     ns.gamesSample(G.gamesSampleDb, G.serverNow(), me)
     refresh()
     G.alert("oracle", "Sample: The Oracle of Bones asks: Will Kethrak fall this week? Stake Souls on the Bone Games screen", {force = true})
-    G.alert("oraclepaid", "Sample: The bones said Yes. Your 10 Souls return as 20", {force = true})
+    G.alert("oraclepaid", "Sample: The bones said Yes. Your 10 Souls return as 15", {force = true})
     G.alert("draft", "Sample: Morth drafted you. Drafted 2 times this week", {force = true})
     G.alert("draftchampion", "Sample: Draft Champion: Morth with 87 points", {force = true})
     return "Bone Games shown with samples"
@@ -4461,6 +4487,12 @@ G.once(function()
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item then
         pcall(TooltipDataProcessor.AddTooltipPostCall, Enum.TooltipDataType.Item, function(tt, data)
             if tt == GameTooltip then pcall(G.questItemTooltip, tt, type(data) == "table" and data.id or nil) end
+        end)
+    elseif GameTooltip and GameTooltip.HookScript then
+        pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetItem", function(tt)
+            local ok, _, link = pcall(tt.GetItem, tt)
+            local id = ok and type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
+            if id then pcall(G.questItemTooltip, tt, id) end
         end)
     end
 end)
@@ -5308,12 +5340,14 @@ ns.addTest({key = "comfort", about = "Comfort: a sample Back from a break page, 
     return "The sample page is on your screen. Select any line to close it. It is private to you."
 end})
 ns.addTest({key = "people", about = "People: a sample ruling in the Handbook and a sample count on Recruitment, for 60 seconds", run = function()
+    if not G.featureOn("rulings") then return "Book of rulings is off in Settings, Feature switches." end
     local now, br, book = G.serverNow(), ns.pvePart(db, "brought"), ns.rulings(db)
+    local prevBr, prevBook = br["n:sample one"], book.sample1
     br["n:sample one"] = {name = "Sample one", source = "A guild event", at = now - 40 * 86400, joined = now - 40 * 86400}
     book.sample1 = {id = "sample1", title = "Sample: main characters roll first", text = "In guild raids a main character rolls before an alt.",
         reason = "Members asked for one clear rule.", discipline = false, at = now - 3 * 86400}
     G.sampleStands("people", 60, function()
-        br["n:sample one"], book.sample1 = nil, nil
+        br["n:sample one"], book.sample1 = prevBr, prevBook
         if frame and frame:IsShown() then pcall(refresh) end
     end)
     G.hbIndex = -4
@@ -5810,14 +5844,14 @@ ns.addTest({key = "kos", about = "A sample kill on a member: the alert, and a gu
 end})
 ns.addTest({key = "marks", about = "Each nameplate mark beside your target frame in turn", run = function()
     local now = time()
-    G.mkSample, G.mkSampleUntil = "kos", now + 14
+    G.mkSample, G.mkSampleUntil = "kos", now + 16
     G.muTargetMark()
     if C_Timer and C_Timer.After then
-        for i, k in ipairs({"bounty", "blacklist", "wanted", "hunted", "crownthief", "strikes"}) do
+        for i, k in ipairs({"spared", "bounty", "blacklist", "wanted", "hunted", "crownthief", "strikes"}) do
             C_Timer.After(i * 2, function() if G.mkSample then G.mkSample = k; pcall(G.muTargetMark) end end)
         end
     end
-    return "Your seven nameplate marks show beside the target frame, one every 2 seconds, as you set them"
+    return "Your eight nameplate marks show beside the target frame, one every 2 seconds, as you set them"
 end})
 
 -- First Steps: a Recruit's first week, found from what the addon sees.
@@ -6177,6 +6211,7 @@ end)
 -- Plan actions
 G.planSend = action(views.plan, 0, 190, "Send to Inner Council", function()
     assert(courier, "Not ready yet. Try again in a moment.")
+    assert(not (G.planIsRecruit and G.planIsRecruit()), "Save your plan for now. Send it once Inner Council admits you as an Initiate.")
     local json = ns.buildPlan({rank = planRank, character = me, mentor = mentorInput:GetText(),
         epic = epicIds()[epicIndex], picks = (function()
             local ids = {}
@@ -7094,12 +7129,14 @@ action(views.placebounty, 472, 140, "Place bounty", function()
     end
     assert(ns.canPlaceBounty(db, myRank()), "Only Knights and Inner Council place bounties, unless Inner Council opens them to all members.")
     local target = (UDLBlackLedgerBountyTarget:GetText():gsub("^%s+", ""):gsub("%s+$", ""))
-    assert(not roster[ns.shortName(target)], "That is a guild member, not an enemy")
+    assert(not ns.rosterEntry(roster, target), "That is a guild member, not an enemy")
     -- A revenge bonus: extra gold if the chosen victim makes the kill. The victim defaults to the member the target killed most.
     local revenge = tonumber(G.revengeGold:GetText()) or 0
     local victim = (G.revengeVictim:GetText():gsub("^%s+", ""):gsub("%s+$", ""))
     if revenge > 0 and victim == "" then victim = ns.topVictim(db, target) or "" end
-    assert(revenge <= 0 or roster[ns.shortName(victim)], "Name the guildmate for the revenge bonus")
+    local vm, vkey = ns.rosterEntry(roster, victim)
+    assert(revenge <= 0 or vm, "Name the guildmate for the revenge bonus")
+    if vkey then victim = vkey end
     local json = ns.buildBounty({placer = me, target = target, gold = UDLBlackLedgerBountyGold:GetText(),
         clock = G.serverNow(), reason = UDLBlackLedgerBountyReason:GetText(), days = ns.BOUNTY_DAYS[G.days], today = G.today(),
         revenge = revenge > 0 and revenge or nil, victim = revenge > 0 and victim or nil})
@@ -7129,8 +7166,9 @@ action(views.activities, 328, 120, "Give activity", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Knight" or myRank() == "Inner Council", "Knights and Inner Council give Recruit activities")
     local recruit = (UDLBlackLedgerActivityRecruit:GetText():gsub("^%s+", ""):gsub("%s+$", ""))
-    local member = roster[ns.shortName(recruit)]
+    local member, rkey = ns.rosterEntry(roster, recruit)
     assert(member and member.rank == "Recruit", "Enter a Recruit in the guild")
+    recruit = rkey or recruit
     local text = UDLBlackLedgerActivityText:GetText()
     local title, objectives = text:match("^([^\n]+)\n(.+)$")
     local t = ns.RECRUIT_TEMPLATES[G.template]
@@ -7699,7 +7737,7 @@ views.settings:Hide()
 G.makeHelp("settings")
 G.titles.settings = "Settings"
 -- Buttons made while the window was closed get the ledger's look when it opens.
-frame:HookScript("OnShow", function() G.skinDone = false end)
+-- OnShow clears G.skinDone directly on frame's OnShow script below.
 -- The guild's fonts, or the game's.
 G.FONT_HEAD = "Interface\\AddOns\\UDLBlackLedger\\Fonts\\Metamorphous-Regular.ttf"
 G.FONT_TEXT = "Interface\\AddOns\\UDLBlackLedger\\Fonts\\AlegreyaSans-Medium.ttf"
@@ -8195,7 +8233,7 @@ ns.addTest({key = "sacrifice", about = "Sacrifice button: its three states said 
 end})
 ns.addTest({key = "counciltab", about = "Council tab: opens the Roster Book with its tabs, and says which screens are merged for you", run = function()
     local merged = {}
-    for _, key in ipairs({"postnotice", "watch", "membernotes", "mentornotes"}) do
+    for _, key in ipairs({"postnotice", "watch", "membernotes", "cdeeds"}) do
         if cards[key]:IsShown() and ns.mergeHost(db.ui, key) then merged[#merged+1] = G.titles[key] .. " in " .. G.titles[ns.MERGES[key]] end
     end
     if cards.rosterbook:IsShown() then showView("rosterbook") end
@@ -8353,7 +8391,7 @@ ns.addTest({key = "ease", about = "What should I do now, the login line, the tou
     G.ezSample = {counts = {guildnotices = 2, bounties = 1}}
     G.openTab("home")
     G.loginLine(true)
-    print("|cffbb9a6eBlack Ledger:|r " .. (ns.linkify(ns.linkText("Run", "Morth", "Deadmines"))))
+    print("|cffbb9a6eBlack Ledger:|r " .. (ns.linkify(ns.linkText("Run", "Morth", "Deadmines"), "Morth")))
     for _, name in ipairs(G.shopList()) do print("|cffbb9a6eBlack Ledger:|r " .. name) end
     G.tour = {offer = true}
     G.tourDraw()
@@ -8378,7 +8416,7 @@ ns.panel = G
 G.cards = cards
 G.views = views
 
-frame:SetScript("OnShow", function() if not G.opening then G.layout() end; pcall(G.refreshMiniBar); if ns.stream and ns.stream.on then pcall(G.stSync, true) end end)
+frame:SetScript("OnShow", function() G.skinDone = false; if not G.opening then G.layout() end; pcall(G.refreshMiniBar); if ns.stream and ns.stream.on then pcall(G.stSync, true) end end)
 frame:HookScript("OnHide", function() pcall(G.refreshMiniBar); pcall(G.leavePlace) end)
 UIParent:HookScript("OnSizeChanged", function()
     if frame:IsShown() then G.layout() end
@@ -8718,11 +8756,15 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
     if event == "SCREENSHOT_SUCCEEDED" or event == "SCREENSHOT_FAILED" then pcall(G.proofDone, event == "SCREENSHOT_SUCCEEDED"); return end
     if G.practice then return end
-    if event == "UNIT_SPELLCAST_SUCCEEDED" then pcall(G.onIntelCast, loaded, text, channel); return end
+    if event == "UNIT_SPELLCAST_SUCCEEDED" then if G.readable(loaded) and loaded == "player" then G.lastActive = time() end; pcall(G.onIntelCast, loaded, text, channel); return end
     if event == "PLAYER_LEVEL_UP" then
         local lvl = tonumber(loaded)
         G.later(1, function()
-            local id = lvl and G.pathQuest(function(q) return table.concat(q.objectives or {}, " "):find("level " .. lvl, 1, true) ~= nil end)
+            local pat = lvl and ("level " .. lvl .. "%f[%D]") or nil
+            local id = pat and G.pathQuest(function(q)
+                local txt = table.concat(q.objectives or {}, " "):lower()
+                return txt:find("reach " .. pat) ~= nil or txt:find("to " .. pat) ~= nil
+            end)
             if id then G.autoProof(id, "level " .. lvl) end
         end)
     end
@@ -8747,6 +8789,7 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
     if event == "PLAYER_LOGIN" then
         me = UnitName("player")
         ns.me = me
+        G.lastActive = time()
         pcall(G.stSync, true)
         -- Only the optional tester can request snapshots. Never return a book or a frame.
         if _G.UDLBlackLedgerTestReceiver and (C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded or function() end)("UDLBlackLedgerTest") then
@@ -8848,8 +8891,6 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
         pcall(G.hookTooltip)
         pcall(G.hookRosterExtras)
         C_Timer.After(25, function() if G.trial() then G.notice("records", "Black Ledger: this is a trial account. The game may not let trial accounts send addon messages, so your records may not reach the guild until the account is upgraded.") end end)
-        G.account().characters = type(G.account().characters) == "table" and G.account().characters or {}
-        G.account().characters[me:lower()] = me
         C_Timer.NewTicker(30, function() pcall(G.remind); pcall(G.autoAttendance); pcall(G.retryPath) end)
         C_Timer.After(20, function() pcall(G.loginCheck) end)
         C_Timer.After(28, function() pcall(G.lateRemind) end)
@@ -8863,6 +8904,12 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
         local request = (C_GuildInfo and C_GuildInfo.GuildRoster) or GuildRoster
         if request then request() end
         pcall(refreshRoster)
+        if G.guildOK() then
+            local realm = GetRealmName and GetRealmName() or ""
+            local ckey = (realm ~= "" and (me .. "-" .. realm) or me):lower()
+            G.account().characters = type(G.account().characters) == "table" and G.account().characters or {}
+            G.account().characters[ckey] = me
+        end
         pcall(startObserver)
         local imported, unreadable, outgoing = ns.importInbox(db, UnitName("player"), ns.inbox)
         G.inboxOutgoing = outgoing
@@ -8884,6 +8931,7 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
     db.judgments = db.judgments or {}
     G.defaults()
     G.loadShared()
+    pcall(G.fontObjects)
     ns.stream.on = G.featureOn("streamer")
     if db.ui.point then
         frame:ClearAllPoints()
@@ -8921,12 +8969,13 @@ _G.SLASH_UDLBLACKLEDGER1 = "/blackledger"
 _G.SLASH_UDLBLACKLEDGER2 = "/bl"
 
 -- 0.190.2: words that take an item, a name or a job. What follows them stays as it was typed.
-G.SLASH_KEEPS = {want = true, raidloot = true, job = true, interested = true, coming = true, seat = true, premade = true, layer = true, pact = true}
+G.SLASH_KEEPS = {want = true, raidloot = true, job = true, interested = true, coming = true, seat = true, premade = true, layer = true, pact = true, wraith = true, call = true, spare = true, camp = true}
 -- 0.266.0: a command word of a feature that is switched off says so, as the menu and the screen's name do.
 G.SLASH_FEATURE = {warroom = "warroom", wars = "wars", grounds = "grounds", season = "season", duels = "duels", hunted = "hunted",
     crown = "crown", pact = "pacts", guide = "guide", skin = "skins", whispers = "whispers", saga = "scribe", bonedeck = "bonedeck",
-    rite = "bonedeck", rites = "bonedeck", whisper = "whispers", pvpcards = "pvpcards", oracle = "oracle", draft = "draft", omens = "omens", attunements = "attunements",
-    keys = "attunements", groupquests = "groupquests", premade = "premades", catchup = "catchup", lastword = "lastword",
+    rite = "bonedeck", rites = "bonedeck", whisper = "whispers", pvpcards = "pvpcards", oracle = "oracle", draft = "draft", omens = "omens",
+    omen = "omens", games = "oracle", card = "enemycard", attunements = "attunements",
+    keys = "attunements", groupquests = "groupquests", gq = "groupquests", premade = "premades", catchup = "catchup", lastword = "lastword",
     bloodmoon = "bloodmoon", banner = "banner"}
 function G.slashOff(word, rest)
     local key = G.SLASH_FEATURE[word]
@@ -8940,9 +8989,14 @@ SlashCmdList.UDLBLACKLEDGER = function(arg)
     local word, rest = tostring(arg or ""):match("^%s*(%S*)%s*(.-)%s*$")
     word = word:lower()
     if word == "practice" and not (G.canPractice and G.canPractice()) then word = "" end   -- to a member it is no command at all
+    if word == "" and frame:IsShown() then G.combatHidden = false; frame:Hide(); return end
+    if not db then return end
+    local state = G.guildState()
+    if state ~= "ok" then
+        print("|cffbb9a6eBlack Ledger:|r " .. (state == "pending" and "still reading your guild from the game. Try again in a moment." or G.LOCKED_TEXT))
+        return state
+    end
     if G.slash and G.slash[word] and word ~= "note" and word ~= "setup" and word ~= "shop" and word ~= "link" and word ~= "lastword" and word ~= "mark" and word ~= "oracle" and not G.SLASH_KEEPS[word] then rest = rest:lower() end
-    -- 0.253.0: outside the guild no command runs. Check still does.
-    if G.guildState() == "locked" then print("|cffbb9a6eBlack Ledger:|r " .. G.LOCKED_TEXT) return "locked" end
     -- 0.256.0 (Decide 242): a typed command always answers. While it runs, its notices are said whatever their switch.
     local off = word ~= "" and G.slash and G.slash[word] and G.slashOff(word, rest)
     if off then print("|cffbb9a6eBlack Ledger:|r " .. off) return nil end
@@ -8964,13 +9018,6 @@ SlashCmdList.UDLBLACKLEDGER = function(arg)
     if word ~= "" then
         print("|cffbb9a6eBlack Ledger:|r no command is called that. /bl help shows the main ones, /bl search " .. word:gsub("|", "") .. " looks for it.")
         return "unknown"
-    end
-    if frame:IsShown() then G.combatHidden = false; frame:Hide(); return end
-    if not db then return end
-    local state = G.guildState()
-    if state ~= "ok" then
-        print("|cffbb9a6eBlack Ledger:|r " .. (state == "pending" and "still reading your guild from the game. Try again in a moment." or G.LOCKED_TEXT))
-        return state
     end
     if not G.nav then
         -- Reopen where this character left off; otherwise Home if something waits, else their Path.

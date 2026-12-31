@@ -92,6 +92,7 @@ function G.gearDraw()
     pcall(G.lookPanel, p, p.bg, p.edges)
     p.bg:SetVertexColor(t.card[1], t.card[2], t.card[3], 1)
     for _, e in ipairs(p.edges) do e:SetVertexColor(t.border[1], t.border[2], t.border[3], 1) end
+    local maxW = G.modernWide and G.modernWide(p.title) or (tonumber((p.title:GetStringWidth())) or 0)
     local n = 0
     for i = 1, G.GEAR_ROWS do
         local b, row = p.rows[i], rows[i]
@@ -100,6 +101,8 @@ function G.gearDraw()
             row.on = row.on
             b.row = row
             b.label:SetText(G.gearRowText(row))
+            local rw = G.modernWide and G.modernWide(b.label) or (tonumber((b.label:GetStringWidth())) or 0)
+            if rw > maxW then maxW = rw end
             b:Show()
         else
             b.row = nil
@@ -107,9 +110,20 @@ function G.gearDraw()
         end
     end
     p.none:SetShown(n == 0)
+    if n == 0 then
+        local nw = G.modernWide and G.modernWide(p.none) or (tonumber((p.none:GetStringWidth())) or 0)
+        if nw > maxW then maxW = nw end
+    end
     local section = ns.shapeOf(key).section
     p.all.section = section
     p.all.label:SetText(section and ("More in Settings: " .. section) or "All settings")
+    local aw = G.modernWide and G.modernWide(p.all.label) or (tonumber((p.all.label:GetStringWidth())) or 0)
+    if aw > maxW then maxW = aw end
+    local wide = math.max(300, math.min(380, math.ceil(maxW) + 20))
+    p:SetWidth(wide)
+    local inner = wide - 16
+    for i = 1, G.GEAR_ROWS do p.rows[i]:SetWidth(inner) end
+    p.all:SetWidth(inner)
     p.all:ClearAllPoints()
     p.all:SetPoint("TOPLEFT", p, "TOPLEFT", 8, -(30 + math.max(n, 1) * 22 + 4))
     p:SetHeight(30 + math.max(n, 1) * 22 + 4 + 22 + 8)
@@ -192,8 +206,12 @@ function G.shapeBuild()
     end
     p.title = p:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
     p.title:SetPoint("TOPLEFT", 8, -8)
+    p.title:SetPoint("TOPRIGHT", -8, -8)
+    p.title:SetJustifyH("LEFT")
     p.none = p:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
     p.none:SetPoint("TOPLEFT", 8, -32)
+    p.none:SetPoint("TOPRIGHT", -8, -32)
+    p.none:SetJustifyH("LEFT")
     p.none:SetText("This screen has no settings of its own")
     p.rows = {}
     for i = 1, G.GEAR_ROWS do
@@ -202,6 +220,7 @@ function G.shapeBuild()
         b:SetPoint("TOPLEFT", p, "TOPLEFT", 8, -(30 + (i - 1) * 22))
         b.label = b:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
         b.label:SetPoint("LEFT", 0, 0)
+        b.label:SetPoint("RIGHT", 0, 0)
         b.label:SetJustifyH("LEFT")
         if b.RegisterForClicks then b:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
         b:SetScript("OnClick", function(self, button)
@@ -224,6 +243,8 @@ function G.shapeBuild()
     p.all:SetSize(284, 20)
     p.all.label = p.all:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
     p.all.label:SetPoint("LEFT", 0, 0)
+    p.all.label:SetPoint("RIGHT", 0, 0)
+    p.all.label:SetJustifyH("LEFT")
     p.all.label:SetText("All settings")
     p.all:SetScript("OnClick", function(self)
         local section = self.section
@@ -495,7 +516,7 @@ function G.searchDo(key)
     if key == "quiet" then return G.searchSay(G.dndToggle()) end
     if key == "plan" then
         if cards.plan and cards.plan:IsShown() then return showView("plan") end
-        return G.searchSay("Plan my Path opens for Initiates and Squires.")
+        return G.searchSay("Plan my Path opens for Recruits, Initiates and Squires.")
     end
     if key == "killer" then
         local line = ns.searchKiller(ns.warRecord(db).deaths, time())
@@ -507,7 +528,8 @@ end
 function G.searchOath(id)
     local q = ns.catalog[id]
     if not q then return end
-    local line = ("%s: %s, %s, %d Favor. %s"):format(q.name, q.rank, q.category == "Elective" and "Sworn Oath" or tostring(q.category), q.favor, q.objectives[1] or "")
+    local favor = ns.questFavor and ns.questFavor(id, not db.path or db.path.picks == true) or q.favor
+    local line = ("%s: %s, %s, %d Favor. %s"):format(q.name, q.rank, q.category == "Elective" and "Sworn Oath" or tostring(q.category), favor, q.objectives[1] or "")
     if db.path then
         for i, pid in ipairs(db.path.quests) do
             if pid == id and cards.quests and cards.quests:IsShown() then selected = i; showView("quests"); return G.searchSay(line) end

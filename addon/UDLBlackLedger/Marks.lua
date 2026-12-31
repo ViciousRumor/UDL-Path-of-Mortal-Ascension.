@@ -198,8 +198,10 @@ function ns.markSet(ui, kind, word, rest)
         local want = tostring(rest or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
         if want == "" then c.icon = cycle(ns.markIconList(), c.icon); return name .. " mark icon: " .. ns.markIconName(c) end
         if want == "own" or want == "their own class" then c.icon = "own"; return name .. " mark icon: Their own class" end
+        if want == "dot" then c.icon = "dot"; return name .. " mark icon: Dot" end
         if want == "coin" then c.icon = "icon:INV_Misc_Coin_01"; return name .. " mark icon: Coin" end
         if want == "crown" then c.icon = "icon:INV_Crown_01"; return name .. " mark icon: Crown" end
+        if want == "crosshair" then c.icon = "icon:Ability_Hunter_SniperShot"; return name .. " mark icon: Crosshair" end
         for i, r in ipairs(ns.RAID_MARKS) do if r:lower() == want then c.icon = "raid" .. i; return name .. " mark icon: " .. r end end
         for _, cl in ipairs(ns.MARK_CLASSES) do if cl:lower() == want then c.icon = "class:" .. cl; return name .. " mark icon: " .. proper(cl) end end
         return nil, "typed"
@@ -296,7 +298,7 @@ ns.SPLASH_TIPS = {
     {"Kill on Sight warns every member when someone who killed one of us is near", "intel"},
     {"Kills within 15 minutes of each other build a combo, up to five times the Souls", "souls"},
     {"Lock a Bone Deck hand at the dungeon door for more Souls from the run", "bonedeck"},
-    {"Keep all of today's Whispers to grow your streak", "whispers"},
+    {"Keep a Whisper each day to grow your streak", "whispers"},
     {"The Guild Map shows guildmates in your zone and where enemies were seen", "guildmap"},
     {"Killed a bounty target? Press Sacrifice to Myrkul within two minutes to claim it", "bounties"},
     {"Looking for group lists guildmates who need the same dungeon", "lfg"},

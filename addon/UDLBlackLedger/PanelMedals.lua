@@ -37,7 +37,9 @@ function G.mdPull(x, won)
         x.rise = nil
         if souls > 0 then
             souls = G.addRunSouls(souls)
-            G.alert("riseagain", ("%s is dead. It held %s for you"):format(safeText(x.boss), ns.plural(souls, "Soul")), {subject = id .. now})
+            if souls > 0 then
+                G.alert("riseagain", ("%s is dead. It held %s for you"):format(safeText(x.boss), ns.plural(souls, "Soul")), {subject = id .. now})
+            end
         end
         return souls
     end
@@ -205,9 +207,9 @@ end
 function G.ztPost(map, names)
     assert(G.pveIC(), "Inner Council confirms the rares of a zone")
     local old = ns.pvePart(db, "rarelist")[tostring(map)]
-    G.ztDraft = nil
     local oldAt = type(old) == "table" and tonumber(old.at) or 0
     G.pvePost("udl.zone-rares", {map = tonumber(map), names = names, at = math.max(G.serverNow(), oldAt + 1)})
+    G.ztDraft = nil
     refresh()
     return #names > 0 and ("%s: %s on the list"):format(G.ldZoneNamed(map), ns.plural(#names, "rare")) or G.ldZoneNamed(map) .. " has no list now"
 end
