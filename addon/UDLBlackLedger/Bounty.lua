@@ -61,7 +61,7 @@ end
 
 function ns.buildBounty(input)
     local placer, target, reason = trim(input.placer), trim(input.target), trim(input.reason)
-    assert(target:match("^[^%s%d%p][^%s]*$") and #target <= 60, "Enter the enemy player's name")
+    assert(ns.validPlayerName(target, 60) == target, "Enter the enemy player's name")
     assert(not ns.sameName(target, placer), "You cannot put a bounty on yourself")
     local gold = tonumber(input.gold)
     assert(gold and gold == math.floor(gold) and gold >= 1 and gold <= ns.BOUNTY_MAX_GOLD, "Pledge a whole number of gold")

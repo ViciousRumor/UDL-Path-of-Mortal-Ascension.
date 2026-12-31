@@ -91,7 +91,10 @@ function ns.parseMatches(evidence)
     for _ in text:gmatch("\n%[BL%-LOG %x+%]") do total = total + 1 end
     for id, n, names in text:gmatch("\n%[BL%-MATCH (%x+)%] Matched by (%d+) guildmates?: ([^\n]*)") do
         local list = {}
-        for name in names:gmatch("[^,%s]+") do if #list < 10 then list[#list+1] = name end end
+        for name in names:gmatch("[^,]+") do
+            name = name:gsub("^%s+", ""):gsub("%s+$", "")
+            if name ~= "" and #list < 10 then list[#list+1] = name end
+        end
         if not found[id] and #list > 0 then matched = matched + 1 end
         found[id] = list
     end

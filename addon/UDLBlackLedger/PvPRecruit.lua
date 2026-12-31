@@ -71,8 +71,10 @@ function ns.pvpShortlist(rows, who, realm, policy, allowed)
     if not localName(mine) then return out end
     for _, r in ipairs(rows) do
         local name = r.name
+        local okName = ns.validPlayerName and (ns.validPlayerName(name, 48) == name)
+            or (#name > 0 and #name <= 48 and (name:match("^[^%s%c%d%p]+$") ~= nil or name:match("^[^%s%c%d%p]+ [^%s%c%d%p]+$") ~= nil))
         if r ~= mine and r.faction == mine.faction and counts[name:lower()] == 1 and localName(r)
-            and #name > 0 and #name <= 24 and not name:find("[%c%s%d%p]")
+            and okName
             and score(r.kb, policy.pvpkb) and score(r.hk, policy.pvphk) and allowed(name) then
             out[#out+1] = {name = name, kb = r.kb, hk = r.hk}
         end

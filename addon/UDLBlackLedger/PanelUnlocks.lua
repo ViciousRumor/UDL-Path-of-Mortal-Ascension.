@@ -14,9 +14,9 @@ function G.ulNames(list, most)
     if #list <= most then return safeText(table.concat(list, ", ")) end
     return safeText(table.concat(list, ", ", 1, most)) .. (" and %d more"):format(#list - most)
 end
-function G.ulLevelOf(name) local m = roster and (roster[name] or roster[ns.shortName(name)]); return m and m.level end
+function G.ulLevelOf(name) local m = roster and ns.rosterEntry(roster, name); return m and m.level end
 function G.ulClassOf(name)
-    local m = roster and (roster[name] or roster[ns.shortName(name)])
+    local m = roster and ns.rosterEntry(roster, name)
     if m then return tostring(m.classFile or m.class or ""):upper() end
     local raid = IsInRaid and IsInRaid()
     for i = 1, raid and 40 or 4 do
@@ -227,7 +227,7 @@ function G.ulDoorRows(rows, go, place)
 end
 
 -- Class quest help and the Tier 0.5 crew (Group quests) ------------------------------------------------------------------------------
-function G.ulOnline(name) local m = roster[name] or roster[ns.shortName(name)]; return m ~= nil and m.online == true end
+function G.ulOnline(name) local m = roster and ns.rosterEntry(roster, name); return m ~= nil and m.online == true end
 function G.ulQuests() return ns.classQuestsOf(db, me, G.ulLog(), G.serverNow(), G.ulOnline) end
 function G.ulQuestRows(rows, go)
     if not G.ulOn("tiercrew") then return end

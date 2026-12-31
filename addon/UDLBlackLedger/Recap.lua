@@ -57,14 +57,20 @@ function ns.summarizeRecap(entries, maxHealth, me, now)
     -- caller also refuse the same recap twice, whatever clock the client uses.
     local stamp = tonumber(hits[#hits].timestamp)
     if now and stamp > 1e9 and math.abs(tonumber(now) - stamp) > ns.RECAP_FRESH then return nil end
-    local myName = me and ns.shortName(me) or nil
+    local myShort = me and ns.shortName(tostring(me)):gsub("^%s+", ""):gsub("%s+$", "") or nil
+    local myFirst = myShort and (myShort:match("^(%S+)") or ""):lower() or nil
+    local mySur = myShort and myShort:match("^%S+%s+(.+)$")
+    mySur = mySur and mySur:lower() or nil
     local function enemyName(e)
         if not isPlayerGuid(e.sourceGUID) then return nil end
         if hostile(e.sourceFlags) == false then return nil end
         -- 0.142.0: the first name alone, as every other screen has it. The surname goes to the Armory link.
-        local name = ns.shortName(tostring(e.sourceName or "")):match("^(%S+)") or ""
-        if name == "" or name == myName then return nil end
-        return name, tostring(e.sourceName):match("^%S-[%-%s](.+)$")
+        local short = ns.shortName(tostring(e.sourceName or "")):gsub("^%s+", ""):gsub("%s+$", "")
+        local name = short:match("^(%S+)") or ""
+        local sur = short:match("^%S+%s+(.+)$")
+        if name == "" then return nil end
+        if myFirst and name:lower() == myFirst and (not mySur or not sur or sur:lower() == mySur) then return nil end
+        return name, sur
     end
     -- The killing blow: the last hit that overkilled, else the last hit.
     local blow
@@ -73,24 +79,26 @@ function ns.summarizeRecap(entries, maxHealth, me, now)
         if over and over >= 0 then blow = hits[i]; break end
     end
     blow = blow or hits[#hits]
-    local damage, order, first = {}, {}, nil
+    local damage, order, surByName, first = {}, {}, {}, nil
     for _, e in ipairs(hits) do
-        local name = enemyName(e)
+        local name, sur = enemyName(e)
         if name then
             if not damage[name] then damage[name] = 0; order[#order+1] = name end
+            if sur and not surByName[name] then surByName[name] = sur end
             damage[name] = damage[name] + math.max(0, tonumber(e.amount) or 0)
             first = first or e
         end
     end
     local out = {attackers = order, stamp = stamp}
-    local blowName = enemyName(blow)
+    local blowName, blowSur = enemyName(blow)
     if blowName then
-        out.killer = {name = blowName, guid = blow.sourceGUID, blow = true, sur = select(2, enemyName(blow))}
+        out.killer = {name = blowName, guid = blow.sourceGUID, blow = true, sur = blowSur or surByName[blowName]}
     elseif #order > 0 then
         local top = order[1]
         for _, n in ipairs(order) do if damage[n] > damage[top] then top = n end end
         for _, e in ipairs(hits) do
-            if enemyName(e) == top then out.killer = {name = top, guid = e.sourceGUID, blow = false}; break end
+            local en, es = enemyName(e)
+            if en == top then out.killer = {name = top, guid = e.sourceGUID, blow = false, sur = es or surByName[top]}; break end
         end
     end
     -- Pressed: how we stood when the first enemy player's hit landed.
@@ -101,8 +109,11 @@ function ns.summarizeRecap(entries, maxHealth, me, now)
         local t0 = tonumber(first.timestamp)
         for _, e in ipairs(hits) do
             local guid = e.sourceGUID
+            local t = tonumber(e.timestamp)
+            local flags = tonumber(e.sourceFlags)
+            local hostileMob = not flags or (hostile(flags) ~= false and math.floor(flags / 0x100) % 2 == 0)
             if type(guid) == "string" and (guid:sub(1, 9) == "Creature-" or guid:sub(1, 8) == "Vehicle-")
-                and tonumber(e.timestamp) >= t0 - ns.CHEAP_MOB_WINDOW then
+                and hostileMob and t and t >= t0 - ns.CHEAP_MOB_WINDOW and t <= t0 then
                 pressed.mobs = true
                 break
             end

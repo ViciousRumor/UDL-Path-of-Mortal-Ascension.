@@ -27,7 +27,7 @@ function ns.gbLeast(shares) return math.max(ns.GB_MIN, shares) end
 -- Records --------------------------------------------------------------------------------------------------------------
 function ns.buildGuildBounty(p)
     local guild = trim(tostring(p.guild or ""):gsub("[<>]", ""))
-    assert(guild:match("^%a[^%d%c]*$") and #guild <= 24, "Enter the enemy guild's name")
+    assert(guild:match("^[^%s%d%p%c][^%d%c]*$") and #guild <= 24, "Enter the enemy guild's name")
     assert(guild:lower() ~= "undead lords", "That is our own guild")
     local shares = tonumber(p.shares) or 10
     local gold = tonumber(p.gold)

@@ -2361,8 +2361,16 @@ G.slash = {
     end,
     note = function(rest)
         local db = G.state()
-        local name, text = tostring(rest or ""):match("^%s*(%S+)%s*(.*)$")
-        if not (db and name) then print("|cffbb9a6eBlack Ledger:|r Type /bl note, a name and your note, like /bl note Morth camps the mailbox"); return end
+        local trimmed = tostring(rest or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        local name, text = trimmed:match("^([^:]+):%s*(.-)$")
+        if name then
+            name = name:gsub("%s+$", "")
+        elseif db and trimmed ~= "" and ns.enemyNote(db, trimmed) then
+            name, text = trimmed, ""
+        else
+            name, text = trimmed:match("^(%S+)%s*(.-)$")
+        end
+        if not (db and name and name ~= "") then print("|cffbb9a6eBlack Ledger:|r Type /bl note, a name and your note, like /bl note Morth camps the mailbox"); return end
         name = name:gsub(":$", "")
         if text == "" and not ns.enemyNote(db, name) then print("|cffbb9a6eBlack Ledger:|r no note on " .. G.cleanLine(name) .. "."); return end
         local kept = ns.setEnemyNote(db, name, text)
@@ -2445,11 +2453,12 @@ G.slash.phylactery = function(rest) local ok, msg = pcall(G.phylBox, rest); if n
 G.slash.wraith = function(rest) return say(G.wraithSay, rest) end
 G.slash.rally = function() return say(G.setRally) end
 G.slash.pact = function(rest)
-    local word, name = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
+    local full = tostring(rest or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local word, name = full:match("^(%S*)%s*(.-)$")
     if word:lower() == "accept" then return say(G.pactAccept, name) end
     if word:lower() == "break" then return say(G.pactBreak) end
     if word == "" then G.openView("myrecord"); return "pact" end
-    return say(G.pactOffer, word)
+    return say(G.pactOffer, full)
 end
 G.slash.warden = function(rest) return say(G.wardenCmd, rest) end
 G.slash.wardens = G.slash.warden

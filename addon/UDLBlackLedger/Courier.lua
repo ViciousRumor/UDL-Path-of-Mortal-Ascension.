@@ -11,6 +11,7 @@ local _, ns = ...
 
 ns.PREFIX = "UDLBL1"
 local CHUNK = 200          -- characters of record per message, under the 255-character limit
+local MAX_ID = 32          -- maximum hex message id length accepted or framed
 local MAX_PARTS = 160      -- about 32 KB per record; Epic Quest records carry the earlier ones
 local RETRY = 120          -- seconds before sending again to a recipient who has not confirmed
 local RETRY_MAX = 3600     -- after a few tries with no answer, the wait doubles up to an hour
@@ -31,6 +32,13 @@ function ns.characterName(name)
     base = base or name
     base = base:match("^%s*(%S+)") or base
     return realm and (base .. "-" .. realm) or base
+end
+-- A valid player name (1 or 2 letter/UTF-8 words, no digits, punctuation, or control bytes).
+function ns.validPlayerName(raw, maxLen)
+    local name = short(tostring(raw or "")):gsub("[%c|]", ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if name == "" or #name > (maxLen or 48) then return nil end
+    if name:match("^[^%s%c%d%p]+$") or name:match("^[^%s%c%d%p]+ [^%s%c%d%p]+$") then return name end
+    return nil
 end
 
 local rosterIndex = setmetatable({}, {__mode = "k"})
@@ -251,7 +259,8 @@ function ns.newCourier(db, env, onReceive)
 
     -- Queue one record's parts for every online recipient who has not confirmed.
     local function queueRecord(id, item, now, roster)
-        local parts = math.max(1, math.ceil(#item.json / CHUNK))
+        local chunk = math.min(CHUNK, math.max(1, 255 - #tostring(id) - 11))
+        local parts = math.max(1, math.ceil(#item.json / chunk))
         for name, state in pairs(item.to) do
             if not state.done then
                 local member, resolved = ns.rosterEntry(roster, name)
@@ -266,7 +275,7 @@ function ns.newCourier(db, env, onReceive)
                     state.attempts = (state.attempts or 0) + 1
                     courier.pending[id .. "|" .. name] = parts
                     for part = 1, parts do
-                        local text = item.json:sub((part - 1) * CHUNK + 1, part * CHUNK)
+                        local text = item.json:sub((part - 1) * chunk + 1, part * chunk)
                         courier.queue[#courier.queue+1] = {member.full or resolved or name,
                             ("D:%s:%d:%d:%s"):format(id, part, parts, text), id .. "|" .. name, state, name}
                     end
@@ -382,7 +391,8 @@ function ns.newCourier(db, env, onReceive)
         if ns.keep then pcall(ns.keep, db, json, env.now()) end   -- Kept.lua: for who is away
         db.courierSeq = ((db.courierSeq or 0) + 1) % 4294967296
         local id = ("%x%04x%x"):format(env.now(), env.random(65535), db.courierSeq)
-        local parts = math.max(1, math.ceil(#json / CHUNK))
+        local chunk = math.min(CHUNK, math.max(1, 255 - #id - 11))
+        local parts = math.max(1, math.ceil(#json / chunk))
         local hold = courier.holding
         -- later: catch-ups for who comes online. They leave when nothing else waits, so a Call to Arms never waits for them.
         local into = hold and {} or courier.later and courier.slow or courier.queue
@@ -393,7 +403,7 @@ function ns.newCourier(db, env, onReceive)
         local whole = {at = env.now(), undo = hold and true or nil}
         for part = 1, parts do
             -- A Call to Arms goes to the front.
-            whole[part] = ("B:%s:%d:%d:%s"):format(id, part, parts, json:sub((part - 1) * CHUNK + 1, part * CHUNK))
+            whole[part] = ("B:%s:%d:%d:%s"):format(id, part, parts, json:sub((part - 1) * chunk + 1, part * chunk))
             table.insert(into, into == courier.queue and about == "call" and part or #into + 1, {about = about, whole = whole, GUILD, whole[part]})
         end
         if hold then
@@ -497,7 +507,7 @@ function ns.newCourier(db, env, onReceive)
         if kind == "B" then
             local id, part, parts, body = text:match("^B:(%x+):(%d+):(%d+):(.*)$")
             part, parts = tonumber(part), tonumber(parts)
-            if not (id and part and parts) or part < 1 or parts < part or parts > MAX_PARTS then return end
+            if not (id and #id <= MAX_ID and part and parts) or part < 1 or parts < part or parts > MAX_PARTS then return end
             local key = "B:" .. from .. ":" .. id
             if courier.heard[key] or (resolved and raw ~= from and courier.heard["B:" .. raw .. ":" .. id]) then return end
             local partial = courier.partial[key]
@@ -515,7 +525,7 @@ function ns.newCourier(db, env, onReceive)
         if kind == "D" then
             local id, part, parts, body = text:match("^D:(%x+):(%d+):(%d+):(.*)$")
             part, parts = tonumber(part), tonumber(parts)
-            if not (id and part and parts) or part < 1 or parts < part or parts > MAX_PARTS then return end
+            if not (id and #id <= MAX_ID and part and parts) or part < 1 or parts < part or parts > MAX_PARTS then return end
             local key, sn = from .. ":" .. id, seen()
             if sn[key] or (resolved and raw ~= from and sn[raw .. ":" .. id]) then
                 courier.queue[#courier.queue+1] = {sender, "A:" .. id}
@@ -544,7 +554,8 @@ function ns.newCourier(db, env, onReceive)
         elseif kind == "A" or kind == "R" then
             if ambiguous then return end
             local id, reason = text:match("^[AR]:(%x+):?(.*)$")
-            local item = id and outbox()[id]
+            if not (id and #id <= MAX_ID) then return end
+            local item = outbox()[id]
             if not item then return end
             local target, state = from, item.to[from]
             if not state and resolved then

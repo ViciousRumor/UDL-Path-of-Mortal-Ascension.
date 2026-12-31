@@ -228,9 +228,29 @@ function ns.noteWarEvent(db, record, sender, now)
         local ok, hits = pcall(ns.warNoteEvent, db, record, sender, now)
         if ok and ns.warHitHook then for _, h in ipairs(hits) do pcall(ns.warHitHook, h) end end
     end
-    -- Forget the counted-event keys after two weeks.
-    for k, t in pairs(g.seen) do if t < now - 14 * 86400 then g.seen[k] = nil end end
+    -- Forget old counted-event keys periodically instead of scanning on every single event.
+    g._seenAdded = (g._seenAdded or 0) + 1
+    if g._seenAdded >= 200 then
+        g._seenAdded = 0
+        ns.warPruneSeen(g, now)
+    end
     return "war-event", name
+end
+
+ns.WAR_SEEN_MAX = 2000
+function ns.warPruneSeen(g, now)
+    if type(g) ~= "table" or type(g.seen) ~= "table" then return end
+    local cutoff, n = now - 14 * 86400, 0
+    for k, t in pairs(g.seen) do
+        if type(t) ~= "number" or t < cutoff then g.seen[k] = nil
+        else n = n + 1 end
+    end
+    if n > ns.WAR_SEEN_MAX then
+        local rows = {}
+        for k, t in pairs(g.seen) do rows[#rows+1] = {k = k, t = t} end
+        table.sort(rows, function(a, b) return a.t < b.t end)
+        for i = 1, n - ns.WAR_SEEN_MAX do g.seen[rows[i].k] = nil end
+    end
 end
 
 -- 0.255.0 (Decide 225): what one member brings to the guild's book of enemies. A name counts for the member whose report
@@ -252,6 +272,7 @@ ns.ENEMIES_KEPT = 1000
 function ns.warTrim(db, now)
     ns.wantedChanged(db)
     local g, w = guildWar(db), ns.warRecord(db)
+    ns.warPruneSeen(g, now)
     local weeks = {[ns.weekKey(now - 7 * 86400)] = true, [ns.weekKey(now)] = true, [ns.weekKey(now + 7 * 86400)] = true}
     for _, e in pairs(g.enemies) do
         for week in pairs(e.week or {}) do if not weeks[week] then e.week[week] = nil end end

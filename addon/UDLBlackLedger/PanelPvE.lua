@@ -646,8 +646,8 @@ end
 
 function G.kyGone(name)
     if G.kySample then return false end
-    for rname in pairs(roster) do if ns.shortName(rname) == name then return false end end
-    return true
+    local m, _, amb = ns.rosterEntry(roster, name)
+    return not m and not amb
 end
 
 -- Tell the guild your keys, attunements and lockouts when they changed. Held inside instances.
@@ -2383,7 +2383,7 @@ function G.fillWhisperTo(name)
     local m = assert(ns.fillBook(db).mine, "You are not looking for a fill-in")
     for _, r in ipairs(G.fillWho()) do
         if ns.sameName(r.name, name) then
-            if not G.practice then assert(G.sendChat(ns.fillWhisper(m.place, r.role, r.state), "WHISPER", nil, roster[r.name] and roster[r.name].full or r.name), "Chat is not available right now") end
+            if not G.practice then assert(G.sendChat(ns.fillWhisper(m.place, r.role, r.state), "WHISPER", nil, G.wowTarget(r.name) or ns.characterName(r.name)), "Chat is not available right now") end
             m.asked[r.name:lower()] = r.name
             m.told = m.told or {}; m.told[r.name:lower()] = true
             G.fillDraw()
@@ -3653,8 +3653,10 @@ function G.avoidRemove(name)
 end
 function G.avoidCmd(rest)
     assert(G.playOn(), "Play with new players is off in Settings, Feature switches")
-    local name = ns.adTrim(rest):match("^%S+")
-    if name then
+    local raw = ns.adTrim(rest):gsub("%s+", " ")
+    local name = raw ~= "" and ns.validPlayerName(raw, 48) or nil
+    if raw ~= "" then
+        assert(name, "Write a valid player name")
         assert(not G.inGuild(name), "Not for guildmates")
         local m = {name = name:sub(1, 1):upper() .. name:sub(2)}
         G.companyNow = {mode = "run", place = "By hand", list = {m}, page = 1, avoid = m}
@@ -3693,8 +3695,8 @@ function G.guestMay(e) return e and not e.cancelled and G.playOn() and ns.isRecr
 function G.guestAdd(name, off)
     local e = assert(G.selectedEvent(), "Choose an event first")
     assert(G.guestMay(e), "Only recruiters add guests")
-    name = ns.shortName(ns.adTrim(name)):sub(1, 24)
-    assert(name ~= "" and not name:find("%s"), "Write the guest's name first")
+    name = ns.validPlayerName(ns.adTrim(name), 48)
+    assert(name, "Write the guest's name first")
     assert(not G.inGuild(name), name .. " is in the guild. Members sign up themselves")
     local old = db.guests and db.guests[e.id] and db.guests[e.id][name:lower()]
     assert(not off or old and not old.off, name .. " is not a guest here")
@@ -3730,7 +3732,7 @@ function G.guestTick()
         local function say(text, status)
             local contact = G.talkGet(g.name)
             if contact and contact.status == "Do not contact" then G.askDone("guest"); return "Do not contact. Nothing was sent" end
-            if G.practice then G.practiceSay("you whisper " .. g.name .. ": " .. text) else assert(G.sendChat(text, "WHISPER", nil, g.name), "Chat is not available right now") end
+            if G.practice then G.practiceSay("you whisper " .. g.name .. ": " .. text) else assert(G.sendChat(text, "WHISPER", nil, G.wowTarget(g.name) or ns.characterName(g.name)), "Chat is not available right now") end
             local t = G.talkOn() and G.talkGet(g.name)
             if t and t.status ~= "Joined" and t.status ~= "Do not contact" then pcall(G.talkPut, t, {status = status}) end
             G.askDone("guest")

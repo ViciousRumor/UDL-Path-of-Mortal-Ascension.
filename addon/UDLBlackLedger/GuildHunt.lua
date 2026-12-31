@@ -93,7 +93,10 @@ local function head(schema, h, me, now)
 end
 function ns.buildHuntList(h, me, now)
     local out = {}
-    for _, k in ipairs(mine(h, me).kills) do out[#out+1] = k.e:gsub("[^%w'%-\128-\255]", ""):sub(1, 30) .. ":" .. (k.t - h.from) end
+    for _, k in ipairs(mine(h, me).kills) do
+        local en = k.e:gsub("[^%w'%- \128-\255]", ""):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", ""):sub(1, 30)
+        out[#out+1] = en .. ":" .. (k.t - h.from)
+    end
     return head("udl.hunt-list", h, me, now) .. ',"list":' .. ns.quote(table.concat(out, ";")) .. "}"
 end
 function ns.buildHuntResult(h, me, now)

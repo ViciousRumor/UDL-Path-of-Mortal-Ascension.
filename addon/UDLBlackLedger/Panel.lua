@@ -3542,13 +3542,20 @@ G.wbInvite = action(views.battlegrounds, 242, 90, "Invite all", function()
     local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
     assert(invite, "This game has no invite for addons. Whisper each member instead")
     local inGroup = {}
-    for _, n in ipairs(G.groupGuildmates()) do inGroup[n:lower()] = true end
+    for _, n in ipairs(G.groupGuildmates()) do
+        inGroup[n:lower()] = true
+        local _, rk = ns.rosterEntry(roster, n)
+        if rk then inGroup[rk:lower()] = true end
+    end
     local sent = 0
     for _, m in ipairs(w.members) do
-        if not ns.sameName(m.name, me) and not inGroup[m.name:lower()] then
+        local _, rk = ns.rosterEntry(roster, m.name)
+        local key = rk or m.name
+        if not ns.sameName(key, me) and not inGroup[m.name:lower()] and not inGroup[key:lower()] then
             -- One at a time when the game allows only one invite per click (Settings, Fights).
             if db.ui.inviteOne and sent >= 1 then break end
-            pcall(invite, (roster[m.name] and roster[m.name].full) or m.name); sent = sent + 1
+            local target = G.wowTarget(key)
+            if target then pcall(invite, target); sent = sent + 1 end
         end
     end
     return sent > 0 and ("Invited " .. sent .. ".") or "Everyone is in your group."
@@ -6288,9 +6295,11 @@ views.deeds.witnesses = action(views.deeds, 430, 140, "Ask witnesses", function(
     assert(row, "Select a deed in the list first")
     local okP, p = pcall(ns.decode, row.entry.json or "")
     local asked = 0
+    local _, charKey = ns.rosterEntry(roster, row.entry.character)
     for _, item in ipairs(okP and ns.parseLogLines(p.evidence) or {}) do
         for _, name in ipairs(item.with) do
-            if not ns.sameName(name, row.entry.character) then
+            local _, nameKey = ns.rosterEntry(roster, name)
+            if not ns.sameName(name, row.entry.character) and not (charKey and nameKey and charKey == nameKey) then
                 courier.post(ns.buildWitnessQuery(row.entry.character, item, me), {[name] = true}, "Witness question")
                 asked = asked + 1
             end
@@ -8784,7 +8793,7 @@ _G.SLASH_UDLBLACKLEDGER1 = "/blackledger"
 _G.SLASH_UDLBLACKLEDGER2 = "/bl"
 
 -- 0.190.2: words that take an item, a name or a job. What follows them stays as it was typed.
-G.SLASH_KEEPS = {want = true, raidloot = true, job = true, interested = true, coming = true, seat = true, premade = true}
+G.SLASH_KEEPS = {want = true, raidloot = true, job = true, interested = true, coming = true, seat = true, premade = true, layer = true, pact = true}
 -- 0.266.0: a command word of a feature that is switched off says so, as the menu and the screen's name do.
 G.SLASH_FEATURE = {warroom = "warroom", wars = "wars", grounds = "grounds", season = "season", duels = "duels", hunted = "hunted",
     crown = "crown", pact = "pacts", guide = "guide", skin = "skins", whispers = "whispers", saga = "scribe", bonedeck = "bonedeck",

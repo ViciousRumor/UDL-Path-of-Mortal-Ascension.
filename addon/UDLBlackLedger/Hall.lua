@@ -37,20 +37,81 @@ function ns.buildHello(character, addon, main, alts, clock, extra)
     return "{" .. table.concat(parts, ",") .. "}"
 end
 
+-- O(1) indexed lookup on db.hellos supporting exact keys and unique first-name matches.
+local helloIndex = setmetatable({}, {__mode = "k"})
+local HELLO_MT = {
+    __newindex = function(t, k, v)
+        helloIndex[t] = nil
+        rawset(t, k, v)
+    end,
+}
+local function helloEntry(db, name)
+    local hellos = db and db.hellos
+    if type(hellos) ~= "table" or not name then return nil, nil end
+    local k = key(name)
+    if k == "" then return nil, nil end
+    if hellos[k] then return hellos[k], k end
+    local idx = helloIndex[hellos]
+    if not idx or (not idx.watched and next(hellos) ~= idx.firstKey) then
+        local first, ambig, byChar = {}, {}, {}
+        for hk, h in pairs(hellos) do
+            if type(hk) == "string" then
+                local w = hk:match("^(%S+)") or hk
+                if first[w] and first[w] ~= hk then ambig[w] = true else first[w] = hk end
+                if type(h) == "table" and type(h.character) == "string" then
+                    local ck = key(h.character)
+                    if ck ~= "" then byChar[ck] = hk end
+                    local cw = ck:match("^(%S+)") or ck
+                    if first[cw] and first[cw] ~= hk then ambig[cw] = true else first[cw] = hk end
+                end
+            end
+        end
+        local watched = getmetatable(hellos) == HELLO_MT
+        if not watched and getmetatable(hellos) == nil then
+            setmetatable(hellos, HELLO_MT)
+            watched = true
+        end
+        idx = {first = first, ambig = ambig, byChar = byChar, watched = watched, firstKey = next(hellos)}
+        helloIndex[hellos] = idx
+    end
+    local hk = idx.byChar[k]
+    if hk and hellos[hk] then return hellos[hk], hk end
+    local w = k:match("^(%S+)") or k
+    if not idx.ambig[w] then
+        hk = idx.first[w]
+        if hk and hellos[hk] then return hellos[hk], hk end
+    end
+    return nil, nil
+end
+local function altConfirmed(alts, name, altKey)
+    if type(alts) ~= "table" then return false end
+    local k = key(name)
+    if alts[k] or (altKey and alts[altKey]) then return true end
+    local w = (altKey or k):match("^(%S+)")
+    if w and alts[w] then return true end
+    return false
+end
+
 -- A character's main: the main it names, if that main confirms it; otherwise itself.
 function ns.mainOf(db, name)
-    local h = db.hellos and db.hellos[key(name)]
+    local h, hk = helloEntry(db, name)
     if not (h and h.main) then return name end
-    local m = db.hellos[key(h.main)]
-    if m and m.alts and m.alts[key(name)] then return m.character or h.main end
+    local m = helloEntry(db, h.main)
+    if m and altConfirmed(m.alts, name, hk) then return m.character or h.main end
     return name
 end
 -- The confirmed alts of a main, by name.
 function ns.altsOf(db, main)
     local out = {}
+    local mEntry, mk = helloEntry(db, main)
+    local mainKey = mk or key(main)
     for k, h in pairs(db.hellos or {}) do
-        if k ~= key(main) and h.main and key(h.main) == key(main) and ns.sameName(ns.mainOf(db, h.character), main) then
-            out[#out+1] = h.character
+        if k ~= mainKey and h.main then
+            local _, hmk = helloEntry(db, h.main)
+            if (hmk and hmk == mainKey or key(h.main) == key(main))
+                and mEntry and altConfirmed(mEntry.alts, h.character, k) then
+                out[#out+1] = h.character
+            end
         end
     end
     table.sort(out)
@@ -59,11 +120,16 @@ end
 -- Characters who name this one as their main and wait for it to confirm them.
 function ns.altClaims(db, main)
     local out = {}
-    local mine = db.hellos and db.hellos[key(main)]
+    local mine, mk = helloEntry(db, main)
+    local mainKey = mk or key(main)
     for k, h in pairs(db.hellos or {}) do
-        if k ~= key(main) and h.main and key(h.main) == key(main) and not (mine and mine.alts and mine.alts[k])
-            and not (db.myAlts and db.myAlts[k]) then
-            out[#out+1] = h.character
+        if k ~= mainKey and h.main then
+            local _, hmk = helloEntry(db, h.main)
+            if (hmk and hmk == mainKey or key(h.main) == key(main))
+                and not (mine and altConfirmed(mine.alts, h.character, k))
+                and not (db.myAlts and altConfirmed(db.myAlts, h.character, k)) then
+                out[#out+1] = h.character
+            end
         end
     end
     table.sort(out)

@@ -776,9 +776,10 @@ end
 
 function ns.surnameOf(db, name)
     local n = ns.shortName(tostring(name or ""))
-    local e = ns.warRecord(db).enemies[n]
+    local enemies = ns.warRecord(db).enemies
+    local e = enemies[n] or enemies[first(n)]
     if e and (e.sur or "") ~= "" then return e.sur end
-    local b = ns.kosBook(db).names[low(name)]
+    local b = ns.kosBook(db).names[low(name)] or ns.kosBook(db).names[first(n):lower()]
     return b and b.sur or nil
 end
 function ns.armoryUrl(name, surname, eu)

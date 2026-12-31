@@ -547,7 +547,7 @@ function G.rsWhisper(item, p)
         G.rsTold[item.name .. p.name] = true
         return "In the real game this whispers " .. p.name .. ": " .. text
     end
-    assert(G.sendChat(text, "WHISPER", nil, p.full or p.name), "Chat is not available right now")
+    assert(G.sendChat(text, "WHISPER", nil, G.wowTarget(p.full or p.name) or ns.characterName(p.full or p.name)), "Chat is not available right now")
     G.rsTold[item.name .. p.name] = true
     return "Whispered " .. p.name .. " about " .. item.name
 end

@@ -30,16 +30,27 @@ function ns.buildLayerAsk(me, to, now)
     return '{"schema":"udl.layer-ask","version":1,"by":' .. ns.quote(me) .. ',"to":' .. ns.quote(to) .. ',"at":' .. math.floor(tonumber(now) or 0) .. "}"
 end
 function ns.receiveLayerAsk(record, sender, me, roster, now)
-    if not roster[short(sender)] then return nil, "not a guild member" end
-    if not ns.sameName(record.by, sender) or not ns.sameName(record.to, me) then return nil, "not for this character" end
+    local m, sKey
+    if ns.rosterEntry then m, sKey = ns.rosterEntry(roster, sender) else m = roster[short(sender)] end
+    if not m then return nil, "not a guild member" end
+    sKey = sKey or short(sender)
+    local byKey, toKey, meKey
+    if ns.rosterEntry then
+        _, byKey = ns.rosterEntry(roster, record.by)
+        _, toKey = ns.rosterEntry(roster, record.to)
+        _, meKey = ns.rosterEntry(roster, me)
+    end
+    local byOk = ns.sameName(record.by, sender) or (byKey and byKey == sKey)
+    local toOk = ns.sameName(record.to, me) or (toKey and meKey and toKey == meKey)
+    if not (byOk and toOk) then return nil, "not for this character" end
     if math.abs((tonumber(record.at) or 0) - now) > 300 then return nil, "old ask" end
-    return "layer-ask", short(sender)
+    return "layer-ask", sKey
 end
 
 -- The Banner -------------------------------------------------------------------------------------------
 ns.BANNER_SECONDS = 1800
 function ns.bannerRank(roster, name)
-    local m = roster and roster[short(name)]
+    local m = roster and ((ns.rosterEntry and ns.rosterEntry(roster, name)) or roster[short(name)])
     return m ~= nil and (m.rank == "Knight" or m.rank == "Inner Council")
 end
 function ns.bannerNow(db, now)

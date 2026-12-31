@@ -6,10 +6,19 @@ ns.PAY_ROWS = 6                         -- debts the panel lists
 
 -- The roster name to mail, the way the game writes it. Two members can share a first name: then nil, and you write it yourself.
 function ns.payTo(roster, hunter)
-    local low, found, count = tostring(hunter or ""):lower(), nil, 0
+    if type(roster) ~= "table" then return hunter end
+    if ns.rosterEntry then
+        local m, k, ambig = ns.rosterEntry(roster, hunter)
+        if ambig then return nil end
+        return m and (m.full or k) or hunter
+    end
+    local clean = tostring(hunter or ""):gsub("%-.*$", ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local low, found, count = clean:lower(), nil, 0
     if roster[hunter] then return roster[hunter].full or hunter end
+    if roster[clean] then return roster[clean].full or clean end
     for name, m in pairs(roster) do
-        if ns.shortName(name):lower() == low or (ns.shortName(name):match("^(%S+)") or ""):lower() == low then found, count = m.full or name, count + 1 end
+        local short = tostring(name):gsub("%-.*$", "")
+        if short:lower() == low or (short:match("^(%S+)") or ""):lower() == low then found, count = m.full or name, count + 1 end
     end
     if count > 1 then return nil end
     return found or hunter

@@ -27,12 +27,21 @@ function ns.newObserver(db, env)
     -- Guild members in the group. On WoW: Forever the roster names carry surnames ("Duskhelm Ashgrave") while
     -- the group shows first names, so a first name matches too.
     local function guildmates()
-        local roster, names = env.roster and env.roster() or {}, {}
-        local first = {}
-        for name in pairs(roster) do first[(tostring(name):match("^(%S+)") or name):lower()] = true end
+        local roster, names, seen = env.roster and env.roster() or {}, {}, {}
+        local me = env.me and env.me()
+        local meKey = me and ns.rosterEntry and select(2, ns.rosterEntry(roster, me))
         for _, name in ipairs(env.group and env.group() or {}) do
-            local short = ns.shortName(name)
-            if roster[short] or first[short:lower()] then names[#names+1] = short end
+            local m, k
+            if ns.rosterEntry then
+                m, k = ns.rosterEntry(roster, name)
+            else
+                local short = ns.shortName(name)
+                if roster[short] then m, k = roster[short], short end
+            end
+            if m and k and not seen[k] and not (me and (ns.sameName(k, me) or (meKey and k == meKey))) then
+                seen[k] = true
+                names[#names+1] = k
+            end
         end
         table.sort(names)
         return names
@@ -100,8 +109,10 @@ function ns.newObserver(db, env)
             local day = date("!%Y-%m-%d", env.now())
             if state.groupDay ~= day or type(state.groupedToday) ~= "table" then state.groupDay, state.groupedToday = day, {} end
             local me = env.me and env.me()
+            local roster = env.roster and env.roster() or {}
+            local meKey = me and ns.rosterEntry and select(2, ns.rosterEntry(roster, me))
             for _, name in ipairs(guildmates()) do
-                if not (me and ns.sameName(name, me)) and not state.groupedToday[name] then
+                if not (me and (ns.sameName(name, me) or (meKey and name == meKey))) and not state.groupedToday[name] then
                     state.groupedToday[name] = true
                     observer.add("group", "Grouped with " .. name, {name = name})
                 end
@@ -200,7 +211,12 @@ function ns.parseLogLines(evidence)
         "\n%[BL%-LOG (%x+)%] (%d+)%-(%d+)%-(%d+) (%d+):(%d+) %- ([^\n]-) %- ([^\n]*)") do
         local with = {}
         local names = rest:match("with UDL: (.*)$")
-        if names then for name in names:gmatch("[^,%s]+") do with[#with+1] = name end end
+        if names then
+            for name in names:gmatch("[^,]+") do
+                name = name:gsub("^%s+", ""):gsub("%s+$", "")
+                if name ~= "" then with[#with+1] = name end
+            end
+        end
         found[#found+1] = {id = id, detail = detail, with = with,
             stamp = ("%s-%s-%s %s:%s"):format(y, mo, d, h, mi)}
     end
@@ -231,8 +247,9 @@ local function stampTime(stamp)
 end
 
 -- The witness's addon answers from its own log, without anyone touching it.
-function ns.answerWitnessQuery(db, query, me)
+function ns.answerWitnessQuery(db, query, me, roster)
     local wanted = stampTime(query.stamp)
+    local qKey = roster and ns.rosterEntry and select(2, ns.rosterEntry(roster, query.member))
     local confirmed = false
     if wanted then
         for _, entry in ipairs(db.log or {}) do
@@ -242,7 +259,7 @@ function ns.answerWitnessQuery(db, query, me)
                     local diff = math.abs(stampMinutes(when.year, when.month, when.day, when.hour, when.min) - wanted)
                     local withMember = false
                     for _, name in ipairs(entry.with or {}) do
-                        if ns.sameName(name, query.member) then withMember = true end
+                        if ns.sameName(name, query.member) or (qKey and select(2, ns.rosterEntry(roster, name)) == qKey) then withMember = true end
                     end
                     if diff * 60 <= WINDOW and withMember then confirmed = true; break end
                 end

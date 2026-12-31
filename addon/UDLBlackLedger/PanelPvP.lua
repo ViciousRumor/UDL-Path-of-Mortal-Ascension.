@@ -1762,7 +1762,7 @@ function G.saveEnemyNote()
     local name, note = text:match("^([^:]+):%s*(.*)$")
     if not name then
         local target = G.enemyIn("target")
-        if target then name, note = target, text elseif text ~= "" and not text:find(" ") then name, note = text, "" end
+        if target then name, note = target, text elseif text ~= "" and (not text:find(" ") or ns.enemyNote(db, text)) then name, note = text, "" end
     end
     name = name and name:gsub("%s+$", "") or ""
     assert(name ~= "", "Type Name: your note, or target the enemy and type the note.")
@@ -4476,12 +4476,16 @@ end
 function G.lyScan()
     local now = time()
     local grouped = {}
-    for _, n in ipairs(G.groupNames()) do grouped[ns.shortName(n)] = true end
+    for _, n in ipairs(G.groupNames()) do
+        local _, rk = ns.rosterEntry(roster, n)
+        grouped[rk or ns.shortName(n)] = true
+    end
     local near = {}
     if not G.instanceKind() then
         for who, p in pairs(G.gm and G.gm.members or {}) do
-            local name = ns.shortName(who)
-            if roster[name] and p.mapID and not grouped[name] and now - (p.at or 0) <= 60 then
+            local m, rk = ns.rosterEntry(roster, who)
+            local name = rk or ns.shortName(who)
+            if m and p.mapID and not grouped[name] and now - (p.at or 0) <= 60 then
                 local yards = G.bfWhere(name)
                 if yards and yards <= ns.LAYER_YARDS then near[name] = {since = G.lyNear[name] and G.lyNear[name].since or now, yards = yards} end
             end
@@ -4604,9 +4608,10 @@ function G.bfCmd(word, rest)
         return G.bannerToggle()
     end
     if word == "layer" then
-        if sub == "invite" then return G.layerInvite(arg ~= "" and arg or nil) end
-        if sub == "manual" then db.ui.layerManual = not db.ui.layerManual or nil; return db.ui.layerManual and "Same layer? only asks when you tell it to" or "Same layer? watches for guildmates you cannot see" end
-        return G.layerAsk(sub)
+        local sl = sub:lower()
+        if sl == "invite" then return G.layerInvite(arg ~= "" and arg or nil) end
+        if sl == "manual" then db.ui.layerManual = not db.ui.layerManual or nil; return db.ui.layerManual and "Same layer? only asks when you tell it to" or "Same layer? watches for guildmates you cannot see" end
+        return G.layerAsk(rest:gsub("^%s+", ""):gsub("%s+$", ""))
     end
     if sub == "plan" then return G.campPlan(arg) end
     if sub == "bring" or sub == "drop" then return G.campToggle(arg) end
@@ -5640,8 +5645,13 @@ end
 function G.kosRowClick(text)
     local plain = tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
     local guild = plain:match("^%s*(<.->)")
-    local key = guild and guild:lower() or (plain:match("^%s*([^:%s]+)") or ""):lower()
-    local name = G.kosLinks and G.kosLinks[key]
+    local name
+    if guild then
+        name = G.kosLinks and G.kosLinks[guild:lower()]
+    elseif G.kosLinks then
+        local head = (plain:match("^%s*([^:,]+)") or ""):gsub("%s%s.*$", ""):gsub("%s+$", "")
+        name = G.kosLinks[head:lower()] or G.kosLinks[(plain:match("^%s*([^:%s]+)") or ""):lower()]
+    end
     if not name or plain:find("taken off by", 1, true) then return nil end
     if guild then
         if myRank() ~= "Inner Council" or ns.strikes(db, name) == 0 then
@@ -6419,8 +6429,30 @@ function G.jobsCmd(rest)
     return "Jobs for " .. w.name
 end
 function G.jobCmd(rest)
-    local name, text = tostring(rest or ""):match("^%s*(%S+)%s*(.-)%s*$")
-    assert(name, "Type a name and a job, like /bl job Morth Guard our flag")
+    local trimmed = tostring(rest or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local name, text = trimmed:match("^([^:]+):%s*(.-)$")
+    if name then
+        name = name:gsub("%s+$", "")
+    else
+        local w = ns.warbandOf(db, me)
+        local lowT = trimmed:lower()
+        local bestLen = 0
+        for _, m in ipairs(w and w.members or {}) do
+            local ml = tostring(m.name or ""):lower()
+            if #ml > bestLen and lowT:sub(1, #ml) == ml then
+                local nextCh = trimmed:sub(#ml + 1, #ml + 1)
+                if nextCh == "" or nextCh:match("%s") then
+                    bestLen = #ml
+                    name = m.name
+                    text = trimmed:sub(#ml + 1):gsub("^%s+", "")
+                end
+            end
+        end
+        if not name then
+            name, text = trimmed:match("^(%S+)%s*(.-)$")
+        end
+    end
+    assert(name and name ~= "", "Type a name and a job, like /bl job Morth Guard our flag")
     return G.jobGive(name, text)
 end
 -- Practice: give jobs in a band of two, tick them after the match, then be the member who is told.
@@ -11077,7 +11109,8 @@ end
 function G.worldpvpKosSeg(text, seg)
     if type(seg) ~= "table" then return nil end
     local plain = tostring(text or ""):gsub("^%s+", "")
-    local name = G.kosLinks and G.kosLinks[(plain:match("^([^:%s]+)") or ""):lower()]
+    local head = (plain:match("^([^:,]+)") or ""):gsub("%s%s.*$", ""):gsub("%s+$", "")
+    local name = G.kosLinks and (G.kosLinks[head:lower()] or G.kosLinks[(plain:match("^([^:%s]+)") or ""):lower()])
     local k = name and not name:find("^<") and ns.guildWar(db).kos[name]
     if not k then return nil end
     local seen = G.seenText(name)

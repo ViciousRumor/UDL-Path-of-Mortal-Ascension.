@@ -243,9 +243,11 @@ function ns.noteBirthday(db, record, sender)
     return "birthday", db.birthdays[k]
 end
 function ns.receiveBirthday(db, record, sender, roster)
-    if not roster[sender] then return nil, "not a guild member" end
+    local m, rk
+    if ns.rosterEntry then m, rk = ns.rosterEntry(roster, sender) else m = roster[sender] end
+    if not m then return nil, "not a guild member" end
     if not ns.sameName(record.by or "", sender) then return nil, "a member sets only their own birthday" end
-    return ns.noteBirthday(db, record, sender)
+    return ns.noteBirthday(db, record, rk or sender)
 end
 function ns.birthdayOf(db, name)
     local b = db.birthdays and db.birthdays[key(name)]
@@ -257,7 +259,9 @@ function ns.birthdayText(b) return ns.displayDate(b) end
 function ns.birthdaysIn(db, month, roster)
     local out = {}
     for _, b in pairs(db.birthdays or {}) do
-        if not b.cleared and b.month == month and (not roster or roster[b.name]) then out[#out+1] = b end
+        local on = not roster or roster[b.name] ~= nil
+            or (ns.rosterEntry and (select(1, ns.rosterEntry(roster, b.name)) ~= nil or select(3, ns.rosterEntry(roster, b.name)) == true))
+        if not b.cleared and b.month == month and on then out[#out+1] = b end
     end
     table.sort(out, function(a, b) if a.day ~= b.day then return a.day < b.day end return a.name < b.name end)
     return out

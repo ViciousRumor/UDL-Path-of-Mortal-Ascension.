@@ -2619,7 +2619,8 @@ function G.questLines()
     if G.featureOn("questmatches") then
         matches = ns.questMatches(qdb, me, names, mine, now, function(name)
             if G.questSample then return true end
-            for rname, m in pairs(roster) do if ns.shortName(rname) == name then return m.online end end
+            local m = ns.rosterEntry(roster, name)
+            return m and m.online
         end)
     end
     return lines, matches, pushable
@@ -2655,7 +2656,8 @@ end
 function G.questInvite(name)
     local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
     assert(invite and name and name ~= "", "Nobody to invite")
-    local ok = pcall(invite, name)
+    local target = G.wowTarget(name) or ns.characterName(name)
+    local ok = pcall(invite, target)
     if not ok then return "Could not invite " .. name end
     return "Invited " .. name
 end
@@ -5575,8 +5577,8 @@ function G.talkGet(name) return ns.talkBook(db).people[ns.shortName(tostring(nam
 function G.talkAdd(name, how, class, level)
     assert(G.talkOn(), "Only recruiters keep the Interested list")
     name = ns.shortName(ns.adTrim(name))
-    assert(name ~= "" and not name:find("%s"), "Write the player's name first")
-    assert(not name:find("[%d%p]"), "A player's name has letters only")
+    assert(name ~= "", "Write the player's name first")
+    assert(ns.validPlayerName(name, 48) == name, "A player's name has letters only")
     assert(not G.inGuild(name), name .. " is already in the guild")
     local old = G.talkGet(name)
     assert(not old, old and name .. " is already on the list: " .. old.status or "")
@@ -6119,7 +6121,7 @@ function G.pastBack()
 end
 function G.talkCmd(rest)
     rest = ns.adTrim(rest)
-    if rest ~= "" then return G.talkAdd(rest:match("^%S+"), "by hand").name .. " is on Interested" end
+    if rest ~= "" then return G.talkAdd(rest, "by hand").name .. " is on Interested" end
     assert(G.talkOn(), "Only recruiters keep the Interested list")
     G.recruitTab = "interested"
     G.openView("recruitment")

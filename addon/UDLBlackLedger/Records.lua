@@ -1036,7 +1036,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
             and nonempty(record.stamp, 40)) then
             return nil, "invalid question"
         end
-        return "witness-query", ns.answerWitnessQuery(db, record, me)
+        return "witness-query", ns.answerWitnessQuery(db, record, me, roster)
     elseif record.schema == "udl.witness-answer" then
         if myRank ~= "Inner Council" then return nil, "not for this character" end
         if not (ns.sameName(record.witness, sender) and nonempty(record.id, 40) and type(record.confirmed) == "boolean") then

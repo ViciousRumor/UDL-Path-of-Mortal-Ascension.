@@ -17,8 +17,15 @@ ns.PRACTICE_PLAY = {"guest", "soon", "after", "company", "second", "avoid", "sha
 
 local short, trim = ns.shortName, ns.adTrim
 local function low(name) return short(tostring(name or "")):lower() end
-local function guildmate(roster, name) for n in pairs(roster) do if low(n) == low(name) then return true end end return false end
-local function oneName(name) name = short(trim(name)):sub(1, 24); return name ~= "" and not name:find("%s") and name or nil end
+local function guildmate(roster, name)
+    if ns.rosterEntry then
+        local m, _, amb = ns.rosterEntry(roster, name)
+        return m ~= nil or amb == true
+    end
+    for n in pairs(roster) do if low(n) == low(name) then return true end end
+    return false
+end
+local function oneName(name) return ns.validPlayerName(name, 48) end
 
 -- Guests ------------------------------------------------------------------------------------------------------------------------
 function ns.buildGuest(me, eventId, name, role, now, off)

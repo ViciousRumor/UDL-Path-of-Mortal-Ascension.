@@ -2954,8 +2954,11 @@ function G.inviteComing(e)
     local r = ns.eventRoster(db, e)
     local names = {}
     for _, sgn in ipairs(r.coming) do
-        local m = roster[sgn.character]
-        if not sgn.waiting and not ns.sameName(sgn.character, me) and (not m or m.online) then names[#names+1] = sgn.character end
+        local m, rk = ns.rosterEntry(roster, sgn.character)
+        if not sgn.waiting and not ns.sameName(rk or sgn.character, me) and (not m or m.online) then
+            local target = G.wowTarget(rk or sgn.character)
+            if target then names[#names+1] = target end
+        end
     end
     assert(#names > 0, "Nobody who is coming is online to invite")
     local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
@@ -3468,7 +3471,12 @@ function G.practiceGroup()
 end
 -- That guildmate is in your group: the game's own group, or the practice one.
 function G.groupedWith(name)
-    for _, n in ipairs(G.practiceGroup() or G.groupGuildmates()) do if ns.sameName(n, name) then return true end end
+    local _, wantKey = ns.rosterEntry(roster, name)
+    for _, n in ipairs(G.practiceGroup() or G.groupGuildmates()) do
+        if ns.sameName(n, name) then return true end
+        local _, nKey = ns.rosterEntry(roster, n)
+        if wantKey and nKey and wantKey == nKey then return true end
+    end
     return false
 end
 function G.practiceGroupWord(word)

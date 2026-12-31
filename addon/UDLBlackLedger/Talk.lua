@@ -51,8 +51,8 @@ function ns.buildInterested(e)
     return "{" .. table.concat(out, ",") .. "}"
 end
 local function clean(r)
-    local name = short(tostring(r.name or "")):gsub("[%c|]", ""):sub(1, 24)
-    if name == "" or name:find("%s") then return nil end
+    local name = ns.validPlayerName(r.name, 48)
+    if not name then return nil end
     local e = {name = name, status = has(ns.TALK_STATUS, r.status) and r.status or "New"}
     for k, max in pairs({by = 40, class = 14, recruiter = 40, enjoy = 40, nights = 14, bottom = 3, friends = 60, event = 80, from = 30}) do e[k] = trim(r[k]):sub(1, max) end
     for _, k in ipairs({"level", "added", "changed", "claimed"}) do e[k] = math.max(0, math.floor(tonumber(r[k]) or 0)) end

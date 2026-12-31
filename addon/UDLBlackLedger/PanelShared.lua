@@ -934,10 +934,15 @@ function G.otherRealm(sender, channel)
 end
 -- Nobody has spoken on the guild channel yet: this character whispers itself a number only it knows. The sender's name
 -- on it shows how the game writes this realm. At most once a minute, and only when a whisper needs it.
+function G.wowTarget(name)
+    local m, key, amb = ns.rosterEntry(roster, name)
+    if amb then return nil, "ambiguous" end
+    return ns.characterName((m and m.full) or key or name)
+end
 function G.askRealm()
     if G.realmAskAt and time() - G.realmAskAt < 60 then return end
     G.realmAskAt, G.realmAsk = time(), ("N:%d%d"):format(math.random(99999999), math.random(99999999))
-    C_ChatInfo.SendAddonMessage(ns.PREFIX, G.realmAsk, "WHISPER", roster[me] and roster[me].full or me)
+    C_ChatInfo.SendAddonMessage(ns.PREFIX, G.realmAsk, "WHISPER", G.wowTarget(me) or ns.characterName(me))
 end
 function G.realmAnswer(prefix, text, channel, sender)
     if not G.realmAsk or prefix ~= ns.PREFIX or channel ~= "WHISPER" or not G.readable(text) or text ~= G.realmAsk then return false end
@@ -2921,10 +2926,13 @@ function G.onSystemLine(text)
     local winner, loser = ns.duelResult(text, _G.DUEL_WINNER_KNOCKOUT, _G.DUEL_WINNER_RETREAT)
     if not winner then return end
     G.can.duelLine = true
-    if not (roster[winner] and roster[loser]) then return end
+    local wm, wk = ns.rosterEntry(roster, winner)
+    local lm, lk = ns.rosterEntry(roster, loser)
+    if not (wm and lm) then return end
+    winner, loser = wk, lk
     if ns.sameName(winner, me) or ns.sameName(loser, me) then
-        local other = ns.sameName(winner, me) and loser or winner
-        print("|cffbb9a6eBlack Ledger:|r " .. ns.noteDuel(db, me, winner, loser, roster[other] and roster[other].class, time()))
+        local other = ns.sameName(winner, me) and lm or wm
+        print("|cffbb9a6eBlack Ledger:|r " .. ns.noteDuel(db, me, winner, loser, other and other.class, time()))
         local d = ns.duels(db)
         local n = 0
         for _, x in ipairs(d.list) do if x.at > time() - 30 * 86400 then n = n + 1 end end
@@ -2997,9 +3005,8 @@ end
 
 -- A guild member's name as typed, in any case.
 function G.rosterName(text)
-    local t = ns.shortName(tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")):lower()
-    for name in pairs(roster) do if name:lower() == t then return name end end
-    return nil
+    local _, k = ns.rosterEntry(roster, text)
+    return k
 end
 
 function G.guideOnce()
@@ -3268,7 +3275,11 @@ function G.premadeInvite(p)
     local n = 0
     for _, name in ipairs(ns.premadeNames(p)) do
         if not ns.sameName(name, me) then
-            for rname, m in pairs(roster) do if ns.shortName(rname) == name and m.online then invite(name); n = n + 1 end end
+            local m, rk = ns.rosterEntry(roster, name)
+            if m and m.online then
+                local t = G.wowTarget(rk)
+                if t then invite(t); n = n + 1 end
+            end
         end
     end
     return n == 0 and "Nobody else signed up is online" or ("Invited %d signed member%s"):format(n, n == 1 and "" or "s")
@@ -3337,8 +3348,10 @@ end
 function G.lyNote(unit, again)
     if not (UnitExists and UnitExists(unit) and UnitIsPlayer and UnitIsPlayer(unit)) then return end
     local name = UnitName(unit)
-    if not (G.readable(name) and type(name) == "string") or not roster[ns.shortName(name)] then return end
-    G.lySeen[ns.shortName(name)] = time()
+    if not (G.readable(name) and type(name) == "string") then return end
+    local m, rk = ns.rosterEntry(roster, name)
+    if not m then return end
+    G.lySeen[rk] = time()
     if not again then G.can.layerSeen = (G.can.layerSeen or 0) + 1 end
 end
 
@@ -3369,9 +3382,9 @@ function G.layerAsk(name)
         end
     end
     assert(name ~= "", "Name the guildmate, like /bl layer Morth")
-    local found
-    for n in pairs(roster) do if n:lower() == ns.shortName(name):lower() then found = n end end
-    assert(found and roster[found].online, "No guildmate by that name is online")
+    local m, found, amb = ns.rosterEntry(roster, name)
+    assert(not amb, "More than one guildmate has that first name. Use their full name")
+    assert(m and found and m.online, "No guildmate by that name is online")
     assert(not ns.sameName(found, me), "That is you")
     courier.post(ns.buildLayerAsk(me, found, G.serverNow()), {[found] = true}, "Same layer")
     return ("Asked %s for an invite. Joining their group puts you on their layer"):format(found)
@@ -3387,18 +3400,25 @@ end
 function G.layerInvite(name)
     name = name and name ~= "" and name or G.lyAsking()[1]
     assert(name, "Nobody asked")
+    local _, rk = ns.rosterEntry(roster, name)
+    local askKey
+    for k in pairs(G.lyAsks or {}) do
+        if ns.sameName(k, name) or (rk and select(2, ns.rosterEntry(roster, k)) == rk) then askKey = k; break end
+    end
+    local label = askKey or rk or name
     -- 0.261.0: a practice guildmate is no player, so nobody is invited.
     if G.practice then
-        G.lyAsks[name] = nil
+        G.lyAsks[askKey or label] = nil
         if G.drawTracker then pcall(G.drawTracker, "samelayer") end
-        return "In the real game this invites " .. name
+        return "In the real game this invites " .. label
     end
     local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
     assert(invite, "Invites are not available here")
-    invite(name)
-    G.lyAsks[name] = nil
+    local target = label:find(" ", 1, true) and (G.wowTarget(label) or ns.characterName(label)) or label
+    invite(target)
+    G.lyAsks[askKey or label] = nil
     if G.drawTracker then pcall(G.drawTracker, "samelayer") end
-    return "Invited " .. name .. ". In your group they join your layer"
+    return "Invited " .. label .. ". In your group they join your layer"
 end
 
 function G.layerAction()
