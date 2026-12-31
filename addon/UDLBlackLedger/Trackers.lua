@@ -2799,7 +2799,7 @@ function G.leadLine(what)
 end
 G.bpOldTest = G.gameTestCmd
 function G.gameTestCmd(rest)
-    assert(G.featureOn("gametests"), "In-game tests is off in Settings, Feature switches.")
+    if not G.featureOn("gametests") then return "In-game tests is off in Settings, Feature switches." end
     if tostring(rest or ""):lower():match("^%s*(%S*)") == "pulls" then return G.bpTestCmd() end
     return G.bpOldTest(rest)
 end
