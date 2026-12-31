@@ -98,7 +98,7 @@ Inner Council consists of the Arch Lich and the Officers. The Gatekeeper is one 
 - Bounties can show who posted, pledged, spotted, claimed, witnessed or paid, along with targets, reasons and amounts. The late badge is for the hunter and Council. The debt reminder goes to the payer.
 - The guild can see Last Word stakes, Crown holders and shared Soul deeds. Bank and Hunger reports still go out with shouts off. Queue partner, Join their fight and direct layer requests go to the chosen member.
 - A death review goes to the Mentor, Knight or Council member you choose. The answer comes back to you. Class tips can go to the guild.
-- After the fight hides names on screen and never saves voter names or IDs in anyone's file. Guild addons keep only combined fight counts.
+- After the fight hides names on screen and never saves voter names or IDs in the kept counts. Guild addons keep only combined fight counts; your own answer waits in your own file until sent and while shared again.
 
 ## Copies and reports
 

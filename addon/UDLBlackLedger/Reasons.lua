@@ -309,6 +309,7 @@ end
 -- Dungeon mastery ------------------------------------------------------------------------------------------------------
 -- A clear: a guild run with at least two members whose last boss fell. One run counts once, however many report it.
 ns.MASTERY_STEP = 10
+ns.MASTERY_STARTS = 300
 ns.MASTERY = {{name = "Bone", at = 1}, {name = "Skull", at = 5}, {name = "Grave", at = 15}, {name = "Wraith", at = 30}, {name = "Soul", at = 60}}
 function ns.masteryRank(n)
     local rank, nextOne = nil, ns.MASTERY[1]
@@ -321,6 +322,7 @@ local function cleared(place, bosses)
     return false
 end
 local function starts(m, start)
+    m.starts = type(m.starts) == "table" and m.starts or {}
     for _, s in ipairs(m.starts) do if math.abs(s - start) < 600 then return true end end
     return false
 end
@@ -344,8 +346,10 @@ function ns.masteryAdd(db, place, bosses, with, start)
     list[place] = m
     local was = ns.masteryRank(m.n)
     m.n = m.n + 1
-    table.insert(m.starts, 1, start)
-    while #m.starts > 12 do table.remove(m.starts) end
+    local at = 1
+    while m.starts[at] and m.starts[at] > start do at = at + 1 end
+    table.insert(m.starts, at, start)
+    while #m.starts > ns.MASTERY_STARTS do table.remove(m.starts) end
     local rank = ns.masteryRank(m.n)
     return place, rank ~= was and rank or nil
 end
@@ -374,9 +378,7 @@ function ns.receiveRun(db, record, sender, roster, now)
     ns.masteryBook(db)   -- counts the runs known before this one, once
     local kind, what, known, confirmed = receiveRun(db, record, sender, roster, now)
     record = confirmed or record
-    -- 0.253.0: a clear already counted is not counted again for who came late.
-    if kind == "run" and not known and type(record.with) == "table" and now - (tonumber(record.start) or now) < 86400 then
-        -- An older run comes again for who was away. The shared count has it already.
+    if kind == "run" and not known and type(record.with) == "table" then
         local place, rank = ns.masteryAdd(db, record.place, record.bosses, #record.with, record.start)
         if rank and ns.masteryRose then pcall(ns.masteryRose, db, place, rank) end
     end

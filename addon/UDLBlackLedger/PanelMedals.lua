@@ -175,7 +175,6 @@ function G.rareSlain(name, map)
     if frame and frame:IsShown() then refresh() end
 end
 function G.ztCheck(map)
-    if not G.soulsOn() then return nil end
     local want = ns.trophyTake(db, map, G.serverNow())
     if not want then return nil end
     local got = G.addSoulsOnce(want) or 0

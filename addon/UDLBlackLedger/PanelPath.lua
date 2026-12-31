@@ -2788,7 +2788,7 @@ function G.whisperPaid(list)
 end
 
 function G.whisperEvent(kind, info)
-    if not (db and G.featureOn("whispers") and G.soulsOn()) or ns.whispers(db).day ~= G.localDay(G.serverNow()) then return end
+    if not (db and G.featureOn("whispers")) or ns.whispers(db).day ~= G.localDay(G.serverNow()) then return end
     G.whisperPaid(ns.whisperEvent(db, kind, info, G.serverNow()))
 end
 

@@ -26564,7 +26564,7 @@ do
     local old = now - 20 * 86400; ns.masteryBook(late)
     hear("Vigil", ns.buildRun("Morth", {place = "Deadmines", kind = "Dungeon", minutes = 40, bosses = {"Edwin VanCleef"}, with = {"Morth", "Ghoul"}, start = old}, old + 2400), "Morth")
     hear("Vigil", ns.buildRun("Ghoul", {place = "Deadmines", kind = "Dungeon", minutes = 40, bosses = {"Edwin VanCleef"}, with = {"Morth"}, start = old}, old + 2400), "Ghoul")
-    check(#late.guildRuns == 1 and not next(ns.masteryBook(late)), "and the shared mastery count has it already")
+    check(#late.guildRuns == 1 and ns.masteryBook(late).Deadmines and ns.masteryBook(late).Deadmines.n == 1, "a late confirmed run counts for mastery once")
     make("Morth", ns.buildOptOut("Morth", false)); comeOnline("Vigil"); check(not late.chronicleOptOut.morth, "and turning it back on arrives too")
     local n = 0; for _, j in ipairs(ns.keptRecords(D("Morth"), now)) do if j:find("optout", 1, true) then n = n + 1 end end
     check(n == 1, "only the last answer is kept"); check(#ns.keptRecords(D("Ghoul"), now + 8 * 86400) == 0, "a question leaves after a week")

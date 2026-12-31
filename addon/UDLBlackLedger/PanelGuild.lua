@@ -2293,7 +2293,6 @@ function G.draftPick(name)
 end
 
 function G.draftPayout(week)
-    if not G.soulsOn() then return end
     local pay = ns.draftPay(db, week, me)
     if not pay then return end
     local champion, points = ns.draftChampion(db, week)
@@ -2323,13 +2322,8 @@ function G.onGameHeard(kind, r, own)
                 G.returnSouls(r.staked)
                 local win, got, waits = math.max(0, (r.souls or 0) - (r.staked or 0)), 0, ""
                 if win > 0 then
-                    if G.soulsOn() then
-                        got = ns.unrested(G.addSoulsOnce, win) or 0
-                        waits = G.soulsWait("oracle|" .. tostring(r.p.id), win, got, "Oracle of Bones", "unrested")
-                    else
-                        local mineStake = r.p and r.p.stakes and r.p.stakes[mine]
-                        if mineStake then mineStake.unpaidWin = win end
-                    end
+                    got = ns.unrested(G.addSoulsOnce, win) or 0
+                    waits = G.soulsWait("oracle|" .. tostring(r.p.id), win, got, "Oracle of Bones", "unrested")
                 end
                 if on then G.alert("oraclepaid", ("The bones said %s. Your %d Souls return as %d%s"):format(r.p.result == "yes" and "Yes" or "No", r.staked, r.staked + got, waits), {subject = r.p.id}) end
                 local rec = ns.games(db).seer[mine]

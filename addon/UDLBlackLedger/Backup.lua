@@ -32,7 +32,7 @@ for name in ([[sceneDrafts typed ads after askSeen avengers avoid awayMemo backu
     wraith]]):gmatch("%a+") do ns.SAVED_BOOKS[#ns.SAVED_BOOKS+1] = name end
 for name in ([[activities attendance bloodings bossRules bounties calls campaignDeeds campaigns chronicles councilNotes councilVotes credits decisions epics
     events examinations guildBattles guildBounties guildHunts guildNotices guildRuns hellos history judgments log members memberState mentorNotes news noteShares
-    orderReviews outbox petitions polls premades proofs received seals sightings sights signups tourneys waitingCampaignDeeds waitingHuntResults waitingNotes warbands warHistory wars
+    orderReviews outbox petitions polls premades proofs received seals sightings sights signups tourneys waitingCampaignDeeds waitingConcernCloses waitingHuntResults waitingNotes warbands warHistory wars
     witness]]):gmatch("%a+") do ns.SAVED_ROWS[#ns.SAVED_ROWS+1] = name end
 -- The parts of ui that are tables, and those that are not.
 ns.SAVED_UI = {alerts = "table", features = "table", hidden = "table", notices = "table", opened = "table", order = "table", pins = "table", recent = "table",
@@ -50,7 +50,7 @@ ns.SAVED_PARTS = {ads = "helped nights posts", avoid = "mine removed shared told
     keyBook = "cards members ticks turned", lastWords = "all", left = "members taken told", logState = "skills zones", marks = "counts fought names seasons",
     myRecord = "ranks", omens = "cells classes foes marked recent", phylactery = "paid payouts seen words", questBook = "logs starters",
     reviews = "inbox mine", rites = "draft guild mine records", rosterBook = "bans former log members", runs = "list",
-    saga = "chain deeds epithets lines pins seen", soulGuild = "board feed hunger seen", souls = "codex log ranks recent rush tiers", tally = "members track",
+    saga = "chain deeds epithets lines pins seen", soulGuild = "board feed hunger seen", souls = "codex log owed ranks recent rush tiers", tally = "members track",
     unfinished = "asks done hidden members", war = "deaths enemies kills recaps", whispers = "list", wraith = "nights reported"}
 ns.SAVED_NUMBERS = {banner = "at downAt", logState = "kills", war = "bestStreak streak", souls = "bestRush earned held run spent", myRecord = "firstSeen"}
 -- Books whose entries are all of one kind, and what an entry of a list must hold.
@@ -63,7 +63,8 @@ ns.SAVED_HOLDS = {
     outbox = {json = "string", created = "number", to = "table"}, events = {startsAt = "string"}, bounties = {placedAt = "string", expiresOn = "string", target = "string"},
     attendance = {startsAt = "string", names = "table"},
     waitingNotes = {draftId = "string", json = "string", sender = "string", at = "number"},
-    waitingCampaignDeeds = {key = "string", json = "string", sender = "string", at = "number"}}
+    waitingCampaignDeeds = {key = "string", json = "string", sender = "string", at = "number"},
+    waitingConcernCloses = {id = "string", sender = "string", at = "number"}}
 -- A book that is no use without these is dropped whole.
 ns.SAVED_NEEDS = {path = "id rank quests", decreeDraft = "class ranks tier"}
 local function mend(t, k, kind)
@@ -119,7 +120,7 @@ function ns.mendSaved(db)
         db.restoredAt, n = nil, n + 1
     end
     if db.ui then for k, kind in pairs(ns.SAVED_UI) do n = n + mend(db.ui, k, kind) end end
-    if ns.afterClean then ns.afterClean(db) end
+    if ns.afterClean then ns.afterClean(db, nil, true) end
     return db, n
 end
 

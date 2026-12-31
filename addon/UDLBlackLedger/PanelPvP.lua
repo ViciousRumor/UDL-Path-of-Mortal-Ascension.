@@ -1062,7 +1062,8 @@ function G.soulsSettle()
 end
 -- What a reward that comes once did not pay because the day was full waits. Returns the words for its line.
 function G.soulsWait(key, want, got, label, kind, run)
-    local owed = G.soulsOn() and ns.soulsOwe(ns.souls(db), key, (tonumber(want) or 0) - (tonumber(got) or 0), label, kind, run) or 0
+    local owed = ns.soulsOwe(ns.souls(db), key, (tonumber(want) or 0) - (tonumber(got) or 0), label, kind, run) or 0
+    if not G.soulsOn() then return "" end
     return owed > 0 and (". " .. ns.plural(owed, "Soul") .. (owed == 1 and " waits" or " wait") .. " until " .. ns.dayTurn(G.serverNow()) .. ": today's are earned") or ""
 end
 

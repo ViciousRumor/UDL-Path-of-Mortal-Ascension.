@@ -89,10 +89,13 @@ runCheck("zone_trophy_full_partial_reload_and_off", function()
         ns.pvePart(db, "rarelist")[map] = {at = G.serverNow() - 100, names = {"RareAlpha"}}
         ns.pvePart(db, "rarekills")[map] = {rarealpha = G.serverNow() - 50}
         ns.pvePart(db, "trophies")[map] = nil
-        -- Souls off: trophy must NOT be used up
+        -- Souls off: trophy still records while Souls wait in owed
         db.ui.soulsOff = true
         G.ztCheck(map)
-        check(ns.pvePart(db, "trophies")[map] == nil, "trophy must stay open while Souls are off")
+        check(ns.pvePart(db, "trophies")[map] ~= nil and ns.soulsOwed(s) == ns.pveNum(db, "trophySouls"),
+            "trophy records while Souls are off and queues its Souls")
+        s.owed = nil
+        ns.pvePart(db, "trophies")[map] = nil
         -- Souls on, partial room (4 of 10 trophy Souls fit)
         db.ui.soulsOff = nil
         ns.unrested(G.addSouls, 6)
@@ -164,15 +167,18 @@ runCheck("pve_features_queue_under_cap_and_preserve_when_off", function()
         check(ns.soulsOwed(s) == ns.pveNum(db, "reap-souls"), "Reaping must queue Souls when cap is full, got " .. tostring(ns.soulsOwed(s)))
         s.owed = nil
 
-        -- (d) First Run: Souls off must NOT burn db.firstRuns or firstrun daily count
+        -- (d) First Run: Souls off records completion, preserves daily firstrun quota, and queues Souls
         db.firstRuns = {}
         s.times = nil
+        local lvlFirst = G.mdLevel; G.mdLevel = function() return 20 end
         db.ui.soulsOff = true
         ns.runs(db).active = {place = "Deadmines", kind = "party", start = now - 500, bosses = {"Edwin VanCleef"}}
         G.gp = {done = {place = "Deadmines", at = now, start = now - 500, began = now - 500, with = {morth = true}}, myFirst = {kind = "here", role = "Damage", place = "Deadmines"}, first = {}}
         G.firstPayAll()
-        check(next(db.firstRuns) == nil and ns.soulTimesUsed(s, "firstrun", now) == 0,
-            "First Run must not mark firstRuns or burn daily quota while Souls are off")
+        G.mdLevel = lvlFirst
+        check(next(db.firstRuns) ~= nil and ns.soulTimesUsed(s, "firstrun", now) == 0 and ns.soulsOwed(s) == ns.FIRST_SOULS,
+            "First Run records progress, preserves daily quota, and queues Souls while Souls are off")
+        s.owed = nil
         G.gp = nil; ns.runs(db).active = nil
     end)
 end)
@@ -187,14 +193,17 @@ runCheck("draft_oracle_phyl_whispers_vows_cap_queue_and_off", function()
         ns.setFeature(db.ui, "pvpcards", true)
         ns.setFeature(db.ui, "pastcap", true)
 
-        -- (a) Draft: Souls off must NOT mark d.paid; full cap must queue
+        -- (a) Draft: Souls off still runs champion mark/alert once and queues Souls; full cap also queues
         local wk = ns.mondayWeek(now) - 1
         local d = ns.draftOf(db, wk)
         d.final = {champion = "Rumor", points = 20}
         d.paid = nil
         db.ui.soulsOff = true
         G.draftPayout(wk)
-        check(not d.paid, "Draft must not mark paid while Souls are off")
+        check(d.paid == true and ns.soulsOwed(s) == ns.DRAFT_CHAMPION_SOULS,
+            "Draft completes once and queues Souls while Souls are off")
+        s.owed = nil
+        d.paid = nil
         db.ui.soulsOff = nil
         ns.unrested(G.addSouls, 10) -- fill daily cap
         G.draftPayout(wk)
@@ -227,7 +236,7 @@ runCheck("draft_oracle_phyl_whispers_vows_cap_queue_and_off", function()
         check(ns.soulsOwed(s) == ns.phylBonus(10), "Phylactery bonus must queue when cap is full, got " .. tostring(ns.soulsOwed(s)))
         s.owed = nil
 
-        -- (d) Whispers / Seventh Whisper: full cap queues; Souls off does not consume whisper
+        -- (d) Whispers / Seventh Whisper: Souls off completes whisper/streak and queues Souls; full cap also queues
         local w = ns.whispers(db)
         w.day = G.localDay(now)
         w.streak = 6
@@ -235,7 +244,10 @@ runCheck("draft_oracle_phyl_whispers_vows_cap_queue_and_off", function()
         w.list = {{slot = "seventh", on = "kill", need = 1, have = 0, text = "Seventh test"}}
         db.ui.soulsOff = true
         G.whisperEvent("kill", {enemy = "Foe", zone = "Ashenvale"})
-        check(not w.list[1].done, "Whisper must not be consumed while Souls are off")
+        check(w.list[1].done ~= nil and ns.soulsOwed(s) >= ns.WHISPER_SOULS.seventh,
+            "Whisper completes and queues Souls while Souls are off")
+        s.owed = nil
+        w.list = {{slot = "seventh", on = "kill", need = 1, have = 0, text = "Seventh test 2"}}
         db.ui.soulsOff = nil
         G.whisperEvent("kill", {enemy = "Foe", zone = "Ashenvale"})
         check(ns.soulsOwed(s) >= ns.WHISPER_SOULS.seventh, "Seventh Whisper must queue when cap is full, got " .. tostring(ns.soulsOwed(s)))
@@ -256,7 +268,7 @@ runCheck("draft_oracle_phyl_whispers_vows_cap_queue_and_off", function()
         check(ns.soulsOwed(s) == 20, "PvP Cards must queue 20 Souls when cap is full, got " .. tostring(ns.soulsOwed(s)))
         s.owed = nil
 
-        -- (f) Past the Cap: Souls off does not burn CAP_A_DAY; full cap queues
+        -- (f) Past the Cap: Souls off runs helper match and queues Souls; full cap also queues
         local cb = ns.capBook(db)
         cb.bonus = nil
         cb.members = {morth = {name = "Morth", at = now, have = 10, cap = 100, ends = now + 3600}}
@@ -264,7 +276,9 @@ runCheck("draft_oracle_phyl_whispers_vows_cap_queue_and_off", function()
         G.capPaid = nil; G.capAsked = true
         db.ui.soulsOff = true
         G.capMatch({"Morth"})
-        check(not cb.bonus or (cb.bonus.n or 0) == 0, "Past the Cap must not burn daily quota while Souls are off")
+        check(ns.soulsOwed(s) == ns.pveNum(db, "capsouls"), "Past the Cap queues Souls while Souls are off")
+        s.owed = nil
+        cb.bonus = nil
         db.ui.soulsOff = nil
         G.capPaid = nil
         G.capMatch({"Morth"})

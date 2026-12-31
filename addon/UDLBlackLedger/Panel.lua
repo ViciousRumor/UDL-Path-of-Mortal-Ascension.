@@ -6525,12 +6525,9 @@ views.epic.offer = action(views.epic, 378, 150, "Send offering", function()
     assert(epic and epic.review, "Inner Council has not approved your trial yet")
     local json = ns.buildEpicPetition(epic.review, {done = db.epicDone or {}, evidence = epicEditor:GetText()})
     if epic.judgment then
-        epic.priorJudgments = type(epic.priorJudgments) == "table" and epic.priorJudgments or {}
-        local seen = false
-        for _, pj in ipairs(epic.priorJudgments) do if pj == epic.judgment then seen = true; break end end
-        if not seen then epic.priorJudgments[#epic.priorJudgments + 1] = epic.judgment end
+        ns.archiveEpicJudgment(epic, epic.judgment)
     end
-    epic.petition, epic.status, epic.judgment = json, "Offered", nil
+    epic.petition, epic.status, epic.judgment = ns.minify(json), "Offered", nil
     courier.post(json, ns.recipientsFor({schema = "udl.epic-petition"}, roster), "Epic offering")
     refresh()
     return "Final offering sent to Inner Council."

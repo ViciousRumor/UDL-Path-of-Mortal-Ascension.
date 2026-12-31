@@ -1470,7 +1470,7 @@ end
 -- The final boss is down: pay for each member who ticked and is still here.
 function G.firstPayAll()
     local b = G.gp
-    if not (b and b.done and G.featureOn("firstrun") and G.soulsOn()) then return 0 end
+    if not (b and b.done and G.featureOn("firstrun")) then return 0 end
     local d, n = b.done, 0
     if not next(d.with or {}) or not ns.medalWorth(d.place, G.mdLevel()) then return 0 end
     local began = d.began or d.start   -- 0.253.0: a run left and entered again is one run, not an earlier one
@@ -1481,10 +1481,10 @@ function G.firstPayAll()
         local checkTick = {kind = tick.kind, role = tick.role, place = d.place}
         if not ns.firstOK(db, name, checkTick, began - 60, mine) or not ns.firstPay(db, name, d.place, tick.role, time()) then return end
         -- 0.230.0: the bonus pays in two runs a day.
-        if d.paid == nil and not ns.soulTimes(ns.souls(db), "firstrun", ns.FIRST_RUNS_DAY, G.serverNow()) then d.unpaid = true end
+        if d.paid == nil and (not G.soulsOn() or not ns.soulTimes(ns.souls(db), "firstrun", ns.FIRST_RUNS_DAY, G.serverNow())) then d.unpaid = true end
         d.paid = (d.paid or 0) + 1
         n = n + 1
-        local want = G.soulsOn() and ns.runBest(db, d.start, "first", d.paid == 1 and ns.FIRST_SOULS or ns.RUN_FIRST_MORE) or 0
+        local want = ns.runBest(db, d.start, "first", d.paid == 1 and ns.FIRST_SOULS or ns.RUN_FIRST_MORE) or 0
         local souls = d.unpaid and 0 or G.addRunSouls(want)
         -- 0.254.0 (owner, Decide 210): on a full day the bonus waits for the next day. Past the day's bonus runs it takes one of tomorrow's.
         local waits = G.soulsWait("first|" .. name:lower() .. "|" .. tostring(d.place) .. "|" .. tostring(tick.role), want, souls, "First run bonus", d.unpaid and "firstrun" or "runs", d.start)
@@ -3232,7 +3232,7 @@ function G.onCapAsk(a)
 end
 -- The end of a battleground, win or lose.
 function G.capMatch(names)
-    if not G.capOn() or not G.soulsOn() or G.capPaid then return nil end
+    if not G.capOn() or G.capPaid then return nil end
     G.capPaid = true
     -- 0.253.0: a reload on the final scoreboard forgets capPaid, and the same match paid again.
     local b, now, first = ns.capBook(db), G.serverNow(), not G.capAsked

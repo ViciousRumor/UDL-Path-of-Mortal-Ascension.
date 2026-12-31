@@ -70,17 +70,18 @@ function ns.idMove(db, old, new)
         if concerns[m.newKey] == nil then concerns[m.newKey] = m.entry end
         concerns[m.oldKey] = nil
     end
-    local after = ns.pvePart(db, "after")
-    local movedAfter = {}
-    for k, e in pairs(after) do
-        if type(e) == "table" and e.pid == old then
-            movedAfter[#movedAfter + 1] = {oldKey = k, newKey = new .. "|" .. tostring(e.place or "") .. "|" .. tostring(e.ended or ""), entry = e}
+    if type(db.waitingConcernCloses) == "table" then
+        local movedCloses = {}
+        for k, w in pairs(db.waitingConcernCloses) do
+            if type(w) == "table" and w.pid == old then
+                movedCloses[#movedCloses + 1] = {oldKey = k, newKey = new .. "#" .. tostring(w.id or ""), entry = w}
+            end
         end
-    end
-    for _, m in ipairs(movedAfter) do
-        m.entry.pid = new
-        if after[m.newKey] == nil then after[m.newKey] = m.entry end
-        after[m.oldKey] = nil
+        for _, m in ipairs(movedCloses) do
+            m.entry.pid = new
+            if db.waitingConcernCloses[m.newKey] == nil then db.waitingConcernCloses[m.newKey] = m.entry end
+            db.waitingConcernCloses[m.oldKey] = nil
+        end
     end
 end
 function ns.idBind(db, pid, who, roster)
@@ -500,6 +501,79 @@ end
 function ns.concernReader(db, roster, name)
     return ns.concernReaders(db, roster)[name] == true
 end
+ns.WAITING_CONCERN_DAYS = 14
+ns.WAITING_CONCERN_MOST = 40
+ns.WAITING_CONCERN_PER_SENDER = 5
+ns.WAITING_CONCERN_MAX_BYTES = 16000
+
+local function pruneWaitingConcernCloses(db, now)
+    local q = db.waitingConcernCloses
+    if type(q) ~= "table" then return nil end
+    local cutoff = now - ns.WAITING_CONCERN_DAYS * DAY
+    for k, w in pairs(q) do
+        local ts = type(w) == "table" and (tonumber(w.queuedAt) or tonumber(w.at)) or 0
+        if type(w) ~= "table" or type(w.id) ~= "string" or type(w.sender) ~= "string" or ts < cutoff then
+            q[k] = nil
+        end
+    end
+    if not next(q) then db.waitingConcernCloses = nil; return nil end
+    return q
+end
+
+local function queueWaitingConcernClose(db, r, ctx, at)
+    if type(ctx.json) == "string" and #ctx.json > ns.WAITING_CONCERN_MAX_BYTES then
+        return nil, "concern close too large"
+    end
+    pruneWaitingConcernCloses(db, ctx.now)
+    db.waitingConcernCloses = type(db.waitingConcernCloses) == "table" and db.waitingConcernCloses or {}
+    local q = db.waitingConcernCloses
+    local pid = type(r.pid) == "string" and r.pid or ""
+    local key = pid .. "#" .. r.id
+    if q[key] then
+        if at < (tonumber(q[key].at) or at) then q[key].at = at end
+        return r.id, "close-waiting"
+    end
+    local senderLow = low(ctx.who)
+    local bySender, allRows = {}, {}
+    for k, w in pairs(q) do
+        local ts = tonumber(w.queuedAt) or tonumber(w.at) or 0
+        allRows[#allRows + 1] = {k = k, ts = ts}
+        if low(w.sender) == senderLow then bySender[#bySender + 1] = {k = k, ts = ts} end
+    end
+    table.sort(bySender, function(a, b) return a.ts < b.ts end)
+    while #bySender >= ns.WAITING_CONCERN_PER_SENDER do
+        local drop = table.remove(bySender, 1)
+        q[drop.k] = nil
+    end
+    allRows = {}
+    for k, w in pairs(q) do
+        allRows[#allRows + 1] = {k = k, ts = tonumber(w.queuedAt) or tonumber(w.at) or 0}
+    end
+    table.sort(allRows, function(a, b) return a.ts < b.ts end)
+    while #allRows >= ns.WAITING_CONCERN_MOST do
+        local drop = table.remove(allRows, 1)
+        q[drop.k] = nil
+    end
+    q[key] = {id = r.id, pid = pid ~= "" and pid or nil, sender = ctx.who, at = at, queuedAt = ctx.now}
+    return r.id, "close-waiting"
+end
+
+local function takeWaitingConcernClose(db, pid, who, id, now)
+    local q = pruneWaitingConcernCloses(db, now)
+    if not q then return nil end
+    local fallbackPid = ns.nameId and ns.nameId(who) or nil
+    local best, dropKeys = nil, {}
+    for k, w in pairs(q) do
+        if w.id == id and (not w.pid or w.pid == "" or w.pid == pid or (fallbackPid and w.pid == fallbackPid)) then
+            dropKeys[#dropKeys + 1] = k
+            if not best or (tonumber(w.at) or 0) < (tonumber(best.at) or 0) then best = w end
+        end
+    end
+    for _, k in ipairs(dropKeys) do q[k] = nil end
+    if not next(q) then db.waitingConcernCloses = nil end
+    return best
+end
+
 ns.addPveRecord("udl.concern", {feature = "concerns", heard = "concernHeard", label = "Concern", take = function(db, r, ctx)
     local text = clean(r.text, ns.CONCERN_TEXT)
     if type(r.id) ~= "string" or not r.id:match("^[%w]+$") or #r.id > 24 or not text then return nil, "invalid concern" end
@@ -512,6 +586,12 @@ ns.addPveRecord("udl.concern", {feature = "concerns", heard = "concernHeard", la
     local all = ns.pvePart(db, "concerns")
     local key = pid .. "#" .. r.id
     if not all[key] then
+        local waitingClose = takeWaitingConcernClose(db, pid, ctx.who, r.id, ctx.now)
+        if waitingClose then
+            all[key] = {pid = pid, id = r.id, from = ctx.who, text = text, at = math.min(r.at, ctx.now),
+                closed = waitingClose.at, closedBy = waitingClose.sender}
+            return key, "concern-closed"
+        end
         local n = 0
         for k, c in pairs(all) do
             if c.at + 90 * DAY < ctx.now then all[k] = nil elseif c.pid == pid and not c.closed then n = n + 1 end
@@ -530,7 +610,8 @@ ns.addPveRecord("udl.concern-ack", {feature = "concerns", heard = "concernHeard"
     return r.id, "received"
 end})
 ns.addPveRecord("udl.concern-close", {feature = "concerns", heard = "concernHeard", label = "Concern closed", take = function(db, r, ctx)
-    if type(r.id) ~= "string" or #r.id > 24 then return nil, "invalid concern" end
+    if type(r.id) ~= "string" or not r.id:match("^[%w]+$") or #r.id > 24 then return nil, "invalid concern" end
+    if r.pid ~= nil and not (ns.idOk and ns.idOk(r.pid)) then return nil, "invalid concern" end
     local sender = ctx.roster and (ns.rosterEntry and ns.rosterEntry(ctx.roster, ctx.who) or ctx.roster[ctx.who])
     if not (sender and sender.rank == "Inner Council") then return nil, "only Inner Council closes a concern" end
     local at = math.min(r.at, ctx.now)
@@ -555,7 +636,14 @@ ns.addPveRecord("udl.concern-close", {feature = "concerns", heard = "concernHear
         mine.received = mine.received or mine.closed
         hit = true
     end
-    if not hit then return nil, "no such concern" end
+    if not hit then
+        local meName
+        for name in pairs(ctx.roster or {}) do if low(name) == low(ctx.me) then meName = name; break end end
+        if meName and ns.concernReader(db, ctx.roster, meName) then
+            return queueWaitingConcernClose(db, r, ctx, at)
+        end
+        return nil, "no such concern"
+    end
     return r.id, "closed"
 end})
 -- The sender's own list, newest first.
