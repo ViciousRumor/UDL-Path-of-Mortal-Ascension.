@@ -7731,7 +7731,7 @@ function G.wrPut(r, row, x, y, width, look)
     r.open, r.tip, r.act = row.open ~= "warroom" and row.open or nil, row.tip, row.act
     r:EnableMouse(r.open ~= nil or r.act ~= nil)
     local head = row.head
-    say(r.left, row[1], head and look.head or look.text, look.size - (head and 1 or 0), head and G.theme().accent or U.text)
+    say(r.left, row[1], head and look.head or look.text, look.size - (head and 1 or 0), head and (G.theme().accentText or G.theme().accent) or U.text)
     -- 0.253.0: a name too long to stand beside its chip takes the whole line, and the chip's word follows it.
     local words, chip = row[1], row.chip
     if chip then

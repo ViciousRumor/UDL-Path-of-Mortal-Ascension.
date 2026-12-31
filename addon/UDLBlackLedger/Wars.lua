@@ -48,8 +48,32 @@ end
 
 -- Prestige marks live in Season.lua.
 
+-- Black List names known to be in the named enemy guild, sorted.
+function ns.blacklistInGuild(db, guild, now)
+    guild = guildName(guild)
+    if guild == "" then return {} end
+    local out, seen = {}, {}
+    local gw = type(db) == "table" and type(db.guildWar) == "table" and type(db.guildWar.enemies) == "table" and db.guildWar.enemies or nil
+    local pw = type(db) == "table" and type(db.war) == "table" and type(db.war.enemies) == "table" and db.war.enemies or nil
+    for _, e in ipairs(ns.blacklistNow(db, now)) do
+        local name = short(e.name)
+        local key = name:lower()
+        if not seen[key] then
+            local eg = e.guild
+            if (not eg or eg == "") and gw and type(gw[name]) == "table" then eg = gw[name].guild end
+            if (not eg or eg == "") and pw and type(pw[name]) == "table" then eg = pw[name].guild end
+            if type(eg) == "string" and eg ~= "" and ns.sameGuild(eg, guild) then
+                seen[key] = true
+                out[#out + 1] = name
+            end
+        end
+    end
+    table.sort(out)
+    return out
+end
+
 -- Records ------------------------------------------------------------------------------------------------------------
-function ns.buildWarDeclare(by, guild, grievance, goal, count, ends, now)
+function ns.buildWarDeclare(by, guild, grievance, goal, count, ends, now, targets)
     guild, grievance = guildName(guild), trim(grievance)
     assert(guild ~= "", "Name the Alliance guild")
     assert(grievance ~= "", "Give the grievance in one line")
@@ -57,11 +81,24 @@ function ns.buildWarDeclare(by, guild, grievance, goal, count, ends, now)
     assert(ns.WAR_GOALS[goal], "Pick a goal")
     count = math.floor(tonumber(count) or 0)
     if goal == "kills" then assert(count >= 10 and count <= 1000, "A kill count from 10 to 1000") else count = 0 end
+    local targetJson = ""
+    if goal == "blacklist" then
+        local cleanTargets, seen = {}, {}
+        for _, n in ipairs(type(targets) == "table" and targets or {}) do
+            local s = short(trim(n))
+            if s ~= "" and not seen[s:lower()] then seen[s:lower()] = true; cleanTargets[#cleanTargets + 1] = s end
+        end
+        assert(#cleanTargets > 0, "No Black List name is known to be in <" .. guild .. ">")
+        table.sort(cleanTargets)
+        local q = {}
+        for i, s in ipairs(cleanTargets) do q[i] = ns.quote(s) end
+        targetJson = ',"targets":[' .. table.concat(q, ",") .. "]"
+    end
     ends = math.floor(tonumber(ends) or ns.season(now).ends)
     local id = ("war-%d-%s"):format(now, ns.idSlug(guild, true))
     return '{"schema":"udl.war-declare","version":1,"id":' .. ns.quote(id) .. ',"by":' .. ns.quote(by)
         .. ',"guild":' .. ns.quote(guild) .. ',"grievance":' .. ns.quote(grievance) .. ',"goal":' .. ns.quote(goal)
-        .. ',"count":' .. count .. ',"ends":' .. ends .. ',"declaredAt":' .. math.floor(now) .. "}"
+        .. ',"count":' .. count .. targetJson .. ',"ends":' .. ends .. ',"declaredAt":' .. math.floor(now) .. "}"
 end
 function ns.buildWarTruce(by, id, now)
     return '{"schema":"udl.war-truce","version":1,"id":' .. ns.quote(id) .. ',"by":' .. ns.quote(by) .. ',"at":' .. math.floor(now) .. "}"
@@ -84,6 +121,12 @@ function ns.checkWarRecord(db, r, now)
         if ns.wars(db)[r.id] then return nil, "already declared" end
         for _, h in ipairs(db.warHistory) do if h.id == r.id then return nil, "already fought" end end
         if not ns.WAR_GOALS[r.goal] then return nil, "invalid goal" end
+        if r.goal == "blacklist" then
+            local list = type(r.targets) == "table" and r.targets or ns.blacklistInGuild(db, r.guild, now)
+            local valid = 0
+            for _, n in ipairs(list) do if type(n) == "string" and trim(n) ~= "" then valid = valid + 1 end end
+            if valid == 0 then return nil, "no Black List name is known to be in <" .. tostring(r.guild) .. ">" end
+        end
         if #ns.activeWars(db) >= ns.WAR_MAX then return nil, "UDL already fights " .. ns.WAR_MAX .. " wars. End one first" end
         if ns.warOn(db, r.guild) then return nil, "already at war with " .. tostring(r.guild) end
         local season = ns.season(now).n
@@ -121,7 +164,20 @@ local function adopt(db, r, now)
     local ok, why = ns.checkWarRecord(db, r, now)
     if not ok then return nil, why end
     if r.schema == "udl.war-declare" then
-        ns.wars(db)[r.id] = {id = r.id, guild = r.guild, grievance = r.grievance, goal = r.goal, count = r.count, ends = r.ends,
+        local targets
+        if r.goal == "blacklist" then
+            targets = {}
+            local src = type(r.targets) == "table" and #r.targets > 0 and r.targets or ns.blacklistInGuild(db, r.guild, now)
+            local seen = {}
+            for _, n in ipairs(src) do
+                if type(n) == "string" then
+                    local s = short(trim(n))
+                    if s ~= "" and not seen[s:lower()] then seen[s:lower()] = true; targets[#targets + 1] = s end
+                end
+            end
+            table.sort(targets)
+        end
+        ns.wars(db)[r.id] = {id = r.id, guild = r.guild, grievance = r.grievance, goal = r.goal, count = r.count, targets = targets, ends = r.ends,
             declaredAt = r.declaredAt, by = r.by, status = "Active", us = score(), them = score(), seen = {}, slain = {}}
         return "war-declared", r.id
     elseif r.schema == "udl.war-truce" then
@@ -202,9 +258,9 @@ end
 function ns.warGoalMet(db, w, now)
     if w.goal == "kills" then return w.us.total >= w.count end
     if w.goal == "blacklist" then
-        local list = ns.blacklistNow(db, now)
-        if #list == 0 then return false end
-        for _, e in ipairs(list) do if not w.slain[e.name:lower()] then return false end end
+        local targets = type(w.targets) == "table" and #w.targets > 0 and w.targets or ns.blacklistInGuild(db, w.guild, now)
+        if #targets == 0 then return false end
+        for _, name in ipairs(targets) do if not w.slain[tostring(name):lower()] then return false end end
         return true
     end
     return false
@@ -264,7 +320,13 @@ function ns.warNoteEvent(db, record, sender, now)
     local day = date("%Y-%m-%d", now)
     if record.kind == "kill" then
         bump(w.us, short(sender), record.zone, day)
-        if ns.onBlacklist(db, enemy, now) then w.slain[enemy:lower()] = true end
+        local matched = false
+        if type(w.targets) == "table" and #w.targets > 0 then
+            for _, tname in ipairs(w.targets) do if ns.sameName(tname, enemy) then matched = true; break end end
+        elseif ns.onBlacklist(db, enemy, now) then
+            matched = true
+        end
+        if matched then w.slain[enemy:lower()] = true end
         hits[#hits+1] = {kind = "warkill", enemy = enemy, by = short(sender), guild = w.guild, us = w.us.total, them = w.them.total}
     elseif record.kind == "death" then
         bump(w.them, short(sender), record.zone, day)
@@ -307,7 +369,14 @@ end
 -- Lines -------------------------------------------------------------------------------------------------------------
 function ns.warGoalText(w)
     if w.goal == "kills" then return ("%d of %d kills"):format(w.us.total, w.count) end
-    if w.goal == "blacklist" then local n = 0; for _ in pairs(w.slain) do n = n + 1 end; return n .. " Black List names slain" end
+    if w.goal == "blacklist" then
+        if type(w.targets) == "table" and #w.targets > 0 then
+            local n = 0
+            for _, name in ipairs(w.targets) do if w.slain and w.slain[tostring(name):lower()] then n = n + 1 end end
+            return ("%d of %d Black List names slain"):format(n, #w.targets)
+        end
+        local n = 0; for _ in pairs(w.slain) do n = n + 1 end; return n .. " Black List names slain"
+    end
     return "Open until truce"
 end
 function ns.warLine(w)

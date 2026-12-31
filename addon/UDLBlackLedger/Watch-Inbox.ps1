@@ -3,8 +3,9 @@ $inbox = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Black Ledger I
 $target = Join-Path $PSScriptRoot 'Inbox.lua'
 $encoding = New-Object System.Text.UTF8Encoding -ArgumentList @($false, $true)
 [void][IO.Directory]::CreateDirectory($inbox)
-Write-Host "Save Path drafts, Mentor notes, approved Paths and deed judgment JSON files in:"
+Write-Host "Save Path drafts, Mentor notes and revision or rejection JSON files in:"
 Write-Host $inbox
+Write-Host "Approvals and Favor authorizations since December 11, 2026 arrive in game with three Inner Council seals."
 Write-Host "Leave this window open while saving files. Press Ctrl+C to stop."
 Invoke-Item -LiteralPath $inbox
 

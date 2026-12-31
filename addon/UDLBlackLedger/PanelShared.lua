@@ -549,7 +549,8 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 elseif k == "quote" then r.band:SetVertexColor(0, 0, 0, 0)
                 elseif k == "header" and cards then
                     r.band:SetVertexColor(0, 0, 0, 0)
-                    r.text:SetTextColor(theme.accent[1], theme.accent[2], theme.accent[3])
+                    local tc = theme.accentText or theme.accent
+                r.text:SetTextColor(tc[1], tc[2], tc[3])
                 elseif k == "header" then r.band:SetVertexColor(.30, .22, .16, .55)
                 elseif k == "note" then r.band:SetVertexColor(.42, .30, .14, .28)
                 elseif k == "chosen" and cards then r.band:SetVertexColor(ns.MODERN_COLORS.soft[1], ns.MODERN_COLORS.soft[2], ns.MODERN_COLORS.soft[3], .9)
@@ -2137,9 +2138,10 @@ function G.theme()
     -- The member's own accent color, where they chose one: the chosen tab, the main button and live values.
     local accent = db and db.ui and G.featureOn and G.featureOn("skins") and ns.skinAccent(db.ui)
     if not accent then return ns.MODERN_THEME end
+    local accentText = ns.skinAccentText and ns.skinAccentText(db.ui) or accent
     G.themeMix = G.themeMix or {}
     local key = tostring(db.ui.accent)
-    if not G.themeMix[key] then G.themeMix[key] = setmetatable({accent = accent, activeBorder = accent}, {__index = ns.MODERN_THEME}) end
+    if not G.themeMix[key] then G.themeMix[key] = setmetatable({accent = accent, accentText = accentText, activeBorder = accent}, {__index = ns.MODERN_THEME}) end
     return G.themeMix[key]
 end
 
@@ -4251,7 +4253,8 @@ function G.refreshMiniBar(counts)
     G.miniBar.edge:SetVertexColor(t.accent[1], t.accent[2], t.accent[3], 1)
     local head = G.fontFiles and G.fontFiles()
     if head then G.miniBar.text:SetFont(head, 14, "") elseif UDLFontNormal then G.gameFace(G.miniBar.text, UDLFontNormal) end
-    G.miniBar.text:SetTextColor(t.accent[1] * 1.15, t.accent[2] * 1.15, t.accent[3] * 1.15)
+    local tc = t.accentText or t.accent
+    G.miniBar.text:SetTextColor(math.min(1, tc[1] * 1.15), math.min(1, tc[2] * 1.15), math.min(1, tc[3] * 1.15))
     local p = db.ui.miniPoint
     if type(p) == "table" then G.miniBar:ClearAllPoints(); G.miniBar:SetPoint(p[1] or "TOP", UIParent, p[2] or "TOP", p[3] or 0, p[4] or -120) end
     local total = 0

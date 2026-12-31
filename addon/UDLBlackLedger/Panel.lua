@@ -3155,11 +3155,25 @@ G.warCouncilButtons = {
     G.blName, G.blName.label, G.blReason, G.blReason.label,
     action(views.wars, 228, 100, "Declare war", function()
         if G.formNow.wars ~= "war" and G.warGuild:GetText() == "" then return G.formOpen("wars", "war") end
-        local json = ns.buildWarDeclare(me, G.warGuild:GetText(), G.warGrievance:GetText(), G.warGoal, G.warCount:GetText(), nil, time())
+        local gname = G.warGuild:GetText()
+        local targets = G.warGoal == "blacklist" and ns.blacklistInGuild(db, gname, time()) or nil
+        local json = ns.buildWarDeclare(me, gname, G.warGrievance:GetText(), G.warGoal, G.warCount:GetText(), nil, time(), targets)
         return G.proposeWar(json, "War on <" .. ns.decode(json).guild .. ">")
     end, 30),
     action(views.wars, 332, 150, "Goal: Kill count", function()
-        G.warGoal = ({kills = "blacklist", blacklist = "open", open = "kills"})[G.warGoal]
+        local nxt = ({kills = "blacklist", blacklist = "open", open = "kills"})[G.warGoal]
+        if nxt == "blacklist" then
+            local gname = (G.warGuild:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+            local has = gname ~= "" and #ns.blacklistInGuild(db, gname, time()) > 0
+            if not has then
+                G.warGoal = "open"
+                refresh()
+                return gname ~= ""
+                    and ("Black List names cannot be chosen: no Black List name is known to be in <" .. gname .. ">.")
+                    or "Black List names cannot be chosen until you name a guild with a Black List enemy."
+            end
+        end
+        G.warGoal = nxt
         refresh()
     end, 30),
     action(views.wars, 486, 70, "Truce", function()
@@ -6940,7 +6954,8 @@ function G.refreshGuildMap()
     end
     local t = G.theme()
     m.head:SetText("SHARING")
-    m.head:SetTextColor(t.accent[1], t.accent[2], t.accent[3])
+    local tc = t.accentText or t.accent
+    m.head:SetTextColor(tc[1], tc[2], tc[3])
     local headH, rowH = math.max(22, size + 10), math.max(26, size + 14)
     local card = G.lookCard(view, 1)
     card.at:ClearAllPoints()

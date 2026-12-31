@@ -58,6 +58,7 @@ end
 ns.ACCENT_ORDER = {"Theme", "Gold", "Bone", "Crimson"}
 -- UDL colours only (the overhaul plan, December 20): heading gold D8C5A7, text bone E8D9C1, banner crimson 5A0301.
 ns.ACCENTS = {Gold = {.847, .773, .655}, Bone = {.910, .851, .757}, Crimson = {.353, .012, .004}}
+ns.ACCENTS_TEXT = {Gold = ns.ACCENTS.Gold, Bone = ns.ACCENTS.Bone, Crimson = {.910, .420, .380}}
 
 -- One icon set, drawn at one weight: the cells of Media\Skin\Icons, four to a row.
 ns.SKIN_ICONS = {close = 0, minimize = 1, gear = 2, help = 3, sliders = 4, list = 5, left = 6, right = 7, search = 8, lock = 9}
@@ -69,6 +70,7 @@ function ns.skinIconCoords(name)
 end
 
 function ns.skinAccent(ui) return ui and ns.ACCENTS[ui.accent or "Theme"] or nil end
+function ns.skinAccentText(ui) return ui and ns.ACCENTS_TEXT[ui.accent or "Theme"] or nil end
 
 -- The skin with the member's own choices worked in. on: the Look choices feature switch. Off: the skin as it comes.
 -- What an older version saved for another skin (skin, skinRed) is not read.

@@ -1838,7 +1838,8 @@ function G.dailyModern(st)
         end
     end
     local t = G.theme()
-    m.head:SetTextColor(t.accent[1], t.accent[2], t.accent[3])
+    local tc = t.accentText or t.accent
+    m.head:SetTextColor(tc[1], tc[2], tc[3])
     m.head:SetText("THANK A GUILDMATE")
     local labelH = math.ceil(tonumber((G.thankWhoLabel:GetStringHeight())) or 10)
     local pad, foot, buttonW = 10, 8, 96

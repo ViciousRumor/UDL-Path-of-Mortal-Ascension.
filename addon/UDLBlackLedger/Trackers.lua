@@ -1517,7 +1517,7 @@ function G.drawTracker(key)
         f.title:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", o("text"), "")
     end
     if tint then f.title:SetTextColor(tint[1], tint[2], tint[3])
-    else f.title:SetTextColor(t.accent[1] * 1.15, t.accent[2] * 1.15, t.accent[3] * 1.15) end
+    else local tc = t.accentText or t.accent; f.title:SetTextColor(math.min(1, tc[1] * 1.15), math.min(1, tc[2] * 1.15), math.min(1, tc[3] * 1.15)) end
     f.minButton.text:SetText(mini and "+" or "-")
     if key == "wanted" then f.title:SetText("Most Wanted - top " .. G.wantedCount())
     elseif f.titleText ~= def.title then f.titleText = def.title; f.title:SetText(def.title) end
