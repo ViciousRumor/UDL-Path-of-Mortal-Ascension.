@@ -10666,7 +10666,7 @@ function G.frameOf(name)
     if G.frameSample then return ns.FRAME_BY[G.frameSample] end
     if ns.sameName(name, me) then return ns.myFrame(db) end
     local key = type(db.frames) == "table" and db.frames[ns.shortName(name)] or nil
-    if key and ns.frameConfirmed and not ns.frameConfirmed(db, name, key, G.serverNow()) then return nil end
+    if not G.practice and key and ns.frameConfirmed and not ns.frameConfirmed(db, name, key, G.serverNow()) then return nil end
     return key and ns.FRAME_BY[key] or nil
 end
 -- The game draws a face only for you, your target and your group. Everyone else shows their class.
