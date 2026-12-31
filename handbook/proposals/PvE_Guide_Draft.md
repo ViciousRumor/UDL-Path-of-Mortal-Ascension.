@@ -126,7 +126,7 @@ Don't know a word? Select it.
 - Head turn-in: hold a boss head and set a time on the Calendar. The buff does not work in raids.
 - Reputation drive: Inner Council picks one reputation on the Leaderboard. Sharing your standing is your own choice.
 - Day one plan: new content with a date, a countdown, who is ready and the first groups, on the Calendar.
-- Race night and Guild contest: two kinds of event on the Calendar. Sign up, or your result does not count. The winner is told 30 minutes after the end. A cancelled one has no winner.
+- Race night and Guild contest: two kinds of event on the Calendar. Sign up before the start; nobody withdraws once it begins. A Race night result counts once a second group member's addon agrees. The winner is told 30 minutes after the end. A cancelled one has no winner.
 - Turned off Race night, Guild contest or Head turn-in? One you had posted or signed up for still runs until it is over.
 - Guild bingo: one card for the guild each week, on the Leaderboard. /bl bingo opens it.
 - The Risen Court and First kills: two pages of the Saga Book. /bl court opens them.
@@ -140,11 +140,11 @@ Don't know a word? Select it.
 - Who can use this: type /bl shop who for gear in your bags that a guildmate can use.
 - Helping hand: join a dungeon you do not need when a guildmate does. The last boss can pay Souls up to three times a day by default. Your guild can change that limit.
 - Time to play: pick 30, 60 or 90 minutes on Dungeons and raids and see what fits.
-- Dungeon mastery: each dungeon's rank rises with the guild's clears. It earns no Favor.
+- Dungeon mastery: each dungeon's rank rises with clears beside a guildmate that their addon confirms. It earns no Favor.
 - Loot agreement: the leader picks one loot rule and you select Agree. It stands beside each roll.
 - Group pace: pick Slow, Steady or Fast when a group forms. Only the slowest pick shows, never who picked it. Your last pace goes to the next group by itself.
 - Stay or go: in the same box, mark the boss you came for and whether you stay to the end. Your group sees it.
-- Learning run: learn a role with one practiced member. Everyone agrees to go slow first.
+- Learning run: learn a role with one practiced guildmate in a dungeon near your level. Everyone agrees to go slow first.
 - Role call and Good pair: on Looking for group, say you would tank or heal tonight, and find a tank and healer who run well together.
 - Tonight's pick: three dungeons that suit who is online. One tap votes, and the winner starts a group.
 - Dungeon fill-in: when someone leaves your dungeon group, you see who can come. One member may have to step outside to ask.
@@ -154,7 +154,7 @@ Don't know a word? Select it.
 - Raid fill-ins: when someone leaves your raid, the leader sees who can join, by role and raid ID, with one Ask all.
 - When a guild group is short, its leader can offer the open seat in LFG with one click.
 - After a run, mark strangers Good company or Avoid. Nobody you mark is told.
-- First run bonus: tick First time here before the final boss. The bonus starts at 10 Souls plus 5 per extra newcomer. Only the largest of First run, Learning run and Helping hand counts. Your guild sets the limit per run. If you reach the daily limit, payment can wait.
+- First run bonus: tick First time here before the final boss with a guildmate in a dungeon near your level. The bonus starts at 10 Souls plus 5 per extra newcomer. Only the largest of First run, Learning run and Helping hand counts. Your guild sets the limit per run. If you reach a daily or weekly Soul limit, payment waits until there is room.
 - What went wrong: after a wipe, vote for one cause. The top answer shows with 3 votes or more, never who voted.
 - Hold the pull: one key for healers. HOLD stands on the tank's screen until the healer presses again, 2 minutes at most.
 - Getting closer: Current run counts your pulls on a boss and shows the longest one.

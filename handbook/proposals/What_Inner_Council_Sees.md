@@ -4,8 +4,8 @@ Inner Council consists of the Arch Lich and the Officers. The Gatekeeper is one 
 
 ## Raise a concern
 
-- Raise a concern sends your name, message and time privately to the Gatekeeper and Inner Council. Council members who are online can read it on Watch. If nobody is online, the Ledger holds it.
-- You keep your copy on My guild record. A check means a copy arrived. It does not mean someone has read it.
+- Raise a concern sends your name, message and time privately to the Gatekeeper and Inner Council. Only an Officer can hold the Gatekeeper seat; if none holds it, private concerns go to Inner Council alone. Council members who are online can read it on Watch. If nobody is online, the Ledger holds it.
+- You keep your copy on My guild record. A check means a copy arrived; it does not mean someone has read it. Inner Council can close a concern on Watch to free one of your five open places.
 
 ## Watch
 
@@ -98,7 +98,7 @@ Inner Council consists of the Arch Lich and the Officers. The Gatekeeper is one 
 - Bounties can show who posted, pledged, spotted, claimed, witnessed or paid, along with targets, reasons and amounts. The late badge is for the hunter and Council. The debt reminder goes to the payer.
 - The guild can see Last Word stakes, Crown holders and shared Soul deeds. Bank and Hunger reports still go out with shouts off. Queue partner, Join their fight and direct layer requests go to the chosen member.
 - A death review goes to the Mentor, Knight or Council member you choose. The answer comes back to you. Class tips can go to the guild.
-- After the fight hides names on screen. Guild addons still receive who chose each answer.
+- After the fight hides names on screen and never saves voter names or IDs in anyone's file. Guild addons keep only combined fight counts.
 
 ## Copies and reports
 

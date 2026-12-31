@@ -18,7 +18,7 @@ Don't know a word? Select it.
 
 - A kill counts when you have the enemy targeted.
 - Each kill gives Souls, 5 times a day at most for the same enemy. Rarer race and class pairs are worth more.
-- The usual daily limit is 50 Souls in all. Kills can give 25, kill bonuses 15 and dungeons 25. Your guild can change these limits and set a weekly limit.
+- The usual daily limit is 50 Souls in all. Kills can give 25, kill bonuses 15 and dungeons 25. Your guild can change these limits and set a weekly limit. A reward that meets a full daily or weekly Soul limit waits until there is room and pays once; rewards met while Souls are off are not used up.
 - Kills within a minute of each other build a Bloodrush. Six in a row reach the top step.
 - Outnumbered kills are worth more. It adds to your combo.
 - One kill pays only the largest of Shield of the Fallen, an automatic bounty and a vow.
@@ -57,7 +57,7 @@ Don't know a word? Select it.
 - The last word: stake 5 to 25 Souls on your killer, once a day. The guildmate who kills them in the open world takes the stake.
 - Proof strength: your game log marks a kill that guildmates' addons also recorded. Inner Council still judges.
 - Blood Moon: a 1 hour guild PvP event an Officer starts. Each open world kill pays 1 Soul more, up to 10.
-- Guild hunt: a Calendar event with a zone or anywhere, and an end. Open world kills by members who signed up count.
+- Guild hunt: a Calendar event with a zone or anywhere, and an end. Open world kills by members who signed up count. Only the hunt's maker or an Officer reports its final result.
 - War missions: pick Hold, Strike or Scout on the War Room each day. 10 Souls when it is done.
 - Trespass: walk into 3 enemy towns, flagged, and live 2 minutes in each. 2, 4 and 8 Souls, once a day.
 - Match goal: pick a goal on Battlegrounds before the match. 3 Souls when you meet it and stay to the end.
@@ -114,7 +114,7 @@ Don't know a word? Select it.
 
 ## Wars, grounds and seasons
 
-- War: the Arch Lich and two Officers seal a war on an Alliance guild, with a goal. Kills on that guild move the score.
+- War: the Arch Lich and two Officers seal a war on an Alliance guild, with a goal. Kills on that guild move the score. A Black List war counts only Black List names known to be in that enemy guild when declared.
 - Claimed Grounds: 3 zones a week. UDL holds a ground by out-killing the enemy there.
 - Be on a ground flagged and active and you count as present. A ground held last week pays 25% of the soul's worth more.
 - Bring me there: at a guild event, ask those already there for an invite. Accept the group invite in the game. Joining may move you to their layer.
