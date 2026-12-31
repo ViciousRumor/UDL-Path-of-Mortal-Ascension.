@@ -187,12 +187,11 @@ function ns.proofSeals(db, id, me)
             local ok, inner = pcall(ns.decode, entry.json)
             if ok and type(inner) == "table" and inner.schema == "udl.favor-credit" and inner.questId == id and ns.sameName(tostring(inner.character), me or "") then
                 local arch, off = 0, 0
-                if ns.sealCount then
-                    arch, off = ns.sealCount(entry)
-                else
+                if ns.sealCount then arch, off = ns.sealCount(entry) end
+                if arch == 0 and off == 0 then
                     for _, seat in pairs(entry.sealers or {}) do
-                        if seat == "Arch Lich" then arch = arch + 1
-                        elseif seat == "Officer" then off = off + 1 end
+                        if seat == "Arch Lich" or seat == "archLich" then arch = arch + 1
+                        elseif seat == "Officer" or seat == "officer" then off = off + 1 end
                     end
                 end
                 local have = math.min(arch, needArch) + math.min(off, needOff)
