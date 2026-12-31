@@ -1107,7 +1107,7 @@ end
 function G.rlNeed(yes)
     local up = assert(G.rl, "No item is up")
     local k = ns.lowName(me)
-    if not yes and up.rule == "souls" and up.paid[k] and not G.rlAgain(G.rlRows()) then
+    if not yes and up.rule == "souls" and up.paid[k] and up.rolls[k] ~= nil and not G.rlAgain(G.rlRows()) then
         error("You already paid and rolled for this item")
     end
     up.need[k] = yes
@@ -1230,7 +1230,7 @@ function G.rlGroupHeard(text, sender)
     elseif r.kind == "need" then
         local k = ns.lowName(sender)
         if G.rl.rule == "souls" then
-            if not r.yes and (not G.rl.paid[k] or G.rlAgain(G.rlRows())) then G.rl.need[k] = false end
+            if not r.yes and (not G.rl.paid[k] or G.rl.rolls[k] == nil or G.rlAgain(G.rlRows())) then G.rl.need[k] = false end
         else
             G.rl.need[k] = r.yes
         end
