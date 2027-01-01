@@ -340,6 +340,37 @@ function ns.quietNow(ui, now, hour)
 end
 -- Whether an alert goes out now, and how. Returns nil when it is silenced, else its settings.
 -- stays: it is about an event that stays until it is over (0.252.0), so only the feature's switch is passed over.
+ns.ALERT_LAST_MAX = 400
+local alertLastWrites, alertLastFull, alertLastPrunedAt = 0, false, 0
+local function alertCooldownFor(ui, id)
+    local key = tostring(id):match("^([^|]+)|")
+    local saved = ui and type(ui.alerts) == "table" and key and type(ui.alerts[key]) == "table" and tonumber(ui.alerts[key].cd)
+    if saved then return saved end
+    local def = key and ns.ALERT_BY[key]
+    return tonumber(def and def.cooldown) or 300
+end
+local function pruneAlertLast(ui, last, now)
+    local n = 0
+    for k, at in pairs(last) do
+        if type(at) ~= "number" or now - at >= alertCooldownFor(ui, k) then
+            last[k] = nil
+        else
+            n = n + 1
+        end
+    end
+    if n > ns.ALERT_LAST_MAX then
+        local keys = {}
+        for k in pairs(last) do keys[#keys + 1] = k end
+        table.sort(keys, function(a, b)
+            if last[a] ~= last[b] then return last[a] < last[b] end
+            return tostring(a) < tostring(b)
+        end)
+        for i = 1, n - ns.ALERT_LAST_MAX do last[keys[i]] = nil end
+        n = ns.ALERT_LAST_MAX
+    end
+    alertLastPrunedAt = now
+    return n >= ns.ALERT_LAST_MAX
+end
 function ns.alertGate(ui, key, now, hour, last, subject, stays)
     local def = ns.ALERT_BY[key]
     if def and def.feature and not (stays and ns.EV_STAY[def.feature]) then
@@ -353,6 +384,11 @@ function ns.alertGate(ui, key, now, hour, last, subject, stays)
         local id = key .. "|" .. tostring(subject or "")
         if last[id] and now - last[id] < (tonumber(c.cd) or 0) then return nil, "cooldown" end
         last[id] = now
+        alertLastWrites = alertLastWrites + 1
+        if alertLastWrites >= 100 or (alertLastFull and now > alertLastPrunedAt) then
+            alertLastWrites = 0
+            alertLastFull = pruneAlertLast(ui, last, now)
+        end
     end
     return c
 end

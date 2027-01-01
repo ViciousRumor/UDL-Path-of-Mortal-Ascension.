@@ -30,6 +30,7 @@ rawset(ns.panelEnv, "CreateFrame", function(kind, ...)
     local _, parent = ...
     local x = _G.CreateFrame(kind, ...)
     if parent and parent == _G.UIParent then G.stRoots[x] = true end
+    G.stDirty = (G.stDirty or 0) + 1
     if kind == "EditBox" then
         local set = x.SetText
         x.udlSet = set

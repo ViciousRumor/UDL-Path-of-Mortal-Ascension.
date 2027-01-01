@@ -73,6 +73,11 @@ function ns.noteEnemy(state, info, now)
 end
 
 -- The nearby list, scored and sorted, dropping enemies not seen for a minute.
+local function byLastSeen(a, b) return (a.lastSeen or 0) < (b.lastSeen or 0) end
+local function byScore(a, b)
+    if a.score ~= b.score then return a.score > b.score end
+    return a.name < b.name
+end
 function ns.intelNearby(state, db, now, myLevel)
     local list = {}
     for name, e in pairs(state) do
@@ -81,9 +86,15 @@ function ns.intelNearby(state, db, now, myLevel)
     local g = ns.guildWar(db)
     local w = ns.warRecord(db)
     local ctx = {myLevel = myLevel}
-    for _, e in ipairs(list) do
-        local together = 0
-        for _, o in ipairs(list) do if o ~= e and math.abs((o.lastSeen or 0) - (e.lastSeen or 0)) <= ns.INTEL_TOGETHER then together = together + 1 end end
+    local n = #list
+    if n > 1 then table.sort(list, byLastSeen) end
+    local lo, hi = 1, 1
+    for i = 1, n do
+        local e = list[i]
+        local t = e.lastSeen or 0
+        while lo < i and t - (list[lo].lastSeen or 0) > ns.INTEL_TOGETHER do lo = lo + 1 end
+        while hi < n and (list[hi + 1].lastSeen or 0) - t <= ns.INTEL_TOGETHER do hi = hi + 1 end
+        local together = hi - lo
         local ge, me = g.enemies[e.name], w.enemies[e.name]
         e.kos = ns.kosFind(db, e.name) ~= nil
         e.together = together
@@ -92,7 +103,7 @@ function ns.intelNearby(state, db, now, myLevel)
         e.score = ns.threatScore(e, ctx)
         e.band = ns.threatBand(e.score)
     end
-    table.sort(list, function(a, b) if a.score ~= b.score then return a.score > b.score end return a.name < b.name end)
+    if n > 1 then table.sort(list, byScore) end
     return list
 end
 

@@ -45,6 +45,9 @@ function ns.sightMine(db, me, enemy, spot, now)
     e.name, e.by, e.at = ns.shortName(enemy.name), me, now
     e.level, e.class, e.guild = tonumber(enemy.level) or e.level, enemy.classFile or enemy.class or e.class, enemy.guild and enemy.guild ~= "" and enemy.guild or e.guild
     e.zone, e.mapID, e.x, e.y, e.mine = spot.zone, spot.mapID, spot.x, spot.y, true
+    local n = 0
+    for _ in pairs(s) do n = n + 1 end
+    if n > ns.SIGHT_MAX then ns.sightsPrune(db, now) end
     return e
 end
 -- Whether the guild still has to hear of it: not reported in the last minute, and moved or a while ago since.

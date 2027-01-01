@@ -1247,8 +1247,9 @@ end
 
 function G.markSeen(view)
     local seen = db.ui.seen
-    seen[view] = seen[view] or {}
-    for _, id in ipairs(G.seenIds(view)) do seen[view][id] = true end
+    local fresh = {}
+    for _, id in ipairs(G.seenIds(view)) do fresh[id] = true end
+    seen[view] = next(fresh) and fresh or nil
 end
 
 function G.unseen(view)
@@ -3741,10 +3742,12 @@ end
 function G.stMaskNow(obj)
     if not ns.stream.on then return end
     local now = obj.GetText and obj:GetText()
-    if type(now) == "string" and now ~= "" then
-        local masked = ns.streamMask(now)
-        if masked ~= now then (obj.udlRawSetText or obj.SetText)(obj, masked) end
-    end
+    if type(now) ~= "string" or now == "" then return end
+    local rev = ns.stream.rev or 0
+    if obj.udlMaskText == now and obj.udlMaskRev == rev then return end
+    local masked = ns.streamMask(now)
+    if masked ~= now then (obj.udlRawSetText or obj.SetText)(obj, masked) end
+    obj.udlMaskText, obj.udlMaskRev = masked, rev
 end
 
 function G.stWrap(obj)
@@ -3753,7 +3756,12 @@ function G.stWrap(obj)
     obj.udlMask = true
     obj.udlRawSetText = set
     obj.SetText = function(self, value, ...)
-        if ns.stream.on and type(value) == "string" then value = ns.streamMask(value) end
+        if ns.stream.on and type(value) == "string" then
+            value = ns.streamMask(value)
+            self.udlMaskText, self.udlMaskRev = value, ns.stream.rev or 0
+        else
+            self.udlMaskText = nil
+        end
         return set(self, value, ...)
     end
     G.stMaskNow(obj)
@@ -3812,7 +3820,23 @@ function G.stPulse(on)
         self.wait = (self.wait or 0) + (tonumber(elapsed) or 0)
         if self.wait < 0.25 then return end
         self.wait = 0
-        if ns.stream.on then pcall(G.stWalkAll, true) end
+        if not ns.stream.on then return end
+        if G.stWalkedDirty ~= G.stDirty then
+            G.stWalkedDirty = G.stDirty
+            pcall(G.stWalkAll, true)
+            return
+        end
+        local rev = ns.stream.rev or 0
+        if frame and frame.IsShown and frame:IsShown() and frame.udlStShownRev ~= rev then
+            frame.udlStShownRev = rev
+            pcall(G.stWalk, frame, true)
+        end
+        for r in pairs(G.stRoots or {}) do
+            if r ~= frame and r.IsShown and r:IsShown() and r.udlStShownRev ~= rev then
+                r.udlStShownRev = rev
+                pcall(G.stWalk, r, true)
+            end
+        end
     end)
     G.stPulseFrame:Show()
 end
@@ -3832,48 +3856,105 @@ end
 function G.stSync(quiet)
     if not (db and db.ui and me) then return end
     local on = G.featureOn("streamer")
+    local changedNames = false
     if on then
-        local all, n = {}, 0
-        local changedNames = not G.stBuilt or G.stRosterRead ~= roster
-        local prev = G.stSeen or {}
-        local function take(name, val)
-            if type(name) ~= "string" or name == "" then return end
-            if not all[name] then
-                all[name] = val or true
-                n = n + 1
-                if not prev[name] then changedNames = true end
-            end
+        local parts = G.ST_BOOK_PARTS
+        if not parts then
+            parts = {"members", "former", "bans"}
+            G.ST_BOOK_PARTS = parts
         end
-        for k, v in pairs(roster or {}) do
-            take(k, v)
-            if type(v) == "table" and type(v.display) == "string" and v.display ~= "" then take(v.display, true) end
-        end
-        take(me, true)
+        local prev = G.stSeen
+        local need = not G.stBuilt or not prev or G.stRosterRead ~= roster
         local book = db.rosterBook
-        if type(book) == "table" then
-            for _, part in ipairs({"members", "former", "bans"}) do
-                if type(book[part]) == "table" then
-                    for _, e in pairs(book[part]) do
+        if not need then
+            local n = 0
+            local seen = G.stScratch
+            if not seen then
+                seen = {}
+                G.stScratch = seen
+            else
+                for k in pairs(seen) do seen[k] = nil end
+            end
+            for k, v in pairs(roster or {}) do
+                if type(k) == "string" and k ~= "" and not seen[k] then
+                    seen[k] = true
+                    n = n + 1
+                    if not prev[k] then need = true end
+                end
+                if type(v) == "table" and type(v.display) == "string" and v.display ~= "" and not seen[v.display] then
+                    seen[v.display] = true
+                    n = n + 1
+                    if not prev[v.display] then need = true end
+                end
+            end
+            if type(me) == "string" and me ~= "" and not seen[me] then
+                seen[me] = true
+                n = n + 1
+                if not prev[me] then need = true end
+            end
+            if type(book) == "table" then
+                for _, part in ipairs(G.ST_BOOK_PARTS) do
+                    if type(book[part]) == "table" then
+                        for _, e in pairs(book[part]) do
+                            local en = type(e) == "table" and e.name
+                            if type(en) == "string" and en ~= "" and not seen[en] then
+                                seen[en] = true
+                                n = n + 1
+                                if not prev[en] then need = true end
+                            end
+                        end
+                    end
+                end
+                if type(book.log) == "table" then
+                    for _, e in ipairs(book.log) do
+                        local en = type(e) == "table" and e.name
+                        if type(en) == "string" and en ~= "" and not seen[en] then
+                            seen[en] = true
+                            n = n + 1
+                            if not prev[en] then need = true end
+                        end
+                    end
+                end
+            end
+            if n ~= G.stCount then need = true end
+        end
+        if need then
+            local all, n = {}, 0
+            local function take(name, val)
+                if type(name) ~= "string" or name == "" then return end
+                if not all[name] then
+                    all[name] = val or true
+                    n = n + 1
+                end
+            end
+            for k, v in pairs(roster or {}) do
+                take(k, v)
+                if type(v) == "table" and type(v.display) == "string" and v.display ~= "" then take(v.display, true) end
+            end
+            take(me, true)
+            if type(book) == "table" then
+                for _, part in ipairs(G.ST_BOOK_PARTS) do
+                    if type(book[part]) == "table" then
+                        for _, e in pairs(book[part]) do
+                            if type(e) == "table" and type(e.name) == "string" then take(e.name, true) end
+                        end
+                    end
+                end
+                if type(book.log) == "table" then
+                    for _, e in ipairs(book.log) do
                         if type(e) == "table" and type(e.name) == "string" then take(e.name, true) end
                     end
                 end
             end
-            if type(book.log) == "table" then
-                for _, e in ipairs(book.log) do
-                    if type(e) == "table" and type(e.name) == "string" then take(e.name, true) end
-                end
-            end
-        end
-        if n ~= G.stCount then changedNames = true end
-        if changedNames then
             ns.streamNames(all, me)
             G.stCount, G.stBuilt, G.stSeen, G.stRosterRead = n, true, all, roster
+            changedNames = true
         end
     end
     local changed = ns.stream.on ~= on
     ns.stream.on = on
     G.stBadge()
-    G.stPulse(on)
+    if changed or (on and not (G.stPulseFrame and G.stPulseFrame:IsShown())) then G.stPulse(on) end
     if changed and not quiet then
         pcall(refresh)
         if G.drawTrackers then pcall(G.drawTrackers) end
@@ -3887,7 +3968,16 @@ function G.stSync(quiet)
     if on and G.sermonBox and G.sermonBox.names then
         for _, b in ipairs(G.sermonBox.names) do b:SetText("") end
     end
-    if on and (changed or (frame and frame:IsShown())) then pcall(G.stWalkAll) end
+    if on and (changed or changedNames) then
+        G.stDirty = (G.stDirty or 0) + 1
+        G.stWalkedDirty = G.stDirty
+        pcall(G.stWalkAll, not changed)
+        local rev = ns.stream.rev or 0
+        if frame and frame.IsShown and frame:IsShown() then frame.udlStShownRev = rev end
+        for r in pairs(G.stRoots or {}) do
+            if r.IsShown and r:IsShown() then r.udlStShownRev = rev end
+        end
+    end
     if not on or (frame and frame:IsShown()) then G.stCover() end
     return changed
 end
