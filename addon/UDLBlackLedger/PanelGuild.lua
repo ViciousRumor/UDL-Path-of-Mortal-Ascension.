@@ -4531,8 +4531,9 @@ function G.makeMinimapButton()
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText("The Black Ledger", ns.goldText())
+        local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
         local total = 0
-        for _, n in pairs(G.counts or {}) do total = total + n end
+        for k, n in pairs(G.counts or {}) do if not (hide and hide[k]) then total = total + n end end
         GameTooltip:AddLine(total > 0 and (total .. " waiting for you") or "Nothing waiting", ns.bodyText())
         GameTooltip:AddLine("Click to open, right-click for the menu, drag to move.", ns.mutedText())
         GameTooltip:Show()
@@ -4563,8 +4564,9 @@ function G.updateMinimapButton()
         else
             if type(icon.Unlock) == "function" then pcall(icon.Unlock, icon, "UDLBlackLedger") end
         end
+        local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
         local total = 0
-        for _, n in pairs(G.counts or G.badgeCounts()) do total = total + n end
+        for k, n in pairs(G.counts or G.badgeCounts()) do if not (hide and hide[k]) then total = total + n end end
         if G.launcher then G.launcher.text = total > 0 and tostring(total) or "" end
         return
     end
@@ -4574,8 +4576,9 @@ function G.updateMinimapButton()
     local x, y = G.minimapSpot(db.ui.minimapAngle or 225)
     b:ClearAllPoints()
     b:SetPoint("CENTER", Minimap, "CENTER", x, y)
+    local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
     local total = 0
-    for _, n in pairs(G.counts or G.badgeCounts()) do total = total + n end
+    for k, n in pairs(G.counts or G.badgeCounts()) do if not (hide and hide[k]) then total = total + n end end
     b.badge:SetText(total > 0 and tostring(total) or "")
 end
 
@@ -5687,12 +5690,14 @@ function G.sermonMay(e) return e and e.kind == "Sermon" and not e.cancelled and 
 function G.sermonOpen(e)
     assert(G.sermonMay(e), "Only its organizer or Inner Council leads this Sermon")
     local p = G.sermonBox or G.sermonMake()
-    if p.event ~= e.id then
+    if ns.stream and ns.stream.on then
+        p.event = e.id
+        for _, b in ipairs(p.names) do b:SetText("") end
+    elseif p.event ~= e.id then
         p.event = e.id
         local coming = ns.eventRoster(db, e).coming
         for i, b in ipairs(p.names) do
-            local n = coming[i] and ns.shortName(coming[i].character) or ""
-            b:SetText((ns.stream and ns.stream.on) and ns.streamMask(n) or n)
+            b:SetText(coming[i] and ns.shortName(coming[i].character) or "")
         end
     end
     G.sermonScene(0)

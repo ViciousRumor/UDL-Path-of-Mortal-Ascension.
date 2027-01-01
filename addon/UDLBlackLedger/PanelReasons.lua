@@ -628,13 +628,6 @@ function G.rsTick()
         G.rsHelpSend()
         if now - G.rsBorn >= 120 then G.rsThanks() end
     end
-    if G.rsOn("mastery") then
-        G.rsTellAt = G.rsTellAt or now + math.random(180, 900)
-        if now >= G.rsTellAt then
-            G.rsTellAt = now + 3600
-            if (ns.pvePart(db, "mastery").told or 0) < G.rsNow() - 86400 then G.rsMasteryShare() end
-        end
-    end
 end
 
 -- Practice -------------------------------------------------------------------------------------------------------------

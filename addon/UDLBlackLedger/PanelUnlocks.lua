@@ -58,7 +58,11 @@ function G.ulGone(name) return not G.practice and G.kyGone(name) end
 -- What only this character knows goes to the guild when it changes, and once a week. Held inside instances.
 function G.ulSend(schema, fields)
     local sent = ns.pvePart(db, "ulsent")
-    local sig, now = ns.toJson(fields), G.serverNow()
+    local sigFields = {}
+    for k, v in pairs(fields) do
+        if k ~= "at" then sigFields[k] = v end
+    end
+    local sig, now = ns.toJson(sigFields), G.serverNow()
     local old = sent[schema]
     if old and old.sig == sig and now - old.at < 7 * 86400 then return false end
     if not old and fields.quiet then return false end

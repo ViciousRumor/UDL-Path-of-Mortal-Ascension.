@@ -4216,15 +4216,15 @@ function G.ltAgree()
     G.groupDraw()
     return "You agree: " .. ns.LOOT_RULES[b.loot.rule].line
 end
--- One click by the leader puts the rule in party chat, for members without the Black Ledger.
+-- One click by the leader puts the rule in group chat, for members without the Black Ledger.
 function G.ltTell()
     local b = G.gp
     assert(b and b.loot, "Pick a loot rule first")
     local text = "Loot rule: " .. ns.LOOT_RULES[b.loot.rule].line .. "."
     if G.practice then return G.practiceSay("to the party: " .. text, true) end
-    assert(G.groupSize() > 1, "Join a group first")
-    G.chatLine(text, "PARTY")
-    return "Said in party chat"
+    local channel = assert(G.groupChannel(), "Join a group first")
+    G.chatLine(text, channel)
+    return channel == "RAID" and "Said in raid chat" or channel == "INSTANCE_CHAT" and "Said in instance chat" or "Said in party chat"
 end
 -- The leader is the only one whose rule is heard.
 function G.ltFromLeader(name)

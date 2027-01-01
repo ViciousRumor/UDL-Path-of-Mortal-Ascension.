@@ -1645,7 +1645,7 @@ function G.paintMap()
     pcall(G.painter.marks, "strike-world", WorldMapFrame, strike, size + 6)
     pcall(G.painter.marks, "strike-zone", BattlefieldMapFrame, strike, size + 4)
     -- Overlord's keeps and outposts, when Overlord runs: ours gold, Alliance blue, Horde red.
-    local sites = seen and db.ui.overlordSites ~= false and G.wfSites and ns.warfrontMarks(G.wfSites, G.myGuild()) or none
+    local sites = seen and G.featureOn("warfront") and db.ui.overlordSites ~= false and G.wfSites and ns.warfrontMarks(G.wfSites, G.myGuild()) or none
     pcall(G.painter.marks, "sites-world", WorldMapFrame, sites, size + 4)
     pcall(G.painter.marks, "sites-zone", BattlefieldMapFrame, sites, size + 2)
     -- 0.84.0: UDL's banner on grounds held last week, and the optional pressure tint.
@@ -1667,6 +1667,7 @@ function G.paintMap()
 end
 
 function G.warfrontTick()
+    if not G.featureOn("warfront") then G.wfSites, G.wfPrev = nil, nil; return end
     G.wfCount = (G.wfCount or 0) + 1
     if G.wfCount % 5 ~= 0 then return end
     local O = _G.Overlord

@@ -2921,7 +2921,9 @@ end
 
 function G.undoLetGo(p)
     p.courier.release(p)
-    for _, c in ipairs(p.chat) do pcall(SendChatMessage, c[1], c[2]); G.undoChatSent = (G.undoChatSent or 0) + 1 end
+    for _, c in ipairs(p.chat) do
+        if G.sendChat(c[1], c[2]) then G.undoChatSent = (G.undoChatSent or 0) + 1 end
+    end
 end
 
 -- The line for /blackledger check.
@@ -2943,6 +2945,7 @@ end
 -- next login.
 function G.leaveNow()
     pcall(G.undoSettle)
+    if G.pveTick then pcall(G.pveTick, true) end
     local run = db and ns.runs(db).active
     if run then run.out = time() end
     if courier and not G.practice then courier.leave() end
@@ -3464,13 +3467,16 @@ function G.bannerArrow()
         f.tex:SetTexture("Interface\\Minimap\\MiniMap-QuestArrow")
         f.text = f:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
         f.text:SetPoint("TOP", f, "BOTTOM", 0, 2)
+        G.stRoots = G.stRoots or {}
+        G.stRoots[f] = true
         G.bfArrow = f
     end
     local facing = GetPlayerFacing and select(2, pcall(GetPlayerFacing)) or nil
     if not (G.readable(facing) and type(facing) == "number") then facing = 0 end
     if G.bfArrow.tex.SetRotation then G.bfArrow.tex:SetRotation(-angle - facing) end
     G.bfArrow.turn = -angle - facing
-    G.bfArrow.text:SetText(("%s %d yd"):format(b.by, math.floor(yards + 0.5)))
+    local who = (ns.stream and ns.stream.on) and ns.streamMask(b.by) or b.by
+    G.bfArrow.text:SetText(("%s %d yd"):format(who, math.floor(yards + 0.5)))
     G.bfArrow:Show()
     return yards
 end
@@ -3792,14 +3798,14 @@ function G.stPulse(on)
     end
     if not G.stPulseFrame then
         if not CreateFrame then return end
-        G.stPulseFrame = CreateFrame("Frame", nil, frame)
+        G.stPulseFrame = CreateFrame("Frame", nil, UIParent)
     end
     G.stPulseFrame.wait = 0
     G.stPulseFrame:SetScript("OnUpdate", function(self, elapsed)
         self.wait = (self.wait or 0) + (tonumber(elapsed) or 0)
         if self.wait < 0.25 then return end
         self.wait = 0
-        if ns.stream.on and frame and frame:IsShown() then pcall(G.stWalkAll, true) end
+        if ns.stream.on then pcall(G.stWalkAll, true) end
     end)
     G.stPulseFrame:Show()
 end
@@ -3869,6 +3875,10 @@ function G.stSync(quiet)
         end
         if G.drawDataBar then pcall(G.drawDataBar) end
         if G.refreshMiniBar then pcall(G.refreshMiniBar) end
+        if G.updateMinimapButton then pcall(G.updateMinimapButton) end
+    end
+    if on and G.sermonBox and G.sermonBox.names then
+        for _, b in ipairs(G.sermonBox.names) do b:SetText("") end
     end
     if on and (changed or (frame and frame:IsShown())) then pcall(G.stWalkAll) end
     if not on or (frame and frame:IsShown()) then G.stCover() end
@@ -4274,8 +4284,9 @@ function G.refreshMiniBar(counts)
     G.miniBar.text:SetTextColor(math.min(1, tc[1] * 1.15), math.min(1, tc[2] * 1.15), math.min(1, tc[3] * 1.15))
     local p = db.ui.miniPoint
     if type(p) == "table" then G.miniBar:ClearAllPoints(); G.miniBar:SetPoint(p[1] or "TOP", UIParent, p[2] or "TOP", p[3] or 0, p[4] or -120) end
+    local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
     local total = 0
-    for _, n in pairs(counts or G.badgeCounts()) do total = total + n end
+    for k, n in pairs(counts or G.badgeCounts()) do if not (hide and hide[k]) then total = total + n end end
     G.miniBar.text:SetText("The Black Ledger")
     local open = frame:IsShown()
     G.miniBar.waiting:SetText(total > 0 and (total .. " waiting for you") or (open and "Select to fold" or "Select to open"))
@@ -6220,8 +6231,9 @@ end
 function G.loginCheck()
     G.applyGuildLock()
     if not (db and db.ui and db.ui.openOnLogin) or G.guildGone or frame:IsShown() then return end
+    local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
     local total = 0
-    for _, n in pairs(G.badgeCounts()) do total = total + n end
+    for k, n in pairs(G.badgeCounts()) do if not (hide and hide[k]) then total = total + n end end
     if total > 0 then
         -- 0.256.0 (Decide 254): always Home, never the screen that was open last.
         G.nav, activeView = {tab = "home"}, nil
@@ -7000,7 +7012,14 @@ function G.practiceShadow()
     local function out(what)
         return function(who) G.practiceSay("in the real game this " .. (what:find("%%s") and what:format(tostring(who)) or what) .. ".") end
     end
-    if SendChatMessage then put("SendChatMessage", function(text, kind) G.practiceSay("in the real game this goes to " .. tostring(kind or "say"):lower() .. ": " .. tostring(text)) end) end
+    local function practiceChat(text, kind)
+        G.practiceSay("in the real game this goes to " .. tostring(kind or "say"):lower() .. ": " .. tostring(text))
+    end
+    put("SendChatMessage", practiceChat)
+    if C_ChatInfo then
+        local realChat = C_ChatInfo
+        put("C_ChatInfo", setmetatable({SendChatMessage = practiceChat}, {__index = realChat}))
+    end
     local party = {}
     for name, what in pairs(ns.PRACTICE_CALLS_OUT) do
         if type(_G[name]) == "function" then put(name, out(what)) end
