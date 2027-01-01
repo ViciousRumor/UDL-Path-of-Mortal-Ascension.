@@ -28,7 +28,7 @@ function G.bpTestCmd()
     for _, a in ipairs(ns.pullsAnswers(db)) do print("|cffbb9a6eBlack Ledger:|r " .. a.name .. ": " .. a.line .. ".") end
     assert(not G.practice, "This needs the real game. Type /bl practice end first")
     if not (G.bpInside() and G.groupChannel()) then return "Type it again in a dungeon or raid, in a group" end
-    G.bpArmed = {at = time()}
+    G.bpArmed = {at = G.serverNow()}
     G.bpArmed[G.bpTestKey()] = true
     local said = G.bpTestSend(G.bpTestKey())
     return said .. ". Your next fight and your next boss are tried by themselves"
@@ -83,7 +83,7 @@ function G.bpHold()
         local text = ns.holdText(on, now)
         local sent, no = G.groupSend(text)
         if on and not sent then error("Not sent, " .. tostring(no) .. ". Say hold by voice", 0) end
-        b.sent = {text = text, at = time(), key = G.bpInside() and G.bpTestKey() or nil, on = on}
+        b.sent = {text = text, at = now, key = G.bpInside() and G.bpTestKey() or nil, on = on}
     end
     ns.holdTake(b.holds, me, {at = now, on = on}, now)
     G.bpDraw()
@@ -164,7 +164,7 @@ function G.bpGroupFights()
 end
 function G.bpPullStart(boss)
     if G.practice or not (db and ns.runs(db).active) or not G.bpCounts() or db.ui.pullWay == "target" then return end
-    G.bpPull = {boss = G.readable(boss) and tostring(boss or "Boss") or "Boss", at = time(), game = true}
+    G.bpPull = {boss = G.readable(boss) and tostring(boss or "Boss") or "Boss", at = G.serverNow(), game = true}
     G.bpSeen = nil
     return G.bpPull
 end
@@ -172,7 +172,7 @@ function G.bpPullEnd(won, now)
     local p, run = G.bpPull, db and ns.runs(db).active
     G.bpPull, G.bpSeen = nil, nil
     if not (p and run and G.bpCounts()) then return end
-    now = now or time()
+    now = now or G.serverNow()
     local x = ns.pullDone(db, run, p.boss, now - p.at, won, now)
     -- Right after a boss fight the game may still hide the names of your group, so a round that cannot start is tried again.
     G.bpDue = nil
@@ -344,14 +344,14 @@ function G.bpTrackRows(add)
     if not G.bpOn("breather") then return end
     local run = ns.runs(db).active
     local text, color
-    if run then text, color = ns.closerLine(db, run, G.bpPull, time()) end
+    if run then text, color = ns.closerLine(db, run, G.bpPull, G.serverNow()) end
     if text then add({safeText(text), color}) end
     local r = G.bpRoundNow()
     if r then add({ns.breathLine(r.votes), (ns.breathTop(r.votes)) and "gold" or "red", "bpnow", r.mine and "Change" or "Vote"}) end
 end
 function G.bpTick()
     if not (db and db.ui and me) then return end
-    local now, b = time(), G.bpBook()
+    local now, b = G.serverNow(), G.bpBook()
     pcall(G.bpAuto, now)
     if next(b.holds) and not (G.bpOn("holdpull") and (G.practice or G.groupChannel())) then b.holds, b.sent = {}, nil; G.bpDraw() end
     if b.sent and now - b.sent.at >= ns.HOLD_ECHO then

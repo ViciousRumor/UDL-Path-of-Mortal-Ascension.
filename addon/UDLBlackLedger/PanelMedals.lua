@@ -55,7 +55,7 @@ function G.mdPull(x, won)
 end
 -- A boss is dead: a new best on the end boss, and a clear to look at once everyone has had a moment to fall.
 function G.mdBoss(name)
-    local run = ns.runs(db).active
+    local run = G.runSync and G.runSync(ns.runs(db).active) or ns.runs(db).active
     if not (run and G.mdOn("medals") and G.mdMates(run)) then return end
     local last = run.bosses[#run.bosses]
     if last and last.name == name and not run.mdBest and G.featureOn("ghostrun") then
@@ -66,7 +66,7 @@ function G.mdBoss(name)
             G.mdAward("best", run, ("%s in %s, %s ahead of the guild's best"):format(run.place, ns.clock(s), ns.clock(best.s - s)))
         end
     end
-    if run.kind == "party" and not run.mdClear and ns.isFinalBoss(run.place, name) then run.mdClear = time() end
+    if run.kind == "party" and not run.mdClear and ns.isFinalBoss(run.place, name) then run.mdClear = G.serverNow() end
 end
 -- Who lies dead in your party now. The run remembers it.
 function G.mdScan(run)
@@ -105,7 +105,7 @@ function G.mdTick()
     local run = ns.runs(db).active
     if G.practice or not (run and run.kind == "party" and G.mdOn("medals") and G.instanceKind() == "party") then return end
     G.mdScan(run)
-    if run.mdClear and time() - run.mdClear >= 3 and not G.inCombat then G.mdClear(run) end
+    if run.mdClear and G.serverNow() - run.mdClear >= 3 and not G.inCombat then G.mdClear(run) end
 end
 function G.mdRunEnds()   -- out of the door before the moment was over
     local run = ns.runs(db).active
@@ -271,7 +271,7 @@ end
 function G.mdPracticeRun(P, place, kind, ago)
     local mate = ns.practiceMate(P.as.name)
     P.party = {mate, P.as.name == "Mournel" and "Ashgrave" or "Mournel"}
-    return ns.runStart(db, time() - ago, place, kind, P.party)
+    return ns.runStart(db, G.serverNow() - ago, place, kind, P.party)
 end
 function G.mdPracticeEnd(P) ns.runs(db).active, P.party = nil, nil; G.bpPull = nil; G.groupDraw() end
 function G.practiceMedals()
@@ -283,18 +283,19 @@ function G.practiceMedals()
     if step == "first" then
         ns.pvePart(db, "pulltotal")[ns.plainName(place) .. "|" .. ns.plainName("Practice boss")] = nil
         ns.medals(db).first[ns.plainName(place) .. "|" .. ns.plainName("Practice boss")] = nil
-        G.bpPull = {boss = "Practice boss", at = time() - 90}
-        G.bpPullEnd(true, time())
+        G.bpPull = {boss = "Practice boss", at = G.serverNow() - 90}
+        G.bpPullEnd(true, G.serverNow())
         line = "the Practice boss died on the first pull ever. First try pays once for each boss"
     elseif step == "fell" or step == "chain" then
         ns.pvePart(db, "paid").medalfell = nil
-        run.mdSaw, run.mdClear = true, time()
+        run.mdSaw, run.mdClear = true, G.serverNow()
         if step == "chain" then G.mdAward("fell", run, place .. " cleared with no deaths", nil, "The Unbroken Chain pays for it") else G.mdClear(run) end
         line = step == "fell" and "a dungeon cleared and nobody died. It pays once a day" .. ". " .. ns.backAt(G.serverNow()) or "the same with The Unbroken Chain kept. The medal shows, and the Bone Card pays"
     else
-        ns.ghosts(db)[place] = {[final] = {s = 2700, by = P.party[1], at = time()}}
-        run.bosses = {{name = final, at = time()}}
-        run.mdClear = time()
+        local now = G.serverNow()
+        ns.ghosts(db)[place] = {[final] = {s = 2700, by = P.party[1], at = now}}
+        run.bosses = {{name = final, at = now}}
+        run.mdClear = now
         G.mdBoss(final)
         line = "you beat the guild's Ghost run time to the end boss. The count stands on Souls of the Slain"
     end
@@ -310,8 +311,9 @@ function G.practiceRiseAgain()
     local run, line = ns.runs(db).active, nil
     if step ~= "wipe" and not (run and P.riseRun) then P.steps.rise.n = 0; return false, "The practice raid is gone. Type /bl practice riseagain to start again." end
     local function pull(secs, won)
-        G.bpPull = {boss = "Practice boss", at = time() - secs}
-        return G.bpPullEnd(won, time())
+        local now = G.serverNow()
+        G.bpPull = {boss = "Practice boss", at = now - secs}
+        return G.bpPullEnd(won, now)
     end
     if step == "wipe" then
         G.mdPracticeRun(P, "Practice raid", "raid", 1800)

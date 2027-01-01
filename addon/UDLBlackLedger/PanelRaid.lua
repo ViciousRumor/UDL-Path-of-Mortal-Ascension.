@@ -2799,13 +2799,13 @@ function G.lpEndBox(e)
 end
 function G.rrPullStart(boss)
     if G.practice or not (db and ns.runs(db).active) then return end
-    G.rrPulling = {boss = G.readable(boss) and tostring(boss) or "Boss", at = time()}
+    G.rrPulling = {boss = G.readable(boss) and tostring(boss) or "Boss", at = G.serverNow()}
 end
 function G.rrPullEnd(boss, won)
     local p, a = G.rrPulling, db and ns.runs(db).active
     G.rrPulling = nil
     local okWon = G.readable(won) and (won == 1 or won == true) or false
-    if p and a and a.kind == "raid" then return ns.pullAdd(db, a.place, p.boss, p.at, time(), okWon) end
+    if p and a and a.kind == "raid" then return ns.pullAdd(db, a.place, p.boss, p.at, G.serverNow(), okWon) end
 end
 -- Once when one more pull fits, and once at the end. Never in the middle of a pull.
 function G.lpTick(boss, e, there)

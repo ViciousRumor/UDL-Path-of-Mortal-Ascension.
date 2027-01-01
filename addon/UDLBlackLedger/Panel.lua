@@ -1140,32 +1140,50 @@ end
 G.HEART_FILES = {soft = "heartbeat-soft", medium = "heartbeat", loud = "heartbeat-loud"}
 
 -- Dungeon and raid runs (Runs.lua): started and ended by entering and leaving, filled in as you go.
+-- Upgrade an open run saved on the PC clock to the server clock once.
+function G.runSync(a)
+    if type(a) ~= "table" or a.clock == "server" then return a end
+    local off = G.serverNow() - time()
+    if off ~= 0 then
+        if type(a.start) == "number" then a.start = a.start + off end
+        if type(a.out) == "number" then a.out = a.out + off end
+        if type(a.ended) == "number" then a.ended = a.ended + off end
+        for _, b in ipairs(a.bosses or {}) do
+            if type(b) == "table" and type(b.at) == "number" then b.at = b.at + off end
+        end
+    end
+    a.clock = "server"
+    return a
+end
 function G.trackRun()
     if not db then return end
     local kind = G.instanceKind()
     local place = G.safeVal(GetInstanceInfo) or G.zoneName()
-    local active = ns.runs(db).active
+    local active = G.runSync(ns.runs(db).active)
     local inRun = kind == "party" or kind == "raid"
+    local now = G.serverNow()
     -- 0.228.0: a death and the run back as a ghost do not end the run. It ends when you leave alive.
     -- 0.253.0: you logged out in there. After half an hour, or when you come back outside, the run ended as you left. It
     -- used to go on through the night, and the guild read of a run of 561 minutes.
     local out = active and tonumber(active.out)
-    if out and time() - out > ns.RUN_AWAY then active.ended = out; G.finishRun(); active, out = nil, nil end
+    if out and now - out > ns.RUN_AWAY then active.ended = out; G.finishRun(); active, out = nil, nil end
     if active and not inRun and G.safeBool(UnitIsDeadOrGhost, "player") then return end
     if active and (not inRun or active.place ~= place) then active.ended = out; G.finishRun()
     elseif active then active.out = nil end
-    if inRun and not ns.runs(db).active then ns.runStart(db, G.serverNow(), place, kind, G.groupGuildmates()) end
+    if inRun and not ns.runs(db).active then ns.runStart(db, now, place, kind, G.groupGuildmates()) end
     if inRun then ns.runRanks(db, G.groupRanks()) end
 end
 function G.finishRun()
-    local recap = ns.runEnd(db, G.serverNow())
+    G.runSync(ns.runs(db).active)
+    local now = G.serverNow()
+    local recap = ns.runEnd(db, now)
     -- A Bone Deck hand ends with its leader's run.
     local hand = ns.rites(db).hand
     if hand and hand.mine then
         -- A visit too short to be a run drops the hand.
         if recap and hand.live and hand.door and #ns.riteStillIn(hand) > 0 then
             -- A door hand waits for the party's held reports before it becomes a Rite Record.
-            hand.closing = {minutes = recap.minutes, bosses = recap.bosses, start = recap.start, at = time()}
+            hand.closing = {minutes = recap.minutes, bosses = recap.bosses, start = recap.start, at = now}
             pcall(G.riteDraw)
         elseif recap and hand.live then pcall(G.riteClose, recap) else pcall(G.riteDecline) end
     elseif hand and hand.door and hand.bound then
@@ -1180,8 +1198,8 @@ function G.finishRun()
     G.notice("records", "Black Ledger: Run complete. " .. ns.runText(recap) .. "." .. extra)
     if db.ui.runAlerts ~= false then pcall(G.bigAlert, ("%s: %d min, %d boss%s.%s"):format(recap.place, recap.minutes, #recap.bosses, #recap.bosses == 1 and "" or "es", extra), ns.lookColor(db.ui, "runs")) end
     if courier and G.guildOK() and #(recap.with or {}) > 0 then
-        local json = ns.buildRun(me, recap, time())
-        ns.receiveRun(db, ns.decode(json), me, roster, time())
+        local json = ns.buildRun(me, recap, now)
+        ns.receiveRun(db, ns.decode(json), me, roster, now)
         courier.broadcast(json)
     end
 end
@@ -1406,7 +1424,8 @@ function G.notice(kind, text, private)
     if G.playFacts and kind=="records" and not G.practice then
         pcall(function()
             local rc=db.runs and db.runs.list and db.runs.list[1]
-            if rc and rc.kind=="party" and rc.ended and math.abs(time()-rc.ended)<=2
+            local now=G.serverNow and G.serverNow() or time()
+            if rc and rc.kind=="party" and rc.ended and math.abs(now-rc.ended)<=2
                 and text:find(G.cleanLine(ns.streamText(ns.runText(rc))):sub(1,60),1,true) then
                 G.playFacts.recapStart=rc.start
                 G.playFacts.recapWord=text:find("Black Ledger: Run complete.",1,true)==1 and 1 or 2
@@ -4172,7 +4191,8 @@ function G.refreshRuns()
     local rows, go = {}, {}
     pcall(G.questRunRows, rows, go)
     if r.active then
-        rows[#rows+1] = ("In a run now: %s, %d min so far, %d boss%s down."):format(safeText(r.active.place), math.floor((time() - r.active.start) / 60),
+        G.runSync(r.active)
+        rows[#rows+1] = ("In a run now: %s, %d min so far, %d boss%s down."):format(safeText(r.active.place), math.max(0, math.floor((G.serverNow() - r.active.start) / 60)),
             #r.active.bosses, #r.active.bosses == 1 and "" or "es")
         rows[#rows+1] = ""
     end
@@ -5430,14 +5450,14 @@ G.oldGtRunExtra = G.runExtra
 function G.runExtra(out, max)
     if G.featureOn("ghostrun") then
         local d = G.gtDb()
-        local a = (G.gtSample and G.gtSample.run) or ns.runs(db).active
-        for _, l in ipairs(ns.ghostLines(d, a, G.gtSample and G.gtSample.now or time(), me)) do if #out < max - 1 then out[#out+1] = l end end
+        local a = (G.gtSample and G.gtSample.run) or G.runSync(ns.runs(db).active)
+        for _, l in ipairs(ns.ghostLines(d, a, G.gtSample and G.gtSample.now or G.serverNow(), me)) do if #out < max - 1 then out[#out+1] = l end end
     end
     if G.oldGtRunExtra then G.oldGtRunExtra(out, max) end
 end
 G.oldGtDungeonBoss = G.onDungeonBoss
 function G.onDungeonBoss(name)
-    local a = ns.runs(db).active
+    local a = G.runSync(ns.runs(db).active)
     if a and G.featureOn("ghostrun") then
         local last = a.bosses[#a.bosses]
         if last and last.name == name then
@@ -5450,7 +5470,7 @@ end
 -- Out of the dungeon: the times go to the guild, as the run itself does.
 G.oldGtFinishRun = G.finishRun
 function G.finishRun()
-    local a = ns.runs(db).active
+    local a = G.runSync(ns.runs(db).active)
     local splits = a and ns.runSplits(a) or {}
     local place, start = a and a.place, a and a.start
     G.oldGtFinishRun()

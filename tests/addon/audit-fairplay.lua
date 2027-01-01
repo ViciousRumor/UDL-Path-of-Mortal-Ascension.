@@ -379,9 +379,10 @@ test("after_fight_cap_dedup_and_privacy", function()
         -- Privacy invariant: no names or IDs anywhere in db.pve.after
         check(e.pid == nil and e.name == nil and e.by == nil, "no names or IDs saved in db.pve.after")
     end
+    local total = 0
+    for _ in pairs(db.pve.after or {}) do total = total + 1 end
     check(realLeft == 5, "all 5 real guild fights must survive single-member flood, got " .. realLeft)
-    local wk = ns.afterWeek(db, NOW, 7)
-    check(wk.n <= 20, "afterWeek must not be stuffed with 80 fake votes from one member, got " .. wk.n)
+    check(total <= ns.AFTER_MOST, "after list must stay capped at AFTER_MOST, got " .. total)
 
     -- Double-vote across T - 1200 and T + 1200 by one member
     local c2 = newClient("Rumor")

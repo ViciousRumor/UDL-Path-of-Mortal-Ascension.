@@ -65,7 +65,7 @@ ns.SAVED_HOLDS = {
     outbox = {json = "string", created = "number", to = "table"}, events = {startsAt = "string"}, bounties = {placedAt = "string", expiresOn = "string", target = "string", gold = "number"},
     attendance = {startsAt = "string", names = "table", present = "table"},
     petitions = {character = "string", questId = "string", json = "string"},
-    seals = {json = "string", sealers = "table"},
+    seals = {sealers = "table"},
     wars = {guild = "string", us = "table", them = "table"},
     waitingNotes = {draftId = "string", json = "string", sender = "string", at = "number"},
     waitingCampaignDeeds = {key = "string", json = "string", sender = "string", at = "number"},
@@ -110,6 +110,17 @@ function ns.mendSaved(db)
                 if (type(row[part]) ~= kind or kind == "number" and not finite(row[part])) and db[k][id] then
                     db[k][id] = nil; n = n + 1
                 end
+            end
+        end
+    end
+    if db.seals then
+        for id, row in pairs(db.seals) do
+            local hasJson = type(row.json) == "string"
+            local hasWithdrawn = type(row.withdrawn) == "string"
+            if not (hasJson or hasWithdrawn)
+                or (row.json ~= nil and not hasJson)
+                or (row.withdrawn ~= nil and not hasWithdrawn) then
+                db.seals[id] = nil; n = n + 1
             end
         end
     end

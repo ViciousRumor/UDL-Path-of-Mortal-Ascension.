@@ -749,7 +749,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
     if record.schema == "udl.hunted-ask" or record.schema == "udl.hunted-ladder" then return ns.receiveHunted(db, record, sender, me, roster, time()) end
     if record.schema == "udl.crown" then return ns.receiveCrown(db, record, sender, roster, time()) end
     if record.schema == "udl.bond" then return ns.receiveBond(db, record, sender, roster, GetServerTime and GetServerTime() or time(), me) end
-    if record.schema == "udl.bonerite" then return ns.receiveRite(db, record, sender, roster, time(), me) end
+    if record.schema == "udl.bonerite" then return ns.receiveRite(db, record, sender, roster, GetServerTime and GetServerTime() or time(), me) end
     if record.schema == "udl.questlog" then return ns.receiveQuestLog(db, record, sender, roster, time()) end
     if record.schema == "udl.battle" then return ns.receiveBattle(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.battle-tally" then return ns.receiveTally(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
@@ -825,7 +825,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
         return ns.receiveSocial(db, json, record, sender, me, roster)
     end
     if record.schema == "udl.boss-rule" then return ns.receiveBossRule(db, json, record, sender, roster) end
-    if record.schema == "udl.run" then return ns.receiveRun(db, record, sender, roster, time()) end
+    if record.schema == "udl.run" then return ns.receiveRun(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.gank" then return ns.receiveGank(db, record, sender, roster, time()) end
     if record.schema == "udl.fight" then return ns.receiveFight(record, sender, roster, time()) end
     if record.schema == "udl.roster-log" then return ns.receiveRosterLog(db, record, sender, me, roster) end

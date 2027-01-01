@@ -748,8 +748,8 @@ function G.cwRunHere(place, party, bosses)
     G.practice.party = party
     G.groupReset()
     ns.runs(db).active = nil
-    ns.runStart(db, time() - 600, place, "party", party)
-    for _, b in ipairs(bosses or {}) do ns.runBoss(db, b, time() - 60) end
+    ns.runStart(db, G.serverNow() - 600, place, "party", party)
+    for _, b in ipairs(bosses or {}) do ns.runBoss(db, b, G.serverNow() - 60) end
 end
 function G.cwRunLeft() ns.runs(db).active = nil; G.groupReset(); G.practice.party = nil end
 function G.practiceTonight()
@@ -857,7 +857,7 @@ function G.practiceLearn()
         G.gp = keep or G.groupBook()
         G.gp.slow, G.gp.slowMine = {[1] = 1, [2] = 1, [G.gp.token] = 1}, true
         local final = G.cwFinal(place)
-        ns.runBoss(db, final, time())
+        ns.runBoss(db, final, G.serverNow())
         local souls = G.cwLearnDone(final)
         line = souls > 0 and ("%s is dead: %d Souls for each of you, once a day"):format(final, souls) .. ". " .. ns.backAt(G.serverNow()) or final .. " is dead. Today's Souls were paid before" .. ". " .. ns.backAt(G.serverNow())
         G.cwRunLeft()

@@ -2972,7 +2972,10 @@ function G.leaveNow()
     pcall(G.undoSettle)
     if G.pveTick then pcall(G.pveTick, true) end
     local run = db and ns.runs(db).active
-    if run then run.out = time() end
+    if run then
+        if G.runSync then G.runSync(run) end
+        run.out = G.serverNow()
+    end
     if courier and not G.practice then courier.leave() end
 end
 
@@ -3792,32 +3795,136 @@ function G.stWrap(obj)
         end
         return set(self, value, ...)
     end
+    local fmt = obj.SetFormattedText
+    if type(fmt) == "function" then
+        obj.udlRawSetFormattedText = fmt
+        obj.SetFormattedText = function(self, pattern, ...)
+            local res = fmt(self, pattern, ...)
+            if ns.stream.on then G.stMaskNow(self) end
+            return res
+        end
+    end
+    if not obj.udlStObjShow then
+        obj.udlStObjShow = true
+        local rawShow = obj.Show
+        if type(rawShow) == "function" then
+            obj.Show = function(self, ...)
+                if ns.stream and ns.stream.on then G.stMaskNow(self) end
+                return rawShow(self, ...)
+            end
+        end
+        local rawSetShown = obj.SetShown
+        if type(rawSetShown) == "function" then
+            obj.SetShown = function(self, shown, ...)
+                if shown and ns.stream and ns.stream.on then G.stMaskNow(self) end
+                return rawSetShown(self, shown, ...)
+            end
+        end
+    end
     G.stMaskNow(obj)
 end
 
-function G.stWalkRegions(...)
-    for i = 1, select("#", ...) do
-        local r = select(i, ...)
-        if type(r) == "table" and r.GetObjectType and r:GetObjectType() == "FontString" then
-            if not r.udlMask then G.stWrap(r) else G.stMaskNow(r) end
+function G.stHookFrame(f)
+    if type(f) ~= "table" or f.udlStHooked then return end
+    f.udlStHooked = true
+    local rawFS = f.CreateFontString
+    if type(rawFS) == "function" then
+        f.CreateFontString = function(self, ...)
+            local fs = rawFS(self, ...)
+            if fs and ns.stream and ns.stream.on and not fs.udlMask then G.stWrap(fs) end
+            return fs
+        end
+    end
+    local rawShow = f.Show
+    if type(rawShow) == "function" then
+        f.Show = function(self, ...)
+            if ns.stream and ns.stream.on then
+                G.stPending = G.stPending or setmetatable({}, {__mode = "k"})
+                G.stPending[self] = true
+            end
+            return rawShow(self, ...)
+        end
+    end
+    local rawSetShown = f.SetShown
+    if type(rawSetShown) == "function" then
+        f.SetShown = function(self, shown, ...)
+            if shown and ns.stream and ns.stream.on then
+                G.stPending = G.stPending or setmetatable({}, {__mode = "k"})
+                G.stPending[self] = true
+            end
+            return rawSetShown(self, shown, ...)
         end
     end
 end
 
-function G.stWalkChildren(shownOnly, ...)
-    for i = 1, select("#", ...) do
-        local child = select(i, ...)
-        if type(child) == "table" then
-            if child.GetObjectType and G.ST_KINDS[child:GetObjectType()] then
-                if not child.udlMask then G.stWrap(child) else G.stMaskNow(child) end
-            end
-            G.stWalk(child, shownOnly)
-        end
+function G.stRegister(f)
+    if type(f) ~= "table" then return end
+    G.stRoots = G.stRoots or setmetatable({}, {__mode = "k"})
+    G.stRoots[f] = true
+    G.stPending = G.stPending or setmetatable({}, {__mode = "k"})
+    G.stPending[f] = true
+    G.stDirty = (G.stDirty or 0) + 1
+    G.stHookFrame(f)
+end
+
+function G.stWalkRegion(r)
+    if type(r) == "table" and r.GetObjectType and r:GetObjectType() == "FontString" then
+        if not r.udlMask then G.stWrap(r) else G.stMaskNow(r) end
     end
+end
+
+function G.stWalkRegions(...)
+    local n = select("#", ...)
+    if n == 0 then return end
+    if n == 1 then G.stWalkRegion(...) return end
+    if n == 2 then local a, b = ...; G.stWalkRegion(a); G.stWalkRegion(b) return end
+    if n <= 8 then
+        local a, b, c, d, e, f, g, h = ...
+        G.stWalkRegion(a); G.stWalkRegion(b); G.stWalkRegion(c)
+        if d then G.stWalkRegion(d) end
+        if e then G.stWalkRegion(e) end
+        if f then G.stWalkRegion(f) end
+        if g then G.stWalkRegion(g) end
+        if h then G.stWalkRegion(h) end
+        return
+    end
+    local list = {...}
+    for i = 1, n do G.stWalkRegion(list[i]) end
+end
+
+function G.stWalkChild(shownOnly, child)
+    if type(child) ~= "table" then return end
+    G.stHookFrame(child)
+    if shownOnly and child.IsShown and not child:IsShown() then return end
+    if child.GetObjectType and G.ST_KINDS[child:GetObjectType()] then
+        if not child.udlMask then G.stWrap(child) else G.stMaskNow(child) end
+    end
+    if child.GetRegions then G.stWalkRegions(child:GetRegions()) end
+    if child.GetChildren then G.stWalkChildren(shownOnly, child:GetChildren()) end
+end
+
+function G.stWalkChildren(shownOnly, ...)
+    local n = select("#", ...)
+    if n == 0 then return end
+    if n == 1 then G.stWalkChild(shownOnly, ...) return end
+    if n == 2 then local a, b = ...; G.stWalkChild(shownOnly, a); G.stWalkChild(shownOnly, b) return end
+    if n <= 8 then
+        local a, b, c, d, e, f, g, h = ...
+        G.stWalkChild(shownOnly, a); G.stWalkChild(shownOnly, b); G.stWalkChild(shownOnly, c)
+        if d then G.stWalkChild(shownOnly, d) end
+        if e then G.stWalkChild(shownOnly, e) end
+        if f then G.stWalkChild(shownOnly, f) end
+        if g then G.stWalkChild(shownOnly, g) end
+        if h then G.stWalkChild(shownOnly, h) end
+        return
+    end
+    local list = {...}
+    for i = 1, n do G.stWalkChild(shownOnly, list[i]) end
 end
 
 function G.stWalk(parent, shownOnly)
     if type(parent) ~= "table" then return end
+    G.stHookFrame(parent)
     if shownOnly and parent.IsShown and not parent:IsShown() then return end
     if parent.GetRegions then G.stWalkRegions(parent:GetRegions()) end
     if parent.GetChildren then G.stWalkChildren(shownOnly, parent:GetChildren()) end
@@ -3828,9 +3935,14 @@ function G.stWalkAll(shownOnly)
     for r in pairs(G.stRoots or {}) do
         if r ~= frame and (not shownOnly or not r.IsShown or r:IsShown()) then G.stWalk(r, shownOnly) end
     end
+    for _, r in pairs(G.trackerFrames or {}) do
+        if r and r ~= frame and not (G.stRoots and G.stRoots[r]) and (not shownOnly or not r.IsShown or r:IsShown()) then
+            G.stWalk(r, shownOnly)
+        end
+    end
 end
 
--- While the mode is on, new rows are found four times a second.
+-- While the mode is on, newly created or shown widgets are masked within a quarter second.
 function G.stPulse(on)
     if not on then
         if G.stPulseFrame then
@@ -3849,10 +3961,21 @@ function G.stPulse(on)
         if self.wait < 0.25 then return end
         self.wait = 0
         if not ns.stream.on then return end
-        if G.stWalkedDirty ~= G.stDirty then
+        local pending = G.stPending
+        if pending and next(pending) then
+            local todo = {}
+            for f in pairs(pending) do
+                todo[#todo + 1] = f
+                pending[f] = nil
+            end
+            for i = 1, #todo do
+                local f = todo[i]
+                if not f.IsShown or f:IsShown() then pcall(G.stWalk, f, true) end
+            end
+            G.stWalkedDirty = G.stDirty
+        elseif G.stWalkedDirty ~= G.stDirty then
             G.stWalkedDirty = G.stDirty
             pcall(G.stWalkAll, true)
-            return
         end
         local rev = ns.stream.rev or 0
         if frame and frame.IsShown and frame:IsShown() and frame.udlStShownRev ~= rev then
@@ -3861,6 +3984,12 @@ function G.stPulse(on)
         end
         for r in pairs(G.stRoots or {}) do
             if r ~= frame and r.IsShown and r:IsShown() and r.udlStShownRev ~= rev then
+                r.udlStShownRev = rev
+                pcall(G.stWalk, r, true)
+            end
+        end
+        for _, r in pairs(G.trackerFrames or {}) do
+            if r and r ~= frame and r.IsShown and r:IsShown() and r.udlStShownRev ~= rev then
                 r.udlStShownRev = rev
                 pcall(G.stWalk, r, true)
             end
@@ -3999,11 +4128,15 @@ function G.stSync(quiet)
     if on and (changed or changedNames) then
         G.stDirty = (G.stDirty or 0) + 1
         G.stWalkedDirty = G.stDirty
+        if G.stPending then for k in pairs(G.stPending) do G.stPending[k] = nil end end
         pcall(G.stWalkAll, not changed)
         local rev = ns.stream.rev or 0
         if frame and frame.IsShown and frame:IsShown() then frame.udlStShownRev = rev end
         for r in pairs(G.stRoots or {}) do
             if r.IsShown and r:IsShown() then r.udlStShownRev = rev end
+        end
+        for _, r in pairs(G.trackerFrames or {}) do
+            if r and r.IsShown and r:IsShown() then r.udlStShownRev = rev end
         end
     end
     if not on or (frame and frame:IsShown()) then G.stCover() end
@@ -9486,7 +9619,7 @@ function G.helperEvents()
         local active,rc=book(run.active),book(book(run.list)[1])
         e.dStart=active.kind=="party" and num(active.start) or 0
         e.dLast=rc.kind=="party" and num(rc.start) or 0
-        e.dAt=time and time() or 0
+        e.dAt=G.serverNow and G.serverNow() or (time and time() or 0)
         local boss=book(book(db.gameTest).bosstalk)
         e.bosstalk,e.bosstalkNo,e.bosstalkMs=num(boss.yes),num(boss.no),num(boss.last)
         e.dArm=num(book(G.bpArmed).at)

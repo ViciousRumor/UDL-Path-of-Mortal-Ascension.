@@ -16,7 +16,7 @@ end
 ns.RUN_AWAY = 1800   -- logged out in a dungeon for longer than this ends the run
 function ns.runStart(db, now, place, kind, with)
     local r = ns.runs(db)
-    r.active = {place = place, kind = kind, start = now, bosses = {}, deaths = 0, loot = {}, with = {}}
+    r.active = {place = place, kind = kind, start = now, clock = "server", bosses = {}, deaths = 0, loot = {}, with = {}}
     for _, n in ipairs(with or {}) do r.active.with[#r.active.with+1] = n end
     return r.active
 end

@@ -26,11 +26,16 @@ ns.PANEL_FILES = {"PanelStart.lua", "PanelShared.lua", "PanelPath.lua", "PanelGu
 -- is not the member's own: a box is kept only while it says something else. G.typedSave and G.typedBack in PanelShared.lua.
 G.typedBoxes = {}
 G.stRoots = setmetatable({}, {__mode = "k"})
+G.stPending = setmetatable({}, {__mode = "k"})
 rawset(ns.panelEnv, "CreateFrame", function(kind, ...)
     local _, parent = ...
     local x = _G.CreateFrame(kind, ...)
     if parent and parent == _G.UIParent then G.stRoots[x] = true end
     G.stDirty = (G.stDirty or 0) + 1
+    if ns.stream and ns.stream.on then
+        G.stPending[x] = true
+        if G.stHookFrame then G.stHookFrame(x) end
+    end
     if kind == "EditBox" then
         local set = x.SetText
         x.udlSet = set

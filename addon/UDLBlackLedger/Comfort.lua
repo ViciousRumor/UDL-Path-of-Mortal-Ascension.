@@ -162,7 +162,6 @@ ns.AFTER_WINDOW = 2 * 3600      -- seconds after a fight in which answers are ta
 ns.AFTER_SAME = 1200            -- answers for one place within this many seconds are one fight
 ns.AFTER_KEEP = 14              -- days
 ns.AFTER_MOST = 80              -- maximum fights kept in db.pve.after
-ns.AFTER_PER_SENDER = 8         -- maximum fights one member may open per session
 -- Memory-only per-member vote deduplication and live-fight tracking: never written to SavedVariables.
 local afterSeen = setmetatable({}, {__mode = "k"})
 local afterLive = setmetatable({}, {__mode = "k"})
@@ -185,7 +184,7 @@ local function afterFindFight(all, where, ended)
     all[k] = e
     return k, e, true
 end
-local function afterCap(all, now)
+local function afterCap(all, now, byMap)
     local cutoff = now and (now - ns.AFTER_KEEP * DAY) or nil
     local count = 0
     for k, e in pairs(all) do
@@ -196,12 +195,52 @@ local function afterCap(all, now)
             count = count + 1
         end
     end
-    if count > ns.AFTER_MOST and ns.newestStay then
-        local rows = {}
-        for k, e in pairs(all) do
-            rows[#rows + 1] = {at = tonumber(e.ended) or 0, key = k, drop = function() all[k] = nil end}
+    if byMap then
+        for who, mine in pairs(byMap) do
+            local any = false
+            for fk in pairs(mine) do
+                if all[fk] then any = true else mine[fk] = nil end
+            end
+            if not any then byMap[who] = nil end
         end
-        ns.newestStay(rows, ns.AFTER_MOST)
+    end
+    while count > ns.AFTER_MOST do
+        local dropKey, dropAt, most = nil, nil, 0
+        if byMap then
+            for _, mine in pairs(byMap) do
+                local n = 0
+                for fk in pairs(mine) do if all[fk] then n = n + 1 end end
+                if n > most then
+                    most = n
+                    dropKey, dropAt = nil, nil
+                end
+                if n == most and n > 0 then
+                    for fk in pairs(mine) do
+                        local e = all[fk]
+                        if e then
+                            local at = tonumber(e.ended) or 0
+                            if not dropKey or at < dropAt or (at == dropAt and fk < dropKey) then
+                                dropKey, dropAt = fk, at
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        if not dropKey then
+            for fk, e in pairs(all) do
+                local at = tonumber(e.ended) or 0
+                if not dropKey or at < dropAt or (at == dropAt and fk < dropKey) then
+                    dropKey, dropAt = fk, at
+                end
+            end
+        end
+        if not dropKey then break end
+        all[dropKey] = nil
+        if byMap then
+            for _, mine in pairs(byMap) do mine[dropKey] = nil end
+        end
+        count = count - 1
     end
 end
 local function afterOwnBook(db, create)
@@ -284,7 +323,7 @@ function ns.afterClean(db, now, resetSession)
             if ended > (f.ended or 0) then f.ended = ended end
         end
     end
-    afterCap(all, now)
+    afterCap(all, now, afterBy[db])
 end
 function ns.afterPart(db)
     local all = ns.pvePart(db, "after")
@@ -327,14 +366,8 @@ ns.addPveRecord("udl.after", {feature = "afterfight", keep = ns.AFTER_KEEP * DAY
         end
     end
     if not fk then
-        -- Limit how many new fights one member may open so one sender cannot evict other guildmates' fights.
         local mine = byMap[whoKey]
         if not mine then mine = {}; byMap[whoKey] = mine end
-        local openCount = 0
-        for mk in pairs(mine) do
-            if all[mk] then openCount = openCount + 1 else mine[mk] = nil end
-        end
-        if openCount >= ns.AFTER_PER_SENDER then return nil, "too many answers" end
         fk, f, created = afterFindFight(all, where, ended)
         mine[fk] = true
     end
@@ -368,7 +401,7 @@ ns.addPveRecord("udl.after", {feature = "afterfight", keep = ns.AFTER_KEEP * DAY
         own[fk] = {place = where, ended = ended, well = well, wrong = wrong}
         afterOwnCap(db, ctx.now)
     end
-    afterCap(all, ctx.now)
+    afterCap(all, ctx.now, byMap)
     return fk, "after"
 end})
 -- The answers for one fight: the same place, ended within the window of each other.

@@ -102,8 +102,9 @@ G.TRACKERS = {
         lines = function(db, now)
         local r = ns.runs(db)
         local a = r.active
+        if a and G.runSync then G.runSync(a) end
         if a or (G.kySample and G.runExtra) then
-            local out = a and {{("%s - %d min"):format(a.place, math.floor((now - a.start) / 60)), "gold"},
+            local out = a and {{("%s - %d min"):format(a.place, math.max(0, math.floor((G.serverNow() - a.start) / 60))), "gold"},
                 {plural(#a.bosses, "boss"):gsub("bosss", "bosses") .. ", " .. plural(a.deaths, "death")}} or {{"Sample run", "gold"}}
             G.groupRows(out, LINES)
             if a and a.bosses[#a.bosses] then out[#out+1] = {"Last: " .. a.bosses[#a.bosses].name} end
@@ -1029,6 +1030,7 @@ end
 
 local function makeTracker(def)
     local f = CreateFrame("Frame", "UDLBlackLedgerTracker_" .. def.key, UIParent)
+    if G.stRegister then G.stRegister(f) end
     f.udlKey = def.key
     f:SetSize(230, 60)
     f:SetFrameStrata("MEDIUM")
@@ -1702,6 +1704,7 @@ local function count(n) return n .. (n == 1 and " tracker" or " trackers") end
 function G.layoutBarBuild()
     if G.layoutBar then return G.layoutBar end
     local bar = CreateFrame("Frame", "UDLBlackLedgerLayoutBar", UIParent)
+    if G.stRegister then G.stRegister(bar) end
     bar:SetSize(430, 34)
     bar:SetPoint("TOP", UIParent, "TOP", 0, -80)   -- 0.228.0: above the folded window, was -110
     bar:SetFrameStrata("DIALOG")
@@ -1965,6 +1968,7 @@ function G.trackerPartsNow(key)
 end
 local function trackerMenuMake()
     local m = CreateFrame("Frame", "UDLBlackLedgerTrackerOptions", UIParent)
+    if G.stRegister then G.stRegister(m) end
     m:SetFrameStrata("DIALOG")
     m:SetClampedToScreen(true)
     m:EnableMouse(true)
@@ -2678,6 +2682,7 @@ end
 -- An entry in the game's own options (Esc, Options, AddOns) that opens the Black Ledger's Settings.
 do
     local options = CreateFrame("Frame", "UDLBlackLedgerOptions", UIParent)
+    if G.stRegister then G.stRegister(options) end
     options.name = "Black Ledger"
     options:Hide()
     local title = options:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge")
@@ -3267,6 +3272,7 @@ function G.onIntelCast(unit, a, b) pcall(G.ntCast, unit, a, b); return G.oldNtCa
 G.oldNtFinish = G.finishRun
 function G.finishRun()
     local a = G.ntRunNow()
+    if a and G.runSync then G.runSync(a) end
     G.oldNtFinish()
     if a then pcall(G.ntRunOver, a) end
 end

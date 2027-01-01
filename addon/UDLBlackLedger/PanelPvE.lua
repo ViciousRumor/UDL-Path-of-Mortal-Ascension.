@@ -7,7 +7,8 @@ function G.onRunEvent(event, a, b, c, d, e)
     if event == "ENCOUNTER_END" then pcall(G.rrPullEnd, b, e) end
     if not db or not ns.runs(db).active then return end
     if (event == "ENCOUNTER_END" and (e == 1 or e == true)) or event == "BOSS_KILL" then
-        if G.readable(b) and type(b) == "string" and b ~= "" and ns.runBoss(db, b, time()) then
+        G.runSync(ns.runs(db).active)
+        if G.readable(b) and type(b) == "string" and b ~= "" and ns.runBoss(db, b, G.serverNow()) then
             G.can.bossEvents = (G.can.bossEvents or 0) + 1   -- the game may tell one kill twice
             pcall(G.onDungeonBoss, b); pcall(G.phylBoss, b); pcall(G.whisperEvent, "boss", {})
         end
@@ -77,7 +78,7 @@ function G.riteSay(kind, fields)
     if not (hand and courier) then return end
     local to = {}
     for _, n in ipairs(hand.party) do if not ns.sameName(n, me) then to[n] = true end end
-    if next(to) then courier.post(ns.buildBoneRite(me, kind, fields, time()), to, "Bone Deck") end
+    if next(to) then courier.post(ns.buildBoneRite(me, kind, fields, G.serverNow()), to, "Bone Deck") end
 end
 
 function G.riteRevealed(hand)
@@ -95,7 +96,7 @@ end
 function G.riteBroke(key, why)
     local hand = ns.rites(db).hand
     if not ns.riteLive(hand) then return false end
-    if not ns.riteBreak(hand, key, ns.shortName(me), why, time()) then return false end
+    if not ns.riteBreak(hand, key, ns.shortName(me), why, G.serverNow()) then return false end
     G.riteSay("break", {id = hand.id, card = key, why = why})
     G.riteBreakAlert(hand, key, why)
     return true
@@ -107,7 +108,7 @@ function G.riteDied()
     hand.deaths = (hand.deaths or 0) + 1
     local why = ns.shortName(me) .. " died"
     G.riteSay("death", {id = hand.id})
-    if ns.riteBreak(hand, "chain", ns.shortName(me), why, time()) then G.riteBreakAlert(hand, "chain", why) end
+    if ns.riteBreak(hand, "chain", ns.shortName(me), why, G.serverNow()) then G.riteBreakAlert(hand, "chain", why) end
 end
 
 function G.riteLock()
@@ -136,7 +137,7 @@ function G.riteLock()
             assert(ok, ns.riteCard(k).name .. ": " .. tostring(why))
         end
     end
-    local now = time()
+    local now = G.serverNow()
     local week, replay
     local w = d.week and ns.weeklyRite(d.week)
     if w and ns.sameCards(w.cards, d.cards) and (door or ctx.place == w.place or ns.dungeonCouldBe(a and a.place, w.place)) then week, replay = d.week, d.week ~= ns.riteWeek(now) end
@@ -161,7 +162,7 @@ function G.riteAccept()
     assert(not hand.accepted[mine], "You already accepted")
     hand.accepted[mine] = true
     hand.potions = G.potionCount()
-    if #ns.riteWaiting(hand) == 0 then hand.live, hand.liveAt = true, time() end
+    if #ns.riteWaiting(hand) == 0 then hand.live, hand.liveAt = true, G.serverNow() end
     G.riteSay("accept", {id = hand.id})
     G.riteDraw()
     return hand.live and "Accepted. The Rite has begun." or "Accepted. Waiting for the rest of the party."
@@ -190,7 +191,7 @@ function G.riteReward(rec)
     rec.souls = got
     pcall(G.whisperEvent, "rite", {place = rec.place, kept = rec.kept})
     G.alert("riterecord", "Rite Record: " .. ns.riteRecordLine(rec) .. (why and ". " .. why or waits), {subject = rec.id})
-    if ns.riteMarkWorthy(rec) then G.markEarned(ns.earnMark(db, "chain", time())) end
+    if ns.riteMarkWorthy(rec) then G.markEarned(ns.earnMark(db, "chain", G.serverNow())) end
     G.riteDraw()
 end
 
@@ -199,10 +200,10 @@ function G.riteClose(recap)
     local r = ns.rites(db)
     local hand = r.hand
     assert(hand and hand.mine, "Only the leader closes the Rite")
-    local now = time()
+    local now = G.serverNow and G.serverNow() or time()
     if not hand.live or (hand.door and not hand.bound) then return G.riteDecline() end
     recap = recap or hand.closing
-    local a = ns.runs(db).active
+    local a = G.runSync and G.runSync(ns.runs(db).active) or ns.runs(db).active
     local run = recap and {minutes = recap.minutes, bosses = recap.bosses, start = recap.start}
         or a and {minutes = math.max(1, math.floor((now - a.start) / 60 + 0.5)), bosses = a.bosses, start = a.start}
     assert(run, "No run to close")
@@ -267,14 +268,14 @@ function G.riteBoss()
     local hand = ns.rites(db).hand
     assert(ns.riteLive(hand) and hand.mine, "Only the leader of a running Rite marks a boss")
     assert(db.ui.riteBossByHand, "Set Boss kills to Leader marks in Settings first")
-    local a = ns.runs(db).active
+    local a = G.runSync(ns.runs(db).active)
     assert(a, "You are not in a run")
     local target = G.safeVal(UnitName, "target")
     -- 0.228.0: the boss must lie dead in your target, and be one of this dungeon's bosses.
     assert(not (target and UnitIsDead) or G.safeBool(UnitIsDead, "target"), "That boss is still alive. Mark it when it is dead")
     local name = target or ("Boss " .. (#a.bosses + 1))
     assert(ns.handBossOK(a.place, name, #a.bosses), target and (name .. " is not a boss of this dungeon") or "Target the dead boss, then mark it")
-    assert(ns.runBoss(db, name, time()), "That boss is already down")
+    assert(ns.runBoss(db, name, G.serverNow()), "That boss is already down")
     pcall(G.onDungeonBoss, name)
     G.riteSay("boss", {id = hand.id, name = name})
     G.riteDraw()
@@ -290,7 +291,7 @@ end
 
 function G.riteTakeWeekly(week)
     assert(not ns.rites(db).hand, "A hand is already locked")
-    week = week or ns.riteWeek(time())
+    week = week or ns.riteWeek(G.serverNow())
     local w = assert(ns.weeklyRite(week), "No Weekly Rite")
     local d = ns.rites(db).draft
     d.cards, d.week = {}, week
@@ -315,8 +316,8 @@ function G.onRiteHeard(kind, info, sender)
     elseif kind == "rite-break" then
         G.riteBreakAlert(info.hand, info.card, info.why)
     elseif kind == "rite-boss" then
-        local run = ns.runs(db).active
-        if run and ns.handBossOK(run.place, info.name, #run.bosses) and ns.runBoss(db, info.name, time()) then pcall(G.onDungeonBoss, info.name) end
+        local run = G.runSync(ns.runs(db).active)
+        if run and ns.handBossOK(run.place, info.name, #run.bosses) and ns.runBoss(db, info.name, G.serverNow()) then pcall(G.onDungeonBoss, info.name) end
     elseif kind == "rite-refused" then
         -- 0.268.0 (owner, Decide 293): the leader's record named bosses this addon cannot count. No Souls and no mark.
         G.askDone("ritehand")
@@ -331,7 +332,7 @@ function G.onRiteHeard(kind, info, sender)
                 G.playFacts.riteMatched = (r and r.start) or rec.start
             end
             G.riteReward(rec)
-        elseif info.new and rec.week == ns.riteWeek(time()) and not rec.replay and G.featureOn("weeklyrite") then
+        elseif info.new and rec.week == ns.riteWeek(G.serverNow()) and not rec.replay and G.featureOn("weeklyrite") then
             G.alert("weeklyrite", ("Weekly Rite: %s finished. %d of %d cards kept, %d min"):format(ns.riteParty(rec), #rec.kept, #rec.cards, rec.minutes), {subject = rec.id})
         end
     end
@@ -340,7 +341,7 @@ end
 
 function G.riteTick()
     if not (db and db.ui and me) then return end
-    local now = time()
+    local now = G.serverNow()
     if (G.riteTickAt or 0) > now - 2 then return end
     G.riteTickAt = now
     local r = ns.rites(db)
@@ -1499,7 +1500,7 @@ function G.groupBossDown(name)
     if not (a and G.gp and not G.gp.done and ns.isFinalBoss(a.place, name)) then return end
     local with = {}
     for _, m in ipairs(G.practice and G.practice.party or G.groupGuildmates()) do with[m:lower()] = true end
-    G.gp.done = {place = ns.placeKey(a.place, a.bosses), at = time(), start = a.start, began = ns.runBegan(db, a.place, a.start, a.bosses), with = with}
+    G.gp.done = {place = ns.placeKey(a.place, a.bosses), at = G.serverNow(), start = a.start, began = ns.runBegan(db, a.place, a.start, a.bosses), with = with}
     G.firstPayAll()
 end
 
@@ -1849,12 +1850,12 @@ function G.practiceRun()
         P.party = {mate, other}
         G.groupReset()
         ns.runs(db).active = nil
-        ns.runStart(db, time() - 600, "Deadmines", "party", P.party)
+        ns.runStart(db, G.serverNow() - 600, "Deadmines", "party", P.party)
         G.paceMaybe("practice")
         G.groupHeard(ns.paceText(1, 2), mate); G.groupHeard(ns.paceText(2, 1), other)
         -- Three finished guild runs of 45 minutes, and one guildmate with half an hour.
         db.guildRuns = {}
-        for i = 1, ns.USUAL_RUNS do db.guildRuns[i] = {place = "Deadmines", by = mate, minutes = 45, deaths = 0, bosses = {"Edwin VanCleef"}, with = {mate}, start = time() - i * 86400, seen = time()} end
+        for i = 1, ns.USUAL_RUNS do db.guildRuns[i] = {place = "Deadmines", by = mate, minutes = 45, deaths = 0, bosses = {"Edwin VanCleef"}, with = {mate}, start = G.serverNow() - i * 86400, seen = G.serverNow()} end
         G.groupHeard(ns.stayText(1, 1), mate); G.groupHeard(ns.stayText(2, 4), other)
         line = "you are in the Deadmines with " .. mate .. " and " .. other .. ". Pick your pace and how long you can stay. The guild needs 45 minutes here, one of you has 30"
     elseif step == "first" then
@@ -1868,7 +1869,7 @@ function G.practiceRun()
     elseif step == "boss" then
         local before = ns.souls(db).held
         local final = ns.DUNGEON_BOSSES.Deadmines.final
-        ns.runBoss(db, final, time())
+        ns.runBoss(db, final, G.serverNow())
         G.groupBossDown(final)
         line = ("%s is dead. First run bonus: %d Souls"):format(final, ns.souls(db).held - before)
     else
@@ -1953,7 +1954,7 @@ function G.practiceDungeon()
     end
     if step == "door" then
         G.practiceDungeonClear(P, {mate, other})
-        local start = time() - 600
+        local start = G.serverNow() - 600
         d = {who = P.as.name, all = {P.as.name, mate, other}, party = {mate, other}}
         P.dungeonRun, P.party = d, d.party
         d.run = ns.runStart(db, start, place, "party", d.party)
@@ -1998,7 +1999,7 @@ function G.practiceDungeon()
         G.openView("bonedeck")
         line = ("you lead, and locked a hand of %s: %s. %s and %s accepted, and the Rite has begun"):format(ns.plural(#names, "card"), table.concat(names, ", "), mate, other)
     elseif step == "boss" or step == "last" then
-        local boss, at = step == "boss" and def.bosses[1] or def.final, time()
+        local boss, at = step == "boss" and def.bosses[1] or def.final, G.serverNow()
         if ns.runBoss(db, boss, at) then pcall(G.onDungeonBoss, boss) end
         G.practiceDungeonEach(P, function() ns.runBoss(db, boss, at) end)
         local lines = G.riteHandLines(db, true)
@@ -2048,7 +2049,7 @@ function G.practiceDungeon()
         line = table.concat(parts, ". ")
     elseif step == "left" then
         local who = table.remove(d.party)
-        G.practiceAs(who, function() ns.runEnd(db, time()) end)
+        G.practiceAs(who, function() ns.runEnd(db, G.serverNow()) end)
         if G.ntPretend then
             G.ntPretend.size = #d.party + 1
             table.remove(G.ntPretend.levels); table.remove(G.ntPretend.classes)
@@ -2077,7 +2078,7 @@ function G.practiceDungeon()
                 if h then h.lockedAt, h.liveAt = d.run.start, d.run.start end
             end) end
         end
-        G.practiceDungeonEach(P, function() ns.runEnd(db, time()) end)
+        G.practiceDungeonEach(P, function() ns.runEnd(db, G.serverNow()) end)
         G.finishRun()
         -- The Rite Record reaches the others, and they keep it in records of their own.
         G.practiceDungeonPump(3)
@@ -4544,15 +4545,15 @@ function G.startRunBox()
     end})
 end
 function G.startRunStatus()
-    local a = ns.runs(db).active
-    if a then return ("In run: %d min"):format(math.max(0, math.floor((time() - a.start) / 60))) end
+    local a = G.runSync(ns.runs(db).active)
+    if a then return ("In run: %d min"):format(math.max(0, math.floor((G.serverNow() - a.start) / 60))) end
     if G.instanceKind() then return "List once outside" end
     if not G.practice and G.groupSize() >= 2 and not G.fillLeads() then return "Leader lists runs" end
 end
 function G.startRunClick()
     assert(G.startRunOn(), "Start a run is off in Settings, Dungeons and groups")
-    local a = ns.runs(db).active
-    if a then return ("Your run of %s started by itself %d min ago. It ends when you leave"):format(safeText(a.place), math.max(0, math.floor((time() - a.start) / 60))) end
+    local a = G.runSync(ns.runs(db).active)
+    if a then return ("Your run of %s started by itself %d min ago. It ends when you leave"):format(safeText(a.place), math.max(0, math.floor((G.serverNow() - a.start) / 60))) end
     assert(not G.instanceKind(), "You are inside an instance, where guild messages wait. Start a run once you are out")
     assert(G.practice or G.groupSize() < 2 or G.fillLeads(), "Only the group leader lists runs for the group")
     G.startRunBox()
