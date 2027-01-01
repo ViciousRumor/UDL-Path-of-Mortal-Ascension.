@@ -51,10 +51,11 @@ function G.miAdd(key, zone, name)
     local n, need = ns.missionAdd(db, key, zone, name, all)
     if not n then return nil end
     if n < need then return n, need end
-    local souls = ns.pvePay(db, ns.MISSION_PAY, G.serverNow())
+    local now = G.serverNow()
+    local want = ns.pvePay(db, ns.MISSION_PAY, now)
     ns.missionClear(db)
-    souls = G.addSoulsOnce(souls) or 0
-    G.alert("warmission", ("Mission done: %s in %s%s"):format(ns.MISSION_BY[key].name, zone, G.soulsSaid(souls)), {subject = key .. zone})
+    local souls, waits = G.soulsPay("mission|" .. ns.dayKey(now) .. "|" .. tostring(ns.pvePaid(db, ns.MISSION_PAY, now)), want, "War mission", "all")
+    G.alert("warmission", ("Mission done: %s in %s%s%s"):format(ns.MISSION_BY[key].name, zone, G.soulsSaid(souls), waits), {subject = key .. zone})
     if frame:IsShown() then refresh() end
     return need, need, souls
 end
@@ -193,10 +194,11 @@ function G.tpWhy(now)
     return nil
 end
 function G.tpHear(what, town, souls)
-    local t = ns.trespass(db, G.serverNow())
+    local now = G.serverNow()
+    local t = ns.trespass(db, now)
     if what == "done" then
-        souls = G.addSouls(souls) or 0
-        G.alert("trespass", ("Trespass: you lived in %s. %d of %d towns%s"):format(town, #t.done, ns.TRESPASS_TOWNS, souls > 0 and ", " .. ns.plural(souls, "Soul") or ""), {subject = town})
+        local got, waits = G.soulsPay("trespass|" .. ns.dayKey(now) .. "|" .. tostring(town), souls, "Trespass", "all")
+        G.alert("trespass", ("Trespass: you lived in %s. %d of %d towns%s%s"):format(town, #t.done, ns.TRESPASS_TOWNS, got > 0 and ", " .. ns.plural(got, "Soul") or "", waits), {subject = town})
     elseif what == "fell" then
         G.alert("trespass", ("Trespass: %s is closed to you today. Other towns are open"):format(town), {subject = town .. "fell"})
     end
@@ -288,9 +290,12 @@ function G.mgIsOver()
 end
 function G.mgTell(souls, line)
     if souls > 0 then
-        local got, g = G.addSouls(souls) or 0, ns.matchGoal(db)
+        local now, g = G.serverNow(), ns.matchGoal(db)
+        local key = "matchgoal|" .. ns.dayKey(now) .. "|" .. tostring(g.run and g.run.at or ns.pvePaid(db, ns.MATCH_PAY, now))
+        local got, waits = G.soulsPay(key, souls, "Match goal", "all")
         if got < souls then   -- the day's top cut it: say what was paid
-            local cut = got > 0 and ns.plural(got, "Soul") or "Today's Souls are earned" .. ". " .. ns.backAt(G.serverNow())
+            local cut = (got > 0 and ns.plural(got, "Soul") or "") .. waits
+            cut = cut:gsub("^%. ", "")
             line = line:gsub("%d+ Souls?$", cut)
             g.last = g.last and g.last:gsub("%d+ Souls?$", cut)
         end

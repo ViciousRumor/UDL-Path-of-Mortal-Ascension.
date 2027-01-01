@@ -271,13 +271,10 @@ function G.cwLearnDone(name)
     local hasMate = #(G.practice and G.practice.party or G.groupGuildmates()) > 0 or #(G.groupMates and G.groupMates() or {}) > 0
     if not x or not h or ns.sameName(x.who, h.who) or not hasMate or not ns.medalWorth(a.place, G.mdLevel()) or not b.slowMine or n < need then return 0 end
     local want, souls, waits = 0, 0, ""
-    if G.soulsOn() and ns.runBest(db, a.start, "learn", ns.pveNum(db, "learnSouls"), true) > 0 then
+    if ns.runBest(db, a.start, "learn", ns.pveNum(db, "learnSouls"), true) > 0 then
         want = ns.runBest(db, a.start, "learn", ns.pvePay(db, {key = "learnrun", souls = "learnSouls", per = "day"}, G.serverNow(), "day"))
     end
-    if want > 0 then
-        souls = G.addRunSouls(want)
-        waits = G.soulsWait("learn|" .. tostring(a.start), want, souls, "Learning run", "runs")
-    end
+    souls, waits = G.soulsPay("learn|" .. tostring(a.start), want, "Learning run", "runs")
     local pay = souls > 0 and (": %d Souls. "):format(souls) .. ns.backAt(G.serverNow()) or ""
     G.alert("learnrun", ("%s learned %s with %s%s%s"):format(safeText(x.who), ns.CREW_WORD[x.role], safeText(h.who), pay, waits), {subject = "done" .. x.at})
     return souls

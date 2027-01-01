@@ -181,14 +181,13 @@ end
 function G.riteUnpaid(rec)
     if #(rec.with or {}) < 2 then return "No Souls alone" end
     if not ns.medalWorth(rec.place, G.mdLevel()) then return "No Souls this far below your level" end
-    if not G.soulsOn() then return "Souls are off" end
     if not ns.soulTimes(ns.souls(db), "bonedeck", ns.pveNum(db, "deckday"), G.serverNow()) then return "Today's hands are paid" end
 end
 function G.riteReward(rec)
     local why = rec.souls > 0 and G.riteUnpaid(rec) or nil
     local want = why and 0 or rec.souls
-    rec.souls = G.addRunSouls(want)
-    local waits = G.soulsWait("rite|" .. tostring(rec.id), want, rec.souls, "Bone Deck", "runs")
+    local got, waits = G.soulsPay("rite|" .. tostring(rec.id), want, "Bone Deck", "runs")
+    rec.souls = got
     pcall(G.whisperEvent, "rite", {place = rec.place, kept = rec.kept})
     G.alert("riterecord", "Rite Record: " .. ns.riteRecordLine(rec) .. (why and ". " .. why or waits), {subject = rec.id})
     if ns.riteMarkWorthy(rec) then G.markEarned(ns.earnMark(db, "chain", time())) end

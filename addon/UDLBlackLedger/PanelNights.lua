@@ -126,11 +126,12 @@ function G.ntMinutes(secs) local m = math.max(1, math.ceil(secs / 60)); return m
 function G.ntClock(e, to) return (to and e.ends or e.startsAt):sub(12, 16) end
 -- Souls for one thing, within its weekly limit. What to say of them.
 function G.ntPay(def, id)
-    if not G.soulsOn() or G.soulsFull() then return "" end
-    local souls = ns.pvePay(db, def, G.serverNow(), id)
-    if souls <= 0 then return "" end
-    local said = G.soulsSaid(G.addSouls(souls))
-    return said ~= "" and said .. " for you" or ""
+    local want = ns.pvePay(db, def, G.serverNow(), id)
+    if want <= 0 then return "" end
+    local label = def.key == "race" and "Race night" or def.key == "contest" and "Guild contest" or "Guild night"
+    local got, wait = G.soulsPay("night|" .. tostring(def.key) .. "|" .. tostring(id or ""), want, label, "all")
+    local said = G.soulsSaid(got)
+    return (said ~= "" and said .. " for you" or "") .. wait
 end
 
 -- The form: Race night and Guild contest beside the Guild hunt. ----------------------------------------------------------------
@@ -394,11 +395,12 @@ function G.ntBingoCheck()
         local n = 0
         for _ in pairs(b.paid) do n = n + 1 end
         for _, i in ipairs((select(3, ns.bingoState(db, week)))) do
-            local paid, souls = "", ns.pveNum(db, "bingo-souls")
-            if mine[i] and not b.paid[i] and G.soulsOn() and not G.soulsFull() and souls > 0 and n < ns.pveNum(db, "bingo-lines") then
+            local paid, want = "", ns.pveNum(db, "bingo-souls")
+            if mine[i] and not b.paid[i] and want > 0 and n < ns.pveNum(db, "bingo-lines") then
                 b.paid[i], n = true, n + 1
-                souls = G.addSouls(souls) or 0
-                paid = ". " .. ns.plural(souls, "Soul") .. " for you"
+                local got, wait = G.soulsPay("bingo|" .. tostring(week) .. "|" .. tostring(i), want, "Guild bingo", "all")
+                local said = G.soulsSaid(got)
+                paid = (said ~= "" and said .. " for you" or "") .. wait
             end
             if not b.told[i] or paid ~= "" then
                 b.told[i] = true

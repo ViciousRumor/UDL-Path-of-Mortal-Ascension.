@@ -242,7 +242,7 @@ function ns.soulRoom(s, key, n, most, now)
     return fit
 end
 function ns.soulRoomUsed(s, key, now)
-    return type(s.room) == "table" and type(s.room.n) == "table" and s.room.day == today() and s.room.n[key] or 0
+    return type(s.room) == "table" and type(s.room.n) == "table" and type(s.room.day) == "string" and today() <= s.room.day and s.room.n[key] or 0
 end
 -- Times a daily key was used today, without counting one more.
 function ns.soulTimesUsed(s, key, now)

@@ -328,7 +328,13 @@ function ns.pvePay(db, def, now, id)
     if id and p.ids[id] then return 0 end
     if def.limit and p.n >= ns.pveNum(db, def.limit) then return 0 end
     local souls = ns.pveNum(db, def.souls)
-    if souls <= 0 then return 0 end
+    if souls <= 0 then
+        if def.countZero then
+            p.n = p.n + 1
+            if id then p.ids[id] = true end
+        end
+        return 0
+    end
     p.n = p.n + 1
     if id then p.ids[id] = true end
     return souls

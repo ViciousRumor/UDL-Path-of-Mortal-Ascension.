@@ -32,7 +32,7 @@ set("matchgoal", "goalhk", "Match goal: honorable kills", "Honorable kills for t
 ns.MISSIONS = {{key = "hold", name = "Hold", need = "missionminutes"}, {key = "strike", name = "Strike", need = "missionkills"}, {key = "scout", name = "Scout", need = "missionspots"}}
 ns.MISSION_BY = {}
 for _, m in ipairs(ns.MISSIONS) do ns.MISSION_BY[m.key] = m end
-ns.MISSION_PAY = {key = "mission", souls = "missionsouls", limit = "missionday", per = "day"}
+ns.MISSION_PAY = {key = "mission", souls = "missionsouls", limit = "missionday", per = "day", countZero = true}
 ns.MISSION_IDLE = 120   -- seconds without a step or a fight, and minutes and sightings stop counting
 
 -- {key, zone (Strike only), day, by = {zone = count}, seen = {"zone|name" = true}}. No key: nothing is picked.
@@ -229,8 +229,12 @@ function ns.matchOver(db, row, now, all)
     elseif r.away > ns.MATCH_AWAY then line = "no Souls: you were marked Away too long"
     elseif r.fight < ns.MATCH_FIGHT then line = ("no Souls: it needs %d seconds of combat"):format(ns.MATCH_FIGHT)
     else
-        souls = ns.pvePay(db, ns.MATCH_PAY, now, r.zone .. r.at)
-        line = souls > 0 and ("met: %s. %s"):format(what, ns.plural(souls, "Soul")) or "met, but today's matches are all paid"
+        if ns.pveNum(db, "goalsouls") <= 0 then
+            line = "met: " .. what
+        else
+            souls = ns.pvePay(db, ns.MATCH_PAY, now, r.zone .. r.at)
+            line = souls > 0 and ("met: %s. %s"):format(what, ns.plural(souls, "Soul")) or "met, but today's matches are all paid"
+        end
     end
     g.last = souls > 0 and ("%s. %s"):format(what, ns.plural(souls, "Soul")) or line
     return souls, line

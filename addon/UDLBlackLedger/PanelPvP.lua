@@ -1060,11 +1060,28 @@ function G.soulsSettle()
     end
     return total
 end
--- What a reward that comes once did not pay because the day was full waits. Returns the words for its line.
+-- What a reward that comes once did not pay because the cap was full waits. Returns the words for its line.
 function G.soulsWait(key, want, got, label, kind, run)
-    local owed = ns.soulsOwe(ns.souls(db), key, (tonumber(want) or 0) - (tonumber(got) or 0), label, kind, run) or 0
-    if not G.soulsOn() then return "" end
-    return owed > 0 and (". " .. ns.plural(owed, "Soul") .. (owed == 1 and " waits" or " wait") .. " until " .. ns.dayTurn(G.serverNow()) .. ": today's are earned") or ""
+    local s, now = ns.souls(db), G.serverNow()
+    local owed = ns.soulsOwe(s, key, (tonumber(want) or 0) - (tonumber(got) or 0), label, kind, run) or 0
+    if not G.soulsOn() or owed <= 0 then return "" end
+    local dayCap, weekCap = ns.soulMost("soulsday"), ns.soulMost("soulsweek")
+    local dayFull = dayCap > 0 and ns.soulRoomUsed(s, "all", now) >= dayCap
+    local weekFull = weekCap > 0 and ns.earnedSince(s, ns.mondayStart(ns.mondayWeek(now))) >= weekCap
+    local subFull = (kind == "runs" or kind == "firstrun") and ns.soulMost("runsday") > 0 and ns.soulRoomUsed(s, "runs", now) >= ns.soulMost("runsday")
+    local why = (weekFull and not dayFull and not subFull) and "for Monday: this week's are earned" or ("until " .. ns.dayTurn(now) .. ": today's are earned")
+    return ". " .. ns.plural(owed, "Soul") .. (owed == 1 and " waits " or " wait ") .. why
+end
+-- Pay a reward that comes once and queue any unpaid part (cap or Souls off). Returns paid now, wait text.
+function G.soulsPay(key, want, label, kind, run)
+    want = math.floor(tonumber(want) or 0)
+    if want <= 0 then return 0, "" end
+    local got = 0
+    if kind == "runs" then got = G.addRunSouls(want) or 0
+    elseif kind == "unrested" then got = ns.unrested(G.addSoulsOnce, want) or 0
+    else got = G.addSoulsOnce(want) or 0 end
+    local wait = G.soulsWait(key, want, got, label, kind or "all", run)
+    return got, wait
 end
 
 function G.soulTick()
@@ -2689,7 +2706,7 @@ function G.shieldCheck(victim)
     local x = ns.shieldFor(victim, me, time(), ns.pveNum(db, "shieldminutes"))
     if not x then return end
     local souls = G.soulsOn() and not ns.soulsShut and ns.shieldPay(db, victim, #x.names, G.serverNow()) or 0
-    souls = ns.earnSouls(ns.souls(db), ns.soulRoom(ns.souls(db), "bonus", ns.killBest(db, victim, G.killAt(victim), souls), ns.soulMost("bonusday"), G.serverNow()), G.serverNow())
+    souls = souls > 0 and G.addBonusSouls(ns.killBest(db, victim, G.killAt(victim), souls)) or 0
     local who = #x.names <= 2 and table.concat(x.names, " and ") or ("%s and %d more"):format(x.names[1], #x.names - 1)
     G.alert("shield", ("Shield of the Fallen: you avenged %s%s"):format(who, souls > 0 and ". " .. ns.plural(souls, "Soul") or ""), {subject = x.names[1]})
     -- The War Oaths ask for a kill within 2 minutes, so only that earns the mark.
@@ -2703,8 +2720,8 @@ function G.shieldCheck(victim)
 end
 -- You were avenged: a small share for the fallen, once a day.
 function G.shieldFallen(rec)
-    local souls = G.featureOn("shield") and G.soulsOn() and ns.shieldFallen(db, rec, G.serverNow()) or 0
-    return G.addSouls(souls) or 0
+    local souls = G.featureOn("shield") and ns.shieldFallen(db, rec, G.serverNow()) or 0
+    return G.soulsPay("shieldfallen|" .. ns.dayKey(G.serverNow()), souls, "Shield of the Fallen", "all")
 end
 
 function G.buildValorSettings(ui)
@@ -2945,9 +2962,7 @@ end
 -- Bonus Souls for killing a ladder enemy: by their tier before the kill.
 function G.huntedBonus(victim, tier)
     if not (tier and tier > 0 and G.soulsOn()) or ns.soulsShut then return nil end   -- 0.230.1: a kill that pays nothing uses no bonus room
-    local bonus = ns.huntedSouls(tier)
-    local s = ns.souls(db)
-    bonus = ns.earnSouls(s, ns.soulRoom(s, "bonus", bonus, ns.soulMost("bonusday"), G.serverNow()), G.serverNow())
+    local bonus = G.addBonusSouls(ns.huntedSouls(tier))
     if bonus <= 0 then return nil end
     return ("%s %s slain: %d bonus Souls"):format(ns.tierName(tier), victim, bonus)
 end
@@ -3031,8 +3046,8 @@ function G.crownHook(x, sender)
         if not G.featureOn("wraith") then return end
         local w = ns.wraith(db)
         w.assists = w.assists + 1
-        local pays = G.soulsOn() and ns.soulTimes(s, "wraith|" .. x.enemy, ns.SOUL_SAME, G.serverNow())
-        local got = pays and ns.earnSouls(s, ns.soulRoom(s, "bonus", ns.WRAITH_SOULS, ns.soulMost("bonusday"), G.serverNow()), G.serverNow()) or 0
+        local pays = G.soulsOn() and not G.soulsFull("bonus") and ns.soulTimes(s, "wraith|" .. x.enemy, ns.SOUL_SAME, G.serverNow())
+        local got = pays and G.addBonusSouls(ns.WRAITH_SOULS, true) or 0
         G.alert("wraithassist", ns.crownText(x) .. (got > 0 and ": " .. ns.plural(got, "Soul") or ""), {subject = x.enemy})
         if w.assists >= ns.RESTLESS then G.markEarned(ns.earnMark(db, "restless", now)) end
         return
@@ -3123,7 +3138,7 @@ function G.crownTick()
     if not G.readable(pvpType) then pvpType = nil end
     local risky = ns.crownRisk(G.safeBool(UnitIsPVP, "player"), G.safeBool(IsResting), pvpType, inside)
     risky = risky and ns.crownLive(db, now, G.zoneName(), G.crownEnemyAt) ~= nil
-    if ns.crownMinute(db, me, now, risky) == "glory" and G.soulsOn() then
+    if ns.crownMinute(db, me, now, risky) == "glory" and G.soulsOn() and not G.soulsFull() then
         local s = ns.souls(db)
         if G.miAwake() and ns.soulTimes(s, "glory", ns.pveNum(db, "crownday"), G.serverNow()) then ns.earnSouls(s, ns.CROWN_SOULS, G.serverNow()) end
     end
@@ -8425,7 +8440,7 @@ function G.fieldCheckLine()
 end
 
 -- PvP cards (0.166.0, Vows.lua). On the Bone Deck and the Souls tracker. ---------------------------------------------------
-function G.vwOn() return db and db.ui and G.soulsOn() and G.featureOn("pvpcards") or false end
+function G.vwOn() return db and db.ui and G.featureOn("pvpcards") and (G.soulsOn() or ns.vowBook(db).hand ~= nil) or false end
 function G.vwHand() return G.vwOn() and (G.vwSample or ns.vowBook(db).hand) or nil end
 function G.vwDraw()
     if G.drawTracker then pcall(G.drawTracker, "souls") end
@@ -8481,10 +8496,9 @@ function G.vwEnd()
     local full, waits = false, ""
     if r.souls > 0 then
         local want = r.souls
-        r.souls = G.addSoulsOnce(want) or 0
-        waits = G.soulsWait("pvpcards|" .. tostring(r.at), want, r.souls, "PvP cards", "all")
-        full = r.souls <= 0 and waits == ""
-        G.soulSound("legendary")
+        r.souls, waits = G.soulsPay("pvpcards|" .. tostring(r.at), want, "PvP cards", "all")
+        full = r.souls <= 0 and waits == "" and G.soulsOn()
+        if G.soulsOn() then G.soulSound("legendary") end
     end
     G.vwDraw()
     return ns.vowRecordLine(r) .. (waits ~= "" and waits or r.souls > 0 and "" or full and ". Today's Souls are earned" .. ". " .. ns.backAt(G.serverNow()) or r.late and ". Today's hands are paid" .. ". " .. ns.backAt(G.serverNow()) or r.kills < ns.VOW_MIN and (". A hand pays from %d kills"):format(ns.VOW_MIN) or "")

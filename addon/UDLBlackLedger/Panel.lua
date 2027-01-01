@@ -3261,8 +3261,8 @@ function G.warReceived(kind, reason)
         if h and h.outcome == "Truce" and time() - (tonumber(h.endedAt) or 0) > 86400 then G.notice("guild", ("Black Ledger: the war on <%s> ended in a truce."):format(h.guild))
         elseif h then G.notice("guild", ("Black Ledger: the war on <%s> ends: %s. We %d, they %d."):format(h.guild, h.outcome, h.us, h.them)) end
     elseif kind == "avenged" and type(reason) == "table" then
-        local souls = G.shieldFallen(reason)
-        G.alert("avenged", ("%s avenged you against %s%s. Thank them on Souls of the Slain"):format(reason.by, reason.enemy, souls > 0 and (". %s for you"):format(ns.plural(souls, "Soul")) or ""), {subject = reason.by})
+        local souls, wait = G.shieldFallen(reason)
+        G.alert("avenged", ("%s avenged you against %s%s%s. Thank them on Souls of the Slain"):format(reason.by, reason.enemy, souls > 0 and (". %s for you"):format(ns.plural(souls, "Soul")) or "", wait or ""), {subject = reason.by})
     elseif kind == "review-ask" then
         local v = ns.reviews(db).inbox[reason]
         if v then G.alert("reviewask", ("%s asks you to review a death. Order, Death Review"):format(v.by), {subject = reason}) end
@@ -3952,9 +3952,9 @@ function G.warReceived(kind, reason)
         for _, n in ipairs(e and e.credited or {}) do
             if ns.sameName(n, me) then
                 local souls = ns.pveNum(db, "escortsouls")
-                if not (G.soulsOn() and souls > 0 and ns.soulTimes(ns.souls(db), "escort", ns.pveNum(db, "escortday"), G.serverNow())) then souls = 0 end
-                souls = G.addSouls(souls)
-                G.alert("escort", ("%s arrived safely%s"):format(e.by, G.soulsSaid(souls)), {subject = reason .. "done"})
+                if not (souls > 0 and ns.soulTimes(ns.souls(db), "escort", ns.pveNum(db, "escortday"), G.serverNow())) then souls = 0 end
+                local got, wait = G.soulsPay("escort|" .. tostring(reason), souls, "Escort Duty", "all")
+                G.alert("escort", ("%s arrived safely%s%s"):format(e.by, G.soulsSaid(got), wait), {subject = reason .. "done"})
                 G.markEarned(ns.earnMark(db, "passage", time()))
             end
         end

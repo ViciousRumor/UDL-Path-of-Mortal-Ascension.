@@ -227,18 +227,14 @@ function G.ldZoneHeard(info)
 end
 -- A quest was handed in: does it count here? Returns the Souls it paid.
 function G.ldQuest(id, map, zone)
-    if not (G.ldOn("zoneweek") and G.soulsOn()) or G.inInstance() then return 0 end
+    if not G.ldOn("zoneweek") or G.inInstance() then return 0 end
     local w = G.ldMyWeek()
     if not (w and (w.map and map == w.map or tostring(zone):lower() == w.name:lower())) then return 0 end
     local now = G.serverNow()
     local want = ns.pvePay(db, ns.ZONE_PAY, now, "q" .. tostring(id))
-    local n = 0
-    if want > 0 then
-        n = G.addSouls(want) or 0
-        local waits = G.soulsWait("zoneq|" .. tostring(id), want, n, "Zone of the week", "all")
-        if n > 0 or waits ~= "" then
-            G.alert("zonequest", ("%s for a quest in %s, the Zone of the week. %d of %d today%s"):format(n > 0 and ns.plural(n, "Soul") or "Quest", w.name, ns.pvePaid(db, ns.ZONE_PAY, now), ns.pveNum(db, "zoneQuests"), waits), {subject = "q" .. tostring(id)})
-        end
+    local n, waits = G.soulsPay("zoneq|" .. tostring(id), want, "Zone of the week", "all")
+    if n > 0 or waits ~= "" then
+        G.alert("zonequest", ("%s for a quest in %s, the Zone of the week. %d of %d today%s"):format(n > 0 and ns.plural(n, "Soul") or "Quest", w.name, ns.pvePaid(db, ns.ZONE_PAY, now), ns.pveNum(db, "zoneQuests"), waits), {subject = "q" .. tostring(id)})
     end
     return n
 end
@@ -312,13 +308,10 @@ function G.ldCampTick()
     if s.since and now - s.since >= ns.CAMP_SIT then return G.ldCampPay(with) end
 end
 function G.ldCampPay(with)
-    if not G.soulsOn() then return 0 end
     local now = G.serverNow()
     local want = ns.pvePay(db, ns.CAMP_PAY, now, "day")
-    local n = 0
+    local n, waits = G.soulsPay("camp|" .. ns.dayKey(now), want, "Guild campfire", "all")
     if want > 0 then
-        n = G.addSouls(want) or 0
-        local waits = G.soulsWait("camp|" .. ns.dayKey(now), want, n, "Guild campfire", "all")
         local pay = n > 0 and ": " .. ns.plural(n, "Soul") .. ". " .. ns.backAt(now) or ""
         G.alert("guildcamp", "You sat at a campfire with " .. with .. pay .. waits, {subject = "paid"})
         G.ldCampDraw()

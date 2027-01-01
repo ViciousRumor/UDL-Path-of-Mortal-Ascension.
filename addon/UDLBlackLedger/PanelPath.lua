@@ -2987,9 +2987,9 @@ function G.lwPayDue()
                 rec.paidMe = true
                 -- 0.230.0: two last words a day pay you, and none above the top stake.
                 local pay = ns.soulTimes(ns.souls(db), "lastwordpaid", ns.LASTWORD_PAID, now) and (tonumber(rec.stake) or 0) or 0
-                local got = ns.unrested(G.addSouls, pay) or 0
-                G.alert("lastword", got > 0 and ("You killed %s for %s: %s from their last word"):format(rec.enemy, rec.by, ns.plural(got, "Soul"))
-                    or pay > 0 and ("You killed %s for %s. Today's Souls are earned"):format(rec.enemy, rec.by) .. ". " .. ns.backAt(G.serverNow())
+                local got, wait = G.soulsPay("lastword|" .. tostring(rec.id), pay, "Last Word", "unrested")
+                G.alert("lastword", got > 0 and ("You killed %s for %s: %s from their last word%s"):format(rec.enemy, rec.by, ns.plural(got, "Soul"), wait)
+                    or pay > 0 and ("You killed %s for %s%s"):format(rec.enemy, rec.by, wait)
                     or ("You killed %s for %s. Two last words a day pay Souls"):format(rec.enemy, rec.by), {subject = rec.id .. "mine"})
                 G.lwDraw()
             end

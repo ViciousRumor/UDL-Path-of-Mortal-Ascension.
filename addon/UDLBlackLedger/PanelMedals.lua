@@ -13,10 +13,13 @@ function G.mdMates(run) return #(run.with or {}) > 0 or #G.groupGuildmates() > 0
 function G.mdAward(kind, run, text, id, note)
     local x, now = ns.medals(db), G.serverNow()
     x.n[kind] = (x.n[kind] or 0) + 1
-    local souls = 0
-    if not note and G.soulsOn() and ns.medalWorth(run.place, G.mdLevel()) then souls = ns.pvePay(db, ns.MEDAL_PAY[kind], now, id) end
-    if souls > 0 then souls = G.addRunSouls(souls) end
-    G.alert("medal", ("%s: %s%s. Total %d"):format(ns.MEDAL_BY[kind].name, safeText(text), souls > 0 and ". " .. ns.plural(souls, "Soul") or note and ". " .. note or "", x.n[kind]),
+    local want, souls, wait = 0, 0, ""
+    if not note and ns.medalWorth(run.place, G.mdLevel()) then want = ns.pvePay(db, ns.MEDAL_PAY[kind], now, id) end
+    if want > 0 then
+        souls, wait = G.soulsPay("medal|" .. kind .. "|" .. tostring(run.start) .. "|" .. tostring(id or ""), want, ns.MEDAL_BY[kind].name, "runs")
+    end
+    local tail = souls > 0 and (". " .. ns.plural(souls, "Soul") .. wait) or wait ~= "" and wait or note and (". " .. note) or ""
+    G.alert("medal", ("%s: %s%s. Total %d"):format(ns.MEDAL_BY[kind].name, safeText(text), tail, x.n[kind]),
         {subject = kind .. tostring(run.start) .. tostring(id or "")})
     if frame and frame:IsShown() then refresh() end
     return souls
@@ -33,15 +36,18 @@ function G.mdPull(x, won)
     local total, before = ns.pullTotal(db, run.place, x.boss), ns.fellBefore(db, run.place, x.boss)
     ns.medals(db).first[id] = true
     if (x.rise or 0) > 0 then
-        local souls = G.mdOn("riseagain") and G.soulsOn() and G.mdMates(run) and ns.medalWorth(run.place, G.mdLevel()) and ns.risePay(db, run.place, x, now) or 0
+        local want = G.mdOn("riseagain") and G.mdMates(run) and ns.medalWorth(run.place, G.mdLevel()) and ns.risePay(db, run.place, x, now) or 0
         x.rise = nil
-        if souls > 0 then
-            souls = G.addRunSouls(souls)
-            if souls > 0 then
-                G.alert("riseagain", ("%s is dead. It held %s for you"):format(safeText(x.boss), ns.plural(souls, "Soul")), {subject = id .. now})
+        if want > 0 then
+            local souls, wait = G.soulsPay("rise|" .. id .. "|" .. ns.dayKey(now), want, "Rise again: " .. safeText(x.boss), "runs")
+            if souls > 0 or wait ~= "" then
+                local line = souls > 0 and ("%s is dead. It held %s for you%s"):format(safeText(x.boss), ns.plural(souls, "Soul"), wait)
+                    or ("%s is dead%s"):format(safeText(x.boss), wait)
+                G.alert("riseagain", line, {subject = id .. now})
             end
+            return souls
         end
-        return souls
+        return 0
     end
     if G.mdOn("medals") and total and total.n == 1 and not before and G.mdMates(run) then
         return G.mdAward("first", run, x.boss .. " died on the first pull", id)
