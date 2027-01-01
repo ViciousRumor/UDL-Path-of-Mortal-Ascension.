@@ -1,4 +1,4 @@
-# Testing The Black Ledger 0.288.0
+# Testing The Black Ledger 0.289.0
 
 For invited testers only. Enable **UDLBlackLedger** and **UDLBlackLedgerTest** on the Forever character screen. Leave practice and type `/bltest` out of combat.
 

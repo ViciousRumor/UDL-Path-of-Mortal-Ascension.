@@ -1,5 +1,13 @@
 # The Black Ledger: changes
 
+## 0.289.0
+
+- Every floating tracker, card, box, splash, bar and option menu now shares the main window's dark red wash, gold-to-bronze edge, rounded corners and soft shadow through one shared drawing helper, with faster redraws and less garbage.
+- Dungeon First Run windows, boss pull checks, Practice wipe breathers, run proof timing and Weekly Rite displays all read the realm's clock consistently.
+- After the fight weekly summaries cap any single member to at most 20 fights per week in memory without writing names or IDs to disk.
+- The Onyxia attunement Emberstrife step now points to Dustwallow Marsh, Wyrmbog.
+- The Gatekeeper seat is no longer revoked permanently when a duplicate or shared first name makes the roster lookup temporarily unclear; private concerns route to Inner Council alone until clear.
+
 ## 0.288.0
 
 - Council reviews, seals, Guild Recovery, Epic Quests, Member Records, Death Reviews, Guild Hunts, concerns and confirmed dungeon runs handle ordering, demoted Officers and missing records cleanly.
