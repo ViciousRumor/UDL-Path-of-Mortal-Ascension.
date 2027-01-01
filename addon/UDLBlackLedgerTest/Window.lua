@@ -363,7 +363,7 @@ home=function(message)
         card("Keep your file","Your previous results are safe. Give the file to the owner before testing again.")
         return
     end
-    if not live() then return warning("Load The Black Ledger 0.287.0 and leave practice before testing.") end
+    if not live() then return warning("Load The Black Ledger 0.288.0 and leave practice before testing.") end
     local summary=H.scanSummary()
     local scanned=summary and summary.interrupted==0 and summary.attempts>0
     local current=not H.code and 1 or H.recording and 4 or not scanned and 2 or 3

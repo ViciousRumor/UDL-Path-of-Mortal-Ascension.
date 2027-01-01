@@ -1,5 +1,17 @@
 # The Black Ledger: changes
 
+## 0.288.0
+
+- Council reviews, seals, Guild Recovery, Epic Quests, Member Records, Death Reviews, Guild Hunts, concerns and confirmed dungeon runs handle ordering, demoted Officers and missing records cleanly.
+- Souls rewards wait in one shared queue when daily or weekly limits are full or Souls are switched off, and settle once when room returns. An active Phylactery keeps running when Souls are switched off, returning the stake on a win while holding the bonus.
+- Two-word character names and roster lookups use the shared name matching across guild screens, whispers, invites, bonds, raid loot and slash commands, refusing shared first names cleanly.
+- Incoming guild records apply the same limits and fairness checks as outgoing records, including two-member agreement on contest holds and run details, main-and-alt grouping, and ten-minute future clock bounds.
+- Privacy switches, Practice chat isolation, Streamer Mode masking and idle guild sends avoid leaks and repeated broadcasts.
+- Saved data repair handles damaged books and non-finite numbers without losing healthy records, restores fill missing defaults, and leaving the guild clears roster state cleanly.
+- Streamer Mode background sync and masking, nearby enemy scoring and bounded caches do far less work and create minimal garbage.
+- General features, quiet audio settings, wording, guides and screen layouts at small and large text sizes have been tidied up.
+- The optional Test Helper now guides testers through a shorter 45-step checklist that maps back to every original check number while staying within its memory budget.
+
 ## 0.287.0
 
 - Record delivery, backup recovery and everyday tracking are more reliable: early-login outbox messages wait for the guild roster, restored saves are validated before opening, Practice mode stays isolated from live records, Soft Reserve with Bonus and passed rolls resolve cleanly, and event, duel, dungeon and battleground timers align on server time across daylight saving changes.

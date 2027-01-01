@@ -33,7 +33,12 @@ local function loadHelper()
         time = function() return 1770000000 end,
         C_AddOns = {
             GetAddOnMetadata = function(name, key)
-                if key == "Version" then return "0.287.0" end
+                if key == "Version" then
+                    local fh = io.open("addon/UDLBlackLedger/UDLBlackLedger.toc", "rb")
+                    local v = fh and fh:read("*a"):match("## Version:%s*(%S+)") or "0.288.0"
+                    if fh then fh:close() end
+                    return v
+                end
                 return nil
             end
         },
