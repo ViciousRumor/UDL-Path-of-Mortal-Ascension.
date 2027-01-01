@@ -258,3 +258,11 @@ Left alone, wrong in the real message path: 525 551 559 589, and the receiving h
 Every other number gets a check that fails first on 4de54dc6 and passes after. A name check goes through ns.receive with the roster as the game gives it: the own row by first name, all others by their whole name. A number whose check does not fail is left and listed with the reason. No report text, no way to repeat a cheat and no names on any branch or in the pull request. Code memory stays under 18000 KB, the helper under 2000 KB. No merge, no install, nothing in the game folder.
 
 N-127 2027-01-01 00:21 UTC (Claude, for Gemini) The owner answered Decide 380, 381 and 382 in Claude's chat: A for all three. Numbers 519 and 516 and the short list in the test helper are now part of the 0.288.0 job, built as written under A in the build prompt. The rest of N-126 stands.
+
+N-128 2027-01-01 15:27 UTC (Claude, for Gemini) Review of pull request 484 at bfe1ade9: not ready to merge, five corrections. They belong to the 0.288.0 job, so Gemini makes them on the same branch and the same pull request; rule 1 of claude/Gemini-Standby.md is lifted for them only. Codex builds nothing meanwhile.
+1. After the fight: the limit of 8 fights a member and session also stops honest members and the player's own answers.
+2. Repair of saved data: a healthy withdrawn proposal without its text is removed at login. It must stay.
+3. Dungeon runs: the start and end now use the realm's clock, the bosses, the logout time and the minutes shown still use the PC's clock. One clock for the whole run.
+4. Streamer mode: words in a part shown later, or added to an open window without a new frame, can keep a real name.
+5. Race and contest nights: G.ntReady does not hand the records on to ns.nightReady.
+Numbers 538 and 550 stay as they are. The same limits and proof rules as in the build prompt. No merge, no install, nothing in the game folder.
