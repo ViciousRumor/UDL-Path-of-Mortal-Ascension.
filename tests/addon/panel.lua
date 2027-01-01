@@ -28305,9 +28305,8 @@ do
         G.memberMenu:Show()
         for name, m in pairs(menus) do
             local p = m.panel
-            check(p and p.back.size == ref.back.size and p.edge.size == ref.edge.size and p.back.art == "Float" and p.edge.art == "Edge", "the " .. name .. " menu has the corners of a Settings list")
-            local c = p and p.edge.color or {}
-            check(c[1] == ns.MODERN_COLORS.gold[1] and c[2] == ns.MODERN_COLORS.gold[2] and c[3] == ns.MODERN_COLORS.gold[3], "the " .. name .. " menu has the gold line of a Settings list")
+            check(p and p.udlFloater and p.back.art == "Fill" and p.edge.tl and p.edge.tl.texturePath:find("EdgeRing", 1, true), "the " .. name .. " menu wears the shared floater chrome")
+            check(p.corner == 12 and p.edge.top and p.edge.top.texturePath:find("RampH", 1, true), "the " .. name .. " menu has the gold ramp edge of a Settings list")
         end
         local h = io.open("addon/UDLBlackLedger/PanelGuild.lua"); local skin = h:read("*a"):match("function G%.popupSkin%(f%)(.-)\nend\n"); h:close()
         check(skin and skin:find("G.floatPanel(f)", 1, true) and not skin:find("WHITE8X8", 1, true), "the menus' skin draws no square ground and no square edge")

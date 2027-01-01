@@ -1513,11 +1513,6 @@ function G.drawTracker(key)
     end
     f.allRows = rows
     f:SetScale(o("scale"))
-    if G.lookTracker then pcall(G.lookTracker, f, o("alpha")) end
-    f.bg:SetVertexColor(t.background and t.background[1] or .06, t.background and t.background[2] or .05, t.background and t.background[3] or .05, o("alpha"))
-    local edge = tint or t.accent
-    for _, e in ipairs(f.edges) do e:SetVertexColor(edge[1], edge[2], edge[3], math.min(1, o("alpha") + .1)) end
-    f.bar:SetVertexColor(t.active[1], t.active[2], t.active[3], math.min(1, o("alpha") + .1))
     local head, text = G.fontFiles()
     if head then f.title:SetFont(head, o("text"), "")
     else
@@ -1654,6 +1649,7 @@ function G.drawTracker(key)
     local hintH = stated and stated.hint and math.max(26, math.ceil(sh) + 8) or 0
     if f.listBody then tall = G.fitListWindow(f, width, 24, tall, 4, mini) end
     f:SetSize(mini and (buttons * 20 + 4) or width, mini and 22 or (28 + tall + (action and 28 or 0) + hintH))
+    if G.lookTracker then pcall(G.lookTracker, f, o("alpha")) end
     -- Place the tracker only when its saved spot changes, and never while it is being dragged:
     -- re-anchoring every refresh made a dragged tracker jump back under the cursor.
     placeTracker(ui, f, s, key, tonumber(o("scale")) or 1)
