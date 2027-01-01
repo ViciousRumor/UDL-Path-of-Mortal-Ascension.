@@ -94,18 +94,25 @@ function ns.receiveAds(db, json, record, sender, me, roster, now)
     -- Any one Inner Council member may change these, and passes on the newest change to those who log in later.
     if member.rank ~= "Inner Council" then return nil, "sender is not Inner Council" end
     if record.what ~= "wait" and record.what ~= "nights" then return nil, "invalid record" end
+    if type(record.by) ~= "string" then return nil, "invalid author" end
+    local by = trim(record.by)
+    if by == "" or #by > 40 or by:find("[%c|]") then return nil, "invalid author" end
+    local bm = ns.rosterEntry and ns.rosterEntry(roster, by) or roster[by]
+    if not (ns.sameName(by, sender) or (bm and bm.rank == "Inner Council") or (at > 0 and now - at > 300)) then
+        return nil, "invalid author"
+    end
     local old = b[record.what]
     -- Two changes in the same second: the later name wins on every addon alike.
-    if old and (old.at or 0) > at or old and old.at == at and tostring(old.by) >= tostring(record.by) then return nil, "older" end
+    if old and (old.at or 0) > at or old and old.at == at and tostring(old.by) >= by then return nil, "older" end
     if record.what == "wait" then
         local m = tonumber(record.minutes) or 0
         if m < 10 or m > 60 then return nil, "10 to 60 minutes" end
-        b.wait = {minutes = math.floor(m), by = tostring(record.by), at = at, json = ns.minify(json)}
+        b.wait = {minutes = math.floor(m), by = by, at = at, json = ns.minify(json)}
     else
         local on = tonumber(record.on) == 1
         local ok, text = pcall(ns.checkNights, on, record.text)
         if not ok then return nil, "invalid guild nights" end
-        b.nights = {on = on, text = text, by = tostring(record.by), at = at, json = ns.minify(json)}
+        b.nights = {on = on, text = text, by = by, at = at, json = ns.minify(json)}
     end
     return "ad-setup", record.what
 end
@@ -271,8 +278,11 @@ function ns.receiveSermon(db, record, sender, me, roster, now)
             end
         end
         if #mine == 0 then return nil, "no part for you" end
-        -- 0.253.0: a part from another member never takes the Sermon you lead.
+        -- A part from another member never takes over an active Sermon.
         if db.sermon and db.sermon.lead then return nil, "you lead a Sermon" end
+        if db.sermon and (now - (db.sermon.at or 0)) <= 3600 and not ns.sameName(db.sermon.by, sender) then
+            return nil, "a Sermon is already on"
+        end
         local cast = {}
         for i, c in ipairs(record.cast) do if i <= 5 then cast[i] = tostring(c) end end
         db.sermon = {id = tostring(record.id), by = short(sender), title = trim(record.title):sub(1, 40), total = total, done = 0, cast = cast, mine = mine, at = now}

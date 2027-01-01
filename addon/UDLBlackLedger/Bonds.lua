@@ -635,7 +635,7 @@ end
 -- Every war event, read for the bonds. Returns what changed, for alerts and Souls.
 function ns.bondNoteEvent(db, record, sender, now, me)
     local out = {}
-    if tonumber(record.bg) == 1 or not (record.kind == "kill" or record.kind == "death") then return out end
+    if tonumber(record.bg) == 1 or tonumber(record.duel) == 1 or tonumber(record.inst) == 1 or not (record.kind == "kill" or record.kind == "death") then return out end
     local b, by = ns.bonds(db), short(sender)
     local enemy = short(record.enemy or "")
     -- Blood Pacts: a kill with the partner near grows the streak, a death ends it and opens a Vow of Vengeance.

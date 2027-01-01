@@ -357,13 +357,21 @@ function ns.receiveSeasonSet(db, record, sender, roster, now)
     local seat = roster[sender] and roster[sender].rank == "Inner Council" and roster[sender].seat
     if seat ~= "Arch Lich" and seat ~= "Officer" then return nil, "only the Arch Lich or an Officer sets the season" end
     if not ns.sameName(record.by, sender) then return nil, "a seat speaks only for themselves" end
+    local cur = ns.season(now).n
     local n = tonumber(record.season)
-    if not n or n < ns.season(now).n then return nil, "that season is over" end
+    if not n or n ~= math.floor(n) or n < cur or n > cur + 10 then return nil, "that season is over" end
     if not ns.SEASON_GOALS[record.goal] then return nil, "invalid goal" end
+    if type(record.name) ~= "string" then return nil, "invalid season name" end
+    local sname = record.name:gsub("^%s+", ""):gsub("%s+$", "")
+    if sname == "" or #sname > 40 then return nil, "invalid season name" end
+    local count = tonumber(record.count)
+    if not count or count ~= math.floor(count) or count < 1 or count > 1000 then return nil, "invalid goal count" end
+    local at = tonumber(record.at) or now
+    if at > now + 600 then return nil, "dated ahead" end
     local s = ns.seasonInfo(db, n)
-    if (s.setAt or 0) > (tonumber(record.at) or 0) then return nil, "a later setting stands" end
-    s.name = tostring(record.name):sub(1, 40)
-    s.goal, s.count, s.setBy, s.setAt = record.goal, math.floor(tonumber(record.count) or 0), ns.shortName(sender), tonumber(record.at) or now
+    if (s.setAt or 0) > at then return nil, "a later setting stands" end
+    s.name = sname
+    s.goal, s.count, s.setBy, s.setAt = record.goal, count, ns.shortName(sender), at
     return "season-set", n
 end
 -- The guild's record for a season, from what the addon already keeps.

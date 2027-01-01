@@ -114,7 +114,7 @@ ns.addPveRecord("udl.zone-week", {feature = "zoneweek", council = true, keep = 8
     if not (range and ns.LEVEL_RANGES[range] and week == ns.resetWeekStart(ctx.now) and type(r.zone) == "string" and #r.zone <= 60 and tonumber(r.map)) then return nil, "invalid record" end
     local all, key = ns.pvePart(db, "zoneweek"), tostring(range)
     local old = all[key]
-    if old and old.week == week and (old.at > r.at or old.at == r.at and old.by:lower() < ctx.who:lower()) then return key, "known" end
+    if old and old.week == week and (old.at > r.at or old.at == r.at and old.by:lower() <= ctx.who:lower()) then return key, "known" end
     all[key] = {week = week, zone = clean(r.zone), map = tonumber(r.map), by = ctx.who, at = r.at}
     return key, "new"
 end})

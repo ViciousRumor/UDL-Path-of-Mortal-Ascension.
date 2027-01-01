@@ -262,7 +262,7 @@ local function rememberRefusal(db, r, ctx)
     if old and old.starts == r.starts and (old.at == r.reservedAt or (type(old.ats) == "table" and old.ats[r.reservedAt] ~= nil)) then
         return r.event, "known"
     end
-    if not ns.refusalAgreed(all[r.event], wKey, r.starts .. ":" .. r.reservedAt, ctx.who, ctx.roster, ctx.direct) then
+    if not ns.refusalAgreed(all[r.event], wKey, r.starts .. ":" .. r.reservedAt, ctx.who, ctx.roster, ctx.direct, db) then
         all[r.event]._witnesses[wKey].at = r.at
         ns.trimReserveReports(db, ctx.now)
         return r.event, "pending"

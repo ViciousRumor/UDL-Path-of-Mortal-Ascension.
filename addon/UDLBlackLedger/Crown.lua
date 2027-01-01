@@ -229,7 +229,18 @@ function ns.receiveCrown(db, record, sender, roster, now)
     if record.kind == "status" then
         if not same(c.holder, by) then return nil, "not the holder" end
         c.status = {zone = type(record.zone) == "string" and record.zone:sub(1, 60) or nil, at = now}
-        local g = math.max(0, math.min(10080, math.floor(tonumber(record.glory) or 0)))
+        local weekStart = ns.resetWeekStart and ns.resetWeekStart(now) or (now - 7 * 86400)
+        local heldSecs = 0
+        for _, r in ipairs(c.reigns or {}) do
+            if type(r) == "table" and same(r.name, by) and tonumber(r.from) and tonumber(r.to) then
+                heldSecs = heldSecs + math.max(0, math.min(r.to, now) - math.max(r.from, weekStart))
+            end
+        end
+        if tonumber(c.since) then
+            heldSecs = heldSecs + math.max(0, now - math.max(c.since, weekStart))
+        end
+        local cap = math.min(10080, math.floor(heldSecs / 60) + 5)
+        local g = math.max(0, math.min(cap, math.floor(tonumber(record.glory) or 0)))
         local week = ns.weekKey(now)
         c.glory[week] = type(c.glory[week]) == "table" and c.glory[week] or {}
         c.glory[week][by] = math.max(c.glory[week][by] or 0, g)

@@ -126,9 +126,12 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
         ns.syncAsk = {who = sender, marks = record.pve, turn = record.turn}
         return "calendar-sync", sender
     elseif record.schema == "udl.event" then
-        if not (type(record.id) == "string" and KINDS[record.kind] and ns.validWhen(record.startsAt)
-            and type(record.size) == "number" and record.size >= 2 and record.size <= 40 and type(record.title) == "string" and type(record.place) == "string"
-            and type(record.updatedAt) == "string") then
+        if not (type(record.id) == "string" and record.id ~= "" and #record.id <= 80 and KINDS[record.kind] and ns.validWhen(record.startsAt)
+            and type(record.size) == "number" and record.size >= 2 and record.size <= 40
+            and type(record.title) == "string" and #record.title <= 100
+            and type(record.place) == "string" and record.place ~= "" and #record.place <= 80
+            and type(record.updatedAt) == "string" and #record.updatedAt <= 40
+            and (record.notes == nil or (type(record.notes) == "string" and #record.notes <= 500))) then
             return nil, "invalid event"
         end
         local hunt = ns.timedKind(record.kind)
@@ -168,9 +171,10 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
         local old = list[key]
         if old and old.signedAt >= record.signedAt then return "signup", record.eventId end
         local ev = db.events and db.events[record.eventId]
+        local now = GetServerTime and GetServerTime() or time()
         if ev and (ev.kind == ns.RACE_KIND or ev.kind == ns.CONTEST_KIND) and ev.from
             and old and old.status == "Coming" and record.status ~= "Coming"
-            and record.signedAt >= ns.timestamp(ev.from) then
+            and (now >= ev.from or record.signedAt >= ns.timestamp(ev.from)) then
             return nil, "cannot withdraw once the race or contest has started"
         end
         local since

@@ -93,7 +93,7 @@ function ns.receiveAvenged(db, record, sender, me, roster, now)
     if not ns.sameName(record.to, me) then return nil, "not for this character" end
     local at = tonumber(record.at) or 0
     now = tonumber(now) or (GetServerTime and GetServerTime() or time())
-    if at <= 0 or now - at > ns.SHIELD_KEEP then return nil, "too old" end
+    if at <= 0 or at > now + 600 or now - at > ns.SHIELD_KEEP then return nil, at > now + 600 and "dated ahead" or "too old" end
     db.avengers = type(db.avengers) == "table" and db.avengers or {}
     table.insert(db.avengers, 1, {by = ns.shortName(sender), enemy = tostring(record.enemy or ""), at = at})
     while #db.avengers > 20 do table.remove(db.avengers) end

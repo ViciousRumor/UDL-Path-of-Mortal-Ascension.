@@ -106,10 +106,11 @@ ns.addPveRecord(x[1], {feature = key, keep = ns.NIGHT_WAIT, id = function(r) ret
     if not (who and type(vals) == "table" and #vals == #who and r.at >= e.to and type(r.since) == "number" and r.since >= 0 and r.since <= r.at) then return nil, "invalid list" end
     if not coming(db, e, ctx.who) then return nil, "not signed up" end
     local b = book(db, x[3], e)
+    local senderEntry = ctx.roster and (ns.rosterEntry and ns.rosterEntry(ctx.roster, ctx.who) or ctx.roster[ctx.who])
+    local isCouncil = senderEntry and senderEntry.rank == "Inner Council"
+    local isAuth = ns.sameName(e.organizer, ctx.who) or isCouncil
     if off then
-        local senderEntry = ctx.roster and (ns.rosterEntry and ns.rosterEntry(ctx.roster, ctx.who) or ctx.roster[ctx.who])
-        local isCouncil = senderEntry and senderEntry.rank == "Inner Council"
-        if not (b.off or ns.sameName(e.organizer, ctx.who) or isCouncil) then return nil, "cannot withdraw once the race or contest has started" end
+        if not (b.off or isAuth) then return nil, "cannot withdraw once the race or contest has started" end
     end
     b.held = b.held or {}
     local old = b.held[low(ctx.who)]
@@ -122,20 +123,27 @@ ns.addPveRecord(x[1], {feature = key, keep = ns.NIGHT_WAIT, id = function(r) ret
         if key == "contest" and (v < 1 or v > 20000) or key == "racenight" and (v < e.from - 60 or ns.nightLate(e, v)) then return nil, "invalid list" end
         list[low(n)] = v
     end
-    b.held[low(ctx.who)] = {at = r.at, since = r.since, list = list, off = off or nil}
+    local person = low(ns.mainOf and ns.mainOf(db, ctx.who) or ctx.who)
+    b.held[low(ctx.who)] = {at = r.at, since = r.since, list = list, off = off or nil, auth = isAuth or nil, person = person}
     return e.id, "new"
 end})
 end
 -- May this addon tell the winner now, and is it sure of it? since: from when on it heard the guild without a break. me: what others
 -- hold of you is never waited for. An addon that is not sure after three days names nobody, so it never names another winner.
 -- old: it ended before this version came (ns.nightOld), so nobody may ever say what is missing. What came in is enough then.
-function ns.nightReady(b, me, now, since, old)
+function ns.nightReady(b, me, now, since, old, db)
     local tell = b.to + ns.NIGHT_SETTLE
     if now < tell then return false end
     local mine, away = low(me), since > b.to
-    local heard, there, says, has, lacks = false, 0, {}, false, false
+    local heard, there, says, saysAuth, has, lacks = false, 0, {}, {}, false, false
+    local function markSay(slot, who, h)
+        local person = h.person or low(db and ns.mainOf and ns.mainOf(db, who) or who)
+        says[slot] = says[slot] or {}
+        says[slot][person] = true
+        if h.auth then saysAuth[slot] = true end
+    end
     for who, h in pairs(b.held or {}) do
-        if who ~= mine and h.off then says[1] = (says[1] or 0) + 1
+        if who ~= mine and h.off then markSay(1, who, h)
         elseif who ~= mine then
             local was, n = (h.since or now) <= b.to, 0   -- was there from the end on
             heard = true
@@ -144,15 +152,19 @@ function ns.nightReady(b, me, now, since, old)
                 n = n + 1
                 local x = b.list[name]
                 if name == mine then has = has or was
-                elseif (b.coming or {})[name] and (not x or (b.count and x.n or x.at) < v) then says[name] = (says[name] or 0) + 1 end
+                elseif (b.coming or {})[name] and (not x or (b.count and x.n or x.at) < v) then markSay(name, who, h) end
             end
             -- With two results and none of yours, a winner was told there without you.
             if was and n >= 2 and not h.list[mine] then lacks = true end
         end
     end
-    -- One list alone counts only while fewer than three were heard from those who were there: one member cannot stop everyone.
+    -- A winner is held up only by the organizer, an Officer, or two distinct people who agree (a main and its alts count as one).
     local missed = false
-    for _, k in pairs(says) do if k > 1 or there < 3 then missed = true end end
+    for slot, people in pairs(says) do
+        local n = 0
+        for _ in pairs(people) do n = n + 1 end
+        if saysAuth[slot] or n >= 2 then missed = true end
+    end
     if away and now - since < ns.NIGHT_HEAR then return false end   -- listen first
     if away and there == 0 and not old then
         -- Nobody who was there is heard. Those who came later are enough once all who signed up have said it, or after a day.
@@ -295,7 +307,7 @@ local function together(list, from)
         return x.by < y.by
     end)
     local p, same, secs = best[math.min(2, #best)], {}, 0
-    for _, r in ipairs(best) do if r.clear == p.clear and (p.clear or r.n == p.n) then same[#same+1] = r end end
+    for _, r in ipairs(best) do if r.clear or (not p.clear and r.n >= p.n) then same[#same+1] = r end end
     for _, r in ipairs(same) do
         local left = 0
         for _, o in ipairs(same) do if o ~= r and from and o.at < from + r.secs - 60 then left = left + 1 end end
@@ -320,6 +332,18 @@ function ns.raceTeams(b)
     local valid = {}
     for _, t in ipairs(teams) do
         if #t.from >= 2 then
+            local counts, agreed = {}, {}
+            for _, r in ipairs(t.from) do
+                local seen = {}
+                for _, n in ipairs(r.who or {}) do
+                    local k = low(n)
+                    if not seen[k] then seen[k] = true; counts[k] = (counts[k] or 0) + 1 end
+                end
+            end
+            for _, n in ipairs(t.who) do
+                if (counts[low(n)] or 0) >= 2 then agreed[#agreed + 1] = n end
+            end
+            t.who = agreed
             t.n, t.clear, t.secs = together(t.from, b.from)
             table.sort(t.who)
             valid[#valid + 1] = t

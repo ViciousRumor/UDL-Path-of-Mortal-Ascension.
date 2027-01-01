@@ -70,7 +70,13 @@ function ns.receiveReview(db, record, sender, me, roster)
     local ask = r.mine[record.id]
     if not ask then return nil, "no such request" end
     if not ns.sameName(ask.to, sender) then return nil, "only the reviewer answers" end
-    ask.answer, ask.tip, ask.answeredAt = tostring(record.text), tostring(record.tip or ""), tonumber(record.at)
+    if type(record.text) ~= "string" then return nil, "invalid answer" end
+    local text = trim(record.text)
+    if text == "" or #text > 400 then return nil, "invalid answer" end
+    if record.tip ~= nil and type(record.tip) ~= "string" then return nil, "invalid answer" end
+    local tip = record.tip and trim(record.tip) or ""
+    if #tip > ns.TIP_MAX then return nil, "invalid answer" end
+    ask.answer, ask.tip, ask.answeredAt = text, tip, tonumber(record.at)
     return "review-answer", record.id
 end
 function ns.reviewLines(v)

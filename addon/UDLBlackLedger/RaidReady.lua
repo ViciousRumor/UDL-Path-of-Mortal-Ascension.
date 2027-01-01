@@ -25,16 +25,32 @@ local function names(list, most)
     return out
 end
 local function newer(old, r, ctx) return not old or r.at > old.at or r.at == old.at and ctx.who:lower() < tostring(old.by):lower() end
-local function lead(db, r, ctx) return type(r.event) == "string" and #r.event <= 90 and ns.validWhen(r.starts) and ns.raidLeadOf(db, r.event, ctx.who, ctx.rank, r.org) end
+local function lead(db, r, ctx) return type(r.event) == "string" and r.event ~= "" and #r.event <= 90 and ns.validWhen(r.starts) and ns.raidLeadOf(db, r.event, ctx.who, ctx.rank, r.org) end
 local function trim(list, now) for k, x in pairs(list) do if now - (x.at or 0) > ns.PLAN_KEEP then list[k] = nil end end end
 local function one(schema, part, feature, heard, read)
-    ns.addPveRecord(schema, {feature = feature, keep = 14 * 86400, heard = heard, id = function(r) return r.event .. (r.boss and "|" .. r.boss or "") end, take = function(db, r, ctx)
+    ns.addPveRecord(schema, {feature = feature, keep = 14 * 86400, heard = heard, id = function(r) return r.event .. (r.boss and "|" .. plain(r.boss) or "") end, take = function(db, r, ctx)
         if not lead(db, r, ctx) then return nil, "only the raid's organizer or Inner Council sets this" end
         local x = read(r)
         if not x then return nil, "invalid record" end
-        local all, key = ns.pvePart(db, part), r.event .. (r.boss and "|" .. clean(r.boss) or "")
+        local bossKey = r.boss and plain(r.boss) or nil
+        local all, key = ns.pvePart(db, part), r.event .. (bossKey and "|" .. bossKey or "")
         trim(all, ctx.now)
-        if not newer(all[key], r, ctx) then return key, "known" end
+        local old = all[key]
+        if bossKey then
+            for k, prev in pairs(all) do
+                if k ~= key and prev.event == r.event and plain(prev.boss) == bossKey then
+                    if not old or (prev.at or 0) > (old.at or 0) or (prev.at == old.at and tostring(prev.by):lower() < tostring(old.by):lower()) then
+                        old = prev
+                    end
+                end
+            end
+        end
+        if not newer(old, r, ctx) then return key, "known" end
+        if bossKey then
+            for k, prev in pairs(all) do
+                if k ~= key and prev.event == r.event and plain(prev.boss) == bossKey then all[k] = nil end
+            end
+        end
         x.event, x.starts, x.org, x.by, x.at = r.event, r.starts, clean(r.org), ctx.who, r.at
         all[key] = x
         return key, "new"
@@ -52,14 +68,15 @@ one("udl.boss-resist", "resists", "resist", "rrHeard", function(r)
     local out = {}
     for i, n in ipairs(r.needs) do
         local need = type(n) == "table" and tonumber(n.need)
-        if not (need and type(n.boss) == "string" and ns.RESIST_BY[n.school or ""] and need >= 1 and need <= 500) then return nil end
-        out[i] = {boss = clean(n.boss), school = n.school, need = math.floor(need)}
+        local boss = type(n) == "table" and type(n.boss) == "string" and clean(n.boss) or ""
+        if not (need and boss ~= "" and ns.RESIST_BY[n.school or ""] and need >= 1 and need <= 500) then return nil end
+        out[i] = {boss = boss, school = n.school, need = math.floor(need)}
     end
     return {needs = out}
 end)
 -- What a member has, for the raid's leader alone.
 ns.addPveRecord("udl.resist-mine", {feature = "resist", heard = "rrHeard", take = function(db, r, ctx)
-    if not (type(r.event) == "string" and #r.event <= 90 and type(r.list) == "table") then return nil, "invalid record" end
+    if not (type(r.event) == "string" and r.event ~= "" and #r.event <= 90 and type(r.list) == "table") then return nil, "invalid record" end
     if ctx.now - r.at > 14 * 86400 then return nil, "too old" end
     local list = {}
     for _, x in ipairs(ns.RESISTS) do local n = tonumber(r.list[x.key]); if n and n >= 0 and n < 1000 then list[x.key] = math.floor(n) end end
@@ -79,7 +96,7 @@ end
 function ns.resistTold(db, event) return (ns.pvePart(db, "resisttold")[event] or {}).who or {} end
 -- One boss's jobs, written as Battleground jobs are: name~job;name~job.
 one("udl.boss-jobs", "bossjobs", "bossjobs", "rrJobsHeard", function(r)
-    if not (type(r.boss) == "string" and r.boss ~= "" and type(r.jobs) == "string" and #r.jobs <= 4000) then return nil end
+    if not (type(r.boss) == "string" and plain(r.boss) ~= "" and type(r.jobs) == "string" and #r.jobs <= 4000) then return nil end
     local jobs = {}
     for part in r.jobs:gmatch("[^;]+") do
         local name, job = part:match("^(.-)~(.+)$")
@@ -109,7 +126,14 @@ function ns.resistFor(db, event, boss)
     for _, n in ipairs(r and r.needs or {}) do if plain(n.boss) == plain(boss) then return n end end
 end
 function ns.bossJobs(db, event, boss)
-    for _, x in pairs(ns.pvePart(db, "bossjobs")) do if x.event == event and plain(x.boss) == plain(boss) then return x end end
+    local want, best = plain(boss), nil
+    for _, x in pairs(ns.pvePart(db, "bossjobs")) do
+        if x.event == event and plain(x.boss) == want
+            and (not best or (x.at or 0) > (best.at or 0) or (x.at == best.at and tostring(x.by):lower() < tostring(best.by):lower())) then
+            best = x
+        end
+    end
+    return best
 end
 function ns.bossJob(db, event, boss, name)
     local x = ns.bossJobs(db, event, boss)

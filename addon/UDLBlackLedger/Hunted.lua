@@ -438,12 +438,14 @@ function ns.receiveHunted(db, record, sender, me, roster, now)
     h.foes, h.latest = foes, num(record.latest)
     -- Skulls are kept: theirs are added to ours.
     local have = {}
-    for _, s in ipairs(h.skulls) do have[tostring(s.name) .. "|" .. tostring(s.at)] = true end
+    for _, s in ipairs(h.skulls) do have[short(s.name):lower() .. "|" .. tostring(num(s.at))] = true end
     for i, s in ipairs(type(record.skulls) == "table" and record.skulls or {}) do
         if i > ns.HUNTED_SNAP_SKULLS then break end
-        local name = type(s) == "table" and str(s.name)
-        if name and not have[name .. "|" .. tostring(num(s.at))] then
-            h.skulls[#h.skulls+1] = {name = short(name), class = str(s.class), guild = str(s.guild), peak = num(s.peak), kills = num(s.kills),
+        local name = type(s) == "table" and short(str(s.name)) or ""
+        local skey = name:lower() .. "|" .. tostring(num(s.at))
+        if name ~= "" and not have[skey] then
+            have[skey] = true
+            h.skulls[#h.skulls+1] = {name = name, class = str(s.class), guild = str(s.guild), peak = num(s.peak), kills = num(s.kills),
                 falls = num(s.falls), final = str(s.final), tierAtEnd = s.tierAtEnd ~= nil and math.max(0, math.min(5, num(s.tierAtEnd))) or nil,
                 zone = str(s.zone), at = num(s.at), glow = s.glow == true or nil,
                 rise = lines(s.rise, {tier = "n", at = "n", member = "s"}), scars = lines(s.scars, {by = "s", zone = "s", at = "n"})}

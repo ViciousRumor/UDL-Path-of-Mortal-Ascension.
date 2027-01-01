@@ -50,8 +50,10 @@ function ns.receiveQueue(db, record, sender, me, roster, now)
         b.waits[k] = {name = short(sender), bg = bg, since = math.min(at, math.max(at - ns.QUEUE_LONGEST, tonumber(record.since) or at)), at = at}
     elseif kind == "off" then b.waits[k] = nil
     elseif kind == "ask" then
-        if b.private or not b.mine then return nil, "not waiting" end
-        b.asks[k] = {by = short(sender), bg = ns.queueGround(record.bg) or "a battleground", at = at}
+        if b.private or not b.mine or now - b.mine.since > ns.QUEUE_LONGEST then return nil, "not waiting" end
+        local bg = ns.queueGround(record.bg)
+        if not bg or bg ~= b.mine.bg then return nil, "different battleground" end
+        b.asks[k] = {by = short(sender), bg = bg, at = at}
     elseif kind == "yes" then
         if not b.asked[k] or b.asked[k].yes then return nil, "not asked" end
         b.asked[k].yes = true

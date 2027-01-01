@@ -83,9 +83,13 @@ function ns.duelNoticeDue(name, now)
 end
 function ns.receiveDuelAsk(db, record, sender, roster, now)
     if not roster[sender] or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
+    if record.class ~= nil and type(record.class) ~= "string" then return nil, "invalid class" end
+    local cls = trim(record.class or "")
+    if cls == "" then cls = "Anyone" end
+    if #cls > 20 or (cls ~= "Anyone" and ns.matchupClass and not ns.matchupClass(cls)) then return nil, "invalid class" end
     local d = ns.duels(db)
     local u = math.min(tonumber(record["until"]) or 0, now + 3600)
-    d.asks[short(sender)] = u > now and {class = tostring(record.class or "Anyone"), ["until"] = u} or nil
+    d.asks[short(sender)] = u > now and {class = cls, ["until"] = u} or nil
     return "duel-ask", short(sender)
 end
 function ns.duelAsks(db, now)
@@ -287,7 +291,10 @@ function ns.receiveTourney(db, record, sender, roster, now)
     if record.schema == "udl.tourney" then
         if not organizer(member.rank) then return nil, "Knights and Inner Council run tournaments" end
         if type(record.id) ~= "string" or record.id == "" or #record.id > 80 then return nil, "invalid tournament" end
-        all[record.id] = all[record.id] or {id = record.id, organizer = short(sender), name = tostring(record.name):sub(1, 40), format = record.format == "double" and "double" or "single",
+        if type(record.name) ~= "string" then return nil, "invalid tournament" end
+        local tname = trim(record.name)
+        if tname == "" or #tname > 40 then return nil, "invalid tournament" end
+        all[record.id] = all[record.id] or {id = record.id, organizer = short(sender), name = tname, format = record.format == "double" and "double" or "single",
             bestOf = tonumber(record.bestOf) == 3 and 3 or 1, rule = tostring(record.rule or ""):sub(1, 120), place = tostring(record.place or ""):sub(1, 60), at = tonumber(record.at) or now,
             fighters = {}, losses = {}, rounds = {}, state = "Sign-ups"}
         trimTourneys(all, short(sender), now)

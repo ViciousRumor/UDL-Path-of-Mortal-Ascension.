@@ -192,7 +192,8 @@ function G.reapShare(now, force)
     if not withdraw and G.ntHeld() then return end
     if not (force or withdraw) and G.reapSentAt and math.abs(time() - G.reapSentAt) < 10 and not G.practice then return end
     G.reapSentAt = time()
-    if pcall(G.pvePost, "udl.reap", {week = week, score = want}) then b.sent = {week = week, score = want} end
+    local at = math.max(now, (b.sent and b.sent.at or 0) + 1)
+    if pcall(G.pvePost, "udl.reap", {week = week, score = want, at = at}) then b.sent = {week = week, score = want, at = at} end
 end
 function G.reapNews() end
 

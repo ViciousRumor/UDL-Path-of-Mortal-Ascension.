@@ -36,7 +36,7 @@ function ns.raidLeadOf(db, event, who, rank)
     return org ~= nil and ns.sameName(org, who)
 end
 local function newer(old, r, ctx) return not old or r.at > old.at or r.at == old.at and ctx.who:lower() < tostring(old.by):lower() end
-local function base(r) return type(r.event) == "string" and #r.event <= 90 and type(r.title) == "string" and type(r.place) == "string" and ns.validWhen(r.starts) end
+local function base(r) return type(r.event) == "string" and r.event ~= "" and #r.event <= 90 and type(r.title) == "string" and type(r.place) == "string" and ns.validWhen(r.starts) end
 local function trim(list, now) for k, x in pairs(list) do if now - (x.at or 0) > ns.PLAN_KEEP then list[k] = nil end end end
 
 -- The plan ---------------------------------------------------------------------------------------------------------------
@@ -98,14 +98,15 @@ function ns.raidFit(n, size) if n > size then return "over" elseif n > 0 and n <
 
 ns.addPveRecord("udl.raid-plan", {feature = "raidplan", keep = ns.PLAN_KEEP, heard = "rpPlanHeard", id = function(r) return r.event end, take = function(db, r, ctx)
     local raid, bench, will = names(r.raid, 60, 40), names(r.bench, 80, 40), names(r.will, 80, 40)
-    if not (base(r) and raid and bench and will and tonumber(r.size) and (r.groups == nil or type(r.groups) == "table" and #r.groups <= ns.PLAN_GROUPS)) then return nil, "invalid raid plan" end
+    local size = tonumber(r.size)
+    if not (base(r) and raid and bench and will and size and size >= 1 and size <= 40 and size == math.floor(size) and (r.groups == nil or type(r.groups) == "table" and #r.groups <= ns.PLAN_GROUPS)) then return nil, "invalid raid plan" end
     local groups = {}
     for i, g in ipairs(r.groups or {}) do groups[i] = names(g, 5, 40); if not groups[i] then return nil, "invalid raid plan" end end
     if not ns.raidLeadOf(db, r.event, ctx.who, ctx.rank, r.org) then return nil, "only the raid's organizer or Inner Council plans it" end
     local plans = ns.pvePart(db, "plans")
     trim(plans, ctx.now)
     if not newer(plans[r.event], r, ctx) then return r.event, "known" end
-    plans[r.event] = {event = r.event, title = clean(r.title), place = clean(r.place), starts = r.starts, size = tonumber(r.size), raid = raid, groups = groups, bench = bench, will = will,
+    plans[r.event] = {event = r.event, title = clean(r.title), place = clean(r.place), starts = r.starts, size = size, raid = raid, groups = groups, bench = bench, will = will,
         by = ctx.who, at = r.at, auto = r.auto == true or nil}
     return r.event, "new"
 end})
@@ -158,7 +159,7 @@ function ns.benchOwed(db, name, before)
     return owed
 end
 ns.addPveRecord("udl.raid-out", {feature = "raidplan", keep = 14 * 86400, heard = "rpHeard", id = function(r) return r.event end, take = function(db, r, ctx)
-    if type(r.event) ~= "string" or #r.event > 90 then return nil, "invalid record" end
+    if type(r.event) ~= "string" or r.event == "" or #r.event > 90 then return nil, "invalid record" end
     local all = ns.pvePart(db, "outs")
     for k, list in pairs(all) do trim(list, ctx.now); if not next(list) then all[k] = nil end end
     all[r.event] = all[r.event] or {}
@@ -272,7 +273,7 @@ end})
 function ns.raidNight(db, event) return ns.pvePart(db, "nights")[event] end
 ns.addPveRecord("udl.raid-again", {feature = "raidplan", keep = 14 * 86400, heard = "rpAgainHeard", id = function(r) return r.event end, take = function(db, r, ctx)
     local left, who = names(r.left, 30, 60), names(r.who, 80, 40)
-    if not (base(r) and type(r.of) == "string" and left and who) then return nil, "invalid second night" end
+    if not (base(r) and type(r.of) == "string" and r.of ~= "" and #r.of <= 90 and left and who) then return nil, "invalid second night" end
     if not ns.raidLeadOf(db, r.event, ctx.who, ctx.rank, r.org) then return nil, "only the raid's organizer or Inner Council plans a second night" end
     local all = ns.pvePart(db, "again")
     trim(all, ctx.now)
@@ -350,7 +351,7 @@ function ns.raidedBefore(db, me)
     return false
 end
 ns.addPveRecord("udl.raid-help", {feature = "learnrun", keep = 14 * 86400, heard = "rpHeard", id = function(r) return r.event end, take = function(db, r, ctx)
-    if type(r.event) ~= "string" or #r.event > 90 then return nil, "invalid record" end
+    if type(r.event) ~= "string" or r.event == "" or #r.event > 90 then return nil, "invalid record" end
     local all = ns.pvePart(db, "helpers")
     for k, list in pairs(all) do trim(list, ctx.now); if not next(list) then all[k] = nil end end
     all[r.event] = all[r.event] or {}
@@ -366,13 +367,13 @@ function ns.raidHelpers(db, event)
 end
 -- What passes between the two alone. mine: whom I asked. pupils: who asked me.
 ns.addPveRecord("udl.buddy-ask", {feature = "learnrun", heard = "rbAskHeard", take = function(db, r, ctx)
-    if not (type(r.event) == "string" and #r.event <= 90 and type(r.title) == "string" and ns.validWhen(r.starts)) then return nil, "invalid record" end
+    if not (type(r.event) == "string" and r.event ~= "" and #r.event <= 90 and type(r.title) == "string" and clean(r.title) ~= "" and ns.validWhen(r.starts)) then return nil, "invalid record" end
     local p = ns.pvePart(db, "pupils")
     p[r.event .. "|" .. low(ctx.who)] = {who = ctx.who, event = r.event, title = clean(r.title), starts = r.starts, at = r.at}
     return r.event .. "|" .. low(ctx.who), "new"
 end})
 ns.addPveRecord("udl.buddy-answer", {feature = "learnrun", heard = "rbAnswerHeard", take = function(db, r, ctx)
-    if type(r.event) ~= "string" then return nil, "invalid record" end
+    if type(r.event) ~= "string" or r.event == "" or #r.event > 90 then return nil, "invalid record" end
     local mine, pupil = ns.pvePart(db, "buddy")[r.event], ns.pvePart(db, "pupils")[r.event .. "|" .. low(ctx.who)]
     if type(mine) == "table" and ns.sameName(mine.who, ctx.who) then
         mine.state = r.yes == true and "yes" or "no"

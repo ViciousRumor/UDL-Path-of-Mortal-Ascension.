@@ -234,11 +234,21 @@ function ns.ranWith(db, name)
     table.sort(out)
     return out
 end
+local function validVouchPlace(place)
+    if ns.DUNGEON_BOSSES and ns.DUNGEON_BOSSES[place] then return true end
+    if ns.dungeonName and ns.dungeonName(place) then return true end
+    for _, kind in ipairs({"Dungeon", "Raid"}) do
+        for _, p in ipairs(ns.EVENT_PLACES and ns.EVENT_PLACES[kind] or {}) do
+            if p.name and p.name:lower() == place:lower() then return true end
+        end
+    end
+    return false
+end
 ns.addPveRecord("udl.vouch", {feature = "vouches", keep = 90 * DAY, heard = "peopleHeard", label = "Vouch",
     id = function(r) return low(tostring(r.forName)) .. "|" .. tostring(r.role) .. "|" .. tostring(r.place) end, take = function(db, r, ctx)
     if not ns.VOUCH_ROLES[r.role] or type(r.place) ~= "string" then return nil, "invalid vouch" end
     local place = r.place:gsub("^%s+", ""):gsub("%s+$", "")
-    if place == "" or #place > 48 or place:find("[%c|]") then return nil, "invalid vouch" end
+    if place == "" or #place > 48 or place:find("[%c|]") or not validVouchPlace(place) then return nil, "invalid vouch" end
     local fm, fkey
     if type(r.forName) == "string" then
         fm = ctx.roster[r.forName]

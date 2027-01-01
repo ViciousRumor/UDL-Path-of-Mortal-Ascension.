@@ -300,10 +300,10 @@ function ns.riteKeep(db, rec, now)
     for _, g in ipairs(r.guild) do if g.id == rec.id then return false end end
     table.insert(r.guild, 1, rec)
     if ns.scribeLine then pcall(ns.scribeLine, db, "rite", rec, rec.leader, now) end
+    if ns.syncEarnedTitles then ns.syncEarnedTitles(db, now) end
     -- 0.253.0: one leader takes a third of the list at most.
     local n = 0
     for i = 1, #r.guild do if r.guild[i] and ns.sameName(r.guild[i].leader, rec.leader) then n = n + 1; if n > ns.RITE_LEADER_MOST then table.remove(r.guild, i); break end end end
-    if ns.syncEarnedTitles then ns.syncEarnedTitles(db, now) end
     local oldest = ns.riteWeek(now) - ns.RITE_WEEKS_KEPT
     for i = #r.guild, 1, -1 do
         local g = r.guild[i]

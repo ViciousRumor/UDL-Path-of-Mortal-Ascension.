@@ -1160,7 +1160,10 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
         if not (ns.sameName(record.witness, sender) and nonempty(record.id, 40) and type(record.confirmed) == "boolean") then
             return nil, "not the witness's own answer"
         end
-        if ns.sameName(record.member, sender) then return nil, "nobody is their own witness" end
+        if ns.sameName(record.member, sender)
+            or (ns.mainOf and ns.sameName(ns.mainOf(db, record.member), ns.mainOf(db, sender))) then
+            return nil, "nobody is their own witness"
+        end
         db.witness = db.witness or {}
         local key = tostring(record.member):lower() .. "|" .. record.id
         db.witness[key] = db.witness[key] or {}

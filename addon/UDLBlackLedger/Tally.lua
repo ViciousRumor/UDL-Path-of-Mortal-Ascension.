@@ -32,11 +32,13 @@ end
 function ns.tallySeesAll(rank, mentors) return rank == "Inner Council" or mentors == true end
 -- A jump nobody could play for is kept in sight for a week: it may be a new install, or a changed file.
 ns.TALLY_JUMP, ns.TALLY_JUMP_HOURS, ns.TALLY_JUMP_KEEP = 300, 12, 7 * 86400
-function ns.tallyJump(old, held, earned, at)
+function ns.tallyJump(old, held, earned, at, now)
     if held > earned then return "more held than earned" end
     if not (old and old.earned) then return nil end
     if earned < old.earned then return "started again" end
-    local room = ns.TALLY_JUMP * (1 + math.min(ns.TALLY_JUMP_HOURS, math.max(0, at - old.at) / 3600))
+    local dt = math.max(0, at - old.at)
+    if now and old.rxAt then dt = math.min(dt, math.max(0, now - old.rxAt)) end
+    local room = ns.TALLY_JUMP * (1 + math.min(ns.TALLY_JUMP_HOURS, dt / 3600))
     return earned - old.earned > room and ("jumped by %d"):format(earned - old.earned) or nil
 end
 -- 0.268.0 (owner, Decide 291): a first report above a sane top is marked for Inner Council. A first report has nothing
@@ -82,12 +84,12 @@ function ns.receiveTotals(db, record, sender, me, roster, now, seesAll)
     local held = count(record.held or count(record.pot) + count(record.banked))
     local earned = record.earned and count(record.earned) or nil
     local old, private, favor = list[k], tonumber(record.private) == 1 or nil, tonumber(record.favor) or -1
-    local why = ns.tallyJump(old, held, earned or held, at)
+    local why = ns.tallyJump(old, held, earned or held, at, now)
     local jump = why and {at = now, line = why} or old and old.jump and now - old.jump.at < ns.TALLY_JUMP_KEEP and old.jump or nil
     if private and not seesAll then favor = -1 end
     local check = ns.tallyAbove(favor >= 0 and count(favor) or 0, held, earned or held) or nil
     list[k] = {name = short(sender), favor = favor >= 0 and count(favor) or nil, target = favor >= 0 and count(record.target) or nil, held = held,
-        earned = earned or held, private = private, at = at, jump = jump, check = check}
+        earned = earned or held, private = private, at = at, rxAt = now, jump = jump, check = check}
     return "totals", short(sender)
 end
 -- What is known of a member, or nil and why. seesAll again here, for a rank may change after it arrived.

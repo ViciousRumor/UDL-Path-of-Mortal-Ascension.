@@ -162,9 +162,11 @@ ns.AFTER_WINDOW = 2 * 3600      -- seconds after a fight in which answers are ta
 ns.AFTER_SAME = 1200            -- answers for one place within this many seconds are one fight
 ns.AFTER_KEEP = 14              -- days
 ns.AFTER_MOST = 80              -- maximum fights kept in db.pve.after
+ns.AFTER_PER_SENDER = 8         -- maximum fights one member may open per session
 -- Memory-only per-member vote deduplication and live-fight tracking: never written to SavedVariables.
 local afterSeen = setmetatable({}, {__mode = "k"})
 local afterLive = setmetatable({}, {__mode = "k"})
+local afterBy = setmetatable({}, {__mode = "k"})
 local function afterPlace(text)
     text = type(text) == "string" and text:gsub("[%c|]", " "):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "") or ""
     return text ~= "" and #text <= 40 and text or nil
@@ -254,6 +256,7 @@ function ns.afterClean(db, now, resetSession)
     if resetSession then
         afterSeen[db] = nil
         afterLive[db] = nil
+        afterBy[db] = nil
     end
     if type(db.pve) ~= "table" then return end
     afterOwnCap(db, now)
@@ -297,16 +300,48 @@ ns.addPveRecord("udl.after", {feature = "afterfight", keep = ns.AFTER_KEEP * DAY
     if ended > ctx.now + 300 or ended + ns.AFTER_KEEP * DAY < ctx.now or r.at > ended + ns.AFTER_WINDOW + 3600 then return nil, "out of time" end
     if not ns.idBind(db, pid, ctx.who, ctx.roster) then return nil, "that ID belongs to another member" end
     local all = ns.afterPart(db)
-    local fk, f, created = afterFindFight(all, where, ended)
     local live = afterLive[db]
     if not live then live = {}; afterLive[db] = live end
+    local seen = afterSeen[db]
+    if not seen then seen = {}; afterSeen[db] = seen end
+    local byMap = afterBy[db]
+    if not byMap then byMap = {}; afterBy[db] = byMap end
+    local whoKey = tostring(ctx.who or pid):lower()
+    -- Check if this member already voted for a nearby fight at the same place (covers end-time drift across the tally window).
+    local fk, f, created
+    for fk2, voters in pairs(seen) do
+        local pv = voters[whoKey]
+        local e2 = all[fk2]
+        if pv and type(e2) == "table" and e2.place == where
+            and math.abs((pv.ended or e2.ended or 0) - ended) <= 2 * ns.AFTER_SAME then
+            fk, f, created = fk2, e2, false
+            break
+        end
+    end
+    if not fk then
+        for k, e in pairs(all) do
+            if type(e) == "table" and type(e.well) == "table" and e.place == where and math.abs((e.ended or 0) - ended) <= ns.AFTER_SAME then
+                fk, f, created = k, e, false
+                break
+            end
+        end
+    end
+    if not fk then
+        -- Limit how many new fights one member may open so one sender cannot evict other guildmates' fights.
+        local mine = byMap[whoKey]
+        if not mine then mine = {}; byMap[whoKey] = mine end
+        local openCount = 0
+        for mk in pairs(mine) do
+            if all[mk] then openCount = openCount + 1 else mine[mk] = nil end
+        end
+        if openCount >= ns.AFTER_PER_SENDER then return nil, "too many answers" end
+        fk, f, created = afterFindFight(all, where, ended)
+        mine[fk] = true
+    end
     if created then live[fk] = true end
     -- A fight whose count was loaded from the saved file takes no more peer answers (prevents reload recounting).
     if not ctx.own and not live[fk] then return fk, "known" end
-    local seen = afterSeen[db]
-    if not seen then seen = {}; afterSeen[db] = seen end
     seen[fk] = seen[fk] or {}
-    local whoKey = tostring(ctx.who or pid):lower()
     local prev = seen[fk][whoKey] or (ctx.own and ns.afterMine(db, pid, where, ended) or nil)
     if prev then
         if prev.well == well and prev.wrong == wrong then

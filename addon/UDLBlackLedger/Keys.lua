@@ -127,7 +127,8 @@ function ns.receiveKeys(db, record, sender, roster, now)
     -- receipt time for expiry and the age shown on the lockout board.
     local old = ns.keyBook(db).members[short(sender)]
     local sent = tonumber(record.at)
-    if old and (not sent or sent <= (old.reportAt or old.at or 0)) then return nil, "already newer" end
+    if not sent or sent ~= sent or sent > now + 600 then return nil, "dated ahead" end
+    if old and sent <= (old.reportAt or old.at or 0) then return nil, "already newer" end
     local m = {at = now, reportAt = sent, done = {}, near = {}, locks = {}}
     for key in tostring(record.done or ""):gmatch("[^,]+") do if ns.walkthrough(key) then m.done[key] = true end end
     for part in tostring(record.near or ""):gmatch("[^,]+") do

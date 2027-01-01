@@ -222,10 +222,19 @@ function ns.receiveRecruit(db, json, record, sender, me, roster)
     if not entry then return nil, "no such activity here" end
     if record.schema == "udl.recruit-report" then
         if not (ns.sameName(record.recruit, sender) and ns.sameName(entry.recruit, sender)) then return nil, "not the Recruit's own report" end
+        if type(record.report) ~= "string" or trim(record.report) == "" or #record.report > 2000
+            or type(record.reportedAt) ~= "string" or #record.reportedAt > 40 then
+            return nil, "invalid record"
+        end
         entry.report, entry.reportedAt = record.report, record.reportedAt
         return "activity-report", record.id
     elseif record.schema == "udl.recruit-ack" then
         if not (GIVERS[senderRank] and ns.sameName(record.knight, sender)) then return nil, "only Knights and Inner Council acknowledge" end
+        if type(record.acknowledgedAt) ~= "string" or #record.acknowledgedAt > 40
+            or (record.note ~= nil and (type(record.note) ~= "string" or #record.note > 1000)) then
+            return nil, "invalid record"
+        end
+        if entry.ack and entry.ack >= record.acknowledgedAt then return "activity-ack", record.id end
         entry.ack, entry.ackBy, entry.ackNote = record.acknowledgedAt, record.knight, record.note
         return "activity-ack", record.id
     end
@@ -279,11 +288,24 @@ function ns.buildRecruitmentLines(lines, approver, reference, clock)
         '"approver":' .. ns.quote(trim(approver)), '"reference":' .. ns.quote(reference),
         '"updatedAt":' .. ns.quote(ns.timestamp(clock))}, ",") .. "}"
 end
+local function pruneLinesVotes(db)
+    if type(db.linesVotes) ~= "table" then return end
+    local rows = {}
+    for k, v in pairs(db.linesVotes) do
+        if type(v) ~= "table" or (db.recruitLinesAt and type(v.at) == "string" and v.at <= db.recruitLinesAt) then
+            db.linesVotes[k] = nil
+        else
+            rows[#rows + 1] = {at = tostring(v.at or ""), key = tostring(k), drop = function() db.linesVotes[k] = nil end}
+        end
+    end
+    ns.newestStay(rows, 20)
+end
 local function adoptLines(db, json, record)
     if db.recruitLinesAt and db.recruitLinesAt >= record.updatedAt then return "recruitment-lines-old", record.updatedAt end
     local lines = {}
     for _, l in ipairs(record.lines) do lines[#lines+1] = {channel = l.channel, topic = l.topic, text = l.text} end
     db.recruitLines, db.recruitLinesAt, db.recruitLinesJson = lines, record.updatedAt, ns.minify(json)
+    pruneLinesVotes(db)
     return "recruitment-lines", ns.minify(json)
 end
 function ns.receiveRecruitmentLines(db, json, record, sender, me, roster, sealed)
@@ -294,13 +316,19 @@ function ns.receiveRecruitmentLines(db, json, record, sender, me, roster, sealed
     -- An announcement: counts only from the Arch Lich or an Officer, and only once three seats agree.
     local seat = roster[sender] and roster[sender].rank == "Inner Council" and roster[sender].seat
     if seat ~= "Arch Lich" and seat ~= "Officer" then return nil, "sender is not the Arch Lich or an Officer" end
+    if db.recruitLinesAt and record.updatedAt <= db.recruitLinesAt then return "recruitment-lines-old", record.updatedAt end
     db.linesVotes = db.linesVotes or {}
-    local key = ns.fingerprint(ns.minify(json))
-    local vote = db.linesVotes[key] or {json = ns.minify(json), sealers = {}}
-    if vote.json ~= ns.minify(json) then return nil, "conflicting record" end
+    local minJson = ns.minify(json)
+    local key = ns.fingerprint(minJson)
+    local vote = db.linesVotes[key] or {json = minJson, at = record.updatedAt, sealers = {}}
+    if vote.json ~= minJson then return nil, "conflicting record" end
+    vote.at = vote.at or record.updatedAt
     vote.sealers[tostring(sender)] = seat
     db.linesVotes[key] = vote
-    if not ns.sealsComplete(vote, roster) then return "recruitment-lines-vote", key end
+    if not ns.sealsComplete(vote, roster) then
+        pruneLinesVotes(db)
+        return "recruitment-lines-vote", key
+    end
     db.linesVotes[key] = nil
     local kind, reason = adoptLines(db, json, record)
     return kind == "recruitment-lines" and "recruitment-lines-adopted" or kind, reason
