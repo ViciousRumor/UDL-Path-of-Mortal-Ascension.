@@ -9662,7 +9662,7 @@ function G.helperEvents()
                     local row=views.runs.mRuns.rows[1]
                     if not (row and row.proof and row.proof:IsVisible()) then return end
                     for _,proof in ipairs(book(db.proofs)) do
-                        if proof.run==rc.start and proof.place==rc.place and proof.source=="run" and proof.state=="Captured" and proof.at>=rc.ended then
+                        if proof.run==rc.start and proof.place==rc.place and proof.source=="run" and proof.state=="Captured" and (proof.serverAt or proof.at)>=rc.ended then
                             local word=row.proof:GetText()
                             if not G.readable(word) then return end
                             e.dProof=word=="Saved" and row.proofFile==proof.file and 1 or 2

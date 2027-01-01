@@ -1612,10 +1612,10 @@ function G.trackerRuleY(f)
             if -wy < firstTop then firstTop = -wy end
         end
     end
-    if f.listBox then noteTop(f.listBox) end
+    if f.listArea then noteTop(f.listArea) end
     if f.mWell then noteTop(f.mWell) end
-    if f.cards and f.cards[1] then noteTop(f.cards[1].at) end
-    if not f.listBox and f.lines and f.lines[1] then noteTop(f.lines[1]) end
+    if not f.listArea and f.cards and f.cards[1] and f.cards[1].fill and f.cards[1].fill.IsShown and f.cards[1].fill:IsShown() then noteTop(f.cards[1].at) end
+    if not f.listArea and f.lines and f.lines[1] then noteTop(f.lines[1]) end
     if f.actionButton then noteTop(f.actionButton) end
     if ruleY > firstTop - 2 then return false end
     return ruleY

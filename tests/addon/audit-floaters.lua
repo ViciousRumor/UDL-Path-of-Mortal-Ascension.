@@ -477,6 +477,40 @@ test("tracker_title_rule_clears_letters_at_all_sizes", function()
             end
         end
     end
+    -- Also verify scrollable tracker (`nearby`, which uses f.listArea anchored at -24).
+    G.nearby = G.nearby or {}
+    G.nearby["Dawnbrand"] = {name = "Dawnbrand", class = "ROGUE", level = 60, guild = "Alliance", kos = true, seen = env.time(), at = env.time()}
+    G.intelList = {G.nearby["Dawnbrand"]}
+    G.setTracker("nearby", true)
+    G.drawTracker("nearby")
+    local nf = G.trackerFrames.nearby
+    local ns2 = ui.trackers.nearby
+    ns2.opts = ns2.opts or {}
+    nf.title.GetStringHeight = function(self)
+        local _, sz = self:GetFont()
+        return math.ceil((tonumber(sz) or 12) * 1.3)
+    end
+    for _, cardsOn in ipairs({true, false}) do
+        ns2.opts.cards = cardsOn
+        for _, textSize in ipairs({9, 12, 15, 18, 20}) do
+            ns2.opts.text = textSize
+            nf.paintStamp = nil
+            G.drawTracker("nearby")
+            local _, fontSz = nf.title:GetFont()
+            local _, _, _, _, ty = nf.title:GetPoint(1)
+            local titleBottom = math.max(0, -(tonumber(ty) or -4)) + math.ceil((tonumber(fontSz) or 12) * 1.3)
+            local rule = nf.mPanel.rule
+            if rule.shown then
+                local _, _, _, _, ry = rule:GetPoint(1)
+                local ruleY = -(tonumber(ry) or 0)
+                check(ruleY >= titleBottom + 1 and ruleY <= 22,
+                    string.format("nearby rule out of bounds at cards=%s text=%d (ruleY=%d titleBottom=%d)", tostring(cardsOn), textSize, ruleY, titleBottom))
+            else
+                check(titleBottom + 1 > 22,
+                    string.format("nearby rule falsely hidden at cards=%s text=%d (titleBottom=%d)", tostring(cardsOn), textSize, titleBottom))
+            end
+        end
+    end
 end)
 
 -- 8. Bottom red wash reaches the lower edge between the two bottom round corners (no dark strip on small floaters).
