@@ -2476,11 +2476,6 @@ function G.paletteCmd(rest)
     return "Color blind palette: " .. p.name .. ". " .. ns.paletteSample()
 end
 
-local LOOK_FLOATERS = {
-    "box", "spFrame", "gearPanel", "layoutBar", "trackerMenu", "alertMenu",
-    "groupFrame", "companyBox", "ltBar", "shareFrame", "setupFrame", "foldFrame",
-    "iconPicker", "sermonBox", "frameStripBox", "campCard", "payCard", "flightCard", "exportPop",
-}
 function G.lookRedraw()
     if frame:IsShown() then pcall(G.layout) end
     if G.drawTrackers then pcall(G.drawTrackers) end
@@ -2490,7 +2485,11 @@ function G.lookRedraw()
         pcall(G.menuPiece.panel.fit, tonumber(G.pieceGet("menu", "alpha")) or .8)
         pcall(G.menuPiece.panel.show, true)
     end
-    for _, key in ipairs(LOOK_FLOATERS) do
+    for _, key in ipairs({
+        "box", "spFrame", "gearPanel", "layoutBar", "trackerMenu", "alertMenu",
+        "groupFrame", "companyBox", "ltBar", "shareFrame", "setupFrame", "foldFrame",
+        "iconPicker", "sermonBox", "frameStripBox", "campCard", "payCard", "flightCard", "exportPop",
+    }) do
         local f = G[key]
         if f and f:IsShown() and G.lookPanel then pcall(G.lookPanel, f, f.bg, f.edges) end
     end
