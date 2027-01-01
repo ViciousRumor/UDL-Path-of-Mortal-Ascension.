@@ -8508,6 +8508,7 @@ function G.vwOffer()
     assert(G.vwOn(), "PvP cards is off in Settings, Feature switches")
     if G.vwSample then return "Sample: nothing is sent" end
     assert(G.practiceOpen() or not G.instanceKind(), "Guild messages wait in here. Go outside first")
+    assert(courier, "Not ready yet. Try again in a moment.")
     local b, cards, to, n = ns.vowBook(db), {}, {}, 0
     for _, k in ipairs(b.hand and b.hand.cards or b.draft) do if not ns.VOW_CARD_BY[k].solo then cards[#cards+1] = k end end
     assert(#cards > 0, "Pick a card your group can keep")
@@ -8689,6 +8690,7 @@ function G.qpAsk(name)
     assert(found, tostring(name) .. " no longer waits")
     local k = found.name:lower()
     assert(not (b.asked[k] and now - b.asked[k].at < ns.QUEUE_ASK_GAP), "You asked a moment ago")
+    assert(courier, "Not ready yet. Try again in a moment.")
     b.asked[k] = {name = found.name, at = now}
     courier.post(ns.buildQueue(me, "ask", b.mine, now), {[found.name] = true}, "Queue partner")
     G.qpDraw()
@@ -8698,6 +8700,7 @@ function G.qpYes(name)
     if G.qpSample then return "Sample: nothing is sent" end
     local b, k = ns.queueBook(db), tostring(name):lower()
     local a = assert(b.asks[k], "That ask is over")
+    assert(courier, "Not ready yet. Try again in a moment.")
     b.asks[k] = nil
     G.askDone("queuemate")
     courier.post(ns.buildQueue(me, "yes", nil, G.serverNow()), {[a.by] = true}, "Queue partner")
@@ -9049,7 +9052,10 @@ function G.payFill(d)
         assert(G.payAt and p.name and p.subject, "Open a mailbox first")
         local function put(box, text) if box then pcall(box.SetText, box, text) end end
         if p.page and p.tab and not p.page:IsShown() then pcall(p.tab.Click, p.tab) end
-        if p.money and not p.money:GetChecked() then pcall(p.money.Click, p.money) end
+        if p.money and p.money.GetChecked then
+            local ok, on = pcall(p.money.GetChecked, p.money)
+            if ok and G.readable(on) and not on then pcall(p.money.Click, p.money) end
+        end
         put(p.name, to or ""); put(p.subject, ns.paySubject(d))
         put(p.gold, tostring(d.gold)); put(p.silver, ""); put(p.copper, "")
         if p.send and G.payHooked ~= p.send and p.send.HookScript then

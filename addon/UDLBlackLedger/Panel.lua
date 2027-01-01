@@ -7797,6 +7797,7 @@ G.FONT_ORDER = {"Guild", "Website", "Game", "Clean", "Classic", "Gothic"}
 function G.apply()
     for _, box in ipairs(editors) do box:ClearFocus() end
     local nav = G.nav
+    if not nav then return end
     for _, item in ipairs(order) do views[item]:SetShown(item == nav.view) end
     views.settings:SetShown(nav.view == "settings")
     body:SetShown(nav.view ~= nil)   -- 0.170.3: what waits to be seen asks its frames
@@ -8788,7 +8789,9 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
     if event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_GUILD_UPDATE" then
         if G.practice then return end
         G.applyGuildLock()
-        if G.guildOK() then refreshRoster(); pcall(G.postInboxOutgoing); pcall(G.checkReturns); pcall(G.huntedCatchUp) end
+        local state = G.guildState()
+        if state == "ok" then refreshRoster(); pcall(G.postInboxOutgoing); pcall(G.checkReturns); pcall(G.huntedCatchUp)
+        elseif state == "locked" then refreshRoster() end
         return
     end
     if G.HAUL_EVENTS[event] then if not G.practice then pcall(G.haulEvent, event) end return end

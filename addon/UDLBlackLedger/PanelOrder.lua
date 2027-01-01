@@ -1614,7 +1614,7 @@ function G.buildSettings()
         ui().accent = G.cycle(ns.ACCENT_ORDER, ui().accent or "Theme")
         if ui().accent == "Theme" then ui().accent = nil end
         G.lookRedraw()
-    end, function() return "Accent color: " .. (ui().accent or "as designed"), "Next color" end)
+    end, function() return "Accent color: " .. (type(ui().accent) == "string" and ui().accent or "as designed"), "Next color" end)
     local _, rc = G.settingRow("Corner size")
     G.settingButton(rc, 300, 90, "Corners -", function() ui().skinCorner = G.clamp((tonumber(ui().skinCorner) or 100) - 25, 50, 150); G.lookRedraw() end)
     G.settingButton(rc, 394, 90, "Corners +", function() ui().skinCorner = G.clamp((tonumber(ui().skinCorner) or 100) + 25, 50, 150); G.lookRedraw() end)

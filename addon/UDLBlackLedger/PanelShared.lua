@@ -1867,8 +1867,11 @@ function G.restoreSettingsBackup()
     local i = math.max(1, math.min(G.backupPick or 1, #list))
     local at = ns.restoreSettings(G.ownRecords(), i, time())
     G.backupPick = 1
+    G.defaults()
+    G.saveShared()
     if G.drawTrackers then G.drawTrackers() end
-    refresh(); G.apply()
+    refresh()
+    if G.nav then G.apply() end
     return "Settings from " .. ns.displayDate(at, true) .. " restored. Your settings before it are the newest backup"
 end
 
@@ -1909,8 +1912,11 @@ end
 
 function G.resetSetup()
     ns.resetSetup(db.ui, G.allTrackerKeys())
+    G.defaults()
+    G.saveShared()
     if G.drawTrackers then G.drawTrackers() end
-    refresh(); G.apply()
+    refresh()
+    if G.nav then G.apply() end
     pcall(G.setupAsk)
     return "Your setup is back to the start. The setup questions are open."
 end
@@ -3296,6 +3302,7 @@ end
 
 function G.questieQuest(id, field)
     local Q = G.questie()
+    if not Q then return nil end
     local ok, v = pcall(Q.q.QueryQuestSingle, id, field)
     return ok and v or nil
 end
@@ -7466,9 +7473,18 @@ function G.applyGuildLock()
     local gone = G.guildState() == "locked"
     local changed = gone ~= (G.guildGone or false)
     G.guildGone = gone
-    if gone and frame:IsShown() then
-        frame:Hide()
-        print("|cffbb9a6eBlack Ledger:|r " .. G.LOCKED_TEXT)
+    if gone then
+        if frame:IsShown() then
+            frame:Hide()
+            print("|cffbb9a6eBlack Ledger:|r " .. G.LOCKED_TEXT)
+        end
+        if G.layoutOn then
+            G.layoutReopen = false
+            if G.layoutDone then pcall(G.layoutDone) else G.layoutOn = false; if G.layoutBar then G.layoutBar:Hide() end end
+        end
+        for _, f in ipairs({G.trackerMenu, G.box, G.gearPanel, G.alertMenu, G.findPanel, G.menuPiece}) do
+            if type(f) == "table" and f.Hide and f:IsShown() then f:Hide() end
+        end
     end
     -- 0.253.0: the trackers go with it, and come back with the guild.
     if changed and G.drawTrackers then pcall(G.drawTrackers) end

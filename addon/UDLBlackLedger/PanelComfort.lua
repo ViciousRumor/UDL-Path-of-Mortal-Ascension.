@@ -150,12 +150,21 @@ end
 function G.afterFlush()
     local held = db and db.afterHeld
     if type(held) ~= "table" then return end
+    if (tonumber(held.ended) or 0) + ns.AFTER_WINDOW + 3600 < G.serverNow() then
+        db.afterHeld = nil
+        return
+    end
     if G.instanceKind() or G.inCombat then
         if C_Timer and C_Timer.After then C_Timer.After(20, function() pcall(G.afterFlush) end) end
         return "Held until you leave the match"
     end
     local ok, err = pcall(G.pvePost, "udl.after", held)
     if not ok then
+        local msg = tostring(err or "")
+        if msg:find("out of time", 1, true) or msg:find("invalid", 1, true) then
+            db.afterHeld = nil
+            return
+        end
         if C_Timer and C_Timer.After then C_Timer.After(20, function() pcall(G.afterFlush) end) end
         return "Held until the guild channel is ready"
     end

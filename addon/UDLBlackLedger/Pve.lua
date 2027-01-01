@@ -279,8 +279,9 @@ ns.addPveRecord("udl.pve-set", {council = true, keep = 3650 * 86400, heard = "pv
     -- 0.268.0 (Decide 289): one of the choices on the screen, also when another Officer passes it on.
     if not guildFeature(r.key) and not ns.pveChoice(r.key, v) then return nil, "not a choice of this setting" end
     local set = ns.pvePart(db, "set")
-    local old = set[r.key]
-    if old and (old.at > r.at or old.at == r.at and (old.v == v or old.by:lower() < ctx.who:lower())) then return r.key, "known" end
+    local old = type(set[r.key]) == "table" and set[r.key] or nil
+    local oldAt = old and tonumber(old.at)
+    if old and oldAt and (oldAt > r.at or oldAt == r.at and (old.v == v or type(old.by) == "string" and old.by:lower() < ctx.who:lower())) then return r.key, "known" end
     if r.key == "soulsweek" or r.key == "soulsday" then
         ns.keepSoulLimit(db, r.at)
     end
@@ -306,7 +307,9 @@ ns.PVE_PASSED["udl.pve-set"] = function(db)
 end
 function ns.pveNum(db, key)
     local s = db and type(db.pve) == "table" and type(db.pve.set) == "table" and db.pve.set[key]
-    return s and s.v or ns.PVE_SET_BY[key].default
+    local v = type(s) == "table" and tonumber(s.v)
+    if v and ns.pveChoice(key, v) then return v end
+    return ns.PVE_SET_BY[key].default
 end
 -- A switch Inner Council turned off for the guild: {v, by, at}, or nil. ns.pveDb: the ledger in use, set by the panel.
 function ns.guildOff(key)
@@ -314,7 +317,7 @@ function ns.guildOff(key)
     if not (def and def.guild and ns.pveDb) then return nil end
     local d = ns.pveDb()
     local s = d and type(d.pve) == "table" and type(d.pve.set) == "table" and d.pve.set["guild:" .. key]
-    return s and s.v == 0 and s or nil
+    return type(s) == "table" and s.v == 0 and s or nil
 end
 
 -- Souls and prestige marks -------------------------------------------------------------------------------------------

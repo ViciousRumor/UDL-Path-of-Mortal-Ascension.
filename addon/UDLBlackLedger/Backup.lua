@@ -20,7 +20,7 @@ local SKIP = {backupPrevious = true, restoreParts = true}
 -- empty record in a list goes too, while an empty entry under a name stays: an event nobody signed up for has one.
 ns.SAVED_BOOKS, ns.SAVED_ROWS = {}, {}
 for name in ([[sceneDrafts typed ads after askSeen avengers avoid awayMemo backupPrevious banner birthdays blacklist bloodMoon board bonds bountyPending
-    bountyRule bringme camp cap chronicleDrafts chronicleOptOut cityRaid company creditsIssued crown daily decreeDraft duels earnedTitles entryDrafts epicCredit
+    bountyRule bringme camp cap carriedJudgments chronicleDrafts chronicleOptOut chronicleOptOutAt cityRaid company creditsIssued crown daily decreeDraft duels earnedTitles entryDrafts epicCredit
     epicDone escortPairs escorts evidenceCodes evidenceDrafts fillin firstRuns firstSteps folded frames games gameTest gatekeeper gather gatesOpened
     ghost ghostCleared ghostMine goals goodStrangers grounds guests guildSetup guildWar handbookRead heard hunt hunted intel jobLists joinedOn
     judgmentRecords kept keptKnown keptTold keyBook killTest knownMembers lastSeen lastSession lastWords lean left lfg likely linesVotes logState marks
@@ -28,7 +28,7 @@ for name in ([[sceneDrafts typed ads after askSeen avengers avoid awayMemo backu
     peopleVotes phylactery planChoices planPicks posted pressure pve questBook questions queue raidBack raidDone raidHold rally rankReadyNoted
     rares recentKills recoverAnswered recovery recruitLines recruitRights refusedAlts replays restoreParts reviews rites roads rosterBook rulings runs
     sacrifices saga savedWarbands scenes seasons seatList seatVotes seen sentAt sentPetitions sermon settingsBackups soulGuild souls strike talk tally
-    thanked thanksLog tips titles ui unfinished unsent verifiedSeen votes vows war warChronicle warfrontLog watchMinutes whispers wingProgress
+    thanked thanksLog tips titles ui unfinished unsent verifiedSeen votes vows war warChronicle warfrontLog watchMinutes welcomedBack whispers wingProgress
     wraith]]):gmatch("%a+") do ns.SAVED_BOOKS[#ns.SAVED_BOOKS+1] = name end
 for name in ([[activities attendance bloodings bossRules bounties calls campaignDeeds campaigns chronicles councilNotes councilVotes credits decisions epics
     events examinations guildBattles guildBounties guildHunts guildNotices guildRuns hellos history judgments log members memberState mentorNotes news noteShares
@@ -37,12 +37,13 @@ for name in ([[activities attendance bloodings bossRules bounties calls campaign
 -- The parts of ui that are tables, and those that are not.
 ns.SAVED_UI = {alerts = "table", features = "table", hidden = "table", notices = "table", opened = "table", order = "table", pins = "table", recent = "table",
     reminded = "table", seen = "table", tables = "table", trackers = "table", trackerUse = "table", warroom = "table",
-    height = "number", minimapAngle = "number", opacity = "number", reminder = "number", scale = "number", textSize = "number", trackerAlpha = "number",
+    height = "number", minimapAngle = "number", opacity = "number", reminder = "number", scale = "number", skinCorner = "number", textSize = "number", trackerAlpha = "number",
     trackerLines = "number", trackerScale = "number", trackerText = "number", trackerWidth = "number", width = "number",
-    defaultRole = "string", dotSize = "string", emblem = "string", fonts = "string", menu = "string", profile = "string", tab = "string", theme = "string",
-    view = "string"}
+    accent = "string", defaultRole = "string", dotSize = "string", emblem = "string", fonts = "string", menu = "string", palette = "string", profile = "string", tab = "string", theme = "string",
+    view = "string",
+    skinCards = "boolean", skinIcons = "boolean", skinMotion = "boolean", skinShadow = "boolean"}
 ns.SAVED_WORDS = {chronicleLog = "string", mentor = "string", myMain = "string", rankEntry = "string", recruitLinesAt = "string", recruitLinesJson = "string",
-    udlRank = "string", courierSeq = "number", keptSeq = "number", lfgUntil = "number", recentHK = "number", thanksTotal = "number"}
+    udlRank = "string", courierSeq = "number", keptSeq = "number", lfgUntil = "number", recentHK = "number", sealsPrunedAt = "number", thanksTotal = "number"}
 -- The parts of those books that are tables. The book's own reader starts a missing one again.
 ns.SAVED_PARTS = {ads = "helped nights posts", avoid = "mine removed shared told", cap = "asked asks members", crown = "glory mine reclaims reigns status thefts",
     bonds = "answered asks broke calls claims cleanCounts gone lures mine pairs saves spots wardens", daily = "days", duels = "asks list", games = "draft oracle seer",
@@ -57,18 +58,25 @@ ns.SAVED_NUMBERS = {banner = "at downAt", logState = "kills", war = "bestStreak 
 ns.SAVED_OF = {awayMemo = "number", evidenceCodes = "string", folded = "table", heard = "number", judgmentRecords = "string", newsJson = "string", seen = "number"}
 ns.SAVED_HOLDS = {
     bloodings = {recruits = "table", rites = "table"}, campaigns = {campaign = "string", status = "string"},
-    guildBattles = {start = "number", minutes = "number"}, guildHunts = {to = "number"},
-    guildBounties = {claims = "table", zones = "table", adds = "table", shares = "number", ends = "number"},
+    guildBattles = {start = "number", minutes = "number", guild = "string", zone = "string"}, guildHunts = {from = "number", to = "number", place = "string"},
+    guildBounties = {claims = "table", zones = "table", adds = "table", shares = "number", ends = "number", gold = "number"},
     premades = {start = "number"}, tourneys = {fighters = "table", rounds = "table", at = "number"},
-    outbox = {json = "string", created = "number", to = "table"}, events = {startsAt = "string"}, bounties = {placedAt = "string", expiresOn = "string", target = "string"},
-    attendance = {startsAt = "string", names = "table"},
+    outbox = {json = "string", created = "number", to = "table"}, events = {startsAt = "string"}, bounties = {placedAt = "string", expiresOn = "string", target = "string", gold = "number"},
+    attendance = {startsAt = "string", names = "table", present = "table"},
+    petitions = {character = "string", questId = "string", json = "string"},
+    seals = {json = "string", sealers = "table"},
+    wars = {guild = "string", us = "table", them = "table"},
     waitingNotes = {draftId = "string", json = "string", sender = "string", at = "number"},
     waitingCampaignDeeds = {key = "string", json = "string", sender = "string", at = "number"},
     waitingConcernCloses = {id = "string", sender = "string", at = "number"}}
 -- A book that is no use without these is dropped whole.
 ns.SAVED_NEEDS = {path = "id rank quests", decreeDraft = "class ranks tier"}
+local function finite(v)
+    return type(v) == "number" and v == v and math.abs(v) < math.huge
+end
 local function mend(t, k, kind)
-    if t[k] == nil or type(t[k]) == kind and t[k] == t[k] then return 0 end
+    local v = t[k]
+    if v == nil or type(v) == kind and (kind ~= "number" or finite(v)) then return 0 end
     t[k] = nil
     return 1
 end
@@ -97,11 +105,177 @@ function ns.mendSaved(db)
     end
     for k, holds in pairs(ns.SAVED_HOLDS) do
         for id, row in pairs(db[k] or {}) do
-            for part, kind in pairs(holds) do if type(row[part]) ~= kind and db[k][id] then db[k][id] = nil; n = n + 1 end end
+            for part, kind in pairs(holds) do
+                if (type(row[part]) ~= kind or kind == "number" and not finite(row[part])) and db[k][id] then
+                    db[k][id] = nil; n = n + 1
+                end
+            end
         end
     end
     for k, parts in pairs(ns.SAVED_NEEDS) do
         for part in parts:gmatch("%a+") do if db[k] and db[k][part] == nil then db[k] = nil; n = n + 1 end end
+    end
+    if db.decreeDraft and next(db.decreeDraft) ~= nil and not (finite(db.decreeDraft.class) and finite(db.decreeDraft.ranks) and finite(db.decreeDraft.tier)) then
+        db.decreeDraft, n = nil, n + 1
+    end
+    if db.avengers then
+        for i = #db.avengers, 1, -1 do
+            local e = db.avengers[i]
+            if type(e) ~= "table" or type(e.by) ~= "string" or not finite(e.at) then table.remove(db.avengers, i); n = n + 1 end
+        end
+    end
+    if db.bloodMoon and next(db.bloodMoon) ~= nil and not (type(db.bloodMoon.by) == "string" and finite(db.bloodMoon.at)
+        and type(db.bloodMoon.kills) == "table" and type(db.bloodMoon.seen) == "table") then
+        db.bloodMoon, n = nil, n + 1
+    end
+    if db.bringme then
+        local m = db.bringme.mine
+        if m ~= nil and (type(m) ~= "table" or type(m.event) ~= "string" or not finite(m.at) or type(m.full) ~= "table") then
+            db.bringme.mine, n = nil, n + 1
+        end
+        if db.bringme.asks ~= nil then
+            if type(db.bringme.asks) ~= "table" then db.bringme.asks, n = nil, n + 1
+            else
+                for k, a in pairs(db.bringme.asks) do
+                    if type(a) ~= "table" or not finite(a.at) then db.bringme.asks[k], n = nil, n + 1 end
+                end
+            end
+        end
+    end
+    if db.camp and next(db.camp) ~= nil and not (type(db.camp.by) == "string" and type(db.camp.place) == "string"
+        and finite(db.camp.at) and type(db.camp.pieces) == "table" and type(db.camp.bring) == "table") then
+        db.camp, n = nil, n + 1
+    end
+    if db.escorts then
+        for k, e in pairs(db.escorts) do
+            if type(e) ~= "table" or type(e.from) ~= "string" or type(e.to) ~= "string" or not finite(e.at) then
+                db.escorts[k], n = nil, n + 1
+            end
+        end
+    end
+    if db.gather then
+        local m = db.gather.mine
+        if m ~= nil and (type(m) ~= "table" or not finite(m.at) or type(m.yes) ~= "table" or type(m.strangers) ~= "table") then
+            db.gather.mine, n = nil, n + 1
+        end
+        if db.gather.asks ~= nil then
+            if type(db.gather.asks) ~= "table" then db.gather.asks, n = nil, n + 1
+            else
+                for k, a in pairs(db.gather.asks) do
+                    if type(a) ~= "table" or not finite(a.at) then db.gather.asks[k], n = nil, n + 1 end
+                end
+            end
+        end
+        if db.gather.met ~= nil then
+            if type(db.gather.met) ~= "table" then db.gather.met, n = nil, n + 1
+            else
+                for k, a in pairs(db.gather.met) do
+                    if type(a) ~= "table" or (a.left ~= nil and not finite(a.left)) then db.gather.met[k], n = nil, n + 1 end
+                end
+            end
+        end
+    end
+    if db.goodStrangers then
+        for i = #db.goodStrangers, 1, -1 do
+            local e = db.goodStrangers[i]
+            if type(e) ~= "table" or type(e.name) ~= "string" or not finite(e.at) or type(e.by) ~= "table" then
+                table.remove(db.goodStrangers, i); n = n + 1
+            end
+        end
+    end
+    if db.lfg then
+        for k, e in pairs(db.lfg) do
+            if type(e) ~= "table" or not finite(e.at) or not finite(e.expires) then db.lfg[k], n = nil, n + 1 end
+        end
+    end
+    if db.questions then
+        for k, e in pairs(db.questions) do
+            if type(e) ~= "table" then db.questions[k], n = nil, n + 1 end
+        end
+    end
+    if db.queue then
+        local m = db.queue.mine
+        if m ~= nil and (type(m) ~= "table" or type(m.bg) ~= "string" or not finite(m.since)) then
+            db.queue.mine, n = nil, n + 1
+        end
+        if db.queue.asks ~= nil then
+            if type(db.queue.asks) ~= "table" then db.queue.asks, n = nil, n + 1
+            else
+                for k, a in pairs(db.queue.asks) do
+                    if type(a) ~= "table" or type(a.bg) ~= "string" or not finite(a.at) then db.queue.asks[k], n = nil, n + 1 end
+                end
+            end
+        end
+        if db.queue.waits ~= nil then
+            if type(db.queue.waits) ~= "table" then db.queue.waits, n = nil, n + 1
+            else
+                for k, w in pairs(db.queue.waits) do
+                    if type(w) ~= "table" or not finite(w.at) or not finite(w.since) then db.queue.waits[k], n = nil, n + 1 end
+                end
+            end
+        end
+    end
+    if db.rally and next(db.rally) ~= nil and not (finite(db.rally.map) and finite(db.rally.x) and finite(db.rally.y)
+        and finite(db.rally.at) and type(db.rally.by) == "string") then
+        db.rally, n = nil, n + 1
+    end
+    if db.recruitRights and next(db.recruitRights) ~= nil and not (type(db.recruitRights.knightOff) == "table" and type(db.recruitRights.squireOn) == "table") then
+        db.recruitRights, n = nil, n + 1
+    end
+    if db.sermon and next(db.sermon) ~= nil and not (finite(db.sermon.total) and finite(db.sermon.done) and finite(db.sermon.at)
+        and type(db.sermon.cast) == "table" and type(db.sermon.mine) == "table") then
+        db.sermon, n = nil, n + 1
+    end
+    if db.strike and next(db.strike) ~= nil and not (finite(db.strike.mapID) and finite(db.strike.x) and finite(db.strike.y)
+        and finite(db.strike.land) and finite(db.strike.at) and type(db.strike.joins) == "table") then
+        db.strike, n = nil, n + 1
+    end
+    if db.councilNotes then
+        for who, list in pairs(db.councilNotes) do
+            for i = #list, 1, -1 do
+                if type(list[i]) ~= "table" then table.remove(list, i); n = n + 1 end
+            end
+            if #list == 0 then db.councilNotes[who] = nil end
+        end
+    end
+    if db.events then
+        for id, row in pairs(db.events) do
+            if (row.size ~= nil and not finite(row.size)) or (row.createdAt ~= nil and not finite(row.createdAt))
+                or (row.ends ~= nil and type(row.ends) ~= "string") then
+                db.events[id], n = nil, n + 1
+            end
+        end
+    end
+    if db.guildBattles then
+        for _, row in pairs(db.guildBattles) do
+            if row.pin ~= nil and (type(row.pin) ~= "table" or not finite(row.pin.x) or not finite(row.pin.y)) then
+                row.pin, n = nil, n + 1
+            end
+        end
+    end
+    if db.wars then
+        for id, row in pairs(db.wars) do
+            local us, them = row.us, row.them
+            if not (finite(us.total) and type(us.days) == "table" and type(us.members) == "table" and type(us.zones) == "table"
+                and finite(them.total) and type(them.days) == "table" and type(them.members) == "table" and type(them.zones) == "table") then
+                db.wars[id], n = nil, n + 1
+            end
+        end
+    end
+    if db.pve and db.pve.set ~= nil then
+        if type(db.pve.set) ~= "table" then
+            db.pve.set, n = nil, n + 1
+        else
+            for key, s in pairs(db.pve.set) do
+                local ok = type(key) == "string" and type(s) == "table" and finite(s.v) and finite(s.at) and type(s.by) == "string"
+                if ok and ns.pveChoice and ns.FEATURE_BY then
+                    local fk = key:match("^guild:(.+)$")
+                    local gf = fk and ns.FEATURE_BY[fk]
+                    if gf and gf.guild then ok = s.v == 0 or s.v == 1 else ok = ns.pveChoice(key, s.v) end
+                end
+                if not ok then db.pve.set[key], n = nil, n + 1 end
+            end
+        end
     end
     if db.path then
         local p = db.path
@@ -116,10 +290,29 @@ function ns.mendSaved(db)
         db.seatList, n = nil, n + 1
     end
     for k, kind in pairs(ns.SAVED_WORDS) do n = n + mend(db, k, kind) end
-    if db.restoredAt ~= nil and type(db.restoredAt) ~= "string" and not (type(db.restoredAt) == "number" and db.restoredAt == db.restoredAt) then
+    if db.restoredAt ~= nil and type(db.restoredAt) ~= "string" and not finite(db.restoredAt) then
         db.restoredAt, n = nil, n + 1
     end
-    if db.ui then for k, kind in pairs(ns.SAVED_UI) do n = n + mend(db.ui, k, kind) end end
+    if db.ui then
+        for k, kind in pairs(ns.SAVED_UI) do n = n + mend(db.ui, k, kind) end
+        if db.ui.order then
+            for k, v in pairs(db.ui.order) do
+                if type(k) ~= "string" or type(v) ~= "table" then
+                    db.ui.order[k], n = nil, n + 1
+                else
+                    for i = #v, 1, -1 do if type(v[i]) ~= "string" then table.remove(v, i); n = n + 1 end end
+                end
+            end
+        end
+        if db.ui.pins then
+            for i = #db.ui.pins, 1, -1 do
+                if type(db.ui.pins[i]) ~= "string" then table.remove(db.ui.pins, i); n = n + 1 end
+            end
+            for k, v in pairs(db.ui.pins) do
+                if type(v) ~= "string" then db.ui.pins[k], n = nil, n + 1 end
+            end
+        end
+    end
     if ns.afterClean then ns.afterClean(db, nil, true) end
     return db, n
 end
@@ -160,7 +353,7 @@ function ns.packRecords(value)
 end
 function ns.unpackRecords(text)
     local pos = 1
-    local function value()
+    local function value(depth)
         local c = text:sub(pos, pos)
         if c == "s" or c == "n" then
             local stop = text:find(";", pos + 1, true)
@@ -174,19 +367,20 @@ function ns.unpackRecords(text)
         elseif c == "t" then pos = pos + 1; return true
         elseif c == "f" then pos = pos + 1; return false
         elseif c == "{" then
+            assert(depth < 40, "records nested too deeply")
             pos = pos + 1
             local t = {}
             while text:sub(pos, pos) ~= "}" do
                 assert(pos <= #text, "the backup is cut short")
-                local k = value()
-                t[k] = value()
+                local k = value(depth + 1)
+                t[k] = value(depth + 1)
             end
             pos = pos + 1
             return t
         end
         error("the backup is damaged")
     end
-    local v = value()
+    local v = value(0)
     assert(pos == #text + 1, "the backup has extra text")
     return v
 end
@@ -311,6 +505,7 @@ function ns.undoRestore(db, stamp)
     for k in pairs(db) do if not SKIP[k] and k ~= "ui" then db[k] = nil end end
     for k, v in pairs(records) do if not SKIP[k] and k ~= "ui" then db[k] = v end end
     db.backupPrevious = nil
+    if ns.afterClean then ns.afterClean(db, nil, true) end
     readyRestored(db)
     return true
 end

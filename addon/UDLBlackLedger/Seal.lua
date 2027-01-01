@@ -346,7 +346,7 @@ function ns.receiveSeal(db, record, sender, me, roster)
     db.seals = db.seals or {}
     local now = time()
     -- Completed and stale proposals are kept 30 days, long enough to ignore late repeats, then cleared.
-    if (db.sealsPrunedAt or 0) + 86400 < now then
+    if (tonumber(db.sealsPrunedAt) or 0) + 86400 < now then
         db.sealsPrunedAt = now
         for k, e in pairs(db.seals) do
             if type(e) ~= "table" or (tonumber(e.receivedAt) or 0) + 30 * 86400 < now then db.seals[k] = nil end

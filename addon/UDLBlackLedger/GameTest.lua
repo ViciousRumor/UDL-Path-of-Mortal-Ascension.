@@ -53,8 +53,8 @@ end
 function ns.gameTestAnswer(db, key)
     local r = type(db.gameTest) == "table" and db.gameTest[key]
     if type(r) ~= "table" then return nil end
-    if (r.yes or 0) > 0 then return true end
-    if (r.no or 0) > 0 then return false end
+    if (tonumber(r.yes) or 0) > 0 then return true end
+    if (tonumber(r.no) or 0) > 0 then return false end
     return nil
 end
 local LAST = {level = "Last level read: %d", names = "%d names read", after = "%d names read", group = "Heard after %d ms",

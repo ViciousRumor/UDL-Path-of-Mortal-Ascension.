@@ -381,7 +381,8 @@ function ns.seasonRecord(db, n)
     range.ends = range.start + 4 * ns.WEEK
     local r = {won = 0, lost = 0, truces = 0, grounds = 0, blacklist = 0, kills = s.kills}
     for _, h in ipairs(db.warHistory or {}) do
-        if h.endedAt >= range.start and h.endedAt < range.ends then
+        local ended = type(h) == "table" and tonumber(h.endedAt)
+        if ended and ended >= range.start and ended < range.ends then
             if h.outcome == "Victory" then r.won = r.won + 1 elseif h.outcome == "Truce" then r.truces = r.truces + 1 else r.lost = r.lost + 1 end
         end
     end

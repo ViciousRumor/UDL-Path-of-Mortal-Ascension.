@@ -1043,7 +1043,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
             if ns.storeJudgment(db, id, judgment) then
                 db.judgmentRecords = db.judgmentRecords or {}
                 db.judgmentRecords[id] = ns.minify(json)
-                if carried and judgment.status ~= "Verified" and db.carriedJudgments and db.carriedJudgments[p.rank] then
+                if carried and judgment.status ~= "Verified" and type(db.carriedJudgments) == "table" and type(db.carriedJudgments[p.rank]) == "table" then
                     db.carriedJudgments[p.rank][id] = nil
                 end
             end

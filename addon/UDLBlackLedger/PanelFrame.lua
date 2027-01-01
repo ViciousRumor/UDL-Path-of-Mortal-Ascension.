@@ -51,7 +51,8 @@ function G.gearFlip(row)
         ns.setFeature(db.ui, row.key, not ns.featureOn(db.ui, row.key))
         G.saveShared()
     elseif row.kind == "tracker" then
-        G.setTrackerLevel(row.key, ns.nextLevel(ns.trackerLevel(db.ui, db.ui.trackers[row.key]), not ns.levelsOn(db.ui)))
+        local t = db.ui.trackers and db.ui.trackers[row.key]
+        G.setTrackerLevel(row.key, ns.nextLevel(ns.trackerLevel(db.ui, t), not ns.levelsOn(db.ui)))
     elseif row.kind == "alert" then
         ns.setAlertLevel(db.ui, row.key, ns.nextLevel(ns.alertLevel(db.ui, row.key), not ns.levelsOn(db.ui)))
         G.saveShared()
@@ -483,7 +484,8 @@ function G.searchFlip(it)
         ns.setFeature(db.ui, it.key, not ns.featureOn(db.ui, it.key))
         G.saveShared()
     elseif it.kind == "Tracker" then
-        G.setTrackerLevel(it.key, ns.nextLevel(ns.trackerLevel(db.ui, db.ui.trackers[it.key]), not ns.levelsOn(db.ui)))
+        local t = db.ui.trackers and db.ui.trackers[it.key]
+        G.setTrackerLevel(it.key, ns.nextLevel(ns.trackerLevel(db.ui, t), not ns.levelsOn(db.ui)))
     elseif it.kind == "Alert" then
         ns.setAlertLevel(db.ui, it.key, ns.nextLevel(ns.alertLevel(db.ui, it.key), not ns.levelsOn(db.ui)))
         G.saveShared()

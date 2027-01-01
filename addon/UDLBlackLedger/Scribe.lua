@@ -60,7 +60,11 @@ local function ordinal(n)
     return n .. (({"st", "nd", "rd"})[n % 10] or "th")
 end
 local OPEN = {"On the eve of the %s,", "On the %s,", "When the %s came,", "Before the %s was done,"}
-local function opening(id, at) return pick(OPEN, id):format(ordinal(tonumber(date("!%d", at)))) end
+local function opening(id, at)
+    local t = tonumber(at) or 0
+    if t < 0 then t = 0 end
+    return pick(OPEN, id):format(ordinal(tonumber(date("!%d", t)) or 1))
+end
 local function place(zone) return (zone and zone ~= "") and (" in " .. zone) or "" end
 
 local LINES = {
