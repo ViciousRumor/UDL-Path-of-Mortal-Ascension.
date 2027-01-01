@@ -475,7 +475,7 @@ function G.refreshBoneDeck()
     if G.bd.pvp and G.vwOn() then return G.vwScreen() end
     local rdb = G.riteDb()
     local r = ns.rites(rdb)
-    local now = time()
+    local now = G.serverNow()
     local sample = G.riteSampleDb ~= nil
     G.bdHeading:SetText(sample and "Bone Deck: sample" or "Bone Deck")
     local rows, go = {}, {}
@@ -1465,7 +1465,7 @@ function G.firstHeard(name, tick)
     if not G.inGuild(name) and not (G.practice and G.practice.party) then return end
     local b = G.groupBook()
     b.first[name:lower()] = tick.kind ~= "none" and {name = name, tick = tick} or nil
-    if b.done and time() - b.done.at <= ns.FIRST_WINDOW then G.firstPayAll() end
+    if b.done and G.serverNow() - b.done.at <= ns.FIRST_WINDOW then G.firstPayAll() end
 end
 -- The final boss is down: pay for each member who ticked and is still here.
 function G.firstPayAll()
@@ -1479,7 +1479,7 @@ function G.firstPayAll()
         local sameWing = ns.placeKey(tick.place) == d.place or (active and ns.dungeonCouldBe(active.place, d.place) and ns.placeKey(tick.place) == ns.placeKey(active.place))
         if not sameWing or not (mine or d.with[name:lower()]) then return end
         local checkTick = {kind = tick.kind, role = tick.role, place = d.place}
-        if not ns.firstOK(db, name, checkTick, began - 60, mine) or not ns.firstPay(db, name, d.place, tick.role, time()) then return end
+        if not ns.firstOK(db, name, checkTick, began - 60, mine) or not ns.firstPay(db, name, d.place, tick.role, G.serverNow()) then return end
         -- 0.230.0: the bonus pays in two runs a day.
         if d.paid == nil and (not G.soulsOn() or not ns.soulTimes(ns.souls(db), "firstrun", ns.FIRST_RUNS_DAY, G.serverNow())) then d.unpaid = true end
         d.paid = (d.paid or 0) + 1
@@ -4443,7 +4443,7 @@ function G.runProofQuest(place)
 end
 -- Called when a run is over (Trackers.lua wraps G.rpRunOver). Says what it did: "auto", "ask" or nil.
 function G.runProofEnd(recap)
-    if not (G.runProofOn() and ns.runProofDue(db, recap, time())) then return nil end
+    if not (G.runProofOn() and ns.runProofDue(db, recap, G.serverNow())) then return nil end
     local way = G.runProofWay()
     if not way then return nil end
     local run = {start = recap.start, place = recap.place, line = ns.runProofLine(recap)}

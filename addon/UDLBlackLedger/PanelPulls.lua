@@ -245,7 +245,7 @@ function G.bpWaits()
     local p, run = G.bpPull, ns.runs(db).active
     if not (p and run and G.bpOn("breather")) or not G.practice and ns.gameTestAnswer(db, "group") == false then return false end
     local x, n = ns.pullsHere(db, run)[ns.plainName(p.boss)], ns.pveNum(db, "breatherwipes")
-    return ((x and x.wipes or 0) + 1) % n == 0 and time() - p.at >= ns.PULL_LEAST
+    return ((x and x.wipes or 0) + 1) % n == 0 and G.serverNow() - p.at >= ns.PULL_LEAST
 end
 function G.bpVote(i)
     assert(G.bpOn("breather"), G.pveOffLine("breather"))
@@ -414,7 +414,7 @@ function G.practiceBreather()
     if not P then return false, step end
     local mate, line = ns.practiceMate(P.as.name), nil
     local other = P.as.name == "Mournel" and "Ashgrave" or "Mournel"
-    local wipes, now = ns.pveNum(db, "breatherwipes"), time()
+    local wipes, now = ns.pveNum(db, "breatherwipes"), G.serverNow()
     if step ~= "pull" and not (P.party and P.breatherRun) then P.steps.breather.n = 0; return false, "The practice raid is gone. Type /bl practice breather to start again." end
     local run = ns.runs(db).active
     local function pull(secs, won, at)

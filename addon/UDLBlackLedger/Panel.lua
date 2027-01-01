@@ -4309,7 +4309,7 @@ G.RITE_PLACE_CARDS = {hourglass = true, bare = true, reverse = true}
 -- Home: last week's Rite Champion, until the next reset.
 function G.riteBannerLine()
     if not (db and G.featureOn("weeklyrite")) then return nil end
-    local champ = ns.riteChampion(db, ns.riteWeek(time()) - 1)
+    local champ = ns.riteChampion(db, ns.riteWeek(G.serverNow()) - 1)
     if not champ then return nil end
     return ("Rite Champion: %s. %s, %d of %d cards kept, %d min"):format(ns.riteParty(champ), champ.place, #champ.kept, #champ.cards, champ.minutes)
 end
@@ -4329,10 +4329,10 @@ G.bdMain = action(views.bonedeck, 100, 130, "Lock the hand", function()
     if hand.mine then return G.riteClose() end
     return G.riteAccept()
 end)
-G.bdWeekly = action(views.bonedeck, 234, 150, "Take the Weekly Rite", function() return G.riteTakeWeekly(ns.riteWeek(time()) - G.bd.back) end)
+G.bdWeekly = action(views.bonedeck, 234, 150, "Take the Weekly Rite", function() return G.riteTakeWeekly(ns.riteWeek(G.serverNow()) - G.bd.back) end)
 G.bdWeek = action(views.bonedeck, 388, 100, "This week", function()
     -- This week, then each kept week that has a board.
-    local now, r = time(), ns.rites(G.riteDb())
+    local now, r = G.serverNow(), ns.rites(G.riteDb())
     local nextBack = 0
     for back = G.bd.back + 1, ns.RITE_WEEKS_KEPT do
         if back == 1 or #(ns.riteBoard(G.riteDb(), ns.riteWeek(now) - back)) > 0 then nextBack = back; break end
@@ -4345,7 +4345,7 @@ ns.addTest({key = "rite", about = "A sample Bone Deck hand with a broken card, a
     G.bd.back = 0
     G.openView("bonedeck")
     G.riteSampleDb = {}
-    ns.riteSample(G.riteSampleDb, time(), "You")
+    ns.riteSample(G.riteSampleDb, G.serverNow(), "You")
     refresh()
     G.alert("ritehand", "Sample: Morth asks you to accept a Bone Deck hand", {force = true})
     G.alert("ritebroken", "Sample: Empty Flasks is broken: Morth used a potion", {force = true})
@@ -4358,10 +4358,10 @@ ns.addTest({key = "weeklyrite", about = "The Weekly Rite with a sample board and
     G.bd.back = 0
     G.openView("bonedeck")
     G.riteSampleDb = {}
-    ns.riteSample(G.riteSampleDb, time(), "You")
+    ns.riteSample(G.riteSampleDb, G.serverNow(), "You")
     G.riteSampleDb.rites.hand = nil
     refresh()
-    local w = ns.weeklyRite(ns.riteWeek(time()))
+    local w = ns.weeklyRite(ns.riteWeek(G.serverNow()))
     G.alert("weeklyrite", "Sample: This week's Rite: " .. (w and ns.weeklyLine(w) or "Scarlet Monastery"), {force = true})
     G.alert("ritechampion", "Sample: Your party is Rite Champion", {force = true})
     return "Bone Deck shown with a sample Weekly Rite board"
@@ -5758,7 +5758,7 @@ function G.SP_READ.omens()
 end
 function G.SP_READ.rite()
     if not (G.featureOn("weeklyrite") and G.featureOn("bonedeck")) then return nil end
-    local week = ns.riteWeek(time())
+    local week = ns.riteWeek(G.serverNow())
     local w = ns.weeklyRite(week)
     if not w then return nil end
     local d = {place = w.place, cards = {}, view = G.spView("bonedeck")}
