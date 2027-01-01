@@ -736,7 +736,8 @@ ns.BUTTON_HELP["Call to arms"] = ns.BUTTON_HELP["Call to Arms"]
 ns.BUTTON_HELP["Kill on sight"] = ns.BUTTON_HELP["Kill on Sight"]
 -- The line for a button: by what it reads now, then by its first name.
 function ns.buttonHelp(view, first, now)
-    for _, label in ipairs({now, first}) do
+    for i = 1, 2 do
+        local label = i == 1 and now or first
         if type(label) == "string" and label ~= "" then
             local head = label:match("^(.-):") or label
             local line = ns.BUTTON_HELP[tostring(view) .. "|" .. label] or ns.BUTTON_HELP[label]
