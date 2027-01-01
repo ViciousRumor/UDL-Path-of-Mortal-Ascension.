@@ -152,7 +152,7 @@ ns.addFeature({key = "warbands", name = "Warbands", line = "Battleground groups 
 ns.addFeature({key = "duels", name = "Duel Grounds", line = "Practice duels, tournaments and battle drills", group = "PvP", cards = {"duels"}, trackers = {"tourney"}})
 ns.addFeature({key = "hunted", name = "The Hunted", line = "The guild's ladder of its most dangerous enemies, and the Ossuary", group = "PvP", cards = {"hunted"}, trackers = {"hunted"}})
 ns.addFeature({key = "crown", name = "Crown of Bones", line = "The guild's one prize: hold it, lose it to an enemy, win it back", group = "PvP", trackers = {"crown"}})
-ns.addFeature({key = "phylactery", name = "Phylactery", line = "Wager up to 20 Souls on one run beside a guildmate. Pays up to half more, rounded down", group = "PvP", trackers = {"phylactery"}})
+ns.addFeature({key = "phylactery", name = "Phylactery", line = "Wager up to 20 Souls on a run with a guildmate. Pays up to half more, rounded down", group = "PvP", trackers = {"phylactery"}})
 ns.addFeature({key = "wraith", name = "Wraith Walk", line = "Scout as a ghost after a death and share the kills you lead to", group = "PvP", trackers = {"wraith"}})
 ns.addFeature({key = "blooding", name = "The Blooding", line = "Knights lead Recruits through three steps", group = "Order", cards = {"blooding"}})
 ns.addFeature({key = "escorts", name = "Escort duty", line = "Ask for an escort and thank those who bring you through", group = "Guild"})

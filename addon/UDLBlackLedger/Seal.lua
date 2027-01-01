@@ -253,10 +253,11 @@ function ns.sealCount(entry, roster)
     local liveRoster = type(roster) == "table" and next(roster) ~= nil
     local full, fullBest, bare, bareBest, fullFirst = {}, {}, {}, {}, {}
     for name, seat in pairs(sealers) do
-        if type(name) == "string" and (seat == "Arch Lich" or seat == "Officer") then
+        local normSeat = seat == "archLich" and "Arch Lich" or seat == "officer" and "Officer" or seat
+        if type(name) == "string" and (normSeat == "Arch Lich" or normSeat == "Officer") then
             local rawKey = sealNameKey(name)
             if rawKey ~= "" then
-                local resolved, effectiveSeat, skip = name, seat, false
+                local resolved, effectiveSeat, skip = name, normSeat, false
                 if liveRoster and ns.rosterEntry then
                     local m, key, ambiguous = ns.rosterEntry(roster, name)
                     if ambiguous or not m then

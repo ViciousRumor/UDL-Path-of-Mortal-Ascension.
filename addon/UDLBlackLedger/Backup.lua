@@ -233,10 +233,11 @@ function ns.mendSaved(db)
     end
     if db.councilNotes then
         for who, list in pairs(db.councilNotes) do
+            local dropped = false
             for i = #list, 1, -1 do
-                if type(list[i]) ~= "table" then table.remove(list, i); n = n + 1 end
+                if type(list[i]) ~= "table" then table.remove(list, i); n = n + 1; dropped = true end
             end
-            if #list == 0 then db.councilNotes[who] = nil end
+            if dropped and #list == 0 then db.councilNotes[who] = nil end
         end
     end
     if db.events then

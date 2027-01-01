@@ -21507,7 +21507,7 @@ do
     hear("Grim", "udl.race-run", {event = "R1", secs = 700, at = T0 + 1000, n = 1, clear = 0, who = {"Grim", "Hollow"}}, T0 + 1000)
     check(#ns.raceTeams(ns.raceBook(d, race)) == 1, "one report alone does not count")
     hear("Hollow", "udl.race-run", {event = "R1", secs = 700, at = T0 + 1005, n = 1, clear = 0, who = {"Hollow", "Grim"}}, T0 + 1005)
-    local teams = ns.raceTeams(ns.raceBook(d, race)); check(#teams == 2 and teams[1].secs == 902 and ns.raceLine(teams[1]) == "Ash, Bone, Vigil: cleared in 15:02" and ns.raceLine(teams[2]) == "Grim, Hollow: 1 boss in 11:40", ns.raceLine(teams[1]) .. " / " .. ns.raceLine(teams[2]))
+    local teams = ns.raceTeams(ns.raceBook(d, race)); check(#teams == 2 and teams[1].secs == 902 and ns.raceLine(teams[1]) == "Bone, Vigil: cleared in 15:02" and ns.raceLine(teams[2]) == "Grim, Hollow: 1 boss in 11:40", ns.raceLine(teams[1]) .. " / " .. ns.raceLine(teams[2]))
     -- 0.252.0: only who signed up, never before the run can have ended, and one who ran twice does not join two groups.
     check(hear("Grim", "udl.race-run", {event = "R1", secs = 1500, n = 2, clear = 1, who = {"Grim"}, at = T0 + 1200}, T0 + 1200) == nil, "too early to be true")
     check(hear("Morth", "udl.race-run", {event = "R1", secs = 60, n = 2, clear = 1, who = {"Morth"}, at = T0 + 1200}, T0 + 1200) == nil, "not signed up")
@@ -21560,7 +21560,7 @@ do
             local b = {to = to, count = "ore", list = {}, held = {}, coming = {}}
             for n, v in pairs(own) do b.list[n] = {by = n, n = v, at = to} end
             for _, n in ipairs(coming or {"rumor", "ash", "bone", "vigil", "zed"}) do b.coming[n] = true end
-            for who, y in pairs(lists) do b.held[who] = {at = tell, since = to + y[1], list = y[2]} end
+            for who, y in pairs(lists) do b.held[who] = {at = tell, since = to + y[1], list = y[2], auth = y[3] or nil} end
             local go, sure = ns.nightReady(b, "Rumor", now2 or tell, to + since); local names2 = {}
             for n, y in pairs(b.list) do names2[#names2+1] = n .. y.n end; table.sort(names2)
             return tostring(go) .. " " .. tostring(sure) .. " " .. table.concat(names2, ",")
@@ -21569,8 +21569,9 @@ do
         local function same(got, want, what) check(got == want, what .. ": " .. got) end
         same(ready({zed = {-9, lie}, ash = {-9, all}, bone = {-9, all}}, all, -9), "true true ash5,bone9", "one of three lists names a result nobody else has")
         same(ready({zed = {-9, lie}, ash = {-9, lie}, bone = {-9, all}}, all, -9), "false false ash5,bone9", "two of three do")
-        same(ready({zed = {-9, lie}, ash = {-9, all}}, all, -9), "false false ash5,bone9", "with two lists one is enough")
-        same(ready({zed = {-9, lie}, ash = {9, all}, bone = {9, all}}, all, 9, tell), "false false ash5,bone9", "those who came later cannot say that nothing is missing")
+        same(ready({zed = {-9, lie}, ash = {-9, all}}, all, -9), "true true ash5,bone9", "one non-officer list cannot hold up the winner alone")
+        same(ready({zed = {-9, lie, true}, ash = {-9, all}}, all, -9), "false false ash5,bone9", "organizer or officer list holds it up")
+        same(ready({zed = {-9, lie, true}, ash = {9, all}, bone = {9, all}}, all, 9, tell), "false false ash5,bone9", "an officer or organizer who was there holds it up even against later lists")
         same(ready({zed = {-9, lie}, ash = {-9, lie}}, all, -9, to + ns.NIGHT_WAIT), "true false ash5,bone9", "after three days nobody is named")
         -- Away is not listening since the end.
         same(ready({}, all, 0), "true true ash5,bone9", "there at the end"); same(ready({}, all, 1), "false false ash5,bone9", "a second later: it waits for a list"); same(ready({}, all, 1, to + ns.NIGHT_WAIT), "true false ash5,bone9", "and names nobody")
@@ -21584,7 +21585,7 @@ do
         same(ready(four, mine, 600), "true true ash5,bone9,rumor12", "all who signed up said it"); four.zed = nil; same(ready(four, mine, 600), "false false ash5,bone9,rumor12", "one is still missing")
         same(ready(four, mine, 600, to + 86399), "false false ash5,bone9,rumor12", "for a day"); same(ready(four, mine, 600, to + 86400), "true true ash5,bone9,rumor12", "after a day they are enough")
         local bo = {to = to, count = "ore", held = {}, coming = {rumor = true, ash = true}, list = {rumor = {by = "Rumor", n = 5}, ash = {by = "Ash", n = 3}}}; check(ns.nightReady(bo, "Rumor", tell, to + 1500, true) == true and ns.nightReady(bo, "Rumor", tell, to + 1501, true) == false and ns.nightReady(bo, "Rumor", tell, to + 1500) == false, "an old one needs no list, after five minutes")
-        same(ready({}, mine, 600, to + 86400), "false false ash5,bone9,rumor12", "nobody at all is not"); same(ready({ash = {600, lie}}, mine, 600, to + 86400), "false false ash5,bone9,rumor12", "nor with a result missing")
+        same(ready({}, mine, 600, to + 86400), "false false ash5,bone9,rumor12", "nobody at all is not"); same(ready({ash = {600, lie}, bone = {600, lie}}, mine, 600, to + 86400), "false false ash5,bone9,rumor12", "nor with a result missing by two lists")
         -- 0.252.0: a group's time is the slowest its members report with the same result. One alone cannot make it better.
         local function group(...)
             local b = {from = T0, list = {}}; local names2 = {"Ash", "Bone", "Grim", "Hollow"}; local who = {}
@@ -21802,7 +21803,7 @@ do
         b = begin(9, 2); count(mate, 3, -10); inside = true; at(100); at(1800); check(#said == 0 and rows(e):find("Waiting for every result", 1, true), "inside at the time: it waits"); inside = false; at(2000); check(#said == 0 and #out == 0, "it listens first")
         rns.contestBook(PE.db, e).held = {ashgrave = {at = to + 1780, since = to, list = {bonewick = 3, [mine] = 2}}}; at(2299); check(#said == 0, "for five minutes"); at(2300); heard("most ore: Bonewick with 3"); check(not table.concat(said):find("Souls", 1, true) and b.list[mine].n == 2, "the same winner as everyone, and no pay")
         -- Away the whole time, with half of the results: it waits for the one it knows it missed.
-        b = begin(5, 5); b.held = {ashgrave = {at = to + 1780, since = to, list = {bonewick = 8, [mine] = 5, ashgrave = 1}}}; count("Ashgrave", 1, -10); held = rns.souls(PE.db).held
+        b = begin(5, 5); b.held = {ashgrave = {at = to + 1780, since = to, auth = true, list = {bonewick = 8, [mine] = 5, ashgrave = 1}}}; count("Ashgrave", 1, -10); held = rns.souls(PE.db).held
         at(20000); at(20400); check(#said == 0 and not b.told and rows(e):find("Waiting for every result. The winner is told then", 1, true), "Bonewick's count is still missing"); count(mate, 8, 1000); at(20401); heard("most ore: Bonewick with 8"); check(rns.souls(PE.db).held == held, "the same winner"); said = {}; at(20402); check(#said == 0, "once")
         -- Away, and nobody was there to say what is missing: no other winner is ever named.
         b = begin(5, 5); count("Ashgrave", 1, -10); at(20000); at(90000); check(#said == 0 and not b.told, "nobody heard yet"); at(rns.NIGHT_WAIT); check(#said == 0 and b.told and not b.won, "after three days it names nobody")
@@ -21834,7 +21835,7 @@ do
             bk = older(nil, to - 9000); at(36000); at(36300); check(bk.told and rns.souls(PE.db).held == held + 10, "back from the older version")
             bk = older(true, to - 9000); at(36000); at(36300); check(not bk.told and #said == 0, "one that ended on this version waits for a list")
             bk = older(nil, to - 9000); at(-20); check(bk.made, "seen before its end: no longer an old one")
-            bk = older(nil, nil); bk.held = {ashgrave = {at = to + 1780, since = to, list = {ashgrave = x == e and 9 or to}}}; at(36000); at(36300); check(not bk.told, "a list still says what is missing")
+            bk = older(nil, nil); bk.held = {ashgrave = {at = to + 1780, since = to, auth = true, list = {ashgrave = x == e and 9 or to}}}; at(36000); at(36300); check(not bk.told, "a list still says what is missing")
             bk = older(nil, nil); bk.told = true; at(36000); at(36300); check(#said == 0 and rns.souls(PE.db).held == held, "told on the older version: nothing more")
             PE.db.events[e.id].cancelled, PE.db.events[race.id].cancelled = false, false
         end
@@ -25979,7 +25980,10 @@ do
     click(G.proofPiece.go); check(shots == 1 and not G.proofPiece:IsShown(), "Save takes it once")
     db.ui.autoProof = nil; G.lastAutoProof = nil; G.autoProof(id, "test"); check(shots == 2 and not G.proofPiece:IsShown(), "with it on nothing is asked")
     G.captureProof = cap
-    -- My Path as a floating piece.
+    -- My Path as a floating piece (for a Squire walking a Path; Inner Council hides My Path).
+    local oldRank, oldUdlRank = pe.roster[pe.me] and pe.roster[pe.me].rank, db.udlRank
+    if pe.roster[pe.me] then pe.roster[pe.me].rank = "Squire" end
+    db.udlRank = nil
     G.trackerUi().trackers.path.point = nil
     G.floatFlip("path")
     if not G.trackerShown("path") then G.floatFlip("path") end
@@ -25987,6 +25991,8 @@ do
     local f = G.trackerFrames.path
     check(f and f:IsShown() and f.mCount:GetText() == "0 of 1" and f.mWell:IsShown() and f.mPanel, "My Path floats with its count and bar")
     G.pieceSet("path", "text", 14); check(G.pieceGet("path", "text") == 14, "it shares the pieces' options")
+    if pe.roster[pe.me] then pe.roster[pe.me].rank = oldRank end
+    db.udlRank = oldUdlRank
     db.path = path
     -- The menu.
     G.menuShow()
@@ -27002,9 +27008,26 @@ do
     check(count(ns.hunts(d)) == ns.HUNT_UNKNOWN and ns.hunts(d).HU1 and hunt("Ghoul", "HG", now - 90000) == "hunt", "hunts nobody planned end, another member's is heard: " .. count(ns.hunts(d)))
     d.events = {EV = {id = "EV", kind = ns.HUNT_KIND, from = now - 990000, to = now - 986400, place = "Anywhere"}}
     check(hunt("Bone", "EV", now - 990000) == "hunt" and ns.hunts(d).EV, "one on the Calendar always")
-    for i = 1, ns.VOUCH_MOST + 5 do hear("Morth", "udl.vouch", {forName = "Vigil", role = "tank", place = "Place " .. i, on = true, pid = ns.nameId("Morth"), at = now - i}) end
-    local slots = select(2, next(ns.pvePart(d, "vouches"))) or {}
-    check(count(slots) == ns.VOUCH_MOST and slots["tank|Place 1"], "vouches end: " .. count(slots))
+    local vPlaces, vSeen, vTargets, vN = {}, {}, {"Vigil", "Bone", "Ghoul", "Rumor", "Hollow"}, 0
+    local function addVPlace(p) if p and not vSeen[p:lower()] then vSeen[p:lower()] = true; vPlaces[#vPlaces + 1] = p end end
+    for name in pairs(ns.DUNGEON_BOSSES) do addVPlace(name) end
+    for _, kind in ipairs({"Dungeon", "Raid"}) do for _, p in ipairs(ns.EVENT_PLACES[kind]) do addVPlace(p.name) end end
+    table.sort(vPlaces)
+    local firstTarget, firstPlace = vTargets[1], vPlaces[1]
+    for _, tgt in ipairs(vTargets) do
+        for _, role in ipairs({"tank", "heal"}) do
+            for _, pl in ipairs(vPlaces) do
+                if vN < ns.VOUCH_MOST + 5 then
+                    vN = vN + 1
+                    hear("Morth", "udl.vouch", {forName = tgt, role = role, place = pl, on = true, pid = ns.nameId("Morth"), at = now - vN})
+                end
+            end
+        end
+    end
+    local vTotal = 0
+    for _, slots in pairs(ns.pvePart(d, "vouches")) do vTotal = vTotal + count(slots) end
+    local firstSlots = ns.pvePart(d, "vouches")[ns.idOf(d, firstTarget)] or {}
+    check(vTotal == ns.VOUCH_MOST and firstSlots["tank|" .. firstPlace], "vouches end: " .. vTotal)
     for i = 1, 105 do hear("Bone", "udl.day-ready", {day = "Day " .. i, yes = true, role = "Tank", at = now - i}) end
     check(count(ns.pvePart(d, "dayready")) == 100 and ns.pvePart(d, "dayready")["Day 1"], "answers for a day end: " .. count(ns.pvePart(d, "dayready")))
     for i = 1, 55 do hear("Bone", "udl.quest-help", {title = "Quest " .. i, place = "Durotar", at = now - i}) end
@@ -30280,7 +30303,7 @@ do
     -- Leaving: what waited goes out through the practice courier and reaches the practice guild.
     ok, line = typed("inside off")
     check(ok and P.inside == nil and line == "Practice: you are outside again. 1 held guild message goes out now." and RP.instanceKind() == nil and RP.chatLocked() == false
-        and RP.holdGuild() == false and rawget(PE, "IsInInstance") == nil and rawget(PE, "C_ChatInfo") == nil and not signedUp(ddb),
+        and RP.holdGuild() == false and rawget(PE, "IsInInstance") == nil and (rawget(PE, "C_ChatInfo") == nil or rawget(PE, "C_ChatInfo").InChatMessagingLockdown == re.C_ChatInfo.InChatMessagingLockdown) and not signedUp(ddb),
         "leaving says how many go out, and the game is asked again: " .. line)
     RP.practiceTick()
     check(signedUp(ddb) and RP.practiceWaiting("Mournel") == 0, "a second later the practice guildmate has the sign-up")

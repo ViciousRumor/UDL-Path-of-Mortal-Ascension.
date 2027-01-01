@@ -651,7 +651,7 @@ function G.shareWar(kind, name, class, zone, guild, tags, extra)
     -- 0.87.0: battleground events are marked, so the Hierarchy can leave them out.
     local ikind = G.instanceKind()
     if ikind == "pvp" or ikind == "arena" then extra = extra or {}; extra.bg = 1 end
-    if ikind and ikind ~= "pvp" and ikind ~= "arena" then extra = extra or {}; extra.inst = 1 end
+    if not G.practice and ikind and ikind ~= "pvp" and ikind ~= "arena" then extra = extra or {}; extra.inst = 1 end
     -- 0.147.0: a kill or death in an accepted guild battle.
     if not ikind then extra = extra or {}; pcall(G.battleNote, kind, name, guild, extra) end
     -- 0.179.0: a kill that counts for a Guild hunt.

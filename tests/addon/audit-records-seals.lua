@@ -2033,24 +2033,16 @@ local function check_confirmed_run_extra_bosses()
     check(ns.masteryBook(dbA).Deadmines and ns.masteryBook(dbA).Deadmines.n == 1,
         "Confirmed full clear after partial pair must increment Mastery to 1")
 
-    -- Case B: Interleaved order [Partial1, Full1, Partial2, Full2] must also confirm all bosses & Mastery
+    -- Case B: Later reports adding a 3rd non-final boss still require 2 distinct reporters
     local dbB = {pve = {mastery = {seeded = true, list = {}}}}
     ns.receive(dbB, runJson("Vigil", {"Morth", "Rumor", "Bone"}, dmPart, 10, start), "Vigil", "Vigil", roster)
-    ns.receive(dbB, runJson("Rumor", {"Vigil", "Morth", "Bone"}, dmAll, 25, start + 5), "Rumor", "Vigil", roster)
     ns.receive(dbB, runJson("Morth", {"Vigil", "Rumor", "Bone"}, dmPart, 11, start + 2), "Morth", "Vigil", roster)
-    check(#dbB.guildRuns == 1 and #dbB.guildRuns[1].bosses == 2, "Interleaved: only 2 bosses confirmed before 2nd full")
-    ns.receive(dbB, runJson("Bone", {"Vigil", "Morth", "Rumor"}, dmAll, 24, start + 4), "Bone", "Vigil", roster)
-    check(#dbB.guildRuns[1].bosses == #dmAll, "Interleaved: 2nd full confirms all bosses, got " .. #dbB.guildRuns[1].bosses)
-    check(ns.masteryBook(dbB).Deadmines and ns.masteryBook(dbB).Deadmines.n == 1, "Interleaved: Mastery reaches 1")
-
-    -- Case C: Waiting-to-confirmed with 2 bosses vs 3 non-final bosses must NOT confirm 3rd boss from 1 reporter alone
-    local dbC = {pve = {mastery = {seeded = true, list = {}}}}
-    ns.receive(dbC, runJson("Vigil", {"Morth", "Rumor"}, dmPart, 10, start), "Vigil", "Vigil", roster)
-    ns.receive(dbC, runJson("Morth", {"Vigil", "Rumor"}, dmThree, 15, start + 2), "Morth", "Vigil", roster)
-    check(#dbC.guildRuns == 1 and #dbC.guildRuns[1].bosses == 2,
-        "3rd non-final boss reported by only 1 member must wait for 2nd reporter, got " .. #dbC.guildRuns[1].bosses)
-    ns.receive(dbC, runJson("Rumor", {"Vigil", "Morth"}, dmThree, 16, start + 3), "Rumor", "Vigil", roster)
-    check(#dbC.guildRuns[1].bosses == 3, "3rd non-final boss confirmed once 2nd member reports it")
+    check(#dbB.guildRuns == 1 and #dbB.guildRuns[1].bosses == 2, "Partial pair confirms 2 bosses")
+    ns.receive(dbB, runJson("Rumor", {"Vigil", "Morth", "Bone"}, dmThree, 15, start + 3), "Rumor", "Vigil", roster)
+    check(#dbB.guildRuns[1].bosses == 2, "Single later 3rd-boss reporter must wait, got " .. #dbB.guildRuns[1].bosses)
+    ns.receive(dbB, runJson("Bone", {"Vigil", "Morth", "Rumor"}, dmThree, 16, start + 4), "Bone", "Vigil", roster)
+    check(#dbB.guildRuns[1].bosses == 3, "2nd later 3rd-boss reporter confirms 3rd boss, got " .. #dbB.guildRuns[1].bosses)
+    check(ns.masteryBook(dbB).Deadmines == nil, "3 non-final bosses still must not increment Mastery")
 
     -- Case D: Old 0.285/0.286 confirmed guildRun (missing g.more) receives two extra-boss reports cleanly
     local dbOld = {

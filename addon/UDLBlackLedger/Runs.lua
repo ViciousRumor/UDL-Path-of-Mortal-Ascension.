@@ -366,18 +366,14 @@ function ns.receiveRun(db, record, sender, roster, now)
     end
     first.waiting, first.reporters[who] = nil, true
     noteRole(first, who, record.role)
-    local firstBosses, firstMin, firstDeaths = first.bosses, first.minutes or 1, first.deaths or 0
-    local extraBy, extraBosses, extraMin, extraDeaths
-    if #bosses > #firstBosses then
-        extraBy, extraBosses, extraMin, extraDeaths = who, bosses, minutes, deaths
-    elseif #firstBosses > #bosses then
-        first.bosses = bosses
-        extraBy, extraBosses, extraMin, extraDeaths = first.by, firstBosses, firstMin, firstDeaths
+    if #bosses > #first.bosses then
+        first.first, first.start = first.start, start
+        first.bosses, first.minutes, first.deaths = bosses, minutes, deaths
+    elseif #bosses == #first.bosses then
+        if start < first.start then first.first, first.start = first.start, start end
+        first.minutes = math.max(first.minutes or 1, minutes)
+        first.deaths = math.max(first.deaths or 0, deaths)
     end
-    if start < first.start then first.first, first.start = first.start, start end
-    first.minutes = math.max(firstMin, minutes, #first.bosses)
-    first.deaths = math.max(firstDeaths, deaths)
-    if extraBosses then mergeExtraBosses(first, extraBy, extraBosses, extraMin, extraDeaths) end
     mergeRunWith(first, who, with)
     for i = #waiting, 1, -1 do
         local w = waiting[i]

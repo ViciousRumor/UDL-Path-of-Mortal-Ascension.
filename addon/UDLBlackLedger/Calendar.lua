@@ -131,7 +131,7 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
             and type(record.title) == "string" and #record.title <= 100
             and type(record.place) == "string" and record.place ~= "" and #record.place <= 80
             and type(record.updatedAt) == "string" and #record.updatedAt <= 40
-            and (record.notes == nil or (type(record.notes) == "string" and #record.notes <= 500))) then
+            and (type(record.notes) ~= "string" or #record.notes <= 500)) then
             return nil, "invalid event"
         end
         local hunt = ns.timedKind(record.kind)

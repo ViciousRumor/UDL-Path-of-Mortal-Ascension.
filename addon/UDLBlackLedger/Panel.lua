@@ -1415,7 +1415,7 @@ function G.notice(kind, text, private)
     end
     if G.hushed() then return end
     if ui and ui.bigAlerts and kind ~= "records" and G.bigAlert then G.bigAlert(text, ns.lookColor(ui, kind)) end
-    if G.hushedSounds() or not (ui and ui.sounds) or kind == "records" then return end
+    if not (ui and ui.sounds) or kind == "records" then return end
     -- 0.134.0: a sound of its own for this kind of notice, or none.
     local own = ns.lookOf(ui, kind).snd
     if own then if own ~= "none" then G.playSound(own) end return end

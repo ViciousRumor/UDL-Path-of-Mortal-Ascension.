@@ -939,7 +939,7 @@ function G.rlTieText(rows)
     return ("Even at the top. %s %s%s"):format(#who > 3 and "They" or table.concat(who, " and "), #who == 1 and "rolls" or "roll", first and "" or " again")
 end
 function G.rlAgain(rows, who)
-    who = who or me
+    who = type(who) == "string" and who or me
     for _, x in ipairs(rows) do if x.again and ns.sameName(x.who, who) then return G.rl.rule == "dkp" and #x.ties == 0 and "You are even. Roll now" or "You are even. Roll again" end end
 end
 -- link, name: a line too long for the chat says the item's name in place of its link, as half a link is never sent.
