@@ -51,7 +51,7 @@ function ns.receiveRecruited(db, record, sender, me, roster)
     local rank = roster[me] and roster[me].rank
     if not ns.sameName(record.name, me) or rank ~= "Recruit" and rank ~= "Initiate" then return nil, "not for you" end
     local b, at = ns.leftBook(db), tonumber(record.at) or 0
-    if b.recruited and at < b.recruited.at then return nil, "older" end
+    if type(b.recruited) == "table" and at < (tonumber(b.recruited.at) or 0) then return nil, "older" end
     b.recruited = {by = short(sender), friends = names(record.friends), at = at}
     return "recruited", b.recruited
 end
@@ -64,7 +64,7 @@ function ns.receiveHelper(db, record, sender, roster)
     local b, at = ns.leftBook(db), tonumber(record.at) or 0
     b.helpers = b.helpers or {}
     local old = b.helpers[low(sender)]
-    if old and at < old.at then return nil, "older" end
+    if type(old) == "table" and at < (tonumber(old.at) or 0) then return nil, "older" end
     b.helpers[low(sender)] = {name = short(sender), on = tonumber(record.on) == 1, at = at}
     return "helper"
 end

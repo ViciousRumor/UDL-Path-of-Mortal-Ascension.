@@ -749,7 +749,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
     if record.schema == "udl.hunted-ask" or record.schema == "udl.hunted-ladder" then return ns.receiveHunted(db, record, sender, me, roster, time()) end
     if record.schema == "udl.crown" then return ns.receiveCrown(db, record, sender, roster, time()) end
     if record.schema == "udl.bond" then return ns.receiveBond(db, record, sender, roster, GetServerTime and GetServerTime() or time(), me) end
-    if record.schema == "udl.bonerite" then return ns.receiveRite(db, record, sender, roster, time(), me) end
+    if record.schema == "udl.bonerite" then return ns.receiveRite(db, record, sender, roster, GetServerTime and GetServerTime() or time(), me) end
     if record.schema == "udl.questlog" then return ns.receiveQuestLog(db, record, sender, roster, time()) end
     if record.schema == "udl.battle" then return ns.receiveBattle(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.battle-tally" then return ns.receiveTally(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
@@ -825,7 +825,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
         return ns.receiveSocial(db, json, record, sender, me, roster)
     end
     if record.schema == "udl.boss-rule" then return ns.receiveBossRule(db, json, record, sender, roster) end
-    if record.schema == "udl.run" then return ns.receiveRun(db, record, sender, roster, time()) end
+    if record.schema == "udl.run" then return ns.receiveRun(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.gank" then return ns.receiveGank(db, record, sender, roster, time()) end
     if record.schema == "udl.fight" then return ns.receiveFight(record, sender, roster, time()) end
     if record.schema == "udl.roster-log" then return ns.receiveRosterLog(db, record, sender, me, roster) end
@@ -1043,7 +1043,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
             if ns.storeJudgment(db, id, judgment) then
                 db.judgmentRecords = db.judgmentRecords or {}
                 db.judgmentRecords[id] = ns.minify(json)
-                if carried and judgment.status ~= "Verified" and db.carriedJudgments and db.carriedJudgments[p.rank] then
+                if carried and judgment.status ~= "Verified" and type(db.carriedJudgments) == "table" and type(db.carriedJudgments[p.rank]) == "table" then
                     db.carriedJudgments[p.rank][id] = nil
                 end
             end
@@ -1121,7 +1121,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
             if not (db.path and (db.path.id == record.draftId or carried) and db.path.rank == record.rank) then
                 return nil, "no matching approved Path"
             end
-            if not carried and record.favor ~= ns.questFavor(record.questId, db.path.picks) then return nil, "invalid Favor credit" end
+            if not carried and quest.category ~= "Mandatory" and record.favor ~= ns.questFavor(record.questId, db.path.picks) then return nil, "invalid Favor credit" end
             if not (judgment and judgment.status == "Verified") then return nil, "deed not yet verified here" end
             db.credits = db.credits or {}
             if db.credits[record.questId] then return "credit", record.questId end
@@ -1160,7 +1160,10 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
         if not (ns.sameName(record.witness, sender) and nonempty(record.id, 40) and type(record.confirmed) == "boolean") then
             return nil, "not the witness's own answer"
         end
-        if ns.sameName(record.member, sender) then return nil, "nobody is their own witness" end
+        if ns.sameName(record.member, sender)
+            or (ns.mainOf and ns.sameName(ns.mainOf(db, record.member), ns.mainOf(db, sender))) then
+            return nil, "nobody is their own witness"
+        end
         db.witness = db.witness or {}
         local key = tostring(record.member):lower() .. "|" .. record.id
         db.witness[key] = db.witness[key] or {}

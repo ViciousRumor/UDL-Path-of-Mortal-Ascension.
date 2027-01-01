@@ -204,8 +204,15 @@ function ns.draftCanPick(db, week, owner, pick, roster, now)
     if pick == "" then return false, "Name a guildmate" end
     if ns.sameName(owner, pick) then return false, "You cannot draft yourself" end
     local found
-    for rname in pairs(roster or {}) do if ns.sameName(short(rname), pick) then found = short(rname) end end
+    if ns.rosterEntry then
+        local m, rk, amb = ns.rosterEntry(roster, pick)
+        if amb then return false, pick .. " matches more than one guild member; use their full name" end
+        if m and rk then found = short(rk) end
+    else
+        for rname in pairs(roster or {}) do if ns.sameName(short(rname), pick) then found = short(rname) end end
+    end
     if not found then return false, pick .. " is not in the guild" end
+    if ns.sameName(owner, found) then return false, "You cannot draft yourself" end
     local team = d.teams[owner]
     if team then
         if #team.picks >= ns.DRAFT_TEAM then return false, "Your team is full" end
@@ -271,18 +278,29 @@ local function sameStake(s, at, side, souls)
 end
 
 -- Only direct observations, Council or two distinct witnesses settle the same revision.
-function ns.refusalAgreed(book, key, revision, by, roster, direct)
+local function personOf(db, roster, name)
+    local main = db and ns.mainOf and ns.mainOf(db, name) or name
+    if ns.rosterEntry and roster then
+        local _, rk = ns.rosterEntry(roster, main)
+        if rk then return short(rk) end
+    end
+    return short(main)
+end
+function ns.refusalAgreed(book, key, revision, by, roster, direct, db)
     if direct or ns.isCouncil(roster, by) then return true end
     book["_witnesses"] = book["_witnesses"] or {}
     local prior = book["_witnesses"][key]
-    if prior and prior.revision == revision and not ns.sameName(prior.by, by) and roster[prior.by] then return true end
+    local priorMember = prior and (ns.rosterEntry and ns.rosterEntry(roster, prior.by) or roster[prior.by])
+    local samePerson = prior and (ns.sameName(prior.by, by) or ns.sameName(personOf(db, roster, prior.by), personOf(db, roster, by)))
+    if prior and prior.revision == revision and not samePerson and priorMember then return true end
     book["_witnesses"][key] = {by = by, revision = revision}
     return false
 end
 local function refuseStake(db, p, r, by, me, roster, now, direct)
-    local who, at, souls = r.subject, tonumber(r.stakedAt), tonumber(r.souls)
+    local who, at, souls = type(r.subject) == "string" and (ns.rosterEntry and select(2, ns.rosterEntry(roster, r.subject)) or (roster[r.subject] and r.subject)) or nil, tonumber(r.stakedAt), tonumber(r.souls)
+    who = who and short(who) or nil
     local close = ns.oracleStakeBy(p)
-    if type(who) ~= "string" or not roster[who] or ns.sameName(who, by)
+    if not who or ns.sameName(who, by)
         or not at or at < p.at or at > close or not souls or souls ~= math.floor(souls)
         or souls < ns.ORACLE_MIN or souls > ns.ORACLE_MAX or (r.side ~= "yes" and r.side ~= "no")
         or not tonumber(r.at) or tonumber(r.at) <= close + ns.lateGrace() or tonumber(r.at) > now then
@@ -293,7 +311,7 @@ local function refuseStake(db, p, r, by, me, roster, now, direct)
     p.refused = p.refused or {}
     if sameStake(p.refused[who], at, r.side, souls) then return "game-none" end
     if s and s.seenAt and s.seenAt <= close + ns.lateGrace() then return "game-none" end
-    if not ns.refusalAgreed(p, who, at .. ":" .. r.side .. ":" .. souls, by, roster, direct) then return "game-none" end
+    if not ns.refusalAgreed(p, who, at .. ":" .. r.side .. ":" .. souls, by, roster, direct, db) then return "game-none" end
     p.refused[who] = {at = at, side = r.side, souls = souls}
     local refund = s and ns.sameName(who, short(me)) and s.souls
     p.stakes[who] = nil
@@ -314,7 +332,7 @@ local function rosterShort(roster, name)
     local _, key = ns.rosterEntry(roster, name)
     return key and short(key) or nil
 end
-local function refusePick(d, week, r, by, roster, now, direct)
+local function refusePick(db, d, week, r, by, roster, now, direct)
     local owner = rosterShort(roster, r.subject)
     local pick = rosterShort(roster, r.pick)
     local at = tonumber(r.pickedAt)
@@ -327,7 +345,7 @@ local function refusePick(d, week, r, by, roster, now, direct)
     if ns.pickRefused(d, owner, pick, at) then return "game-none" end
     local t = d.teams[owner]
     if t and t.seenAt and t.seenAt[pick] and t.seenAt[pick] <= close + ns.lateGrace() then return "game-none" end
-    if not ns.refusalAgreed(d, pickKey(owner, pick), at, by, roster, direct) then return "game-none" end
+    if not ns.refusalAgreed(d, pickKey(owner, pick), at, by, roster, direct, db) then return "game-none" end
     if t then
         for i, member in ipairs(t.picks) do
             if ns.sameName(member, pick) then
@@ -405,7 +423,7 @@ function ns.receiveGame(db, record, sender, roster, now, me)
         if week ~= ns.mondayWeek(now) and week ~= ns.mondayWeek(now) - 1 then return "game-none" end   -- 0.253.0: no made-up week
         local d = ns.draftOf(db, week)
         if d.final or d.paid then return "game-none" end
-        if kind == "pick-refusal" then return refusePick(d, week, record, by, roster, now) end
+        if kind == "pick-refusal" then return refusePick(db, d, week, record, by, roster, now) end
         if ns.pickRefused(d, by, record.pick, at) then return nil, ns.LATE_PICK end
         if ns.tooLate(db, ns.mondayStart(week) + ns.DRAFT_PICK_DAYS * 86400, now) then
             -- A repeat of a choice already on this team is not evidence of late arrival.
@@ -416,7 +434,7 @@ function ns.receiveGame(db, record, sender, roster, now, me)
                 local canonPick = rosterShort(roster, record.pick) or short(record.pick)
                 local report = {schema = "udl.bonegame", version = 1, kind = "pick-refusal", by = me, at = now,
                     week = week, subject = by, pick = canonPick, pickedAt = at}
-                if refusePick(d, week, report, short(me), roster, now, true) == "game-pick-refused" then
+                if refusePick(db, d, week, report, short(me), roster, now, true) == "game-pick-refused" then
                     return nil, ns.LATE_PICK, ns.toJson(report)
                 end
             end

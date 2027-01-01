@@ -1,5 +1,5 @@
 local _, H = ...
-H.version = 2870
+H.version = 2880
 local meta=C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
 local function version(name)
     local v=meta and meta(name,"Version")
@@ -37,6 +37,17 @@ local function judgeFor(id,index,total)
     if H.groups and H.groups[id]=="A" and index==total then return 2 end
     return 1
 end
+local function validStep(id,index,judge,total)
+    if judge==2 then
+        if H.stepOf and H.stepOf[id] and index==1 and total==1 then return true end
+        return H.groups and H.groups[id]=="A" and index==total and total==required(id,total)
+    end
+    if judge==1 then
+        if H.groups and H.groups[id]=="A" and index==total then return false end
+        return total==required(id,total)
+    end
+    return false
+end
 local function encode(r)
     return "S"..H.nums(r.id,r.index,r.judge,r.answer,r.reason,r.version,r.place,r.time,r.attempt,r.total)
 end
@@ -53,6 +64,7 @@ function H.verdict(id)
     local total,done=nil,0
     for _,r in pairs(latest) do
         if r.answer==2 then return 2 end
+        if r.answer==1 and r.judge==2 and r.index==1 and r.total==1 and H.stepOf and H.stepOf[id] then return 1 end
         total=r.total
         if r.answer==1 and r.judge==judgeFor(id,r.index,r.total) then done=done+1 end
     end
@@ -93,8 +105,8 @@ function H.step(id,index,judge,answer,reason,total,attempt)
     if not H.code or H.invalid or not H.ids[id] then return end
     total=total or required(id)
     reason=reason or 0
-    if not whole(total,1,512) or total~=required(id,total) or not whole(index,1,total)
-        or judge~=judgeFor(id,index,total) or not whole(answer,1,3) or not whole(reason,0,99999999) then return end
+    if not whole(total,1,512) or not whole(index,1,total)
+        or not validStep(id,index,judge,total) or not whole(answer,1,3) or not whole(reason,0,99999999) then return end
     local current=H.attempts[id] or 1
     if attempt and attempt~=current then return end
     local latest=H.steps[id] or {}
@@ -240,7 +252,7 @@ local function unpackStep(item)
         and whole(r.version,1,999999999) and whole(r.place,1,6) and whole(r.time,1,4000000000)
         and whole(r.attempt,1,99999999))
     if r.version==H.version then
-        assert(r.total==required(r.id,r.total) and r.judge==judgeFor(r.id,r.index,r.total))
+        assert(validStep(r.id,r.index,r.judge,r.total))
     end
     return r
 end

@@ -93,7 +93,7 @@ function G.ntReady(b, now)
     if G.practice then return now >= b.to + ns.NIGHT_SETTLE, true end
     local old = ns.nightOld(b, now, ns.pvePart(db, "nightfirst").at)
     if not G.ntOutAt then return false end
-    return ns.nightReady(b, me, now, G.ntOutAt, old)
+    return ns.nightReady(b, me, now, G.ntOutAt, old, db)
 end
 function G.ntOffRows(e) return G.serverNow() >= e.from and {{text = "Cancelled. No winner", color = {.847, .773, .655}}} or {} end
 function G.ntToldAt(e) return ns.shiftWhen(e.ends, ns.NIGHT_SETTLE / 60):sub(12, 16) end
@@ -126,11 +126,12 @@ function G.ntMinutes(secs) local m = math.max(1, math.ceil(secs / 60)); return m
 function G.ntClock(e, to) return (to and e.ends or e.startsAt):sub(12, 16) end
 -- Souls for one thing, within its weekly limit. What to say of them.
 function G.ntPay(def, id)
-    if not G.soulsOn() or G.soulsFull() then return "" end
-    local souls = ns.pvePay(db, def, G.serverNow(), id)
-    if souls <= 0 then return "" end
-    local said = G.soulsSaid(G.addSouls(souls))
-    return said ~= "" and said .. " for you" or ""
+    local want = ns.pvePay(db, def, G.serverNow(), id)
+    if want <= 0 then return "" end
+    local label = def.key == "race" and "Race night" or def.key == "contest" and "Guild contest" or "Guild night"
+    local got, wait = G.soulsPay("night|" .. tostring(def.key) .. "|" .. tostring(id or ""), want, label, "all")
+    local said = G.soulsSaid(got)
+    return (said ~= "" and said .. " for you" or "") .. wait
 end
 
 -- The form: Race night and Guild contest beside the Guild hunt. ----------------------------------------------------------------
@@ -208,8 +209,9 @@ end
 -- Your own run, once you have left. a: the run as it stood at the door, with a time for each boss.
 function G.ntRaceRun(a, who, off)
     if not (db and db.ui and me) then return end
+    off = a.clock == "server" and 0 or (off or 0)
     for _, e in ipairs(G.ntEvents(ns.RACE_KIND, true)) do
-        if G.ntComing(e) and a.start + off < e.to and time() + off > e.from then
+        if G.ntComing(e) and a.start + off < e.to and G.serverNow() > e.from then
             local r, why = ns.raceResult(e, a.place, a.bosses, off)
             if r and ns.nightLate(e, G.serverNow()) then
                 if G.evStays("racenight", e) then G.alert("racenight", ("Your race: %s in %s. The results are closed, so it does not count"):format(r.clear and "cleared" or ns.plural(r.n, "boss", "bosses"), ns.raceTime(r.secs)), {subject = e.id .. a.start, stays = true}) end
@@ -394,11 +396,12 @@ function G.ntBingoCheck()
         local n = 0
         for _ in pairs(b.paid) do n = n + 1 end
         for _, i in ipairs((select(3, ns.bingoState(db, week)))) do
-            local paid, souls = "", ns.pveNum(db, "bingo-souls")
-            if mine[i] and not b.paid[i] and G.soulsOn() and not G.soulsFull() and souls > 0 and n < ns.pveNum(db, "bingo-lines") then
+            local paid, want = "", ns.pveNum(db, "bingo-souls")
+            if mine[i] and not b.paid[i] and want > 0 and n < ns.pveNum(db, "bingo-lines") then
                 b.paid[i], n = true, n + 1
-                souls = G.addSouls(souls) or 0
-                paid = ". " .. ns.plural(souls, "Soul") .. " for you"
+                local got, wait = G.soulsPay("bingo|" .. tostring(week) .. "|" .. tostring(i), want, "Guild bingo", "all")
+                local said = G.soulsSaid(got)
+                paid = (said ~= "" and said .. " for you" or "") .. wait
             end
             if not b.told[i] or paid ~= "" then
                 b.told[i] = true
@@ -485,6 +488,7 @@ function G.ntStandLink(line) return tostring(line):find("Open the bingo card", 1
 -- The Risen Court, fed from your own runs and those your guildmates tell of. ----------------------------------------------------------------
 function G.ntCourtRun(a, who, off)
     if not G.ntOn("risencourt") then return end
+    off = a.clock == "server" and 0 or (off or 0)
     local raid, kills = a.kind == "raid", {}
     for i, b in ipairs(a.bosses) do
         local pulls = 0
@@ -674,9 +678,10 @@ function G.ntRedraw() refresh() end
 -- Leaving a dungeon or raid, and the clock. -----------------------------------------------------------------------------------------------------
 function G.ntRunNow() return db and ns.runs(db).active or nil end
 function G.ntRunOver(a)
+    if G.runSync then G.runSync(a) end
     local rc = ns.runs(db).list[1]
     if not (rc and rc.start == a.start) then return end
-    local who, off = {ns.shortName(me)}, G.serverNow() - time()
+    local who, off = {ns.shortName(me)}, a.clock == "server" and 0 or (G.serverNow() - time())
     for _, n in ipairs(a.with or {}) do if not ns.nightAmong(who, n) then who[#who+1] = ns.shortName(n) end end
     pcall(G.ntRaceRun, a, who, off)
     pcall(G.ntCourtRun, a, who, off)
@@ -752,13 +757,13 @@ function G.practiceRace()
     elseif step == "inside" then
         local e = G.ntPracticeEvent(id, ns.RACE_KIND, "The Deadmines", -1500, 120)
         P.party = {mate, third}
-        local a = ns.runStart(db, time() - 1500, "Deadmines", "party", P.party)
-        for i, b in ipairs({"Rhahk'Zor", "Sneed", "Gilnid"}) do a.bosses[i] = {name = b, at = time() - 1500 + i * 400} end
+        local a = ns.runStart(db, now - 1500, "Deadmines", "party", P.party)
+        for i, b in ipairs({"Rhahk'Zor", "Sneed", "Gilnid"}) do a.bosses[i] = {name = b, at = now - 1500 + i * 400} end
         line = "25 minutes in, 3 bosses are down. Nobody hears of the others until they leave"
     elseif step == "results" then
         local e, a = db.events[id], ns.runs(db).active
         if not a then return G.ntPracticeGone("race", "run") end
-        a.bosses[#a.bosses+1] = {name = "Edwin VanCleef", at = time() - 60}
+        a.bosses[#a.bosses+1] = {name = "Edwin VanCleef", at = now - 60}
         G.finishRun()
         G.ntFlush()   -- your own time goes on the event at once
         local mine = (ns.pvePart(db, "races")[id] or {list = {}}).list[ns.lowName(me)]
@@ -850,8 +855,9 @@ function G.practiceNewCards()
         line = "three warriors, and you are the lowest level. One class, New roles and Lowest leads are in your hand"
     elseif step == "same" then
         ns.runs(db).active = nil
-        ns.runStart(db, time(), "Deadmines", "party", {mate})
-        r.hand = ns.riteNewHand("practice-" .. time(), ns.shortName(me), {"oneclass", "newrole", "least"}, "Deadmines", {me}, time())
+        local now = G.serverNow()
+        ns.runStart(db, now, "Deadmines", "party", {mate})
+        r.hand = ns.riteNewHand("practice-" .. now, ns.shortName(me), {"oneclass", "newrole", "least"}, "Deadmines", {me}, now)
         r.hand.mine = true
         line = "the hand is locked. The addon watches the first and the last, the party watches New roles"
     else
@@ -886,7 +892,13 @@ function G.practiceCourt()
     else
         local raid, boss = "Onyxia's Lair", "Onyxia"
         if step == "raid" then
-            G.practiceHear(mate, "udl.risen", {place = raid, raid = 1, start = now - 2000, kills = {{n = boss, t = now - 600, p = 14}}, who = {ns.shortName(me), mate, "Bonewick", "Ashgrave", "Mournel", "Lichvane"}})
+            local crew, seen = {}, {}
+            local function addWho(name)
+                if name and not seen[name:lower()] and #crew < 6 then seen[name:lower()] = true; crew[#crew + 1] = name end
+            end
+            addWho(ns.shortName(me)); addWho(mate)
+            for _, c in ipairs(ns.PRACTICE_CAST or {}) do addWho(c.name) end
+            G.practiceHear(mate, "udl.risen", {place = raid, raid = 1, start = now - 2000, kills = {{n = boss, t = now - 600, p = 14}}, who = crew})
             line = "the guild's first kill of a raid boss has its own page. Open it and write your line"
         else
             local p = ns.courtPlace(raid, true)

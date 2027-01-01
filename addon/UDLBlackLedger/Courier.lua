@@ -25,6 +25,7 @@ local PARTIAL_MEMBER = 20
 local REPLY_MAX = 60
 local REPLY_MEMBER = 10
 local SEEN_MAX = 4000
+local HEARD_MAX = 1000
 
 local function short(name)
     return (tostring(name or ""):gsub("%-.*$", ""))
@@ -383,8 +384,17 @@ function ns.newCourier(db, env, onReceive)
             if now - partial.started > PARTIAL then courier.partial[key] = nil end
         end
         -- 0.202.0: a guild message's parts all arrive within minutes, so its name is forgotten after an hour.
+        local heardKeys = {}
         for key, at in pairs(courier.heard) do
-            if now - at > 3600 then courier.heard[key] = nil end
+            if type(at) ~= "number" or now - at > 3600 then courier.heard[key] = nil
+            else heardKeys[#heardKeys + 1] = key end
+        end
+        if #heardKeys > HEARD_MAX then
+            table.sort(heardKeys, function(a, b)
+                if courier.heard[a] ~= courier.heard[b] then return courier.heard[a] < courier.heard[b] end
+                return tostring(a) < tostring(b)
+            end)
+            for j = 1, #heardKeys - HEARD_MAX do courier.heard[heardKeys[j]] = nil end
         end
         trimSeen(sn, now)
     end
@@ -616,8 +626,8 @@ function ns.newCourier(db, env, onReceive)
             if not partial.got[part] then partial.got[part] = body; partial.count = partial.count + 1 end
             if partial.count < parts then return end
             courier.partial[key] = nil
-            courier.heard[key] = env.now()
-            pcall(onReceive, table.concat(partial.got, "", 1, parts), from)
+            local ok, kept = pcall(onReceive, table.concat(partial.got, "", 1, parts), from)
+            if ok and kept then courier.heard[key] = env.now() end
             return
         end
         if kind == "D" then

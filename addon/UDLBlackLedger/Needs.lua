@@ -72,7 +72,11 @@ ns.addPveRecord("udl.need-close", {feature = "needs", keep = ns.NEED_DAYS * DAY,
     if not e then return nil, "no such ask" end
     if low(e.owner) ~= low(ctx.who) then return nil, "only its owner closes an ask" end
     if e.closed then return id, "known" end
-    local helper = type(r.helper) == "string" and r.helper ~= "" and #r.helper <= 40 and ctx.roster[r.helper] and r.helper or nil
+    local hm, hkey
+    if type(r.helper) == "string" and r.helper ~= "" and #r.helper <= 40 then
+        if ns.rosterEntry then hm, hkey = ns.rosterEntry(ctx.roster, r.helper) else hm = ctx.roster[r.helper] end
+    end
+    local helper = hm and (hkey or r.helper) or nil
     e.closed, e.helper = math.min(r.at, ctx.now), helper
     prune(all, ctx.now)
     trimClosed(all, ctx.who)
@@ -86,9 +90,14 @@ ns.addPveRecord("udl.need-heard", {feature = "needs", heard = "needHeard", label
     local all = ns.pvePart(db, "needs")
     local kind, text, owner = kindOf(r.kind), cleanText(r.text), r.owner
     local madeAt = tonumber(r.madeAt)
-    if type(owner) ~= "string" or not ctx.roster[owner] or type(r.id) ~= "string" or not r.id:match("^[%w]+$") or #r.id > 24
+    local om, okey
+    if type(owner) == "string" then
+        if ns.rosterEntry then om, okey = ns.rosterEntry(ctx.roster, owner) else om = ctx.roster[owner] end
+    end
+    if not om or type(r.id) ~= "string" or not r.id:match("^[%w]+$") or #r.id > 24
         or not kind or not text or not madeAt then return nil, "invalid ask" end
-    if ctx.roster[owner].online then return nil, "owner is online" end
+    if om.online then return nil, "owner is online" end
+    owner = okey or owner
     if low(owner) == low(ctx.me) then return nil, "your own ask" end
     if madeAt > ctx.now + 600 or madeAt + ns.NEED_DAYS * DAY <= ctx.now then return nil, "too old" end
     local id = low(ns.shortName(owner)) .. "#" .. r.id
@@ -121,7 +130,7 @@ function ns.needLeft(e, now) return math.max(1, math.ceil((e.at + ns.NEED_DAYS *
 function ns.needRelay(db, now, me, roster)
     local out = {}
     for _, e in ipairs(ns.needList(db, now)) do
-        local m = roster[e.owner]
+        local m = ns.rosterEntry and ns.rosterEntry(roster, e.owner) or roster[e.owner]
         if not e.relayed and m and not m.online and low(e.owner) ~= low(me) and #out < ns.NEED_RELAY then
             out[#out + 1] = {owner = e.owner, id = e.id:match("#(.+)$"), kind = e.kind, text = e.text, madeAt = e.at}
         end

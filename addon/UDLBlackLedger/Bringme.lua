@@ -49,25 +49,31 @@ function ns.receiveBring(db, record, sender, me, roster, now)
     local at = tonumber(record.at) or 0
     if now - at > ns.BRING_KEEP or at - now > 300 then return nil, "too old" end
     local b, by, to = ns.bringBook(db), short(sender), short(tostring(record.to or ""))
-    local out = {kind = record.kind, by = by, event = tostring(record.event or ""), to = to}
+    local toKey = to
+    if to ~= "" and roster and ns.rosterEntry then
+        local _, rk, amb = ns.rosterEntry(roster, to)
+        if amb then return nil, "more than one member shares that first name" end
+        if rk then toKey = short(rk) end
+    end
+    local out = {kind = record.kind, by = by, event = tostring(record.event or ""), to = toKey}
     if record.kind == "ask" then
         if ns.sameName(sender, me) then return nil, "your own ask" end
         local layer = out.event:match("^layer:(.+)$")
         if layer and to == "" then return nil, "layer invite must name a recipient" end
-        if to ~= "" and not ns.sameName(to, me) then return nil, "not for this character" end
+        if to ~= "" and not ns.sameName(toKey, me) then return nil, "not for this character" end
         b.asks[low(by)] = {by = by, event = out.event, at = at, layer = layer}
     elseif record.kind == "stop" then
         if not b.asks[low(by)] then return nil, "nothing to stop" end
         b.asks[low(by)] = nil
     elseif record.kind == "sent" then
-        local a, m = b.asks[low(to)], b.mine
+        local a, m = b.asks[low(toKey)], b.mine
         local fresh = false
         if a and a.at == tonumber(record.ask) and not a.answered then a.answered, a.when, fresh = by, at, true end
-        if ns.sameName(to, me) and m and m.at == tonumber(record.ask) and not m.sent then m.sent, out.mine, fresh = by, true, true end
+        if ns.sameName(toKey, me) and m and m.at == tonumber(record.ask) and not m.sent then m.sent, out.mine, fresh = by, true, true end
         if not fresh then return nil, "answered already" end
     elseif record.kind == "full" then
         local m = b.mine
-        if not (ns.sameName(to, me) and m and m.at == tonumber(record.ask)) or m.sent or m.full[low(by)] then return nil, "not asked" end
+        if not (ns.sameName(toKey, me) and m and m.at == tonumber(record.ask)) or m.sent or m.full[low(by)] then return nil, "not asked" end
         m.full[low(by)] = by
         out.mine = true
     else return nil, "unknown kind" end

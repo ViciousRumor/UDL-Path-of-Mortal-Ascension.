@@ -102,10 +102,7 @@ function ns.vowEnd(db, now)
     local b = ns.vowBook(db)
     local h = assert(b.hand, "You hold no PvP cards")
     local rec = {at = now, cards = h.cards, kept = ns.vowKept(h, now), kills = h.kills, souls = ns.vowWorth(db, h, now), secs = now - h.at}
-    local off = type(db.ui) == "table" and db.ui.soulsOff == true
-    if off then
-        rec.souls = 0
-    elseif rec.souls > 0 and not ns.soulTimes(ns.souls(db), "pvpcards", ns.pveNum(db, "cardsday"), now) then
+    if rec.souls > 0 and not ns.soulTimes(ns.souls(db), "pvpcards", ns.pveNum(db, "cardsday"), now) then
         rec.souls, rec.late = 0, true
     end
     b.hand = nil

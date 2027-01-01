@@ -177,7 +177,7 @@ function ns.proofUsualWait(db)
 end
 
 -- How many seals this member's Favor credit for the deed has so far, and how many it needs. nil when none arrived.
-function ns.proofSeals(db, id, me)
+function ns.proofSeals(db, id, me, roster)
     local needArch = ns.SEALS.archLich or 1
     local needOff = ns.SEALS.officers or 2
     local need = needArch + needOff
@@ -187,8 +187,9 @@ function ns.proofSeals(db, id, me)
             local ok, inner = pcall(ns.decode, entry.json)
             if ok and type(inner) == "table" and inner.schema == "udl.favor-credit" and inner.questId == id and ns.sameName(tostring(inner.character), me or "") then
                 local arch, off = 0, 0
-                if ns.sealCount then arch, off = ns.sealCount(entry) end
-                if arch == 0 and off == 0 then
+                if ns.sealCount then
+                    arch, off = ns.sealCount(entry, roster)
+                else
                     for _, seat in pairs(entry.sealers or {}) do
                         if seat == "Arch Lich" or seat == "archLich" then arch = arch + 1
                         elseif seat == "Officer" or seat == "officer" then off = off + 1 end
@@ -211,7 +212,7 @@ function ns.proofSpan(seconds)
 end
 
 -- The line, or nil when the deed is not waiting on Inner Council.
-function ns.proofWhere(db, id, me, now)
+function ns.proofWhere(db, id, me, now, roster)
     local state = ns.deedState(db, id)
     if state ~= "Sent" and state ~= "Verified" then return nil end
     local sent = db.sentAt and tonumber(db.sentAt[id])
@@ -220,7 +221,7 @@ function ns.proofWhere(db, id, me, now)
         parts[#parts + 1] = sent and ("Waiting " .. ns.proofSpan(now - sent)) or "Waiting"
         parts[#parts + 1] = "Not judged yet"
     else
-        local n, need = ns.proofSeals(db, id, me)
+        local n, need = ns.proofSeals(db, id, me, roster)
         parts[#parts + 1] = "Judged and verified"
         -- 0.242.0: a member's addon gets the Favor once all seals are on, so before that there is no count to show.
         parts[#parts + 1] = n and ("Favor has %d of %d seals"):format(n, need) or ("Favor waits for %d seals"):format(need)

@@ -172,28 +172,28 @@ local function run(scale,sw,sh)
         open()
         click("Choose a place")
         click(place)
-        for id,q in pairs(H.questions) do
-            if q.place==index then
-                open(tostring(id))
-                assert(H.page=="question","missing question "..id)
-                measure(H.window,"question "..id)
-                click("No")
+        for _,st in ipairs(H.checklist) do
+            if st.place==index then
+                open(st.key)
+                assert(H.page=="question","missing step "..st.key)
+                measure(H.window,"step "..st.key)
+                click("Problem")
                 assert(H.page=="reason")
-                measure(H.window,"reason "..id)
+                measure(H.window,"reason "..st.key)
                 click("Back")
                 shown=shown+1
             end
         end
     end
-    assert(shown==64)
+    assert(shown==45)
     e.game.kind,e.game.inInstance="none",false
     open()
     click("Choose a place")
     click("Alone")
     open("467")
     assert(H.page~="question" and H.page~="reason","wrong place")
-    open("580")
-    assert(H.page~="question" and H.page~="reason","machine question")
+    open("1461")
+    assert(H.page~="question" and H.page~="reason","retired check")
     open("group")
     view("group")
     open()
@@ -222,10 +222,11 @@ local function run(scale,sw,sh)
     click("Not sure")
     assert(H.verdict(1089)==3)
     open("1089")
-    click("No")
+    click("Problem")
     view("reason")
-    click(H.questions[1089].reasons[1])
+    click(H.partLabel[1089])
     assert(H.verdict(1089)==2)
+    assert(H.verdict(144)==3)
     open()
     click("My results")
     view("results")
@@ -242,7 +243,7 @@ local function run(scale,sw,sh)
     click("Back")
     click("Test it again")
     assert(H.page=="question")
-    click("Yes")
+    click("Works")
     assert(H.verdict(1089)==1 and H.failures[1089])
     open()
     click("My results")
@@ -301,17 +302,10 @@ local function run(scale,sw,sh)
     click("Choose a place")
     click("Dungeon")
     open("467")
-    click("Yes")
-    assert(H.verdict(467)==3 and H.page=="question")
-    view("question","waiting-for-proof")
-    H.rollEvidence()
-    settle()
-    assert(H.steps[467][1].answer==1 and H.steps[467][2].answer==1 and H.verdict(467)==3)
-    open("467")
     view("question","dungeon")
-    click("No")
+    click("Problem")
     view("reason","dungeon-reasons")
-    click("Try the step again")
+    click("Back")
     event("ZONE_CHANGED_NEW_AREA")
     assert(not H.window:IsShown(),"question remained through zoning")
     e.game.kind,e.game.inInstance="none",false
@@ -321,78 +315,67 @@ local function run(scale,sw,sh)
     view("invalid")
     event("PLAYER_LOGOUT")
     assert(e.UDLBlackLedgerTestDB==packed.."0")
-    -- Reopening Needs you prioritizes untouched questions, then Later,
-    -- then Not sure. Each group keeps the original task and question order.
+    -- Reopening Needs you prioritizes untouched steps, then Later,
+    -- then Not sure, keeping step order within each group.
     boot()
     open()
     click("Pick your code")
     click("T1")
     click("Choose a place")
     click("Alone")
-    local function showing(id)
+    local function showing(stepKey)
         for _,t in ipairs({H.window:GetRegions()}) do
-            if t:IsVisible() and t:GetText()==H.questions[id].question then return end
+            if t:IsVisible() and t:GetText() and t:GetText():find("STEP "..stepKey.." ",1,true) then return end
         end
-        error("Needs you did not offer "..id)
+        error("Needs you did not offer step "..stepKey)
     end
-    showing(30)
+    showing("1.1")
     click("Not sure")
-    showing(31)
+    showing("1.2")
     click("Later")
-    showing(122)
+    showing("1.3")
     click("Not sure")
     click("X")
     open()
-    click("Needs you 9")
-    showing(124)
-    -- Keep just the first six questions outstanding for this place.
-    for id,q in pairs(H.questions) do
-        if q.place==1 and id~=30 and id~=31 and id~=122 and id~=124 and id~=125 and id~=130 then
-            H.step(id,#q.steps,2,2,1,#q.steps)
-        end
+    click("Needs you 45")
+    showing("1.4")
+    -- Mark steps 1.7..1.17 done so only 1.1..1.6 remain in Alone.
+    for idx=7,17 do
+        for _,p in ipairs(H.checklist[idx].parts) do H.step(p[1],1,2,1,0,1) end
     end
     click("Later")
-    showing(125)
+    showing("1.5")
     click("Later")
-    showing(130)
+    showing("1.6")
     click("X")
     event("PLAYER_LOGOUT")
     boot(e.UDLBlackLedgerTestDB)
     open()
     click("Choose a place")
     click("Alone")
-    for _,id in ipairs({130,31,124,125,30,122}) do
-        showing(id)
-        click("No")
-        click(H.questions[id].reasons[1])
+    for _,key in ipairs({"1.6","1.2","1.4","1.5","1.1","1.3"}) do
+        showing(key)
+        click("Works")
     end
-    -- A refused sound decides the helper's step before the player answers.
-    -- The retest must give the accepted sample a new attempt of its own.
+    -- Step 1.3 Show it runs the voice sample cleanly.
     boot()
     open()
     click("Pick your code")
     click("T1")
     local read,command=H.read,e.SlashCmdList.UDLBLACKLEDGER
-    local serial,sound=0,2
+    local serial,sound=0,1
     H.read=function(key,id,...)
-        if key=="show" and id==30 then return serial,1,1,1,1,sound end
+        if key=="show" and id==122 then return serial,1,1,1,1,sound end
         return read(key,id,...)
     end
     e.SlashCmdList.UDLBLACKLEDGER=function(cmd)
-        assert(cmd=="test wars")
+        assert(cmd=="test voice")
         serial=serial+1
     end
-    open("30")
+    open("1.3")
     click("Show it")
-    assert(H.verdict(30)==2 and not H.steps[30][2])
-    open()
-    click("My results")
-    click("Test it again")
-    sound=1
-    click("Show it")
-    click("Yes")
-    assert(H.attempts[30]==2 and H.verdict(30)==1 and H.failures[30].attempt==1,
-        "refused sound blocked a successful retest")
+    click("Works")
+    assert(H.verdict(122)==1)
     H.read,e.SlashCmdList.UDLBLACKLEDGER=read,command
     -- After the first report was sent, a new answer makes it stale.
     -- Only confirming a fresh text handoff may acknowledge it without a reload.
@@ -406,7 +389,7 @@ local function run(scale,sw,sh)
     click("I sent it")
     assert(H.notes[13]=="1" and not H.window:IsShown())
     open("1089")
-    click("Yes")
+    click("Works")
     assert(H.notes[13]=="2")
     open()
     click("My results")

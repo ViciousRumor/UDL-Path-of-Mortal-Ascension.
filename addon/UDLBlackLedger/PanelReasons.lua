@@ -439,11 +439,10 @@ function G.rsBoss(name)
     h.paid = true
     local place, now = ns.placeKey(a.place, a.bosses), G.rsNow()
     local want = 0
-    if G.soulsOn() and ns.runBest(db, a.start, "help", ns.pveNum(db, "helpsouls"), true) > 0 then
+    if ns.runBest(db, a.start, "help", ns.pveNum(db, "helpsouls"), true) > 0 then
         want = ns.runBest(db, a.start, "help", ns.pvePay(db, ns.HELP_PAY, now, place .. a.start))
     end
-    local souls = G.addRunSouls(want)
-    local waits = G.soulsWait("help|" .. tostring(place) .. "|" .. tostring(a.start), want, souls, "Helping hand", "runs")
+    local souls, waits = G.soulsPay("help|" .. tostring(place) .. "|" .. tostring(a.start), want, "Helping hand", "runs")
     G.alert("helping", ("You helped %s finish %s%s%s"):format(table.concat(h.who, " and "), place, souls > 0 and ". " .. ns.plural(souls, "Soul") or "", waits), {subject = place .. a.start})
     local wait = ns.pvePart(db, "helpout")
     wait[#wait+1] = {place = place, who = h.who, start = math.floor(a.start), at = now}
@@ -629,13 +628,6 @@ function G.rsTick()
         G.rsHelpSend()
         if now - G.rsBorn >= 120 then G.rsThanks() end
     end
-    if G.rsOn("mastery") then
-        G.rsTellAt = G.rsTellAt or now + math.random(180, 900)
-        if now >= G.rsTellAt then
-            G.rsTellAt = now + 3600
-            if (ns.pvePart(db, "mastery").told or 0) < G.rsNow() - 86400 then G.rsMasteryShare() end
-        end
-    end
 end
 
 -- Practice -------------------------------------------------------------------------------------------------------------
@@ -673,15 +665,15 @@ function G.practiceWanted()
         hear(mate, 1); hear(other, 6)
         G.groupReset()
         ns.runs(db).active = nil
-        ns.runStart(db, time() - 600, place, "party", P.party)
+        ns.runStart(db, G.serverNow() - 600, place, "party", P.party)
         G.ltRule(ns.WAIT_RULE)
         G.ltHeard(ns.lootText("agree", 1, ns.WAIT_RULE), mate); G.ltHeard(ns.lootText("agree", 2, ns.WAIT_RULE), other)
         line = "you picked Longest wait goes first and both agree. The Current run tracker shows who waited how long"
     elseif step == "roll" then
-        if not ns.runs(db).active then ns.runStart(db, time() - 600, place, "party", P.party or {mate, other}) end
+        if not ns.runs(db).active then ns.runStart(db, G.serverNow() - 600, place, "party", P.party or {mate, other}) end
         P.party = P.party or {mate, other}
         if not G.rsWaitRule() then G.ltRule(ns.WAIT_RULE) end
-        ns.runBoss(db, boss, time())
+        ns.runBoss(db, boss, G.serverNow())
         G.ltShow(20)
         line = "the boss fell. The rule and the counts stand on your screen for 20 seconds. You roll yourself, the addon hands out nothing"
     else
@@ -716,14 +708,14 @@ function G.practiceHelping()
         ns.pve(db).wants, ns.pve(db).wanted = {}, {}
         ns.unfinBook(db).members[mate] = {at = time(), list = {[place] = {total = 7, no = {[7] = true}}}}
         ns.runs(db).active = nil
-        ns.runStart(db, time() - 900, place, "party", P.party)
+        ns.runStart(db, G.serverNow() - 900, place, "party", P.party)
         G.rsHelp()
         line = ("you have no reason to run the Deadmines, and %s has a boss left. The Current run tracker says so"):format(mate)
     end
     if step == "boss" then
         local before = ns.souls(db).held
         local final = ns.DUNGEON_BOSSES[place].final
-        ns.runBoss(db, final, time())
+        ns.runBoss(db, final, G.serverNow())
         G.rsBoss(final)
         db.ui.standings = true
         G.rsHelpSend()
@@ -748,10 +740,11 @@ function G.practiceMastery()
     local place, line = "Deadmines", nil
     local mate, final = ns.practiceMate(P.as.name), ns.DUNGEON_BOSSES.Deadmines.final
     local function run(i)
-        local r = {by = mate, place = place, kind = "party", minutes = 45, deaths = 0, bosses = {final}, with = {me}, start = time() - i * 7200}
-        ns.receiveRun(db, r, mate, roster, time())
+        local now = G.serverNow()
+        local r = {by = mate, place = place, kind = "party", minutes = 45, deaths = 0, bosses = {final}, with = {me}, start = now - i * 7200}
+        ns.receiveRun(db, r, mate, roster, now)
         r.by, r.with = me, {mate}
-        ns.receiveRun(db, r, me, roster, time())
+        ns.receiveRun(db, r, me, roster, now)
     end
     if step == "clears" or (ns.masteryBook(db)[place] or {n = 0}).n ~= 4 then
         db.guildRuns, ns.pve(db).mastery = {}, {seeded = true}

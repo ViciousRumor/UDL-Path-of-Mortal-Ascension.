@@ -65,6 +65,12 @@ function ns.buildBounty(input)
     assert(not ns.sameName(target, placer), "You cannot put a bounty on yourself")
     local gold = tonumber(input.gold)
     assert(gold and gold == math.floor(gold) and gold >= 1 and gold <= ns.BOUNTY_MAX_GOLD, "Pledge a whole number of gold")
+    local revenge = 0
+    if input.revenge ~= nil and trim(input.revenge) ~= "" then
+        local r = tonumber(input.revenge)
+        assert(r and r == math.floor(r) and r >= 0 and r <= ns.BOUNTY_MAX_GOLD, "Enter a whole number of gold for the revenge bonus")
+        revenge = r
+    end
     assert(#reason <= 300, "Keep the reason shorter")
     local days = tonumber(input.days) or 7
     local today = input.today
@@ -77,7 +83,7 @@ function ns.buildBounty(input)
         '"placedOn":' .. ns.quote(today:sub(1, 10)), '"expiresOn":' .. ns.quote(ns.shiftDay(today:sub(1, 10), days)),
         '"status":' .. ns.quote(input.status or "Open"), '"closedBy":' .. (input.closedBy and ns.quote(input.closedBy) or "null"),
         '"placedAt":' .. ns.quote(input.placedAt or at), '"updatedAt":' .. ns.quote(at),
-    }, ",") .. ((tonumber(input.revenge) or 0) > 0 and (',"revenge":' .. math.floor(tonumber(input.revenge)) .. ',"victim":' .. ns.quote(trim(input.victim))) or "") .. "}"
+    }, ",") .. (revenge > 0 and (',"revenge":' .. revenge .. ',"victim":' .. ns.quote(trim(input.victim))) or "") .. "}"
 end
 
 -- Withdraw (the placer) or remove (Inner Council) an open bounty.

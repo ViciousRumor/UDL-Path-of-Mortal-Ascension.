@@ -102,10 +102,10 @@ class TestStepReader(unittest.TestCase):
     def test_question_reasons_and_current_scan_size(self):
         with tempfile.TemporaryDirectory() as tmp:
             a = Path(tmp)/"a.lua"
-            a.write_text(report("S467,3,2,2,3,2820,4,1700000000,1,3",
+            a.write_text(report("S467,1,2,2,0,2820,4,1700000000,1,1",
                                 "D1501:1,13,0,1,0,0,0,0,0,0,0,1,1,3,128,80,14,14"))
             text = output(a)
-            for shown in ("467 | Problem", "Covered a button", "Step 1 of 3 | Not tested",
+            for shown in ("467 | Problem", "Loot rule beside roll",
                           "Control 3 | cut text", "128 by 14 in 80 by 14"):
                 self.assertIn(shown, text)
 
@@ -227,8 +227,10 @@ class TestStepReader(unittest.TestCase):
             reader.parse(report(*rows, step(total, total=total, number=n, version=current), version=current))
         _, evidence, _, _ = reader.parse(report(*rows, step(total, total=total, number=n, version=current, judge=2), version=current))
         self.assertEqual(reader.verdict(evidence, current, n), "Works")
+        _, evidence, _, _ = reader.parse(report(step(1, total=1, number=n, version=current, judge=2), version=current))
+        self.assertEqual(reader.verdict(evidence, current, n), "Works")
         with self.assertRaises(ValueError):
-            reader.parse(report(step(1, total=1, number=n, version=current, judge=2), version=current))
+            reader.parse(report(step(1, total=1, number=1461, version=current, judge=2), version=current))
 
     @unittest.skipUnless(shutil.which("lua5.1"), "Requires Lua 5.1")
     def test_actual_helper_report(self):

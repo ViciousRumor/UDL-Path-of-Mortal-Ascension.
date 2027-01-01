@@ -292,7 +292,7 @@ end
 
 function memberRank(name)
     local member = db.members and db.members[tostring(name):lower()]
-    local guild = roster[ns.shortName(name)]
+    local guild = ns.rosterEntry(roster, name)
     if member and (member.rank == "Initiate" or member.rank == "Squire") then return member.rank end
     return guild and guild.rank
 end
@@ -368,15 +368,16 @@ end
 -- What Send evidence sends: the code, and with Whole log at send, every game log line for the deed. Lines typed
 -- to look like the addon's own are dropped first, so the log goes as the game recorded it and none can be left out.
 function G.sendEvidenceText(text, questId)
-    text = G.withCode(text)
     local kept = {}
-    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+    for line in (tostring(text or "") .. "\n"):gmatch("([^\n]*)\n") do
         if not line:find("^%s*%[BL%-") and line ~= "Game log:" then
             line = line:gsub("%[BL%-LOG[^%]]*%]", ""):gsub("%[BL%-MATCH[^%]]*%]", "")
             kept[#kept+1] = line
         end
     end
     text = table.concat(kept, "\n"):gsub("%s+$", "")
+    if not text:find("%S") then return "" end
+    text = G.withCode(text)
     if not G.featureOn("fulllog") then return text end
     local lines = ns.logLines(db, questId, db.path and db.path.storedAt or 0)
     if #lines > 0 then text = text .. "\n\nGame log:\n" .. table.concat(lines, "\n") end
@@ -388,7 +389,7 @@ function G.evidenceSendLine(questId)
     if not questId then return "Proof to copy" end
     -- 0.236.0 (idea 235): once sent, the line says where the proof is.
     if G.featureOn("proofwhere") then
-        local where = ns.proofWhere(db, questId, me, time())
+        local where = ns.proofWhere(db, questId, me, time(), roster)
         if where then return where end
     end
     local parts = {}
@@ -553,7 +554,7 @@ function G.describePlanBranches(entry, full)
     if type(draft.mentor) == "string" then rows[#rows+1] = "Assigned Mentor: " .. safeText(draft.mentor) end
     if entry.asCouncil then
         rows[#rows+1] = "\n|cffd8c5a7THREE SEALS|r"
-        rows[#rows+1] = entry.status and ("Decision sent: " .. safeText(entry.status)) or (ns.pathSealLine(db, draft.character))
+        rows[#rows+1] = entry.status and ("Decision sent: " .. safeText(entry.status)) or (ns.pathSealLine(db, draft.character, roster))
     end
     if entry.note then
         local okNote, note = pcall(ns.decode, entry.note)
@@ -1123,7 +1124,7 @@ function G.planPageDraw()
         -- The ready check: each line carries a check or a ring, so it is never colour alone.
         local set = {}
         for _, id in ipairs(ns.pickable(rank)) do if G.planPicks()[id] then set[id] = true end end
-        local lines, ready = ns.readyCheck(rank, set, planChoices(), mentorInput:GetText())
+        local lines, ready = ns.readyCheck(rank, set, planChoices(), mentorInput:GetText(), me)
         f.title:SetText("Prepare your Path for Ascension")
         f.chips:SetText("READY CHECK")
         f.left:SetText("")
@@ -1215,7 +1216,12 @@ function G.planNextStep(rank, progress)
     if not ok then return (tostring(why):gsub("%.$", "")) end
     local oaths = electiveFavor(rank)
     if oaths < target.oath then return ("Add %d more Favor in Sworn Oaths"):format(target.oath - oaths) end
-    if rank == "Squire" and tostring(mentorInput:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "") == "" then return "Name your Mentor" end
+    if not ns.treeValid(rank, planChoices()) then return "Pick lower-row Sworn Oaths to unlock higher rows" end
+    if rank == "Squire" then
+        local mName = tostring(mentorInput:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        if mName == "" then return "Name your Mentor" end
+        if me and ns.sameName(mName, me) then return "Name a Knight other than yourself as Mentor" end
+    end
     return G.planIsRecruit() and "Save your plan until Inner Council admits you" or "Select Prepare for Ascension"
 end
 
@@ -2905,7 +2911,9 @@ function G.refreshWhispers()
     add(w.refusedOn ~= nil and w.refusedOn == w.day and "You refused one whisper today. The rest stand." or "You may refuse one whisper a day. Another takes its place.")
     if w.refuseRun >= ns.WHISPER_REFUSE_RUN then add(("You refused %d days in a row. The easy whisper is hard today."):format(w.refuseRun)) end
     local left = ns.WHISPER_SEVENTH - w.streak % ns.WHISPER_SEVENTH
+    local tomorrow = not w.list[4] and w.streak > 0 and w.streak % ns.WHISPER_SEVENTH == 0 and w.seventhFor ~= w.streak
     add(w.list[4] and ("The Seventh Whisper is here. It pays %d Souls and cannot be refused."):format(ns.WHISPER_SOULS.seventh)
+        or tomorrow and ("The Seventh Whisper comes every %d streak days and pays %d Souls. Next tomorrow."):format(ns.WHISPER_SEVENTH, ns.WHISPER_SOULS.seventh)
         or ("The Seventh Whisper comes every %d streak days and pays %d Souls. Next in %d day%s."):format(ns.WHISPER_SEVENTH, ns.WHISPER_SOULS.seventh, left, left == 1 and "" or "s"))
     add(("Myrkul's Devoted (prestige mark): a %d day streak."):format(ns.WHISPER_MARK))
     G.whDetails(table.concat(rows, "\n"), function(text, seg)
@@ -2981,9 +2989,9 @@ function G.lwPayDue()
                 rec.paidMe = true
                 -- 0.230.0: two last words a day pay you, and none above the top stake.
                 local pay = ns.soulTimes(ns.souls(db), "lastwordpaid", ns.LASTWORD_PAID, now) and (tonumber(rec.stake) or 0) or 0
-                local got = ns.unrested(G.addSouls, pay) or 0
-                G.alert("lastword", got > 0 and ("You killed %s for %s: %s from their last word"):format(rec.enemy, rec.by, ns.plural(got, "Soul"))
-                    or pay > 0 and ("You killed %s for %s. Today's Souls are earned"):format(rec.enemy, rec.by) .. ". " .. ns.backAt(G.serverNow())
+                local got, wait = G.soulsPay("lastword|" .. tostring(rec.id), pay, "Last Word", "unrested")
+                G.alert("lastword", got > 0 and ("You killed %s for %s: %s from their last word%s"):format(rec.enemy, rec.by, ns.plural(got, "Soul"), wait)
+                    or pay > 0 and ("You killed %s for %s%s"):format(rec.enemy, rec.by, wait)
                     or ("You killed %s for %s. Two last words a day pay Souls"):format(rec.enemy, rec.by), {subject = rec.id .. "mine"})
                 G.lwDraw()
             end
@@ -3211,7 +3219,8 @@ function G.linkClick(link)
         local q = ns.catalog[id]
         if not q then msg = "This Oath is not in your catalog. Update the Black Ledger"
         else
-            msg = ("%s: %s, %s, %d Favor. %s"):format(q.name, q.rank, q.category == "Elective" and "Sworn Oath" or tostring(q.category), q.favor, q.objectives[1] or "")
+            local fav = ns.questFavor and ns.questFavor(id, not db.path or db.path.picks == true) or q.favor
+            msg = ("%s: %s, %s, %d Favor. %s"):format(q.name, q.rank, q.category == "Elective" and "Sworn Oath" or tostring(q.category), fav, q.objectives[1] or "")
             if db.path then
                 for i, pid in ipairs(db.path.quests) do if pid == id and cards.quests and cards.quests:IsShown() then selected = i; if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end; showView("quests") end end
             end
@@ -3714,6 +3723,7 @@ function G.sendEvidence()
         "This Path belongs to " .. tostring(db.path.character) .. ". Ask Inner Council to approve a new Path for this name.")
     local rankNow = G.pathRank()
     assert(rankNow ~= "Recruit", "Recruits earn no Favor. Your Path is ready. Send deed evidence once Inner Council admits you as an Initiate.")
+    assert(rankNow ~= "Knight" and rankNow ~= "Inner Council" and G.walkedPath(), "Knights and Inner Council walk no Path.")
     local st = G.deedStateOf(current())
     assert(st ~= "Verified" and st ~= "Favor authorized", "This deed is already verified by Inner Council.")
     local treeOpen, why = G.gateFor(current())
@@ -3743,7 +3753,7 @@ end
 -- The main button on Deed evidence follows the state: label and run, or nil to hide it.
 function G.evidenceMain()
     local id = current()
-    if not (id and G.featureOn("deedpage")) then return nil end
+    if not (id and G.featureOn("deedpage") and G.walkedPath() and G.pathRank() ~= "Recruit") then return nil end
     local st = G.deedStateOf(id)
     if st == "Open" then return "Capture Proof", function() return G.captureProof(id, "button") end
     elseif st == "Proof taken" then return "Send evidence", G.sendEvidence

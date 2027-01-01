@@ -51,7 +51,8 @@ function G.gearFlip(row)
         ns.setFeature(db.ui, row.key, not ns.featureOn(db.ui, row.key))
         G.saveShared()
     elseif row.kind == "tracker" then
-        G.setTrackerLevel(row.key, ns.nextLevel(ns.trackerLevel(db.ui, db.ui.trackers[row.key]), not ns.levelsOn(db.ui)))
+        local t = db.ui.trackers and db.ui.trackers[row.key]
+        G.setTrackerLevel(row.key, ns.nextLevel(ns.trackerLevel(db.ui, t), not ns.levelsOn(db.ui)))
     elseif row.kind == "alert" then
         ns.setAlertLevel(db.ui, row.key, ns.nextLevel(ns.alertLevel(db.ui, row.key), not ns.levelsOn(db.ui)))
         G.saveShared()
@@ -483,13 +484,18 @@ function G.searchFlip(it)
         ns.setFeature(db.ui, it.key, not ns.featureOn(db.ui, it.key))
         G.saveShared()
     elseif it.kind == "Tracker" then
-        G.setTrackerLevel(it.key, ns.nextLevel(ns.trackerLevel(db.ui, db.ui.trackers[it.key]), not ns.levelsOn(db.ui)))
+        local t = db.ui.trackers and db.ui.trackers[it.key]
+        G.setTrackerLevel(it.key, ns.nextLevel(ns.trackerLevel(db.ui, t), not ns.levelsOn(db.ui)))
     elseif it.kind == "Alert" then
         ns.setAlertLevel(db.ui, it.key, ns.nextLevel(ns.alertLevel(db.ui, it.key), not ns.levelsOn(db.ui)))
         G.saveShared()
     end
     refresh()
-    pcall(G.refreshFind)
+    if not G.featureOn("find") then
+        if G.goClose then pcall(G.goClose) elseif G.findPanel then G.findPanel:Hide() end
+    else
+        pcall(G.refreshFind)
+    end
     status:SetText(safeText(it.kind == "Switch" and (it.text .. (ns.featureOn(db.ui, it.key) and " is on." or " is off.")) or it.text .. " changed. Select it again for the next level."))
     return it.key
 end

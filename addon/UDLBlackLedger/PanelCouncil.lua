@@ -61,6 +61,15 @@ function describePetition(entry)
             for _, name in ipairs(item.with) do
                 if not ns.sameName(name, entry.character) then
                     local answer = answers[name]
+                    if answer == nil then
+                        local _, rkey = ns.rosterEntry(roster, name)
+                        if rkey then answer = answers[rkey] end
+                    end
+                    if answer == nil then
+                        for k, v in pairs(answers) do
+                            if ns.sameName(k, name) then answer = v; break end
+                        end
+                    end
                     if answer ~= nil or shared then
                         parts[#parts+1] = safeText(name) .. (answer == true and " confirmed" or answer == false and " did NOT log it" or " (not yet answered)")
                     end
@@ -221,12 +230,21 @@ function refreshRanks()
     G.ranksPlace(showMentor, showRef)
 end
 
+function G.trialOffered(entry)
+    if type(entry) ~= "table" then return false end
+    if entry.status == "Offered" or entry.status == "Verified" then return true end
+    return (entry.petition ~= nil or entry.judgment ~= nil) and ns.chaptersStand ~= nil and ns.chaptersStand(entry)
+end
+
 function refreshTrials()
     local rows = trialRows()
     trialIndex = G.keepPick("trials", rows, trialIndex, function(r) return r.draftId end)
     G.steps("trials", #rows)
     local row = rows[trialIndex]
-    local offered = row and (row.entry.status == "Offered" or row.entry.status == "Verified")
+    local owner = row and (tostring(row.entry.character or "") .. ":" .. tostring(row.draftId)) or nil
+    G.draftField(trialNotes, "trials", owner)
+    G.draftField(trialReference, "trialsRef", owner)
+    local offered = G.trialOffered(row and row.entry)
     local choices = offered and {"Verified", "Revision required", "Rejected"} or {"Approved", "Revision required", "Rejected"}
     trialOutcome = math.max(1, math.min(trialOutcome, #choices))
     views.trials.outcome:SetText((offered and "Judgment: " or "Decision: ") .. choices[trialOutcome])
@@ -306,12 +324,12 @@ function refreshSeals()
     local rise = G.readyToRise and G.readyToRise() or 0
     sealHeading:SetText((row and ("Awaiting seals" .. (G.hasSealSeat() and G.ofCount(sealIndex, #rows) or "")) or "Nothing awaiting seals")
         .. (rise > 0 and (". " .. ns.plural(rise, "member") .. " ready to rise, see Ranks") or ""))
-    sealDetails(row and (ns.describeSeal(row.entry) .. (sealedByMe(row.entry) and "\n\nYou have sealed it." or "")
-        .. (ns.canWithdraw(row.entry, me) and "\nYou proposed it. Withdraw takes it back while a seal is missing." or ""))
+    sealDetails(row and (ns.describeSeal(row.entry, roster) .. (sealedByMe(row.entry) and "\n\nYou have sealed it." or "")
+        .. (ns.canWithdraw(row.entry, me, roster) and "\nYou proposed it. Withdraw takes it back while a seal is missing." or ""))
         or ("Approvals and Favor take effect once the Arch Lich and two Officers seal the same record. Your seat: "
             .. tostring(seat or "none") .. "."))
     views.seals.seal:SetShown(row ~= nil and G.hasSealSeat() and not sealedByMe(row.entry))
-    views.seals.withdraw:SetShown(row ~= nil and ns.canWithdraw(row.entry, me) or false)
+    views.seals.withdraw:SetShown(row ~= nil and ns.canWithdraw(row.entry, me, roster) or false)
     views.seals.sealAll:SetShown(G.featureOn("sealall") and #G.sealsWaitingOnMe() > 1)
     if not row then sealDetails(("Approvals and Favor take effect once the Arch Lich and two Officers seal the same record. Your seat: %s.\n\n%s")
         :format(tostring(seat or "none"), G.seatText())) end
@@ -323,7 +341,7 @@ end
 -- 0.254.0 (owner, Decide 198): the member who proposed a record takes it back while a seal is still missing.
 function G.sealWithdraw(row)
     assert(courier, "Not ready yet. Try again in a moment.")
-    local can, why = ns.canWithdraw(row.entry, me)
+    local can, why = ns.canWithdraw(row.entry, me, roster)
     assert(can, why)
     local json = ns.buildWithdraw(row.key, me)
     local kind, reason = ns.receiveWithdraw(db, ns.decode(json), me, me, roster)
@@ -351,7 +369,7 @@ function G.sealRow(row)
     courier.post(wrapper, recipients, "Seal")
     if afterReceive then afterReceive(kind, reason) end
     return row.entry.done and "Sealed. The seals are complete and the record takes effect."
-        or ("Sealed. " .. ns.sealsLeft(row.entry))
+        or ("Sealed. " .. ns.sealsLeft(row.entry, roster))
 end
 
 -- Records still waiting on this character's seal.
@@ -446,7 +464,7 @@ function G.practiceCouncilRow(key)
 end
 -- "2 of 3", counted as the Seals list counts.
 function G.practiceCouncilCount(entry)
-    local arch, officers = ns.sealCount(entry)
+    local arch, officers = ns.sealCount(entry, roster)
     return ("%d of %d"):format(math.min(arch, ns.SEALS.archLich) + math.min(officers, ns.SEALS.officers), ns.SEALS.archLich + ns.SEALS.officers)
 end
 -- Seals opens, on this record when it still waits.
@@ -504,7 +522,7 @@ function G.practiceCouncilClear(seats)
         for _, row in ipairs(ns.pendingSeals(db)) do
             local ok, r = pcall(ns.decode, row.entry.json)
             local ref = ok and type(r) == "table" and ((type(r.review) == "table" and r.review.reference) or r.reference)
-            if type(ref) == "string" and ref:find(ns.PRACTICE_COUNCIL_REF, 1, true) == 1 and ns.canWithdraw(row.entry, me) then G.sealWithdraw(row) end
+            if type(ref) == "string" and ref:find(ns.PRACTICE_COUNCIL_REF, 1, true) == 1 and ns.canWithdraw(row.entry, me, roster) then G.sealWithdraw(row) end
         end
     end
     for _, name in ipairs(seats) do
@@ -549,7 +567,7 @@ function G.practiceCouncil()
             G.practiceCouncilSeal(first, W.a)
             local e = assert(db.seals and db.seals[W.a], "The admission is gone")
             G.practiceCouncilShow(W.a)
-            line = ("%s sealed it: %s seals. %s Nothing has taken effect"):format(first, G.practiceCouncilCount(e), ns.sealsLeft(e))
+            line = ("%s sealed it: %s seals. %s Nothing has taken effect"):format(first, G.practiceCouncilCount(e), ns.sealsLeft(e, roster))
         elseif step == "third" then
             -- 3. The second seals it. Each of the three then sends their seal to the Recruit, as ns.releaseSeals does.
             G.practiceCouncilSeal(second, W.a)
@@ -559,7 +577,7 @@ function G.practiceCouncil()
                 local m = d.members and d.members[recruit:lower()]
                 if m and m.rank == "Initiate" and d.seals and d.seals[W.a] and d.seals[W.a].done then took = took + 1 end
             end
-            assert(e and e.done and took == #seats and P.dbs[recruit].udlRank == "Initiate", "The admission has not taken effect everywhere. " .. (e and ns.sealsLeft(e) or ""))
+            assert(e and e.done and took == #seats and P.dbs[recruit].udlRank == "Initiate", "The admission has not taken effect everywhere. " .. (e and ns.sealsLeft(e, P.roster) or ""))
             G.practiceCouncilShow()
             line = ("%s sealed it: %s seals. It took effect: %s is an Initiate in the records of all three seat holders and in %s's own. Practice records only"):format(second, G.practiceCouncilCount(e), recruit, recruit)
         elseif step == "refused" then
@@ -571,7 +589,7 @@ function G.practiceCouncil()
             local e = P.dbs[second].seals and P.dbs[second].seals[W.b]
             assert(e and not e.done and not e.sealers[second], second .. " has not received the proposal")
             G.practiceCouncilShow(W.b)
-            line = ("you proposed the seat list. %s sealed it and %s gives no seal. A proposal cannot be rejected: it waits with %s seals. %s Nothing takes effect"):format(first, second, G.practiceCouncilCount(row.entry), ns.sealsLeft(row.entry))
+            line = ("you proposed the seat list. %s sealed it and %s gives no seal. A proposal cannot be rejected: it waits with %s seals. %s Nothing takes effect"):format(first, second, G.practiceCouncilCount(row.entry), ns.sealsLeft(row.entry, roster))
         elseif step == "withdraw" then
             -- 5. You withdraw it, here or on the screen before this step.
             local e = assert(db.seals and db.seals[W.b], "The seat list is gone")
@@ -604,7 +622,7 @@ function G.practiceCouncil()
             for _, name in ipairs(seats) do
                 local d = P.dbs[name]
                 local o = d.seals and d.seals[W.c]
-                assert(o and o.done and not o.withdrawn and d.seatList, "The seat list has not taken effect for " .. name .. ". " .. (o and ns.sealsLeft(o) or ""))
+                assert(o and o.done and not o.withdrawn and d.seatList, "The seat list has not taken effect for " .. name .. ". " .. (o and ns.sealsLeft(o, P.roster) or ""))
             end
             G.practiceCouncilShow()
             P.council = nil
@@ -686,7 +704,9 @@ end
 function G.withCode(text)
     local key = db.path and current() and (db.path.id .. "/" .. current())
     local code = key and db.evidenceCodes and db.evidenceCodes[key]
-    if code and not ns.evidenceCodeIn(text) then text = text:gsub("%s+$", "") .. "\n\nEvidence code: " .. code end
+    if code and tostring(text or ""):find("%S") and not ns.evidenceCodeIn(text) then
+        text = text:gsub("%s+$", "") .. "\n\nEvidence code: " .. code
+    end
     return text
 end
 
@@ -718,7 +738,9 @@ function G.lnRaids(now)
     if G.instanceKind() == "raid" and IsInRaid and IsInRaid() and UnitIsGroupLeader then
         for i = 1, 40 do
             local lead, name = G.readableOr(UnitIsGroupLeader("raid" .. i)), G.readableOr(UnitName("raid" .. i))
-            if lead == true and name and roster[ns.shortName(name)] then ns.leanRaid(db, name, now) end
+            local m, rkey
+            if lead == true and name then m, rkey = ns.rosterEntry(roster, name) end
+            if lead == true and m then ns.leanRaid(db, rkey or name, now) end
         end
     end
 end
@@ -814,16 +836,16 @@ function G.lsSeals(key)
     local need = ns.SEALS.archLich + ns.SEALS.officers
     for i, row in ipairs(ns.pendingSeals(db)) do
         local lines = {}
-        for l in (ns.describeSeal(row.entry) .. "\n"):gmatch("([^\n]*)\n") do if l:find("%S") then lines[#lines + 1] = safeText(l:gsub("^%s+", "")) end end
+        for l in (ns.describeSeal(row.entry, roster) .. "\n"):gmatch("([^\n]*)\n") do if l:find("%S") then lines[#lines + 1] = safeText(l:gsub("^%s+", "")) end end
         local mine = sealedByMe(row.entry)
-        local arch, officers = ns.sealCount(row.entry)
+        local arch, officers = ns.sealCount(row.entry, roster)
         local function open() return G.lsOpenPage(key, function() sealIndex = i end) end
         local canSeal = G.hasSealSeat()
         out[i] = {name = (table.remove(lines, 1) or ""):gsub(" %- ", ": ", 1), sub = (table.concat(lines, ". "):gsub("%.%. ", ". "):gsub(" %- ", ", ")), open = open, done = mine,
             chip = ("%d of %d seals"):format(math.min(arch, ns.SEALS.archLich) + math.min(officers, ns.SEALS.officers), need), mark = mine and "check" or "ring",
             acts = (mine or not canSeal) and {{"Open", open}} or {{"Seal it", function() local msg = G.sealRow(row); refresh(); return msg end, "Seal"}}}
         -- 0.254.0 (owner, Decide 198): what I proposed, I may take back while a seal is missing.
-        if ns.canWithdraw(row.entry, me) then
+        if ns.canWithdraw(row.entry, me, roster) then
             out[i].acts = {{"Withdraw proposal", function() local msg = G.sealWithdraw(row); refresh(); return msg end}, {"Open", open}}
         end
     end
@@ -846,7 +868,7 @@ function G.lsCouncil(key)
         local n = ok and (#(type(draft.mandatoryQuestIds) == "table" and draft.mandatoryQuestIds or {}) + #(type(draft.electiveQuestIds) == "table" and draft.electiveQuestIds or {})) or 0
         local favor = 0
         for _, id in ipairs(ok and type(draft.electiveQuestIds) == "table" and draft.electiveQuestIds or {}) do favor = favor + (ns.catalog[id] and ns.catalog[id].favor or 0) end
-        local _, seals = ns.pathSealLine(db, e.character)
+        local _, seals = ns.pathSealLine(db, e.character, roster)
         local function open(pick, box)
             return function() return G.lsOpenPage(key, function() councilIndex = i; if pick and not compact then outcomeIndex = pick end end, box) end
         end
@@ -996,8 +1018,9 @@ function G.lsBook(key)
         spec.empty = (typed or "") ~= "" and "No entries for that name." or "Nothing recorded yet. The book fills as the roster changes."
         for _, e in ipairs(ns.bookFilter(book, (typed or "") ~= "" and typed or nil, nil, 60)) do
             local name = tostring(e.name)
+            local m, rkey = ns.rosterEntry(roster, name)
             out[#out + 1] = {cells = {ns.displayDate(e.at), safeText(name), safeText((G.BOOK_WORDS[e.kind] or e.kind):format(tostring(e.to or "?")))}, who = 2, tone = G.lsTone(name),
-                open = roster[name] and pick(name) or nil}
+                open = m and pick(rkey or name) or nil}
         end
     elseif mode == "inactive" then
         spec.heads, spec.cols = {"Who", "Rank", "Away", "Main"}, {0, .28, .54, .72}

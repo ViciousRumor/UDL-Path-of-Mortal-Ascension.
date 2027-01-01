@@ -191,9 +191,11 @@ end
 function ns.logLines(db, questId, since)
     local kinds, logs, head = ns.logKindsFor(questId), {}, {}
     for _, entry in ipairs(db.log or {}) do
-        if type(entry) == "table" and kinds[entry.kind] and tonumber(entry.t) and entry.t >= (since or 0) then
+        local t = type(entry) == "table" and tonumber(entry.t)
+        if t and kinds[entry.kind] and t >= (since or 0) then
             local with = type(entry.with) == "table" and entry.with or {}
-            logs[#logs+1] = ("[BL-LOG %s] %s - %s - %s%s"):format(tostring(entry.id or ""), date("!%Y-%m-%d %H:%M", entry.t),
+            local stamp = t >= 0 and date("!%Y-%m-%d %H:%M", t) or "?"
+            logs[#logs+1] = ("[BL-LOG %s] %s - %s - %s%s"):format(tostring(entry.id or ""), stamp,
                 tostring(entry.detail or ""), entry.zone or "?", #with > 0 and (" - with UDL: " .. table.concat(with, ", ")) or " - no UDL witness")
         end
     end

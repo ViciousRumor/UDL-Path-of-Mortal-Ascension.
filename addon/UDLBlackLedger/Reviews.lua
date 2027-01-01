@@ -24,7 +24,7 @@ end
 -- d: a death from the war record {at, killer, class, zone, level, tags}, plus what you were fighting and who was near.
 function ns.buildReviewAsk(me, to, d, question, now)
     to, question = short(to), trim(question)
-    assert(to ~= "", "Pick your Mentor or a Knight")
+    assert(to ~= "", "Pick a Knight or Inner Council member")
     assert(question ~= "" and #question <= 200, "Ask your question, up to 200 letters")
     local id = ("RV-%s-%d"):format(short(me):lower(), now)
     return '{"schema":"udl.review-ask","version":1,"id":' .. ns.quote(id) .. ',"by":' .. ns.quote(me) .. ',"to":' .. ns.quote(to)
@@ -49,7 +49,8 @@ function ns.receiveReview(db, record, sender, me, roster)
     if not ns.sameName(record.to, me) then return nil, "not for this character" end
     if type(record.id) ~= "string" then return nil, "invalid review" end
     if record.schema == "udl.review-ask" then
-        if not reviewer(roster[me] and roster[me].rank) then return nil, "only Knights and Inner Council review deaths" end
+        local myMember = ns.rosterEntry and ns.rosterEntry(roster, me) or (roster and roster[me])
+        if not reviewer(myMember and myMember.rank) then return nil, "only Knights and Inner Council review deaths" end
         -- 0.253.0: a request stays with the member who sent it.
         if r.inbox[record.id] and not ns.sameName(r.inbox[record.id].by, sender) then return nil, "that request belongs to another member" end
         local keep = {}
@@ -69,7 +70,13 @@ function ns.receiveReview(db, record, sender, me, roster)
     local ask = r.mine[record.id]
     if not ask then return nil, "no such request" end
     if not ns.sameName(ask.to, sender) then return nil, "only the reviewer answers" end
-    ask.answer, ask.tip, ask.answeredAt = tostring(record.text), tostring(record.tip or ""), tonumber(record.at)
+    if type(record.text) ~= "string" then return nil, "invalid answer" end
+    local text = trim(record.text)
+    if text == "" or #text > 400 then return nil, "invalid answer" end
+    if record.tip ~= nil and type(record.tip) ~= "string" then return nil, "invalid answer" end
+    local tip = record.tip and trim(record.tip) or ""
+    if #tip > ns.TIP_MAX then return nil, "invalid answer" end
+    ask.answer, ask.tip, ask.answeredAt = text, tip, tonumber(record.at)
     return "review-answer", record.id
 end
 function ns.reviewLines(v)
@@ -90,24 +97,47 @@ function ns.matchups(db)
     db.matchups = type(db.matchups) == "table" and db.matchups or {}
     return db.matchups
 end
+local function normClass(class)
+    local t = trim(class)
+    if t == "" then return "" end
+    local lo = t:lower()
+    for _, c in ipairs(ns.ENEMY_CLASSES) do if c:lower() == lo then return c end end
+    return t:sub(1, 1):upper() .. t:sub(2):lower()
+end
 -- Called for each guild kill and death report, with our member's class when the roster knows it.
 function ns.matchupNote(db, record, ourClass)
-    local enemy = trim(record.class)
+    local enemy = normClass(record.class)
     if enemy == "" then return end
     local m = ns.matchups(db)
     m[enemy] = type(m[enemy]) == "table" and m[enemy] or {}
-    local ours = trim(ourClass) ~= "" and trim(ourClass) or "Unknown"
+    local ours = trim(ourClass) ~= "" and normClass(ourClass) or "Unknown"
     local c = m[enemy][ours] or {k = 0, d = 0}
     if record.kind == "kill" then c.k = c.k + 1 elseif record.kind == "death" then c.d = c.d + 1 else return end
     m[enemy][ours] = c
 end
 function ns.matchupLines(db, class)
-    local m = ns.matchups(db)[class] or {}
+    local want = normClass(class)
+    local lo = want:lower()
+    local merged = {}
+    for ek, tbl in pairs(ns.matchups(db)) do
+        if type(tbl) == "table" and trim(ek):lower() == lo then
+            for ours, c in pairs(tbl) do
+                if type(c) == "table" then
+                    local oc = normClass(ours)
+                    if oc == "" then oc = "Unknown" end
+                    local dst = merged[oc] or {k = 0, d = 0}
+                    dst.k = dst.k + (tonumber(c.k) or 0)
+                    dst.d = dst.d + (tonumber(c.d) or 0)
+                    merged[oc] = dst
+                end
+            end
+        end
+    end
     local out, k, d = {}, 0, 0
     local list = {}
-    for ours, c in pairs(m) do k, d = k + c.k, d + c.d; list[#list+1] = {name = ours, k = c.k, d = c.d} end
+    for ours, c in pairs(merged) do k, d = k + c.k, d + c.d; list[#list+1] = {name = ours, k = c.k, d = c.d} end
     table.sort(list, function(a, b) if a.k + a.d ~= b.k + b.d then return a.k + a.d > b.k + b.d end return a.name < b.name end)
-    out[1] = ("Against %ss: the guild killed %d, died %d"):format(class, k, d)
+    out[1] = ("Against %ss: the guild killed %d, died %d"):format(want ~= "" and want or class, k, d)
     for i, c in ipairs(list) do
         if i > 6 then break end
         out[#out+1] = ("  Our %ss: %s, %s"):format(c.name, ns.plural(c.k, "kill"), ns.plural(c.d, "death"))

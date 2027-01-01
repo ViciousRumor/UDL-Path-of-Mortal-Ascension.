@@ -225,8 +225,13 @@ end
 
 -- For one member who comes online, once each: a campaign that goes on, and for Inner Council your bans and notes.
 function ns.untold(db, me, who, roster, now)
-    local out, m = {}, roster[who]
-    if not m or ns.sameName(who, me) then return out end
+    local out, m, wk = {}, nil, nil
+    if roster then
+        if ns.rosterEntry then m, wk = ns.rosterEntry(roster, who) else m = roster[who] end
+    end
+    if not m then return out end
+    who = wk or who
+    if ns.sameName(who, me) then return out end
     local told = book(db, "keptTold")
     if type(roster) == "table" and next(roster) ~= nil then
         local live = {}
@@ -247,7 +252,8 @@ function ns.untold(db, me, who, roster, now)
             if ns.sameName(by, me) then add("campaign " .. id .. " " .. c.status, c.json, "Campaign") end
         end
     end
-    if m.rank == "Inner Council" and roster[me] and roster[me].rank == "Inner Council" then
+    local my = roster and (ns.rosterEntry and ns.rosterEntry(roster, me) or roster[me])
+    if m.rank == "Inner Council" and my and my.rank == "Inner Council" then
         for _, b in pairs(ns.rosterBook(db).bans or {}) do
             if ns.sameName(b.by, me) then add("ban " .. low(b.name) .. " " .. tostring(b.at), ns.buildRosterBan(me, b.name, b.reason, b.removed, b.at), "Ban list") end
         end

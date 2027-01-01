@@ -182,6 +182,7 @@ function ns.noteWarEvent(db, record, sender, now)
         e.lastKillAt, e.lastKillBy = now, short(sender)
         e.lastKillBg = tonumber(record.bg) == 1 or nil
         e.lastKillDuel = tonumber(record.duel) == 1 or nil
+        e.lastKillNoGuild = (not record.guild or record.guild == "") and true or nil
     end
     e.lastSeen, e.lastZone, e.lastBy = now, record.zone, short(sender)
     e.lastBg = tonumber(record.bg) == 1 or nil   -- 0.255.0: for a war tag on this report (Wars.lua)

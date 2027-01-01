@@ -5,7 +5,7 @@ setfenv(1, ns.panelEnv)
 -- A box from Souls of the Slain or the War Room, lines on the Souls tracker, and one look a second at your group.
 -- Every call used here is on the Forever API list. Nothing is sent while you are inside.
 
-function G.phylOn() return db ~= nil and db.ui ~= nil and me ~= nil and G.featureOn("phylactery") and G.soulsOn() or false end
+function G.phylOn() return db ~= nil and db.ui ~= nil and me ~= nil and G.featureOn("phylactery") and (G.soulsOn() or G.phylNow() ~= nil) or false end
 function G.phylNow() return db and ns.phylactery(db).now or nil end
 function G.phylMain() return ns.mainOf(db, me) end
 -- Practice never touches what your real characters share.
@@ -273,7 +273,7 @@ end
 -- The box ----------------------------------------------------------------------------------------------------------------------
 function G.phylBox(stake)
     assert(G.featureOn("phylactery"), "The Phylactery is off in Settings, Feature switches")
-    assert(G.soulsOn(), "Souls are off in Settings, Souls of the Slain")
+    assert(G.soulsOn() or G.phylNow() ~= nil, "Souls are off in Settings, Souls of the Slain")
     stake = tonumber(stake)
     if stake then G.phylPick = math.max(ns.PHYL_STAKES[1], math.min(ns.PHYL_MAX, math.floor(stake))) end
     G.pveBox({key = "phylactery", title = "The Phylactery", line = function() return G.phylBoxLine() end, rows = function() return G.phylBoxRows() end})

@@ -89,8 +89,8 @@ function G.itemPlace(shown)
         size[i] = {w, G.itemNum(t:GetHeight(), 120) + 20}
         wide, tall = wide + w + 4, math.max(tall, size[i][2])
     end
-    local k = G.itemNum(f.GetEffectiveScale and f:GetEffectiveScale(), 1) / G.itemNum(UIParent.GetEffectiveScale and UIParent:GetEffectiveScale(), 1)
-    local l, r, t, b = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
+    local k = f and (G.itemNum(f.GetEffectiveScale and f:GetEffectiveScale(), 1) / G.itemNum(UIParent.GetEffectiveScale and UIParent:GetEffectiveScale(), 1)) or 1
+    local l, r, t, b = f and f:GetLeft(), f and f:GetRight(), f and f:GetTop(), f and f:GetBottom()
     if not (l and r and t and b) then l, r, t, b = 0, 390, 600, 400 end
     local w, h = UIParent:GetWidth(), UIParent:GetHeight()
     -- More than the whole screen holds: they are drawn smaller.

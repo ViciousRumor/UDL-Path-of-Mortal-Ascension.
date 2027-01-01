@@ -721,7 +721,7 @@ function G.reviewCheck(box, field, owner)
         "The selection changed. Open the record again before sending")
 end
 function G.isReviewBox(box)
-    return box == decisionNotes or box == referenceInput or box == deedNotes or box == deedReference or box == G.noteText or box == G.noteRef
+    return box == decisionNotes or box == referenceInput or box == deedNotes or box == deedReference or box == G.noteText or box == G.noteRef or box == trialNotes or box == trialReference
 end
 function G.typedKey(box)
     if G.isReviewBox(box) then
@@ -1247,8 +1247,9 @@ end
 
 function G.markSeen(view)
     local seen = db.ui.seen
-    seen[view] = seen[view] or {}
-    for _, id in ipairs(G.seenIds(view)) do seen[view][id] = true end
+    local fresh = {}
+    for _, id in ipairs(G.seenIds(view)) do fresh[id] = true end
+    seen[view] = next(fresh) and fresh or nil
 end
 
 function G.unseen(view)
@@ -1663,6 +1664,11 @@ end
 function G.setupAsk(force)
     if not (db and db.ui) then return nil end
     if not force and not (db.ui.setupAsk and G.featureOn("setup")) then return nil end
+    if G.inCombat or (InCombatLockdown and InCombatLockdown()) then
+        db.ui.setupAsk = true
+        G.setupDeferred = true
+        return nil
+    end
     -- 0.131.0: Inner Council's guild setup is offered first, when there is one.
     local guild = G.featureOn("guildsetup") and db.guildSetup and ns.readSetupText(db.guildSetup.setup)
     G.setupState = {step = guild and 0 or 1}
@@ -1867,8 +1873,11 @@ function G.restoreSettingsBackup()
     local i = math.max(1, math.min(G.backupPick or 1, #list))
     local at = ns.restoreSettings(G.ownRecords(), i, time())
     G.backupPick = 1
+    G.defaults()
+    G.saveShared()
     if G.drawTrackers then G.drawTrackers() end
-    refresh(); G.apply()
+    refresh()
+    if G.nav then G.apply() end
     return "Settings from " .. ns.displayDate(at, true) .. " restored. Your settings before it are the newest backup"
 end
 
@@ -1909,9 +1918,15 @@ end
 
 function G.resetSetup()
     ns.resetSetup(db.ui, G.allTrackerKeys())
+    G.defaults()
+    G.saveShared()
     if G.drawTrackers then G.drawTrackers() end
-    refresh(); G.apply()
+    refresh()
+    if G.nav then G.apply() end
     pcall(G.setupAsk)
+    if G.inCombat or (InCombatLockdown and InCombatLockdown()) then
+        return "Your setup is back to the start. The setup questions will open after combat."
+    end
     return "Your setup is back to the start. The setup questions are open."
 end
 
@@ -1976,6 +1991,7 @@ function G.useProfile(key)
     -- 0.130.0: a setup saved by name carries its switches and hidden screens too.
     if p.setup then ns.applySetupRecord(db.ui, p.setup, G.allTrackerKeys()); db.ui.profile = p.key
     else ns.applyProfile(db.ui, p, G.allTrackerKeys()) end
+    if p.setup and G.pveShut then pcall(G.pveShut) end
     if G.drawTrackers then G.drawTrackers() end
     if frame and frame:IsShown() and p.setup then refresh() end
     return "Profile: " .. p.name .. "."
@@ -2496,6 +2512,13 @@ end
 function G.lookRedraw()
     if frame:IsShown() then pcall(G.layout) end
     if G.drawTrackers then pcall(G.drawTrackers) end
+    if G.menuPiece and G.menuPiece:IsShown() and G.menuPiece.panel then
+        local C = ns.MODERN_COLORS
+        pcall(G.menuPiece.panel.fit, tonumber(G.pieceGet("menu", "alpha")) or .8, C and C.border)
+        pcall(G.menuPiece.panel.show, true)
+    end
+    if G.box and G.box:IsShown() and G.lookPanel then pcall(G.lookPanel, G.box, G.box.bg) end
+    if G.spFrame and G.spFrame:IsShown() and G.lookPanel then pcall(G.lookPanel, G.spFrame, G.spFrame.bg) end
 end
 
 function G.paint(item, active)
@@ -2624,20 +2647,22 @@ function G.pickIcon(group, key, anchor)
         p.title = p:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
         p.title:SetPoint("TOPLEFT", 48, -8)
         p.title:SetJustifyH("LEFT")
+        p.title:SetWordWrap(false)
         p.now = p:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
-        p.now:SetPoint("TOPLEFT", 48, -25)
+        p.now:SetPoint("TOPLEFT", 48, -26)
         p.now:SetJustifyH("LEFT")
+        p.now:SetWordWrap(false)
         p.back = G.menuButton(p, "<", 26, function() G.iconStep(-1) end)
         p.back:SetPoint("TOPRIGHT", p, "TOPRIGHT", -38, -10)
         p.next = G.menuButton(p, ">", 26, function() G.iconStep(1) end)
         p.next:SetPoint("TOPRIGHT", p, "TOPRIGHT", -10, -10)
         p.title:SetPoint("TOPRIGHT", p.back, "TOPLEFT", -6, 2)
-        p.now:SetPoint("TOPRIGHT", p.back, "TOPLEFT", -6, -15)
+        p.now:SetPoint("TOPRIGHT", p.back, "TOPLEFT", -6, -16)
         p.cells = {}
         for i, icon in ipairs(ns.iconSheet()) do
             local b = CreateFrame("Button", nil, p)
             b:SetSize(26, 26)
-            b:SetPoint("TOPLEFT", 10 + ((i - 1) % 12) * 28, -46 - math.floor((i - 1) / 12) * 28)
+            b:SetPoint("TOPLEFT", 10 + ((i - 1) % 12) * 28, -50 - math.floor((i - 1) / 12) * 28)
             b.icon = b:CreateTexture(nil, "ARTWORK")
             b.icon:SetAllPoints(b)
             b.choice = {icon = icon}
@@ -2649,7 +2674,7 @@ function G.pickIcon(group, key, anchor)
             b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
             p.cells[i] = b
         end
-        local y = -46 - math.ceil(#p.cells / 12) * 28 - 4
+        local y = -50 - math.ceil(#p.cells / 12) * 28 - 4
         p.box = CreateFrame("EditBox", "UDLBlackLedgerIconName", p, "InputBoxTemplate")
         p.box:SetSize(178, 20)
         p.box:SetPoint("TOPLEFT", 16, y)
@@ -2657,7 +2682,7 @@ function G.pickIcon(group, key, anchor)
         if G.skinInput then pcall(G.skinInput, p.box) end
         p.use = G.menuButton(p, "Use spell or item", 144, function()
             local tex, name = G.mkResolve(p.box:GetText())
-            if not tex then p.now:SetText("The game knows no spell or item by that name") return end
+            if not tex then p.now:SetText("Game knows no spell or item.") return end
             p.box:SetText("")
             if p.box.ClearFocus then p.box:ClearFocus() end
             G.iconUse({icon = "typed", tex = tex, label = name})
@@ -2921,7 +2946,9 @@ end
 
 function G.undoLetGo(p)
     p.courier.release(p)
-    for _, c in ipairs(p.chat) do pcall(SendChatMessage, c[1], c[2]); G.undoChatSent = (G.undoChatSent or 0) + 1 end
+    for _, c in ipairs(p.chat) do
+        if G.sendChat(c[1], c[2]) then G.undoChatSent = (G.undoChatSent or 0) + 1 end
+    end
 end
 
 -- The line for /blackledger check.
@@ -2943,8 +2970,12 @@ end
 -- next login.
 function G.leaveNow()
     pcall(G.undoSettle)
+    if G.pveTick then pcall(G.pveTick, true) end
     local run = db and ns.runs(db).active
-    if run then run.out = time() end
+    if run then
+        if G.runSync then G.runSync(run) end
+        run.out = G.serverNow()
+    end
     if courier and not G.practice then courier.leave() end
 end
 
@@ -3101,11 +3132,20 @@ end
 
 function G.memberNear(name, yards)
     if db.ui.bondZoneOnly then
-        local m = roster[ns.shortName(name)]
+        local m = ns.rosterEntry(roster, name)
         return m ~= nil and m.zone ~= nil and m.zone == G.zoneName()
     end
     local d = G.memberYards(name)
     return d ~= nil and d <= yards
+end
+
+-- True when a name refers to this character, whether by first name or full roster name.
+function G.rosterIsMe(name)
+    if not (name and me) then return false end
+    if ns.sameName(name, me) then return true end
+    local _, tk = ns.rosterEntry(roster, name)
+    local _, mk = ns.rosterEntry(roster, me)
+    return tk ~= nil and mk ~= nil and tk == mk
 end
 
 -- A guild member's name as typed, in any case.
@@ -3213,8 +3253,14 @@ end
 -- Questie, when it is installed and shares its data. Read at runtime, never copied.
 function G.questie()
     if not G.featureOn("questie") then return nil end
-    if G.questieMods ~= nil then return G.questieMods or nil end
     local L = QuestieLoader
+    if G.questieMods ~= nil then
+        if G.questieMods and not G.questieMods.z and type(L) == "table" and L.ImportModule then
+            local okZ, zdb = pcall(L.ImportModule, L, "ZoneDB")
+            if okZ and type(zdb) == "table" then G.questieMods.z = zdb end
+        end
+        return G.questieMods or nil
+    end
     if not (type(L) == "table" and L.ImportModule) then return nil end
     local ok, qdb = pcall(L.ImportModule, L, "QuestieDB")
     local okZ, zdb = pcall(L.ImportModule, L, "ZoneDB")
@@ -3284,6 +3330,7 @@ end
 
 function G.questieQuest(id, field)
     local Q = G.questie()
+    if not Q then return nil end
     local ok, v = pcall(Q.q.QueryQuestSingle, id, field)
     return ok and v or nil
 end
@@ -3297,7 +3344,11 @@ function G.questsLacking(place)
     local level = UnitLevel and tonumber(UnitLevel("player")) or 60
     local flagged = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
     local out = {}
-    for _, id in ipairs(index[G.placeKey(place)] or {}) do
+    local ids = index[G.placeKey(place)]
+    if (not ids or #ids == 0) and tostring(place or ""):find(":", 1, true) then
+        ids = index[G.placeKey((tostring(place):gsub(":.*$", "")))]
+    end
+    for _, id in ipairs(ids or {}) do
         local okDone, done = pcall(flagged or function() end, id)
         local races = tonumber(G.questieQuest(id, "requiredRaces")) or 0
         local need = tonumber(G.questieQuest(id, "requiredLevel")) or 0
@@ -3455,13 +3506,16 @@ function G.bannerArrow()
         f.tex:SetTexture("Interface\\Minimap\\MiniMap-QuestArrow")
         f.text = f:CreateFontString(nil, "OVERLAY", "UDLFontNormalSmall")
         f.text:SetPoint("TOP", f, "BOTTOM", 0, 2)
+        G.stRoots = G.stRoots or {}
+        G.stRoots[f] = true
         G.bfArrow = f
     end
     local facing = GetPlayerFacing and select(2, pcall(GetPlayerFacing)) or nil
     if not (G.readable(facing) and type(facing) == "number") then facing = 0 end
     if G.bfArrow.tex.SetRotation then G.bfArrow.tex:SetRotation(-angle - facing) end
     G.bfArrow.turn = -angle - facing
-    G.bfArrow.text:SetText(("%s %d yd"):format(b.by, math.floor(yards + 0.5)))
+    local who = (ns.stream and ns.stream.on) and ns.streamMask(b.by) or b.by
+    G.bfArrow.text:SetText(("%s %d yd"):format(who, math.floor(yards + 0.5)))
     G.bfArrow:Show()
     return yards
 end
@@ -3719,10 +3773,12 @@ end
 function G.stMaskNow(obj)
     if not ns.stream.on then return end
     local now = obj.GetText and obj:GetText()
-    if type(now) == "string" and now ~= "" then
-        local masked = ns.streamMask(now)
-        if masked ~= now then (obj.udlRawSetText or obj.SetText)(obj, masked) end
-    end
+    if type(now) ~= "string" or now == "" then return end
+    local rev = ns.stream.rev or 0
+    if obj.udlMaskText == now and obj.udlMaskRev == rev then return end
+    local masked = ns.streamMask(now)
+    if masked ~= now then (obj.udlRawSetText or obj.SetText)(obj, masked) end
+    obj.udlMaskText, obj.udlMaskRev = masked, rev
 end
 
 function G.stWrap(obj)
@@ -3731,35 +3787,144 @@ function G.stWrap(obj)
     obj.udlMask = true
     obj.udlRawSetText = set
     obj.SetText = function(self, value, ...)
-        if ns.stream.on and type(value) == "string" then value = ns.streamMask(value) end
+        if ns.stream.on and type(value) == "string" then
+            value = ns.streamMask(value)
+            self.udlMaskText, self.udlMaskRev = value, ns.stream.rev or 0
+        else
+            self.udlMaskText = nil
+        end
         return set(self, value, ...)
+    end
+    local fmt = obj.SetFormattedText
+    if type(fmt) == "function" then
+        obj.udlRawSetFormattedText = fmt
+        obj.SetFormattedText = function(self, pattern, ...)
+            local res = fmt(self, pattern, ...)
+            if ns.stream.on then G.stMaskNow(self) end
+            return res
+        end
+    end
+    if not obj.udlStObjShow then
+        obj.udlStObjShow = true
+        local rawShow = obj.Show
+        if type(rawShow) == "function" then
+            obj.Show = function(self, ...)
+                if ns.stream and ns.stream.on then G.stMaskNow(self) end
+                return rawShow(self, ...)
+            end
+        end
+        local rawSetShown = obj.SetShown
+        if type(rawSetShown) == "function" then
+            obj.SetShown = function(self, shown, ...)
+                if shown and ns.stream and ns.stream.on then G.stMaskNow(self) end
+                return rawSetShown(self, shown, ...)
+            end
+        end
     end
     G.stMaskNow(obj)
 end
 
-function G.stWalkRegions(...)
-    for i = 1, select("#", ...) do
-        local r = select(i, ...)
-        if type(r) == "table" and r.GetObjectType and r:GetObjectType() == "FontString" then
-            if not r.udlMask then G.stWrap(r) else G.stMaskNow(r) end
+function G.stHookFrame(f)
+    if type(f) ~= "table" or f.udlStHooked then return end
+    f.udlStHooked = true
+    local rawFS = f.CreateFontString
+    if type(rawFS) == "function" then
+        f.CreateFontString = function(self, ...)
+            local fs = rawFS(self, ...)
+            if fs and ns.stream and ns.stream.on and not fs.udlMask then G.stWrap(fs) end
+            return fs
+        end
+    end
+    local rawShow = f.Show
+    if type(rawShow) == "function" then
+        f.Show = function(self, ...)
+            if ns.stream and ns.stream.on then
+                G.stPending = G.stPending or setmetatable({}, {__mode = "k"})
+                G.stPending[self] = true
+            end
+            return rawShow(self, ...)
+        end
+    end
+    local rawSetShown = f.SetShown
+    if type(rawSetShown) == "function" then
+        f.SetShown = function(self, shown, ...)
+            if shown and ns.stream and ns.stream.on then
+                G.stPending = G.stPending or setmetatable({}, {__mode = "k"})
+                G.stPending[self] = true
+            end
+            return rawSetShown(self, shown, ...)
         end
     end
 end
 
-function G.stWalkChildren(shownOnly, ...)
-    for i = 1, select("#", ...) do
-        local child = select(i, ...)
-        if type(child) == "table" then
-            if child.GetObjectType and G.ST_KINDS[child:GetObjectType()] then
-                if not child.udlMask then G.stWrap(child) else G.stMaskNow(child) end
-            end
-            G.stWalk(child, shownOnly)
-        end
+function G.stRegister(f)
+    if type(f) ~= "table" then return end
+    G.stRoots = G.stRoots or setmetatable({}, {__mode = "k"})
+    G.stRoots[f] = true
+    G.stPending = G.stPending or setmetatable({}, {__mode = "k"})
+    G.stPending[f] = true
+    G.stDirty = (G.stDirty or 0) + 1
+    G.stHookFrame(f)
+end
+
+function G.stWalkRegion(r)
+    if type(r) == "table" and r.GetObjectType and r:GetObjectType() == "FontString" then
+        if not r.udlMask then G.stWrap(r) else G.stMaskNow(r) end
     end
+end
+
+function G.stWalkRegions(...)
+    local n = select("#", ...)
+    if n == 0 then return end
+    if n == 1 then G.stWalkRegion(...) return end
+    if n == 2 then local a, b = ...; G.stWalkRegion(a); G.stWalkRegion(b) return end
+    if n <= 8 then
+        local a, b, c, d, e, f, g, h = ...
+        G.stWalkRegion(a); G.stWalkRegion(b); G.stWalkRegion(c)
+        if d then G.stWalkRegion(d) end
+        if e then G.stWalkRegion(e) end
+        if f then G.stWalkRegion(f) end
+        if g then G.stWalkRegion(g) end
+        if h then G.stWalkRegion(h) end
+        return
+    end
+    local list = {...}
+    for i = 1, n do G.stWalkRegion(list[i]) end
+end
+
+function G.stWalkChild(shownOnly, child)
+    if type(child) ~= "table" then return end
+    G.stHookFrame(child)
+    if shownOnly and child.IsShown and not child:IsShown() then return end
+    if child.GetObjectType and G.ST_KINDS[child:GetObjectType()] then
+        if not child.udlMask then G.stWrap(child) else G.stMaskNow(child) end
+    end
+    if child.GetRegions then G.stWalkRegions(child:GetRegions()) end
+    if child.GetChildren then G.stWalkChildren(shownOnly, child:GetChildren()) end
+end
+
+function G.stWalkChildren(shownOnly, ...)
+    local n = select("#", ...)
+    if n == 0 then return end
+    if n == 1 then G.stWalkChild(shownOnly, ...) return end
+    if n == 2 then local a, b = ...; G.stWalkChild(shownOnly, a); G.stWalkChild(shownOnly, b) return end
+    if n <= 8 then
+        local a, b, c, d, e, f, g, h = ...
+        G.stWalkChild(shownOnly, a); G.stWalkChild(shownOnly, b); G.stWalkChild(shownOnly, c)
+        if d then G.stWalkChild(shownOnly, d) end
+        if e then G.stWalkChild(shownOnly, e) end
+        if f then G.stWalkChild(shownOnly, f) end
+        if g then G.stWalkChild(shownOnly, g) end
+        if h then G.stWalkChild(shownOnly, h) end
+        return
+    end
+    local list = {...}
+    for i = 1, n do G.stWalkChild(shownOnly, list[i]) end
 end
 
 function G.stWalk(parent, shownOnly)
     if type(parent) ~= "table" then return end
+    G.stHookFrame(parent)
     if shownOnly and parent.IsShown and not parent:IsShown() then return end
     if parent.GetRegions then G.stWalkRegions(parent:GetRegions()) end
     if parent.GetChildren then G.stWalkChildren(shownOnly, parent:GetChildren()) end
@@ -3770,9 +3935,14 @@ function G.stWalkAll(shownOnly)
     for r in pairs(G.stRoots or {}) do
         if r ~= frame and (not shownOnly or not r.IsShown or r:IsShown()) then G.stWalk(r, shownOnly) end
     end
+    for _, r in pairs(G.trackerFrames or {}) do
+        if r and r ~= frame and not (G.stRoots and G.stRoots[r]) and (not shownOnly or not r.IsShown or r:IsShown()) then
+            G.stWalk(r, shownOnly)
+        end
+    end
 end
 
--- While the mode is on, new rows are found four times a second.
+-- While the mode is on, newly created or shown widgets are masked within a quarter second.
 function G.stPulse(on)
     if not on then
         if G.stPulseFrame then
@@ -3783,14 +3953,47 @@ function G.stPulse(on)
     end
     if not G.stPulseFrame then
         if not CreateFrame then return end
-        G.stPulseFrame = CreateFrame("Frame", nil, frame)
+        G.stPulseFrame = CreateFrame("Frame", nil, UIParent)
     end
     G.stPulseFrame.wait = 0
     G.stPulseFrame:SetScript("OnUpdate", function(self, elapsed)
         self.wait = (self.wait or 0) + (tonumber(elapsed) or 0)
         if self.wait < 0.25 then return end
         self.wait = 0
-        if ns.stream.on and frame and frame:IsShown() then pcall(G.stWalkAll, true) end
+        if not ns.stream.on then return end
+        local pending = G.stPending
+        if pending and next(pending) then
+            local todo = {}
+            for f in pairs(pending) do
+                todo[#todo + 1] = f
+                pending[f] = nil
+            end
+            for i = 1, #todo do
+                local f = todo[i]
+                if not f.IsShown or f:IsShown() then pcall(G.stWalk, f, true) end
+            end
+            G.stWalkedDirty = G.stDirty
+        elseif G.stWalkedDirty ~= G.stDirty then
+            G.stWalkedDirty = G.stDirty
+            pcall(G.stWalkAll, true)
+        end
+        local rev = ns.stream.rev or 0
+        if frame and frame.IsShown and frame:IsShown() and frame.udlStShownRev ~= rev then
+            frame.udlStShownRev = rev
+            pcall(G.stWalk, frame, true)
+        end
+        for r in pairs(G.stRoots or {}) do
+            if r ~= frame and r.IsShown and r:IsShown() and r.udlStShownRev ~= rev then
+                r.udlStShownRev = rev
+                pcall(G.stWalk, r, true)
+            end
+        end
+        for _, r in pairs(G.trackerFrames or {}) do
+            if r and r ~= frame and r.IsShown and r:IsShown() and r.udlStShownRev ~= rev then
+                r.udlStShownRev = rev
+                pcall(G.stWalk, r, true)
+            end
+        end
     end)
     G.stPulseFrame:Show()
 end
@@ -3810,48 +4013,105 @@ end
 function G.stSync(quiet)
     if not (db and db.ui and me) then return end
     local on = G.featureOn("streamer")
+    local changedNames = false
     if on then
-        local all, n = {}, 0
-        local changedNames = not G.stBuilt or G.stRosterRead ~= roster
-        local prev = G.stSeen or {}
-        local function take(name, val)
-            if type(name) ~= "string" or name == "" then return end
-            if not all[name] then
-                all[name] = val or true
-                n = n + 1
-                if not prev[name] then changedNames = true end
-            end
+        local parts = G.ST_BOOK_PARTS
+        if not parts then
+            parts = {"members", "former", "bans"}
+            G.ST_BOOK_PARTS = parts
         end
-        for k, v in pairs(roster or {}) do
-            take(k, v)
-            if type(v) == "table" and type(v.display) == "string" and v.display ~= "" then take(v.display, true) end
-        end
-        take(me, true)
+        local prev = G.stSeen
+        local need = not G.stBuilt or not prev or G.stRosterRead ~= roster
         local book = db.rosterBook
-        if type(book) == "table" then
-            for _, part in ipairs({"members", "former", "bans"}) do
-                if type(book[part]) == "table" then
-                    for _, e in pairs(book[part]) do
+        if not need then
+            local n = 0
+            local seen = G.stScratch
+            if not seen then
+                seen = {}
+                G.stScratch = seen
+            else
+                for k in pairs(seen) do seen[k] = nil end
+            end
+            for k, v in pairs(roster or {}) do
+                if type(k) == "string" and k ~= "" and not seen[k] then
+                    seen[k] = true
+                    n = n + 1
+                    if not prev[k] then need = true end
+                end
+                if type(v) == "table" and type(v.display) == "string" and v.display ~= "" and not seen[v.display] then
+                    seen[v.display] = true
+                    n = n + 1
+                    if not prev[v.display] then need = true end
+                end
+            end
+            if type(me) == "string" and me ~= "" and not seen[me] then
+                seen[me] = true
+                n = n + 1
+                if not prev[me] then need = true end
+            end
+            if type(book) == "table" then
+                for _, part in ipairs(G.ST_BOOK_PARTS) do
+                    if type(book[part]) == "table" then
+                        for _, e in pairs(book[part]) do
+                            local en = type(e) == "table" and e.name
+                            if type(en) == "string" and en ~= "" and not seen[en] then
+                                seen[en] = true
+                                n = n + 1
+                                if not prev[en] then need = true end
+                            end
+                        end
+                    end
+                end
+                if type(book.log) == "table" then
+                    for _, e in ipairs(book.log) do
+                        local en = type(e) == "table" and e.name
+                        if type(en) == "string" and en ~= "" and not seen[en] then
+                            seen[en] = true
+                            n = n + 1
+                            if not prev[en] then need = true end
+                        end
+                    end
+                end
+            end
+            if n ~= G.stCount then need = true end
+        end
+        if need then
+            local all, n = {}, 0
+            local function take(name, val)
+                if type(name) ~= "string" or name == "" then return end
+                if not all[name] then
+                    all[name] = val or true
+                    n = n + 1
+                end
+            end
+            for k, v in pairs(roster or {}) do
+                take(k, v)
+                if type(v) == "table" and type(v.display) == "string" and v.display ~= "" then take(v.display, true) end
+            end
+            take(me, true)
+            if type(book) == "table" then
+                for _, part in ipairs(G.ST_BOOK_PARTS) do
+                    if type(book[part]) == "table" then
+                        for _, e in pairs(book[part]) do
+                            if type(e) == "table" and type(e.name) == "string" then take(e.name, true) end
+                        end
+                    end
+                end
+                if type(book.log) == "table" then
+                    for _, e in ipairs(book.log) do
                         if type(e) == "table" and type(e.name) == "string" then take(e.name, true) end
                     end
                 end
             end
-            if type(book.log) == "table" then
-                for _, e in ipairs(book.log) do
-                    if type(e) == "table" and type(e.name) == "string" then take(e.name, true) end
-                end
-            end
-        end
-        if n ~= G.stCount then changedNames = true end
-        if changedNames then
             ns.streamNames(all, me)
             G.stCount, G.stBuilt, G.stSeen, G.stRosterRead = n, true, all, roster
+            changedNames = true
         end
     end
     local changed = ns.stream.on ~= on
     ns.stream.on = on
     G.stBadge()
-    G.stPulse(on)
+    if changed or (on and not (G.stPulseFrame and G.stPulseFrame:IsShown())) then G.stPulse(on) end
     if changed and not quiet then
         pcall(refresh)
         if G.drawTrackers then pcall(G.drawTrackers) end
@@ -3860,8 +4120,25 @@ function G.stSync(quiet)
         end
         if G.drawDataBar then pcall(G.drawDataBar) end
         if G.refreshMiniBar then pcall(G.refreshMiniBar) end
+        if G.updateMinimapButton then pcall(G.updateMinimapButton) end
     end
-    if on and (changed or (frame and frame:IsShown())) then pcall(G.stWalkAll) end
+    if on and G.sermonBox and G.sermonBox.names then
+        for _, b in ipairs(G.sermonBox.names) do b:SetText("") end
+    end
+    if on and (changed or changedNames) then
+        G.stDirty = (G.stDirty or 0) + 1
+        G.stWalkedDirty = G.stDirty
+        if G.stPending then for k in pairs(G.stPending) do G.stPending[k] = nil end end
+        pcall(G.stWalkAll, not changed)
+        local rev = ns.stream.rev or 0
+        if frame and frame.IsShown and frame:IsShown() then frame.udlStShownRev = rev end
+        for r in pairs(G.stRoots or {}) do
+            if r.IsShown and r:IsShown() then r.udlStShownRev = rev end
+        end
+        for _, r in pairs(G.trackerFrames or {}) do
+            if r and r.IsShown and r:IsShown() then r.udlStShownRev = rev end
+        end
+    end
     if not on or (frame and frame:IsShown()) then G.stCover() end
     return changed
 end
@@ -3912,8 +4189,11 @@ end
 
 function G.memberName()
     local typed = G.noteMember:GetText():gsub("^%s+", ""):gsub("%s+$", "")
-    for name in pairs(roster) do if name:lower() == typed:lower() then return name end end
-    return typed ~= "" and typed or nil
+    if typed == "" then return nil, false end
+    local _, key, amb = ns.rosterEntry(roster, typed)
+    if amb then return typed, true end
+    if key then return key, false end
+    return typed, false
 end
 
 function G.conductText(name)
@@ -3932,8 +4212,8 @@ function G.hasMemberHistory(name)
     return type(warnings) == "table" and next(warnings) ~= nil
 end
 function G.bindMemberDraft()
-    local name = G.memberName()
-    if name and not roster[name] then
+    local name, amb = G.memberName()
+    if name and (amb or not roster[name]) then
         -- Keep typing through partial names. Former members have history but no send target.
         if not G.hasMemberHistory(name) and rawget(G.noteText, "reviewDb") == db then return end
         name = nil
@@ -3974,7 +4254,12 @@ function G.bindMemberDraft()
 end
 function G.refreshNotes()
     G.bindMemberDraft()
-    local name = G.memberName()
+    local name, amb = G.memberName()
+    if amb then
+        G.notesHeading:SetText("Member Notes")
+        G.notesDetails("More than one member has that first name. Type the full name.")
+        return
+    end
     if name and not roster[name] and not G.hasMemberHistory(name) then
         G.notesHeading:SetText("Member Notes")
         G.notesDetails("Choose a guild member to continue.")
@@ -3998,7 +4283,7 @@ function G.refreshNotes()
         G.notesDetails(table.concat(lines, "\n"), function(line) return go[line], nil, go[line] and "Opens this member's notes" or nil end)
         return
     end
-    local m = roster[name]
+    local m = ns.rosterEntry(roster, name)
     local rows = {m and (safeText(name) .. " - " .. tostring(m.rankName or m.rank or "no rank") .. (m.daysAway and m.daysAway > 0 and (" - away " .. m.daysAway .. " days") or "")) or (safeText(name) .. " is not in the guild roster.")}
     local notes = {}
     for _, n in pairs(db.councilNotes and db.councilNotes[name:lower()] or {}) do if not n.withdrawn then notes[#notes+1] = n end end
@@ -4257,8 +4542,9 @@ function G.refreshMiniBar(counts)
     G.miniBar.text:SetTextColor(math.min(1, tc[1] * 1.15), math.min(1, tc[2] * 1.15), math.min(1, tc[3] * 1.15))
     local p = db.ui.miniPoint
     if type(p) == "table" then G.miniBar:ClearAllPoints(); G.miniBar:SetPoint(p[1] or "TOP", UIParent, p[2] or "TOP", p[3] or 0, p[4] or -120) end
+    local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
     local total = 0
-    for _, n in pairs(counts or G.badgeCounts()) do total = total + n end
+    for k, n in pairs(counts or G.badgeCounts()) do if not (hide and hide[k]) then total = total + n end end
     G.miniBar.text:SetText("The Black Ledger")
     local open = frame:IsShown()
     G.miniBar.waiting:SetText(total > 0 and (total .. " waiting for you") or (open and "Select to fold" or "Select to open"))
@@ -4770,8 +5056,12 @@ end
 function G.gameFace(fs, style, px)
     fs:SetFontObject(style)
     local file, size, flags = style:GetFont()
-    local current = fs:GetFont()
-    if file and current and (px or current ~= file) then fs:SetFont(file, px or size, flags or "") end
+    local current, _, cflags = fs:GetFont()
+    if file and (px or (current and current ~= file)) then
+        fs:SetFont(file, px or size, flags or "")
+    elseif px and current then
+        fs:SetFont(current, px, cflags or "")
+    end
 end
 
 function G.applyFonts()
@@ -4789,9 +5079,7 @@ function G.applyFonts()
         if guild then
             t:SetFont(textFile, px + 2, "")
         else
-            if UDLFontHighlight then t:SetFontObject(UDLFontHighlight) end
-            local font, _, flags = t:GetFont()
-            if font then t:SetFont(font, px, flags) end
+            if UDLFontHighlight then G.gameFace(t, UDLFontHighlight, px) end
         end
     end
     -- Section headings on screens that are not open now: drawn again when they open, in the new font until then.
@@ -4809,6 +5097,7 @@ function G.applyFonts()
             if h.color then h.fs:SetTextColor(h.color[1], h.color[2], h.color[3]) end
         end
     end
+    if G.box and G.box.title and G.headFont then pcall(G.headFont, G.box.title) end
 end
 
 function G.layout()
@@ -5746,6 +6035,7 @@ function G.alertMenuDraw()
     if not (m and m.key) then return end
     local c, def = ns.alertConf(db.ui, m.key), ns.ALERT_BY[m.key]
     m.title:SetText(def.name)
+    m:SetWidth(math.max(360, math.min(520, math.ceil(G.modernWide(m.title) + 24))))
     for i, r in ipairs(G.alertMenuRows()) do m.rows[i]:SetText(r[2](c, m.key)) end
     local hasVoice = (ns.VOICE[m.key] or m.key == "wraithwalk") and true or false
     if m.rows[3].SetEnabled then m.rows[3]:SetEnabled(hasVoice) end
@@ -5773,6 +6063,9 @@ function G.showAlertOptions(key, anchor)
         m.bg:SetVertexColor(.06, .05, .05, .96)
         m.title = m:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
         m.title:SetPoint("TOPLEFT", 10, -8)
+        m.title:SetPoint("TOPRIGHT", m, "TOPRIGHT", -10, -8)
+        m.title:SetJustifyH("LEFT")
+        m.title:SetWordWrap(false)
         m.rows = {}
         local y = -30
         for i, r in ipairs(G.alertMenuRows()) do
@@ -5967,10 +6260,17 @@ function G.onCombat(starting)
     if G.drawTrackers then pcall(G.drawTrackers) end
     if starting then
         pcall(G.itemOff)   -- 0.252.0: an item kept open never stands over a fight
+        if G.layoutOn and G.layoutDone then pcall(G.layoutDone, true) end
         if db.ui.hideInCombat and frame:IsShown() then G.combatHidden = true; frame:Hide() end
-    elseif G.combatHidden then
-        G.combatHidden = false
-        G.openWindow()
+    else
+        if G.combatHidden then
+            G.combatHidden = false
+            if db.ui.hideInCombat then G.openWindow() end
+        end
+        if G.setupDeferred then
+            G.setupDeferred = nil
+            if db.ui.setupAsk then pcall(G.setupAsk) end
+        end
     end
 end
 
@@ -6146,6 +6446,7 @@ end
 
 function G.openWindow()
     if G.guildState() == "locked" then print("|cffbb9a6eBlack Ledger:|r " .. G.LOCKED_TEXT) return end
+    G.combatHidden = false
     local opening = G.helperTrial and G.speed.opens and not G.measuring and not G.practice
         and G.speedClock and G.featureOn("speedcheck") and not frame:IsShown()
     G.opening = true
@@ -6203,8 +6504,9 @@ end
 function G.loginCheck()
     G.applyGuildLock()
     if not (db and db.ui and db.ui.openOnLogin) or G.guildGone or frame:IsShown() then return end
+    local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
     local total = 0
-    for _, n in pairs(G.badgeCounts()) do total = total + n end
+    for k, n in pairs(G.badgeCounts()) do if not (hide and hide[k]) then total = total + n end end
     if total > 0 then
         -- 0.256.0 (Decide 254): always Home, never the screen that was open last.
         G.nav, activeView = {tab = "home"}, nil
@@ -6500,6 +6802,8 @@ end
 
 function G.ezCheckLines(out)
     out[#out+1] = not WeakAuras and "  WeakAuras: not installed. No events are sent."
+        or not G.featureOn("weakauras") and "  WeakAuras: installed, but WeakAuras events is off in Settings, Other addons."
+        or not ns.otherReady("weakauras") and "  WeakAuras: installed, but its event hook is not ready here. No events are sent."
         or ("  WeakAuras: installed. %d alert events sent this session as UDL_BLACKLEDGER_ALERT."):format(G.can.waSent or 0)
     out[#out+1] = not AtlasLoot and "  AtlasLoot: not installed. Oaths show no boss loot."
         or G.can.atlas == "shared" and "  AtlasLoot: installed and its loot lists are readable."
@@ -6554,10 +6858,20 @@ function G.ezCmd(word, rest)
         local kind, arg = rest:match("^%s*(%S*)%s*(.-)%s*$")
         return G.linkMake(kind:lower(), arg)
     end
+    assert(G.featureOn("shopping"), "The shopping list is off in Settings, Feature switches.")
     local sub, arg = rest:match("^%s*(%S*)%s*(.-)%s*$")
     sub = sub:lower()
-    if sub == "add" then return "Added to your shopping list: " .. assert(ns.shoppingAdd(db.ui, arg), "Name the item to add") end
-    if sub == "remove" then return "Taken off your shopping list: " .. assert(ns.shoppingRemove(db.ui, arg), "Name the item to remove") end
+    if sub == "add" then
+        local mana = UnitPowerType and select(2, pcall(UnitPowerType, "player")) == 0
+        local added, why = ns.shoppingAdd(db.ui, arg, mana)
+        if not added then error(why == "full" and ("Your shopping list is full (%d items)"):format(ns.SHOPPING_MAX) or "Name the item to add", 0) end
+        return "Added to your shopping list: " .. added
+    end
+    if sub == "remove" then
+        local gone, why = ns.shoppingRemove(db.ui, arg)
+        if not gone then error(why == "missing" and "That item is not on your shopping list" or "Name the item to remove", 0) end
+        return "Taken off your shopping list: " .. gone
+    end
     if sub == "reset" then db.ui.shopAdd, db.ui.shopOff = nil, nil; return "Your shopping list is the standard one again" end
     return G.shopSend()
 end
@@ -6983,7 +7297,14 @@ function G.practiceShadow()
     local function out(what)
         return function(who) G.practiceSay("in the real game this " .. (what:find("%%s") and what:format(tostring(who)) or what) .. ".") end
     end
-    if SendChatMessage then put("SendChatMessage", function(text, kind) G.practiceSay("in the real game this goes to " .. tostring(kind or "say"):lower() .. ": " .. tostring(text)) end) end
+    local function practiceChat(text, kind)
+        G.practiceSay("in the real game this goes to " .. tostring(kind or "say"):lower() .. ": " .. tostring(text))
+    end
+    put("SendChatMessage", practiceChat)
+    if C_ChatInfo then
+        local realChat = C_ChatInfo
+        put("C_ChatInfo", setmetatable({SendChatMessage = practiceChat}, {__index = realChat}))
+    end
     local party = {}
     for name, what in pairs(ns.PRACTICE_CALLS_OUT) do
         if type(_G[name]) == "function" then put(name, out(what)) end
@@ -7430,9 +7751,18 @@ function G.applyGuildLock()
     local gone = G.guildState() == "locked"
     local changed = gone ~= (G.guildGone or false)
     G.guildGone = gone
-    if gone and frame:IsShown() then
-        frame:Hide()
-        print("|cffbb9a6eBlack Ledger:|r " .. G.LOCKED_TEXT)
+    if gone then
+        if frame:IsShown() then
+            frame:Hide()
+            print("|cffbb9a6eBlack Ledger:|r " .. G.LOCKED_TEXT)
+        end
+        if G.layoutOn then
+            G.layoutReopen = false
+            if G.layoutDone then pcall(G.layoutDone) else G.layoutOn = false; if G.layoutBar then G.layoutBar:Hide() end end
+        end
+        for _, f in ipairs({G.trackerMenu, G.box, G.gearPanel, G.alertMenu, G.findPanel, G.menuPiece}) do
+            if type(f) == "table" and f.Hide and f:IsShown() then f:Hide() end
+        end
     end
     -- 0.253.0: the trackers go with it, and come back with the guild.
     if changed and G.drawTrackers then pcall(G.drawTrackers) end
@@ -8119,11 +8449,11 @@ function G.fitView(key)
                     end
                 end
             end
-            if not x.udlFit and rel == view and p == rp and (p == "BOTTOMLEFT" or (p == "TOPLEFT" and kind ~= "Button"))
+            if not x.udlNoFit and not x.udlFit and rel == view and p == rp and (p == "BOTTOMLEFT" or (p == "TOPLEFT" and kind ~= "Button"))
                 and type(px) == "number" and type(py) == "number" and (not x.GetNumPoints or x:GetNumPoints() == 1) then
                 x.udlFit = {px, py, isLabel and 0 or x:GetWidth(), p}
             end
-            local f = x.udlFit
+            local f = not x.udlNoFit and x.udlFit or nil
             if f then
                 if isLabel then f[3] = wide(x) end
                 -- One row: pieces whose edges sit within 8 of each other, as a text box sits 3 above its buttons.
@@ -8496,7 +8826,8 @@ function G.footUnits(row, N, col, gap, hung)
     local function spanOf(w) return math.max(1, math.min(N, math.ceil((w + gap) / (col + gap) - .02))) end
     local function loose() if label then units[#units+1] = {label = label, span = spanOf(G.wordsWidth(label))}; label = nil end end
     for _, x in ipairs(row) do
-        if x.udlLabel then loose(); label = x
+        if x.udlNoFit then
+        elseif x.udlLabel then loose(); label = x
         elseif x:GetObjectType() == "EditBox" then
             local lead, tail = label and G.wordsWidth(label) + 14 or 6, hung(x)
             units[#units+1] = {box = x, label = label, lead = lead, tail = tail, span = spanOf(lead + x.udlFit[3] + tail), least = spanOf(lead + 44 + tail)}
@@ -9288,7 +9619,7 @@ function G.helperEvents()
         local active,rc=book(run.active),book(book(run.list)[1])
         e.dStart=active.kind=="party" and num(active.start) or 0
         e.dLast=rc.kind=="party" and num(rc.start) or 0
-        e.dAt=time and time() or 0
+        e.dAt=G.serverNow and G.serverNow() or (time and time() or 0)
         local boss=book(book(db.gameTest).bosstalk)
         e.bosstalk,e.bosstalkNo,e.bosstalkMs=num(boss.yes),num(boss.no),num(boss.last)
         e.dArm=num(book(G.bpArmed).at)

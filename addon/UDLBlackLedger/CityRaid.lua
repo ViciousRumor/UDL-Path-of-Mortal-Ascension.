@@ -39,7 +39,9 @@ function ns.cityHear(db, record, sender, now)
     if sender and ns.cityWith and not ns.cityWith(sender, db) then return nil end
     local b = ns.cityBook(db)
     for key, k in pairs(b.kills) do if now - k.at >= ns.CITY_WINDOW or k.at > now + 600 then b.kills[key] = nil end end
-    local key = zone .. "|" .. ns.shortName(tostring(record.enemy or "")):lower()
+    local enemy = ns.shortName(tostring(record.enemy or "")):lower()
+    if enemy == "" then return nil end
+    local key = zone .. "|" .. enemy
     if b.kills[key] then return nil end
     b.kills[key] = {zone = zone, at = now}
     if ns.cityCount(db, zone, now) < ns.CITY_KILLS then return "counted", zone end
@@ -112,26 +114,13 @@ end
 function ns.frameConfirmed(db, name, key, now)
     if not key or not ns.FRAME_BY[key] then return false end
     if key == "crown" then
-        local c = db and db.crown
-        if type(c) ~= "table" then return false end
-        if c.holder and ns.sameName(c.holder, name) then return true end
-        for _, r in ipairs(c.reigns or {}) do if type(r) == "table" and ns.sameName(r.by, name) then return true end end
-        return false
+        return ns.titleConfirmed and ns.titleConfirmed(db, name, "Crownbearer", now) or false
     elseif key == "crypt" then
-        local rites = db and db.rites
-        if type(rites) ~= "table" then return false end
-        for _, list in ipairs({rites.guild or {}, rites.records or {}, rites.mine or {}}) do
-            for _, rec in ipairs(list) do
-                if type(rec) == "table" then
-                    local inRun = ns.sameName(rec.leader, name)
-                    if not inRun then
-                        for _, n in ipairs(rec.with or {}) do if ns.sameName(n, name) then inRun = true; break end end
-                    end
-                    if inRun and (#(rec.kept or {}) >= (ns.RITE_CHAIN_CARDS or 5) or rec.week) then return true end
-                end
-            end
-        end
-        return false
+        if not ns.titleConfirmed then return false end
+        return ns.titleConfirmed(db, name, "Raiser of the Court", now)
+            or ns.titleConfirmed(db, name, "Rite Champion", now)
+            or ns.titleConfirmed(db, name, "Unbroken Chain", now)
+            or false
     end
     return true
 end

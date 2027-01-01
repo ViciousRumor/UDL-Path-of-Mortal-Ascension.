@@ -175,7 +175,8 @@ function ns.receiveNoteShare(db, record, sender, me, myRank, senderRank, sealed)
     local isConsent = record.schema == "udl.mentor-note-consent"
     if isConsent then
         -- 0.253.0: the note's own id names its Mentor too, so nobody else's consent takes the place of theirs.
-        if not ns.sameName(record.mentor, sender) or not record.noteId:lower():find("|" .. sender:lower() .. "|", 1, true) then return nil, "not the Mentor who wrote the note" end
+        local noteMentor = record.noteId:match("^[^|]+|([^|]+)|")
+        if not ns.sameName(record.mentor, sender) or not (noteMentor and ns.sameName(noteMentor, sender)) then return nil, "not the Mentor who wrote the note" end
     else
         if not sealed then return nil, "needs the seals of the Arch Lich and two Officers" end
         if senderRank ~= "Inner Council" or not ns.sameName(record.approver, sender) then return nil, "not the sender's own approval" end

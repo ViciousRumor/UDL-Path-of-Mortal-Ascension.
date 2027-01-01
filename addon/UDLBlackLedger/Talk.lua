@@ -262,16 +262,28 @@ end
 function ns.buildReply(me, key, text, now)
     return '{"schema":"udl.recruit-reply","version":1,"by":' .. ns.quote(me) .. ',"key":' .. ns.quote(key) .. ',"text":' .. ns.quote(trim(text)) .. ',"at":' .. math.floor(now) .. "}"
 end
+local function councilAuthorOk(by, sender, roster, at, now)
+    if type(by) ~= "string" then return nil end
+    local name = trim(by)
+    if name == "" or #name > 40 or name:find("[%c|]") then return nil end
+    local bm = ns.rosterEntry and ns.rosterEntry(roster, name) or roster[name]
+    if ns.sameName(name, sender) or (bm and bm.rank == "Inner Council") or (at > 0 and now - at > 300) then
+        return name
+    end
+    return nil
+end
 function ns.receiveReply(db, json, record, sender, roster, now)
     local m, at, text = roster[sender], tonumber(record.at) or 0, trim(record.text)
     if not m or m.rank ~= "Inner Council" then return nil, "Inner Council only" end
     local known
     for _, r in ipairs(ns.TALK_REPLIES) do if r.key == record.key then known = true end end
     if not known or #text > ns.TALK_REPLY_MAX or at > now + 600 then return nil, "not a ready reply" end
+    local by = councilAuthorOk(record.by, sender, roster, at, now)
+    if not by then return nil, "invalid author" end
     local b = ns.talkBook(db)
     local old = b.replies[record.key]
-    if old and (at < old.at or at == old.at and tostring(record.by) <= old.by) then return nil, "already newer" end
-    b.replies[record.key] = {text = text, at = at, by = tostring(record.by), json = json}
+    if old and (at < old.at or at == old.at and by <= old.by) then return nil, "already newer" end
+    b.replies[record.key] = {text = text, at = at, by = by, json = json}
     return "recruit-reply"
 end
 -- The words to send, or nil while guild nights are off. Emptied by Inner Council, a reply goes back to its first words.
@@ -297,6 +309,9 @@ function ns.receivePast(db, record, sender, me, roster, now)
     local e = {at = tonumber(record.at) or 0, status = tostring(record.status)}
     for k, max in pairs({by = 40, name = 40, rank = 30, era = 60}) do e[k] = trim(record[k]):sub(1, max) end
     if e.name == "" or e.at > now + 600 or not (has(ns.PAST_STATUS, e.status) or e.status == "Off") then return nil, "not a past member" end
+    local by = councilAuthorOk(record.by, sender, roster, e.at, now)
+    if not by then return nil, "invalid author" end
+    e.by = by
     if e.status == "Off" and now - e.at > ns.TALK_KEEP then return nil, "too old" end
     local past, k = ns.talkBook(db).past, e.name:lower()
     local old = past[k]

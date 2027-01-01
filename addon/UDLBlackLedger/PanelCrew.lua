@@ -271,13 +271,10 @@ function G.cwLearnDone(name)
     local hasMate = #(G.practice and G.practice.party or G.groupGuildmates()) > 0 or #(G.groupMates and G.groupMates() or {}) > 0
     if not x or not h or ns.sameName(x.who, h.who) or not hasMate or not ns.medalWorth(a.place, G.mdLevel()) or not b.slowMine or n < need then return 0 end
     local want, souls, waits = 0, 0, ""
-    if G.soulsOn() and ns.runBest(db, a.start, "learn", ns.pveNum(db, "learnSouls"), true) > 0 then
+    if ns.runBest(db, a.start, "learn", ns.pveNum(db, "learnSouls"), true) > 0 then
         want = ns.runBest(db, a.start, "learn", ns.pvePay(db, {key = "learnrun", souls = "learnSouls", per = "day"}, G.serverNow(), "day"))
     end
-    if want > 0 then
-        souls = G.addRunSouls(want)
-        waits = G.soulsWait("learn|" .. tostring(a.start), want, souls, "Learning run", "runs")
-    end
+    souls, waits = G.soulsPay("learn|" .. tostring(a.start), want, "Learning run", "runs")
     local pay = souls > 0 and (": %d Souls. "):format(souls) .. ns.backAt(G.serverNow()) or ""
     G.alert("learnrun", ("%s learned %s with %s%s%s"):format(safeText(x.who), ns.CREW_WORD[x.role], safeText(h.who), pay, waits), {subject = "done" .. x.at})
     return souls
@@ -751,8 +748,8 @@ function G.cwRunHere(place, party, bosses)
     G.practice.party = party
     G.groupReset()
     ns.runs(db).active = nil
-    ns.runStart(db, time() - 600, place, "party", party)
-    for _, b in ipairs(bosses or {}) do ns.runBoss(db, b, time() - 60) end
+    ns.runStart(db, G.serverNow() - 600, place, "party", party)
+    for _, b in ipairs(bosses or {}) do ns.runBoss(db, b, G.serverNow() - 60) end
 end
 function G.cwRunLeft() ns.runs(db).active = nil; G.groupReset(); G.practice.party = nil end
 function G.practiceTonight()
@@ -860,7 +857,7 @@ function G.practiceLearn()
         G.gp = keep or G.groupBook()
         G.gp.slow, G.gp.slowMine = {[1] = 1, [2] = 1, [G.gp.token] = 1}, true
         local final = G.cwFinal(place)
-        ns.runBoss(db, final, time())
+        ns.runBoss(db, final, G.serverNow())
         local souls = G.cwLearnDone(final)
         line = souls > 0 and ("%s is dead: %d Souls for each of you, once a day"):format(final, souls) .. ". " .. ns.backAt(G.serverNow()) or final .. " is dead. Today's Souls were paid before" .. ". " .. ns.backAt(G.serverNow())
         G.cwRunLeft()
@@ -1129,7 +1126,7 @@ function G.needDraw()
     P.page(table.concat(lines, "\n"), function(text, seg)
         local e = at[text]
         if not e then return end
-        local m = roster[e.owner] or {}
+        local m = ns.rosterEntry(roster, e.owner) or {}
         local who = ns.stream and ns.stream.on and "" or (safeText(m.display or e.owner) .. ", ")
         if seg then seg.right = who .. ns.plural(ns.needLeft(e, now), "day") .. " left" end
         return function() P.picked = e.id; G.needDraw() end, nil,
@@ -1137,7 +1134,7 @@ function G.needDraw()
     end)
     local picked = P.picked and ns.pvePart(db, "needs")[P.picked]
     if picked and (picked.closed or picked.at + ns.NEED_DAYS * 86400 <= now) then picked, P.picked = nil, nil end
-    local mine = picked and ns.sameName(picked.owner, me)
+    local mine = picked and G.rosterIsMe(picked.owner)
     P.head:SetText(("%s. An ask stays %d days. Tick one to answer it"):format(ns.plural(#list, "ask"), ns.NEED_DAYS))
     P.kind:SetText(ns.NEED_KINDS[G.needKind or 1])
     -- Two rows at the foot: the box over the buttons.

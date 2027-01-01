@@ -476,7 +476,9 @@ function ns.whisperRefuse(db, index, roll, now)
     assert(old.slot ~= "seventh", "The Seventh Whisper cannot be refused")
     assert(w.refusedOn ~= w.day, "You may refuse one whisper a day")
     w.refusedOn = w.day
-    local wsp = ns.whisperMake(old.slot, ns.whisperGaps(db, now), roll, old.text)
+    local as = (old.slot == "easy" and w.refuseRun >= ns.WHISPER_REFUSE_RUN) and "hard" or old.slot
+    local wsp = ns.whisperMake(as, ns.whisperGaps(db, now), roll, old.text)
+    wsp.slot = old.slot
     w.list[index] = wsp
     return wsp
 end
@@ -542,9 +544,18 @@ function ns.whisperLine(wsp)
     if type(wsp) ~= "table" then return "" end
     local need, have = tonumber(wsp.need) or 1, tonumber(wsp.have) or 0
     local slot = ns.WHISPER_SLOT_NAMES[wsp.slot] or tostring(wsp.slot or "")
+    local progress = ""
+    if not wsp.done and need > 1 then
+        progress = (", %d of %d"):format(math.min(have, need), need)
+        local zNeed = tonumber(wsp.zones) or 0
+        if zNeed > 1 then
+            local zHave = 0
+            for _ in pairs(type(wsp.seenZones) == "table" and wsp.seenZones or {}) do zHave = zHave + 1 end
+            progress = progress .. (", %d of %d zones"):format(math.min(zHave, zNeed), zNeed)
+        end
+    end
     -- 0.228.0: the count stands before the text, so a narrow tracker never cuts it off.
-    return ("%s %s%s: %s"):format(wsp.done and "[x]" or "[  ]", slot,
-        (not wsp.done and need > 1) and (", %d of %d"):format(math.min(have, need), need) or "", tostring(wsp.text or ""))
+    return ("%s %s%s: %s"):format(wsp.done and "[x]" or "[  ]", slot, progress, tostring(wsp.text or ""))
 end
 function ns.whisperCount(db)
     local done, all = 0, 0

@@ -130,20 +130,19 @@ local function keepWaitingHuntResult(db, r, sender, now)
     local wkey = tostring(r.id) .. "|" .. low(sender)
     local existing = db.waitingHuntResults[wkey]
     if existing and (tonumber(existing.r and existing.r.hunters) or 0) >= (tonumber(r.hunters) or 0) then return true end
+    if not existing then
+        local total, perSender, whoLow = 0, 0, low(sender)
+        for _, w in pairs(db.waitingHuntResults) do
+            total = total + 1
+            if low(w.sender) == whoLow then perSender = perSender + 1 end
+        end
+        if total >= HUNT_WAIT_MOST or perSender >= HUNT_WAIT_PER_SENDER then return false end
+    end
     db.waitingHuntResults[wkey] = {id = r.id, sender = sender, at = now, r = {
         schema = "udl.hunt-result", version = 1, id = r.id, by = r.by, place = r.place, title = r.title,
         from = r.from, to = r.to, at = r.at, kills = r.kills, hunters = r.hunters, top = r.top,
     }}
-    local perSender, total = {}, {}
-    local whoLow = low(sender)
-    for k, w in pairs(db.waitingHuntResults) do
-        local row = {at = tonumber(w.at) or 0, key = k, drop = function() db.waitingHuntResults[k] = nil end}
-        total[#total + 1] = row
-        if low(w.sender) == whoLow then perSender[#perSender + 1] = row end
-    end
-    ns.newestStay(perSender, HUNT_WAIT_PER_SENDER)
-    ns.newestStay(total, HUNT_WAIT_MOST)
-    return db.waitingHuntResults[wkey] ~= nil
+    return true
 end
 function ns.drainWaitingHuntResults(db, id, roster, now)
     local waiting = db.waitingHuntResults
@@ -177,16 +176,34 @@ function ns.receiveHunt(db, r, sender, roster, now)
         local kills, hunters, top = tonumber(r.kills), tonumber(r.hunters), {}
         if now < r.to or not kills or not hunters or kills < 0 or hunters < 0 or kills > 9999 or hunters > 500 then return nil, "invalid result" end
         local onFile = (e ~= nil and e.kind == ns.HUNT_KIND and not e.cancelled) or (h ~= nil and h.by ~= nil)
-        if not onFile then
+        local council = isHuntAuthority(nil, nil, sender, roster)
+        if not onFile and not council then
             if keepWaitingHuntResult(db, r, sender, now) then return "hunt-waiting", r.id end
             return nil, "invalid result"
         end
         if not isHuntAuthority(e, h, sender, roster) then return nil, "only the hunt maker or an Officer reports a hunt result" end
-        if not h then h = entry(db, e or r); h.by = e and e.organizer or nil end
+        if not h then
+            h = entry(db, e or r)
+            h.by = e and e.organizer or nil
+            if not e then
+                h.from1 = low(sender)
+                local rows = {}
+                for id, x in pairs(ns.hunts(db)) do
+                    if x.from1 == h.from1 and not (db.events and db.events[id]) then rows[#rows+1] = {at = x.from, key = id, drop = function() ns.hunts(db)[id] = nil end} end
+                end
+                ns.newestStay(rows, ns.HUNT_UNKNOWN)
+                if not ns.hunts(db)[r.id] then return nil, "too many hunts" end
+            end
+        end
         if h.res and h.res.hunters >= hunters then return "hunt-known", h.id end
         for name, n in tostring(r.top or ""):gmatch("([^:;]+):(%d+)") do if #top < 5 then top[#top+1] = {name = name:sub(1, 48), kills = tonumber(n)} end end
         h.res = {kills = kills, hunters = hunters, top = top}
         return "hunt", h.id
+    end
+    -- Only members signed up as Coming count when sign-ups for this hunt are known.
+    local signups = db.signups and db.signups[r.id]
+    if type(signups) == "table" and next(signups) ~= nil and ns.huntSigned(db, r.id, sender) ~= "Coming" then
+        return nil, "not signed up"
     end
     if not h then
         h = entry(db, r)
@@ -225,8 +242,8 @@ function ns.huntScore(h)
             by[k.by].kills = by[k.by].kills + 1
         end
     end
-    -- One who was there heard of more hunters than you did.
-    if h.res and h.res.hunters > hunters then kills, hunters, board = h.res.kills, h.res.hunters, {unpack(h.res.top)} end
+    -- An official result from the hunt maker or an Officer stands over individual lists.
+    if h.res then kills, hunters, board = h.res.kills, h.res.hunters, {unpack(h.res.top)} end
     table.sort(board, function(a, b) if a.kills ~= b.kills then return a.kills > b.kills end return a.name < b.name end)
     return kills, board, hunters
 end
@@ -250,7 +267,10 @@ end
 -- What the War Chronicle says of the hunts that ended in the week.
 function ns.huntChronicle(db, from, to, now, hidden)
     local list, out = {}, {}
-    for _, h in pairs(ns.hunts(db)) do if h.to >= from and h.to < to and now >= h.to + ns.HUNT_SETTLE and (ns.huntScore(h)) > 0 then list[#list+1] = h end end
+    for _, h in pairs(ns.hunts(db)) do
+        local known = (db.events and db.events[h.id] ~= nil) or h.res ~= nil
+        if known and h.to >= from and h.to < to and now >= h.to + ns.HUNT_SETTLE and (ns.huntScore(h)) > 0 then list[#list+1] = h end
+    end
     table.sort(list, function(a, b) if a.to ~= b.to then return a.to < b.to end return a.id < b.id end)
     for i, h in ipairs(list) do out[i] = ns.huntResult(h, hidden) .. "." end
     return out

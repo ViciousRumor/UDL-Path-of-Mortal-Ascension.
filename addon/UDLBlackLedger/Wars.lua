@@ -55,13 +55,21 @@ function ns.blacklistInGuild(db, guild, now)
     local out, seen = {}, {}
     local gw = type(db) == "table" and type(db.guildWar) == "table" and type(db.guildWar.enemies) == "table" and db.guildWar.enemies or nil
     local pw = type(db) == "table" and type(db.war) == "table" and type(db.war.enemies) == "table" and db.war.enemies or nil
+    local function enemyGuild(tbl, key)
+        if not tbl then return nil end
+        for k, v in pairs(tbl) do
+            if type(v) == "table" and short(k):lower() == key and type(v.guild) == "string" and v.guild ~= "" then
+                return v.guild
+            end
+        end
+    end
     for _, e in ipairs(ns.blacklistNow(db, now)) do
         local name = short(e.name)
         local key = name:lower()
         if not seen[key] then
             local eg = e.guild
-            if (not eg or eg == "") and gw and type(gw[name]) == "table" then eg = gw[name].guild end
-            if (not eg or eg == "") and pw and type(pw[name]) == "table" then eg = pw[name].guild end
+            if not eg or eg == "" then eg = enemyGuild(gw, key) end
+            if not eg or eg == "" then eg = enemyGuild(pw, key) end
             if type(eg) == "string" and eg ~= "" and ns.sameGuild(eg, guild) then
                 seen[key] = true
                 out[#out + 1] = name
@@ -347,9 +355,10 @@ function ns.receiveWarTag(db, record, sender, roster, now)
     local g = db.guildWar
     local e = type(g) == "table" and type(g.enemies) == "table" and g.enemies[short(record.enemy)]
     if not e or e.lastKillDuel or not ns.sameName(e.lastKillBy or "", short(sender)) or (e.lastKillAt or 0) < now - 600 then return nil, "no such kill" end
-    if trim(e.guild) ~= "" then return nil, "the game showed this enemy's guild" end
+    if trim(e.guild) ~= "" and not e.lastKillNoGuild then return nil, "the game showed this enemy's guild" end
     if not ns.warOn(db, record.guild) then return nil, "no war on that guild" end
     e.guild = trim(record.guild)
+    e.lastKillNoGuild = nil
     -- 0.255.0: a tag is for the kill that was told, so a kill in a battleground stays one.
     return "war-tag", ns.warNoteEvent(db, {kind = "kill", enemy = record.enemy, guild = record.guild, zone = record.zone, bg = e.lastKillBg and 1 or nil}, sender, now)
 end

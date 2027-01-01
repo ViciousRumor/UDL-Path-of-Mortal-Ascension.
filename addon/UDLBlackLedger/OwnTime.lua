@@ -110,7 +110,7 @@ ns.addPveRecord("udl.reap", {feature = "reaping", keep = 7 * 86400, heard = "rea
     local list = ns.reaping(db).list
     for k, x in pairs(list) do if x.week ~= r.week then list[k] = nil end end
     local old = list[low(ctx.who)]
-    if old and old.at > r.at then return r.week, "known" end
+    if old and (old.at > r.at or (old.at == r.at and (old.score == 0 or (score > 0 and old.score >= score)))) then return r.week, "known" end
     list[low(ctx.who)] = {by = ctx.who, week = r.week, score = score, at = r.at}
     return r.week, old and old.score == score and "known" or "new"
 end})

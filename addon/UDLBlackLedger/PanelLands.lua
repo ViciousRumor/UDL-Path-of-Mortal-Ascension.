@@ -8,7 +8,7 @@ function G.ldLevel() return G.practice and G.practice.ldLevel or G.intelLevel("p
 function G.ldLevelOf(name)   -- a guild member's level, as the roster has it
     if G.practice and G.practice.ldLevels and G.practice.ldLevels[ns.lowName(name)] then return G.practice.ldLevels[ns.lowName(name)] end
     if ns.sameName(name, me) then return G.ldLevel() end
-    local m = roster[ns.shortName(name)]
+    local m = ns.rosterEntry(roster, name)
     return m and tonumber(m.level)
 end
 function G.ldSide()
@@ -227,18 +227,14 @@ function G.ldZoneHeard(info)
 end
 -- A quest was handed in: does it count here? Returns the Souls it paid.
 function G.ldQuest(id, map, zone)
-    if not (G.ldOn("zoneweek") and G.soulsOn()) or G.inInstance() then return 0 end
+    if not G.ldOn("zoneweek") or G.inInstance() then return 0 end
     local w = G.ldMyWeek()
     if not (w and (w.map and map == w.map or tostring(zone):lower() == w.name:lower())) then return 0 end
     local now = G.serverNow()
     local want = ns.pvePay(db, ns.ZONE_PAY, now, "q" .. tostring(id))
-    local n = 0
-    if want > 0 then
-        n = G.addSouls(want) or 0
-        local waits = G.soulsWait("zoneq|" .. tostring(id), want, n, "Zone of the week", "all")
-        if n > 0 or waits ~= "" then
-            G.alert("zonequest", ("%s for a quest in %s, the Zone of the week. %d of %d today%s"):format(n > 0 and ns.plural(n, "Soul") or "Quest", w.name, ns.pvePaid(db, ns.ZONE_PAY, now), ns.pveNum(db, "zoneQuests"), waits), {subject = "q" .. tostring(id)})
-        end
+    local n, waits = G.soulsPay("zoneq|" .. tostring(id), want, "Zone of the week", "all")
+    if n > 0 or waits ~= "" then
+        G.alert("zonequest", ("%s for a quest in %s, the Zone of the week. %d of %d today%s"):format(n > 0 and ns.plural(n, "Soul") or "Quest", w.name, ns.pvePaid(db, ns.ZONE_PAY, now), ns.pveNum(db, "zoneQuests"), waits), {subject = "q" .. tostring(id)})
     end
     return n
 end
@@ -302,7 +298,7 @@ function G.ldCampTick()
     G.ldCampAt = time()
     local c = not G.practice and G.ldCampHere() or nil
     if not c then G.ldSit = nil return end
-    if db.shareLocation == false and not ns.sameName(c.name, me) then G.ldSit = nil return end
+    if G.locationPaused() then G.ldSit = nil return end
     local s, now = G.ldSit, G.serverNow()
     if not s or s.key ~= c.key then s = {key = c.key, told = 0}; G.ldSit = s end
     if now - s.told >= ns.CAMP_TELL then s.told = now; G.pvePost("udl.camp-sit", {of = c.name}) end
@@ -312,13 +308,10 @@ function G.ldCampTick()
     if s.since and now - s.since >= ns.CAMP_SIT then return G.ldCampPay(with) end
 end
 function G.ldCampPay(with)
-    if not G.soulsOn() then return 0 end
     local now = G.serverNow()
     local want = ns.pvePay(db, ns.CAMP_PAY, now, "day")
-    local n = 0
+    local n, waits = G.soulsPay("camp|" .. ns.dayKey(now), want, "Guild campfire", "all")
     if want > 0 then
-        n = G.addSouls(want) or 0
-        local waits = G.soulsWait("camp|" .. ns.dayKey(now), want, n, "Guild campfire", "all")
         local pay = n > 0 and ": " .. ns.plural(n, "Soul") .. ". " .. ns.backAt(now) or ""
         G.alert("guildcamp", "You sat at a campfire with " .. with .. pay .. waits, {subject = "paid"})
         G.ldCampDraw()
@@ -462,15 +455,17 @@ function G.ldInvite(name)
     assert(G.ldOn("boundfive"), G.pveOffLine("boundfive"))
     local mine = G.ldBound()
     assert(not mine or #mine < ns.BOUND_MOST, "Your Bound five is full")
-    assert(not ns.sameName(name, me), "Pick someone else")
-    for _, b in ipairs(mine or {}) do assert(not ns.sameName(b.name, name), name .. " is already in") end
-    local m = roster[ns.shortName(name)]
-    assert(m, name .. " is not in the guild")
-    assert(m.online, name .. " is offline")
+    local m, rkey, amb = ns.rosterEntry(roster, name)
+    assert(not amb, "More than one guild member is named " .. tostring(name) .. ". Use their full name")
+    assert(m, tostring(name) .. " is not in the guild")
+    local target = ns.shortName(rkey or name)
+    assert(not ns.sameName(target, me), "Pick someone else")
+    for _, b in ipairs(mine or {}) do assert(not ns.sameName(b.name, target) and not ns.sameName(b.name, name), target .. " is already in") end
+    assert(m.online, target .. " is offline")
     if not mine then G.ldBoundPost(ns.shortName(me) .. "-" .. G.serverNow(), true) end
     local group = ns.pvePart(db, "bound")[ns.lowName(me)].group
-    if not G.practice then G.pvePost("udl.bound-ask", {group = group}, {[ns.shortName(name)] = true}) end
-    return "You asked " .. ns.shortName(name)
+    if not G.practice then G.pvePost("udl.bound-ask", {group = group}, {[target] = true}) end
+    return "You asked " .. target
 end
 function G.ldAskNow()
     local a = G.ldOn("boundfive") and ns.pve(db).boundask

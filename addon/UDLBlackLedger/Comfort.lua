@@ -72,7 +72,7 @@ ns.HEARD_VIEWS = {
     guildnotices = {"udl.guild-notice", "udl.notice"}, polls = {"udl.poll", "udl.vote"}, ask = {"udl.question", "udl.answer"},
     roster = {"udl.hello", "udl.skills", "udl.vouch"}, bounties = {"udl.bounty", "udl.guild-bounty"}, guildmap = {"udl.chart", "udl.zone", "udl.warfront", "udl.warcamp"},
     standings = {"udl.week-stats", "udl.totals", "udl.reap"}, warroom = {"udl.war", "udl.kos", "udl.battle", "udl.after"}, battlegrounds = {"udl.warband", "udl.after"},
-    intel = {"udl.tip", "udl.sights", "udl.kos"}, runs = {"udl.raid", "udl.boss", "udl.learn"}, handbook = {"udl.ruling"},
+    intel = {"udl.tip", "udl.sights", "udl.kos"}, runs = {"udl.raid", "udl.boss", "udl.learn", "udl.run", "udl.ghost", "udl.gather"}, handbook = {"udl.ruling"},
     chronicle = {"udl.chronicle"}, recruitment = {"udl.recruit", "udl.ad-post", "udl.brought"}, blooding = {"udl.blooding"},
     worldpvp = {"udl.call", "udl.war-event", "udl.kos", "udl.mercy"}, wars = {"udl.war-event", "udl.war-declare", "udl.war-truce", "udl.battle", "udl.blacklist"}, warchronicle = {"udl.war-chronicle", "udl.war-event"},
     grounds = {"udl.war-event", "udl.grounds-pick", "udl.presence"}, season = {"udl.war-event", "udl.season-set"}, hunted = {"udl.hunted"},
@@ -165,6 +165,7 @@ ns.AFTER_MOST = 80              -- maximum fights kept in db.pve.after
 -- Memory-only per-member vote deduplication and live-fight tracking: never written to SavedVariables.
 local afterSeen = setmetatable({}, {__mode = "k"})
 local afterLive = setmetatable({}, {__mode = "k"})
+local afterBy = setmetatable({}, {__mode = "k"})
 local function afterPlace(text)
     text = type(text) == "string" and text:gsub("[%c|]", " "):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "") or ""
     return text ~= "" and #text <= 40 and text or nil
@@ -183,7 +184,7 @@ local function afterFindFight(all, where, ended)
     all[k] = e
     return k, e, true
 end
-local function afterCap(all, now)
+local function afterCap(all, now, byMap)
     local cutoff = now and (now - ns.AFTER_KEEP * DAY) or nil
     local count = 0
     for k, e in pairs(all) do
@@ -194,12 +195,52 @@ local function afterCap(all, now)
             count = count + 1
         end
     end
-    if count > ns.AFTER_MOST and ns.newestStay then
-        local rows = {}
-        for k, e in pairs(all) do
-            rows[#rows + 1] = {at = tonumber(e.ended) or 0, key = k, drop = function() all[k] = nil end}
+    if byMap then
+        for who, mine in pairs(byMap) do
+            local any = false
+            for fk in pairs(mine) do
+                if all[fk] then any = true else mine[fk] = nil end
+            end
+            if not any then byMap[who] = nil end
         end
-        ns.newestStay(rows, ns.AFTER_MOST)
+    end
+    while count > ns.AFTER_MOST do
+        local dropKey, dropAt, most = nil, nil, 0
+        if byMap then
+            for _, mine in pairs(byMap) do
+                local n = 0
+                for fk in pairs(mine) do if all[fk] then n = n + 1 end end
+                if n > most then
+                    most = n
+                    dropKey, dropAt = nil, nil
+                end
+                if n == most and n > 0 then
+                    for fk in pairs(mine) do
+                        local e = all[fk]
+                        if e then
+                            local at = tonumber(e.ended) or 0
+                            if not dropKey or at < dropAt or (at == dropAt and fk < dropKey) then
+                                dropKey, dropAt = fk, at
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        if not dropKey then
+            for fk, e in pairs(all) do
+                local at = tonumber(e.ended) or 0
+                if not dropKey or at < dropAt or (at == dropAt and fk < dropKey) then
+                    dropKey, dropAt = fk, at
+                end
+            end
+        end
+        if not dropKey then break end
+        all[dropKey] = nil
+        if byMap then
+            for _, mine in pairs(byMap) do mine[dropKey] = nil end
+        end
+        count = count - 1
     end
 end
 local function afterOwnBook(db, create)
@@ -254,6 +295,7 @@ function ns.afterClean(db, now, resetSession)
     if resetSession then
         afterSeen[db] = nil
         afterLive[db] = nil
+        afterBy[db] = nil
     end
     if type(db.pve) ~= "table" then return end
     afterOwnCap(db, now)
@@ -281,7 +323,7 @@ function ns.afterClean(db, now, resetSession)
             if ended > (f.ended or 0) then f.ended = ended end
         end
     end
-    afterCap(all, now)
+    afterCap(all, now, afterBy[db])
 end
 function ns.afterPart(db)
     local all = ns.pvePart(db, "after")
@@ -297,16 +339,42 @@ ns.addPveRecord("udl.after", {feature = "afterfight", keep = ns.AFTER_KEEP * DAY
     if ended > ctx.now + 300 or ended + ns.AFTER_KEEP * DAY < ctx.now or r.at > ended + ns.AFTER_WINDOW + 3600 then return nil, "out of time" end
     if not ns.idBind(db, pid, ctx.who, ctx.roster) then return nil, "that ID belongs to another member" end
     local all = ns.afterPart(db)
-    local fk, f, created = afterFindFight(all, where, ended)
     local live = afterLive[db]
     if not live then live = {}; afterLive[db] = live end
+    local seen = afterSeen[db]
+    if not seen then seen = {}; afterSeen[db] = seen end
+    local byMap = afterBy[db]
+    if not byMap then byMap = {}; afterBy[db] = byMap end
+    local whoKey = tostring(ctx.who or pid):lower()
+    -- Check if this member already voted for a nearby fight at the same place (covers end-time drift across the tally window).
+    local fk, f, created
+    for fk2, voters in pairs(seen) do
+        local pv = voters[whoKey]
+        local e2 = all[fk2]
+        if pv and type(e2) == "table" and e2.place == where
+            and math.abs((pv.ended or e2.ended or 0) - ended) <= 2 * ns.AFTER_SAME then
+            fk, f, created = fk2, e2, false
+            break
+        end
+    end
+    if not fk then
+        for k, e in pairs(all) do
+            if type(e) == "table" and type(e.well) == "table" and e.place == where and math.abs((e.ended or 0) - ended) <= ns.AFTER_SAME then
+                fk, f, created = k, e, false
+                break
+            end
+        end
+    end
+    if not fk then
+        local mine = byMap[whoKey]
+        if not mine then mine = {}; byMap[whoKey] = mine end
+        fk, f, created = afterFindFight(all, where, ended)
+        mine[fk] = true
+    end
     if created then live[fk] = true end
     -- A fight whose count was loaded from the saved file takes no more peer answers (prevents reload recounting).
     if not ctx.own and not live[fk] then return fk, "known" end
-    local seen = afterSeen[db]
-    if not seen then seen = {}; afterSeen[db] = seen end
     seen[fk] = seen[fk] or {}
-    local whoKey = tostring(ctx.who or pid):lower()
     local prev = seen[fk][whoKey] or (ctx.own and ns.afterMine(db, pid, where, ended) or nil)
     if prev then
         if prev.well == well and prev.wrong == wrong then
@@ -333,7 +401,7 @@ ns.addPveRecord("udl.after", {feature = "afterfight", keep = ns.AFTER_KEEP * DAY
         own[fk] = {place = where, ended = ended, well = well, wrong = wrong}
         afterOwnCap(db, ctx.now)
     end
-    afterCap(all, ctx.now)
+    afterCap(all, ctx.now, byMap)
     return fk, "after"
 end})
 -- The answers for one fight: the same place, ended within the window of each other.

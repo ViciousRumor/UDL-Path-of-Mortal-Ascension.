@@ -325,9 +325,12 @@ function ns.receiveCommunity(db, json, record, sender, me, roster)
         db.newsJson[record.key] = ns.minify(json)
         return "news", added and record.key or nil
     elseif record.schema == "udl.poll" then
-        if not (type(record.id) == "string" and #record.id <= 80 and type(record.question) == "string" and #record.question <= 300
+        if not (type(record.id) == "string" and #record.id <= 80 and type(record.question) == "string"
+            and trim(record.question) ~= "" and letters(record.question) <= 200 and #record.question <= 800
             and type(record.options) == "table" and #record.options >= 2 and #record.options <= 6 and type(record.postedAt) == "string") then return nil, "invalid poll" end
-        for _, o in ipairs(record.options) do if type(o) ~= "string" or #o > 120 then return nil, "invalid poll" end end
+        for _, o in ipairs(record.options) do
+            if type(o) ~= "string" or trim(o) == "" or letters(o) > 40 or #o > 160 then return nil, "invalid poll" end
+        end
         if not (ns.sameName(record.by, sender) and council) then return nil, "only Inner Council asks the guild" end
         db.polls = db.polls or {}
         local old = db.polls[record.id]
@@ -346,12 +349,24 @@ function ns.receiveCommunity(db, json, record, sender, me, roster)
         ns.newestStay(closedRows, ns.POLLS_MOST or 100)
         return "poll", record.id
     elseif record.schema == "udl.vote" then
-        if not (type(record.pollId) == "string" and type(record.choice) == "number" and type(record.votedAt) == "string") then
+        if not (type(record.pollId) == "string" and type(record.choice) == "number"
+            and record.choice == math.floor(record.choice) and record.choice >= 1 and record.choice <= 6
+            and type(record.votedAt) == "string") then
             return nil, "invalid vote"
         end
         if not ns.sameName(record.voter, sender) then return nil, "not the sender's own vote" end
         local poll = db.polls and db.polls[record.pollId]
-        if poll and (poll.closed or record.choice < 1 or record.choice > #poll.options) then return nil, "poll closed or no such choice" end
+        if poll then
+            if record.choice > #poll.options then return nil, "poll closed or no such choice" end
+            if poll.closed then
+                local closedAt = type(poll.closedAt) == "string" and poll.closedAt or nil
+                local closeSec = closedAt and ns.isoToTime and ns.isoToTime(closedAt) or nil
+                local nowSec = GetServerTime and GetServerTime() or (time and time() or 0)
+                if not closedAt or record.votedAt > closedAt or (closeSec and nowSec > closeSec + 86400) then
+                    return nil, "poll closed or no such choice"
+                end
+            end
+        end
         db.votes = db.votes or {}
         db.votes[record.pollId] = db.votes[record.pollId] or {}
         local old = db.votes[record.pollId][key(sender)]

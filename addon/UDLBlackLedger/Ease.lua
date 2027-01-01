@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.288.0"] = "Souls wait cleanly when full or off, two-word names work across screens, Streamer Mode runs faster and the Test Helper uses a shorter checklist",
     ["0.287.0"] = "Reliability, rank checks, two-word names, privacy, Streamer Mode, speed, screen layouts and the Test Helper are all improved",
     ["0.286.0"] = "Older Paths stay kept, surname and accented names sync cleanly, Upper Blackrock Spire tracks on its own and Drill reminders work",
     ["0.285.0"] = "Open What Inner Council can see in the Handbook to learn who receives your records and concerns",
@@ -116,10 +117,12 @@ function ns.pathSent(db, courier, roster)
     if courier and db.myPlan.delivery then
         local delivered, waiting, refused = courier.status(db.myPlan.delivery)
         for _, name in ipairs(delivered or {}) do
-            if roster[name] and roster[name].rank == "Inner Council" then return true end
+            local m = ns.rosterEntry and ns.rosterEntry(roster, name) or roster[name]
+            if m and m.rank == "Inner Council" then return true end
         end
         for _, name in ipairs(waiting or {}) do
-            if roster[name] and roster[name].rank == "Inner Council" then return ns.PATH_WAIT_LINE end
+            local m = ns.rosterEntry and ns.rosterEntry(roster, name) or roster[name]
+            if m and m.rank == "Inner Council" then return ns.PATH_WAIT_LINE end
         end
         if refused and #refused > 0 then return ns.PATH_REFUSED_LINE end
     end
@@ -336,23 +339,43 @@ function ns.shoppingList(ui, usesMana)
     for _, n in ipairs(type(ui.shopAdd) == "table" and ui.shopAdd or {}) do add(n) end
     return out
 end
-function ns.shoppingAdd(ui, name)
-    name = cleanLink(name):sub(1, 60)
-    if name == "" then return nil end
+local function shopName(name)
+    local s = tostring(name or "")
+    return cleanLink(s:match("%[(.-)%]") or s)
+end
+function ns.shoppingAdd(ui, name, usesMana)
+    name = shopName(name):sub(1, 60)
+    if name == "" then return nil, "empty" end
     ui.shopAdd = type(ui.shopAdd) == "table" and ui.shopAdd or {}
-    if ui.shopOff then ui.shopOff[name:lower()] = nil end
-    for _, n in ipairs(ui.shopAdd) do if n:lower() == name:lower() then return name end end
-    if #ui.shopAdd >= ns.SHOPPING_MAX then return nil end
+    local key = name:lower()
+    if ui.shopOff and ui.shopOff[key] then
+        if #ns.shoppingList(ui, usesMana) >= ns.SHOPPING_MAX then return nil, "full" end
+        ui.shopOff[key] = nil
+    end
+    for _, n in ipairs(ns.shoppingList(ui, usesMana)) do if n:lower() == key then return name end end
+    if #ns.shoppingList(ui, usesMana) >= ns.SHOPPING_MAX then return nil, "full" end
+    for _, n in ipairs(ui.shopAdd) do if n:lower() == key then return name end end
     ui.shopAdd[#ui.shopAdd+1] = name
     return name
 end
 function ns.shoppingRemove(ui, name)
-    local k = cleanLink(name):lower()
-    if k == "" then return nil end
-    for i, n in ipairs(type(ui.shopAdd) == "table" and ui.shopAdd or {}) do if n:lower() == k then table.remove(ui.shopAdd, i); return n end end
-    ui.shopOff = type(ui.shopOff) == "table" and ui.shopOff or {}
-    ui.shopOff[k] = true
-    return name
+    local raw = shopName(name)
+    local k = raw:lower()
+    if k == "" then return nil, "empty" end
+    for i, n in ipairs(type(ui.shopAdd) == "table" and ui.shopAdd or {}) do
+        if n:lower() == k then table.remove(ui.shopAdd, i); return n end
+    end
+    for _, list in ipairs({ns.SHOPPING_DEFAULT, ns.SHOPPING_MANA}) do
+        for _, n in ipairs(list) do
+            if n:lower() == k then
+                if ui.shopOff and ui.shopOff[k] then return nil, "missing" end
+                ui.shopOff = type(ui.shopOff) == "table" and ui.shopOff or {}
+                ui.shopOff[k] = true
+                return n
+            end
+        end
+    end
+    return nil, "missing"
 end
 
 -- Hover help: one line for every button ---------------------------------------------------------------------
@@ -412,6 +435,7 @@ Appear on the Leaderboard	Shows or hides your name on the Leaderboard.
 Goal	Chooses what is counted toward the goal.
 Set the goal	Sets this week's guild goal. Inner Council.
 Thank	Thanks a guildmate who helped you today.
+lfg|For	Chooses what you are up for.
 For	Chooses what you are up for.
 I'm ready	Puts you on the list for 30 minutes, or takes you off.
 Start a run	List a dungeon on Looking for group. Timing starts when you enter.
@@ -480,12 +504,14 @@ Answer	Sends your answer from the box.
 Tips for	Chooses the enemy class the tips are for.
 Post tip	Shares the tip in the box with the guild.
 Next warband	Shows the next warband.
-Placing	Stops placing marks.
+intel|Placing	Stops placing marks.
+intel|Pin mode: on	Stops placing marks.
+Pin mode	Lets you place a mark by selecting the map.
 Place a mark	Lets you place a mark by selecting the map.
 Warn me here	Warns you 15 minutes before many enemies are expected in this zone.
 Stop warning here	Stops the early warning for this zone.
 New warband	Makes a battleground group with role slots.
-For	Chooses the battleground, or what you are up for.
+battlegrounds|For	Chooses the battleground.
 Join	Signs you up for this warband.
 Leave	Takes you off this warband.
 Invite all	Invites every signed member. Its leader only.
@@ -682,6 +708,7 @@ Withdraw	Takes back your bounty.
 Remove	Removes this bounty. Inner Council.
 Pledge gold	Pledges the gold in the box. 0 takes it back. You mail it yourself after the claim.
 Mark paid	Records that you paid the hunter by mail. The addon moves no gold.
+bounties|Placing	Chooses which ranks may place bounties. Inner Council.
 Placing	Chooses which ranks may place bounties. Inner Council.
 Lasts	Chooses how long the bounty stays open.
 Place bounty	Places the bounty. You pay the hunter by mail.
@@ -691,7 +718,7 @@ Give activity	Gives the activity to the named Recruit.
 Acknowledge	Acknowledges the report.
 Send report	Sends your report on this activity.
 Seal	Adds your seal. Three seals approve: the Arch Lich and two Officers.
-Name Gatekeeper	Names who hears concerns. An empty box names nobody. It needs three seals.
+Name Gatekeeper	Names the Officer who hears concerns. An empty box names nobody. It needs three seals.
 Propose seat list	Proposes who holds the seats. It needs three seals.
 Share Mentor note	Lets the Squire read their Mentor's note.
 Send note to Inner Council	Sends your Mentor note to Inner Council.
@@ -707,9 +734,10 @@ Close	Closes this box.
 ]=])
 ns.BUTTON_HELP["Call to arms"] = ns.BUTTON_HELP["Call to Arms"]
 ns.BUTTON_HELP["Kill on sight"] = ns.BUTTON_HELP["Kill on Sight"]
--- The line for a button: by its first name, then by what it reads now.
+-- The line for a button: by what it reads now, then by its first name.
 function ns.buttonHelp(view, first, now)
-    for _, label in ipairs({first, now}) do
+    for i = 1, 2 do
+        local label = i == 1 and now or first
         if type(label) == "string" and label ~= "" then
             local head = label:match("^(.-):") or label
             local line = ns.BUTTON_HELP[tostring(view) .. "|" .. label] or ns.BUTTON_HELP[label]

@@ -55,12 +55,11 @@ end
 -- quiet: the member stopped it, so the answer is in chat already.
 function G.reapOver(quiet)
     local auto = (ns.reaping(db).now or {}).auto
-    local o = ns.reapEnd(db, G.serverNow(), G.soulsOn())
+    local o = ns.reapEnd(db, G.serverNow(), true)
     if not o then return nil end
     if auto and not (o.first or o.beat) then quiet = true end   -- one you did not start only speaks up for a new best
-    local want = o.souls
-    o.souls = G.addSouls(want) or 0   -- what the day's top let through is what is said
-    local waits = G.soulsWait("reap|" .. tostring(o.start), want, o.souls, "The Reaping", "all")
+    local got, waits = G.soulsPay("reap|" .. tostring(o.start), o.souls, "The Reaping", "all")
+    o.souls = got   -- what the day's top let through is what is said
     if not quiet or o.souls > 0 or waits ~= "" then
         local reset = o.souls > 0 and ". " .. ns.backAt(G.serverNow()) or ""
         G.alert("reaping", ns.reapWords(o) .. reset .. waits, {subject = "reap" .. o.start})
@@ -77,8 +76,10 @@ function G.reapHeard(text, sender)
     local start = ns.reapRead(text)
     if not (start and db and me) then return nil end
     local by = ns.shortName(sender)
-    if ns.sameName(by, ns.shortName(me)) then G.groupBook().out.reap = nil return "reap" end
-    if not (G.reapOn() and roster[by]) or math.abs(G.serverNow() - start) > ns.REAP_JOIN or G.reapNow() and not G.reapAlone() then return "reap" end
+    if G.rosterIsMe(by) then G.groupBook().out.reap = nil return "reap" end
+    local m, key = ns.rosterEntry(roster, by)
+    if not (G.reapOn() and m) or math.abs(G.serverNow() - start) > ns.REAP_JOIN or G.reapNow() and not G.reapAlone() then return "reap" end
+    by = key
     if G.reapAsk and G.reapAsk.by == by and G.reapAsk.start == start then return "reap" end
     G.reapAsk = {by = by, start = start}
     if G.handsOn() and pcall(G.reapJoin) then
@@ -169,7 +170,8 @@ function G.reapStand(rows)
     if not at then return end
     local now, add = G.serverNow(), {"The Reaping, this week's best scores:"}
     for _, x in ipairs(ns.reapBoard(db, now)) do
-        if #add <= 5 and roster[x.by] then add[#add+1] = ("  %d. %s - %d"):format(#add, safeText(x.by), x.score) end
+        local m = ns.rosterEntry(roster, x.by)
+        if #add <= 5 and m then add[#add+1] = ("  %d. %s - %d"):format(#add, safeText(m.display or x.by), x.score) end
     end
     if #add == 1 then add[2] = "  Nobody yet" end
     local week = ns.reapWeek(db, now)
@@ -190,7 +192,8 @@ function G.reapShare(now, force)
     if not withdraw and G.ntHeld() then return end
     if not (force or withdraw) and G.reapSentAt and math.abs(time() - G.reapSentAt) < 10 and not G.practice then return end
     G.reapSentAt = time()
-    if pcall(G.pvePost, "udl.reap", {week = week, score = want}) then b.sent = {week = week, score = want} end
+    local at = math.max(now, (b.sent and b.sent.at or 0) + 1)
+    if pcall(G.pvePost, "udl.reap", {week = week, score = want, at = at}) then b.sent = {week = week, score = want, at = at} end
 end
 function G.reapNews() end
 

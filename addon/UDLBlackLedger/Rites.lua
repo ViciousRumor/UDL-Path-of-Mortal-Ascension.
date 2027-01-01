@@ -300,10 +300,10 @@ function ns.riteKeep(db, rec, now)
     for _, g in ipairs(r.guild) do if g.id == rec.id then return false end end
     table.insert(r.guild, 1, rec)
     if ns.scribeLine then pcall(ns.scribeLine, db, "rite", rec, rec.leader, now) end
+    if ns.syncEarnedTitles then ns.syncEarnedTitles(db, now) end
     -- 0.253.0: one leader takes a third of the list at most.
     local n = 0
     for i = 1, #r.guild do if r.guild[i] and ns.sameName(r.guild[i].leader, rec.leader) then n = n + 1; if n > ns.RITE_LEADER_MOST then table.remove(r.guild, i); break end end end
-    if ns.syncEarnedTitles then ns.syncEarnedTitles(db, now) end
     local oldest = ns.riteWeek(now) - ns.RITE_WEEKS_KEPT
     for i = #r.guild, 1, -1 do
         local g = r.guild[i]
@@ -394,7 +394,22 @@ function ns.receiveRite(db, record, sender, roster, now, me)
         if rec.week then
             local wk = ns.weeklyRite and ns.weeklyRite(rec.week)
             local wkPlace = wk and listed(rec.place) == listed(wk.place)
-            if not (wk and wkPlace and ns.sameCards(rec.cards, wk.cards)) then rec.week = nil end
+            local cardsOk = false
+            if wk and wkPlace then
+                if ns.sameCards(rec.cards, wk.cards) then
+                    cardsOk = true
+                elseif has(wk.cards, "coin") then
+                    local coinCard = ns.riteCoin(rec.id, wk.cards)
+                    if coinCard then
+                        local baseCards = {}
+                        for _, k in ipairs(rec.cards) do
+                            if k ~= coinCard then baseCards[#baseCards + 1] = k end
+                        end
+                        cardsOk = #baseCards == #rec.cards - 1 and ns.sameCards(baseCards, wk.cards)
+                    end
+                end
+            end
+            if not cardsOk then rec.week = nil end
         end
         -- 0.268.0 (owner, Decide 293): the place of your own hand is what this addon knows. A door hand you never took in has none.
         local yours = hand ~= nil and hand.id == id

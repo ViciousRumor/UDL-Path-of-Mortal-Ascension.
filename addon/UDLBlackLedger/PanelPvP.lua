@@ -116,7 +116,11 @@ function G.bountyCards(rows, today)
             c.name:SetText(safeText(b.target))
             c.by:SetText("Placed by " .. safeText(b.placer))
             c.state:SetText(state)
-            c.gold:SetText(b.auto and G.autoPays(b) or (b.gold .. " gold"))
+            local totalGold = tonumber(b.gold) or 0
+            if b.guildwide and type(b.adds) == "table" then
+                for _, a in ipairs(b.adds) do totalGold = totalGold + (tonumber(a.gold) or 0) end
+            end
+            c.gold:SetText(b.auto and G.autoPays(b) or (totalGold .. " gold"))
             local fill, edge = picked and C.soft or C.panel, picked and C.gold or C.divider
             c.fill:Fit(G.lookNow().card); c.edge:Fit(G.lookNow().card)
             c.fill:SetColor(fill[1], fill[2], fill[3], 1); c.edge:SetColor(edge[1], edge[2], edge[3], 1)
@@ -647,7 +651,7 @@ function G.shareWar(kind, name, class, zone, guild, tags, extra)
     -- 0.87.0: battleground events are marked, so the Hierarchy can leave them out.
     local ikind = G.instanceKind()
     if ikind == "pvp" or ikind == "arena" then extra = extra or {}; extra.bg = 1 end
-    if ikind and ikind ~= "pvp" and ikind ~= "arena" then extra = extra or {}; extra.inst = 1 end
+    if not G.practice and ikind and ikind ~= "pvp" and ikind ~= "arena" then extra = extra or {}; extra.inst = 1 end
     -- 0.147.0: a kill or death in an accepted guild battle.
     if not ikind then extra = extra or {}; pcall(G.battleNote, kind, name, guild, extra) end
     -- 0.179.0: a kill that counts for a Guild hunt.
@@ -1060,11 +1064,28 @@ function G.soulsSettle()
     end
     return total
 end
--- What a reward that comes once did not pay because the day was full waits. Returns the words for its line.
+-- What a reward that comes once did not pay because the cap was full waits. Returns the words for its line.
 function G.soulsWait(key, want, got, label, kind, run)
-    local owed = ns.soulsOwe(ns.souls(db), key, (tonumber(want) or 0) - (tonumber(got) or 0), label, kind, run) or 0
-    if not G.soulsOn() then return "" end
-    return owed > 0 and (". " .. ns.plural(owed, "Soul") .. (owed == 1 and " waits" or " wait") .. " until " .. ns.dayTurn(G.serverNow()) .. ": today's are earned") or ""
+    local s, now = ns.souls(db), G.serverNow()
+    local owed = ns.soulsOwe(s, key, (tonumber(want) or 0) - (tonumber(got) or 0), label, kind, run) or 0
+    if not G.soulsOn() or owed <= 0 then return "" end
+    local dayCap, weekCap = ns.soulMost("soulsday"), ns.soulMost("soulsweek")
+    local dayFull = dayCap > 0 and ns.soulRoomUsed(s, "all", now) >= dayCap
+    local weekFull = weekCap > 0 and ns.earnedSince(s, ns.mondayStart(ns.mondayWeek(now))) >= weekCap
+    local subFull = (kind == "runs" or kind == "firstrun") and ns.soulMost("runsday") > 0 and ns.soulRoomUsed(s, "runs", now) >= ns.soulMost("runsday")
+    local why = (weekFull and not dayFull and not subFull) and "for Monday: this week's are earned" or ("until " .. ns.dayTurn(now) .. ": today's are earned")
+    return ". " .. ns.plural(owed, "Soul") .. (owed == 1 and " waits " or " wait ") .. why
+end
+-- Pay a reward that comes once and queue any unpaid part (cap or Souls off). Returns paid now, wait text.
+function G.soulsPay(key, want, label, kind, run)
+    want = math.floor(tonumber(want) or 0)
+    if want <= 0 then return 0, "" end
+    local got = 0
+    if kind == "runs" then got = G.addRunSouls(want) or 0
+    elseif kind == "unrested" then got = ns.unrested(G.addSoulsOnce, want) or 0
+    else got = G.addSoulsOnce(want) or 0 end
+    local wait = G.soulsWait(key, want, got, label, kind or "all", run)
+    return got, wait
 end
 
 function G.soulTick()
@@ -1102,7 +1123,8 @@ end
 function G.heartRun() G.timed("heartbeat", G.heartTick) end
 
 function G.heartSync()
-    local need = G.soulsOn() and db and db.ui and G.HEART_FILES[db.ui.heartbeat or "soft"] and ns.heartPace(G.nearCount(8))
+    local quiet = (db and db.ui and db.ui.sounds == false) or (G.hushed and G.hushed()) or (G.hushedSounds and G.hushedSounds())
+    local need = not quiet and G.soulsOn() and db and db.ui and G.HEART_FILES[db.ui.heartbeat or "soft"] and ns.heartPace(G.nearCount(8))
     if need then
         if not G.heartTicker and C_Timer and C_Timer.NewTicker then
             G.heartTicker = C_Timer.NewTicker(0.1, G.heartRun) or true
@@ -1113,7 +1135,9 @@ function G.heartSync()
 end
 
 function G.heartTick()
-    if not G.soulsOn() then G.heartNext = nil; G.heartStop(); return end
+    if not G.soulsOn() or (db and db.ui and db.ui.sounds == false) or (G.hushed and G.hushed()) or (G.hushedSounds and G.hushedSounds()) then
+        G.heartNext = nil; G.heartStop(); return
+    end
     local file = G.HEART_FILES[db.ui.heartbeat or "soft"]
     local pace = file and ns.heartPace(G.nearCount(8))
     if not pace then G.heartNext = nil; G.heartStop(); return end
@@ -1628,7 +1652,7 @@ function G.paintMap()
     pcall(G.painter.marks, "strike-world", WorldMapFrame, strike, size + 6)
     pcall(G.painter.marks, "strike-zone", BattlefieldMapFrame, strike, size + 4)
     -- Overlord's keeps and outposts, when Overlord runs: ours gold, Alliance blue, Horde red.
-    local sites = seen and db.ui.overlordSites ~= false and G.wfSites and ns.warfrontMarks(G.wfSites, G.myGuild()) or none
+    local sites = seen and G.featureOn("warfront") and db.ui.overlordSites ~= false and G.wfSites and ns.warfrontMarks(G.wfSites, G.myGuild()) or none
     pcall(G.painter.marks, "sites-world", WorldMapFrame, sites, size + 4)
     pcall(G.painter.marks, "sites-zone", BattlefieldMapFrame, sites, size + 2)
     -- 0.84.0: UDL's banner on grounds held last week, and the optional pressure tint.
@@ -1650,6 +1674,7 @@ function G.paintMap()
 end
 
 function G.warfrontTick()
+    if not G.featureOn("warfront") then G.wfSites, G.wfPrev = nil, nil; return end
     G.wfCount = (G.wfCount or 0) + 1
     if G.wfCount % 5 ~= 0 then return end
     local O = _G.Overlord
@@ -2689,7 +2714,7 @@ function G.shieldCheck(victim)
     local x = ns.shieldFor(victim, me, time(), ns.pveNum(db, "shieldminutes"))
     if not x then return end
     local souls = G.soulsOn() and not ns.soulsShut and ns.shieldPay(db, victim, #x.names, G.serverNow()) or 0
-    souls = ns.earnSouls(ns.souls(db), ns.soulRoom(ns.souls(db), "bonus", ns.killBest(db, victim, G.killAt(victim), souls), ns.soulMost("bonusday"), G.serverNow()), G.serverNow())
+    souls = souls > 0 and G.addBonusSouls(ns.killBest(db, victim, G.killAt(victim), souls)) or 0
     local who = #x.names <= 2 and table.concat(x.names, " and ") or ("%s and %d more"):format(x.names[1], #x.names - 1)
     G.alert("shield", ("Shield of the Fallen: you avenged %s%s"):format(who, souls > 0 and ". " .. ns.plural(souls, "Soul") or ""), {subject = x.names[1]})
     -- The War Oaths ask for a kill within 2 minutes, so only that earns the mark.
@@ -2703,8 +2728,8 @@ function G.shieldCheck(victim)
 end
 -- You were avenged: a small share for the fallen, once a day.
 function G.shieldFallen(rec)
-    local souls = G.featureOn("shield") and G.soulsOn() and ns.shieldFallen(db, rec, G.serverNow()) or 0
-    return G.addSouls(souls) or 0
+    local souls = G.featureOn("shield") and ns.shieldFallen(db, rec, G.serverNow()) or 0
+    return G.soulsPay("shieldfallen|" .. ns.dayKey(G.serverNow()), souls, "Shield of the Fallen", "all")
 end
 
 function G.buildValorSettings(ui)
@@ -2945,9 +2970,7 @@ end
 -- Bonus Souls for killing a ladder enemy: by their tier before the kill.
 function G.huntedBonus(victim, tier)
     if not (tier and tier > 0 and G.soulsOn()) or ns.soulsShut then return nil end   -- 0.230.1: a kill that pays nothing uses no bonus room
-    local bonus = ns.huntedSouls(tier)
-    local s = ns.souls(db)
-    bonus = ns.earnSouls(s, ns.soulRoom(s, "bonus", bonus, ns.soulMost("bonusday"), G.serverNow()), G.serverNow())
+    local bonus = G.addBonusSouls(ns.huntedSouls(tier))
     if bonus <= 0 then return nil end
     return ("%s %s slain: %d bonus Souls"):format(ns.tierName(tier), victim, bonus)
 end
@@ -3031,8 +3054,8 @@ function G.crownHook(x, sender)
         if not G.featureOn("wraith") then return end
         local w = ns.wraith(db)
         w.assists = w.assists + 1
-        local pays = G.soulsOn() and ns.soulTimes(s, "wraith|" .. x.enemy, ns.SOUL_SAME, G.serverNow())
-        local got = pays and ns.earnSouls(s, ns.soulRoom(s, "bonus", ns.WRAITH_SOULS, ns.soulMost("bonusday"), G.serverNow()), G.serverNow()) or 0
+        local pays = G.soulsOn() and not G.soulsFull("bonus") and ns.soulTimes(s, "wraith|" .. x.enemy, ns.SOUL_SAME, G.serverNow())
+        local got = pays and G.addBonusSouls(ns.WRAITH_SOULS, true) or 0
         G.alert("wraithassist", ns.crownText(x) .. (got > 0 and ": " .. ns.plural(got, "Soul") or ""), {subject = x.enemy})
         if w.assists >= ns.RESTLESS then G.markEarned(ns.earnMark(db, "restless", now)) end
         return
@@ -3123,7 +3146,7 @@ function G.crownTick()
     if not G.readable(pvpType) then pvpType = nil end
     local risky = ns.crownRisk(G.safeBool(UnitIsPVP, "player"), G.safeBool(IsResting), pvpType, inside)
     risky = risky and ns.crownLive(db, now, G.zoneName(), G.crownEnemyAt) ~= nil
-    if ns.crownMinute(db, me, now, risky) == "glory" and G.soulsOn() then
+    if ns.crownMinute(db, me, now, risky) == "glory" and G.soulsOn() and not G.soulsFull() then
         local s = ns.souls(db)
         if G.miAwake() and ns.soulTimes(s, "glory", ns.pveNum(db, "crownday"), G.serverNow()) then ns.earnSouls(s, ns.CROWN_SOULS, G.serverNow()) end
     end
@@ -3216,7 +3239,7 @@ end
 -- The Wraith Walk: from your death to your revival, every enemy you see is told to the guild as a Wraith sighting.
 function G.wraithBegin(killer)
     if not G.featureOn("wraith") then return end
-    local now = time()
+    local now = G.serverNow()
     if ns.wraithDeath(db, killer, now) then
         G.notice("sightings", ("Black Ledger: Wraith's Debt. %s has killed you %d times tonight. You will hear when they are near your corpse."):format(killer, ns.WRAITH_DEBT))
     end
@@ -3235,10 +3258,10 @@ function G.wraithSee(unit, name, class, guild, source)
     end
     if source == "nameplate" then
         G.can.ghostPlates = true
-        db.ui.ghostPlatesSeen = time()
+        db.ui.ghostPlatesSeen = G.serverNow()
         if db.ui.wraithPlates == false then return end
     end
-    local now = time()
+    local now = G.serverNow()
     if not ns.wraithSaw(db, walk, name, class, now) then return end
     if db.ui.wraithShare ~= false then
         G.shareWar("seen", name, class, G.zoneName(), guild, nil, {wraith = 1})
@@ -3254,7 +3277,7 @@ function G.wraithFinish()
     local walk = G.wraithWalk
     if not walk then return end
     G.wraithWalk = nil
-    local now = time()
+    local now = G.serverNow()
     local mins = ns.wraithEnd(db, walk, now)
     local led = ns.wraith(db).assists - (walk.assists or 0)
     G.alert("wraithwalk", ("Your Wraith Walk ends: %d min, %d seen, %d led to a kill. Rejoin the fight or hold back"):format(mins, walk.count or 0, led),
@@ -3270,13 +3293,14 @@ function G.wraithSay(extra)
     if low == "rejoin" or low == "hold" then
         assert(courier and G.guildOK(), G.guildWhy())
         local text = low == "rejoin" and "Rejoining the fight" or "Holding back"
-        courier.broadcast(ns.buildCrown(me, "wraith", {zone = G.zoneName(), text = text}, time()))
+        courier.broadcast(ns.buildCrown(me, "wraith", {zone = G.zoneName(), text = text}, G.serverNow()))
         return text .. ". " .. G.toldGuild()
     end
     assert(walk, "You are not walking as a Wraith.")
     assert(courier and G.guildOK(), G.guildWhy())
-    local text = ns.wraithWords(walk, G.zoneName(), time(), extra)
-    courier.broadcast(ns.buildCrown(me, "wraith", {zone = G.zoneName(), text = text}, time()))
+    local now = G.serverNow()
+    local text = ns.wraithWords(walk, G.zoneName(), now, extra)
+    courier.broadcast(ns.buildCrown(me, "wraith", {zone = G.zoneName(), text = text}, now))
     return "Wraith word: " .. text .. ". " .. G.toldGuild()
 end
 
@@ -3712,13 +3736,13 @@ end
 function G.onBondHeard(kind, r, own)
     local now = time()
     if kind == "bond-offer" then
-        if G.featureOn("pacts") and ns.sameName(r.to, me) then G.pactAsk(r.by) end
+        if G.featureOn("pacts") and G.rosterIsMe(r.to) then G.pactAsk(r.by) end
     elseif kind == "bond-pact" then
-        if G.featureOn("pacts") and r.new and (ns.sameName(r.a, me) or ns.sameName(r.b, me)) then
+        if G.featureOn("pacts") and r.new and (G.rosterIsMe(r.a) or G.rosterIsMe(r.b)) then
             G.alert("pactoffer", ("Blood Pact sworn: %s and %s"):format(r.a, r.b), {subject = r.a .. r.b})
         end
     elseif kind == "bond-unpact" then
-        if G.featureOn("pacts") and ns.sameName(r.partner, me) then G.vow = nil; G.alert("pactoffer", ("%s broke your Blood Pact"):format(r.by), {subject = r.by .. now}) end
+        if G.featureOn("pacts") and G.rosterIsMe(r.partner) then G.vow = nil; G.alert("pactoffer", ("%s broke your Blood Pact"):format(r.by), {subject = r.by .. now}) end
     elseif kind == "bond-warden-ask" then
         if G.featureOn("wardens") and not own and ns.huntedSeat(roster, me) then
             G.wardenAsk(r.by)
@@ -3726,7 +3750,7 @@ function G.onBondHeard(kind, r, own)
     elseif kind == "bond-warden-seal" then
         -- 0.260.0: another seat holder answered. The question about this member closes here too.
         if G.askNow and G.askNow.key == "warden" and G.askNow.who and ns.sameName(G.askNow.who, r.member) then G.askDone("warden") end
-        if G.featureOn("wardens") and ns.sameName(r.member, me) then
+        if G.featureOn("wardens") and G.rosterIsMe(r.member) then
             G.alert("wardenask", r.ok and ("%s approved you as a Warden of the Veil. Set your watch on the War Room"):format(r.by) or ("%s took you off the Wardens"):format(r.by), {subject = r.by .. now})
             if r.ok and G.handsOn() then G.handsAdd("watch", "Set your Warden watch", function() G.watchPick(); return true end) end
         end
@@ -8425,7 +8449,7 @@ function G.fieldCheckLine()
 end
 
 -- PvP cards (0.166.0, Vows.lua). On the Bone Deck and the Souls tracker. ---------------------------------------------------
-function G.vwOn() return db and db.ui and G.soulsOn() and G.featureOn("pvpcards") or false end
+function G.vwOn() return db and db.ui and G.featureOn("pvpcards") and (G.soulsOn() or ns.vowBook(db).hand ~= nil) or false end
 function G.vwHand() return G.vwOn() and (G.vwSample or ns.vowBook(db).hand) or nil end
 function G.vwDraw()
     if G.drawTracker then pcall(G.drawTracker, "souls") end
@@ -8481,10 +8505,9 @@ function G.vwEnd()
     local full, waits = false, ""
     if r.souls > 0 then
         local want = r.souls
-        r.souls = G.addSoulsOnce(want) or 0
-        waits = G.soulsWait("pvpcards|" .. tostring(r.at), want, r.souls, "PvP cards", "all")
-        full = r.souls <= 0 and waits == ""
-        G.soulSound("legendary")
+        r.souls, waits = G.soulsPay("pvpcards|" .. tostring(r.at), want, "PvP cards", "all")
+        full = r.souls <= 0 and waits == "" and G.soulsOn()
+        if G.soulsOn() then G.soulSound("legendary") end
     end
     G.vwDraw()
     return ns.vowRecordLine(r) .. (waits ~= "" and waits or r.souls > 0 and "" or full and ". Today's Souls are earned" .. ". " .. ns.backAt(G.serverNow()) or r.late and ". Today's hands are paid" .. ". " .. ns.backAt(G.serverNow()) or r.kills < ns.VOW_MIN and (". A hand pays from %d kills"):format(ns.VOW_MIN) or "")
@@ -8493,6 +8516,7 @@ function G.vwOffer()
     assert(G.vwOn(), "PvP cards is off in Settings, Feature switches")
     if G.vwSample then return "Sample: nothing is sent" end
     assert(G.practiceOpen() or not G.instanceKind(), "Guild messages wait in here. Go outside first")
+    assert(courier, "Not ready yet. Try again in a moment.")
     local b, cards, to, n = ns.vowBook(db), {}, {}, 0
     for _, k in ipairs(b.hand and b.hand.cards or b.draft) do if not ns.VOW_CARD_BY[k].solo then cards[#cards+1] = k end end
     assert(#cards > 0, "Pick a card your group can keep")
@@ -8674,6 +8698,7 @@ function G.qpAsk(name)
     assert(found, tostring(name) .. " no longer waits")
     local k = found.name:lower()
     assert(not (b.asked[k] and now - b.asked[k].at < ns.QUEUE_ASK_GAP), "You asked a moment ago")
+    assert(courier, "Not ready yet. Try again in a moment.")
     b.asked[k] = {name = found.name, at = now}
     courier.post(ns.buildQueue(me, "ask", b.mine, now), {[found.name] = true}, "Queue partner")
     G.qpDraw()
@@ -8683,6 +8708,7 @@ function G.qpYes(name)
     if G.qpSample then return "Sample: nothing is sent" end
     local b, k = ns.queueBook(db), tostring(name):lower()
     local a = assert(b.asks[k], "That ask is over")
+    assert(courier, "Not ready yet. Try again in a moment.")
     b.asks[k] = nil
     G.askDone("queuemate")
     courier.post(ns.buildQueue(me, "yes", nil, G.serverNow()), {[a.by] = true}, "Queue partner")
@@ -9034,7 +9060,10 @@ function G.payFill(d)
         assert(G.payAt and p.name and p.subject, "Open a mailbox first")
         local function put(box, text) if box then pcall(box.SetText, box, text) end end
         if p.page and p.tab and not p.page:IsShown() then pcall(p.tab.Click, p.tab) end
-        if p.money and not p.money:GetChecked() then pcall(p.money.Click, p.money) end
+        if p.money and p.money.GetChecked then
+            local ok, on = pcall(p.money.GetChecked, p.money)
+            if ok and G.readable(on) and not on then pcall(p.money.Click, p.money) end
+        end
         put(p.name, to or ""); put(p.subject, ns.paySubject(d))
         put(p.gold, tostring(d.gold)); put(p.silver, ""); put(p.copper, "")
         if p.send and G.payHooked ~= p.send and p.send.HookScript then
@@ -10185,9 +10214,10 @@ function G.quickTarget()
     local t = {name = ns.shortName(name), inside = G.instanceKind() ~= nil}
     local okPlayer, player = pcall(UnitIsPlayer, "target")
     t.player = okPlayer and G.readable(player) and player or false
-    t.guildmate = roster[name] ~= nil or roster[t.name] ~= nil
     local okEnemy, enemy = pcall(UnitIsEnemy, "player", "target")
     t.enemy = okEnemy and G.readable(enemy) and enemy or false
+    local gm, _, amb = ns.rosterEntry(roster, name)
+    t.guildmate = gm ~= nil or (not t.enemy and amb == true)
     local mercy = G.mercyGet(t.name)
     t.spared = mercy and mercy.by or nil
     return t
@@ -10319,13 +10349,14 @@ function G.bmReply(kind, a)
     if not courier then return end
     local json = ns.buildBring(me, kind, a.event, G.serverNow(), a.by, a.at)
     if not a.layer then return courier.broadcast(json) end
-    for name in pairs(roster) do if ns.sameName(name, a.by) then return courier.post(json, {[name] = true}, "Go to that layer") end end
+    local _, key = ns.rosterEntry(roster, a.by)
+    if key then return courier.post(json, {[key] = true}, "Go to that layer") end
 end
 -- A guildmate asks to come to your layer. True when it was a layer ask, whatever came of it.
 function G.glHeard(r, b)
     local a = r.kind == "ask" and b.asks[r.by:lower()] or nil
     if not (a and a.layer) then return false end
-    if not (r.to and ns.sameName(r.to, me)) then b.asks[r.by:lower()] = nil; return true end
+    if not (r.to and G.rosterIsMe(r.to)) then b.asks[r.by:lower()] = nil; return true end
     if not G.glOn() or db.ui.layerAskOff then b.asks[r.by:lower()] = nil; return true end
     if G.instanceKind() or G.bmRoom() ~= "room" then
         b.asks[r.by:lower()] = nil
@@ -10636,7 +10667,7 @@ function G.cityLines()
     if G.citySample then return G.citySample end
     local zone = G.cityOn() and G.cityNow()
     if not zone then return {} end
-    local now, mates = time(), G.cityMates()
+    local now, mates = G.serverNow(), G.cityMates()
     if ns.cityPaid(db, now) then return {{"City raid: done this week"}, {ns.weekReset("cityraid", now)}} end   -- 0.268.0 (Decide 274)
     local n, ends = ns.cityCount(db, zone, now)
     return {{("City raid: %d of %d enemies%s"):format(n, ns.CITY_KILLS, ends and ", " .. ns.huntLeft(ends, now) or ""), "gold"},
@@ -11690,7 +11721,7 @@ function G.battlegroundsFoot()
     local width = tonumber(view:GetWidth()) or 0
     if width < 300 then width = 552 end
     local function place(x, at, y, wide)
-        x.udlFit, x.udlFitSet = nil, nil
+        x.udlFit, x.udlFitSet, x.udlNoFit = nil, nil, true
         x:ClearAllPoints()
         x:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", at, y)
         if wide then x:SetWidth(wide) end

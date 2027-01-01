@@ -162,7 +162,7 @@ function ns.receiveCamp(db, json, record, sender, roster, now)
     local raw = type(db.camp) == "table" and db.camp or nil
     local cur = ns.campNow(db, now)
     if record.kind == "plan" then
-        if id:match("^(.-)%-%d+$") ~= by then return nil, "a camp is planned by the member who posts it" end
+        if not ns.sameName(id:match("^(.-)%-%d+$") or "", by) then return nil, "a camp is planned by the member who posts it" end
         local at = tonumber(record.at) or 0
         if at < now - ns.CAMP_KEEP or at > now + ns.CAMP_AHEAD then return "camp-old" end
         local pieces = ns.campPieces(record.pieces)

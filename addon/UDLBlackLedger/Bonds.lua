@@ -136,10 +136,16 @@ function ns.pactBoard(db, now, limit)
     return list
 end
 
-local function receivePact(b, db, record, by, now, me)
+local function receivePact(b, db, record, by, now, me, roster)
     local to = clean(record.to, 40)
-    if not to or to == "" or same(to, by) then return nil, "a pact needs a partner" end
+    if not to or to == "" then return nil, "a pact needs a partner" end
     to = short(to)
+    if roster and ns.rosterEntry then
+        local _, rk, amb = ns.rosterEntry(roster, to)
+        if amb then return nil, "more than one member shares that first name" end
+        if rk then to = short(rk) end
+    end
+    if same(to, by) then return nil, "a pact needs a partner" end
     local mine = ns.pactOf(db, by)
     if mine and not (same(mine.a, to) or same(mine.b, to)) then
         -- They tell of a newer pact that stands: the break before it was missed here.
@@ -534,7 +540,7 @@ function ns.receiveBond(db, record, sender, roster, now, me)
     if not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
     if not ns.BOND_KINDS[record.kind] then return nil, "unknown kind" end
     local b, by, kind = ns.bonds(db), short(sender), record.kind
-    if kind == "pact" then return receivePact(b, db, record, by, now, me) end
+    if kind == "pact" then return receivePact(b, db, record, by, now, me, roster) end
     if kind == "unpact" then return receiveUnpact(b, db, by, math.min(now, tonumber(record.at) or now)) end
     if kind:find("^lure%-") then return receiveLure(b, db, record, by, now) end
     local seat = ns.huntedSeat and ns.huntedSeat(roster, by)
@@ -551,8 +557,12 @@ function ns.receiveBond(db, record, sender, roster, now, me)
         local rawAt = tonumber(record.at)
         if rawAt and rawAt > now + 600 then return nil, "dated ahead" end
         local member = clean(record.member, 40)
-        if not (member and roster[short(member)]) then return nil, "not a guild member" end
-        member = short(member)
+        local m, rk
+        if member then
+            if ns.rosterEntry then m, rk = ns.rosterEntry(roster, member) else m = roster[short(member)] end
+        end
+        if not m then return nil, "not a guild member" end
+        member = short(rk or member)
         local at, ask = math.min(now, rawAt or now), b.asks[member:lower()]
         if ask and (ask.at or 0) <= at then b.asks[member:lower()] = nil end
         if tonumber(record.ok) == 1 then
@@ -567,8 +577,10 @@ function ns.receiveBond(db, record, sender, roster, now, me)
         -- A seat holder's roll call teaches an addon that was away who the Wardens are. It only adds, and never one who left.
         if not seat then return nil, "only the Arch Lich and Officers keep the roll" end
         for name in tostring(record.text or ""):gmatch("[^,]+") do
-            name = short(name)
-            if roster[name] and not b.wardens[name:lower()] and not b.gone[name:lower()] then b.wardens[name:lower()] = {name = name, since = now, by = by, saves = 0, answers = 0} end
+            local m, rk
+            if ns.rosterEntry then m, rk = ns.rosterEntry(roster, name) else m = roster[short(name)] end
+            name = m and short(rk or name) or nil
+            if name and not b.wardens[name:lower()] and not b.gone[name:lower()] then b.wardens[name:lower()] = {name = name, since = now, by = by, saves = 0, answers = 0} end
         end
         return "bond-warden-roll", {by = by}
     end
@@ -623,7 +635,7 @@ end
 -- Every war event, read for the bonds. Returns what changed, for alerts and Souls.
 function ns.bondNoteEvent(db, record, sender, now, me)
     local out = {}
-    if tonumber(record.bg) == 1 or not (record.kind == "kill" or record.kind == "death") then return out end
+    if tonumber(record.bg) == 1 or tonumber(record.duel) == 1 or tonumber(record.inst) == 1 or not (record.kind == "kill" or record.kind == "death") then return out end
     local b, by = ns.bonds(db), short(sender)
     local enemy = short(record.enemy or "")
     -- Blood Pacts: a kill with the partner near grows the streak, a death ends it and opens a Vow of Vengeance.

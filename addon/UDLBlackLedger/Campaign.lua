@@ -25,9 +25,20 @@ local function text(value, limit, message)
     return value
 end
 
+local MONTH_DAYS = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
+local function validDay(value)
+    if type(value) ~= "string" then return false end
+    local y, m, d = value:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$")
+    y, m, d = tonumber(y), tonumber(m), tonumber(d)
+    if not (y and m and d and m >= 1 and m <= 12 and d >= 1) then return false end
+    local maxd = MONTH_DAYS[m]
+    if m == 2 and (y % 4 == 0 and (y % 100 ~= 0 or y % 400 == 0)) then maxd = 29 end
+    return d <= maxd
+end
+
 local function day(value, message)
     value = trim(value)
-    assert(value:match("^%d%d%d%d%-%d%d%-%d%d$"), message)
+    assert(validDay(value), message)
     return value
 end
 
@@ -301,6 +312,14 @@ end
 function ns.receiveCampaign(db, json, record, sender, me, roster)
     local senderRank = roster[sender] and roster[sender].rank
     local myRank = roster[me] and roster[me].rank
+    local function isMe(name)
+        if ns.sameName(name, me) then return true end
+        if roster and ns.rosterEntry then
+            local _, k = ns.rosterEntry(roster, name)
+            if k and ns.sameName(k, me) then return true end
+        end
+        return false
+    end
     local campaigns, deeds = store(db)
     local minified = ns.minify(json)
     if record.schema == "udl.campaign-operation" then
@@ -311,6 +330,9 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         if senderRank ~= "Inner Council" or not ns.sameName(decider, sender) then return nil, "only Inner Council runs campaigns" end
         for _, key in ipairs({"createdAt", "leader", "start", "end"}) do
             if type(record[key]) ~= "string" then return nil, "invalid campaign" end
+        end
+        if not (validDay(record.start) and validDay(record["end"]) and record["end"] >= record.start) then
+            return nil, "invalid campaign"
         end
         if not (VALID_CAMPAIGN[record.campaign] and STATE_INDEX[record.status] and #history == STATE_INDEX[record.status] - 1) then
             return nil, "invalid campaign"
@@ -328,7 +350,7 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         if not (quest and quest.category == "Campaign" and quest.campaign == record.campaign and quest.rank == record.rank) then
             return nil, "invalid assignment"
         end
-        if not (ns.sameName(record.character, me) or ((myRank == "Knight" or myRank == "Inner Council") and ns.sameName(record.leader, me)) or myRank == "Inner Council") then
+        if not (isMe(record.character) or ((myRank == "Knight" or myRank == "Inner Council") and isMe(record.leader)) or myRank == "Inner Council") then
             return nil, "not for this character"
         end
         local key = assignmentKey(record)
@@ -341,7 +363,7 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
     elseif record.schema == "udl.campaign-petition" then
         local a = record.assignment
         if not (type(a) == "table" and ns.sameName(a.character, sender)) then return nil, "not the member's own campaign deed" end
-        if not (((myRank == "Knight" or myRank == "Inner Council") and ns.sameName(a.leader, me)) or myRank == "Inner Council") then return nil, "not for this character" end
+        if not (((myRank == "Knight" or myRank == "Inner Council") and isMe(a.leader)) or myRank == "Inner Council") then return nil, "not for this character" end
         -- 0.267.0 (Decide 271): as with deed evidence, Inner Council keeps no campaign deed of a Recruit it has not admitted. The Knight who leads holds no admissions.
         if myRank == "Inner Council" and ns.unadmittedRecruit and ns.unadmittedRecruit(db, sender, roster) then return nil, "sender is a Recruit, not yet admitted" end
         -- The quest of the deed is a campaign quest of the catalog. A list or a number in its place is refused.
@@ -383,7 +405,7 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
             return nil, "sender is not Inner Council"
         end
         if type(a) ~= "table" or not (record.status == "Verified" or record.status == "Revision required" or record.status == "Rejected") or record.favorAwarded ~= false then return nil, "invalid judgment" end
-        if not (ns.sameName(a.character, me) or ((myRank == "Knight" or myRank == "Inner Council") and ns.sameName(a.leader, me)) or myRank == "Inner Council") then
+        if not (isMe(a.character) or ((myRank == "Knight" or myRank == "Inner Council") and isMe(a.leader)) or myRank == "Inner Council") then
             return nil, "not for this character"
         end
         local key = assignmentKey(a)

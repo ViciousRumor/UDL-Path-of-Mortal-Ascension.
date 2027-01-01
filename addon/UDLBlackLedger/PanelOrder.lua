@@ -182,7 +182,7 @@ function refreshChronicles()
             if ns.sameName(cm.author, me) then mine = true end
         end
         b.name:SetText(safeText(c.character))
-        local cc = G.classColor(roster[ns.shortName(c.character)] or {})
+        local cc = G.classColor(ns.rosterEntry(roster, c.character) or {})
         b.name:SetTextColor(cc[1], cc[2], cc[3])
         b.sub:SetText(safeText(c.rank or "") .. (c.shared and " - feedback shared" or "") .. (mine and " - you commented" or ""))
         b.sub:SetTextColor(.65, .60, .54)
@@ -448,7 +448,10 @@ function G.refreshReviews()
         end
         rows[#rows+1] = ""
         rows[#rows+1] = "Only you and the reviewer see a review."
-        if G.rvReviewer:GetText() == "" and db.mentor then G.rvReviewer:SetText(db.mentor) end
+        if G.rvReviewer:GetText() == "" and db.mentor then
+            local mm = ns.rosterEntry and ns.rosterEntry(roster, db.mentor) or (roster and roster[db.mentor])
+            if mm and (mm.rank == "Knight" or mm.rank == "Inner Council") then G.rvReviewer:SetText(db.mentor) end
+        end
     end
     G.rvDetails(table.concat(rows, "\n"))
     for _, w in ipairs(G.rvAskWidgets) do w:SetShown(not answering) end
@@ -613,7 +616,7 @@ function G.rosterTooltip(tt, name)
         local parts = {}
         if b.joined then parts[#parts+1] = "joined " .. ns.displayDate(b.joined) end
         if b.rankAt then parts[#parts+1] = "rank changed " .. ns.displayDate(b.rankAt) end
-        local m = roster[name]
+        local m = ns.rosterEntry(roster, name)
         if m and not m.online and tonumber(m.daysAway) and m.daysAway > 0 then parts[#parts+1] = ns.plural(tonumber(m.daysAway), "day") .. " away" end
         if #parts > 0 then tt:AddLine("Roster Book: " .. table.concat(parts, ", "), .62, .55, .48) end
     end
@@ -1042,8 +1045,9 @@ function G.buildForm(key)
             assert(d.character and d.character ~= "", "Choose the member first.")
             local known = ns.prefillRecord(db, d.character, roster)
             local filled = 0
+            d.fixedPath = known.fixedPath
             for k, value in pairs(known) do
-                if value and value ~= "" and k ~= "character" then d[k] = value; filled = filled + 1 end
+                if value and value ~= "" and k ~= "character" and k ~= "fixedPath" then d[k] = value; filled = filled + 1 end
             end
             refresh()
             return filled > 0 and "Filled in what this Black Ledger knows. Check it before saving." or "This Black Ledger has nothing on file for that member yet."
@@ -1610,7 +1614,7 @@ function G.buildSettings()
         ui().accent = G.cycle(ns.ACCENT_ORDER, ui().accent or "Theme")
         if ui().accent == "Theme" then ui().accent = nil end
         G.lookRedraw()
-    end, function() return "Accent color: " .. (ui().accent or "as designed"), "Next color" end)
+    end, function() return "Accent color: " .. (type(ui().accent) == "string" and ui().accent or "as designed"), "Next color" end)
     local _, rc = G.settingRow("Corner size")
     G.settingButton(rc, 300, 90, "Corners -", function() ui().skinCorner = G.clamp((tonumber(ui().skinCorner) or 100) - 25, 50, 150); G.lookRedraw() end)
     G.settingButton(rc, 394, 90, "Corners +", function() ui().skinCorner = G.clamp((tonumber(ui().skinCorner) or 100) + 25, 50, 150); G.lookRedraw() end)
@@ -2349,7 +2353,7 @@ function G.lsAgo(at)
     if days < 0 then return nil end
     return days == 0 and "today" or days == 1 and "yesterday" or days .. " days ago"
 end
-function G.lsTone(name) return G.classColor(roster[ns.shortName(tostring(name))] or {}) end
+function G.lsTone(name) return G.classColor(ns.rosterEntry(roster, tostring(name or "")) or {}) end
 function G.lsQuest(id)
     local q = ns.catalog[id]
     return safeText(q and q.name or id), q

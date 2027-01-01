@@ -416,11 +416,13 @@ function ns.classEver(class, item)
 end
 -- Guildmates online who could use it: {{name, class, level, wants}}, those who marked it first.
 function ns.whoCanUse(db, roster, me, item)
-    local out = {}
+    local out, wByLow = {}, {}
+    for wn, wv in pairs(ns.pvePart(db, "wanted")) do wByLow[low(short(wn))] = wv end
     for name, m in pairs(roster) do
         local level = tonumber(m.level) or 0
         local wants = false
-        for _, w in ipairs((ns.pvePart(db, "wanted")[short(name)] or {}).list or {}) do if ns.sameItem(w.name, w.id, item.name, item.id) then wants = true end end
+        local entry = wByLow[low(short(name))] or (m.display and wByLow[low(short(m.display))])
+        for _, w in ipairs((entry or {}).list or {}) do if ns.sameItem(w.name, w.id, item.name, item.id) then wants = true end end
         if m.online and not ns.sameName(name, me) and level >= (item.level or 0)
             and (wants or level <= (item.level or 0) + ns.USE_LEVELS and ns.classUses(m.classFile or m.class, level, item)) then
             out[#out+1] = {name = short(name), full = m.full or name, class = m.class, level = level, wants = wants}

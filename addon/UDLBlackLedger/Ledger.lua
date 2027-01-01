@@ -124,7 +124,7 @@ function ns.storePath(db, path)
         elseif old and old.rank == path.rank then
             -- The same Path approved again after the Arch Lich took its approval back.
             for id, j in pairs(db.judgments or {}) do if on[id] and j.status == "Verified" then kept[id] = j end end
-            local pool = db.carriedJudgments and db.carriedJudgments[path.rank]
+            local pool = type(db.carriedJudgments) == "table" and db.carriedJudgments[path.rank]
             for id, j in pairs(pool or {}) do
                 if on[id] and not kept[id] and type(j) == "table" and j.status == "Verified" then kept[id] = j end
             end

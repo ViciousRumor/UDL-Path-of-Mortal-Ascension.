@@ -162,8 +162,9 @@ function ns.receiveChronicle(db, json, record, sender, me, roster, now)
         -- forwards the earlier comments to the member, so the member also accepts them from Inner Council.
         local fromAuthor = READERS[senderRank] and ns.sameName(record.author, sender)
         local forwarded = mine and senderRank == "Inner Council"
+        local authorMember = ns.rosterEntry and ns.rosterEntry(roster, record.author) or roster[ns.shortName(record.author)]
         if not ((fromAuthor or forwarded) and type(record.text) == "string" and type(record.id) == "string" and type(record.commentedAt) == "string"
-            and READERS[roster[ns.shortName(record.author)] and roster[ns.shortName(record.author)].rank]) then
+            and READERS[authorMember and authorMember.rank]) then
             return nil, "not a Knight's or Inner Council member's own comment"
         end
         if not (READERS[myRank] or mine) then return nil, "not for this character" end

@@ -185,6 +185,8 @@ end
 -- 0.253.0: a button with main = true (or an input's main = true for its button) is the box's one crimson button.
 -- The title of a pop-up: the heading font of the window, one step smaller, as on the trackers.
 function G.headFont(fs)
+    G.headFonts = G.headFonts or {}
+    G.headFonts[fs] = true
     local head = G.fontFiles()
     local base = _G.UDLFontNormal
     local _, size, flags = nil, nil, nil
@@ -464,6 +466,7 @@ function G.pveShut()
         was[f.key] = on
     end
     if not went then return end
+    if went.layout and G.layoutOn and G.layoutDone then pcall(G.layoutDone, true) end
     local f = G.box
     if f and f:IsShown() and f.spec then
         local mine, on = false, false
@@ -877,7 +880,7 @@ end
 function G.rlRows()
     if not (G.rl and G.rl.event) then return {} end
     return ns.raidRank(db, G.rl, G.rlThere(), roster and roster[me] and function(name)
-        local m = roster[ns.shortName(name)]
+        local m = ns.rosterEntry(roster, name)
         return m and (m.rank or "Other")
     end or nil)
 end
@@ -935,8 +938,9 @@ function G.rlTieText(rows)
     for _, x in ipairs(rows) do if x.again then who[#who+1] = x.who; first = G.rl.rule == "dkp" and #x.ties == 0 end end
     return ("Even at the top. %s %s%s"):format(#who > 3 and "They" or table.concat(who, " and "), #who == 1 and "rolls" or "roll", first and "" or " again")
 end
-function G.rlAgain(rows)
-    for _, x in ipairs(rows) do if x.again and ns.sameName(x.who, me) then return G.rl.rule == "dkp" and #x.ties == 0 and "You are even. Roll now" or "You are even. Roll again" end end
+function G.rlAgain(rows, who)
+    who = type(who) == "string" and who or me
+    for _, x in ipairs(rows) do if x.again and ns.sameName(x.who, who) then return G.rl.rule == "dkp" and #x.ties == 0 and "You are even. Roll now" or "You are even. Roll again" end end
 end
 -- link, name: a line too long for the chat says the item's name in place of its link, as half a link is never sent.
 -- Practice says the name too, as its line is also shown where a link would be bare codes.
@@ -986,7 +990,7 @@ function G.rlLeadBox(event)
                 buttons = {{"Pay and roll", G.rlPayRoll, nil, rolled, "You pay like everyone. Only the winner's Souls stay spent"}}}
         end
         if up.rule == "dkp" then
-            out[#out+1] = {text = ("Price: %d %s"):format(up.price, ns.ptsWord(db)), buttons = {{"Less", function() up.price = math.max(0, up.price - 5) end}, {"More", function() up.price = up.price + 5 end}}}
+            out[#out+1] = {text = ("Price: %d %s"):format(up.price, ns.ptsWord(db)), buttons = {{"Less", function() up.price = math.max(0, up.price - 5) end}, {"More", function() up.price = math.min(10000, up.price + 5) end}}}
         end
         if (up.rule == "dkp" or up.rule == "lc") and not again then
             out[#out+1] = {text = up.rule == "dkp" and ("You have %d %s"):format(ns.dkp(db, me), ns.ptsWord(db)) or "Say if you want it", buttons = {{"I want it", function() return G.rlNeed(true) end, nil, mine == true}, pass}}
@@ -1046,6 +1050,7 @@ function G.rlGive(who, why)
         assert(why ~= "", "Write one line on why " .. who .. " gets it")
     end
     local cost = up.rule == "dkp" and who and up.price or nil
+    if cost then assert(cost >= 0 and cost <= 10000, "Price must be between 0 and 10,000") end
     -- The Souls price goes in the reason, never in the raid points.
     if up.rule == "souls" and who and not up.paid[ns.lowName(who)] then why = "Did not pay Souls. " .. tostring(why or "") end
     G.rlLine(up.event, {k = "item", item = up.item, id = up.id, to = who, why = why, rule = up.rule, pts = cost, roll = up.rule == "souls" and up.token or nil})
@@ -1179,7 +1184,15 @@ function G.rlTailTake()
 end
 function G.rlGroupHeard(text, sender)
     local r = ns.raidItemRead(text)
-    if not (r and G.rlOn()) then return nil end
+    if not r then return nil end
+    if not G.rlOn() then
+        local hold = db and db.raidHold
+        if hold and hold.token == r.token and (r.kind == "won" or r.kind == "over") and ns.sameName(hold.lead or "", ns.shortName(sender)) then
+            G.rlSettle(r.token, r.kind == "won" and r.who or nil)
+            return r.kind
+        end
+        return nil
+    end
     if ns.sameName(ns.shortName(sender), ns.shortName(me)) then
         for k, m in pairs(G.groupBook().out) do if m.text == text then G.groupBook().out[k] = nil end end
         G.rlOwnHeard(r)
@@ -1230,7 +1243,7 @@ function G.rlGroupHeard(text, sender)
     elseif r.kind == "need" then
         local k = ns.lowName(sender)
         if G.rl.rule == "souls" then
-            if not r.yes and (not G.rl.paid[k] or G.rl.rolls[k] == nil or G.rlAgain(G.rlRows())) then G.rl.need[k] = false end
+            if not r.yes and (not G.rl.paid[k] or G.rl.rolls[k] == nil or G.rlAgain(G.rlRows(), sender)) then G.rl.need[k] = false end
         else
             G.rl.need[k] = r.yes
         end
@@ -1253,7 +1266,10 @@ end
 -- Loot Council: names go to the Officers in the raid, each vote comes back to the one who asked.
 function G.rlOfficers()
     local out = {}
-    for _, n in ipairs(G.rlThere()) do if not ns.sameName(n, me) and roster[n] and roster[n].rank == "Inner Council" then out[n] = true end end
+    for _, n in ipairs(G.rlThere()) do
+        local m, rkey = ns.rosterEntry(roster, n)
+        if m and rkey and not ns.sameName(rkey, me) and not ns.sameName(n, me) and m.rank == "Inner Council" then out[rkey] = true end
+    end
     return out
 end
 function G.rlAskVotes()
@@ -1488,7 +1504,7 @@ function G.rlOpen()
     local open, n = {}, 0
     for _, item in pairs(db.outbox or {}) do
         for name, state in pairs(item.label == "Loot book" and item.to or {}) do
-            local m = roster[name]
+            local m = ns.rosterEntry(roster, name)
             if not state.done and not open[ns.lowName(name)] then open[ns.lowName(name)] = true; if m and m.online then n = n + 1 end end
         end
     end
@@ -1514,10 +1530,11 @@ function G.rlServe()
     local open, busy = G.rlOpen()
     G.rlServed = G.rlServed or {}
     for _, a in ipairs(list) do
-        local key, m = ns.lowName(a.who), roster[a.who]
+        local m, rkey = ns.rosterEntry(roster, a.who)
+        local key = ns.lowName(rkey or a.who)
         local last = (a.marks and "set|" or "") .. key
         if not m or not m.online or now - a.at > 1800 or not a.marks and not G.rlOn() then   -- gone, too long ago, or switched off
-        elseif busy or open[key] or now - (G.rlServed[last] or 0) < ns.LOOT_SERVE then left[#left+1] = a
+        elseif busy or open[key] or open[ns.lowName(a.who)] or now - (G.rlServed[last] or 0) < ns.LOOT_SERVE then left[#left+1] = a
         elseif a.marks and G.rlSendLines("udl.pve-relay", {list = ns.pveToPass(db, roster, now, a.marks)}, a.who) or not a.marks and G.rlAnswer(a) then
             G.rlServed[last] = now
             open, busy = G.rlOpen()
@@ -2225,8 +2242,8 @@ end
 function G.rbDrop(e)
     local all = ns.pvePart(db, "buddy")
     local mine = all[e.id]
-    all[e.id] = nil
-    if mine and not G.practice then G.pvePost("udl.buddy-answer", {event = e.id, yes = false}, {[mine.who] = true}) end
+    all[e.id] = type(mine) == "table" and type(mine.no) == "table" and next(mine.no) and {no = mine.no} or nil
+    if mine and mine.who and not G.practice then G.pvePost("udl.buddy-answer", {event = e.id, yes = false}, {[mine.who] = true}) end
     return "You go without a buddy"
 end
 function G.rbEventRows(e)
@@ -2782,13 +2799,13 @@ function G.lpEndBox(e)
 end
 function G.rrPullStart(boss)
     if G.practice or not (db and ns.runs(db).active) then return end
-    G.rrPulling = {boss = G.readable(boss) and tostring(boss) or "Boss", at = time()}
+    G.rrPulling = {boss = G.readable(boss) and tostring(boss) or "Boss", at = G.serverNow()}
 end
 function G.rrPullEnd(boss, won)
     local p, a = G.rrPulling, db and ns.runs(db).active
     G.rrPulling = nil
     local okWon = G.readable(won) and (won == 1 or won == true) or false
-    if p and a and a.kind == "raid" then return ns.pullAdd(db, a.place, p.boss, p.at, time(), okWon) end
+    if p and a and a.kind == "raid" then return ns.pullAdd(db, a.place, p.boss, p.at, G.serverNow(), okWon) end
 end
 -- Once when one more pull fits, and once at the end. Never in the middle of a pull.
 function G.lpTick(boss, e, there)

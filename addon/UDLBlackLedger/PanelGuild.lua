@@ -1132,7 +1132,7 @@ function G.modernNews(list)
         r.day:SetTextColor(C.muted[1], C.muted[2], C.muted[3])
         local dayW = math.ceil(tonumber((r.day:GetStringWidth())) or 60)
         -- The member's name leads most news: it stands in their class color.
-        local m = roster[n.subject or ""] or {}
+        local m = ns.rosterEntry(roster, n.subject or "") or {}
         local who = tostring(m.display or n.subject or "")
         local words = tostring(n.text or ""):gsub("%.$", "")
         local cc = (n.class and G.classColor({classFile = tostring(n.class):upper():gsub("%s", "")})) or G.classColor(m)
@@ -1190,7 +1190,7 @@ function G.refreshNews()
     views.news.announce:SetText(item and item.kind == "joined" and "Welcome in guild chat" or "Announce in guild chat")
     -- Anyone can welcome a new member in their own words; Officers also have the guild's announcement.
     views.news.welcome:SetShown(item ~= nil and item.kind == "joined" and myRank() ~= "Inner Council")
-    if item and item.kind == "joined" then views.news.welcome:SetText("Say welcome to " .. safeText((roster[item.subject or ""] or {}).display or item.subject or "")) end
+    if item and item.kind == "joined" then views.news.welcome:SetText("Say welcome to " .. safeText((ns.rosterEntry(roster, item.subject or "") or {}).display or item.subject or "")) end
 end
 
 function G.sectionNumber(n)
@@ -2264,7 +2264,8 @@ function G.oracleStake(p, side, souls)
     souls = math.floor(tonumber(souls) or 0)
     assert(souls >= ns.ORACLE_MIN and souls <= ns.ORACLE_MAX, ("Stake %d to %d Souls"):format(ns.ORACLE_MIN, ns.ORACLE_MAX))
     local s = ns.souls(db)
-    assert(G.soulsOn() and s.held >= souls, ("You need %d Souls"):format(souls))
+    assert(G.soulsOn(), "Souls are off in Settings, Souls of the Slain")
+    assert(s.held >= souls, ("You need %d Souls"):format(souls))
     local mult = ns.oracleMult(p, side)
     ns.spendSouls(s, souls)
     local ok, err = pcall(G.gameSend, "stake", {id = p.id, side = side, souls = souls, mult = mult})
@@ -3066,7 +3067,8 @@ function G.setupBusy()
         if item.label == "Guild setup" then
             local open = false
             for name, to in pairs(item.to) do
-                if not to.done then open = true; busy = busy or roster[name] and roster[name].online or false end
+                local m = ns.rosterEntry(roster, name)
+                if not to.done then open = true; busy = busy or (m and m.online) or false end
             end
             if not open then db.outbox[id] = nil end
         end
@@ -3477,7 +3479,7 @@ end
 
 -- The same columns for a member wherever a table lists them.
 function G.memberCells(name, issue, issueSort)
-    local m = roster[name] or {}
+    local m = ns.rosterEntry(roster, name) or {}
     local cc = G.classColor(m)
     local ledger, cmp = ns.addonStatus(db, name, G.myVersion)
     local away = tonumber(m.daysAway)
@@ -4507,6 +4509,7 @@ function G.makeMinimapButton()
         if mouse == "RightButton" and G.menuRight(b) then return
         elseif mouse == "RightButton" then
             if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+            if not frame:IsShown() then return end
             G.openTab("settings")
         else
             SlashCmdList.UDLBLACKLEDGER()
@@ -4529,8 +4532,9 @@ function G.makeMinimapButton()
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText("The Black Ledger", ns.goldText())
+        local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
         local total = 0
-        for _, n in pairs(G.counts or {}) do total = total + n end
+        for k, n in pairs(G.counts or {}) do if not (hide and hide[k]) then total = total + n end end
         GameTooltip:AddLine(total > 0 and (total .. " waiting for you") or "Nothing waiting", ns.bodyText())
         GameTooltip:AddLine("Click to open, right-click for the menu, drag to move.", ns.mutedText())
         GameTooltip:Show()
@@ -4561,8 +4565,9 @@ function G.updateMinimapButton()
         else
             if type(icon.Unlock) == "function" then pcall(icon.Unlock, icon, "UDLBlackLedger") end
         end
+        local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
         local total = 0
-        for _, n in pairs(G.counts or G.badgeCounts()) do total = total + n end
+        for k, n in pairs(G.counts or G.badgeCounts()) do if not (hide and hide[k]) then total = total + n end end
         if G.launcher then G.launcher.text = total > 0 and tostring(total) or "" end
         return
     end
@@ -4572,8 +4577,9 @@ function G.updateMinimapButton()
     local x, y = G.minimapSpot(db.ui.minimapAngle or 225)
     b:ClearAllPoints()
     b:SetPoint("CENTER", Minimap, "CENTER", x, y)
+    local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
     local total = 0
-    for _, n in pairs(G.counts or G.badgeCounts()) do total = total + n end
+    for k, n in pairs(G.counts or G.badgeCounts()) do if not (hide and hide[k]) then total = total + n end end
     b.badge:SetText(total > 0 and tostring(total) or "")
 end
 
@@ -4622,7 +4628,7 @@ function refreshRoster()
         local today = G.today()
         for k, j in pairs(db.joinedOn or {}) do
             local years = tonumber(today:sub(1, 4)) - (tonumber(tostring(j.day):sub(1, 4)) or 9999)
-            if years >= 1 and tostring(j.day):sub(6, 10) == today:sub(6, 10) and roster[j.name] then
+            if years >= 1 and tostring(j.day):sub(6, 10) == today:sub(6, 10) and ns.rosterEntry(roster, j.name) then
                 ns.addNews(db, {key = "anniversary:" .. k .. ":" .. today:sub(1, 4), kind = "anniversary", subject = j.name, class = cls(j.name),
                     text = ("%s joined <Undead Lords> %d year%s ago today."):format(shown(j.name), years, years == 1 and "" or "s")})
             end
@@ -5116,9 +5122,10 @@ function G.tallyText(name)
 end
 function G.tallyFollow(name)
     assert(G.tallyOn(), "Favor and Souls is off in Settings, Feature switches")
-    local found
-    for n in pairs(roster) do if ns.sameName(ns.shortName(n), tostring(name)) then found = ns.shortName(n) end end
-    assert(found, tostring(name) .. " is not in the guild")
+    local m, rkey, amb = ns.rosterEntry(roster, tostring(name or ""))
+    assert(not amb, "More than one guild member is named " .. tostring(name) .. ". Use their full name")
+    assert(m, tostring(name) .. " is not in the guild")
+    local found = ns.shortName(rkey)
     assert(not ns.sameName(found, me), "Your own line is always first")
     local on = ns.tallyFollow(db, found)
     G.tallyDraw()
@@ -5684,12 +5691,14 @@ function G.sermonMay(e) return e and e.kind == "Sermon" and not e.cancelled and 
 function G.sermonOpen(e)
     assert(G.sermonMay(e), "Only its organizer or Inner Council leads this Sermon")
     local p = G.sermonBox or G.sermonMake()
-    if p.event ~= e.id then
+    if ns.stream and ns.stream.on then
+        p.event = e.id
+        for _, b in ipairs(p.names) do b:SetText("") end
+    elseif p.event ~= e.id then
         p.event = e.id
         local coming = ns.eventRoster(db, e).coming
         for i, b in ipairs(p.names) do
-            local n = coming[i] and ns.shortName(coming[i].character) or ""
-            b:SetText((ns.stream and ns.stream.on) and ns.streamMask(n) or n)
+            b:SetText(coming[i] and ns.shortName(coming[i].character) or "")
         end
     end
     G.sermonScene(0)
@@ -5834,14 +5843,14 @@ end
 -- Someone came on line: a recruiter is told what they missed, by name and to them alone.
 function G.talkTell(who)
     if G.practice or not courier or not G.featureOn("recruittalk") then return end
-    local m = roster[who]
-    if not m then for n, r in pairs(roster) do if ns.sameName(ns.shortName(n), ns.shortName(who)) then m = r end end end
+    local m, rkey = ns.rosterEntry(roster, who)
+    local target = ns.shortName(rkey or who)
     local function tell(list, council, build)
         local online = {ns.shortName(me)}
-        for n in pairs((G.recruiters(council))) do if not ns.sameName(n, who) then online[#online+1] = n end end
-        for _, e in ipairs(ns.tellsFor(list, me, online)) do courier.post(build(e), {[ns.shortName(who)] = true}, "Interested") end
+        for n in pairs((G.recruiters(council))) do if not ns.sameName(n, target) then online[#online+1] = n end end
+        for _, e in ipairs(ns.tellsFor(list, me, online)) do courier.post(build(e), {[target] = true}, "Interested") end
     end
-    if m and G.talkOn() and ns.isRecruiter(db, who, m) then tell(ns.talkList(db), false, ns.buildInterested) end
+    if m and G.talkOn() and ns.isRecruiter(db, target, m) then tell(ns.talkList(db), false, ns.buildInterested) end
     if m and m.rank == "Inner Council" and myRank() == "Inner Council" then
         local all = {}
         for _, e in pairs(ns.talkBook(db).past) do all[#all+1] = e end
