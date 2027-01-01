@@ -75,12 +75,22 @@ def catalog_version():
 
 
 @lru_cache(maxsize=1)
+def checklist():
+    tasks = (ROOT / "Tasks.lua").read_text(encoding="utf8")
+    parts = dict(re.findall(r'\{(\d+),\s*"([^"]+)"\}', tasks))
+    return {int(k): v for k, v in parts.items()}
+
+
+@lru_cache(maxsize=1)
 def catalog():
     # Use the shipped task definitions. No external checklist or report can lower a required count.
     tasks = (ROOT / "Tasks.lua").read_text(encoding="utf8")
     groups = {int(n): group for group, row in re.findall(r"^\s*([ABCDE])\s*=\s*\{([\d, ]+)\}", tasks, re.M)
               for n in re.findall(r"\d+", row)}
-    counts = {int(n): int(c) for n, c in re.findall(r"^ask\((\d+),\s*(\d+),", tasks, re.M)}
+    counts = {n: 1 for n, g in groups.items() if g == "A"}
+    auto_req = re.search(r"local\s+autoReq\s*=\s*\{([^}]+)\}", tasks)
+    if auto_req:
+        counts.update({int(n): int(c) for n, c in re.findall(r"\[(\d+)\]\s*=\s*(\d+)", auto_req[1])})
     for source in ("Automatic.lua", "Evidence.lua"):
         body = (ROOT / source).read_text(encoding="utf8")
         match = re.search(r"local\s+required\s*=\s*\{([^}]+)\}", body)
@@ -119,10 +129,18 @@ class Evidence(dict):
         require(0 < s.attempt <= 99999999 and 0 <= s.reason <= 99999999)
         require(s.answer in (1, 2, 3) and 1 <= s.place <= len(PLACES))
         # A single report may retain older attempts after a task gains steps.
-        if s.version == catalog_version():
-            require(s.total == self.required.get(s.number, 1))
-        person = self.groups[s.number] == "A" and s.index == s.total
-        require(s.judge == (2 if person else 1))
+        if s.judge == 2:
+            if s.number in checklist() and s.index == 1 and s.total == 1:
+                pass
+            else:
+                require(self.groups[s.number] == "A" and s.index == s.total)
+                if s.version == catalog_version():
+                    require(s.total == self.required.get(s.number, 1))
+        else:
+            require(s.judge == 1)
+            require(not (self.groups[s.number] == "A" and s.index == s.total))
+            if s.version == catalog_version():
+                require(s.total == self.required.get(s.number, 1))
         attempts = self.steps.setdefault(s.number, {})
         rows = attempts.setdefault((s.version, s.attempt), {})
         require(s.index not in rows and (not rows or next(iter(rows.values())).total == s.total))
@@ -144,8 +162,10 @@ def reason_text(step):
         return "Yes"
     if step.answer == 3:
         return {7: "Not sure", 8: "Later"}.get(step.reason, "Waiting")
+    if step.reason == 0 and step.number in checklist():
+        return checklist()[step.number]
     options = choices().get(step.number, [])
-    return options[step.reason-1] if 1 <= step.reason <= len(options) else "No"
+    return options[step.reason-1] if 1 <= step.reason <= len(options) else "Problem"
 
 
 def verdict(evidence, version, number):

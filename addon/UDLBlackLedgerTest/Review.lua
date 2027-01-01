@@ -1,44 +1,8 @@
 -- My results is a view over the evidence. Opening it never takes another
 -- reading, starts a test, or turns an unfinished check into a question.
 local _, H = ...
-local titles = {
-    [17]="Quest proof", [27]="Profile and War Room keys", [94]="A quest from an item",
-    [95]="Questie group quests", [110]="Proof and Phylactery keys", [127]="Streamer mode key",
-    [136]="Welcome after time away", [141]="Tracker positions", [189]="Small window",
-    [237]="Window size", [243]="Moving the loot rule", [508]="Moving the camping card",
-    [523]="Quick bounty key", [557]="Hold the pull key", [562]="Wanted item",
-    [579]="Chart the world", [581]="New map pieces", [583]="Campfire buffs",
-    [815]="Roster actions", [890]="Pinned screen key", [920]="Souls on logout",
-    [921]="Souls after a night at the inn", [925]="Your own map pin", [945]="Gear comparison",
-    [1047]="After the fight", [1048]="Enemy portrait", [1049]="Send a bounty payment",
-    [351]="Kill on Sight after a death", [358]="Giant's Bane", [647]="World buff items",
-    [649]="Fishing contest", [650]="Mining contest", [721]="Rare kill",
-    [1432]="Recovery time limit", [429]="Rising together", [538]="Two bounties in one mail",
-    [666]="Layer warning", [943]="Contest winner", [435]="Dungeon boss names",
-    [441]="Empty Flasks alert", [448]="Quest turn-in", [449]="Instance and group readings",
-    [456]="Sacrifice after the final boss", [460]="Group delivery", [667]="Soft Reserve roll",
-    [668]="Loot Council vote", [669]="Returning to a raid", [670]="Flasks for a boss",
-    [671]="Boss jobs", [672]="Last pull warning", [675]="Boss names and locations",
-    [676]="Boss briefing", [678]="Boss pulls", [683]="Wanted loot alert",
-    [685]="Stay to the end", [686]="Fill-in request", [954]="Resuming a run",
-    [955]="Late joiners", [1003]="Proof after a run", [1151]="Rite Record",
-    [1174]="Run recap", [1445]="Guild run confirmation", [1451]="Boss times",
-    [706]="Phylactery payout", [736]="Match goal", [1398]="Eligible teammates",
-    [482]="High Order leader", [98]="Dungeon keys", [99]="Readiness and repair",
-    [168]="Screen fit", [169]="Tab spacing", [179]="Memory, screens and timers",
-    [236]="Text sizes", [238]="Screen scan", [496]="Window opening time",
-    [561]="Worth going back", [567]="Tradable armor", [720]="Alliance towns",
-    [900]="Settings retained", [980]="Notice draft", [1088]="Quiz choices",
-    [1136]="Evidence code", [1196]="Calendar realm time", [1197]="Quest journal dates",
-    [1227]="Plan my Path navigation", [1228]="Campaign name and run date",
-    [1229]="Calendar pickers", [1230]="Looking for group requests", [1231]="Roster controls",
-    [1301]="Most Wanted buttons", [1303]="Tracker count", [1313]="Accented letters",
-    [1352]="Floating list height", [1387]="Long welcome", [1390]="Listing progress",
-    [1405]="Interested at large text", [1413]="Last heard on Calendar",
-    [1420]="Tracker spacing", [1427]="Run names", [1132]="Member record on reload",
-}
 local function title(id)
-    return titles[id] or H.titles and H.titles[id] or H.lines and H.lines[id] or "Check "..id
+    return H.titles and H.titles[id] or H.partLabel and H.partLabel[id] or H.lines and H.lines[id] or "Check "..id
 end
 local function numbers(text)
     local out = {}
@@ -134,7 +98,12 @@ local addonNeeds={[112]="Auctionator",[187]="BountyHunter",[349]="BountyHunter",
 local YOUR_TURN, WAITING, WORKED, NOT_READY = 1, 2, 3, 4
 local function status(id,verdict,choice)
     local group=H.groups[id]
-    if verdict==1 then return group=="A" and "You confirmed it" or "Helper: worked", WORKED end
+    if verdict==1 then
+        for _,s in pairs(H.steps[id] or {}) do
+            if s.judge==2 and s.answer==1 then return "You confirmed it", WORKED end
+        end
+        return group=="A" and "You confirmed it" or "Helper: worked", WORKED
+    end
     if group=="B" and not action(id) then
         return "Not tested: "..(limits[id] or "no active observer"), NOT_READY
     end
@@ -144,11 +113,12 @@ local function status(id,verdict,choice)
         return (m[1]==3 and "Reading" or "List").." "..(why[m[2]] or "unreadable")..(m[2]==1 and ". Reload." or ". Retry scan.")
     end
     local reason
-    if group=="A" and not H.eligible(id,choice) then
-        local q=H.questions[id]
+    local idx=H.stepOf and H.stepOf[id]
+    local st=idx and H.checklist and H.checklist[idx]
+    if group=="A" and st and not H.stepEligible(st,choice) then
         local name=addonNeeds[id]
         if name and not _G[name] then return "Helper: waiting for "..(name=="BountyHunter" and "Bounty Hunter" or name) end
-        return "Helper: waiting for "..(placeNeeds[q.place] or "a chance")
+        return "Helper: waiting for "..(placeNeeds[st.place] or "a chance")
     end
     for _,s in pairs(H.steps[id] or {}) do
         if s.answer==3 then
@@ -212,20 +182,20 @@ local function observed(id,f)
 end
 local function problem(row,f,verdict)
     local id=row[1]
-    local q=H.questions[id]
-    local target=expected[id] or q and q.expected
+    local target=expected[id]
     if not target and row[4] and #row[4]<=66 then target=row[4] end
-    local retry=action(id)
+    local retry=action(id) or (f.judge==2 and H.stepOf and H.stepOf[id] and "question" or nil)
     local nextStep=({question="Try the step again in the same place.",scan="Scan again outside combat.",
         record="Start recording and repeat the activity.",read="Repeat the activity, then take a fresh reading.",
         group="Try the group test again with a guildmate."})[retry]
     local retested=f.version~=H.version or (H.attempts[id] or 1)>f.attempt or f.attempt>1
+    local said=f.judge==2 and (f.reason==0 and H.partLabel and H.partLabel[id] or "Problem") or "No answer needed"
     return {
         id=id,title=title(id),action=retry,
         where=(H.places[f.place] or "Earlier report").."  "..clock(f.time),
-        expected=target or title(id).." should work on step "..f.index..".",
+        expected=target or title(id).." should work.",
         saw=observed(id,f),
-        said=f.judge==2 and (q and q.reasons[f.reason] or "No") or "No answer needed",
+        said=said,
         next=nextStep or "Keep this result for the guild owner.",
         workedAgain=retested and verdict==1,
         retest=retested and ("Latest test: "..({"worked","problem","not tested yet"})[verdict]) or "No later test",

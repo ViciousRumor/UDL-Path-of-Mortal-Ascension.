@@ -229,32 +229,36 @@ local function resize()
     if w and h and w>0 and h>0 then window:SetScale(math.min(1,w/660,h/560)) end
 end
 local function close() window:Hide() end
-local function personalStep(id)
-    local steps=H.steps[id]
-    return steps and steps[H.required[id]]
+local function stepDone(entry)
+    for _,p in ipairs(entry.parts) do
+        if H.verdict(p[1])==3 then return false end
+    end
+    return true
 end
-local function answered(id)
-    local row=personalStep(id)
-    return row and row.answer~=3
+local function stepDefer(entry)
+    local kind
+    for _,p in ipairs(entry.parts) do
+        local s=H.steps[p[1]] and H.steps[p[1]][1]
+        if s and s.judge==2 and s.answer==3 then
+            if s.reason==8 then kind=8 elseif not kind then kind=7 end
+        end
+    end
+    return kind
 end
 local function queue(forCount)
     local open,ready,later,unsure=0,{},{},{}
-    for _,task in ipairs(H.tasks) do
-        local waiting=false
-        for _,id in ipairs(task.ids) do
-            local row=personalStep(id)
-            if not row or row.answer==3 then
-                waiting=true
-                if H.eligible(id,place,forCount) then
-                    local list=not row and ready or row.reason==8 and later or unsure
-                    list[#list+1]=id
-                end
+    for idx,entry in ipairs(H.checklist) do
+        if not stepDone(entry) then
+            open=open+1
+            if H.stepEligible(entry,place,forCount) then
+                local defer=stepDefer(entry)
+                local list=not defer and ready or defer==8 and later or unsure
+                list[#list+1]=idx
             end
         end
-        if waiting then open=open+1 end
     end
-    for _,id in ipairs(later) do ready[#ready+1]=id end
-    for _,id in ipairs(unsure) do ready[#ready+1]=id end
+    for _,idx in ipairs(later) do ready[#ready+1]=idx end
+    for _,idx in ipairs(unsure) do ready[#ready+1]=idx end
     return open,ready
 end
 local function first()
@@ -283,12 +287,10 @@ local function page(name,hint,tall)
     local problems=ok and H.problemCount() or 0
     local done,bad,total=0,0,0
     if ok then
-        for id,g in pairs(H.groups) do
-            if g=="A" or g=="B" or g=="C" then
-                total=total+1
-                local v=H.verdict(id)
-                if v==1 then done=done+1 elseif v==2 then bad=bad+1 end
-            end
+        for id in pairs(H.stepOf) do
+            total=total+1
+            local v=H.verdict(id)
+            if v==1 then done=done+1 elseif v==2 then bad=bad+1 end
         end
     end
     local width=600/math.max(1,total)
@@ -388,78 +390,99 @@ home=function(message)
     line(405,{{label,action},{"Choose a place",places}},true)
 end
 
-local function canAsk(id)
-    return H.code and not H.running and not combat() and H.questions[id] and H.eligible(id,place) and live()
+local function canAsk(idx)
+    local entry=H.checklist[idx]
+    return H.code and not H.running and not combat() and entry and H.stepEligible(entry,place) and live()
 end
-question=function(id,feedback,roundIDs)
-    if not canAsk(id) then return home("That question is not available here.") end
-    local q=H.questions[id]
-    local count=#q.steps
-    H.observeQuestion(id)
+local function recordHuman(id,answer,reason)
+    local existing=H.steps[id]
+    if existing and next(existing) then
+        local _,first=next(existing)
+        local onlyWaiting=first and first.total==1 and first.index==1 and first.judge==2 and first.answer==3
+        if not onlyWaiting or (answer==3 and first.reason==reason) then
+            if answer==3 and onlyWaiting and first.reason==reason then return end
+            H.retry(id)
+        end
+    end
+    H.step(id,1,2,answer,reason or 0,1)
+end
+question=function(idx,feedback,roundSteps)
+    if not canAsk(idx) then return home("That step is not available here.") end
+    local entry=H.checklist[idx]
     local _,ready=queue()
     local here=H.places[place] or H.places[H.actualPlace()] or "Here"
-    -- Keep one round in order. A deferred step must not reappear in this sitting.
-    roundIDs=roundIDs or ready
+    roundSteps=roundSteps or ready
     local function another()
         local seen=false
-        for _,k in ipairs(roundIDs) do
-            if seen and canAsk(k) and not answered(k) then return question(k,nil,roundIDs) end
-            if k==id then seen=true end
+        for _,k in ipairs(roundSteps) do
+            if seen and canAsk(k) and not stepDone(H.checklist[k]) then return question(k,nil,roundSteps) end
+            if k==idx then seen=true end
         end
         home("This round is complete. Press Needs you to revisit open steps.")
     end
-    local function answer(k,reason)
-        if not canAsk(id) then return home("Your place changed. Try this again when you return.") end
-        H.observeQuestion(id)
-        if k==1 then
-            local proof=H.steps[id] or {}
-            for i=1,count-1 do
-                if not proof[i] or proof[i].answer~=1 then
-                    return question(id,"The helper has no proof yet. Try the earlier step again or choose Later.",roundIDs)
-                end
-            end
+    local function markWorks()
+        if not canAsk(idx) then return home("Your place changed. Try this again when you return.") end
+        for _,p in ipairs(entry.parts) do
+            local id=p[1]
+            local v=H.verdict(id)
+            if v~=1 and v~=2 then recordHuman(id,1,0) end
         end
-        H.step(id,count,2,k,reason,count)
         another()
     end
-    local function wrong()
-        if not canAsk(id) then return home() end
-        page("reason","Step "..count.." of "..count.."   /   "..here,275)
-        questionID=id
-        text(39,121,540,24,"YOU SAID NO",14,muted)
-        text(39,149,540,37,"What went wrong?",21,gold)
-        text(39,193,540,49,q.expected,16)
-        local cols=#q.reasons>4 and 3 or 2
-        for i,reason in ipairs(q.reasons) do
-            local width=568/cols
-            button(40+((i-1)%cols)*width,251+math.floor((i-1)/cols)*51,width-9,42,reason,function() answer(2,i) end)
+    local function defer(reason)
+        if not canAsk(idx) then return home("Your place changed. Try this again when you return.") end
+        for _,p in ipairs(entry.parts) do
+            if H.verdict(p[1])==3 then
+                recordHuman(p[1],3,reason)
+                break
+            end
         end
-        line(405,{{"Back",function() question(id,nil,roundIDs) end},{"Try the step again",function() if next(H.steps[id] or {}) then H.retry(id) end; question(id,nil,roundIDs) end}})
+        another()
     end
-    local subtitle=page("question",here.."   /   "..#ready.." waiting here",232)
-    questionID=id
-    text(38,116,557,23,"NEEDS YOU   /   "..H.tasks[q.task].title.."   /   "..id,13,muted)
-    text(38,140,557,32,q.title,20,gold)
-    local steps=H.steps[id] or {}
-    local proved=count>1
-    for i,s in ipairs(q.steps) do
-        local known=steps[i] and steps[i].answer==1
-        if i<count and not known then proved=false end
-        local y=175+(i-1)*38
-        if i==count then at(highlight,30,y,580,37); highlight:Show() end
-        text(41,y,550,37,i..".  "..s,16,known and green or ink)
+    local function pickPart(pageNum)
+        if not canAsk(idx) then return home() end
+        local parts=entry.parts
+        local perPage=8
+        local pages=math.max(1,math.ceil(#parts/perPage))
+        pageNum=math.max(1,math.min(pageNum or 1,pages))
+        local head="Step "..entry.key.."   /   "..here..(pages>1 and ("   /   Page "..pageNum.." of "..pages) or "")
+        page("reason",head,286)
+        questionID=idx
+        text(39,115,540,22,"WHAT DID NOT WORK?",14,muted)
+        text(39,138,540,32,entry.key.."  "..entry.title,19,gold)
+        local start=(pageNum-1)*perPage+1
+        local finishAt=math.min(#parts,start+perPage-1)
+        for i=start,finishAt do
+            local slot=i-start
+            local partId,partText=parts[i][1],parts[i][2]
+            local col,rowNum=slot%2,math.floor(slot/2)
+            button(39+col*285,178+rowNum*46,276,38,partText,function()
+                if not canAsk(idx) then return home("Your place changed. Try this again when you return.") end
+                recordHuman(partId,2,0)
+                question(idx,"Marked problem: "..partText,roundSteps)
+            end)
+        end
+        local nav={}
+        if pageNum>1 then nav[#nav+1]={"Previous",function() pickPart(pageNum-1) end} end
+        if pageNum<pages then nav[#nav+1]={"Next",function() pickPart(pageNum+1) end} end
+        nav[#nav+1]={"Back",function() question(idx,nil,roundSteps) end}
+        line(405,nav)
     end
-    if count<3 then text(41,251,550,37,"Should show    "..q.expected,15,gold) end
-    local observation=proved and q.saw or count>1 and "No proof yet." or ""
-    text(39,291,560,43,(observation or "").." "..(q.cannot or ""),15,proved and green or muted)
-    if q.sample then
-        button(504,349,116,37,"Show it",function()
-            if canAsk(id) then H.showIt(id,function(msg) question(id,msg,roundIDs) end) end
+    local subtitle=page("question",here.."   /   "..#ready.." waiting here",282)
+    questionID=idx
+    text(38,113,557,22,"STEP "..entry.key.."   /   "..H.places[entry.place].."   /   "..#entry.parts.." checks",13,muted)
+    text(38,136,557,30,entry.title,20,gold)
+    text(38,170,560,20,"What to do:",14,gold)
+    text(38,190,560,94,entry.doText,15,ink)
+    text(38,288,560,20,"What to see or hear:",14,gold)
+    text(38,308,entry.show and 435 or 560,76,entry.seeText,15,ink)
+    if entry.show then
+        button(494,344,116,37,"Show it",function()
+            if canAsk(idx) then H.showIt(entry.show,function(msg) question(idx,msg,roundSteps) end) end
         end)
     end
-    text(20,345,q.sample and 475 or 600,51,q.question,17)
     if feedback then write(subtitle,feedback,600,29,14,gold) end
-    line(405,{{"Yes",function() answer(1,0) end},{"No",wrong},{"Not sure",function() answer(3,7) end},{"Later",function() answer(3,8) end}},true)
+    line(405,{{"Works",markWorks},{"Problem",function() pickPart(1) end},{"Not sure",function() defer(7) end},{"Later",function() defer(8) end}},true)
 end
 
 scan=function()
@@ -486,14 +509,15 @@ end
 
 local function test(r)
     if r.action=="question" then
-        if not canAsk(r.id) then return home("This step needs a different place. Choose a place when you get there.") end
+        local idx=H.stepOf[r.id]
+        if not idx or not canAsk(idx) then return home("This step needs a different place. Choose a place when you get there.") end
         for _,step in pairs(H.steps[r.id] or {}) do
             if step.answer~=3 then
                 if not H.retry(r.id) then return warning("Results full. Finish and send your file.") end
                 break
             end
         end
-        return question(r.id)
+        return question(idx)
     end
     if r.action=="scan" then return scan() end
     if r.action=="read" then
@@ -673,9 +697,15 @@ SlashCmdList.UDLBLTEST=function(input)
     if H.running then return scan() end
     if H.code and live() then
         if input=="group" then return group() end
+        if type(input)=="string" and input:match("^%d+%.%d+$") then
+            for idx,entry in ipairs(H.checklist) do
+                if entry.key==input and canAsk(idx) then return question(idx) end
+            end
+        end
         local id=tonumber(input)
         if id and H.ids[id] then
-            if canAsk(id) and not answered(id) then return question(id) end
+            local idx=H.stepOf[id]
+            if idx and canAsk(idx) and H.verdict(id)==3 then return question(idx) end
             return results()
         end
     end
