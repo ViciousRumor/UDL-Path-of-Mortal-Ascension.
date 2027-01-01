@@ -9797,7 +9797,8 @@ function G.campDraw()
     G.can.camp = true
     local okDead, dead = pcall(function() return UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") end)
     if okDead and G.readable(dead) and dead then G.can.campDead = true end
-    if not f:IsShown() then G.cardPlace(f, "campAt", "CENTER", UIParent, "CENTER", 0, -130) end
+    if not f:IsShown() then G.cardPlace(f, "campAt", "CENTER", UIParent, "CENTER", 0, -130)
+    elseif G.lookPanel then pcall(G.lookPanel, f, f.bg) end
     f:Show()
     return f
 end

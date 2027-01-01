@@ -73,12 +73,13 @@ function G.floatPanel(owner, opts)
     end
 
     p.show = setVisible
-    p.fit = function(alpha, line, radius, titleRule, shadowOn)
-        local w = tonumber(owner.GetWidth and owner:GetWidth()) or 0
-        local h = tonumber(owner.GetHeight and owner:GetHeight()) or 0
+    p.fit = function(alpha, line, radius, titleRule, shadowOn, fitW, fitH)
+        local w = tonumber(fitW) or tonumber(owner.GetWidth and owner:GetWidth()) or 0
+        local h = tonumber(fitH) or tonumber(owner.GetHeight and owner:GetHeight()) or 0
         if w < 2 then w = 2 end
         if h < 2 then h = 2 end
         local look = G.lookNow()
+        p.lastRadius = radius
         local baseC = radius or (h < 40 and 8 or 12)
         local c = math.floor(baseC * (look.scale or 1) + .5)
         if c < 2 then c = 0 end
@@ -106,8 +107,7 @@ function G.floatPanel(owner, opts)
                 p.topStrip:SetTexCoord(c / w, 1 - c / w, 0, c / h)
                 p.topBody:ClearAllPoints()
                 p.topBody:SetPoint("TOPLEFT", owner, "TOPLEFT", 0, -c)
-                p.topBody:SetPoint("TOPRIGHT", owner, "TOPRIGHT", 0, -c)
-                p.topBody:SetHeight(math.max(1, h - 2 * c))
+                p.topBody:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", 0, c)
                 p.topBody:SetTexCoord(0, 1, c / h, math.max(c / h + .001, (h - c) / h))
             else
                 p.topStrip:ClearAllPoints(); p.topStrip:SetHeight(1)
@@ -169,6 +169,13 @@ function G.floatPanel(owner, opts)
             if p.rule then G.modernTint(p.rule, C.gold, .6 * a) end
         end
         if p.drawn ~= nil then setVisible(p.drawn) end
+    end
+    if owner.HookScript then
+        pcall(owner.HookScript, owner, "OnSizeChanged", function(_, sw, sh)
+            if p.drawn ~= nil and sw and sh and sw >= 2 and sh >= 2 then
+                p.fit(p.paintedAlpha, nil, p.lastRadius, p.wantRule, p.wantShadow, sw, sh)
+            end
+        end)
     end
     return p
 end
@@ -387,7 +394,7 @@ function G.goDraw()
     G.goPaint()
     g.rule:SetShown(true)
     P:SetHeight(28 + n * 32 + (n > 0 and 4 or 0) + 42)
-    g.panel.fit(.97); g.panel.show(true)
+    g.panel.fit(.97, nil, nil, nil, nil, P:GetWidth(), P:GetHeight()); g.panel.show(true)
     P:SetShown(typed > 0 and (n > 0 or typed > 1))
     pcall(G.skin, g.keys); pcall(G.paintSkin, g.keys)
 end
@@ -1349,7 +1356,7 @@ function G.pillDraw(counts)
     if alone then
         p.emblem:SetAlpha(clear)
     else
-        p.panel.fit(clear)
+        p.panel.fit(clear, nil, nil, nil, nil, bar:GetWidth(), bar:GetHeight())
     end
     p.panel.show(not alone)
     local on = G.pieceGet("pill", "show")

@@ -211,6 +211,46 @@ test("every_floater_uses_shared_chrome", function()
     local fs = G.frameStrip()
     assertSharedChrome("frameStrip", fs, fs.mPanel)
     fs:Hide()
+
+    G.exportPop:Show()
+    assertSharedChrome("exportPop", G.exportPop, G.exportPop.mPanel)
+    G.exportPop:Hide()
+end)
+
+-- 1b. lookRedraw updates open floaters even when G.box is nil, and campDraw / OnSizeChanged refit height changes.
+test("lookRedraw_with_nil_box_and_dynamic_resize", function()
+    local c = newClient("Rumor")
+    local env, ns, pe, G = c.env, c.ns, c.ns.panelEnv, c.ns.panel
+    local db = pe.db
+    G.openWindow()
+    check(G.box == nil, "fresh client must start with G.box == nil")
+
+    -- Open splash and company box with G.box still nil, then toggle shadow/corner via G.lookRedraw().
+    G.spShow(nil, true)
+    G.companyShow({place = "Stratholme", list = {krag = {name = "Krag", class = "WARRIOR", level = 32, none = true}}})
+    db.ui.skinShadow = false
+    db.ui.skinCorner = 0
+    G.lookRedraw()
+    check(not G.spFrame.mPanel.shadow.parts[1].shown and G.spFrame.mPanel.corner == 0,
+        "lookRedraw must repaint open splash even when G.box is nil")
+    check(not G.companyBox.mPanel.shadow.parts[1].shown and G.companyBox.mPanel.corner == 0,
+        "lookRedraw must repaint open companyBox even when G.box is nil")
+    db.ui.skinShadow = nil; db.ui.skinCorner = nil
+    G.lookRedraw()
+    check(G.spFrame.mPanel.shadow.parts[1].shown and G.spFrame.mPanel.corner == 12,
+        "lookRedraw must restore shadow and corners on splash")
+    G.spHide(); G.companyBox:Hide()
+
+    -- campDraw height change while already open must refit mPanel.
+    G.runTest("camping")
+    local cc = env.UDLBlackLedgerCamping
+    local oldH = cc.mPanel.laidH
+    cc.line.GetStringHeight = function() return 64 end
+    G.campDraw()
+    check(cc.mPanel.laidH == cc:GetHeight() and cc.mPanel.laidH > oldH,
+        string.format("campDraw must refit mPanel on height change (old=%s laid=%s actual=%s)",
+            tostring(oldH), tostring(cc.mPanel.laidH), tostring(cc:GetHeight())))
+    cc:Hide()
 end)
 
 -- 2. Size, place, and see-through hold across text sizes 9, 12, 15, 22 and scales 0.6, 1, 2.

@@ -6680,6 +6680,7 @@ G.once(function()
     bg:SetAllPoints(G.exportPop)
     bg:SetTexture("Interface\\Buttons\\WHITE8X8")
     bg:SetVertexColor(.05, .045, .04, .98)
+    G.exportPop.bg = bg
     G.exportPop.edges = {}
     for i, spec in ipairs({{"TOPLEFT", "TOPRIGHT", true}, {"BOTTOMLEFT", "BOTTOMRIGHT", true}, {"TOPLEFT", "BOTTOMLEFT"}, {"TOPRIGHT", "BOTTOMRIGHT"}}) do
         local e = G.exportPop:CreateTexture(nil, "OVERLAY")
@@ -6688,6 +6689,13 @@ G.once(function()
         e:SetPoint(spec[2], 0, 0)
         if spec[3] then e:SetHeight(1) else e:SetWidth(1) end
         e:SetVertexColor(.73, .64, .57, 1)
+        G.exportPop.edges[i] = e
+    end
+    if G.lookPanel then pcall(G.lookPanel, G.exportPop, G.exportPop.bg, G.exportPop.edges) end
+    if G.exportPop.HookScript then
+        G.exportPop:HookScript("OnShow", function(self)
+            if G.lookPanel then pcall(G.lookPanel, self, self.bg, self.edges) end
+        end)
     end
 end)
 G.exportTitle = G.exportPop:CreateFontString(nil, "OVERLAY", "UDLFontNormalLarge")

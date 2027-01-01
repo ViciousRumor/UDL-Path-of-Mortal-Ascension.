@@ -2476,19 +2476,34 @@ function G.paletteCmd(rest)
     return "Color blind palette: " .. p.name .. ". " .. ns.paletteSample()
 end
 
+local LOOK_FLOATERS = {
+    "box", "spFrame", "gearPanel", "layoutBar", "trackerMenu", "alertMenu",
+    "groupFrame", "companyBox", "ltBar", "shareFrame", "setupFrame", "foldFrame",
+    "iconPicker", "sermonBox", "frameStripBox", "campCard", "payCard", "flightCard", "exportPop",
+}
 function G.lookRedraw()
     if frame:IsShown() then pcall(G.layout) end
     if G.drawTrackers then pcall(G.drawTrackers) end
     if G.refreshMiniBar then pcall(G.refreshMiniBar) end
+    if G.piecesDraw then pcall(G.piecesDraw) end
     if G.menuPiece and G.menuPiece:IsShown() and G.menuPiece.panel then
         pcall(G.menuPiece.panel.fit, tonumber(G.pieceGet("menu", "alpha")) or .8)
         pcall(G.menuPiece.panel.show, true)
     end
-    for _, f in ipairs({G.box, G.spFrame, G.gearPanel, G.layoutBar, G.trackerMenu, G.alertMenu, G.groupFrame, G.companyFrame, G.ltBar, G.shareFrame, G.setupFrame, G.foldFrame, G.iconPicker, G.sermonBox, G.frameStripBox}) do
+    for _, key in ipairs(LOOK_FLOATERS) do
+        local f = G[key]
         if f and f:IsShown() and G.lookPanel then pcall(G.lookPanel, f, f.bg, f.edges) end
     end
+    if G.stMenu and G.stMenu:IsShown() and G.stMenu.panel then
+        pcall(G.stMenu.panel.fit, .97); pcall(G.stMenu.panel.show, true)
+    end
+    for _, key in ipairs({"placeMenu", "dateMenu", "timeMenu", "memberMenu"}) do
+        local f = G[key]
+        if f and f:IsShown() and f.panel then pcall(f.panel.fit, .97); pcall(f.panel.show, true) end
+    end
     if G.findPanel and G.findPanel:IsShown() and G.findPanel.go and G.findPanel.go.panel then
-        pcall(G.findPanel.go.panel.fit, .97); pcall(G.findPanel.go.panel.show, true)
+        pcall(G.findPanel.go.panel.fit, .97, nil, nil, nil, nil, G.findPanel:GetWidth(), G.findPanel:GetHeight())
+        pcall(G.findPanel.go.panel.show, true)
     end
 end
 
