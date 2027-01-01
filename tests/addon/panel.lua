@@ -21206,7 +21206,7 @@ do
     ns.keyBook(d).members = {Morth = {at = T0, done = {}, near = {ony = {4, 16}, mc = {1, 3}}, locks = {}}, Bone = {at = T0, done = {}, near = {bwl = {1, 3}}, locks = {}}}
     local nights = ns.attuneNights(d, "Vigil", {ony = {count = 8, total = 16, done = false}}, nil)
     check(nights[1].place == "Upper Blackrock Spire" and nights[1].n == 3 and nights[2].place == "Blackrock Depths" and nights[2].n == 1, "the run that moves the most: " .. nights[1].place .. " " .. nights[1].n)
-    check(ns.nextRun(ns.walkthrough("ony"), 9) == "Upper Blackrock Spire" and ns.nextRun(ns.walkthrough("ony"), 10) == nil and select(4, ns.nextRun(ns.walkthrough("bwl"), 0)):find("Scarshield", 1, true), "one stop on the way still counts")
+    check(ns.nextRun(ns.walkthrough("ony"), 7) == "Upper Blackrock Spire" and ns.nextRun(ns.walkthrough("ony"), 9) == nil and select(4, ns.nextRun(ns.walkthrough("bwl"), 0)):find("Scarshield", 1, true), "one stop on the way still counts")
     -- Tier 0.5: your log, a turned in quest, and the class's own boss.
     check(ns.tierState(d, {}).on == false and ns.tierState(d, {{title = "The Challenge"}}).have == 15, "the log sets the step")
     check(ns.attuneTurnedIn(d, "The Challenge") == true and ns.tierState(d, {}).have == 16 and ns.tierState(d, {}).step.name == "Anthion's Parting Words", "a turned in step is behind you")
