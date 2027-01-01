@@ -348,8 +348,13 @@ G.TRACKERS = {
     end},
     -- Your approved Path as a to-do list: what to fix first, what you can work on, what waits.
     {key = "path", first = true, title = "My Path", view = "quests", lineAction = "Proof",
+        only = function()
+            local r = G.pathRank and G.pathRank()
+            return r ~= "Knight" and r ~= "Inner Council" and r ~= "Recruit"
+        end,
         onLine = function(id) return G.captureProof(id, "tracker") end, lines = function(db)
-        local summary = db.path and ns.favorSummary(db)
+        local path = G.walkedPath and G.walkedPath() or db.path
+        local summary = path and (not G.pathRank or G.pathRank() ~= "Recruit") and ns.favorSummary(db)
         if not summary then return {{"Your Path is not approved yet."}} end
         local rank = {fix = 1, open = 2, sent = 3, locked = 4, verified = 5, done = 6}
         local tags = {fix = ns.hueText("bad", "e06060") .. "[fix]|r ", open = ns.hueText("warn", "e0b85a") .. "[open]|r ", sent = "[sent] ",

@@ -364,18 +364,18 @@ function ns.receiveRecoverRequest(db, record, sender, me, roster, now)
             if type(entry) == "table" and ns.sameName(entry.character, sender) then
                 if entry.review then extras[#extras+1] = entry.review end
                 if entry.judgment then extras[#extras+1] = entry.judgment end
-                if entry.credit then extras[#extras+1] = entry.credit end
+                if entry.credit then credits[#credits+1] = entry.credit end
             end
         end
         for _, deed in pairs(db.campaignDeeds or {}) do
             if type(deed) == "table" and ns.sameName(deed.character, sender) then
                 if deed.judgment then extras[#extras+1] = deed.judgment end
-                if deed.credit then extras[#extras+1] = deed.credit end
+                if deed.credit then credits[#credits+1] = deed.credit end
             end
         end
     end
     local list = {}
-    for _, group in ipairs({ranks, decisions, judgments, credits, extras}) do
+    for _, group in ipairs({ranks, decisions, judgments, extras, credits}) do
         table.sort(group)
         for _, json in ipairs(group) do list[#list+1] = ns.quote(json) end
     end
@@ -407,8 +407,9 @@ end
 ns.RECOVER_WAIT = 3600   -- seconds an asked recovery stays open
 local ORDER = {
     ["udl.admission"] = 1, ["udl.promotion"] = 2,
-    ["udl.ascension-council-review"] = 3, ["udl.deed-review"] = 4, ["udl.favor-credit"] = 5,
-    ["udl.epic-review"] = 6, ["udl.epic-judgment"] = 7, ["udl.campaign-judgment"] = 8,
+    ["udl.ascension-council-review"] = 3, ["udl.deed-review"] = 4,
+    ["udl.epic-review"] = 5, ["udl.epic-judgment"] = 6, ["udl.campaign-judgment"] = 7,
+    ["udl.favor-credit"] = 8,
 }
 local function recordAt(r)
     local rv = type(r.review) == "table" and r.review or type(r.authorization) == "table" and r.authorization
@@ -487,22 +488,39 @@ function ns.receiveRecoverBundle(db, record, sender, me, roster)
         return a.json < b.json
     end)
     local restored = 0
-    for _, r in ipairs(ready) do
-        -- Replayed as if its signer sent it: consensus above already verified current Council (and Arch Lich).
-        local who = signer(r.record)
-        if type(who) == "string" and who ~= "" then
-            local replayRoster = roster
-            local m, whoKey = ns.rosterEntry(roster, who)
-            if not (m and m.rank == "Inner Council") then
-                replayRoster = {}
-                for k, v in pairs(roster or {}) do replayRoster[k] = v end
-                replayRoster[whoKey or who] = {rank = "Inner Council"}
+    local pending = ready
+    while #pending > 0 do
+        local nextPending, progress = {}, false
+        for _, r in ipairs(pending) do
+            -- Replayed as if its signer sent it: consensus above already verified current Council (and Arch Lich).
+            local kind
+            local who = signer(r.record)
+            if type(who) == "string" and who ~= "" then
+                local replayRoster = roster
+                local m, whoKey = ns.rosterEntry(roster, who)
+                if not (m and m.rank == "Inner Council") then
+                    replayRoster = {}
+                    for k, v in pairs(roster or {}) do replayRoster[k] = v end
+                    replayRoster[whoKey or who] = {rank = "Inner Council"}
+                end
+                kind = ns.receive(db, r.json, who, me, replayRoster, true)
             end
-            local kind = ns.receive(db, r.json, who, me, replayRoster, true)
-            -- One that is refused is tried again with the next bundle.
-            if kind then restored, recovery.applied[r.json], recovery.seen[r.json] = restored + 1, true, nil end
+            if kind then
+                restored = restored + 1
+                progress = true
+                recovery.applied[r.json], recovery.seen[r.json] = true, nil
+            else
+                nextPending[#nextPending + 1] = r
+            end
         end
-        recovery.applied[r.json] = recovery.applied[r.json] or "refused"
+        if not progress then
+            -- One that is still refused is tried again with the next bundle.
+            for _, r in ipairs(nextPending) do
+                recovery.applied[r.json] = recovery.applied[r.json] or "refused"
+            end
+            break
+        end
+        pending = nextPending
     end
     recovery.restored = (recovery.restored or 0) + restored
     if path and restored > 0 then db.pathRetry = nil end

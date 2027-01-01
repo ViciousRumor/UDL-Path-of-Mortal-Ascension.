@@ -226,7 +226,7 @@ end
 
 -- The ready check before a Path is sent (0.114.0, the Path mockup C4). picked and chosen are sets of quest ids.
 -- Returns the lines, each {text, ok}, and whether every line is met.
-function ns.readyCheck(rank, picked, chosen, mentor)
+function ns.readyCheck(rank, picked, chosen, mentor, character)
     local r, target = ns.PICK_RULES[rank], ns.pathTarget(rank, true)
     local lines = {}
     if not r then return lines, false end
@@ -249,7 +249,14 @@ function ns.readyCheck(rank, picked, chosen, mentor)
     lines[#lines+1] = {("At least %d from each branch"):format(r.perBranch), low >= r.perBranch}
     lines[#lines+1] = {("%d of %d Legacy quests among them"):format(math.min(legacy, r.legacy), r.legacy), legacy >= r.legacy}
     lines[#lines+1] = {("%d of %d Favor in Sworn Oaths"):format(oath, target.oath), oath >= target.oath}
-    if rank == "Squire" then lines[#lines+1] = {"A Knight Mentor named", type(mentor) == "string" and mentor:gsub("^%s+", ""):gsub("%s+$", "") ~= ""} end
+    if rank == "Squire" then
+        local mName = type(mentor) == "string" and mentor:gsub("^%s+", ""):gsub("%s+$", "") or ""
+        local mentorOk = mName ~= "" and (not character or not ns.sameName(mName, character))
+        lines[#lines+1] = {"A Knight Mentor named", mentorOk}
+    end
+    if not ns.treeValid(rank, chosen or {}) then
+        lines[#lines+1] = {"Sworn Oaths unlock from lower rows", false}
+    end
     local ready = true
     for _, l in ipairs(lines) do if not l[2] then ready = false end end
     return lines, ready

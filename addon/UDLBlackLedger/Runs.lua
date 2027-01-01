@@ -266,6 +266,50 @@ local function runAgrees(g, r)
     return not next(have)
 end
 
+local function mergeRunWith(g, who, with)
+    g.with = type(g.with) == "table" and g.with or {}
+    if who and not ns.sameName(g.by, who) and not ranWith(g, who) and #g.with < 40 then g.with[#g.with+1] = who end
+    for _, n in ipairs(with or {}) do
+        if #g.with < 40 and not ns.sameName(g.by, n) and not ranWith(g, n) then g.with[#g.with+1] = n end
+    end
+end
+
+-- Extra bosses reported for a confirmed run count only once two distinct members report them.
+local function mergeExtraBosses(g, who, bosses, minutes, deaths, with)
+    local have, added = {}, false
+    local bestMin, bestDeaths = g.minutes or 1, g.deaths or 0
+    for _, b in ipairs(g.bosses or {}) do have[tostring(b):lower()] = true end
+    local more = type(g.more) == "table" and g.more or nil
+    local moreCount = 0
+    if more then for _ in pairs(more) do moreCount = moreCount + 1 end end
+    for _, bn in ipairs(bosses or {}) do
+        local bk = tostring(bn):lower()
+        if bk ~= "" and not have[bk] and knownDungeonBoss(g.place, bn) then
+            local prev = more and more[bk]
+            if type(prev) == "table" and prev.by and not ns.sameName(prev.by, who) then
+                g.bosses[#g.bosses+1] = bn
+                have[bk] = true
+                more[bk] = nil
+                moreCount = moreCount - 1
+                added = true
+                bestMin = math.max(bestMin, tonumber(prev.minutes) or 1, minutes or 1)
+                bestDeaths = math.max(bestDeaths, tonumber(prev.deaths) or 0, deaths or 0)
+            elseif not prev and moreCount < 30 then
+                more = more or {}
+                more[bk] = {by = who, minutes = minutes or 1, deaths = deaths or 0}
+                moreCount = moreCount + 1
+            end
+        end
+    end
+    g.more = (more and next(more)) and more or nil
+    if added then
+        g.minutes = math.max(bestMin, #g.bosses)
+        g.deaths = bestDeaths
+        mergeRunWith(g, who, with)
+    end
+    return added
+end
+
 -- The third value: this run was known, with its end boss down.
 function ns.receiveRun(db, record, sender, roster, now)
     if not roster[sender] then return nil, "not a guild member" end
@@ -298,6 +342,7 @@ function ns.receiveRun(db, record, sender, roster, now)
             g.reporters = g.reporters or {}
             g.reporters[who] = true
             noteRole(g, who, record.role)
+            if mergeExtraBosses(g, who, bosses, minutes, deaths, with) then return "run", g.place, false, g end
             return "run", this.place, true
         end
     end
@@ -321,17 +366,30 @@ function ns.receiveRun(db, record, sender, roster, now)
     end
     first.waiting, first.reporters[who] = nil, true
     noteRole(first, who, record.role)
-    if #bosses > #first.bosses then
-        first.first, first.start = first.start, start
-        first.bosses, first.minutes, first.deaths = bosses, minutes, deaths
-    elseif #bosses == #first.bosses then
-        if start < first.start then first.first, first.start = first.start, start end
-        first.minutes = math.max(first.minutes or 1, minutes)
-        first.deaths = math.max(first.deaths or 0, deaths)
+    local firstBosses, firstMin, firstDeaths = first.bosses, first.minutes or 1, first.deaths or 0
+    local extraBy, extraBosses, extraMin, extraDeaths
+    if #bosses > #firstBosses then
+        extraBy, extraBosses, extraMin, extraDeaths = who, bosses, minutes, deaths
+    elseif #firstBosses > #bosses then
+        first.bosses = bosses
+        extraBy, extraBosses, extraMin, extraDeaths = first.by, firstBosses, firstMin, firstDeaths
     end
-    if not ranWith(first, who) and #first.with < 40 then first.with[#first.with+1] = who end
-    for _, n in ipairs(with) do
-        if #first.with < 40 and not ns.sameName(first.by, n) and not ranWith(first, n) then first.with[#first.with+1] = n end
+    if start < first.start then first.first, first.start = first.start, start end
+    first.minutes = math.max(firstMin, minutes, #first.bosses)
+    first.deaths = math.max(firstDeaths, deaths)
+    if extraBosses then mergeExtraBosses(first, extraBy, extraBosses, extraMin, extraDeaths) end
+    mergeRunWith(first, who, with)
+    for i = #waiting, 1, -1 do
+        local w = waiting[i]
+        if w.place == first.place and sameParty(first, w) and (math.abs((first.start or 0) - (w.start or 0)) < 600 or sameEnd(first, w, w.by)) then
+            table.remove(waiting, i)
+            first.reporters[w.by] = true
+            if type(w.roles) == "table" then
+                first.roles = type(first.roles) == "table" and first.roles or {}
+                for k, v in pairs(w.roles) do first.roles[k] = v end
+            end
+            mergeExtraBosses(first, w.by, w.bosses, w.minutes, w.deaths, w.with)
+        end
     end
     local spot = 1
     while db.guildRuns[spot] and (db.guildRuns[spot].start or 0) > first.start do spot = spot + 1 end

@@ -25,9 +25,20 @@ local function text(value, limit, message)
     return value
 end
 
+local MONTH_DAYS = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
+local function validDay(value)
+    if type(value) ~= "string" then return false end
+    local y, m, d = value:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$")
+    y, m, d = tonumber(y), tonumber(m), tonumber(d)
+    if not (y and m and d and m >= 1 and m <= 12 and d >= 1) then return false end
+    local maxd = MONTH_DAYS[m]
+    if m == 2 and (y % 4 == 0 and (y % 100 ~= 0 or y % 400 == 0)) then maxd = 29 end
+    return d <= maxd
+end
+
 local function day(value, message)
     value = trim(value)
-    assert(value:match("^%d%d%d%d%-%d%d%-%d%d$"), message)
+    assert(validDay(value), message)
     return value
 end
 
@@ -311,6 +322,9 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         if senderRank ~= "Inner Council" or not ns.sameName(decider, sender) then return nil, "only Inner Council runs campaigns" end
         for _, key in ipairs({"createdAt", "leader", "start", "end"}) do
             if type(record[key]) ~= "string" then return nil, "invalid campaign" end
+        end
+        if not (validDay(record.start) and validDay(record["end"]) and record["end"] >= record.start) then
+            return nil, "invalid campaign"
         end
         if not (VALID_CAMPAIGN[record.campaign] and STATE_INDEX[record.status] and #history == STATE_INDEX[record.status] - 1) then
             return nil, "invalid campaign"

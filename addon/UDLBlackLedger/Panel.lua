@@ -1602,7 +1602,7 @@ function refresh()
     local hasCampaign = next(db.campaigns or {}) ~= nil
     cards.campaign:SetShown((rankNow == "Initiate" or rankNow == "Squire") and (hasCampaign or #deedRowsWhere(function(d) return ns.sameName(d.character, me) end) > 0))
     cards.epic:SetShown(#epicRows() > 0)
-    local member = db.path ~= nil or not (rankNow == "Knight" or rankNow == "Inner Council" or rankNow == "Recruit")   -- 0.204.0: a Recruit has no Path yet
+    local member = rankNow ~= "Knight" and rankNow ~= "Inner Council" and rankNow ~= "Recruit"
     for _, key in ipairs({"path", "quests", "evidence", "judgments", "favor", "readiness"}) do cards[key]:SetShown(member) end
     cards.mentor:SetShown(G.reviewer() and #entries("asMentor") > 0)
     cards.plan:SetShown(rankNow ~= "Knight" and rankNow ~= "Inner Council")
@@ -3450,7 +3450,7 @@ G.rvAskWidgets = {G.rvReviewer, G.rvReviewer.label, G.rvQuestion, G.rvQuestion.l
         local typed = tostring(G.rvReviewer:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
         local m, key = ns.rosterEntry(roster, typed)
         local to = key or ns.shortName(typed)
-        assert(m and (m.rank == "Knight" or m.rank == "Inner Council" or ns.sameName(to, db.mentor or "")), "Pick your Mentor or a Knight")
+        assert(m and (m.rank == "Knight" or m.rank == "Inner Council"), "Only Knights and Inner Council review deaths")
         local json = ns.buildReviewAsk(me, to, d, G.rvQuestion:GetText(), time())
         local rec = ns.decode(json)
         rec.to = to
@@ -6328,7 +6328,7 @@ G.councilSend = function()
         return sealMessage("Approval of " .. safeText(draft.character) .. "'s Path")
     end
     local to = councilOthers()
-    for name in pairs(members) do to[name] = true end
+    for name in pairs(members) do if not ns.sameName(name, me) then to[name] = true end end
     ns.recordDecision(db, json)
     row.entry.delivery = courier.post(json, to, "Decision")
     refresh()
@@ -6370,17 +6370,21 @@ action(views.deeds, 296, 130, "Send judgment", function()
     if judgmentOutcomes[judgmentIndex] == "Verified" then
         G.assertWitnessRule(row.entry)
         local q = row.entry.questId and ns.catalog and ns.catalog[row.entry.questId]
-        if q and q.category == "Elective" and ns.treeOpenFor and row.entry.draftId then
+        if q and (q.category == "Elective" or q.finalStep) and ns.treeEvidenceOpen and row.entry.draftId then
             local planEntry = db.received and db.received[row.entry.draftId]
             local okPl, draft = pcall(ns.decode, planEntry and planEntry.plan or "")
             if okPl and type(draft) == "table" then
-                local ver = {}
+                local ver, quests = {}, {}
+                for _, list in ipairs({draft.mandatoryQuestIds, draft.electiveQuestIds}) do
+                    for _, qid in ipairs(type(list) == "table" and list or {}) do quests[#quests + 1] = qid end
+                end
                 for _, other in pairs(db.petitions or {}) do
-                    if other.status == "Verified" and ns.deedCounts and ns.deedCounts(other, row.entry.character, row.entry.rank, row.entry.draftId, draft) then
+                    if (other.status == "Verified" or other.credit) and ns.deedCounts and ns.deedCounts(other, row.entry.character, row.entry.rank, row.entry.draftId, draft) then
                         ver[other.questId] = true
                     end
                 end
-                local open, why = ns.treeOpenFor(row.entry.rank, row.entry.questId, ver, draft.mandatoryQuestIds)
+                local mandatory = draft.mandatoryPicks == true and draft.mandatoryQuestIds or nil
+                local open, why = ns.treeEvidenceOpen(row.entry.questId, ver, mandatory, quests)
                 assert(open, why or "This Sworn Oath is not open on the Bone Tree yet")
             end
         end
@@ -6434,7 +6438,7 @@ views.deeds.credit = action(views.deeds, 430, 140, "Authorize Favor", function()
     assert(not db.creditsIssued[row.key] and not row.entry.credit, "Favor for this deed was already authorized")
     assert(not row.entry.creditProposed, "This Favor is already awaiting seals")
     local _, plan = ns.approvedPlan(db, row.entry.character, row.entry.rank)
-    local picked = plan and (plan.mandatoryPicks == true) or ns.pathPicked(db, ns.decode(row.entry.judgment).petition.draftId)
+    local picked = plan and (plan.mandatoryPicks == true) or (not plan and ns.pathPicked(db, ns.decode(row.entry.judgment).petition.draftId))
     local json = ns.buildCredit(row.entry.judgment, {reference = G.refText(deedReference, row.entry.character), reviewer = me, picks = picked})
     propose(json, {[ns.shortName(row.entry.character)] = true}, "Favor")
     if not row.entry.credit then row.entry.creditProposed = true end
@@ -6522,8 +6526,9 @@ views.epic.offer = action(views.epic, 378, 150, "Send offering", function()
     local row = epicRows()[epicIndexSel]
     assert(row and row.own, "This is not your Epic Quest")
     local epic = db.epics and db.epics[row.draftId]
-    assert(epic and epic.review, "Inner Council has not approved your trial yet")
-    local json = ns.buildEpicPetition(epic.review, {done = db.epicDone or {}, evidence = epicEditor:GetText()})
+    local reviewJson = epic and (epic.review or (type(epic.judgment) == "string" and ns.jsonPart(ns.jsonPart(epic.judgment, "packet") or "", "review")))
+    assert(reviewJson, "Inner Council has not approved your trial yet")
+    local json = ns.buildEpicPetition(reviewJson, {done = db.epicDone or {}, evidence = epicEditor:GetText()})
     if epic.judgment then
         ns.archiveEpicJudgment(epic, epic.judgment)
     end
@@ -6545,7 +6550,10 @@ action(views.trials, 296, 130, "Send to Squire", function()
     assert(myRank() == "Inner Council", "Only Inner Council decides Epic Quests")
     local row = trialRows()[trialIndex]
     assert(row, "Select an Epic Quest first")
-    local offered = row.entry.status == "Offered" or row.entry.status == "Verified"
+    local owner = tostring(row.entry.character or "") .. ":" .. tostring(row.draftId)
+    G.reviewCheck(trialNotes, "trials", owner)
+    G.reviewCheck(trialReference, "trialsRef", owner)
+    local offered = G.trialOffered(row.entry)
     local choices = offered and {"Verified", "Revision required", "Rejected"} or {"Approved", "Revision required", "Rejected"}
     local okKept, keptReview = pcall(ns.decode, row.entry.review or "")
     G.undoCheck(offered and row.entry.status or okKept and type(keptReview) == "table" and keptReview.status or row.entry.status, choices[trialOutcome],
@@ -6557,6 +6565,7 @@ action(views.trials, 296, 130, "Send to Squire", function()
     local members = {[ns.shortName(row.entry.character)] = true}
     if row.entry.mentor then members[row.entry.mentor] = true end
     trialNotes:SetText("")
+    trialReference:SetText("")
     if ns.needsSeals(ns.decode(json)) then
         propose(json, members, "Epic Quest")
         refresh()
@@ -6564,7 +6573,7 @@ action(views.trials, 296, 130, "Send to Squire", function()
     end
     ns.receiveEpic(db, json, ns.decode(json), me, me, roster)
     local to = councilOthers()
-    for name in pairs(members) do to[name] = true end
+    for name in pairs(members) do if not ns.sameName(name, me) then to[name] = true end end
     courier.post(json, to, "Epic Quest")
     refresh()
     return (offered and "Judgment" or "Decision") .. " sent to " .. safeText(row.entry.character) .. ". Record it in the Black Ledger."
@@ -6784,8 +6793,8 @@ views.operations.assign = action(views.operations, 488, 100, "Assign", function(
     local record = ns.decode(json)
     ns.receiveCampaign(db, json, record, me, me, roster)
     local to = councilOthers()
-    to[ns.shortName(member)] = true
-    to[record.leader] = true
+    if not ns.sameName(member, me) then to[ns.shortName(member)] = true end
+    if not ns.sameName(record.leader, me) then to[record.leader] = true end
     courier.post(json, to, "Assignment")
     refresh()
     return safeText(ns.catalog[questId].name) .. " assigned to " .. safeText(member) .. "."
@@ -6812,7 +6821,7 @@ action(views.cdeeds, 296, 200, "Send campaign judgment", function()
     end
     ns.receiveCampaign(db, json, ns.decode(json), me, me, roster)
     local to = councilOthers()
-    for name in pairs(members) do to[name] = true end
+    for name in pairs(members) do if not ns.sameName(name, me) then to[name] = true end end
     courier.post(json, to, "Campaign judgment")
     refresh()
     return "Judgment sent to " .. safeText(row.deed.character) .. ". Record it in the Black Ledger."

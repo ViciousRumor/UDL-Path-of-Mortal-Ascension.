@@ -230,7 +230,7 @@ function G.concernClose(key)
     if from then to[from] = true end
     for name in pairs(to) do if ns.sameName(name, me) then to[name] = nil end end
     if courier and next(to) then
-        pcall(G.pvePost, "udl.concern-close", {id = c.id, pid = c.pid, at = now}, to)
+        pcall(G.pvePost, "udl.concern-close", {id = c.id, pid = c.pid, forName = from, at = now}, to)
     end
     refresh()
     return "Concern closed. A place is free for the member."
@@ -286,10 +286,10 @@ function G.concernPane()
         if #got == 0 then lines[#lines + 1] = "• None" end
     end
     P.page(table.concat(lines, "\n"), function(text, seg)
-        local c = at[text] or at[(text:gsub("^• ", ""))]
+        local c = at[text] or at[(text:gsub("^\226\128\162 ", ""))] or at[(text:gsub("^%[Closed%] ", ""))]
         if not c or not seg then return end
         if c.reader then seg.right = ns.displayDate(c.at)
-        else seg.right = c.received and "Received" or (c.sent and "Sent, not read yet" or "Held until one of them is online") end
+        else seg.right = c.closed and "Closed" or (c.received and "Received" or (c.sent and "Sent, not read yet" or "Held until one of them is online")) end
     end)
 end
 
@@ -514,7 +514,7 @@ function G.gatekeeperPropose()
     local typed = (G.gateBox:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
     local name = typed ~= "" and G.peopleName(typed) or ""
     assert(name, typed .. " is not on the guild roster.")
-    assert(name ~= "" or ns.gatekeeperName(db, roster), "Nobody is Gatekeeper. Write a member's name first")
+    assert(name ~= "" or ns.gatekeeperClearable(db, roster), "Nobody is Gatekeeper. Write a member's name first")
     if name ~= "" then
         local m = roster[name]
         assert(m and m.rank == "Inner Council" and m.seat == "Officer", "Only an Officer can hold the Gatekeeper seat")

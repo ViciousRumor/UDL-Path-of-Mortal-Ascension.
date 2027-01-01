@@ -64,6 +64,37 @@ function ns.recordTotals(fields)
     return {favor = favor, target = ns.recordTarget(target, fields), challenges = ns.challengeTotal(fields)}
 end
 
+local function epicAt(db, eid, e)
+    if type(e) == "table" then
+        for _, pair in ipairs({{e.credit, "authorization", "recordedAt"}, {e.judgment, "review", "recordedAt"},
+            {e.review, "review", "recordedAt"}, {e.customization, nil, "createdAt"}}) do
+            if type(pair[1]) == "string" then
+                local ok, obj = pcall(ns.decode, pair[1])
+                if ok and type(obj) == "table" then
+                    local holder = pair[2] and obj[pair[2]] or obj
+                    local ts = type(holder) == "table" and holder[pair[3]]
+                    if type(ts) == "string" and ts ~= "" then return ts end
+                end
+            end
+        end
+        if type(e.receivedAt) == "number" then return ns.timestamp(e.receivedAt) end
+    end
+    local rec = db.received and db.received[eid]
+    if type(rec) == "table" then
+        if type(rec.decision) == "string" then
+            local ok, d = pcall(ns.decode, rec.decision)
+            local ts = ok and type(d) == "table" and type(d.review) == "table" and d.review.recordedAt
+            if type(ts) == "string" and ts ~= "" then return ts end
+        end
+        if type(rec.plan) == "string" then
+            local ok, p = pcall(ns.decode, rec.plan)
+            local ts = ok and type(p) == "table" and p.createdAt
+            if type(ts) == "string" and ts ~= "" then return ts end
+        end
+    end
+    return nil
+end
+
 -- What this character's Black Ledger already knows about a member, to start a Member Record.
 function ns.prefillRecord(db, character, roster)
     local key = tostring(character or ""):lower()
@@ -109,13 +140,17 @@ function ns.prefillRecord(db, character, roster)
         if quests.mandatoryPicks ~= true then out.fixedPath = true end
     end
     if rank == "Squire" then
+        local resetAt = type(member.resetAt) == "string" and member.resetAt ~= "" and member.resetAt or nil
         local epicCredited = (draftId and db.epics and db.epics[draftId] and db.epics[draftId].credit ~= nil)
             or (draftId and db.creditsIssued and db.creditsIssued["epic|" .. draftId] == true)
         if not epicCredited and db.epics then
             for eid, e in pairs(db.epics) do
                 if type(e) == "table" and ns.sameName(e.character, character)
                     and (e.credit ~= nil or (db.creditsIssued and db.creditsIssued["epic|" .. eid] == true)) then
-                    epicCredited = true; break
+                    local at = resetAt and epicAt(db, eid, e) or nil
+                    if not resetAt or (at ~= nil and at >= resetAt) then
+                        epicCredited = true; break
+                    end
                 end
             end
         end
@@ -143,6 +178,7 @@ function ns.saveMemberEntry(db, kind, fields, by, now)
     if kind == "evaluation" and not ns.weightedScore(fields) then return nil, "Score every criterion from 0 to 10 first." end
     local copy = {}
     for k, v in pairs(fields) do if type(v) == "string" or type(v) == "number" then copy[k] = tostring(v) end end
+    if fields.fixedPath == true then copy.fixedPath = true end
     copy.character = character
     if kind == "evaluation" then copy.weighted = tostring(ns.weightedScore(fields)) end
     if kind == "record" then

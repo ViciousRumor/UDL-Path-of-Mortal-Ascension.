@@ -102,10 +102,10 @@ function ns.saveSignup(db, event, me, role, status, roster)
     local since = old and old.status == "Coming" and (old.since or old.signedAt) or nil
     local json = ns.buildSignup(event, me, role, status, "", nil, since, old and old.signedAt)
     local record = ns.decode(json)
-    local kind = ns.receiveCalendar(db, json, record, me, me, roster)
+    local kind, why = ns.receiveCalendar(db, json, record, me, me, roster)
     local saved = db.signups[event.id] and db.signups[event.id][key]
     assert(kind == "signup" and saved and saved.signedAt == record.signedAt and saved.status == status and saved.role == role,
-        "Your sign-up could not be saved")
+        (not kind and why) or "Your sign-up could not be saved")
     return json
 end
 

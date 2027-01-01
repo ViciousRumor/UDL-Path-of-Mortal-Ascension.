@@ -288,6 +288,7 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
         end
         entry.judgment, entry.status = minified, record.status
         if pkt then entry.petition = pkt end
+        if not entry.review and rev then entry.review = rev end
         if not entry.customization and rev then entry.customization = ns.jsonPart(rev, "customization") end
         if undone then
             -- 0.254.0: the Arch Lich took the verification back.

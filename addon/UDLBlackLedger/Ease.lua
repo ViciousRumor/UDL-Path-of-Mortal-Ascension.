@@ -116,10 +116,12 @@ function ns.pathSent(db, courier, roster)
     if courier and db.myPlan.delivery then
         local delivered, waiting, refused = courier.status(db.myPlan.delivery)
         for _, name in ipairs(delivered or {}) do
-            if roster[name] and roster[name].rank == "Inner Council" then return true end
+            local m = ns.rosterEntry and ns.rosterEntry(roster, name) or roster[name]
+            if m and m.rank == "Inner Council" then return true end
         end
         for _, name in ipairs(waiting or {}) do
-            if roster[name] and roster[name].rank == "Inner Council" then return ns.PATH_WAIT_LINE end
+            local m = ns.rosterEntry and ns.rosterEntry(roster, name) or roster[name]
+            if m and m.rank == "Inner Council" then return ns.PATH_WAIT_LINE end
         end
         if refused and #refused > 0 then return ns.PATH_REFUSED_LINE end
     end

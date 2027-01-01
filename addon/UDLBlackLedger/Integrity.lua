@@ -169,19 +169,23 @@ function ns.integrityReport(db, entry, petitions, roster)
         lines[#lines+1] = met and "Witness rule met: a Knight or Inner Council member confirms it."
             or "Witness rule NOT met: this evidence names guildmates, so a Knight or Inner Council member must confirm it (a witness answer, or attendance they took) before it can be verified."
     end
-    -- Bone Tree check: warn if an Elective Oath was submitted while its row or chain is still locked.
+    -- Bone Tree check: warn if an Elective Oath or final step was submitted while locked.
     local q = entry.questId and ns.catalog and ns.catalog[entry.questId]
-    if q and q.category == "Elective" and ns.treeOpenFor and entry.draftId then
+    if q and (q.category == "Elective" or q.finalStep) and ns.treeEvidenceOpen and entry.draftId then
         local planEntry = db.received and db.received[entry.draftId]
         local okPl, draft = pcall(ns.decode, planEntry and planEntry.plan or "")
         if okPl and type(draft) == "table" then
-            local ver = {}
+            local ver, quests = {}, {}
+            for _, list in ipairs({draft.mandatoryQuestIds, draft.electiveQuestIds}) do
+                for _, qid in ipairs(type(list) == "table" and list or {}) do quests[#quests + 1] = qid end
+            end
             for _, other in ipairs(petitions or {}) do
-                if other.status == "Verified" and ns.deedCounts and ns.deedCounts(other, member, entry.rank, entry.draftId, draft) then
+                if (other.status == "Verified" or other.credit) and ns.deedCounts and ns.deedCounts(other, member, entry.rank, entry.draftId, draft) then
                     ver[other.questId] = true
                 end
             end
-            local open, why = ns.treeOpenFor(entry.rank, entry.questId, ver, draft.mandatoryQuestIds)
+            local mandatory = draft.mandatoryPicks == true and draft.mandatoryQuestIds or nil
+            local open, why = ns.treeEvidenceOpen(entry.questId, ver, mandatory, quests)
             if not open then lines[#lines+1] = "Bone Tree: " .. tostring(why or "this Oath's row is not open yet.") end
         end
     end

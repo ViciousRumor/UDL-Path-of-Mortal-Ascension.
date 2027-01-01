@@ -6,6 +6,7 @@ local addonName, ns = ...
 
 local DAY = 86400
 local low = ns.lowName
+local takeWaitingConcernClose
 
 -- Permanent player IDs ------------------------------------------------------------------------------------------
 -- Each addon says its own ID on its own records. An ID belongs to the first member who claims it and follows that
@@ -67,7 +68,12 @@ function ns.idMove(db, old, new)
     end
     for _, m in ipairs(movedConcerns) do
         m.entry.pid = new
-        if concerns[m.newKey] == nil then concerns[m.newKey] = m.entry end
+        if concerns[m.newKey] == nil then
+            concerns[m.newKey] = m.entry
+        elseif m.entry.closed and not concerns[m.newKey].closed then
+            concerns[m.newKey].closed = m.entry.closed
+            concerns[m.newKey].closedBy = m.entry.closedBy
+        end
         concerns[m.oldKey] = nil
     end
     if type(db.waitingConcernCloses) == "table" then
@@ -81,6 +87,28 @@ function ns.idMove(db, old, new)
             m.entry.pid = new
             if db.waitingConcernCloses[m.newKey] == nil then db.waitingConcernCloses[m.newKey] = m.entry end
             db.waitingConcernCloses[m.oldKey] = nil
+            local target = concerns[m.newKey]
+            if type(target) == "table" then
+                target.closed = target.closed or m.entry.at
+                target.closedBy = target.closedBy or m.entry.sender
+                db.waitingConcernCloses[m.newKey] = nil
+            end
+        end
+        if takeWaitingConcernClose then
+            local now = time and time() or 0
+            for _, m in ipairs(movedConcerns) do
+                local c = concerns[m.newKey]
+                if type(c) == "table" and not c.closed and type(c.id) == "string" then
+                    local w = takeWaitingConcernClose(db, new, c.from or ns.nameOfId(db, new), c.id, now)
+                    if w then
+                        c.closed = c.closed or w.at
+                        c.closedBy = c.closedBy or w.sender
+                    end
+                end
+            end
+        end
+        if type(db.waitingConcernCloses) == "table" and not next(db.waitingConcernCloses) then
+            db.waitingConcernCloses = nil
         end
     end
 end
@@ -431,11 +459,29 @@ function ns.rulingList(db, word)
 end
 function ns.gatekeeperName(db, roster)
     local g = db.gatekeeper
-    if not (g and g.name) then return nil end
-    for rname in pairs(roster or {}) do
-        if low(rname) == low(g.name) and isOfficer(roster, rname) then return rname end
+    if not (type(g) == "table" and type(g.name) == "string" and g.name ~= "") or g.revoked then return nil end
+    if type(roster) ~= "table" or not next(roster) then return nil end
+    for rname in pairs(roster) do
+        if low(rname) == low(g.name) then
+            if isOfficer(roster, rname) then return rname end
+            g.revoked = true
+            return nil
+        end
     end
     return nil
+end
+function ns.gatekeeperClearable(db, roster)
+    if ns.gatekeeperName(db, roster) then return true end
+    local g = db.gatekeeper
+    if not (type(g) == "table" and type(g.name) == "string" and g.name ~= "") then return false end
+    if g.revoked then return true end
+    if type(roster) == "table" and next(roster) ~= nil then
+        for rname in pairs(roster) do
+            if low(rname) == low(g.name) then return not isOfficer(roster, rname) end
+        end
+        return true
+    end
+    return false
 end
 
 -- 239 Duty steps ------------------------------------------------------------------------------------------------
@@ -529,8 +575,10 @@ local function queueWaitingConcernClose(db, r, ctx, at)
     local q = db.waitingConcernCloses
     local pid = type(r.pid) == "string" and r.pid or ""
     local key = pid .. "#" .. r.id
+    local forName = type(r.forName) == "string" and r.forName ~= "" and r.forName or nil
     if q[key] then
         if at < (tonumber(q[key].at) or at) then q[key].at = at end
+        if forName and not q[key].forName then q[key].forName = forName end
         return r.id, "close-waiting"
     end
     local senderLow = low(ctx.who)
@@ -554,17 +602,41 @@ local function queueWaitingConcernClose(db, r, ctx, at)
         local drop = table.remove(allRows, 1)
         q[drop.k] = nil
     end
-    q[key] = {id = r.id, pid = pid ~= "" and pid or nil, sender = ctx.who, at = at, queuedAt = ctx.now}
+    q[key] = {id = r.id, pid = pid ~= "" and pid or nil, forName = forName, sender = ctx.who, at = at, queuedAt = ctx.now}
     return r.id, "close-waiting"
 end
 
-local function takeWaitingConcernClose(db, pid, who, id, now)
+local function concernPidMatches(db, c, rPid, rForName)
+    if type(rPid) ~= "string" or rPid == "" then return true end
+    if c.pid == rPid then return true end
+    local owner = c.from or ns.nameOfId(db, c.pid)
+    if not owner or owner == "" then return false end
+    local rOwner = ns.nameOfId(db, rPid)
+    if rOwner and low(owner) == low(rOwner) then return true end
+    if ns.idOf(db, owner) == rPid or ns.nameId(owner) == rPid then return true end
+    if type(rForName) == "string" and rForName ~= "" and low(owner) == low(rForName) then return true end
+    return false
+end
+
+takeWaitingConcernClose = function(db, pid, who, id, now)
     local q = pruneWaitingConcernCloses(db, now)
     if not q then return nil end
-    local fallbackPid = ns.nameId and ns.nameId(who) or nil
+    local fallbackPid = who and ns.nameId and ns.nameId(who) or nil
+    local whoLow = who and low(who) or nil
     local best, dropKeys = nil, {}
     for k, w in pairs(q) do
-        if w.id == id and (not w.pid or w.pid == "" or w.pid == pid or (fallbackPid and w.pid == fallbackPid)) then
+        local match = false
+        if w.id == id then
+            if not w.pid or w.pid == "" or w.pid == pid or (fallbackPid and w.pid == fallbackPid) then
+                match = true
+            elseif whoLow then
+                local wOwner = ns.nameOfId(db, w.pid)
+                if (wOwner and low(wOwner) == whoLow) or (type(w.forName) == "string" and w.forName ~= "" and low(w.forName) == whoLow) then
+                    match = true
+                end
+            end
+        end
+        if match then
             dropKeys[#dropKeys + 1] = k
             if not best or (tonumber(w.at) or 0) < (tonumber(best.at) or 0) then best = w end
         end
@@ -612,6 +684,7 @@ end})
 ns.addPveRecord("udl.concern-close", {feature = "concerns", heard = "concernHeard", label = "Concern closed", take = function(db, r, ctx)
     if type(r.id) ~= "string" or not r.id:match("^[%w]+$") or #r.id > 24 then return nil, "invalid concern" end
     if r.pid ~= nil and not (ns.idOk and ns.idOk(r.pid)) then return nil, "invalid concern" end
+    if r.forName ~= nil and (type(r.forName) ~= "string" or #r.forName > 60) then return nil, "invalid concern" end
     local sender = ctx.roster and (ns.rosterEntry and ns.rosterEntry(ctx.roster, ctx.who) or ctx.roster[ctx.who])
     if not (sender and sender.rank == "Inner Council") then return nil, "only Inner Council closes a concern" end
     local at = math.min(r.at, ctx.now)
@@ -623,7 +696,7 @@ ns.addPveRecord("udl.concern-close", {feature = "concerns", heard = "concernHear
         hit = true
     else
         for _, c in pairs(all) do
-            if type(c) == "table" and c.id == r.id and (type(r.pid) ~= "string" or c.pid == r.pid) then
+            if type(c) == "table" and c.id == r.id and concernPidMatches(db, c, r.pid, r.forName) then
                 c.closed, c.closedBy = c.closed or at, c.closedBy or ctx.who
                 hit = true
             end

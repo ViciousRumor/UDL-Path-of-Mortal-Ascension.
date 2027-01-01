@@ -721,7 +721,7 @@ function G.reviewCheck(box, field, owner)
         "The selection changed. Open the record again before sending")
 end
 function G.isReviewBox(box)
-    return box == decisionNotes or box == referenceInput or box == deedNotes or box == deedReference or box == G.noteText or box == G.noteRef
+    return box == decisionNotes or box == referenceInput or box == deedNotes or box == deedReference or box == G.noteText or box == G.noteRef or box == trialNotes or box == trialReference
 end
 function G.typedKey(box)
     if G.isReviewBox(box) then

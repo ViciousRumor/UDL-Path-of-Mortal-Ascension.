@@ -177,12 +177,25 @@ function ns.receiveHunt(db, r, sender, roster, now)
         local kills, hunters, top = tonumber(r.kills), tonumber(r.hunters), {}
         if now < r.to or not kills or not hunters or kills < 0 or hunters < 0 or kills > 9999 or hunters > 500 then return nil, "invalid result" end
         local onFile = (e ~= nil and e.kind == ns.HUNT_KIND and not e.cancelled) or (h ~= nil and h.by ~= nil)
-        if not onFile then
+        local council = isHuntAuthority(nil, nil, sender, roster)
+        if not onFile and not council then
             if keepWaitingHuntResult(db, r, sender, now) then return "hunt-waiting", r.id end
             return nil, "invalid result"
         end
         if not isHuntAuthority(e, h, sender, roster) then return nil, "only the hunt maker or an Officer reports a hunt result" end
-        if not h then h = entry(db, e or r); h.by = e and e.organizer or nil end
+        if not h then
+            h = entry(db, e or r)
+            h.by = e and e.organizer or nil
+            if not e then
+                h.from1 = low(sender)
+                local rows = {}
+                for id, x in pairs(ns.hunts(db)) do
+                    if x.from1 == h.from1 and not (db.events and db.events[id]) then rows[#rows+1] = {at = x.from, key = id, drop = function() ns.hunts(db)[id] = nil end} end
+                end
+                ns.newestStay(rows, ns.HUNT_UNKNOWN)
+                if not ns.hunts(db)[r.id] then return nil, "too many hunts" end
+            end
+        end
         if h.res and h.res.hunters >= hunters then return "hunt-known", h.id end
         for name, n in tostring(r.top or ""):gmatch("([^:;]+):(%d+)") do if #top < 5 then top[#top+1] = {name = name:sub(1, 48), kills = tonumber(n)} end end
         h.res = {kills = kills, hunters = hunters, top = top}

@@ -448,7 +448,10 @@ function G.refreshReviews()
         end
         rows[#rows+1] = ""
         rows[#rows+1] = "Only you and the reviewer see a review."
-        if G.rvReviewer:GetText() == "" and db.mentor then G.rvReviewer:SetText(db.mentor) end
+        if G.rvReviewer:GetText() == "" and db.mentor then
+            local mm = ns.rosterEntry and ns.rosterEntry(roster, db.mentor) or (roster and roster[db.mentor])
+            if mm and (mm.rank == "Knight" or mm.rank == "Inner Council") then G.rvReviewer:SetText(db.mentor) end
+        end
     end
     G.rvDetails(table.concat(rows, "\n"))
     for _, w in ipairs(G.rvAskWidgets) do w:SetShown(not answering) end
@@ -1042,8 +1045,9 @@ function G.buildForm(key)
             assert(d.character and d.character ~= "", "Choose the member first.")
             local known = ns.prefillRecord(db, d.character, roster)
             local filled = 0
+            d.fixedPath = known.fixedPath
             for k, value in pairs(known) do
-                if value and value ~= "" and k ~= "character" then d[k] = value; filled = filled + 1 end
+                if value and value ~= "" and k ~= "character" and k ~= "fixedPath" then d[k] = value; filled = filled + 1 end
             end
             refresh()
             return filled > 0 and "Filled in what this Black Ledger knows. Check it before saving." or "This Black Ledger has nothing on file for that member yet."

@@ -24,7 +24,7 @@ end
 -- d: a death from the war record {at, killer, class, zone, level, tags}, plus what you were fighting and who was near.
 function ns.buildReviewAsk(me, to, d, question, now)
     to, question = short(to), trim(question)
-    assert(to ~= "", "Pick your Mentor or a Knight")
+    assert(to ~= "", "Pick a Knight or Inner Council member")
     assert(question ~= "" and #question <= 200, "Ask your question, up to 200 letters")
     local id = ("RV-%s-%d"):format(short(me):lower(), now)
     return '{"schema":"udl.review-ask","version":1,"id":' .. ns.quote(id) .. ',"by":' .. ns.quote(me) .. ',"to":' .. ns.quote(to)
@@ -49,7 +49,8 @@ function ns.receiveReview(db, record, sender, me, roster)
     if not ns.sameName(record.to, me) then return nil, "not for this character" end
     if type(record.id) ~= "string" then return nil, "invalid review" end
     if record.schema == "udl.review-ask" then
-        if not reviewer(roster[me] and roster[me].rank) then return nil, "only Knights and Inner Council review deaths" end
+        local myMember = ns.rosterEntry and ns.rosterEntry(roster, me) or (roster and roster[me])
+        if not reviewer(myMember and myMember.rank) then return nil, "only Knights and Inner Council review deaths" end
         -- 0.253.0: a request stays with the member who sent it.
         if r.inbox[record.id] and not ns.sameName(r.inbox[record.id].by, sender) then return nil, "that request belongs to another member" end
         local keep = {}

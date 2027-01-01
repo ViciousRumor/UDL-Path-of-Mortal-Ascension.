@@ -1121,7 +1121,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
             if not (db.path and (db.path.id == record.draftId or carried) and db.path.rank == record.rank) then
                 return nil, "no matching approved Path"
             end
-            if not carried and record.favor ~= ns.questFavor(record.questId, db.path.picks) then return nil, "invalid Favor credit" end
+            if not carried and quest.category ~= "Mandatory" and record.favor ~= ns.questFavor(record.questId, db.path.picks) then return nil, "invalid Favor credit" end
             if not (judgment and judgment.status == "Verified") then return nil, "deed not yet verified here" end
             db.credits = db.credits or {}
             if db.credits[record.questId] then return "credit", record.questId end
