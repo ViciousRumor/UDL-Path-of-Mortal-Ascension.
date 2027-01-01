@@ -158,6 +158,25 @@ test("clock_run_proof_due_skew", function()
         local res = G.runProofEnd(recap)
         check(res == nil, "runProofEnd wrongly fired on stale recap when PC clock was 15 min behind: got " .. tostring(res))
     end
+    -- Manual in-run captureProof with PC clock skewed +/-15 min must still match ns.runProofOf(db, recap).
+    for _, skew in ipairs({900, -900}) do
+        local c = newClient("Rumor")
+        local env, ns, pe, G = c.env, c.ns, c.ns.panelEnv, c.ns.panel
+        local db = pe.db
+        local sNow = 1765500000
+        setClockSkew(env, sNow, skew)
+        local waits = {}
+        env.C_Timer = {After = function(_, fn) waits[#waits + 1] = fn end}
+        env.Screenshot = function() end
+        ns.runStart(db, sNow - 600, "Deadmines", "party", {"Morth"})
+        ns.runBoss(db, "Edwin VanCleef", sNow - 120)
+        G.captureProof(nil, "manual")
+        if waits[1] then waits[1]() end
+        if G.proof and G.proof.mode == "stamp" then G.proofDone(true) end
+        local recap = ns.runEnd(db, sNow + 30)
+        check(ns.runProofOf(db, recap) ~= nil,
+            string.format("manual in-run captureProof missed run match at PC clock skew=%+ds", skew))
+    end
 end)
 
 -- 1e. Weekly Rite screen, Take Weekly Rite button, and login splash across reset boundary with PC 15 min skewed.

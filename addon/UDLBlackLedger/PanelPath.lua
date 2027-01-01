@@ -414,7 +414,7 @@ function G.captureProof(questId, source, run)
     if type(run) == "table" then info.run, info.place, info.runLine = run.start, run.place, run.line end
     local format = GetCVar and select(2, pcall(GetCVar, "screenshotFormat")) or nil
     local shown = {frame = frame:IsShown()}
-    local p = {mode = "stamp", info = info, at = time(), format = type(format) == "string" and format or nil, shown = shown}
+    local p = {mode = "stamp", info = info, at = G.serverNow(), format = type(format) == "string" and format or nil, shown = shown}
     G.proof = p
     frame:Hide()
     if G.trackerMenu then G.trackerMenu:Hide() end
@@ -423,7 +423,7 @@ function G.captureProof(questId, source, run)
     G.piecesDraw()
     C_Timer.After(0.3, function()
         if G.proof ~= p or p.mode ~= "stamp" then return end
-        p.at = time()
+        p.at = G.serverNow()
         p.rec = ns.newProof(db, p.info, p.at, p.format)
         if G.playFacts then pcall(G.actionSeen, "stamp", p) end
         local ok = pcall(Screenshot)
