@@ -189,8 +189,25 @@ local function escortZone()
     local zone = GetRealZoneText and GetRealZoneText() or GetZoneText and GetZoneText()
     if zone and zone ~= "" then return zone end
 end
+function ns.escortNoteZone(db, name)
+    local zone, who = escortZone(), short(name)
+    if not (db and zone and who ~= "") then return end
+    for _, e in pairs(ns.escorts(db)) do
+        if e.state == "Under way" and e.escorts and e.escorts[who] == true then
+            e.zones = e.zones or {}
+            if not e.zones[who] then
+                e.zones[who] = zone
+            elseif e.zones[who] ~= zone then
+                e.moved = e.moved or {}
+                e.moved[who] = true
+            end
+        end
+    end
+end
 function ns.escortMoved(e, name)
-    local start, zone = e.zones and e.zones[short(name)], escortZone()
+    local who = short(name)
+    if e.moved and e.moved[who] then return true end
+    local start, zone = e.zones and e.zones[who], escortZone()
     return start and zone and start ~= zone
 end
 function ns.receiveEscort(db, record, sender, roster, me, now, groupedWith)

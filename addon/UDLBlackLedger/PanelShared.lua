@@ -1664,6 +1664,11 @@ end
 function G.setupAsk(force)
     if not (db and db.ui) then return nil end
     if not force and not (db.ui.setupAsk and G.featureOn("setup")) then return nil end
+    if G.inCombat or (InCombatLockdown and InCombatLockdown()) then
+        db.ui.setupAsk = true
+        G.setupDeferred = true
+        return nil
+    end
     -- 0.131.0: Inner Council's guild setup is offered first, when there is one.
     local guild = G.featureOn("guildsetup") and db.guildSetup and ns.readSetupText(db.guildSetup.setup)
     G.setupState = {step = guild and 0 or 1}
@@ -1919,6 +1924,9 @@ function G.resetSetup()
     refresh()
     if G.nav then G.apply() end
     pcall(G.setupAsk)
+    if G.inCombat or (InCombatLockdown and InCombatLockdown()) then
+        return "Your setup is back to the start. The setup questions will open after combat."
+    end
     return "Your setup is back to the start. The setup questions are open."
 end
 
@@ -1983,6 +1991,7 @@ function G.useProfile(key)
     -- 0.130.0: a setup saved by name carries its switches and hidden screens too.
     if p.setup then ns.applySetupRecord(db.ui, p.setup, G.allTrackerKeys()); db.ui.profile = p.key
     else ns.applyProfile(db.ui, p, G.allTrackerKeys()) end
+    if p.setup and G.pveShut then pcall(G.pveShut) end
     if G.drawTrackers then G.drawTrackers() end
     if frame and frame:IsShown() and p.setup then refresh() end
     return "Profile: " .. p.name .. "."
@@ -2503,6 +2512,13 @@ end
 function G.lookRedraw()
     if frame:IsShown() then pcall(G.layout) end
     if G.drawTrackers then pcall(G.drawTrackers) end
+    if G.menuPiece and G.menuPiece:IsShown() and G.menuPiece.panel then
+        local C = ns.MODERN_COLORS
+        pcall(G.menuPiece.panel.fit, tonumber(G.pieceGet("menu", "alpha")) or .8, C and C.border)
+        pcall(G.menuPiece.panel.show, true)
+    end
+    if G.box and G.box:IsShown() and G.lookPanel then pcall(G.lookPanel, G.box, G.box.bg) end
+    if G.spFrame and G.spFrame:IsShown() and G.lookPanel then pcall(G.lookPanel, G.spFrame, G.spFrame.bg) end
 end
 
 function G.paint(item, active)
@@ -2631,20 +2647,22 @@ function G.pickIcon(group, key, anchor)
         p.title = p:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
         p.title:SetPoint("TOPLEFT", 48, -8)
         p.title:SetJustifyH("LEFT")
+        p.title:SetWordWrap(false)
         p.now = p:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")
-        p.now:SetPoint("TOPLEFT", 48, -25)
+        p.now:SetPoint("TOPLEFT", 48, -26)
         p.now:SetJustifyH("LEFT")
+        p.now:SetWordWrap(false)
         p.back = G.menuButton(p, "<", 26, function() G.iconStep(-1) end)
         p.back:SetPoint("TOPRIGHT", p, "TOPRIGHT", -38, -10)
         p.next = G.menuButton(p, ">", 26, function() G.iconStep(1) end)
         p.next:SetPoint("TOPRIGHT", p, "TOPRIGHT", -10, -10)
         p.title:SetPoint("TOPRIGHT", p.back, "TOPLEFT", -6, 2)
-        p.now:SetPoint("TOPRIGHT", p.back, "TOPLEFT", -6, -15)
+        p.now:SetPoint("TOPRIGHT", p.back, "TOPLEFT", -6, -16)
         p.cells = {}
         for i, icon in ipairs(ns.iconSheet()) do
             local b = CreateFrame("Button", nil, p)
             b:SetSize(26, 26)
-            b:SetPoint("TOPLEFT", 10 + ((i - 1) % 12) * 28, -46 - math.floor((i - 1) / 12) * 28)
+            b:SetPoint("TOPLEFT", 10 + ((i - 1) % 12) * 28, -50 - math.floor((i - 1) / 12) * 28)
             b.icon = b:CreateTexture(nil, "ARTWORK")
             b.icon:SetAllPoints(b)
             b.choice = {icon = icon}
@@ -2656,7 +2674,7 @@ function G.pickIcon(group, key, anchor)
             b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
             p.cells[i] = b
         end
-        local y = -46 - math.ceil(#p.cells / 12) * 28 - 4
+        local y = -50 - math.ceil(#p.cells / 12) * 28 - 4
         p.box = CreateFrame("EditBox", "UDLBlackLedgerIconName", p, "InputBoxTemplate")
         p.box:SetSize(178, 20)
         p.box:SetPoint("TOPLEFT", 16, y)
@@ -2664,7 +2682,7 @@ function G.pickIcon(group, key, anchor)
         if G.skinInput then pcall(G.skinInput, p.box) end
         p.use = G.menuButton(p, "Use spell or item", 144, function()
             local tex, name = G.mkResolve(p.box:GetText())
-            if not tex then p.now:SetText("The game knows no spell or item by that name") return end
+            if not tex then p.now:SetText("Game knows no spell or item.") return end
             p.box:SetText("")
             if p.box.ClearFocus then p.box:ClearFocus() end
             G.iconUse({icon = "typed", tex = tex, label = name})
@@ -3232,8 +3250,14 @@ end
 -- Questie, when it is installed and shares its data. Read at runtime, never copied.
 function G.questie()
     if not G.featureOn("questie") then return nil end
-    if G.questieMods ~= nil then return G.questieMods or nil end
     local L = QuestieLoader
+    if G.questieMods ~= nil then
+        if G.questieMods and not G.questieMods.z and type(L) == "table" and L.ImportModule then
+            local okZ, zdb = pcall(L.ImportModule, L, "ZoneDB")
+            if okZ and type(zdb) == "table" then G.questieMods.z = zdb end
+        end
+        return G.questieMods or nil
+    end
     if not (type(L) == "table" and L.ImportModule) then return nil end
     local ok, qdb = pcall(L.ImportModule, L, "QuestieDB")
     local okZ, zdb = pcall(L.ImportModule, L, "ZoneDB")
@@ -3317,7 +3341,11 @@ function G.questsLacking(place)
     local level = UnitLevel and tonumber(UnitLevel("player")) or 60
     local flagged = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
     local out = {}
-    for _, id in ipairs(index[G.placeKey(place)] or {}) do
+    local ids = index[G.placeKey(place)]
+    if (not ids or #ids == 0) and tostring(place or ""):find(":", 1, true) then
+        ids = index[G.placeKey((tostring(place):gsub(":.*$", "")))]
+    end
+    for _, id in ipairs(ids or {}) do
         local okDone, done = pcall(flagged or function() end, id)
         local races = tonumber(G.questieQuest(id, "requiredRaces")) or 0
         local need = tonumber(G.questieQuest(id, "requiredLevel")) or 0
@@ -4895,8 +4923,12 @@ end
 function G.gameFace(fs, style, px)
     fs:SetFontObject(style)
     local file, size, flags = style:GetFont()
-    local current = fs:GetFont()
-    if file and current and (px or current ~= file) then fs:SetFont(file, px or size, flags or "") end
+    local current, _, cflags = fs:GetFont()
+    if file and (px or (current and current ~= file)) then
+        fs:SetFont(file, px or size, flags or "")
+    elseif px and current then
+        fs:SetFont(current, px, cflags or "")
+    end
 end
 
 function G.applyFonts()
@@ -4914,9 +4946,7 @@ function G.applyFonts()
         if guild then
             t:SetFont(textFile, px + 2, "")
         else
-            if UDLFontHighlight then t:SetFontObject(UDLFontHighlight) end
-            local font, _, flags = t:GetFont()
-            if font then t:SetFont(font, px, flags) end
+            if UDLFontHighlight then G.gameFace(t, UDLFontHighlight, px) end
         end
     end
     -- Section headings on screens that are not open now: drawn again when they open, in the new font until then.
@@ -4934,6 +4964,7 @@ function G.applyFonts()
             if h.color then h.fs:SetTextColor(h.color[1], h.color[2], h.color[3]) end
         end
     end
+    if G.box and G.box.title and G.headFont then pcall(G.headFont, G.box.title) end
 end
 
 function G.layout()
@@ -5871,6 +5902,7 @@ function G.alertMenuDraw()
     if not (m and m.key) then return end
     local c, def = ns.alertConf(db.ui, m.key), ns.ALERT_BY[m.key]
     m.title:SetText(def.name)
+    m:SetWidth(math.max(360, math.min(520, math.ceil(G.modernWide(m.title) + 24))))
     for i, r in ipairs(G.alertMenuRows()) do m.rows[i]:SetText(r[2](c, m.key)) end
     local hasVoice = (ns.VOICE[m.key] or m.key == "wraithwalk") and true or false
     if m.rows[3].SetEnabled then m.rows[3]:SetEnabled(hasVoice) end
@@ -5898,6 +5930,9 @@ function G.showAlertOptions(key, anchor)
         m.bg:SetVertexColor(.06, .05, .05, .96)
         m.title = m:CreateFontString(nil, "OVERLAY", "UDLFontNormal")
         m.title:SetPoint("TOPLEFT", 10, -8)
+        m.title:SetPoint("TOPRIGHT", m, "TOPRIGHT", -10, -8)
+        m.title:SetJustifyH("LEFT")
+        m.title:SetWordWrap(false)
         m.rows = {}
         local y = -30
         for i, r in ipairs(G.alertMenuRows()) do
@@ -6092,10 +6127,17 @@ function G.onCombat(starting)
     if G.drawTrackers then pcall(G.drawTrackers) end
     if starting then
         pcall(G.itemOff)   -- 0.252.0: an item kept open never stands over a fight
+        if G.layoutOn and G.layoutDone then pcall(G.layoutDone, true) end
         if db.ui.hideInCombat and frame:IsShown() then G.combatHidden = true; frame:Hide() end
-    elseif G.combatHidden then
-        G.combatHidden = false
-        G.openWindow()
+    else
+        if G.combatHidden then
+            G.combatHidden = false
+            if db.ui.hideInCombat then G.openWindow() end
+        end
+        if G.setupDeferred then
+            G.setupDeferred = nil
+            if db.ui.setupAsk then pcall(G.setupAsk) end
+        end
     end
 end
 
@@ -6271,6 +6313,7 @@ end
 
 function G.openWindow()
     if G.guildState() == "locked" then print("|cffbb9a6eBlack Ledger:|r " .. G.LOCKED_TEXT) return end
+    G.combatHidden = false
     local opening = G.helperTrial and G.speed.opens and not G.measuring and not G.practice
         and G.speedClock and G.featureOn("speedcheck") and not frame:IsShown()
     G.opening = true
@@ -6626,6 +6669,8 @@ end
 
 function G.ezCheckLines(out)
     out[#out+1] = not WeakAuras and "  WeakAuras: not installed. No events are sent."
+        or not G.featureOn("weakauras") and "  WeakAuras: installed, but WeakAuras events is off in Settings, Other addons."
+        or not ns.otherReady("weakauras") and "  WeakAuras: installed, but its event hook is not ready here. No events are sent."
         or ("  WeakAuras: installed. %d alert events sent this session as UDL_BLACKLEDGER_ALERT."):format(G.can.waSent or 0)
     out[#out+1] = not AtlasLoot and "  AtlasLoot: not installed. Oaths show no boss loot."
         or G.can.atlas == "shared" and "  AtlasLoot: installed and its loot lists are readable."
@@ -6680,10 +6725,20 @@ function G.ezCmd(word, rest)
         local kind, arg = rest:match("^%s*(%S*)%s*(.-)%s*$")
         return G.linkMake(kind:lower(), arg)
     end
+    assert(G.featureOn("shopping"), "The shopping list is off in Settings, Feature switches.")
     local sub, arg = rest:match("^%s*(%S*)%s*(.-)%s*$")
     sub = sub:lower()
-    if sub == "add" then return "Added to your shopping list: " .. assert(ns.shoppingAdd(db.ui, arg), "Name the item to add") end
-    if sub == "remove" then return "Taken off your shopping list: " .. assert(ns.shoppingRemove(db.ui, arg), "Name the item to remove") end
+    if sub == "add" then
+        local mana = UnitPowerType and select(2, pcall(UnitPowerType, "player")) == 0
+        local added, why = ns.shoppingAdd(db.ui, arg, mana)
+        if not added then error(why == "full" and ("Your shopping list is full (%d items)"):format(ns.SHOPPING_MAX) or "Name the item to add", 0) end
+        return "Added to your shopping list: " .. added
+    end
+    if sub == "remove" then
+        local gone, why = ns.shoppingRemove(db.ui, arg)
+        if not gone then error(why == "missing" and "That item is not on your shopping list" or "Name the item to remove", 0) end
+        return "Taken off your shopping list: " .. gone
+    end
     if sub == "reset" then db.ui.shopAdd, db.ui.shopOff = nil, nil; return "Your shopping list is the standard one again" end
     return G.shopSend()
 end
@@ -8261,11 +8316,11 @@ function G.fitView(key)
                     end
                 end
             end
-            if not x.udlFit and rel == view and p == rp and (p == "BOTTOMLEFT" or (p == "TOPLEFT" and kind ~= "Button"))
+            if not x.udlNoFit and not x.udlFit and rel == view and p == rp and (p == "BOTTOMLEFT" or (p == "TOPLEFT" and kind ~= "Button"))
                 and type(px) == "number" and type(py) == "number" and (not x.GetNumPoints or x:GetNumPoints() == 1) then
                 x.udlFit = {px, py, isLabel and 0 or x:GetWidth(), p}
             end
-            local f = x.udlFit
+            local f = not x.udlNoFit and x.udlFit or nil
             if f then
                 if isLabel then f[3] = wide(x) end
                 -- One row: pieces whose edges sit within 8 of each other, as a text box sits 3 above its buttons.
@@ -8638,7 +8693,8 @@ function G.footUnits(row, N, col, gap, hung)
     local function spanOf(w) return math.max(1, math.min(N, math.ceil((w + gap) / (col + gap) - .02))) end
     local function loose() if label then units[#units+1] = {label = label, span = spanOf(G.wordsWidth(label))}; label = nil end end
     for _, x in ipairs(row) do
-        if x.udlLabel then loose(); label = x
+        if x.udlNoFit then
+        elseif x.udlLabel then loose(); label = x
         elseif x:GetObjectType() == "EditBox" then
             local lead, tail = label and G.wordsWidth(label) + 14 or 6, hung(x)
             units[#units+1] = {box = x, label = label, lead = lead, tail = tail, span = spanOf(lead + x.udlFit[3] + tail), least = spanOf(lead + 44 + tail)}

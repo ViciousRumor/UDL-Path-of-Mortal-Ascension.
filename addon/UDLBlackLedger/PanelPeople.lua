@@ -514,7 +514,7 @@ function G.gatekeeperPropose()
     local typed = (G.gateBox:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
     local name = typed ~= "" and G.peopleName(typed) or ""
     assert(name, typed .. " is not on the guild roster.")
-    assert(name ~= "" or ns.gatekeeperClearable(db, roster), "Nobody is Gatekeeper. Write a member's name first")
+    assert(name ~= "" or ns.gatekeeperClearable(db, roster), "Nobody is Gatekeeper. Write an Officer's name first")
     if name ~= "" then
         local m = roster[name]
         assert(m and m.rank == "Inner Council" and m.seat == "Officer", "Only an Officer can hold the Gatekeeper seat")
@@ -527,7 +527,7 @@ function G.watchGate()
     local on = G.featureOn("concerns") and myRank() == "Inner Council"
     if on and not G.gateBox then
         G.gateBox = field(views.watch, 0, 0, 150, 40)
-        G.boxHint(G.gateBox, "Member, or empty for none")
+        G.boxHint(G.gateBox, "Officer, or empty for none")
         G.gateButton = action(views.watch, 0, 130, "Name Gatekeeper", function() return G.gatekeeperPropose() end)
         G.gateButton:SetHeight(22)   -- 0.253.0: as high as its box
         G.gateLine = views.watch:CreateFontString(nil, "OVERLAY", "UDLFontHighlightSmall")

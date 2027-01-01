@@ -256,18 +256,18 @@ end)
 addCheck("souls_wait_weekly_vs_daily_and_souls_off", function()
     local _, ns, G, db, env = setupClient("Vigil", "Squire")
     local step = makeClock(env, 1770000000)
-    setPve(ns, db, "soulsday", 100)
-    setPve(ns, db, "soulsweek", 80)
+    setPve(ns, db, "soulsday", 150)
+    setPve(ns, db, "soulsweek", 100)
     local s = ns.souls(db)
     local mon = ns.mondayStart(ns.mondayWeek(step(0)))
     s.room = {day = ns.dayKey(step(0)), n = {all = 30}}
-    s.log = {{at = mon + 3600, amount = 50}, {at = step(0) - (step(0) % 3600), amount = 30}}
+    s.log = {{at = mon + 3600, amount = 70}, {at = step(0) - (step(0) % 3600), amount = 30}}
     local msgW = G.soulsWait("test|weekly", 25, 0, "Weekly Test", "all")
     check(msgW:lower():find("week", 1, true) ~= nil and not msgW:lower():find("today's are earned", 1, true),
         "weekly-capped soulsWait must mention week, got: " .. tostring(msgW))
 
     -- Daily cap full -> still says today's are earned.
-    s.room = {day = ns.dayKey(step(0)), n = {all = 100}}
+    s.room = {day = ns.dayKey(step(0)), n = {all = 150}}
     local msgD = G.soulsWait("test|daily", 10, 0, "Daily Test", "all")
     check(msgD:find("today's are earned", 1, true) ~= nil, "daily-capped soulsWait keeps daily wording, got: " .. tostring(msgD))
 
@@ -441,7 +441,7 @@ addCheck("medals_cap_partial_souls_off_and_reload", function()
         local step = makeClock(env, 1770000000)
         env.UnitLevel = function() return 22 end
         ns.setFeature(db.ui, "medals", true)
-        setDailyCap(ns, db, 20, 0, step(0))
+        setDailyCap(ns, db, 25, 0, step(0))
         local run = ns.runStart(db, step(0), "Deadmines", "party", {"Morth"})
         local paid = G.mdAward("first", run, "Rhahk'Zor died on the first pull", "deadmines|rhahkzor")
         check(paid == ns.pveNum(db, "medalFirst") and totalOwed(ns, db) == 0,
@@ -453,7 +453,7 @@ addCheck("medals_cap_partial_souls_off_and_reload", function()
         local step = makeClock(env, 1770000000)
         env.UnitLevel = function() return 22 end
         ns.setFeature(db.ui, "medals", true)
-        setDailyCap(ns, db, 20, 20, step(0))
+        setDailyCap(ns, db, 25, 25, step(0))
         local run = ns.runStart(db, step(0), "Deadmines", "party", {"Morth"})
         local paid = G.mdAward("first", run, "Rhahk'Zor died on the first pull", "deadmines|rhahkzor")
         local want = ns.pveNum(db, "medalFirst")
@@ -475,7 +475,7 @@ addCheck("medals_cap_partial_souls_off_and_reload", function()
         local step = makeClock(env, 1770000000)
         env.UnitLevel = function() return 22 end
         ns.setFeature(db.ui, "medals", true)
-        setDailyCap(ns, db, 20, 19, step(0))
+        setDailyCap(ns, db, 25, 24, step(0))
         local run = ns.runStart(db, step(0), "Deadmines", "party", {"Morth"})
         local paid = G.mdAward("first", run, "Sneed died on the first pull", "deadmines|sneed")
         check(paid == 1 and totalOwed(ns, db) == 2,
@@ -518,7 +518,7 @@ addCheck("rise_again_cap_partial_souls_off_and_reload", function()
             step(60)
             G.bpPullEnd(false, step(0))
         end
-        setDailyCap(ns, db, 20, 20, step(0))
+        setDailyCap(ns, db, 25, 25, step(0))
         G.bpPull = {boss = "Edwin VanCleef", at = step(0)}
         step(60)
         G.bpPullEnd(true, step(0))
@@ -542,7 +542,7 @@ addCheck("rise_again_cap_partial_souls_off_and_reload", function()
             step(60)
             G.bpPullEnd(false, step(0))
         end
-        setDailyCap(ns, db, 20, 19, step(0))
+        setDailyCap(ns, db, 25, 24, step(0))
         G.bpPull = {boss = "Edwin VanCleef", at = step(0)}
         step(60)
         G.bpPullEnd(true, step(0))

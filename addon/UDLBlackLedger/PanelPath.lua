@@ -2911,7 +2911,9 @@ function G.refreshWhispers()
     add(w.refusedOn ~= nil and w.refusedOn == w.day and "You refused one whisper today. The rest stand." or "You may refuse one whisper a day. Another takes its place.")
     if w.refuseRun >= ns.WHISPER_REFUSE_RUN then add(("You refused %d days in a row. The easy whisper is hard today."):format(w.refuseRun)) end
     local left = ns.WHISPER_SEVENTH - w.streak % ns.WHISPER_SEVENTH
+    local tomorrow = not w.list[4] and w.streak > 0 and w.streak % ns.WHISPER_SEVENTH == 0 and w.seventhFor ~= w.streak
     add(w.list[4] and ("The Seventh Whisper is here. It pays %d Souls and cannot be refused."):format(ns.WHISPER_SOULS.seventh)
+        or tomorrow and ("The Seventh Whisper comes every %d streak days and pays %d Souls. Next tomorrow."):format(ns.WHISPER_SEVENTH, ns.WHISPER_SOULS.seventh)
         or ("The Seventh Whisper comes every %d streak days and pays %d Souls. Next in %d day%s."):format(ns.WHISPER_SEVENTH, ns.WHISPER_SOULS.seventh, left, left == 1 and "" or "s"))
     add(("Myrkul's Devoted (prestige mark): a %d day streak."):format(ns.WHISPER_MARK))
     G.whDetails(table.concat(rows, "\n"), function(text, seg)

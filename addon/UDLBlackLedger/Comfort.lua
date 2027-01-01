@@ -72,7 +72,7 @@ ns.HEARD_VIEWS = {
     guildnotices = {"udl.guild-notice", "udl.notice"}, polls = {"udl.poll", "udl.vote"}, ask = {"udl.question", "udl.answer"},
     roster = {"udl.hello", "udl.skills", "udl.vouch"}, bounties = {"udl.bounty", "udl.guild-bounty"}, guildmap = {"udl.chart", "udl.zone", "udl.warfront", "udl.warcamp"},
     standings = {"udl.week-stats", "udl.totals", "udl.reap"}, warroom = {"udl.war", "udl.kos", "udl.battle", "udl.after"}, battlegrounds = {"udl.warband", "udl.after"},
-    intel = {"udl.tip", "udl.sights", "udl.kos"}, runs = {"udl.raid", "udl.boss", "udl.learn"}, handbook = {"udl.ruling"},
+    intel = {"udl.tip", "udl.sights", "udl.kos"}, runs = {"udl.raid", "udl.boss", "udl.learn", "udl.run", "udl.ghost", "udl.gather"}, handbook = {"udl.ruling"},
     chronicle = {"udl.chronicle"}, recruitment = {"udl.recruit", "udl.ad-post", "udl.brought"}, blooding = {"udl.blooding"},
     worldpvp = {"udl.call", "udl.war-event", "udl.kos", "udl.mercy"}, wars = {"udl.war-event", "udl.war-declare", "udl.war-truce", "udl.battle", "udl.blacklist"}, warchronicle = {"udl.war-chronicle", "udl.war-event"},
     grounds = {"udl.war-event", "udl.grounds-pick", "udl.presence"}, season = {"udl.war-event", "udl.season-set"}, hunted = {"udl.hunted"},

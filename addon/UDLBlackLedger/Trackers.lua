@@ -1744,6 +1744,7 @@ function G.layoutStart()
     local ui = G.trackerUi()
     if not ui then return end
     if not ns.featureOn(ui, "layout") then return layoutSay("Layout mode is off in Settings, Feature switches.") end
+    if G.inCombat or (InCombatLockdown and InCombatLockdown()) then return layoutSay("Layout mode cannot open during combat.") end
     if G.layoutOn then return layoutSay("Layout mode is on. Select Done when every tracker is in place.") end
     G.layoutBefore = ns.layoutSnapshot(ui.trackers)
     G.layoutOn = true
@@ -1758,7 +1759,7 @@ function G.layoutStart()
     return layoutSay("Layout mode: every tracker shows. Drag each to its place, then select Done.")
 end
 
-function G.layoutDone()
+function G.layoutDone(quiet)
     local ui = G.trackerUi()
     if not (ui and G.layoutOn) then return end
     local moved = ns.layoutMoved(ui.trackers, G.layoutBefore)
@@ -1767,7 +1768,14 @@ function G.layoutDone()
     G.layoutBefore = nil
     if G.layoutBar then G.layoutBar:Hide() end
     G.drawTrackers()
-    if G.layoutReopen and UDLBlackLedgerFrame then UDLBlackLedgerFrame:Show() end
+    if G.layoutReopen and UDLBlackLedgerFrame then
+        if (G.inCombat or (InCombatLockdown and InCombatLockdown())) and ui.hideInCombat then
+            G.combatHidden = true
+        else
+            UDLBlackLedgerFrame:Show()
+        end
+    end
+    if quiet then return end
     return layoutSay(moved == 0 and "Layout mode ended. No tracker moved." or ("Layout saved: " .. count(moved) .. " moved. /bl layout undo puts them back."))
 end
 
@@ -2028,6 +2036,7 @@ local function trackerMenuMake()
                 other.opts = {}
                 for name in pairs(G.TRACKER_OPTS) do
                     if name == "locked" then other.opts[name] = mine.opts and mine.opts.locked
+                    elseif name == "hideInstance" and G.INSTANCE_OK[k] then other.opts[name] = false
                     else other.opts[name] = G.trackerOpt(ui, mine, name) end
                 end
             end
@@ -2474,9 +2483,9 @@ end
 BINDING_NAME_UDLBLACKLEDGER_TRACKERS = "Show or hide the Black Ledger trackers"
 BINDING_NAME_UDLBLACKLEDGER_PVP = "Open World PvP"
 BINDING_NAME_UDLBLACKLEDGER_SACRIFICE = "Sacrifice the final boss or a battleground kill to Myrkul"
-function UDLBlackLedger_Sacrifice() G.sacrifice() end
-function UDLBlackLedger_ToggleTrackers() G.slash.trackers() end
-function UDLBlackLedger_OpenPvp() G.openView("worldpvp") end
+function UDLBlackLedger_Sacrifice() if not G.guildOK() then return end G.sacrifice() end
+function UDLBlackLedger_ToggleTrackers() if not G.guildOK() then return end G.slash.trackers() end
+function UDLBlackLedger_OpenPvp() if not G.guildOK() then return end G.openView("worldpvp") end
 -- 0.81.0: profiles, do not disturb, and /bl test.
 G.slash.test = function(rest) return G.runTest(rest) end
 G.slash.profile = function(rest) local ok, msg = pcall(rest ~= "" and G.useProfile or G.nextProfile, rest); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")); return ok end
@@ -2496,11 +2505,13 @@ G.slash.dnd = function(rest) print("|cffbb9a6eBlack Ledger:|r " .. G.dndToggle(r
 BINDING_NAME_UDLBLACKLEDGER_PROFILE = "Next Black Ledger profile"
 BINDING_NAME_UDLBLACKLEDGER_DND = "Mute Black Ledger alerts for one hour"
 function UDLBlackLedger_NextProfile()
+    if not G.guildOK() then return end
     if G.playFacts then pcall(G.actionSeen, "profileStart") end
     G.slash.profile("")
     if G.playFacts then pcall(G.actionSeen, "profile") end
 end
 function UDLBlackLedger_DoNotDisturb()
+    if not G.guildOK() then return end
     if G.playFacts then pcall(G.actionSeen, "quietStart") end
     G.slash.dnd()
     if G.playFacts then pcall(G.actionSeen, "quiet") end
@@ -2602,6 +2613,7 @@ G.slash.card = function(rest) return say(G.mkCmd, "card", rest) end
 G.slash.mark = function(rest) return say(G.mkCmd, "mark", rest) end
 BINDING_NAME_UDLBLACKLEDGER_STREAMER = "Streamer mode on or off"
 function UDLBlackLedger_Streamer()
+    if not G.guildOK() then return end
     if G.playFacts then pcall(G.actionSeen, "streamStart") end
     G.slash.streamer("")
     if G.playFacts then pcall(G.actionSeen, "stream") end
@@ -2626,9 +2638,9 @@ G.slash.ready = function() return say(G.kyCmd, "ready") end
 G.slash.bonedeck = G.slash.rite
 G.slash.guide = function(rest) if not UDLBlackLedgerFrame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end G.openGuide(nil, tostring(rest or ""):find("pve") and "pve" or "pvp"); return "guide" end
 BINDING_NAME_UDLBLACKLEDGER_LUREBITE = "The Lure: call the bite"
-function UDLBlackLedger_LureBite() G.slash.lure("bite") end
+function UDLBlackLedger_LureBite() if not G.guildOK() then return end G.slash.lure("bite") end
 BINDING_NAME_UDLBLACKLEDGER_WRAITH = "Send what your Wraith sees to the guild"
-function UDLBlackLedger_WraithWord() G.slash.wraith("") end
+function UDLBlackLedger_WraithWord() if not G.guildOK() then return end G.slash.wraith("") end
 G.slash.duels = function() G.openView("duels"); return "duels" end
 G.slash.chronicle = function() G.openView("warchronicle"); return "warchronicle" end
 -- 0.105.0: the one search. /bl search bank
@@ -2648,9 +2660,17 @@ G.slash.layout = function(rest)
     return "layout"
 end
 BINDING_NAME_UDLBLACKLEDGER_LAYOUT = "Layout mode: place every tracker"
-function UDLBlackLedger_Layout() G.slash.layout("") end
+function UDLBlackLedger_Layout()
+    if not G.guildOK() then return end
+    local off = G.slashOff and G.slashOff("layout")
+    if off then print("|cffbb9a6eBlack Ledger:|r " .. off) return end
+    G.slash.layout("")
+end
 BINDING_NAME_UDLBLACKLEDGER_WARROOM = "Open the War Room"
 function UDLBlackLedger_OpenWarRoom()
+    if not G.guildOK() then return end
+    local off = G.slashOff and G.slashOff("warroom")
+    if off then print("|cffbb9a6eBlack Ledger:|r " .. off) return end
     G.openView("warroom")
     if G.playFacts then pcall(G.actionSeen, "war") end
 end
@@ -2862,6 +2882,7 @@ function G.keySeen(id, arg, msg)
     end
 end
 function _G.UDLBlackLedger_Hold()
+    if not G.guildOK() then return end
     local ok, msg = G.pveDo(G.bpHold)
     if G.playFacts then pcall(G.keySeen, 557, ok, msg) end
 end
@@ -3794,6 +3815,7 @@ G.oldRunProofOver = G.rpRunOver
 function G.rpRunOver(recap) pcall(G.runProofEnd, recap); return G.oldRunProofOver(recap) end
 for i = 1, 9 do _G["BINDING_NAME_UDLBLACKLEDGER_PIN" .. i] = "Open pinned screen " .. i end
 function UDLBlackLedger_Pin(i)
+    if not G.guildOK() then return end
     G.pinGo(i)
     if G.playFacts then pcall(G.keySeen, 890, i) end
 end

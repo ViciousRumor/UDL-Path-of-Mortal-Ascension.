@@ -19,14 +19,14 @@ end
 addWords([=[
 Marrow|A branch's Mandatory quests. Have them verified before you send evidence for that branch's Sworn Oaths|Plan my Path
 Capstone|A branch's only top-row Oath if it has three or more rows. Also the Squire's final trial, the Epic Quest|Plan my Path
-Decree|A guild assignment. A Knight sets the work, the Favor and how to prove it before you begin|Decrees
+Decree|A guild assignment. A Knight sets the work, the Favor and how to prove it before you begin|Write a Decree
 Sacred Order|A Squire's specialty. Choose one with your Knight Mentor to help shape your Epic Quest|Epic Quest
 Mandatory|Quests you must finish on your approved Path. When planning a new Path, pick 15 across the three branches|Plan my Path
 Oath Favor|Favor from your Mandatory quests and Sworn Oaths. Check your progress against your Path's target|Path
 Campaign Favor|Favor Inner Council authorizes for campaign deeds. Your Grand Campaign shows it apart from Oath Favor|Grand Campaign
 Epic Quest|A Squire's final trial. Choose it with your Mentor, who writes the chapters for Inner Council to approve|Epic Quest
 Grand Campaign|A Knight leads this guild operation. Send evidence for the campaign quests Inner Council assigns you|Grand Campaign
-Board of Unfinished Deaths|Knights post assignments based on guild needs. Check the Decree for your objectives and reward|Decrees
+Board of Unfinished Deaths|Knights post assignments based on guild needs. Check the Decree for your objectives and reward|Write a Decree
 Sovereign Archive|The guild's working handbook. Open it to read the rules and guides with Inner Council's amendments|Handbook
 Capture Proof|Take a stamped screenshot for the selected quest. The Quest journal lists its file name under Proofs|Deed evidence
 Ledger of Inheritance|The part of a Member Record where you list completed Legacy Challenges by area and the members helped|Member Record
@@ -86,7 +86,7 @@ Search|One box for screens, settings, names, members, Oaths, dungeons, enemies a
 addWords([=[
 Path|Your plan of quests and Sworn Oaths for the next rank|Path
 Sworn Oath|A quest you choose for your Path. It becomes binding when Inner Council seals your Path|Path
-Legacy|Quests involving Legacy Points, challenges or talents, including helping guildmates with theirs|Path
+Legacy|Legacy Challenges (levels, professions, PvP rank, exploration, dungeons, raids), and helping guildmates|Path
 Initiate|The rank after Recruit. Your Path begins to count and proof opens|Path
 Mentor|A Knight who guides a Squire. Recruits can ask any Knight for help|Path
 Inner Council|The guild leaders who admit Recruits, review Paths and judge evidence|Path
@@ -178,7 +178,7 @@ Vouched|Two guildmates who finished a dungeon with a member say they can tank or
 Book of rulings|Inner Council's rulings with the reason for each. Publishing one needs three seals|Handbook
 Duty steps|Step lists for Knight and Council jobs. Each line opens its screen|Handbook
 Concern|A private line to the Gatekeeper and Inner Council. Only they can read it|My guild record
-Gatekeeper|The member Inner Council names to hear concerns. Naming one needs three seals|Watch
+Gatekeeper|The Officer Inner Council names to hear concerns. Naming one needs three seals|Watch
 What brought them|Per recruiting line and event: how many joined and how many stayed 30 days. Counts only|Recruitment
 Escort duty|Guildmates bring a lower-level member safely somewhere|Looking for group
 War Chronicle|The week's fighting, written up to share|Guild
@@ -202,9 +202,9 @@ Crown of Bones|The guild's one prize. Hold it, lose it to an enemy, win it back|
 Crown-thief|The enemy who killed the holder and took the Crown|War Room
 Crown glory|Minutes the holder spends flagged outside towns. The first active ones each day pay a Soul|Souls of the Slain
 Crownbearer|The prestige mark for 24 hours with the Crown in all|War Season
-Phylactery|A wager of up to 20 Souls on one run beside a guildmate. Alive at the end, it pays half more|Souls of the Slain
-Wraith Walk|Scouting as a ghost after an enemy player kills you. Your minutes are counted each night|Alert center
-Wraith's Debt|An enemy who killed you 3 times tonight, near your corpse|Alert center
+Phylactery|Wager up to 20 Souls on a run beside a guildmate. Finish alive for up to half more, rounded down|Souls of the Slain
+Wraith Walk|Scouting as a ghost after an enemy player kills you. Your minutes are counted each night|Settings, Alert center
+Wraith's Debt|An enemy who killed you 3 times tonight, near your corpse|Settings, Alert center
 Restless Dead|The prestige mark for 100 Wraith sightings that led to kills|War Season
 Nemesis Breaker|The prestige mark for ending a Warlord or the Bane|War Season
 ]=])

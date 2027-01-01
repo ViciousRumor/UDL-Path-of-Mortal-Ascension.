@@ -152,7 +152,7 @@ ns.addFeature({key = "warbands", name = "Warbands", line = "Battleground groups 
 ns.addFeature({key = "duels", name = "Duel Grounds", line = "Practice duels, tournaments and battle drills", group = "PvP", cards = {"duels"}, trackers = {"tourney"}})
 ns.addFeature({key = "hunted", name = "The Hunted", line = "The guild's ladder of its most dangerous enemies, and the Ossuary", group = "PvP", cards = {"hunted"}, trackers = {"hunted"}})
 ns.addFeature({key = "crown", name = "Crown of Bones", line = "The guild's one prize: hold it, lose it to an enemy, win it back", group = "PvP", trackers = {"crown"}})
-ns.addFeature({key = "phylactery", name = "Phylactery", line = "Wager up to 20 Souls on one run beside a guildmate. It pays half as much again", group = "PvP", trackers = {"phylactery"}})
+ns.addFeature({key = "phylactery", name = "Phylactery", line = "Wager up to 20 Souls on one run beside a guildmate. Pays up to half more, rounded down", group = "PvP", trackers = {"phylactery"}})
 ns.addFeature({key = "wraith", name = "Wraith Walk", line = "Scout as a ghost after a death and share the kills you lead to", group = "PvP", trackers = {"wraith"}})
 ns.addFeature({key = "blooding", name = "The Blooding", line = "Knights lead Recruits through three steps", group = "Order", cards = {"blooding"}})
 ns.addFeature({key = "escorts", name = "Escort duty", line = "Ask for an escort and thank those who bring you through", group = "Guild"})
@@ -779,7 +779,7 @@ ns.HELP = {
     weeklyrite = {"Each week the guild shares one dungeon and three cards.", "Every party that runs it lands on one board. The best is Rite Champion.", "Past weeks can be replayed. Replays never rank."},
     lure = {"One Bait, up to 9 Snares. The bite starts a 90 second Snap.", "Clean: every biter died. Messy: some fled. Eaten: only the Bait died.", "Earns Souls and Spider of the Dead. Never Favor."},
     crown = {"One Crown for the whole guild. A kill claims it when nobody holds it.", "An enemy who kills the holder steals it. Kill them to win it back.", "Earns Souls and Crownbearer. Never Favor."},
-    phylactery = {"Wager up to 20 Souls on one battleground, dungeon or raid beside a guildmate.", "Finish it alive and it pays half as much again.", "Dying or leaving loses it."},
+    phylactery = {"Wager up to 20 Souls on one battleground, dungeon or raid beside a guildmate.", "Finish it alive and it pays up to half more, rounded down.", "Dying or leaving loses it."},
     wraith = {"Starts by itself when an enemy player kills you.", "Every enemy you see as a ghost is told to the guild.", "Kills they make within 5 minutes share Souls with you."},
     blooding = {"A Knight leads 1 to 3 Recruits.", "First Blood, The Watch, The Answer.", "The Knight signs each step. No Favor."},
     warchronicle = {"Written each week, and any time.", "Copy it for the message board or as a recruitment line.", "Any member can ask not to be named."},

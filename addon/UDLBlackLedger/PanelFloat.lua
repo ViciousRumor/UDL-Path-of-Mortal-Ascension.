@@ -1038,8 +1038,10 @@ function G.pieceFrame(key, wide, high, point, y)
     f.top:SetTexture(ns.MODERN_ART .. "Rule")
     f.top:SetHeight(1)
     f.top:SetPoint("TOPLEFT", f, "TOPLEFT", 12, 0); f.top:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, 0)
-    f:SetScript("OnDragStart", function(self) if not G.pieceGet(key, "locked") then self:StartMoving(); G.beginDrag(self, key) end end)
+    f:SetScript("OnDragStart", function(self) if not G.pieceGet(key, "locked") then self.dragging = true; self:StartMoving(); G.beginDrag(self, key) end end)
     f:SetScript("OnDragStop", function(self)
+        if not self.dragging then return end
+        self.dragging = nil
         G.endDrag(self); self:StopMovingOrSizing()
         local p, _, rel, x, at = self:GetPoint(1)
         db.ui.pieces = type(db.ui.pieces) == "table" and db.ui.pieces or {}
@@ -1113,7 +1115,7 @@ end
 -- Tonight's event as one short line, or nil. Only an event of this same day counts as tonight.
 function G.pillTonight()
     if G.pillSample then return G.pillSample end
-    if (cards.calendar and not cards.calendar:IsShown()) or (db and db.ui and db.ui.hidden and db.ui.hidden.calendar) or (G.featureOn and not G.featureOn("calendar")) then return nil end
+    if (cards.calendar and not cards.calendar:IsShown()) or (db and db.ui and db.ui.hidden and db.ui.hidden.calendar) then return nil end
     local now = G.realmNow()
     local e = ns.nextEvent(db, now)
     if not e or tostring(e.startsAt):sub(1, 10) ~= tostring(now):sub(1, 10) then return nil end
@@ -1315,12 +1317,18 @@ function G.proofAskDraw()
         G.proofPiece = f
     end
     local q = ns.catalog[a.id]
-    G.face(f.words, (tonumber(G.pieceGet("proof", "text")) or 12) + 1, false)
+    local big = tonumber(G.pieceGet("proof", "text")) or 12
+    G.face(f.words, big + 1, false)
     f.words:SetText(a.run and (safeText(a.run.place) .. " run over. Save the proof?") or (q and safeText(q.name) or "Deed") .. " done. Save the proof?")
+    f.words:SetPoint("RIGHT", f.go, "LEFT", -8, 0)
+    local sc = math.max(0.6, tonumber(G.pieceGet("proof", "scale")) or 1)
+    local maxW = math.max(240, math.floor(((UIParent and UIParent:GetWidth() or 1280) - 40) / sc))
+    local w = math.min(maxW, 37 + G.modernWide(f.words) + 16 + (tonumber((f.go:GetWidth())) or 52) + 34)
+    local h = math.max(38, math.floor((big + 1) * 1.4 + 18 + 0.5))
+    f:SetSize(w, h)
     G.pieceLay(f)
     f:Show()
     pcall(G.skin, f.go); pcall(G.paintSkin, f.go)
-    f:SetWidth(37 + G.modernWide(f.words) + 16 + (tonumber((f.go:GetWidth())) or 52) + 34)
 end
 
 -- The minimap menu: the button's right click opens it. Which entries it has is your choice, in Settings.

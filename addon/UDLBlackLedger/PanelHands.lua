@@ -405,7 +405,7 @@ function G.waitActs(out)
     local kill = ns.huntPending(db, time())
     if kill then
         if off("hunt") and off("leaders") and off("bountykill") then out[#out+1] = {"Sacrifice " .. safeText(kill.name), "gold", "act:sacrifice", "Offer", tip = "Offers this kill to Myrkul"} end
-    elseif off("dungeon") then
+    elseif off(ns.trackerHost(db.ui, "dungeon") or "dungeon") then
         local ok, p = ns.canSacrifice(db)
         local b = ok and G.sacrificeButton()
         if b then out[#out+1] = {"Sacrifice " .. safeText(p.final), "gold", "act:sacrifice", "Offer", tip = b.hint} end

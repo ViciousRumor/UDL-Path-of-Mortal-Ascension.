@@ -4509,6 +4509,7 @@ function G.makeMinimapButton()
         if mouse == "RightButton" and G.menuRight(b) then return
         elseif mouse == "RightButton" then
             if not frame:IsShown() then SlashCmdList.UDLBLACKLEDGER() end
+            if not frame:IsShown() then return end
             G.openTab("settings")
         else
             SlashCmdList.UDLBLACKLEDGER()

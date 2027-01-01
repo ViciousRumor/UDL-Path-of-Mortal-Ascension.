@@ -420,7 +420,7 @@ end
 -- 0.233.0: the next guild event on Home, with Sign up on it. The same sign up as the Calendar's (G.signUp).
 function G.modernEvent(parent, top, foot)
     local C = ns.MODERN_COLORS
-    local e = cards.calendar and cards.calendar:IsShown() and G.featureOn("calendar") ~= false and ns.nextEvent(db, G.realmNow()) or nil
+    local e = cards.calendar and cards.calendar:IsShown() and not (db and db.ui and db.ui.hidden and db.ui.hidden.calendar) and ns.nextEvent(db, G.realmNow()) or nil
     local r = G.mEvent
     -- No room under the tiles: the Calendar has it.
     local high = tonumber(parent:GetHeight()) or 0

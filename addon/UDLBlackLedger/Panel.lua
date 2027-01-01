@@ -1154,11 +1154,11 @@ function G.trackRun()
     if active and not inRun and G.safeBool(UnitIsDeadOrGhost, "player") then return end
     if active and (not inRun or active.place ~= place) then active.ended = out; G.finishRun()
     elseif active then active.out = nil end
-    if inRun and not ns.runs(db).active then ns.runStart(db, time(), place, kind, G.groupGuildmates()) end
+    if inRun and not ns.runs(db).active then ns.runStart(db, G.serverNow(), place, kind, G.groupGuildmates()) end
     if inRun then ns.runRanks(db, G.groupRanks()) end
 end
 function G.finishRun()
-    local recap = ns.runEnd(db, time())
+    local recap = ns.runEnd(db, G.serverNow())
     -- A Bone Deck hand ends with its leader's run.
     local hand = ns.rites(db).hand
     if hand and hand.mine then
@@ -1415,10 +1415,11 @@ function G.notice(kind, text, private)
     end
     if G.hushed() then return end
     if ui and ui.bigAlerts and kind ~= "records" and G.bigAlert then G.bigAlert(text, ns.lookColor(ui, kind)) end
+    if G.hushedSounds() or not (ui and ui.sounds) or kind == "records" then return end
     -- 0.134.0: a sound of its own for this kind of notice, or none.
     local own = ns.lookOf(ui, kind).snd
     if own then if own ~= "none" then G.playSound(own) end return end
-    if ui and ui.sounds and kind ~= "records" and PlaySound and not (kind == "calls" and G.vcCall and G.vcSay and G.vcSay("calltoarms")) then
+    if PlaySound and not (kind == "calls" and G.vcCall and G.vcSay and G.vcSay("calltoarms")) then
         pcall(PlaySound, kind == "sightings" and 8959 or (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081)
     end
 end
@@ -3168,8 +3169,9 @@ G.warCouncilButtons = {
             if not has then
                 G.warGoal = "open"
                 refresh()
-                return gname ~= ""
-                    and ("Black List names cannot be chosen: no Black List name is known to be in <" .. gname .. ">.")
+                local gclean = gname:gsub("^<+", ""):gsub(">+$", "")
+                return gclean ~= ""
+                    and ("Black List names cannot be chosen: no Black List name is known to be in <" .. gclean .. ">.")
                     or "Black List names cannot be chosen until you name a guild with a Black List enemy."
             end
         end
@@ -3498,7 +3500,7 @@ G.postTip = action(views.intel, 484, 80, "Post tip", function()
     refresh()
     return "Tip posted for " .. ns.ENEMY_CLASSES[G.mClass] .. "s."
 end, 34)
-G.pinButton = action(views.intel, 268, 90, "Place a mark", function() G.pinMode = not G.pinMode; refresh() end)
+G.pinButton = action(views.intel, 268, 90, "Pin mode", function() G.pinMode = not G.pinMode; refresh() end)
 G.trackButton = action(views.intel, 484, 110, "Track", function() return G.trackPress() end)
 G.oldRefreshIntel = G.refreshIntel
 function G.refreshIntel()
@@ -3506,7 +3508,7 @@ function G.refreshIntel()
     local on = G.featureOn("matchups")
     G.mClassButton:SetText("Tips for: " .. ns.ENEMY_CLASSES[G.mClass])
     G.gankMapButton:SetText("Gank marks: " .. (db.ui.gankMap == false and "off" or "on"))
-    G.pinButton:SetText(G.pinMode and "Placing: on" or "Place a mark")
+    G.pinButton:SetText(G.pinMode and "Pin mode: on" or "Pin mode")
     G.pinButton:SetShown(on and G.reviewer())
     G.omenMarkButton:SetShown(G.featureOn("omens"))
     G.omenMarkButton:SetText(ns.omens(db).marked[G.zoneName()] and "Stop warning here" or "Warn me here")
@@ -4664,6 +4666,7 @@ for i = 1, 8 do
     _G["BINDING_NAME_UDLBLACKLEDGER_LEAD" .. i] = "Leader call: " .. (ns.CALLS[i] and ns.CALLS[i].name or "your own " .. (i - #ns.CALLS))
 end
 function _G.UDLBlackLedger_LeadCall(n)
+    if not G.guildOK() then return end
     local ok, msg = pcall(G.leadCall, n)
     if not ok then print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end
 end
@@ -6968,7 +6971,7 @@ function G.refreshGuildMap()
     m.head:SetText("SHARING")
     local tc = t.accentText or t.accent
     m.head:SetTextColor(tc[1], tc[2], tc[3])
-    local headH, rowH = math.max(22, size + 10), math.max(26, size + 14)
+    local headH, rowH = math.max(22, size + 10), math.max(30, size + 14)
     local card = G.lookCard(view, 1)
     card.at:ClearAllPoints()
     card.at:SetPoint("TOPLEFT", view, "TOPLEFT", 0, 0)
@@ -7169,7 +7172,13 @@ action(views.placebounty, 472, 140, "Place bounty", function()
     local target = (UDLBlackLedgerBountyTarget:GetText():gsub("^%s+", ""):gsub("%s+$", ""))
     assert(not ns.rosterEntry(roster, target), "That is a guild member, not an enemy")
     -- A revenge bonus: extra gold if the chosen victim makes the kill. The victim defaults to the member the target killed most.
-    local revenge = tonumber(G.revengeGold:GetText()) or 0
+    local revRaw = (G.revengeGold:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local revenge = 0
+    if revRaw ~= "" then
+        local r = tonumber(revRaw)
+        assert(r and r == math.floor(r) and r >= 0 and r <= ns.BOUNTY_MAX_GOLD, "Enter a whole number of gold for the revenge bonus")
+        revenge = r
+    end
     local victim = (G.revengeVictim:GetText():gsub("^%s+", ""):gsub("%s+$", ""))
     if revenge > 0 and victim == "" then victim = ns.topVictim(db, target) or "" end
     local vm, vkey = ns.rosterEntry(roster, victim)
@@ -7493,11 +7502,14 @@ G.miniBar.waiting = G.miniBar:CreateFontString(nil, "OVERLAY", "UDLFontHighlight
 G.miniBar.waiting:SetPoint("TOPLEFT", G.miniBar.text, "BOTTOMLEFT", 0, -3)
 G.miniBar.waiting:SetJustifyH("LEFT")
 G.miniBar:SetScript("OnDragStart", function(self)
+    self.dragging = true
     self:StartMoving()
     G.beginDrag(self, "Folded window")
     if G.playFacts then pcall(G.shieldDrag,G.drag,false) end
 end)
 G.miniBar:SetScript("OnDragStop", function(self)
+    if not self.dragging then return end
+    self.dragging = nil
     local drag=G.drag
     G.endDrag(self); self:StopMovingOrSizing()
     if G.playFacts then pcall(G.shieldDrag,drag,true) end
@@ -7926,7 +7938,7 @@ G.SECTION_ICONS = {["Other addons"] = "INV_Misc_Gear_06", Icons = "INV_Misc_Gem_
 -- The trackers (Trackers.lua draws them), listed here because Settings is built before that file loads.
 G.TRACKER_NAMES = {{"daily", "Daily tasks"}, {"reaping", "The Reaping"}, {"guildcamp", "Guild camp"}, {"boundfive", "Bound five"}, {"goal", "Guild goal"}, {"pvp", "World PvP"}, {"wanted", "Most Wanted"},
     {"lfg", "Looking for group"}, {"run", "Current run"}, {"keys", "Keys and attunements"}, {"bloodmoon", "Blood Moon"}, {"guildhunt", "Guild hunt"}, {"banner", "The Banner"}, {"leadcalls", "Leader calls"}, {"tally", "Favor and Souls"}, {"sermon", "Sermon"}, {"firstweek", "First week"}, {"samelayer", "Same layer?"}, {"warcamp", "War Camp"}, {"lastword", "The last word"}, {"replay", "Battle replay"}, {"path", "My Path"}, {"waiting", "Waiting for you"},
-    {"dungeon", "Dungeon bosses"}, {"hunt", "Battleground hunt"}, {"leaders", "Faction leaders"}, {"marking", "Marking duty"},
+    {"dungeon", "Dungeon bosses"}, {"hunt", "Battleground hunt"}, {"leaders", "Alliance leaders"}, {"marking", "Marking duty"},
     {"bountykill", "Bounty kill"}, {"nearby", "Nearby enemies"}, {"intelalert", "Enemy alert"}, {"souls", "Souls"},
     {"rescue", "Call to Arms"}, {"fights", "Guild fights"}, {"ferry", "Asking to join"}, {"mapmembers", "Guild on the map"}, {"defend", "Defend"}, {"war", "War"}, {"grounds", "Grounds"}, {"warband", "Warband"}, {"tourney", "Tournament"}, {"hunted", "The Hunted"},
     {"crown", "Crown of Bones"}, {"phylactery", "Phylactery"}, {"wraith", "Wraith Walk"},
@@ -8829,7 +8841,10 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
         pcall(G.onBountyEvent, event, loaded)
         if not observed[event] then return end
     end
-    if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then pcall(G.onZone) end
+    if event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
+        pcall(G.onZone)
+        if db and me and ns.escortNoteZone then pcall(ns.escortNoteZone, db, me) end
+    end
     if observed[event] and observer then
         if event == "UPDATE_BATTLEFIELD_SCORE" then
             local winner = G.bgWinner()
@@ -9041,10 +9056,14 @@ G.SLASH_FEATURE = {warroom = "warroom", wars = "wars", grounds = "grounds", seas
     rite = "bonedeck", rites = "bonedeck", whisper = "whispers", pvpcards = "pvpcards", oracle = "oracle", draft = "draft", omens = "omens",
     omen = "omens", games = "oracle", card = "enemycard", attunements = "attunements",
     keys = "attunements", groupquests = "groupquests", gq = "groupquests", premade = "premades", catchup = "catchup", lastword = "lastword",
-    bloodmoon = "bloodmoon", banner = "banner"}
+    bloodmoon = "bloodmoon", banner = "banner", pace = "grouppace", stay = "timecheck", wipe = "whatwrong", chronicle = "warchronicle",
+    mark = "platemarks", ready = "readycheck", look = "skins", alert = "alertlook", rare = "rarecalls", replay = "replay",
+    shop = "shopping", layout = "layout"}
 function G.slashOff(word, rest)
     local key = G.SLASH_FEATURE[word]
     if word == "guide" and tostring(rest or ""):lower():find("pve", 1, true) then key = "pveguide" end
+    if word == "keys" and tostring(rest or ""):lower():match("^%s*repair") then key = "repairwarn" end
+    if word == "setup" and tostring(rest or ""):match("^%s*$") then key = "setup" end
     local f = key and ns.FEATURE_BY[key]
     if not f or not db or not db.ui or G.featureOn(key) then return nil end
     return f.name .. (ns.guildOff(key) and ": turned off by Inner Council" or " is off. Turn on " .. f.name .. " in Settings, " .. (f.head or "Feature switches"))

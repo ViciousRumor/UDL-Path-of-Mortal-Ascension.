@@ -52,7 +52,7 @@ Don't know a word? Select it.
 - Nearby enemies: each enemy shows race, guild, likely spec, stealth, rough range, targeting you and your guild's history with them. Hide any piece in Settings.
 - Nameplate mark: choose the icon, size, place, tint and glow for each kind of marked enemy in Settings, Nameplate marks.
 - A bounty enemy in sight raises an alert. With Big alerts on, it and Kill on Sight alerts flash mid-screen.
-- Myrkul speaks: alerts play his recorded line in place of their sound. Settings, Myrkul speaks has the volume. Choices on each alert has its sound, banner color and voice line.
+- Myrkul speaks: alerts play his recorded line in place of their sound. Settings, Myrkul speaks has the volume. Alert choices set each alert's sound, banner color and voice line.
 - Streamer mode: one switch or one key hides member names, notes, evidence and Council screens while you stream.
 - The last word: stake 5 to 25 Souls on your killer, once a day. The guildmate who kills them in the open world takes the stake.
 - Proof strength: your game log marks a kill that guildmates' addons also recorded. Inner Council still judges.
@@ -132,8 +132,8 @@ Don't know a word? Select it.
 ## War Oaths
 
 - War Oaths are Sworn Oaths for PvP deeds. They sit in the Branch of War on your Path.
-- Each comes in tiers. A tier opens when the one before it is verified.
-- Initiate tiers give 5, 10, 15 and 15 Favor. Squire tiers give 10, 15, 20, 25 and 25.
+- Many come in tiers, and each tier opens when the one before it is verified.
+- Multi-tier Initiate Oaths usually give 5, 10, 15 and 15 Favor, and Squire Oaths 10, 15, 20, 25 and 25; single-tier Oaths list their own Favor.
 - Counts are totals since your Path was approved.
 - Conquest Oaths need Overlord Forever, for keeps, outposts and war fronts.
 - Inner Council judges every Oath from the Black Ledger's records.

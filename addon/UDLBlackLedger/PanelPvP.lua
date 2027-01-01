@@ -116,7 +116,11 @@ function G.bountyCards(rows, today)
             c.name:SetText(safeText(b.target))
             c.by:SetText("Placed by " .. safeText(b.placer))
             c.state:SetText(state)
-            c.gold:SetText(b.auto and G.autoPays(b) or (b.gold .. " gold"))
+            local totalGold = tonumber(b.gold) or 0
+            if b.guildwide and type(b.adds) == "table" then
+                for _, a in ipairs(b.adds) do totalGold = totalGold + (tonumber(a.gold) or 0) end
+            end
+            c.gold:SetText(b.auto and G.autoPays(b) or (totalGold .. " gold"))
             local fill, edge = picked and C.soft or C.panel, picked and C.gold or C.divider
             c.fill:Fit(G.lookNow().card); c.edge:Fit(G.lookNow().card)
             c.fill:SetColor(fill[1], fill[2], fill[3], 1); c.edge:SetColor(edge[1], edge[2], edge[3], 1)
@@ -1119,7 +1123,8 @@ end
 function G.heartRun() G.timed("heartbeat", G.heartTick) end
 
 function G.heartSync()
-    local need = G.soulsOn() and db and db.ui and G.HEART_FILES[db.ui.heartbeat or "soft"] and ns.heartPace(G.nearCount(8))
+    local quiet = (db and db.ui and db.ui.sounds == false) or (G.hushed and G.hushed()) or (G.hushedSounds and G.hushedSounds())
+    local need = not quiet and G.soulsOn() and db and db.ui and G.HEART_FILES[db.ui.heartbeat or "soft"] and ns.heartPace(G.nearCount(8))
     if need then
         if not G.heartTicker and C_Timer and C_Timer.NewTicker then
             G.heartTicker = C_Timer.NewTicker(0.1, G.heartRun) or true
@@ -1130,7 +1135,9 @@ function G.heartSync()
 end
 
 function G.heartTick()
-    if not G.soulsOn() then G.heartNext = nil; G.heartStop(); return end
+    if not G.soulsOn() or (db and db.ui and db.ui.sounds == false) or (G.hushed and G.hushed()) or (G.hushedSounds and G.hushedSounds()) then
+        G.heartNext = nil; G.heartStop(); return
+    end
     local file = G.HEART_FILES[db.ui.heartbeat or "soft"]
     local pace = file and ns.heartPace(G.nearCount(8))
     if not pace then G.heartNext = nil; G.heartStop(); return end
@@ -3232,7 +3239,7 @@ end
 -- The Wraith Walk: from your death to your revival, every enemy you see is told to the guild as a Wraith sighting.
 function G.wraithBegin(killer)
     if not G.featureOn("wraith") then return end
-    local now = time()
+    local now = G.serverNow()
     if ns.wraithDeath(db, killer, now) then
         G.notice("sightings", ("Black Ledger: Wraith's Debt. %s has killed you %d times tonight. You will hear when they are near your corpse."):format(killer, ns.WRAITH_DEBT))
     end
@@ -3251,10 +3258,10 @@ function G.wraithSee(unit, name, class, guild, source)
     end
     if source == "nameplate" then
         G.can.ghostPlates = true
-        db.ui.ghostPlatesSeen = time()
+        db.ui.ghostPlatesSeen = G.serverNow()
         if db.ui.wraithPlates == false then return end
     end
-    local now = time()
+    local now = G.serverNow()
     if not ns.wraithSaw(db, walk, name, class, now) then return end
     if db.ui.wraithShare ~= false then
         G.shareWar("seen", name, class, G.zoneName(), guild, nil, {wraith = 1})
@@ -3270,7 +3277,7 @@ function G.wraithFinish()
     local walk = G.wraithWalk
     if not walk then return end
     G.wraithWalk = nil
-    local now = time()
+    local now = G.serverNow()
     local mins = ns.wraithEnd(db, walk, now)
     local led = ns.wraith(db).assists - (walk.assists or 0)
     G.alert("wraithwalk", ("Your Wraith Walk ends: %d min, %d seen, %d led to a kill. Rejoin the fight or hold back"):format(mins, walk.count or 0, led),
@@ -3286,13 +3293,14 @@ function G.wraithSay(extra)
     if low == "rejoin" or low == "hold" then
         assert(courier and G.guildOK(), G.guildWhy())
         local text = low == "rejoin" and "Rejoining the fight" or "Holding back"
-        courier.broadcast(ns.buildCrown(me, "wraith", {zone = G.zoneName(), text = text}, time()))
+        courier.broadcast(ns.buildCrown(me, "wraith", {zone = G.zoneName(), text = text}, G.serverNow()))
         return text .. ". " .. G.toldGuild()
     end
     assert(walk, "You are not walking as a Wraith.")
     assert(courier and G.guildOK(), G.guildWhy())
-    local text = ns.wraithWords(walk, G.zoneName(), time(), extra)
-    courier.broadcast(ns.buildCrown(me, "wraith", {zone = G.zoneName(), text = text}, time()))
+    local now = G.serverNow()
+    local text = ns.wraithWords(walk, G.zoneName(), now, extra)
+    courier.broadcast(ns.buildCrown(me, "wraith", {zone = G.zoneName(), text = text}, now))
     return "Wraith word: " .. text .. ". " .. G.toldGuild()
 end
 
@@ -10659,7 +10667,7 @@ function G.cityLines()
     if G.citySample then return G.citySample end
     local zone = G.cityOn() and G.cityNow()
     if not zone then return {} end
-    local now, mates = time(), G.cityMates()
+    local now, mates = G.serverNow(), G.cityMates()
     if ns.cityPaid(db, now) then return {{"City raid: done this week"}, {ns.weekReset("cityraid", now)}} end   -- 0.268.0 (Decide 274)
     local n, ends = ns.cityCount(db, zone, now)
     return {{("City raid: %d of %d enemies%s"):format(n, ns.CITY_KILLS, ends and ", " .. ns.huntLeft(ends, now) or ""), "gold"},
@@ -11713,7 +11721,7 @@ function G.battlegroundsFoot()
     local width = tonumber(view:GetWidth()) or 0
     if width < 300 then width = 552 end
     local function place(x, at, y, wide)
-        x.udlFit, x.udlFitSet = nil, nil
+        x.udlFit, x.udlFitSet, x.udlNoFit = nil, nil, true
         x:ClearAllPoints()
         x:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", at, y)
         if wide then x:SetWidth(wide) end

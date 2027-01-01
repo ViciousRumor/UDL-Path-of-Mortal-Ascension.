@@ -45,7 +45,6 @@ ns.MILESTONE_WORDING = {
     {"First dungeon challenge bracket", "Clear the first dungeon bracket"},
     {"PvP rank 3 challenge", "Reach PvP rank 3"},
     {"PvP rank 7 challenge", "Reach PvP rank 7"},
-    {"Help a member complete a Legacy Challenge", "Help a member complete a Legacy Challenge"},
     {"Create approved Legacy guide", "Create an approved progression guide"},
     {"Join Legacy leveling expedition", "Join a guild leveling expedition"},
     {"Help with profession milestone", "Help with a profession Legacy Challenge"},
@@ -109,6 +108,7 @@ ns.MILESTONE_WORDING = {
         "Complete or help others complete a Legacy Challenge in each of six areas (classes, professions, PvP, adventure, dungeons, raids);"},
     {"Complete or help with a Legacy Challenge in each of six categories: Mortality, Creation, Blood, Discovery, Conquest and Dominion.",
         "Complete or help with a Legacy Challenge in each of six areas: classes, professions, PvP, adventure, dungeons and raids."},
+    {"all six Legacy categories.", "all six Legacy Challenge areas."},
     -- Quest evidence wording aligned with current rules and Inner Council judgment of Epic Quests
     {"final judgment by Mentor plus two independent Knights (proposed)", "final judgment by Inner Council"},
     {"Legacy baseline, three points, two categories and talent interview", "Level 25, profession skill 150, Legacy Challenges in two areas and progression interview"},
@@ -121,7 +121,6 @@ ns.MILESTONE_WORDING = {
     {"facilitate ten collective points;", "help members complete ten new Legacy Challenges;"},
     {"equivalents for unavailable or already completed challenges.", "equivalents for unavailable or already completed Legacy Challenges."},
     -- Campaign quests
-    {"Help three members complete new PvP Legacy Challenges.", "Help three members complete new PvP Legacy Challenges."},
     {"Complete a new crafting Legacy milestone.", "Complete a new crafting Legacy Challenge."},
     {"Complete three outstanding dungeon Legacy objectives.", "Clear three dungeons that members still need."},
     {"Acquire two new account-wide Legacy Points.", "Complete two new Legacy Challenges."},

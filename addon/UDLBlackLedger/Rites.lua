@@ -394,7 +394,22 @@ function ns.receiveRite(db, record, sender, roster, now, me)
         if rec.week then
             local wk = ns.weeklyRite and ns.weeklyRite(rec.week)
             local wkPlace = wk and listed(rec.place) == listed(wk.place)
-            if not (wk and wkPlace and ns.sameCards(rec.cards, wk.cards)) then rec.week = nil end
+            local cardsOk = false
+            if wk and wkPlace then
+                if ns.sameCards(rec.cards, wk.cards) then
+                    cardsOk = true
+                elseif has(wk.cards, "coin") then
+                    local coinCard = ns.riteCoin(rec.id, wk.cards)
+                    if coinCard then
+                        local baseCards = {}
+                        for _, k in ipairs(rec.cards) do
+                            if k ~= coinCard then baseCards[#baseCards + 1] = k end
+                        end
+                        cardsOk = #baseCards == #rec.cards - 1 and ns.sameCards(baseCards, wk.cards)
+                    end
+                end
+            end
+            if not cardsOk then rec.week = nil end
         end
         -- 0.268.0 (owner, Decide 293): the place of your own hand is what this addon knows. A door hand you never took in has none.
         local yours = hand ~= nil and hand.id == id

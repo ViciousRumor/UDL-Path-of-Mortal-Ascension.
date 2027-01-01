@@ -888,7 +888,13 @@ function G.practiceCourt()
     else
         local raid, boss = "Onyxia's Lair", "Onyxia"
         if step == "raid" then
-            G.practiceHear(mate, "udl.risen", {place = raid, raid = 1, start = now - 2000, kills = {{n = boss, t = now - 600, p = 14}}, who = {ns.shortName(me), mate, "Bonewick", "Ashgrave", "Mournel", "Lichvane"}})
+            local crew, seen = {}, {}
+            local function addWho(name)
+                if name and not seen[name:lower()] and #crew < 6 then seen[name:lower()] = true; crew[#crew + 1] = name end
+            end
+            addWho(ns.shortName(me)); addWho(mate)
+            for _, c in ipairs(ns.PRACTICE_CAST or {}) do addWho(c.name) end
+            G.practiceHear(mate, "udl.risen", {place = raid, raid = 1, start = now - 2000, kills = {{n = boss, t = now - 600, p = 14}}, who = crew})
             line = "the guild's first kill of a raid boss has its own page. Open it and write your line"
         else
             local p = ns.courtPlace(raid, true)

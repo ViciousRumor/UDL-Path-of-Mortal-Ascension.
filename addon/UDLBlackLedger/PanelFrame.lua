@@ -491,7 +491,11 @@ function G.searchFlip(it)
         G.saveShared()
     end
     refresh()
-    pcall(G.refreshFind)
+    if not G.featureOn("find") then
+        if G.goClose then pcall(G.goClose) elseif G.findPanel then G.findPanel:Hide() end
+    else
+        pcall(G.refreshFind)
+    end
     status:SetText(safeText(it.kind == "Switch" and (it.text .. (ns.featureOn(db.ui, it.key) and " is on." or " is off.")) or it.text .. " changed. Select it again for the next level."))
     return it.key
 end
