@@ -129,11 +129,12 @@ runCheck("pve_features_queue_under_cap_and_preserve_when_off", function()
         ns.setFeature(db.ui, "learnrun", true)
         ns.setFeature(db.ui, "bossquiz", true)
         ns.setFeature(db.ui, "firstrun", true)
-        -- (a) Bone Deck: Souls off must NOT burn daily count; full cap must queue
+        -- (a) Bone Deck: Souls off queues the reward in s.owed; full cap also queues
         local lvl = G.mdLevel; G.mdLevel = function() return 20 end
         db.ui.soulsOff = true
         G.riteReward({id = "r_off", place = "The Deadmines", cards = {"chain"}, kept = {"chain"}, with = {"Rumor", "Morth"}, bosses = 6, minutes = 30, deaths = 0, souls = 8})
-        check(ns.soulTimesUsed(s, "bonedeck", now) == 0, "Bone Deck must not burn daily count while Souls are off")
+        check(ns.soulsOwed(s) == 8, "Bone Deck must queue 8 Souls while Souls are off, got " .. tostring(ns.soulsOwed(s)))
+        s.owed = nil
         db.ui.soulsOff = nil
         ns.unrested(G.addRunSouls, 10) -- fill runs cap
         G.riteReward({id = "r_full", place = "The Deadmines", cards = {"chain"}, kept = {"chain"}, with = {"Rumor", "Morth"}, bosses = 6, minutes = 30, deaths = 0, souls = 8})
@@ -219,7 +220,7 @@ runCheck("draft_oracle_phyl_whispers_vows_cap_queue_and_off", function()
         check(s.owed["oracle|p_cap"] and s.owed["oracle|p_cap"].kind == "unrested", "Oracle queued profit must be unrested")
         s.owed = nil
 
-        -- (c) Phylactery bonus: full cap queues bonus; Souls off does not burn 12h cooldown
+        -- (c) Phylactery bonus: Souls off returns stake and queues bonus; full cap also queues bonus
         local ph = ns.phylactery(db)
         ph.paid = {}
         local acc = {}
@@ -227,7 +228,10 @@ runCheck("draft_oracle_phyl_whispers_vows_cap_queue_and_off", function()
         db.ui.soulsOff = true
         local beforeOff = s.held
         ns.phylPay(db, acc, "Rumor", now)
-        check(s.held == beforeOff + 10 and not acc.phylPaid, "Phylactery with Souls off returns stake without burning 12h cooldown")
+        check(s.held == beforeOff + 10 and ns.soulsOwed(s) == ns.phylBonus(10), "Phylactery with Souls off returns stake and queues bonus")
+        s.owed = nil
+        ph.paid, ph.paidAt = {}, nil
+        acc = {}
         db.ui.soulsOff = nil
         ph.now = {id = "ph_cap", stake = 10, state = "done", mates = {morth = "Morth"}, words = {morth = {word = "ok", at = now}}}
         local beforePh = s.held
@@ -253,14 +257,16 @@ runCheck("draft_oracle_phyl_whispers_vows_cap_queue_and_off", function()
         check(ns.soulsOwed(s) >= ns.WHISPER_SOULS.seventh, "Seventh Whisper must queue when cap is full, got " .. tostring(ns.soulsOwed(s)))
         s.owed = nil
 
-        -- (e) PvP Cards: Souls off does not burn cardsday; full cap queues
+        -- (e) PvP Cards: Souls off queues hand Souls in s.owed; full cap also queues
         local vb = ns.vowBook(db)
         s.times = nil
         local h = ns.vowStart(db, {"above"}, now)
         h.kills, h.souls = 5, 400
         db.ui.soulsOff = true
-        ns.vowEnd(db, now + 10)
-        check(ns.soulTimesUsed(s, "pvpcards", now + 10) == 0, "PvP Cards must not burn cardsday while Souls are off")
+        G.vwEnd()
+        check(ns.soulsOwed(s) == 20, "PvP Cards must queue 20 Souls while Souls are off, got " .. tostring(ns.soulsOwed(s)))
+        s.owed = nil
+        s.times = nil
         db.ui.soulsOff = nil
         h = ns.vowStart(db, {"above"}, now + 20)
         h.kills, h.souls = 5, 400

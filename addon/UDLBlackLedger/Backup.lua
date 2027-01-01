@@ -37,10 +37,11 @@ for name in ([[activities attendance bloodings bossRules bounties calls campaign
 -- The parts of ui that are tables, and those that are not.
 ns.SAVED_UI = {alerts = "table", features = "table", hidden = "table", notices = "table", opened = "table", order = "table", pins = "table", recent = "table",
     reminded = "table", seen = "table", tables = "table", trackers = "table", trackerUse = "table", warroom = "table",
-    height = "number", minimapAngle = "number", opacity = "number", reminder = "number", scale = "number", skinCorner = "number", textSize = "number", trackerAlpha = "number",
+    height = "number", minimapAngle = "number", opacity = "number", reminder = "number", scale = "number", textSize = "number", trackerAlpha = "number",
     trackerLines = "number", trackerScale = "number", trackerText = "number", trackerWidth = "number", width = "number",
-    accent = "string", defaultRole = "string", dotSize = "string", emblem = "string", fonts = "string", menu = "string", palette = "string", profile = "string", tab = "string", theme = "string",
-    view = "string",
+    defaultRole = "string", dotSize = "string", emblem = "string", fonts = "string", menu = "string", profile = "string", tab = "string", theme = "string",
+    view = "string"}
+ns.SAVED_UI_OPT = {accent = "string", palette = "string", skinCorner = "number",
     skinCards = "boolean", skinIcons = "boolean", skinMotion = "boolean", skinShadow = "boolean"}
 ns.SAVED_WORDS = {chronicleLog = "string", mentor = "string", myMain = "string", rankEntry = "string", recruitLinesAt = "string", recruitLinesJson = "string",
     udlRank = "string", courierSeq = "number", keptSeq = "number", lfgUntil = "number", recentHK = "number", sealsPrunedAt = "number", thanksTotal = "number"}
@@ -295,6 +296,7 @@ function ns.mendSaved(db)
     end
     if db.ui then
         for k, kind in pairs(ns.SAVED_UI) do n = n + mend(db.ui, k, kind) end
+        for k, kind in pairs(ns.SAVED_UI_OPT) do n = n + mend(db.ui, k, kind) end
         if db.ui.order then
             for k, v in pairs(db.ui.order) do
                 if type(k) ~= "string" or type(v) ~= "table" then
