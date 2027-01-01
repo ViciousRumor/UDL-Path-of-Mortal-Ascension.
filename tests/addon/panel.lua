@@ -7074,7 +7074,7 @@ do
     rns.gatekeeperName = function() return nil end
     R.gateBox:SetText("")
     local gok, gwhy = pcall(R.gatekeeperPropose)
-    check(not gok and tostring(gwhy):find("Nobody is Gatekeeper. Write a member's name first", 1, true), "an empty box with no Gatekeeper proposes nothing: " .. tostring(gwhy))
+    check(not gok and tostring(gwhy):find("Nobody is Gatekeeper. Write an Officer's name first", 1, true), "an empty box with no Gatekeeper proposes nothing: " .. tostring(gwhy))
     rns.gatekeeperName, rdb.gatekeeper = oldName, keptGate
 end
 
@@ -22611,8 +22611,8 @@ do
     left(0); check(G.soulsSaid(G.addSouls(5)) == "" and G.soulsSaid(nil) == "", "nothing paid, nothing said")
     left(1); check(G.soulsSaid(G.addSouls(5)) == ". 1 Soul", "one paid, one said")
     left(2); check(G.addBonusSouls(5) == 2, "a bonus is cut by the day too")
-    left(2); G.mgTell(3, "met: 5 killing blows. 3 Souls"); check(said.matchgoal == "Match goal met: 5 killing blows. 2 Souls", "match goal, cut: " .. tostring(said.matchgoal))
-    left(0); G.mgTell(3, "met: 5 killing blows. 3 Souls"); check(said.matchgoal == "Match goal met: 5 killing blows. Today's Souls are earned. " .. ns.backAt(G.serverNow()), "match goal, full: " .. tostring(said.matchgoal))
+    left(2); G.mgTell(3, "met: 5 killing blows. 3 Souls"); check(ns.soulsOwed(ns.souls(db)) == 1 and said.matchgoal == "Match goal met: 5 killing blows. 2 Souls. 1 Soul waits until " .. ns.dayTurn(G.serverNow()) .. ": today's are earned", "match goal, cut: " .. tostring(said.matchgoal))
+    left(0); G.mgTell(3, "met: 5 killing blows. 3 Souls"); check(ns.soulsOwed(ns.souls(db)) == 3 and said.matchgoal == "Match goal met: 5 killing blows. 3 Souls wait until " .. ns.dayTurn(G.serverNow()) .. ": today's are earned", "match goal, full: " .. tostring(said.matchgoal))
     left(9); G.mgTell(3, "met: 5 killing blows. 3 Souls"); check(said.matchgoal == "Match goal met: 5 killing blows. 3 Souls", "match goal, paid: " .. tostring(said.matchgoal))
     local s = left(4)
     local had = s.held
