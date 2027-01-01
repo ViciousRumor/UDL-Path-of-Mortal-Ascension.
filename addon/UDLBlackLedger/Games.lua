@@ -204,8 +204,15 @@ function ns.draftCanPick(db, week, owner, pick, roster, now)
     if pick == "" then return false, "Name a guildmate" end
     if ns.sameName(owner, pick) then return false, "You cannot draft yourself" end
     local found
-    for rname in pairs(roster or {}) do if ns.sameName(short(rname), pick) then found = short(rname) end end
+    if ns.rosterEntry then
+        local m, rk, amb = ns.rosterEntry(roster, pick)
+        if amb then return false, pick .. " matches more than one guild member; use their full name" end
+        if m and rk then found = short(rk) end
+    else
+        for rname in pairs(roster or {}) do if ns.sameName(short(rname), pick) then found = short(rname) end end
+    end
     if not found then return false, pick .. " is not in the guild" end
+    if ns.sameName(owner, found) then return false, "You cannot draft yourself" end
     local team = d.teams[owner]
     if team then
         if #team.picks >= ns.DRAFT_TEAM then return false, "Your team is full" end
@@ -275,14 +282,16 @@ function ns.refusalAgreed(book, key, revision, by, roster, direct)
     if direct or ns.isCouncil(roster, by) then return true end
     book["_witnesses"] = book["_witnesses"] or {}
     local prior = book["_witnesses"][key]
-    if prior and prior.revision == revision and not ns.sameName(prior.by, by) and roster[prior.by] then return true end
+    local priorMember = prior and (ns.rosterEntry and ns.rosterEntry(roster, prior.by) or roster[prior.by])
+    if prior and prior.revision == revision and not ns.sameName(prior.by, by) and priorMember then return true end
     book["_witnesses"][key] = {by = by, revision = revision}
     return false
 end
 local function refuseStake(db, p, r, by, me, roster, now, direct)
-    local who, at, souls = r.subject, tonumber(r.stakedAt), tonumber(r.souls)
+    local who, at, souls = type(r.subject) == "string" and (ns.rosterEntry and select(2, ns.rosterEntry(roster, r.subject)) or (roster[r.subject] and r.subject)) or nil, tonumber(r.stakedAt), tonumber(r.souls)
+    who = who and short(who) or nil
     local close = ns.oracleStakeBy(p)
-    if type(who) ~= "string" or not roster[who] or ns.sameName(who, by)
+    if not who or ns.sameName(who, by)
         or not at or at < p.at or at > close or not souls or souls ~= math.floor(souls)
         or souls < ns.ORACLE_MIN or souls > ns.ORACLE_MAX or (r.side ~= "yes" and r.side ~= "no")
         or not tonumber(r.at) or tonumber(r.at) <= close + ns.lateGrace() or tonumber(r.at) > now then

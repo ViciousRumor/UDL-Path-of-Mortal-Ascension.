@@ -122,7 +122,8 @@ function ns.idBind(db, pid, who, roster)
         return nil, "that ID belongs to the Gatekeeper"
     end
     local owner = b.byId[pid]
-    if owner and low(owner) ~= low(who) and roster and roster[owner] then return nil, "that ID belongs to another member" end
+    local ownerM = owner and roster and (ns.rosterEntry and ns.rosterEntry(roster, owner) or roster[owner])
+    if owner and low(owner) ~= low(who) and ownerM then return nil, "that ID belongs to another member" end
     local had = b.byName[low(who)]
     if had and had ~= pid then
         -- A real ID never gives way to one made from a name, nor rotates to another real ID.
@@ -183,7 +184,9 @@ ns.tagList = tagList
 function ns.skillMatch(db, me, name, roster)
     if low(me) == low(name) then return {}, {} end
     local mine, theirs = ns.skillsOf(db, me), ns.skillsOf(db, name)
-    local same = roster and roster[me] and roster[name] and roster[me].class and roster[me].class == roster[name].class
+    local myM = roster and (ns.rosterEntry and ns.rosterEntry(roster, me) or roster[me])
+    local theirM = roster and (ns.rosterEntry and ns.rosterEntry(roster, name) or roster[name])
+    local same = myM and theirM and myM.class and myM.class == theirM.class
     local teachMe, learnFromMe = {}, {}
     for _, t in ipairs(ns.SKILL_TAGS) do
         if t ~= "My class" or same then
@@ -236,13 +239,19 @@ ns.addPveRecord("udl.vouch", {feature = "vouches", keep = 90 * DAY, heard = "peo
     if not ns.VOUCH_ROLES[r.role] or type(r.place) ~= "string" then return nil, "invalid vouch" end
     local place = r.place:gsub("^%s+", ""):gsub("%s+$", "")
     if place == "" or #place > 48 or place:find("[%c|]") then return nil, "invalid vouch" end
-    if type(r.forName) ~= "string" or not ctx.roster[r.forName] then return nil, "not a guild member" end
-    if low(r.forName) == low(ctx.who) or (ns.mainOf and ns.sameName(ns.mainOf(db, r.forName), ns.mainOf(db, ctx.who))) then
+    local fm, fkey
+    if type(r.forName) == "string" then
+        fm = ctx.roster[r.forName]
+        if fm then fkey = r.forName elseif ns.rosterEntry then fm, fkey = ns.rosterEntry(ctx.roster, r.forName) end
+    end
+    if not fm then return nil, "not a guild member" end
+    local forName = fkey or r.forName
+    if low(forName) == low(ctx.who) or (ns.mainOf and ns.sameName(ns.mainOf(db, forName), ns.mainOf(db, ctx.who))) then
         return nil, "nobody vouches for themselves"
     end
     local pid, why = ns.idBind(db, r.pid, ctx.who, ctx.roster)
     if not pid then return nil, why end
-    local key = ns.idOf(db, r.forName)
+    local key = ns.idOf(db, forName)
     local all = ns.pvePart(db, "vouches")
     all[key] = type(all[key]) == "table" and all[key] or {}
     local slot = r.role .. "|" .. place
@@ -744,7 +753,13 @@ ns.addFeature({key = "brought", name = "What brought them", line = "Recruitment 
 ns.addPveRecord("udl.brought", {feature = "brought", keep = 120 * DAY, heard = "peopleHeard", label = "What brought them",
     id = function(r) return low(tostring(r.forName)) end, take = function(db, r, ctx)
     local source = clean(r.source, 40)
-    if not source or type(r.forName) ~= "string" or not ctx.roster[r.forName] then return nil, "invalid record" end
+    local fm, fkey
+    if type(r.forName) == "string" then
+        fm = ctx.roster[r.forName]
+        if fm then fkey = r.forName elseif ns.rosterEntry then fm, fkey = ns.rosterEntry(ctx.roster, r.forName) end
+    end
+    if not source or not fm then return nil, "invalid record" end
+    local forName = fkey or r.forName
     if not ns.BROUGHT_RANKS[ctx.rank] then return nil, "Knights and above only" end
     local mine
     for name, m in pairs(ctx.roster) do if low(name) == low(ctx.me) then mine = m end end
@@ -752,10 +767,10 @@ ns.addPveRecord("udl.brought", {feature = "brought", keep = 120 * DAY, heard = "
     local pid, why = ns.idBind(db, r.pid, ctx.who, ctx.roster)
     if not pid then return nil, why end
     local all = ns.pvePart(db, "brought")
-    local key = ns.idOf(db, r.forName)
+    local key = ns.idOf(db, forName)
     local old = all[key]
     if old and old.at >= r.at then return key, "known" end
-    all[key] = {name = ns.shortName(r.forName), source = source, at = r.at, by = pid, joined = old and old.joined or math.min(r.at, ctx.now)}
+    all[key] = {name = ns.shortName(forName), source = source, at = r.at, by = pid, joined = old and old.joined or math.min(r.at, ctx.now)}
     return key, "brought"
 end})
 -- Per line and event: how many joined, and how many of those are still in the guild 30 days on. Counts only.

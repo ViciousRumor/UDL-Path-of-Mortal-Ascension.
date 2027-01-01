@@ -292,7 +292,7 @@ end
 
 function memberRank(name)
     local member = db.members and db.members[tostring(name):lower()]
-    local guild = roster[ns.shortName(name)]
+    local guild = ns.rosterEntry(roster, name)
     if member and (member.rank == "Initiate" or member.rank == "Squire") then return member.rank end
     return guild and guild.rank
 end

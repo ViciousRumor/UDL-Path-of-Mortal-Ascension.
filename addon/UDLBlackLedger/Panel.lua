@@ -2192,7 +2192,7 @@ end)
 views.news.welcome = action(views.news, 168, 220, "Say welcome", function()
     local item = (db.news or {})[G.newsIndex]
     assert(item and item.kind == "joined", "Choose a new member's news item")
-    local name = (roster[item.subject or ""] or {}).display or item.subject
+    local name = (ns.rosterEntry(roster, item.subject or "") or {}).display or item.subject
     if G.guildOK() and not G.practice then G.chatLine("Welcome to <Undead Lords>, " .. tostring(name) .. "!", "GUILD") end
     return "Said welcome in guild chat."
 end)
@@ -2528,7 +2528,7 @@ function G.refreshLfg()
         b:SetPoint("RIGHT", views.lfg, "RIGHT", 0, 0)
         local e = list[i]
         if e then
-            local m = roster[e.name] or {}
+            local m = ns.rosterEntry(roster, e.name) or {}
             local left = math.max(1, math.floor((e.expires - time()) / 60))
             b.text:SetText(("%s - %s%s - %d min left"):format(safeText(m.display or e.name), e.kind, e.note ~= "" and (" - " .. safeText(e.note)) or "", left))
             b.name = e.name
@@ -2746,7 +2746,7 @@ function G.lfgModern()
         b.text:SetShown(not e)
         for _, t in ipairs(b.mCols) do t:SetShown(e ~= nil) end
         if e then
-            local m = roster[e.name] or {}
+            local m = ns.rosterEntry(roster, e.name) or {}
             local cc = G.classColor(m)
             local words = {safeText(m.display or e.name), e.kind, safeText(e.note or ""), ("%d min"):format(math.max(1, math.floor((e.expires - time()) / 60)))}
             for k, t in ipairs(b.mCols) do
@@ -4862,7 +4862,7 @@ function G.refreshLfg()
             end)
             b:Show()
         elseif e then
-            local m = roster[e.name] or {}
+            local m = ns.rosterEntry(roster, e.name) or {}
             b.text:SetText(("%s - %s%s - %d min left"):format(safeText(m.display or e.name), e.kind, e.note ~= "" and (" - " .. safeText(e.note)) or "",
                 math.max(1, math.floor((e.expires - time()) / 60))))
             b.name = e.name
@@ -5925,8 +5925,11 @@ G.noteRef = G.bottomField(views.membernotes, "UDLBlackLedgerNoteReference", 80, 
 action(views.membernotes, 0, 100, "Add note", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council writes member notes")
-    local name = G.memberName()
-    assert(name and roster[name], "Type the name of a guild member")
+    local typed = G.memberName()
+    local m, name, amb
+    if typed then m, name, amb = ns.rosterEntry(roster, typed) end
+    assert(not amb, "More than one guild member is named " .. tostring(typed) .. ". Use their full name")
+    assert(m and name, "Type the name of a guild member")
     G.reviewCheck(G.noteText, "member", name:lower())
     local json = ns.buildCouncilNote({member = name, author = me, text = G.noteText:GetText()})
     local kind, why = ns.receiveCommunity(db, json, ns.decode(json), me, me, roster)
@@ -5939,8 +5942,11 @@ end)
 action(views.membernotes, 104, 150, "Propose warning", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council records conduct warnings")
-    local name = G.memberName()
-    assert(name and roster[name], "Type the name of a guild member")
+    local typed = G.memberName()
+    local m, name, amb
+    if typed then m, name, amb = ns.rosterEntry(roster, typed) end
+    assert(not amb, "More than one guild member is named " .. tostring(typed) .. ". Use their full name")
+    assert(m and name, "Type the name of a guild member")
     G.reviewCheck(G.noteText, "member", name:lower())
     G.reviewCheck(G.noteRef, "memberRef", name:lower())
     local json = ns.buildConductWarning({member = name, reason = G.noteText:GetText(), reference = G.refText(G.noteRef, name), by = me})
@@ -8632,8 +8638,10 @@ afterReceive = function(kind, reason)
                 end
             end
         end
-        local setup = roster[reason] and not G.setupBusy() and ns.setupFor(db, me, reason)
-        if setup then courier.post(setup, {[ns.shortName(reason)] = true}, "Guild setup") end
+        local m, rkey = ns.rosterEntry(roster, reason)
+        local target = ns.shortName(rkey or reason)
+        local setup = m and not G.setupBusy() and ns.setupFor(db, me, rkey or reason)
+        if setup then courier.post(setup, {[target] = true}, "Guild setup") end
         -- Someone came online: re-send only what this character made, at most once a minute.
         pcall(G.syncReply)
         G.untoldAt = G.untoldAt or {}
@@ -9023,7 +9031,7 @@ _G.SLASH_UDLBLACKLEDGER1 = "/blackledger"
 _G.SLASH_UDLBLACKLEDGER2 = "/bl"
 
 -- 0.190.2: words that take an item, a name or a job. What follows them stays as it was typed.
-G.SLASH_KEEPS = {want = true, raidloot = true, job = true, interested = true, coming = true, seat = true, premade = true, layer = true, pact = true, wraith = true, call = true, spare = true, camp = true}
+G.SLASH_KEEPS = {want = true, raidloot = true, job = true, interested = true, coming = true, seat = true, premade = true, layer = true, pact = true, wraith = true, call = true, spare = true, camp = true, avoid = true}
 -- 0.266.0: a command word of a feature that is switched off says so, as the menu and the screen's name do.
 G.SLASH_FEATURE = {warroom = "warroom", wars = "wars", grounds = "grounds", season = "season", duels = "duels", hunted = "hunted",
     crown = "crown", pact = "pacts", guide = "guide", skin = "skins", whispers = "whispers", saga = "scribe", bonedeck = "bonedeck",

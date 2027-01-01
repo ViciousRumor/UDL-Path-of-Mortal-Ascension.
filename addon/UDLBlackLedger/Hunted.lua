@@ -344,7 +344,7 @@ local function enc(v)
 end
 ns.huntedEncode = enc
 local function isSeat(roster, name)
-    local m = roster and roster[short(name)]
+    local m = roster and (ns.rosterEntry and ns.rosterEntry(roster, name) or roster[short(name)])
     return m and m.rank == "Inner Council" and (m.seat == "Arch Lich" or m.seat == "Officer") or false
 end
 ns.huntedSeat = isSeat

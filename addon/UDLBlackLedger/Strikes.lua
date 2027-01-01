@@ -617,7 +617,7 @@ local function allowed(db, f, roster, sender, mine)
     if f.k == "claim" or f.k == "pledge" then
         return isCouncilSender or ns.sameName(by, sender)
     end
-    local m = roster[ns.shortName(by or "")]
+    local m = ns.rosterEntry and ns.rosterEntry(roster, by or "") or roster[ns.shortName(by or "")]
     local rank = m and m.rank
     -- 0.268.0 (owner, Decide 288): in a catch-up an Officer's fact counts only when an Officer sends the catch-up.
     -- A death comes from the member who died or from an Officer.

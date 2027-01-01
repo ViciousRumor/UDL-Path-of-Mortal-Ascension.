@@ -3727,13 +3727,13 @@ end
 function G.onBondHeard(kind, r, own)
     local now = time()
     if kind == "bond-offer" then
-        if G.featureOn("pacts") and ns.sameName(r.to, me) then G.pactAsk(r.by) end
+        if G.featureOn("pacts") and G.rosterIsMe(r.to) then G.pactAsk(r.by) end
     elseif kind == "bond-pact" then
-        if G.featureOn("pacts") and r.new and (ns.sameName(r.a, me) or ns.sameName(r.b, me)) then
+        if G.featureOn("pacts") and r.new and (G.rosterIsMe(r.a) or G.rosterIsMe(r.b)) then
             G.alert("pactoffer", ("Blood Pact sworn: %s and %s"):format(r.a, r.b), {subject = r.a .. r.b})
         end
     elseif kind == "bond-unpact" then
-        if G.featureOn("pacts") and ns.sameName(r.partner, me) then G.vow = nil; G.alert("pactoffer", ("%s broke your Blood Pact"):format(r.by), {subject = r.by .. now}) end
+        if G.featureOn("pacts") and G.rosterIsMe(r.partner) then G.vow = nil; G.alert("pactoffer", ("%s broke your Blood Pact"):format(r.by), {subject = r.by .. now}) end
     elseif kind == "bond-warden-ask" then
         if G.featureOn("wardens") and not own and ns.huntedSeat(roster, me) then
             G.wardenAsk(r.by)
@@ -3741,7 +3741,7 @@ function G.onBondHeard(kind, r, own)
     elseif kind == "bond-warden-seal" then
         -- 0.260.0: another seat holder answered. The question about this member closes here too.
         if G.askNow and G.askNow.key == "warden" and G.askNow.who and ns.sameName(G.askNow.who, r.member) then G.askDone("warden") end
-        if G.featureOn("wardens") and ns.sameName(r.member, me) then
+        if G.featureOn("wardens") and G.rosterIsMe(r.member) then
             G.alert("wardenask", r.ok and ("%s approved you as a Warden of the Veil. Set your watch on the War Room"):format(r.by) or ("%s took you off the Wardens"):format(r.by), {subject = r.by .. now})
             if r.ok and G.handsOn() then G.handsAdd("watch", "Set your Warden watch", function() G.watchPick(); return true end) end
         end
@@ -10199,9 +10199,10 @@ function G.quickTarget()
     local t = {name = ns.shortName(name), inside = G.instanceKind() ~= nil}
     local okPlayer, player = pcall(UnitIsPlayer, "target")
     t.player = okPlayer and G.readable(player) and player or false
-    t.guildmate = roster[name] ~= nil or roster[t.name] ~= nil
     local okEnemy, enemy = pcall(UnitIsEnemy, "player", "target")
     t.enemy = okEnemy and G.readable(enemy) and enemy or false
+    local gm, _, amb = ns.rosterEntry(roster, name)
+    t.guildmate = gm ~= nil or (not t.enemy and amb == true)
     local mercy = G.mercyGet(t.name)
     t.spared = mercy and mercy.by or nil
     return t
@@ -10333,13 +10334,14 @@ function G.bmReply(kind, a)
     if not courier then return end
     local json = ns.buildBring(me, kind, a.event, G.serverNow(), a.by, a.at)
     if not a.layer then return courier.broadcast(json) end
-    for name in pairs(roster) do if ns.sameName(name, a.by) then return courier.post(json, {[name] = true}, "Go to that layer") end end
+    local _, key = ns.rosterEntry(roster, a.by)
+    if key then return courier.post(json, {[key] = true}, "Go to that layer") end
 end
 -- A guildmate asks to come to your layer. True when it was a layer ask, whatever came of it.
 function G.glHeard(r, b)
     local a = r.kind == "ask" and b.asks[r.by:lower()] or nil
     if not (a and a.layer) then return false end
-    if not (r.to and ns.sameName(r.to, me)) then b.asks[r.by:lower()] = nil; return true end
+    if not (r.to and G.rosterIsMe(r.to)) then b.asks[r.by:lower()] = nil; return true end
     if not G.glOn() or db.ui.layerAskOff then b.asks[r.by:lower()] = nil; return true end
     if G.instanceKind() or G.bmRoom() ~= "room" then
         b.asks[r.by:lower()] = nil

@@ -29,7 +29,7 @@ function ns.leanOn(db, roster, now, me, mine, gone)
         local set, n = {}, 0
         for _, name in ipairs(names) do
             local main = tostring(ns.mainOf(db, name)):lower()
-            local m = roster[short(name)]
+            local m = ns.rosterEntry and ns.rosterEntry(roster, name) or roster[short(name)]
             if here(m) and not set[main] then set[main] = true; n = n + 1 end
         end
         return n

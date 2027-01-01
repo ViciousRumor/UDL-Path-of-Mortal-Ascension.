@@ -877,7 +877,7 @@ end
 function G.rlRows()
     if not (G.rl and G.rl.event) then return {} end
     return ns.raidRank(db, G.rl, G.rlThere(), roster and roster[me] and function(name)
-        local m = roster[ns.shortName(name)]
+        local m = ns.rosterEntry(roster, name)
         return m and (m.rank or "Other")
     end or nil)
 end
@@ -1253,7 +1253,10 @@ end
 -- Loot Council: names go to the Officers in the raid, each vote comes back to the one who asked.
 function G.rlOfficers()
     local out = {}
-    for _, n in ipairs(G.rlThere()) do if not ns.sameName(n, me) and roster[n] and roster[n].rank == "Inner Council" then out[n] = true end end
+    for _, n in ipairs(G.rlThere()) do
+        local m, rkey = ns.rosterEntry(roster, n)
+        if m and rkey and not ns.sameName(rkey, me) and not ns.sameName(n, me) and m.rank == "Inner Council" then out[rkey] = true end
+    end
     return out
 end
 function G.rlAskVotes()
@@ -1488,7 +1491,7 @@ function G.rlOpen()
     local open, n = {}, 0
     for _, item in pairs(db.outbox or {}) do
         for name, state in pairs(item.label == "Loot book" and item.to or {}) do
-            local m = roster[name]
+            local m = ns.rosterEntry(roster, name)
             if not state.done and not open[ns.lowName(name)] then open[ns.lowName(name)] = true; if m and m.online then n = n + 1 end end
         end
     end
@@ -1514,10 +1517,11 @@ function G.rlServe()
     local open, busy = G.rlOpen()
     G.rlServed = G.rlServed or {}
     for _, a in ipairs(list) do
-        local key, m = ns.lowName(a.who), roster[a.who]
+        local m, rkey = ns.rosterEntry(roster, a.who)
+        local key = ns.lowName(rkey or a.who)
         local last = (a.marks and "set|" or "") .. key
         if not m or not m.online or now - a.at > 1800 or not a.marks and not G.rlOn() then   -- gone, too long ago, or switched off
-        elseif busy or open[key] or now - (G.rlServed[last] or 0) < ns.LOOT_SERVE then left[#left+1] = a
+        elseif busy or open[key] or open[ns.lowName(a.who)] or now - (G.rlServed[last] or 0) < ns.LOOT_SERVE then left[#left+1] = a
         elseif a.marks and G.rlSendLines("udl.pve-relay", {list = ns.pveToPass(db, roster, now, a.marks)}, a.who) or not a.marks and G.rlAnswer(a) then
             G.rlServed[last] = now
             open, busy = G.rlOpen()

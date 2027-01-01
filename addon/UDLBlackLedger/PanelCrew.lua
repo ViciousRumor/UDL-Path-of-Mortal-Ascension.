@@ -1126,7 +1126,7 @@ function G.needDraw()
     P.page(table.concat(lines, "\n"), function(text, seg)
         local e = at[text]
         if not e then return end
-        local m = roster[e.owner] or {}
+        local m = ns.rosterEntry(roster, e.owner) or {}
         local who = ns.stream and ns.stream.on and "" or (safeText(m.display or e.owner) .. ", ")
         if seg then seg.right = who .. ns.plural(ns.needLeft(e, now), "day") .. " left" end
         return function() P.picked = e.id; G.needDraw() end, nil,
@@ -1134,7 +1134,7 @@ function G.needDraw()
     end)
     local picked = P.picked and ns.pvePart(db, "needs")[P.picked]
     if picked and (picked.closed or picked.at + ns.NEED_DAYS * 86400 <= now) then picked, P.picked = nil, nil end
-    local mine = picked and ns.sameName(picked.owner, me)
+    local mine = picked and G.rosterIsMe(picked.owner)
     P.head:SetText(("%s. An ask stays %d days. Tick one to answer it"):format(ns.plural(#list, "ask"), ns.NEED_DAYS))
     P.kind:SetText(ns.NEED_KINDS[G.needKind or 1])
     -- Two rows at the foot: the box over the buttons.

@@ -202,7 +202,8 @@ function ns.receiveRecruit(db, json, record, sender, me, roster)
             or (record.proof ~= nil and (type(record.proof) ~= "string" or #record.proof > 1000)) then
             return nil, "invalid record"
         end
-        local recruitRank = roster[ns.shortName(record.recruit)] and roster[ns.shortName(record.recruit)].rank
+        local rm = ns.rosterEntry and ns.rosterEntry(roster, record.recruit) or roster[ns.shortName(record.recruit)]
+        local recruitRank = rm and rm.rank
         if recruitRank and recruitRank ~= "Recruit" then return nil, "only Recruits receive Recruit activities" end
         -- 0.257.0: a day that is no day, or far from the day it was given, is refused with its activity.
         if record.due ~= nil and not ns.dueFits(record.due, record.assignedAt) then return nil, "the day named is not a day" end

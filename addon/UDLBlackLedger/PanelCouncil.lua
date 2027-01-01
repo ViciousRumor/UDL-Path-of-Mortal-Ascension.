@@ -61,6 +61,15 @@ function describePetition(entry)
             for _, name in ipairs(item.with) do
                 if not ns.sameName(name, entry.character) then
                     local answer = answers[name]
+                    if answer == nil then
+                        local _, rkey = ns.rosterEntry(roster, name)
+                        if rkey then answer = answers[rkey] end
+                    end
+                    if answer == nil then
+                        for k, v in pairs(answers) do
+                            if ns.sameName(k, name) then answer = v; break end
+                        end
+                    end
                     if answer ~= nil or shared then
                         parts[#parts+1] = safeText(name) .. (answer == true and " confirmed" or answer == false and " did NOT log it" or " (not yet answered)")
                     end
@@ -729,7 +738,9 @@ function G.lnRaids(now)
     if G.instanceKind() == "raid" and IsInRaid and IsInRaid() and UnitIsGroupLeader then
         for i = 1, 40 do
             local lead, name = G.readableOr(UnitIsGroupLeader("raid" .. i)), G.readableOr(UnitName("raid" .. i))
-            if lead == true and name and roster[ns.shortName(name)] then ns.leanRaid(db, name, now) end
+            local m, rkey
+            if lead == true and name then m, rkey = ns.rosterEntry(roster, name) end
+            if lead == true and m then ns.leanRaid(db, rkey or name, now) end
         end
     end
 end
@@ -1007,8 +1018,9 @@ function G.lsBook(key)
         spec.empty = (typed or "") ~= "" and "No entries for that name." or "Nothing recorded yet. The book fills as the roster changes."
         for _, e in ipairs(ns.bookFilter(book, (typed or "") ~= "" and typed or nil, nil, 60)) do
             local name = tostring(e.name)
+            local m, rkey = ns.rosterEntry(roster, name)
             out[#out + 1] = {cells = {ns.displayDate(e.at), safeText(name), safeText((G.BOOK_WORDS[e.kind] or e.kind):format(tostring(e.to or "?")))}, who = 2, tone = G.lsTone(name),
-                open = roster[name] and pick(name) or nil}
+                open = m and pick(rkey or name) or nil}
         end
     elseif mode == "inactive" then
         spec.heads, spec.cols = {"Who", "Rank", "Away", "Main"}, {0, .28, .54, .72}

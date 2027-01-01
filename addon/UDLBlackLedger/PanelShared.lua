@@ -3101,11 +3101,20 @@ end
 
 function G.memberNear(name, yards)
     if db.ui.bondZoneOnly then
-        local m = roster[ns.shortName(name)]
+        local m = ns.rosterEntry(roster, name)
         return m ~= nil and m.zone ~= nil and m.zone == G.zoneName()
     end
     local d = G.memberYards(name)
     return d ~= nil and d <= yards
+end
+
+-- True when a name refers to this character, whether by first name or full roster name.
+function G.rosterIsMe(name)
+    if not (name and me) then return false end
+    if ns.sameName(name, me) then return true end
+    local _, tk = ns.rosterEntry(roster, name)
+    local _, mk = ns.rosterEntry(roster, me)
+    return tk ~= nil and mk ~= nil and tk == mk
 end
 
 -- A guild member's name as typed, in any case.
@@ -3912,8 +3921,11 @@ end
 
 function G.memberName()
     local typed = G.noteMember:GetText():gsub("^%s+", ""):gsub("%s+$", "")
-    for name in pairs(roster) do if name:lower() == typed:lower() then return name end end
-    return typed ~= "" and typed or nil
+    if typed == "" then return nil, false end
+    local _, key, amb = ns.rosterEntry(roster, typed)
+    if amb then return typed, true end
+    if key then return key, false end
+    return typed, false
 end
 
 function G.conductText(name)
@@ -3932,8 +3944,8 @@ function G.hasMemberHistory(name)
     return type(warnings) == "table" and next(warnings) ~= nil
 end
 function G.bindMemberDraft()
-    local name = G.memberName()
-    if name and not roster[name] then
+    local name, amb = G.memberName()
+    if name and (amb or not roster[name]) then
         -- Keep typing through partial names. Former members have history but no send target.
         if not G.hasMemberHistory(name) and rawget(G.noteText, "reviewDb") == db then return end
         name = nil
@@ -3974,7 +3986,12 @@ function G.bindMemberDraft()
 end
 function G.refreshNotes()
     G.bindMemberDraft()
-    local name = G.memberName()
+    local name, amb = G.memberName()
+    if amb then
+        G.notesHeading:SetText("Member Notes")
+        G.notesDetails("More than one member has that first name. Type the full name.")
+        return
+    end
     if name and not roster[name] and not G.hasMemberHistory(name) then
         G.notesHeading:SetText("Member Notes")
         G.notesDetails("Choose a guild member to continue.")
@@ -3998,7 +4015,7 @@ function G.refreshNotes()
         G.notesDetails(table.concat(lines, "\n"), function(line) return go[line], nil, go[line] and "Opens this member's notes" or nil end)
         return
     end
-    local m = roster[name]
+    local m = ns.rosterEntry(roster, name)
     local rows = {m and (safeText(name) .. " - " .. tostring(m.rankName or m.rank or "no rank") .. (m.daysAway and m.daysAway > 0 and (" - away " .. m.daysAway .. " days") or "")) or (safeText(name) .. " is not in the guild roster.")}
     local notes = {}
     for _, n in pairs(db.councilNotes and db.councilNotes[name:lower()] or {}) do if not n.withdrawn then notes[#notes+1] = n end end

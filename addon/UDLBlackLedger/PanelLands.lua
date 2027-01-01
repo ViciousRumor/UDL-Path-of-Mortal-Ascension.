@@ -8,7 +8,7 @@ function G.ldLevel() return G.practice and G.practice.ldLevel or G.intelLevel("p
 function G.ldLevelOf(name)   -- a guild member's level, as the roster has it
     if G.practice and G.practice.ldLevels and G.practice.ldLevels[ns.lowName(name)] then return G.practice.ldLevels[ns.lowName(name)] end
     if ns.sameName(name, me) then return G.ldLevel() end
-    local m = roster[ns.shortName(name)]
+    local m = ns.rosterEntry(roster, name)
     return m and tonumber(m.level)
 end
 function G.ldSide()
@@ -455,15 +455,17 @@ function G.ldInvite(name)
     assert(G.ldOn("boundfive"), G.pveOffLine("boundfive"))
     local mine = G.ldBound()
     assert(not mine or #mine < ns.BOUND_MOST, "Your Bound five is full")
-    assert(not ns.sameName(name, me), "Pick someone else")
-    for _, b in ipairs(mine or {}) do assert(not ns.sameName(b.name, name), name .. " is already in") end
-    local m = roster[ns.shortName(name)]
-    assert(m, name .. " is not in the guild")
-    assert(m.online, name .. " is offline")
+    local m, rkey, amb = ns.rosterEntry(roster, name)
+    assert(not amb, "More than one guild member is named " .. tostring(name) .. ". Use their full name")
+    assert(m, tostring(name) .. " is not in the guild")
+    local target = ns.shortName(rkey or name)
+    assert(not ns.sameName(target, me), "Pick someone else")
+    for _, b in ipairs(mine or {}) do assert(not ns.sameName(b.name, target) and not ns.sameName(b.name, name), target .. " is already in") end
+    assert(m.online, target .. " is offline")
     if not mine then G.ldBoundPost(ns.shortName(me) .. "-" .. G.serverNow(), true) end
     local group = ns.pvePart(db, "bound")[ns.lowName(me)].group
-    if not G.practice then G.pvePost("udl.bound-ask", {group = group}, {[ns.shortName(name)] = true}) end
-    return "You asked " .. ns.shortName(name)
+    if not G.practice then G.pvePost("udl.bound-ask", {group = group}, {[target] = true}) end
+    return "You asked " .. target
 end
 function G.ldAskNow()
     local a = G.ldOn("boundfive") and ns.pve(db).boundask

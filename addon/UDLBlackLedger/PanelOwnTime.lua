@@ -76,8 +76,10 @@ function G.reapHeard(text, sender)
     local start = ns.reapRead(text)
     if not (start and db and me) then return nil end
     local by = ns.shortName(sender)
-    if ns.sameName(by, ns.shortName(me)) then G.groupBook().out.reap = nil return "reap" end
-    if not (G.reapOn() and roster[by]) or math.abs(G.serverNow() - start) > ns.REAP_JOIN or G.reapNow() and not G.reapAlone() then return "reap" end
+    if G.rosterIsMe(by) then G.groupBook().out.reap = nil return "reap" end
+    local m, key = ns.rosterEntry(roster, by)
+    if not (G.reapOn() and m) or math.abs(G.serverNow() - start) > ns.REAP_JOIN or G.reapNow() and not G.reapAlone() then return "reap" end
+    by = key
     if G.reapAsk and G.reapAsk.by == by and G.reapAsk.start == start then return "reap" end
     G.reapAsk = {by = by, start = start}
     if G.handsOn() and pcall(G.reapJoin) then
@@ -168,7 +170,8 @@ function G.reapStand(rows)
     if not at then return end
     local now, add = G.serverNow(), {"The Reaping, this week's best scores:"}
     for _, x in ipairs(ns.reapBoard(db, now)) do
-        if #add <= 5 and roster[x.by] then add[#add+1] = ("  %d. %s - %d"):format(#add, safeText(x.by), x.score) end
+        local m = ns.rosterEntry(roster, x.by)
+        if #add <= 5 and m then add[#add+1] = ("  %d. %s - %d"):format(#add, safeText(m.display or x.by), x.score) end
     end
     if #add == 1 then add[2] = "  Nobody yet" end
     local week = ns.reapWeek(db, now)

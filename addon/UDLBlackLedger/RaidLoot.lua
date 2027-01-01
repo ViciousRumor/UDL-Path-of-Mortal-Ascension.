@@ -238,7 +238,12 @@ function ns.trimReserveReports(db, now)
 end
 local function rememberRefusal(db, r, ctx)
     local clock = ns.realmWhen and ns.realmWhen()
-    if type(r.event) ~= "string" or #r.event > 90 or not ctx.roster[r.subject] or ns.sameName(r.subject, ctx.who)
+    local sm, skey
+    if type(r.subject) == "string" then
+        if ns.rosterEntry then sm, skey = ns.rosterEntry(ctx.roster, r.subject) else sm = ctx.roster[r.subject] end
+    end
+    local subject = skey or r.subject
+    if type(r.event) ~= "string" or #r.event > 90 or not sm or ns.sameName(subject, ctx.who)
         or not ns.validWhen(clock) or not ns.validWhen(r.seen) or r.seen > clock or type(r.at) ~= "number"
         or type(r.reservedAt) ~= "number" or r.reservedAt > r.at or r.at > ctx.now or r.at < ctx.now - REFUSAL_KEEP
         or not ns.validWhen(r.starts) or not ns.validWhen(r.when)
@@ -247,7 +252,7 @@ local function rememberRefusal(db, r, ctx)
     end
     local rule = ns.raidRule(db, r.event)
     if rule and rule.starts ~= r.starts then return nil, "different raid start" end
-    local all, key = ns.pvePart(db, "reserveRefusals"), low(r.subject)
+    local all, key = ns.pvePart(db, "reserveRefusals"), low(subject)
     local wKey = key .. ":" .. tostring(r.reservedAt)
     local row = all[r.event]
     local prior = row and row._witnesses and row._witnesses[wKey]
@@ -275,7 +280,13 @@ end
 ns.addPveRecord(REFUSAL, {feature = "raidloot", keep = REFUSAL_KEEP, heard = "rlHeard",
     id = function(r) return r.event .. "|" .. low(r.subject) end, take = rememberRefusal})
 local function reportReserve(db, event, rule, who, at, when, seen, me, roster, now)
-    if not (me and roster[me] and roster[who]) or ns.sameName(ns.shortName(me), who) then return end
+    local myM = me and (ns.rosterEntry and ns.rosterEntry(roster, me) or roster[me])
+    local whoM, whoKey
+    if type(who) == "string" then
+        if ns.rosterEntry then whoM, whoKey = ns.rosterEntry(roster, who) else whoM = roster[who] end
+    end
+    who = whoKey or who
+    if not (myM and whoM) or ns.sameName(ns.shortName(me), who) then return end
     local r = {schema = REFUSAL, version = 1, by = me, at = now, subject = who, event = event,
         starts = rule.starts, reservedAt = at, when = when, seen = seen}
     local _, what = rememberRefusal(db, r, {direct = true, who = ns.shortName(me), roster = roster, now = now})

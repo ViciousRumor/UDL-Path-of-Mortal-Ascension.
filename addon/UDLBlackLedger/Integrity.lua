@@ -135,10 +135,11 @@ function ns.integrityReport(db, entry, petitions, roster)
         for _, name in ipairs(item.with) do
             if not ns.sameName(name, member) then
                 needed = true
-                local m = ns.rosterEntry(roster, name)
+                local m, rkey = ns.rosterEntry(roster, name)
                 local rank = m and m.rank
                 local samePerson = ns.sameName(ns.mainOf(db, name), ns.mainOf(db, member))
-                if answers[name] == true and SENIOR[rank] and not samePerson then met = true end
+                local confirmed = answers[name] == true or (rkey ~= nil and answers[rkey] == true)
+                if confirmed and SENIOR[rank] and not samePerson then met = true end
                 if not seen[key(name)] then
                     seen[key(name)] = true
                     local notes = {}

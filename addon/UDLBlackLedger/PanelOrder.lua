@@ -182,7 +182,7 @@ function refreshChronicles()
             if ns.sameName(cm.author, me) then mine = true end
         end
         b.name:SetText(safeText(c.character))
-        local cc = G.classColor(roster[ns.shortName(c.character)] or {})
+        local cc = G.classColor(ns.rosterEntry(roster, c.character) or {})
         b.name:SetTextColor(cc[1], cc[2], cc[3])
         b.sub:SetText(safeText(c.rank or "") .. (c.shared and " - feedback shared" or "") .. (mine and " - you commented" or ""))
         b.sub:SetTextColor(.65, .60, .54)
@@ -616,7 +616,7 @@ function G.rosterTooltip(tt, name)
         local parts = {}
         if b.joined then parts[#parts+1] = "joined " .. ns.displayDate(b.joined) end
         if b.rankAt then parts[#parts+1] = "rank changed " .. ns.displayDate(b.rankAt) end
-        local m = roster[name]
+        local m = ns.rosterEntry(roster, name)
         if m and not m.online and tonumber(m.daysAway) and m.daysAway > 0 then parts[#parts+1] = ns.plural(tonumber(m.daysAway), "day") .. " away" end
         if #parts > 0 then tt:AddLine("Roster Book: " .. table.concat(parts, ", "), .62, .55, .48) end
     end
@@ -2353,7 +2353,7 @@ function G.lsAgo(at)
     if days < 0 then return nil end
     return days == 0 and "today" or days == 1 and "yesterday" or days .. " days ago"
 end
-function G.lsTone(name) return G.classColor(roster[ns.shortName(tostring(name))] or {}) end
+function G.lsTone(name) return G.classColor(ns.rosterEntry(roster, tostring(name or "")) or {}) end
 function G.lsQuest(id)
     local q = ns.catalog[id]
     return safeText(q and q.name or id), q
