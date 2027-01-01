@@ -158,24 +158,56 @@ test("clock_run_proof_due_skew", function()
         local res = G.runProofEnd(recap)
         check(res == nil, "runProofEnd wrongly fired on stale recap when PC clock was 15 min behind: got " .. tostring(res))
     end
-    -- Manual in-run captureProof with PC clock skewed +/-15 min must still match ns.runProofOf(db, recap).
-    for _, skew in ipairs({900, -900}) do
+    -- Manual in-run captureProof with PC vs server clock 0, 7, -7, and 900 seconds apart:
+    -- file name and r.at must always come from PC time(), while run matching uses serverAt.
+    for _, skew in ipairs({0, 7, -7, 900}) do
         local c = newClient("Rumor")
         local env, ns, pe, G = c.env, c.ns, c.ns.panelEnv, c.ns.panel
         local db = pe.db
         local sNow = 1765500000
+        local pcNow = sNow + skew
         setClockSkew(env, sNow, skew)
         local waits = {}
         env.C_Timer = {After = function(_, fn) waits[#waits + 1] = fn end}
         env.Screenshot = function() end
         ns.runStart(db, sNow - 600, "Deadmines", "party", {"Morth"})
         ns.runBoss(db, "Edwin VanCleef", sNow - 120)
-        G.captureProof(nil, "manual")
+        local qid = next(ns.catalog)
+        G.captureProof(qid, "manual")
         if waits[1] then waits[1]() end
+        local rec = G.proof and G.proof.rec
+        check(rec ~= nil, "proof record missing at skew=" .. tostring(skew))
+        local wantFile = "WoWScrnShot_" .. env.date("%m%d%y_%H%M%S", pcNow) .. "." .. ns.proofExtension(G.proof.format)
+        check(rec.file == wantFile,
+            string.format("proof filename must match PC time() at skew=%+ds: got %s want %s", skew, tostring(rec.file), wantFile))
+        check(rec.at == pcNow,
+            string.format("proof r.at must be PC time() at skew=%+ds: got %s want %d", skew, tostring(rec.at), pcNow))
+        check(rec.serverAt == sNow,
+            string.format("proof r.serverAt must be server clock at skew=%+ds: got %s want %d", skew, tostring(rec.serverAt), sNow))
         if G.proof and G.proof.mode == "stamp" then G.proofDone(true) end
         local recap = ns.runEnd(db, sNow + 30)
-        check(ns.runProofOf(db, recap) ~= nil,
-            string.format("manual in-run captureProof missed run match at PC clock skew=%+ds", skew))
+        check(ns.runProofOf(db, recap) == rec,
+            string.format("manual in-run captureProof must match run via serverAt at skew=%+ds", skew))
+        -- Proof status, log lines and PanelHands waitProofs keep using PC r.at cleanly.
+        check(ns.proofStatus(db, rec) == "Captured", "captured proof status")
+        check(#ns.proofLogLines(db, qid, pcNow - 60) == 1, "proofLogLines uses PC r.at")
+        db.sentPetitions = {[qid] = true}
+        db.sentAt = {[qid] = pcNow + 5}
+        check(ns.proofStatus(db, rec) == "Submitted", "submitted proof status compares PC time()")
+    end
+    -- Old proofs that only have r.at (no serverAt) still work for runProofOf, proofStatus and proofLogLines.
+    do
+        local c = newClient("Rumor")
+        local ns, pe = c.ns, c.ns.panelEnv
+        local db = pe.db
+        local t = 1765500000
+        local old = {id = "P-old-1", questId = "q1", questName = "Old Quest", character = "Rumor", rank = "Officer",
+            at = t - 100, file = "WoWScrnShot_010127_120000.jpg", state = "Captured"}
+        db.proofs = {old}
+        local recap = {place = "Deadmines", start = t - 600, minutes = 10, bosses = {"Edwin VanCleef"}}
+        check(ns.runProofOf(db, recap) == old, "legacy proof without serverAt must still match runProofOf")
+        check(ns.proofStatus(db, old) == "Captured", "legacy proof status works")
+        check(#ns.proofLogLines(db, "q1", t - 200) == 1, "legacy proof log line works")
     end
 end)
 
@@ -325,23 +357,44 @@ test("gatekeeper_ambiguous_or_duplicate_does_not_revoke", function()
     roster.Kell.duplicate, roster.Kell.unlisted, roster.Kell.seat, roster.Kell.rank = nil, nil, "Officer", "Inner Council"
     check(ns.gatekeeperName(db, roster) == "Kell", "Kell must recover Gatekeeper seat after duplicate clears")
 
-    -- Case B: Real demotion to Knight revokes for good.
+    -- Case A3: Roster row temporarily hidden once and comes back must NOT revoke for good.
+    local savedKell = roster.Kell
+    roster.Kell = nil
+    check(ns.gatekeeperName(db, roster) == nil, "temporarily missing Gatekeeper resolves to nil")
+    check(not db.gatekeeper.revoked, "temporarily missing roster row must NOT revoke Gatekeeper for good")
+    local readersMiss = ns.concernReaders(db, roster)
+    check(not readersMiss.Kell and readersMiss.Grave and readersMiss.Rumor,
+        "while Gatekeeper row is missing, private concerns go to Inner Council alone")
+    roster.Kell = savedKell
+    check(ns.gatekeeperName(db, roster) == "Kell", "Gatekeeper must recover when hidden row returns")
+
+    -- Case A4: Half-loaded roster (e.g. right after login) must NOT revoke for good.
+    local halfRoster = {Grave = roster.Grave}
+    check(ns.gatekeeperName(db, halfRoster) == nil, "half-loaded roster resolves Gatekeeper to nil for now")
+    check(not db.gatekeeper.revoked, "half-loaded roster must NOT revoke Gatekeeper for good")
+    check(ns.gatekeeperName(db, roster) == "Kell", "Gatekeeper must recover once full roster loads")
+
+    -- Case B: Real demotion to Knight (row clearly found and no longer Officer) revokes for good.
     roster.Kell.rank, roster.Kell.seat = "Knight", nil
     check(ns.gatekeeperName(db, roster) == nil, "demoted Gatekeeper resolves to nil")
     check(db.gatekeeper.revoked == true, "true demotion must revoke Gatekeeper for good")
     roster.Kell.rank, roster.Kell.seat = "Inner Council", "Officer"
     check(ns.gatekeeperName(db, roster) == nil, "demoted then re-promoted Officer must NOT regain seat without new seals")
 
-    -- Case C: Freshly seal Kell, then Kell genuinely leaves the guild -> revoked for good.
+    -- Case C: Holder gone for good: counts as empty for concerns, and Inner Council can still clear it.
     local gkJson2 = ns.buildGatekeeper("Grave", "Kell", now - 50)
-    check(ns.receive(db, gkJson2, "Grave", "Grave", roster, true, now) == "people-sealed", "fresh seal adopted")
+    check(ns.receive(db, gkJson2, "Grave", "Grave", roster, true) == "people-sealed", "fresh seal adopted")
     check(ns.gatekeeperName(db, roster) == "Kell", "freshly sealed Kell active")
-    local savedKell = roster.Kell
     roster.Kell = nil
-    check(ns.gatekeeperName(db, roster) == nil, "departed Gatekeeper resolves to nil")
-    check(db.gatekeeper.revoked == true, "departed Gatekeeper must be revoked for good")
-    roster.Kell = savedKell
-    check(ns.gatekeeperName(db, roster) == nil, "departed then rejoined Officer must NOT regain seat without new seals")
+    check(ns.gatekeeperName(db, roster) == nil, "gone Gatekeeper resolves to nil")
+    local readersGone = ns.concernReaders(db, roster)
+    check(not readersGone.Kell and readersGone.Grave and readersGone.Rumor,
+        "when Gatekeeper is gone, private concerns go to Inner Council alone")
+    check(ns.gatekeeperClearable(db, roster) == true, "Inner Council can still clear a gone Gatekeeper")
+    local clearJson = ns.buildGatekeeper("Grave", "", now - 10)
+    check(ns.receive(db, clearJson, "Grave", "Grave", roster, true) == "people-sealed", "Inner Council clears gone Gatekeeper")
+    check(ns.gatekeeperName(db, roster) == nil and not ns.gatekeeperClearable(db, roster),
+        "cleared Gatekeeper leaves seat empty and no longer clearable")
 end)
 
 io.write(string.format("\naudit-leftovers: %d passed, %d failed\n", passed, #failed))

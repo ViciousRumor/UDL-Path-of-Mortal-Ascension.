@@ -482,20 +482,6 @@ function ns.rulingList(db, word)
     table.sort(out, function(a, b) if a.at ~= b.at then return a.at > b.at end return a.id < b.id end)
     return out
 end
-local function duplicateMatch(roster, name)
-    local want = low(name)
-    local first = want:match("^%s*([^%s]+)")
-    for rname, row in pairs(roster) do
-        if type(row) == "table" and row.duplicate then
-            local rk = low(rname)
-            local rd = type(row.display) == "string" and low(row.display) or ""
-            if rk == want or rd == want or (first and not want:find("%s") and (rk:match("^%s*([^%s]+)") == first or rd:match("^%s*([^%s]+)") == first)) then
-                return true
-            end
-        end
-    end
-    return false
-end
 function ns.gatekeeperName(db, roster)
     local g = db.gatekeeper
     if not (type(g) == "table" and type(g.name) == "string" and g.name ~= "") or g.revoked then return nil end
@@ -508,14 +494,15 @@ function ns.gatekeeperName(db, roster)
             if low(k) == low(g.name) then m, rname = row, k; break end
         end
     end
-    -- Temporarily unclear (shared first name or duplicate conflict): private concerns go to Inner Council alone,
-    -- and the seat is not revoked for good.
-    if ambig or (type(m) == "table" and m.duplicate) or (not m and duplicateMatch(roster, g.name)) then
+    -- Not clearly found (hidden or missing row, half-loaded roster, shared first name, or duplicate):
+    -- treat as empty for now so private concerns go to Inner Council alone, and never revoke for good.
+    if ambig or type(m) ~= "table" or m.duplicate then
         return nil
     end
-    if type(m) == "table" and m.rank == "Inner Council" and m.seat == "Officer" then
+    if m.rank == "Inner Council" and m.seat == "Officer" then
         return rname
     end
+    -- Holder's row is clearly found and is no longer an Officer: ends the job for good.
     g.revoked = true
     return nil
 end
@@ -525,9 +512,6 @@ function ns.gatekeeperClearable(db, roster)
     if not (type(g) == "table" and type(g.name) == "string" and g.name ~= "") then return false end
     if g.revoked then return true end
     if type(roster) == "table" and next(roster) ~= nil then
-        local m, _, ambig = ns.rosterEntry and ns.rosterEntry(roster, g.name)
-        if ambig or (not m and duplicateMatch(roster, g.name)) then return true end
-        if type(m) == "table" then return m.duplicate or not (m.rank == "Inner Council" and m.seat == "Officer") end
         return true
     end
     return false

@@ -435,5 +435,79 @@ test("floater_text_contrast_over_brightest_red", function()
     end
 end)
 
+-- 7. Tracker title gold line stands cleanly under letters at sizes 9..20 and hides when there is no room.
+test("tracker_title_rule_clears_letters_at_all_sizes", function()
+    local c = newClient("Rumor")
+    local env, ns, pe, G = c.env, c.ns, c.ns.panelEnv, c.ns.panel
+    local db = pe.db
+    ns.setFeature(db.ui, "starter", false)
+    ns.setFeature(db.ui, "merges", false)
+    G.openWindow()
+    G.setTracker("daily", true)
+    local ui = G.trackerUi()
+    local s = ui.trackers.daily
+    s.opts = s.opts or {}
+    local tf = G.trackerFrames.daily
+    -- Simulate real font string height scaling (~1.3x point size) as WoW and PIL render Metamorphous/Cinzel.
+    tf.title.GetStringHeight = function(self)
+        local _, sz = self:GetFont()
+        return math.ceil((tonumber(sz) or 12) * 1.3)
+    end
+    for _, cardsOn in ipairs({true, false}) do
+        s.opts.cards = cardsOn
+        for _, textSize in ipairs({9, 12, 15, 18, 20}) do
+            s.opts.text = textSize
+            tf.paintStamp = nil
+            G.drawTracker("daily")
+            local _, fontSz = tf.title:GetFont()
+            local _, _, _, _, ty = tf.title:GetPoint(1)
+            local titleBottom = math.max(0, -(tonumber(ty) or -4)) + math.ceil((tonumber(fontSz) or 12) * 1.3)
+            local firstTop = cardsOn and 27 or 24
+            local rule = tf.mPanel.rule
+            if rule.shown then
+                local _, _, _, _, ry = rule:GetPoint(1)
+                local ruleY = -(tonumber(ry) or 0)
+                check(ruleY >= titleBottom + 1,
+                    string.format("rule overlaps title at cards=%s text=%d (ruleY=%d titleBottom=%d)", tostring(cardsOn), textSize, ruleY, titleBottom))
+                check(ruleY <= firstTop - 2,
+                    string.format("rule touches first row at cards=%s text=%d (ruleY=%d firstTop=%d)", tostring(cardsOn), textSize, ruleY, firstTop))
+            else
+                check(titleBottom + 1 > firstTop - 2,
+                    string.format("rule hidden even though room existed at cards=%s text=%d (titleBottom=%d firstTop=%d)", tostring(cardsOn), textSize, titleBottom, firstTop))
+            end
+        end
+    end
+end)
+
+-- 8. Bottom red wash reaches the lower edge between the two bottom round corners (no dark strip on small floaters).
+test("small_floater_bottom_wash_reaches_edge_inside_corners", function()
+    local c = newClient("Rumor")
+    local env, ns, pe, G = c.env, c.ns, c.ns.panelEnv, c.ns.panel
+    local db = pe.db
+    G.openWindow()
+    db.ui.miniStyle = "name"
+    G.refreshMiniBar()
+    local p = G.miniBar.pill and G.miniBar.pill.panel
+    check(p and p.topFoot and p.topFoot.shown, "small floater must draw bottom wash strip (p.topFoot) between lower corners")
+    local p1, _, r1, x1, y1 = p.topFoot:GetPoint(1)
+    local p2, _, r2, x2, y2 = p.topFoot:GetPoint(2)
+    check(p1 == "BOTTOMLEFT" and x1 == p.corner and y1 == 0 and p2 == "BOTTOMRIGHT" and x2 == -p.corner and y2 == 0,
+        "p.topFoot must stay strictly between the two bottom corners (no pixels outside round corners)")
+    check(p.topFoot:GetHeight() == p.corner, "p.topFoot height must equal corner radius")
+
+    -- Share question small floater also has p.topFoot shown.
+    db.ui.shareAsk = true
+    G.shareAsk()
+    local sp = G.shareFrame and G.shareFrame.mPanel
+    check(sp and sp.topFoot and sp.topFoot.shown, "share question must draw p.topFoot to the bottom edge")
+    G.shareFrame:Hide(); db.ui.shareAsk = nil
+
+    -- Square corners (0%): topBody already reaches bottom edge, so topFoot hides.
+    db.ui.skinCorner = 0
+    G.refreshMiniBar()
+    check(p.corner == 0 and not p.topFoot.shown, "at 0% corners p.topFoot must hide while topBody reaches bottom")
+    db.ui.skinCorner = nil
+end)
+
 io.write(string.format("\naudit-floaters: %d passed, %d failed\n", passed, #failed))
 if #failed > 0 then os.exit(1) end

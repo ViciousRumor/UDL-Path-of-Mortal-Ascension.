@@ -19,11 +19,12 @@ function G.floatPanel(owner, opts)
         tr = G.modernTex(owner, "BACKGROUND", -6, "CornerTR"),
         topStrip = G.modernTex(owner, "BACKGROUND", -6, "Top"),
         topBody = G.modernTex(owner, "BACKGROUND", -6, "Top"),
+        topFoot = G.modernTex(owner, "BACKGROUND", -6, "Top"),
         br = G.modernTex(owner, "BACKGROUND", -5, "CornerBR"),
         botBody = G.modernTex(owner, "BACKGROUND", -5, "Bottom"),
         botStrip = G.modernTex(owner, "BACKGROUND", -5, "Bottom"),
     }
-    p.wash = {p.tl, p.tr, p.topStrip, p.topBody}
+    p.wash = {p.tl, p.tr, p.topStrip, p.topBody, p.topFoot}
     p.glow = {p.br, p.botBody, p.botStrip}
     local e = {
         tl = G.modernTex(owner, "OVERLAY", 1, "EdgeRing"),
@@ -63,7 +64,7 @@ function G.floatPanel(owner, opts)
         p.back:SetShown(on)
         p.shadow:SetShown(sh)
         p.tl:SetShown(cr); p.tr:SetShown(cr)
-        p.topStrip:SetShown(on); p.topBody:SetShown(on)
+        p.topStrip:SetShown(on); p.topBody:SetShown(on); p.topFoot:SetShown(cr)
         p.br:SetShown(gl and cr)
         p.botBody:SetShown(gl); p.botStrip:SetShown(gl)
         e.shown = on
@@ -88,7 +89,14 @@ function G.floatPanel(owner, opts)
         if c > maxC then c = maxC end
         local a = alpha == nil and .97 or alpha
         p.wantShadow = shadowOn ~= false
+        p.lastRule = titleRule
         p.wantRule = (p.rule ~= nil) and (titleRule ~= false) or false
+        if p.rule and type(titleRule) == "number" and p.ruleY ~= titleRule then
+            p.ruleY = titleRule
+            p.rule:ClearAllPoints()
+            p.rule:SetPoint("TOPLEFT", owner, "TOPLEFT", 8, -titleRule)
+            p.rule:SetPoint("TOPRIGHT", owner, "TOPRIGHT", -8, -titleRule)
+        end
 
         if p.laidW ~= w or p.laidH ~= h or p.laidC ~= c then
             p.laidW, p.laidH, p.laidC = w, h, c
@@ -109,6 +117,11 @@ function G.floatPanel(owner, opts)
                 p.topBody:SetPoint("TOPLEFT", owner, "TOPLEFT", 0, -c)
                 p.topBody:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", 0, c)
                 p.topBody:SetTexCoord(0, 1, c / h, math.max(c / h + .001, (h - c) / h))
+                p.topFoot:ClearAllPoints()
+                p.topFoot:SetPoint("BOTTOMLEFT", owner, "BOTTOMLEFT", c, 0)
+                p.topFoot:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", -c, 0)
+                p.topFoot:SetHeight(c)
+                p.topFoot:SetTexCoord(c / w, 1 - c / w, (h - c) / h, 1)
             else
                 p.topStrip:ClearAllPoints(); p.topStrip:SetHeight(1)
                 p.topStrip:SetPoint("TOPLEFT", owner, "TOPLEFT", 0, 0); p.topStrip:SetPoint("TOPRIGHT", owner, "TOPRIGHT", 0, 0)
@@ -173,7 +186,7 @@ function G.floatPanel(owner, opts)
     if owner.HookScript then
         pcall(owner.HookScript, owner, "OnSizeChanged", function(_, sw, sh)
             if p.drawn ~= nil and sw and sh and sw >= 2 and sh >= 2 then
-                p.fit(p.paintedAlpha, nil, p.lastRadius, p.wantRule, p.wantShadow, sw, sh)
+                p.fit(p.paintedAlpha, nil, p.lastRadius, p.lastRule, p.wantShadow, sw, sh)
             end
         end)
     end
@@ -1574,6 +1587,39 @@ function G.piecesDraw()
     if G.updateMinimapButton then pcall(G.updateMinimapButton) end
 end
 
+-- Where the gold title rule stands on a tracker: cleanly under the title letters and above the first row,
+-- or false when there is no room (so no tracker grows and no row moves).
+function G.trackerRuleY(f)
+    if not (f and f.title and f.title:IsShown()) then return false end
+    local titleTop = 4
+    if f.title.GetPoint then
+        local _, _, _, _, ty = f.title:GetPoint(1)
+        if type(ty) == "number" then titleTop = math.max(0, -ty) end
+    end
+    local fontSz = 12
+    if f.title.GetFont then
+        local _, sz = f.title:GetFont()
+        if tonumber(sz) and tonumber(sz) > 0 then fontSz = tonumber(sz) end
+    end
+    local strH = tonumber(f.title.GetStringHeight and f.title:GetStringHeight()) or 0
+    local titleBottom = titleTop + math.max(strH, math.ceil(fontSz * 1.3))
+    local ruleY = math.max(19, math.ceil(titleBottom) + 1)
+    local firstTop = (tonumber(f.GetHeight and f:GetHeight()) or 0) - 4
+    local function noteTop(w)
+        if not (w and w.IsShown and w:IsShown() and w.GetPoint) then return end
+        local p1, _, _, _, wy = w:GetPoint(1)
+        if type(wy) == "number" and p1 and p1:find("TOP", 1, true) and -wy > titleTop then
+            if -wy < firstTop then firstTop = -wy end
+        end
+    end
+    if f.listBox then noteTop(f.listBox) end
+    if f.mWell then noteTop(f.mWell) end
+    if f.cards and f.cards[1] then noteTop(f.cards[1].at) end
+    if not f.listBox and f.lines and f.lines[1] then noteTop(f.lines[1]) end
+    if f.actionButton then noteTop(f.actionButton) end
+    if ruleY > firstTop - 2 then return false end
+    return ruleY
+end
 -- A tracker wears the shared floater back, with the gold line under the title and hover buttons.
 function G.floatTracker(f, alpha)
     if not f.mPanel then
@@ -1594,8 +1640,7 @@ function G.floatTracker(f, alpha)
         local function leave() if not (f.IsMouseOver and f:IsMouseOver() == true) then f.mOver = nil; look() end end
         for _, x in ipairs({f, f.closeButton, f.minButton, f.optButton, f.topButton}) do x:HookScript("OnEnter", enter); x:HookScript("OnLeave", leave) end
     end
-    local mini = not (f.title and f.title:IsShown())
-    f.mPanel.fit(tonumber(alpha) or .8, nil, nil, not mini)
+    f.mPanel.fit(tonumber(alpha) or .8, nil, nil, G.trackerRuleY(f))
     f.mPanel.show(true)
     f.mLook()
 end
@@ -1660,6 +1705,10 @@ function G.floatPath()
                 f.mWell:Show(); f.mFill:SetShown(done > 0)
             end
         end
+    end
+    if f.mPanel then
+        f.mPanel.fit(f.mPanel.paintedAlpha, nil, nil, G.trackerRuleY(f))
+        f.mPanel.show(true)
     end
 end
 -- A quest's mark on the tracker, its color, and a word where the mark alone does not say it.

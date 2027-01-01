@@ -25,13 +25,14 @@ function ns.proofFileName(t, format)
 end
 
 -- A new record, waiting for the game to say whether the shot saved.
--- p: {questId, questName, branch, character, rank, source} ; at: the time of the shot.
-function ns.newProof(db, p, at, format)
+-- p: {questId, questName, branch, character, rank, source} ; at: PC time() for the file name; serverAt: realm clock for run matching.
+function ns.newProof(db, p, at, format, serverAt)
     local list = ns.proofs(db)
     db.proofSeq = math.max(tonumber(db.proofSeq) or 0, #list) + 1
+    local srv = tonumber(serverAt) or tonumber(p.serverAt) or nil
     local rec = {id = ("P%d-%d"):format(at, db.proofSeq), questId = p.questId, questName = p.questName, branch = p.branch,
-        character = p.character, rank = p.rank, code = p.code, source = p.source or "button", at = at, file = ns.proofFileName(at, format),
-        state = "Pending", run = p.run, place = p.place}
+        character = p.character, rank = p.rank, code = p.code, source = p.source or "button", at = at, serverAt = srv,
+        file = ns.proofFileName(at, format), state = "Pending", run = p.run, place = p.place}
     table.insert(list, 1, rec)
     while #list > ns.PROOF_MAX do table.remove(list) end
     return rec
@@ -93,7 +94,7 @@ function ns.runProofOf(db, rc)
             if r.run then
                 if r.run == start and r.place == rc.place then return r end
             else
-                local at = tonumber(r.at)
+                local at = tonumber(r.serverAt) or tonumber(r.at)
                 if start > 0 and at and at >= start and at <= last then return r end
             end
         end
