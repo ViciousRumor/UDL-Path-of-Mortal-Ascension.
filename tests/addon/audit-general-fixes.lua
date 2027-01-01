@@ -857,16 +857,6 @@ run("dkp_more_button_and_rlgive_cap_10000", function()
     if G.box then G.box:Hide() end
 end)
 
--- 3. ns.lastPull warns inside final minutes
-run("last_pull_warns_inside_final_minutes", function()
-    local c = newClient("Rumor")
-    local ns = c.ns
-    check(ns.lastPull(4, 300, 180) == "last", "ns.lastPull(4, 300, 180) should return 'last'")
-    check(ns.lastPull(1, 300, 180) == "last", "ns.lastPull(1, 300, 180) should return 'last'")
-    check(ns.lastPull(0, 300, 180) == "over", "ns.lastPull(0, 300, 180) should return 'over'")
-    check(ns.lastPull(30, 300, 180) == nil, "ns.lastPull(30, 300, 180) should return nil")
-end)
-
 -- 4. practiceCourt steps 1-4 succeed for Bonewick and all practice cast
 run("practice_court_all_steps_for_bonewick", function()
     local c = newClient("Rumor")

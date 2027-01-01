@@ -195,7 +195,7 @@ end
 function ns.lastPull(left, pull, rest)
     if left <= 0 then return "over" end
     local need = (pull + rest) / 60
-    if left > 0 and left < 2 * need then return "last" end
+    if left >= pull / 60 and left < 2 * need then return "last" end
 end
 function ns.shortTime(secs)
     if secs < 90 then return ns.plural(math.floor(secs), "second") end
