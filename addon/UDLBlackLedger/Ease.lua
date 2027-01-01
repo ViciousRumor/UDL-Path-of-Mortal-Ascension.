@@ -709,6 +709,7 @@ Remove	Removes this bounty. Inner Council.
 Pledge gold	Pledges the gold in the box. 0 takes it back. You mail it yourself after the claim.
 Mark paid	Records that you paid the hunter by mail. The addon moves no gold.
 bounties|Placing	Chooses which ranks may place bounties. Inner Council.
+Placing	Chooses which ranks may place bounties. Inner Council.
 Lasts	Chooses how long the bounty stays open.
 Place bounty	Places the bounty. You pay the hunter by mail.
 Grouped by rank	Groups the roster by rank, or lists it flat.
