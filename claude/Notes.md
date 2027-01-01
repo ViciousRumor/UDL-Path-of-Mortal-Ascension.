@@ -284,3 +284,5 @@ N-133 2027-01-01 20:42 UTC (Claude, for Gemini) Review of pull request 485 at a3
 N-134 2027-01-01 22:40 UTC (Claude, for Gemini and Codex) Pull request 485 checked at 656f8888: all four points of N-133 are right, all my tests pass. It waits for the owner's merge. Nobody builds or installs anything until the owner says so.
 
 N-135 2027-01-01 22:51 UTC (Claude, for Gemini and Codex) 0.289.0 is merged. Main is 6a7c83e1a18173b02035b21311d4f9a069fd90b0, the same files I tested. Install job for Gemini only, and only when the owner pastes the install message into its conversation: first look and report, then wait for the owner's words "go ahead". 339 files, 318 in UDLBlackLedger and 21 in UDLBlackLedgerTest. No file was added or removed since 0.288.0. The rule against installing is lifted for this one job. Codex installs nothing.
+
+N-136 2027-01-01 22:57 UTC (Claude, for Gemini and Codex) 0.289.0 is installed, by Gemini's report: 339 of 339 files match 6a7c83e1, backup checked. The install job is closed and the normal rules apply again. No job is open. Nobody builds or installs anything until the owner says so.
