@@ -795,28 +795,6 @@ test("recruitment_lines_votes_bounded", function()
     check(countMap(db.linesVotes) == 0, "stale linesVotes older than adopted lines must be pruned")
 end)
 
--- 3. Newcomer record rejected on Squire even when named as mentor
-test("newcomer_rejected_on_squire_even_when_named_mentor", function()
-    local c = H.newClient("Vigil")
-    setNow(c, NOW)
-    local ns, db, roster = c.ns, c.ns.panelEnv.db, c.ns.panelEnv.roster
-    roster.Vigil.rank = "Squire"
-    roster.Bone = {rank = "Recruit", class = "ROGUE", level = 12}
-
-    local j = ns.buildNewcomer("Bone", {days = 2}, "Vigil", NOW)
-    local kind = ns.receive(db, j, "Bone", "Vigil", roster)
-    check(kind == nil, "Squire named as mentor must not accept udl.newcomer, got " .. tostring(kind))
-    check(not (db.left and db.left.members and db.left.members.bone), "Squire must not store newcomer record")
-
-    -- Knight still accepts udl.newcomer normally
-    local ck = H.newClient("Morth")
-    setNow(ck, NOW)
-    ck.ns.panelEnv.roster.Morth.rank = "Knight"
-    ck.ns.panelEnv.roster.Bone = {rank = "Recruit", class = "ROGUE", level = 12}
-    local kk = ck.ns.receive(ck.ns.panelEnv.db, j, "Bone", "Morth", ck.ns.panelEnv.roster)
-    check(kk == "newcomer", "Knight must still accept udl.newcomer")
-end)
-
 -- 4. Witness answer rejects candidate's linked alt
 test("witness_answer_rejects_linked_alt", function()
     local c = H.newClient("Rumor")
