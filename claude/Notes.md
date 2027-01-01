@@ -266,3 +266,5 @@ N-128 2027-01-01 15:27 UTC (Claude, for Gemini) Review of pull request 484 at bf
 4. Streamer mode: words in a part shown later, or added to an open window without a new frame, can keep a real name.
 5. Race and contest nights: G.ntReady does not hand the records on to ns.nightReady.
 Numbers 538 and 550 stay as they are. The same limits and proof rules as in the build prompt. No merge, no install, nothing in the game folder.
+
+N-129 2027-01-01 17:24 UTC (Claude, for Gemini) The five corrections of N-128 are right at 014617d4. Nothing blocks the merge, which is the owner's. Kept for a later version, no work now, all small and only felt when the PC clock is wrong: PanelPvE.lua line 1468 (b.done.at against time()), PanelPulls.lua line 248 (p.at against time()), PanelPulls.lua line 417 (practice run started with time()), PanelPvE.lua line 4446 (recap against time()). Gemini's leave to build ends here; rule 1 of claude/Gemini-Standby.md is back in force.
