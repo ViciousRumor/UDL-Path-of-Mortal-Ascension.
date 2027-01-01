@@ -1971,7 +1971,7 @@ runCheck("paintmap_hoisted_hbd_and_pillbuild_no_orphan_textures", function()
     end
     local p = G.pillBuild()
     env.CreateFrame = oldCreate
-    check(p ~= nil and pillTextures <= 32, "pillBuild creates no orphaned skinBox textures (" .. pillTextures .. " textures)")
+    check(p ~= nil and pillTextures <= 40, "pillBuild creates no orphaned skinBox textures (" .. pillTextures .. " textures)")
     bar.pill = oldPill or p
 end)
 

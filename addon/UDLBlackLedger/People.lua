@@ -377,12 +377,18 @@ function ns.rulings(db)
 end
 local function isOfficer(roster, name)
     if type(roster) ~= "table" or type(name) ~= "string" or name == "" then return false end
-    local m = ns.rosterEntry and ns.rosterEntry(roster, name) or roster[name]
-    if not m then
-        local want = low(name)
-        for rname, row in pairs(roster) do if low(rname) == want then m = row; break end end
+    local m, _, ambig
+    if ns.rosterEntry then
+        m, _, ambig = ns.rosterEntry(roster, name)
+        if ambig then return false end
+    else
+        m = roster[name]
+        if not m then
+            local want = low(name)
+            for rname, row in pairs(roster) do if low(rname) == want then m = row; break end end
+        end
     end
-    return type(m) == "table" and m.rank == "Inner Council" and m.seat == "Officer"
+    return type(m) == "table" and not m.duplicate and m.rank == "Inner Council" and m.seat == "Officer"
 end
 function ns.checkPeopleRecord(db, r, roster)
     if r.version ~= 1 or type(r.id) ~= "string" or #r.id > 24 or type(r.at) ~= "number" then return nil, "invalid record" end
@@ -480,13 +486,24 @@ function ns.gatekeeperName(db, roster)
     local g = db.gatekeeper
     if not (type(g) == "table" and type(g.name) == "string" and g.name ~= "") or g.revoked then return nil end
     if type(roster) ~= "table" or not next(roster) then return nil end
-    for rname in pairs(roster) do
-        if low(rname) == low(g.name) then
-            if isOfficer(roster, rname) then return rname end
-            g.revoked = true
-            return nil
+    local m, rname, ambig
+    if ns.rosterEntry then
+        m, rname, ambig = ns.rosterEntry(roster, g.name)
+    else
+        for k, row in pairs(roster) do
+            if low(k) == low(g.name) then m, rname = row, k; break end
         end
     end
+    -- Not clearly found (hidden or missing row, half-loaded roster, shared first name, or duplicate):
+    -- treat as empty for now so private concerns go to Inner Council alone, and never revoke for good.
+    if ambig or type(m) ~= "table" or m.duplicate then
+        return nil
+    end
+    if m.rank == "Inner Council" and m.seat == "Officer" then
+        return rname
+    end
+    -- Holder's row is clearly found and is no longer an Officer: ends the job for good.
+    g.revoked = true
     return nil
 end
 function ns.gatekeeperClearable(db, roster)
@@ -495,9 +512,6 @@ function ns.gatekeeperClearable(db, roster)
     if not (type(g) == "table" and type(g.name) == "string" and g.name ~= "") then return false end
     if g.revoked then return true end
     if type(roster) == "table" and next(roster) ~= nil then
-        for rname in pairs(roster) do
-            if low(rname) == low(g.name) then return not isOfficer(roster, rname) end
-        end
         return true
     end
     return false

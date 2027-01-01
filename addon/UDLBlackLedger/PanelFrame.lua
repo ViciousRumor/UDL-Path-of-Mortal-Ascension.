@@ -89,10 +89,6 @@ function G.gearDraw()
     if not (p and key and p:IsShown()) then return end
     local rows = G.gearRowsNow(key)
     p.title:SetText((G.titles[key] or "This screen") .. " settings")
-    local t = G.theme()
-    pcall(G.lookPanel, p, p.bg, p.edges)
-    p.bg:SetVertexColor(t.card[1], t.card[2], t.card[3], 1)
-    for _, e in ipairs(p.edges) do e:SetVertexColor(t.border[1], t.border[2], t.border[3], 1) end
     local maxW = G.modernWide and G.modernWide(p.title) or (tonumber((p.title:GetStringWidth())) or 0)
     local n = 0
     for i = 1, G.GEAR_ROWS do
@@ -128,6 +124,7 @@ function G.gearDraw()
     p.all:ClearAllPoints()
     p.all:SetPoint("TOPLEFT", p, "TOPLEFT", 8, -(30 + math.max(n, 1) * 22 + 4))
     p:SetHeight(30 + math.max(n, 1) * 22 + 4 + 22 + 8)
+    pcall(G.lookPanel, p, p.bg, p.edges)
 end
 
 function G.gearClose()

@@ -162,6 +162,7 @@ ns.AFTER_WINDOW = 2 * 3600      -- seconds after a fight in which answers are ta
 ns.AFTER_SAME = 1200            -- answers for one place within this many seconds are one fight
 ns.AFTER_KEEP = 14              -- days
 ns.AFTER_MOST = 80              -- maximum fights kept in db.pve.after
+ns.AFTER_WEEK_CAP = 20          -- maximum fights one member counts for in a week (memory-only)
 -- Memory-only per-member vote deduplication and live-fight tracking: never written to SavedVariables.
 local afterSeen = setmetatable({}, {__mode = "k"})
 local afterLive = setmetatable({}, {__mode = "k"})
@@ -425,13 +426,47 @@ function ns.afterTop(counts, names, most)
     return list
 end
 -- Every fight of the last `days`, summed, for Matchup notes.
+-- Using memory-only session info (no names or IDs are ever saved to disk), one member counts for at most 20 fights.
 function ns.afterWeek(db, now, days)
     local well, wrong, n = {}, {}, 0
-    for _, e in pairs(ns.afterPart(db)) do
-        if type(e) == "table" and (e.ended or 0) + (days or 7) * DAY >= now then
+    local all = ns.afterPart(db)
+    local seen = afterSeen[db]
+    local byMember = seen and {} or nil
+    local cutoff = now - (days or 7) * DAY
+    for fk, e in pairs(all) do
+        if type(e) == "table" and (e.ended or 0) >= cutoff then
             n = n + (tonumber(e.n) or 0)
             for i, c in pairs(e.well or {}) do well[i] = (well[i] or 0) + (tonumber(c) or 0) end
             for i, c in pairs(e.wrong or {}) do wrong[i] = (wrong[i] or 0) + (tonumber(c) or 0) end
+            local voters = byMember and seen[fk]
+            if type(voters) == "table" then
+                for whoKey, v in pairs(voters) do
+                    local member = (ns.mainOf and ns.mainOf(db, whoKey) or whoKey):lower()
+                    local list = byMember[member]
+                    if not list then list = {}; byMember[member] = list end
+                    list[#list + 1] = {at = tonumber(v.ended) or tonumber(e.ended) or 0, fk = fk, well = v.well, wrong = v.wrong}
+                end
+            end
+        end
+    end
+    if byMember then
+        local cap = ns.AFTER_WEEK_CAP or 20
+        for _, list in pairs(byMember) do
+            if #list > cap then
+                table.sort(list, function(a, b) if a.at ~= b.at then return a.at > b.at end return a.fk < b.fk end)
+                for j = cap + 1, #list do
+                    local item = list[j]
+                    if n > 0 then n = n - 1 end
+                    if item.well and (well[item.well] or 0) > 0 then
+                        well[item.well] = well[item.well] - 1
+                        if well[item.well] <= 0 then well[item.well] = nil end
+                    end
+                    if item.wrong and (wrong[item.wrong] or 0) > 0 then
+                        wrong[item.wrong] = wrong[item.wrong] - 1
+                        if wrong[item.wrong] <= 0 then wrong[item.wrong] = nil end
+                    end
+                end
+            end
         end
     end
     return {n = n, well = well, wrong = wrong}

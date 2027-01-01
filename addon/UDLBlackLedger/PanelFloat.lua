@@ -4,17 +4,191 @@ setfenv(1, ns.panelEnv)
 -- Go to anything, Settings and the floating pieces (0.243.0, step 7 of the final look). Function definitions only.
 -- Trackers.lua puts them to work at its end. Nothing here verifies anything, awards Favor or sends a message.
 
--- A see-through panel of its own: control color fading to the ground, a bronze or gold line and round corners.
-function G.floatPanel(owner, layer, backArt, backCut, edgeArt, edgeCut, edgeDir)
-    local p = {back = ns.skinBox(owner, owner, layer or "BACKGROUND", 0, backArt or "Float", backCut or .1875, ns.MODERN_ART), edge = ns.skinBox(owner, owner, layer or "BACKGROUND", 1, edgeArt or "Edge", edgeCut, edgeDir),
-        shadow = ns.skinBox(owner, owner, "BACKGROUND", -8, "Shadow", .375)}
-    p.show = function(on) p.back:SetShown(on); p.edge:SetShown(on); p.shadow:SetShown(on and G.lookNow().shadow) end
-    p.fit = function(alpha, line, radius)
-        radius = radius or 9
-        p.back:Fit(radius); p.edge:Fit(radius); p.shadow:Fit(16, 8, 3)
-        p.back:SetColor(1, 1, 1, alpha or 1)
-        p.edge:SetColor(line[1], line[2], line[3], 1)
-        p.shadow:SetColor(0, 0, 0, .6 * (alpha or 1))
+-- One shared back for every floater: the main window's ground, top-left crimson wash,
+-- bottom-right crimson glow, gold-to-bronze edge, round corners, soft shadow and (on trackers)
+-- the thin gold line under the title. Textures are created once and laid out only on size change.
+function G.floatPanel(owner, opts)
+    local C = ns.MODERN_COLORS
+    opts = type(opts) == "table" and opts or {}
+    local p = {
+        owner = owner,
+        udlFloater = true,
+        back = ns.skinBox(owner, owner, "BACKGROUND", -7, "Fill"),
+        shadow = ns.skinBox(owner, owner, "BACKGROUND", -8, "Shadow", .375),
+        tl = G.modernTex(owner, "BACKGROUND", -6, "CornerTL"),
+        tr = G.modernTex(owner, "BACKGROUND", -6, "CornerTR"),
+        topStrip = G.modernTex(owner, "BACKGROUND", -6, "Top"),
+        topBody = G.modernTex(owner, "BACKGROUND", -6, "Top"),
+        topFoot = G.modernTex(owner, "BACKGROUND", -6, "Top"),
+        br = G.modernTex(owner, "BACKGROUND", -5, "CornerBR"),
+        botBody = G.modernTex(owner, "BACKGROUND", -5, "Bottom"),
+        botStrip = G.modernTex(owner, "BACKGROUND", -5, "Bottom"),
+    }
+    p.wash = {p.tl, p.tr, p.topStrip, p.topBody, p.topFoot}
+    p.glow = {p.br, p.botBody, p.botStrip}
+    local e = {
+        tl = G.modernTex(owner, "OVERLAY", 1, "EdgeRing"),
+        tr = G.modernTex(owner, "OVERLAY", 1, "EdgeRing"),
+        bl = G.modernTex(owner, "OVERLAY", 1, "EdgeRing"),
+        br = G.modernTex(owner, "OVERLAY", 1, "EdgeRing"),
+        top = G.modernTex(owner, "OVERLAY", 1, "RampH"),
+        bottom = G.modernTex(owner, "OVERLAY", 1, "RampH"),
+        left = G.modernTex(owner, "OVERLAY", 1, "RampV"),
+        right = G.modernTex(owner, "OVERLAY", 1, "RampV"),
+    }
+    e.parts = {e.tl, e.tr, e.bl, e.br, e.top, e.bottom, e.left, e.right}
+    e.corners = {e.tl, e.tr, e.bl, e.br}
+    p.edge = e
+    if opts.titleRule then
+        p.rule = G.modernTex(owner, "ARTWORK", 0, "Rule")
+        p.rule:SetHeight(1)
+        p.rule:SetPoint("TOPLEFT", owner, "TOPLEFT", 8, -20)
+        p.rule:SetPoint("TOPRIGHT", owner, "TOPRIGHT", -8, -20)
+        G.modernTint(p.rule, C.gold, .6)
+        p.rule:Hide()
+    end
+    for _, t in ipairs(p.wash) do t:Hide() end
+    for _, t in ipairs(p.glow) do t:Hide() end
+    for _, t in ipairs(e.parts) do t:Hide() end
+
+    local function setVisible(on)
+        on = on and true or false
+        local sh = on and G.lookNow().shadow and (p.wantShadow ~= false)
+        local gl = on and p.hasGlow or false
+        local cr = on and (p.corner or 0) > 0
+        local rl = on and p.wantRule and true or false
+        if p.drawn == on and p.drawnShadow == sh and p.drawnGlow == gl and p.drawnCorners == cr and p.drawnRule == rl then
+            return
+        end
+        p.drawn, p.drawnShadow, p.drawnGlow, p.drawnCorners, p.drawnRule = on, sh, gl, cr, rl
+        p.back:SetShown(on)
+        p.shadow:SetShown(sh)
+        p.tl:SetShown(cr); p.tr:SetShown(cr)
+        p.topStrip:SetShown(on); p.topBody:SetShown(on); p.topFoot:SetShown(cr)
+        p.br:SetShown(gl and cr)
+        p.botBody:SetShown(gl); p.botStrip:SetShown(gl)
+        e.shown = on
+        for _, t in ipairs(e.corners) do t:SetShown(cr) end
+        e.top:SetShown(on); e.bottom:SetShown(on); e.left:SetShown(on); e.right:SetShown(on)
+        if p.rule then p.rule:SetShown(rl) end
+    end
+
+    p.show = setVisible
+    p.fit = function(alpha, line, radius, titleRule, shadowOn, fitW, fitH)
+        local w = tonumber(fitW) or tonumber(owner.GetWidth and owner:GetWidth()) or 0
+        local h = tonumber(fitH) or tonumber(owner.GetHeight and owner:GetHeight()) or 0
+        if w < 2 then w = 2 end
+        if h < 2 then h = 2 end
+        local look = G.lookNow()
+        p.lastRadius = radius
+        local baseC = radius or (h < 40 and 8 or 12)
+        local c = math.floor(baseC * (look.scale or 1) + .5)
+        if c < 2 then c = 0 end
+        local maxC = math.floor(math.min(w, h) / 2) - 1
+        if maxC < 0 then maxC = 0 end
+        if c > maxC then c = maxC end
+        local a = alpha == nil and .97 or alpha
+        p.wantShadow = shadowOn ~= false
+        p.lastRule = titleRule
+        p.wantRule = (p.rule ~= nil) and (titleRule ~= false) or false
+        if p.rule and type(titleRule) == "number" and p.ruleY ~= titleRule then
+            p.ruleY = titleRule
+            p.rule:ClearAllPoints()
+            p.rule:SetPoint("TOPLEFT", owner, "TOPLEFT", 8, -titleRule)
+            p.rule:SetPoint("TOPRIGHT", owner, "TOPRIGHT", -8, -titleRule)
+        end
+
+        if p.laidW ~= w or p.laidH ~= h or p.laidC ~= c then
+            p.laidW, p.laidH, p.laidC = w, h, c
+            p.corner = c
+            p.back:Fit(math.max(1, c), 0, 0, c == 0 and "tltrblbr" or "")
+            p.shadow:Fit(c > 0 and 16 or 12, 8, 3)
+
+            local span = w + h
+            if c > 0 then
+                p.tl:ClearAllPoints(); p.tl:SetPoint("TOPLEFT", owner, "TOPLEFT", 0, 0); p.tl:SetSize(c, c)
+                p.tr:ClearAllPoints(); p.tr:SetPoint("TOPRIGHT", owner, "TOPRIGHT", 0, 0); p.tr:SetSize(c, c)
+                p.topStrip:ClearAllPoints()
+                p.topStrip:SetPoint("TOPLEFT", owner, "TOPLEFT", c, 0)
+                p.topStrip:SetPoint("TOPRIGHT", owner, "TOPRIGHT", -c, 0)
+                p.topStrip:SetHeight(c)
+                p.topStrip:SetTexCoord(c / w, 1 - c / w, 0, c / h)
+                p.topBody:ClearAllPoints()
+                p.topBody:SetPoint("TOPLEFT", owner, "TOPLEFT", 0, -c)
+                p.topBody:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", 0, c)
+                p.topBody:SetTexCoord(0, 1, c / h, math.max(c / h + .001, (h - c) / h))
+                p.topFoot:ClearAllPoints()
+                p.topFoot:SetPoint("BOTTOMLEFT", owner, "BOTTOMLEFT", c, 0)
+                p.topFoot:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", -c, 0)
+                p.topFoot:SetHeight(c)
+                p.topFoot:SetTexCoord(c / w, 1 - c / w, (h - c) / h, 1)
+            else
+                p.topStrip:ClearAllPoints(); p.topStrip:SetHeight(1)
+                p.topStrip:SetPoint("TOPLEFT", owner, "TOPLEFT", 0, 0); p.topStrip:SetPoint("TOPRIGHT", owner, "TOPRIGHT", 0, 0)
+                p.topStrip:SetTexCoord(0, 1, 0, 1 / h)
+                p.topBody:ClearAllPoints()
+                p.topBody:SetPoint("TOPLEFT", owner, "TOPLEFT", 0, -1); p.topBody:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", 0, 0)
+                p.topBody:SetTexCoord(0, 1, 1 / h, 1)
+            end
+
+            local bw, bh = math.floor(w * .5), math.floor(math.min(h * .6, 110))
+            if bh > c and bw > c then
+                p.hasGlow = true
+                if c > 0 then
+                    p.br:ClearAllPoints(); p.br:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", 0, 0); p.br:SetSize(c, c)
+                    p.botBody:ClearAllPoints(); p.botBody:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", 0, c)
+                    p.botBody:SetSize(bw, bh - c); p.botBody:SetTexCoord(0, 1, 0, 1 - c / bh)
+                    p.botStrip:ClearAllPoints(); p.botStrip:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", -c, 0)
+                    p.botStrip:SetSize(bw - c, c); p.botStrip:SetTexCoord(0, 1 - c / bw, 1 - c / bh, 1)
+                else
+                    p.botBody:ClearAllPoints(); p.botBody:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", 0, 0)
+                    p.botBody:SetSize(bw, bh); p.botBody:SetTexCoord(0, 1, 0, 1)
+                    p.botStrip:ClearAllPoints(); p.botStrip:SetSize(1, 1)
+                    p.botStrip:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", 0, 0); p.botStrip:SetTexCoord(0, 1, 0, 1)
+                end
+            else
+                p.hasGlow = false
+            end
+
+            if c > 0 then
+                local along = {tl = math.min(9, c), tr = w, bl = h, br = span - math.min(9, c)}
+                for k, s in pairs(ns.MODERN_CORNERS) do
+                    local ce = e[k]
+                    ce:ClearAllPoints()
+                    ce:SetPoint(s.point, owner, s.point, 0, 0)
+                    ce:SetSize(c, c)
+                    ce:SetTexCoord(s.col / 2, (s.col + 1) / 2, s.row / 2, (s.row + 1) / 2)
+                    ce:SetVertexColor(ns.modernRamp(along[k] / span))
+                end
+            end
+            e.top:ClearAllPoints(); e.top:SetPoint("TOPLEFT", owner, "TOPLEFT", c, 0); e.top:SetPoint("TOPRIGHT", owner, "TOPRIGHT", -c, 0); e.top:SetHeight(1)
+            e.top:SetTexCoord(c / span, (w - c) / span, 0, 1)
+            e.bottom:ClearAllPoints(); e.bottom:SetPoint("BOTTOMLEFT", owner, "BOTTOMLEFT", c, 0); e.bottom:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", -c, 0); e.bottom:SetHeight(1)
+            e.bottom:SetTexCoord((h + c) / span, (span - c) / span, 0, 1)
+            e.left:ClearAllPoints(); e.left:SetPoint("TOPLEFT", owner, "TOPLEFT", 0, -c); e.left:SetPoint("BOTTOMLEFT", owner, "BOTTOMLEFT", 0, c); e.left:SetWidth(1)
+            e.left:SetTexCoord(0, 1, c / span, (h - c) / span)
+            e.right:ClearAllPoints(); e.right:SetPoint("TOPRIGHT", owner, "TOPRIGHT", 0, -c); e.right:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", 0, c); e.right:SetWidth(1)
+            e.right:SetTexCoord(0, 1, (w + c) / span, (span - c) / span)
+            e.size = c
+        end
+
+        if p.paintedAlpha ~= a then
+            p.paintedAlpha = a
+            p.back:SetColor(C.ground[1], C.ground[2], C.ground[3], a)
+            p.shadow:SetColor(0, 0, 0, .6 * a)
+            for _, t in ipairs(p.wash) do t:SetAlpha(a) end
+            for _, t in ipairs(p.glow) do t:SetAlpha(a) end
+            for _, t in ipairs(e.parts) do t:SetAlpha(a) end
+            if p.rule then G.modernTint(p.rule, C.gold, .6 * a) end
+        end
+        if p.drawn ~= nil then setVisible(p.drawn) end
+    end
+    if owner.HookScript then
+        pcall(owner.HookScript, owner, "OnSizeChanged", function(_, sw, sh)
+            if p.drawn ~= nil and sw and sh and sw >= 2 and sh >= 2 then
+                p.fit(p.paintedAlpha, nil, p.lastRadius, p.lastRule, p.wantShadow, sw, sh)
+            end
+        end)
     end
     return p
 end
@@ -213,7 +387,6 @@ function G.goDraw()
     P:SetPoint("RIGHT", frame, "RIGHT", -12, 0)
     g:Show(); g.shade:Show()
     g.shade.fill:Fit(15, 0, 0, "tltr"); g.shade.fill:SetShown(true)
-    g.panel.fit(1, C.gold, 12); g.panel.show(true)
     g.head:SetText(n > 0 and ('BEST MATCHES FOR "%s"'):format(safeText(text):upper()) or "NOTHING FOUND. TRY FEWER LETTERS")
     local wide = ns.MODERN.width - 172 - 12 - 22
     for i, it in ipairs(G.findResults) do
@@ -234,6 +407,7 @@ function G.goDraw()
     G.goPaint()
     g.rule:SetShown(true)
     P:SetHeight(28 + n * 32 + (n > 0 and 4 or 0) + 42)
+    g.panel.fit(.97, nil, nil, nil, nil, P:GetWidth(), P:GetHeight()); g.panel.show(true)
     P:SetShown(typed > 0 and (n > 0 or typed > 1))
     pcall(G.skin, g.keys); pcall(G.paintSkin, g.keys)
 end
@@ -1034,10 +1208,6 @@ function G.pieceFrame(key, wide, high, point, y)
     f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
     f.panel = G.floatPanel(f)
-    f.top = f:CreateTexture(nil, "ARTWORK")
-    f.top:SetTexture(ns.MODERN_ART .. "Rule")
-    f.top:SetHeight(1)
-    f.top:SetPoint("TOPLEFT", f, "TOPLEFT", 12, 0); f.top:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, 0)
     f:SetScript("OnDragStart", function(self) if not G.pieceGet(key, "locked") then self.dragging = true; self:StartMoving(); G.beginDrag(self, key) end end)
     f:SetScript("OnDragStop", function(self)
         if not self.dragging then return end
@@ -1055,11 +1225,9 @@ function G.pieceFrame(key, wide, high, point, y)
 end
 -- Its size, see through and place, each time it is drawn.
 function G.pieceLay(f, line, radius)
-    local C = ns.MODERN_COLORS
     f:SetScale(G.clamp(tonumber(G.pieceGet(f.key, "scale")) or 1, .6, 2))
-    f.panel.fit(tonumber(G.pieceGet(f.key, "alpha")) or .8, line or C.border, radius)
+    f.panel.fit(tonumber(G.pieceGet(f.key, "alpha")) or .8, line, radius)
     f.panel.show(true)
-    G.modernTint(f.top, C.gold, .7)
     local p = type(db.ui.pieces) == "table" and type(db.ui.pieces[f.key]) == "table" and db.ui.pieces[f.key].point
     if type(p) == "table" and f.placed ~= p then
         f.placed = p
@@ -1089,7 +1257,7 @@ function G.pillBuild()
     if bar.pill then return bar.pill end
     local p = CreateFrame("Frame", nil, bar)
     p:SetAllPoints(bar)
-    p.panel = G.floatPanel(p, nil, "Round", .5, "RoundEdge", .5, ns.MODERN_ART)
+    p.panel = G.floatPanel(p)
     p.alone = false
     p.ring = G.modernTex(p, "ARTWORK", 1, "Ring"); p.ring:SetSize(40, 40); p.ring:SetPoint("LEFT", p, "LEFT", 5, 0)   -- the ring has its dark plate in it
     p.emblem = G.modernTex(p, "ARTWORK", 2, "Emblem128"); p.emblem:SetSize(29, 29); p.emblem:SetPoint("CENTER", p.ring, "CENTER", 0, 0)
@@ -1201,8 +1369,7 @@ function G.pillDraw(counts)
     if alone then
         p.emblem:SetAlpha(clear)
     else
-        p.panel.fit(clear, C.border, math.floor(pillH / 2))
-        p.panel.back:SetColor(C.panel[1], C.panel[2], C.panel[3], clear)
+        p.panel.fit(clear, nil, nil, nil, nil, bar:GetWidth(), bar:GetHeight())
     end
     p.panel.show(not alone)
     local on = G.pieceGet("pill", "show")
@@ -1239,7 +1406,6 @@ function G.enemyDraw()
     local kos = a.kind == "kos" or e.kos or war and war.kos and war.kos[a.name]
     local c = e.class and G.classColor(e) or C.gold
     G.modernTint(f.ring, c); G.modernTint(f.icon, c)
-    G.pieceLay(f, c)
     local big = tonumber(G.pieceGet("enemy", "text")) or 12
     G.face(f.name, big + 2, true); G.face(f.what, big + 1, false); G.face(f.pay, big + 1, false)
     f.name:SetText(safeText(a.name):upper() .. (a.kind == "stealth" and " IS IN STEALTH" or a.kind == "revenant" and " RETURNS" or " IS NEAR"))
@@ -1267,6 +1433,7 @@ function G.enemyDraw()
     end
     local wide = math.max(G.modernWide(f.name) + (kos and (tonumber((f.chip:GetWidth())) or 90) + 8 or 0), G.modernWide(f.what), 180)
     f:SetSize(67 + wide + 14, math.max(56, 14 + (big + 2) * 1.3 + (big + 1) * 1.3 * (gold > 0 and 2 or 1) + 8))
+    G.pieceLay(f, c)
     f:Show()
 end
 
@@ -1420,15 +1587,47 @@ function G.piecesDraw()
     if G.updateMinimapButton then pcall(G.updateMinimapButton) end
 end
 
--- A tracker wears the pieces' panel, with the small buttons shown while the mouse is on them.
+-- Where the gold title rule stands on a tracker: cleanly under the title letters and above the first row,
+-- or false when there is no room (so no tracker grows and no row moves).
+function G.trackerRuleY(f)
+    if not (f and f.title and f.title:IsShown()) then return false end
+    local titleTop = 4
+    if f.title.GetPoint then
+        local _, _, _, _, ty = f.title:GetPoint(1)
+        if type(ty) == "number" then titleTop = math.max(0, -ty) end
+    end
+    local fontSz = 12
+    if f.title.GetFont then
+        local _, sz = f.title:GetFont()
+        if tonumber(sz) and tonumber(sz) > 0 then fontSz = tonumber(sz) end
+    end
+    local strH = tonumber(f.title.GetStringHeight and f.title:GetStringHeight()) or 0
+    local titleBottom = titleTop + math.max(strH, math.ceil(fontSz * 1.3))
+    local ruleY = math.max(19, math.ceil(titleBottom) + 1)
+    local firstTop = (tonumber(f.GetHeight and f:GetHeight()) or 0) - 4
+    local function noteTop(w)
+        if not (w and w.IsShown and w:IsShown() and w.GetPoint) then return end
+        local p1, _, _, _, wy = w:GetPoint(1)
+        if type(wy) == "number" and p1 and p1:find("TOP", 1, true) and -wy > titleTop then
+            if -wy < firstTop then firstTop = -wy end
+        end
+    end
+    if f.listArea then noteTop(f.listArea) end
+    if f.mWell then noteTop(f.mWell) end
+    if not f.listArea and f.cards and f.cards[1] and f.cards[1].fill and f.cards[1].fill.IsShown and f.cards[1].fill:IsShown() then noteTop(f.cards[1].at) end
+    if not f.listArea and f.lines and f.lines[1] then noteTop(f.lines[1]) end
+    if f.actionButton then noteTop(f.actionButton) end
+    if ruleY > firstTop - 2 then return false end
+    return ruleY
+end
+-- A tracker wears the shared floater back, with the gold line under the title and hover buttons.
 function G.floatTracker(f, alpha)
-    local C = ns.MODERN_COLORS
     if not f.mPanel then
-        f.mPanel = G.floatPanel(f)
-        f.mTop = f:CreateTexture(nil, "ARTWORK")
-        f.mTop:SetTexture(ns.MODERN_ART .. "Rule")
-        f.mTop:SetHeight(1)
-        f.mTop:SetPoint("TOPLEFT", f, "TOPLEFT", 12, 0); f.mTop:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, 0)
+        f.mPanel = G.floatPanel(f, {titleRule = true})
+        f.mTop = f.mPanel.rule
+        if f.bg then f.bg:Hide() end
+        if f.bar then f.bar:Hide() end
+        for _, e in ipairs(f.edges or {}) do e:Hide() end
         f.mButtons = {f.closeButton, f.minButton, f.optButton, f.topButton}
         local function look()
             local s = G.trackerUi() and G.trackerUi().trackers[f.udlKey]
@@ -1441,10 +1640,8 @@ function G.floatTracker(f, alpha)
         local function leave() if not (f.IsMouseOver and f:IsMouseOver() == true) then f.mOver = nil; look() end end
         for _, x in ipairs({f, f.closeButton, f.minButton, f.optButton, f.topButton}) do x:HookScript("OnEnter", enter); x:HookScript("OnLeave", leave) end
     end
-    for _, k in ipairs({"lookFill", "lookBar", "lookEdge", "lookShadow"}) do if type(f[k]) == "table" then f[k]:SetShown(false) end end
-    f.bar:Hide(); f.bg:Hide()
-    f.mPanel.fit(tonumber(alpha) or .8, C.border); f.mPanel.show(true)
-    G.modernTint(f.mTop, C.gold, .7); f.mTop:Show()
+    f.mPanel.fit(tonumber(alpha) or .8, nil, nil, G.trackerRuleY(f))
+    f.mPanel.show(true)
     f.mLook()
 end
 -- My Path as the design shows it: how many are done, a bar, and a mark before each quest in place of its tag.
@@ -1508,6 +1705,10 @@ function G.floatPath()
                 f.mWell:Show(); f.mFill:SetShown(done > 0)
             end
         end
+    end
+    if f.mPanel then
+        f.mPanel.fit(f.mPanel.paintedAlpha, nil, nil, G.trackerRuleY(f))
+        f.mPanel.show(true)
     end
 end
 -- A quest's mark on the tracker, its color, and a word where the mark alone does not say it.

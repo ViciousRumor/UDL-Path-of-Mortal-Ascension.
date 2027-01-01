@@ -1577,9 +1577,9 @@ function G.shareAsk()
         f.no:SetScript("OnClick", function() print("|cffbb9a6eBlack Ledger:|r " .. G.shareAnswer(false)) end)
         G.shareFrame = f
     end
-    pcall(G.lookPanel, f, f.bg)
     G.boxLook(f.yes, false, true); G.boxLook(f.no, false, false)
     G.askFitHeight(f, 96)
+    pcall(G.lookPanel, f, f.bg)
     G.askPlace(f, f:IsShown())
     f:Show()
     return f
@@ -1652,9 +1652,9 @@ function G.setupDraw()
         b:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", #list == 1 and math.floor((500 - w) / 2) or 12 + (i - 1) * (w + 4), 10)
     end
     pcall(G.tourDraw)
-    pcall(G.lookPanel, f, f.bg)
     for _, b in ipairs(f.buttons) do pcall(G.skin, b) end
     G.askFitHeight(f, 96)
+    pcall(G.lookPanel, f, f.bg)
     G.askPlace(f, f:IsShown())
     f:Show()
     return f
@@ -1790,9 +1790,9 @@ function G.foldOffer(force)
     f.title:SetText(("Fold away %s %s?"):format(G.foldCount(#list, #trackers),
         #trackers == 0 and "never opened this month" or #list == 0 and "with nothing new this month" or "not used this month"))
     f.line:SetText(table.concat(names, ", ") .. (all > 3 and (" and " .. (all - 3) .. " more") or "") .. ". Settings, Profiles brings them back")
-    pcall(G.lookPanel, f, f.bg)
     G.boxLook(f.yes, false, true); G.boxLook(f.no, false, false)
     G.askFitHeight(f, 96)
+    pcall(G.lookPanel, f, f.bg)
     G.askPlace(f, f:IsShown())
     f:Show()
     return f
@@ -2324,54 +2324,24 @@ function G.lookClose(b, size)
         G.skinEvents(b, sync)
     end
 end
--- A floating panel (the gear list, search results, the splash, a menu): fill, border and shadow.
+-- A floating panel (boxes, menus, cards, splash): wears the one shared floater back.
 function G.lookPanel(f, bg, edges, shadow)
-    if not f or not bg then return end
+    if not f then return end
     G.lookClose(f.close, 24)
     if f.title then G.headFont(f.title) end   -- 0.253.0: every pop-up has the window's heading font
-    local look = G.lookNow()
-    if not f.lookFill then
-        f.lookShadow = ns.skinBox(f, f, "BACKGROUND", -8, "Shadow", .375)
-        f.lookFill = ns.skinMirror(bg, ns.skinBox(f, bg, "BACKGROUND", -7, "Fill"))
-        f.lookEdge = ns.skinBox(f, f, "BORDER", 1, "Edge")
-        if edges and edges[1] then ns.skinMirror(edges[1], f.lookEdge) end
-    end
-    for i = 2, #(edges or {}) do edges[i]:Hide() end
-    f.lookFill:Fit(look.card); f.lookEdge:Fit(look.card); f.lookShadow:Fit(16, 10, 3)
-    if not f.lookEdge.flat then
-        local t = G.theme()
-        f.lookEdge:SetColor(t.accent[1], t.accent[2], t.accent[3], 1)
-    end
-    f.lookShadow:SetColor(0, 0, 0, .6)
-    f.lookEdge.alpha = look.edge
-    f.lookFill:Paint(); f.lookEdge:Paint()
-    ns.skinSwap(f.lookFill, true)
-    ns.skinSwap(f.lookEdge, true)
-    f.lookShadow:SetShown(look.shadow and shadow ~= false)
+    if bg then bg:Hide() end
+    for _, e in ipairs(edges or {}) do e:Hide() end
+    if not f.mPanel then f.mPanel = G.floatPanel(f) end
+    f.mPanel.fit(.97, nil, nil, false, shadow)
+    f.mPanel.show(true)
 end
 
--- A tracker: the same window in small. alpha: the tracker's own see-through setting.
+-- A tracker's small button icons. Its back is drawn by G.floatTracker via G.floatPanel.
 function G.lookTracker(f, alpha)
-    local look = G.lookNow()
     G.lookIcon(f.closeButton, "close", f.closeButton and f.closeButton.text, 12)
     G.lookIcon(f.minButton, "minimize", f.minButton and f.minButton.text, 12)
     G.lookIcon(f.optButton, "sliders", f.optButton and f.optButton.text, 12)
     G.lookIcon(f.topButton, "list", f.topButton and f.topButton.text, 12)
-    if not f.lookFill then
-        f.lookShadow = ns.skinBox(f, f, "BACKGROUND", -8, "Shadow", .375)
-        f.lookFill = ns.skinMirror(f.bg, ns.skinBox(f, f.bg, "BACKGROUND", -7, "Fill"))
-        f.lookBar = ns.skinMirror(f.bar, ns.skinBox(f, f.bar, "ARTWORK", 0, "Fill"))
-        f.lookEdge = ns.skinMirror(f.edges[1], ns.skinBox(f, f, "ARTWORK", 1, "Edge"))
-    end
-    for i = 2, #f.edges do f.edges[i]:Hide() end
-    f.lookFill:Fit(look.window); f.lookEdge:Fit(look.window)
-    f.lookBar:Fit(math.max(1, look.window - 1), 0, 0, "blbr")
-    f.lookShadow:Fit(16, 10, 3)
-    f.lookShadow:SetColor(0, 0, 0, .6 * (tonumber(alpha) or 1))
-    f.lookEdge.alpha = look.edge
-    ns.skinSwap(f.lookFill, true); ns.skinSwap(f.lookBar, true)
-    ns.skinSwap(f.lookEdge, true)
-    f.lookShadow:SetShown(look.shadow)
 end
 
 -- The window itself. Runs before the window is painted, so the art takes its colors.
@@ -2462,13 +2432,10 @@ function G.fitListWindow(f, width, top, tall, bottom, reset)
     return visible
 end
 
--- The splash: its top rule stops short of the round corners.
+-- The splash wears the shared floater back without the old crimson top rule.
 function G.lookSplash(f)
+    if f.rule then f.rule:Hide() end
     G.lookPanel(f, f.bg)
-    local inset = G.lookNow().card
-    f.rule:ClearAllPoints()
-    f.rule:SetPoint("TOPLEFT", inset, 0)
-    f.rule:SetPoint("TOPRIGHT", -inset, 0)
 end
 
 -- Color blind palette (0.137.0): the member's own, while its switch is on.
@@ -2512,13 +2479,31 @@ end
 function G.lookRedraw()
     if frame:IsShown() then pcall(G.layout) end
     if G.drawTrackers then pcall(G.drawTrackers) end
+    if G.refreshMiniBar then pcall(G.refreshMiniBar) end
+    if G.piecesDraw then pcall(G.piecesDraw) end
     if G.menuPiece and G.menuPiece:IsShown() and G.menuPiece.panel then
-        local C = ns.MODERN_COLORS
-        pcall(G.menuPiece.panel.fit, tonumber(G.pieceGet("menu", "alpha")) or .8, C and C.border)
+        pcall(G.menuPiece.panel.fit, tonumber(G.pieceGet("menu", "alpha")) or .8)
         pcall(G.menuPiece.panel.show, true)
     end
-    if G.box and G.box:IsShown() and G.lookPanel then pcall(G.lookPanel, G.box, G.box.bg) end
-    if G.spFrame and G.spFrame:IsShown() and G.lookPanel then pcall(G.lookPanel, G.spFrame, G.spFrame.bg) end
+    for _, key in ipairs({
+        "box", "spFrame", "gearPanel", "layoutBar", "trackerMenu", "alertMenu",
+        "groupFrame", "companyBox", "ltBar", "shareFrame", "setupFrame", "foldFrame",
+        "iconPicker", "sermonBox", "frameStripBox", "campCard", "payCard", "flightCard", "exportPop",
+    }) do
+        local f = G[key]
+        if f and f:IsShown() and G.lookPanel then pcall(G.lookPanel, f, f.bg, f.edges) end
+    end
+    if G.stMenu and G.stMenu:IsShown() and G.stMenu.panel then
+        pcall(G.stMenu.panel.fit, .97); pcall(G.stMenu.panel.show, true)
+    end
+    for _, key in ipairs({"placeMenu", "dateMenu", "timeMenu", "memberMenu"}) do
+        local f = G[key]
+        if f and f:IsShown() and f.panel then pcall(f.panel.fit, .97); pcall(f.panel.show, true) end
+    end
+    if G.findPanel and G.findPanel:IsShown() and G.findPanel.go and G.findPanel.go.panel then
+        pcall(G.findPanel.go.panel.fit, .97, nil, nil, nil, nil, G.findPanel:GetWidth(), G.findPanel:GetHeight())
+        pcall(G.findPanel.go.panel.show, true)
+    end
 end
 
 function G.paint(item, active)
@@ -9677,7 +9662,7 @@ function G.helperEvents()
                     local row=views.runs.mRuns.rows[1]
                     if not (row and row.proof and row.proof:IsVisible()) then return end
                     for _,proof in ipairs(book(db.proofs)) do
-                        if proof.run==rc.start and proof.place==rc.place and proof.source=="run" and proof.state=="Captured" and proof.at>=rc.ended then
+                        if proof.run==rc.start and proof.place==rc.place and proof.source=="run" and proof.state=="Captured" and (proof.serverAt or proof.at)>=rc.ended then
                             local word=row.proof:GetText()
                             if not G.readable(word) then return end
                             e.dProof=word=="Saved" and row.proofFile==proof.file and 1 or 2

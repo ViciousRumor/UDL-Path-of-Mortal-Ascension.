@@ -6,6 +6,7 @@ local _, ns = ...
 -- One headline a version, shown once in the login line.
 -- The last five versions. Only the running one is read.
 ns.WHATS_NEW = {
+    ["0.289.0"] = "Every floating tracker, card, box and menu now shares the main window's look, and server-clock, Gatekeeper and weekly tip checks are tidied up",
     ["0.288.0"] = "Souls wait cleanly when full or off, two-word names work across screens, Streamer Mode runs faster and the Test Helper uses a shorter checklist",
     ["0.287.0"] = "Reliability, rank checks, two-word names, privacy, Streamer Mode, speed, screen layouts and the Test Helper are all improved",
     ["0.286.0"] = "Older Paths stay kept, surname and accented names sync cleanly, Upper Blackrock Spire tracks on its own and Drill reminders work",

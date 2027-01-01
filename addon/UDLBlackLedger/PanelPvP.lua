@@ -5418,12 +5418,6 @@ function G.spMake()
     f.bg:SetAllPoints(f)
     f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
     G.modernTint(f.bg, ns.MODERN_COLORS.ground, .94)
-    f.rule = f:CreateTexture(nil, "ARTWORK")
-    f.rule:SetTexture("Interface\\Buttons\\WHITE8X8")
-    G.modernTint(f.rule, ns.MODERN_COLORS.crimson)
-    f.rule:SetHeight(2)
-    f.rule:SetPoint("TOPLEFT", 0, 0)
-    f.rule:SetPoint("TOPRIGHT", 0, 0)
     f.emblem = f:CreateTexture(nil, "ARTWORK")
     f.emblem:SetTexture("Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64.tga")
     f.emblem:SetSize(44, 44)
@@ -9803,7 +9797,8 @@ function G.campDraw()
     G.can.camp = true
     local okDead, dead = pcall(function() return UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") end)
     if okDead and G.readable(dead) and dead then G.can.campDead = true end
-    if not f:IsShown() then G.cardPlace(f, "campAt", "CENTER", UIParent, "CENTER", 0, -130) end
+    if not f:IsShown() then G.cardPlace(f, "campAt", "CENTER", UIParent, "CENTER", 0, -130)
+    elseif G.lookPanel then pcall(G.lookPanel, f, f.bg) end
     f:Show()
     return f
 end
@@ -10822,10 +10817,10 @@ function G.frameStrip()
         w:SetFrameStrata("DIALOG")
         w:SetSize(7 * 74 + 20, 180)
         w:SetPoint("CENTER", UIParent, "CENTER", 0, 160)
-        local back = w:CreateTexture(nil, "BACKGROUND")
-        back:SetAllPoints(w)
-        back:SetTexture("Interface\\Buttons\\WHITE8X8")
-        back:SetVertexColor(.05, .04, .04, .92)
+        w.bg = w:CreateTexture(nil, "BACKGROUND")
+        w.bg:SetAllPoints(w)
+        w.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
+        w.bg:SetVertexColor(.05, .04, .04, .92)
         w.pics = {}
         for i, f in ipairs(ns.FRAMES) do
             local p = G.framePic(w, 44)
@@ -10838,6 +10833,7 @@ function G.frameStrip()
         G.frameStripBox = w
     end
     for i, f in ipairs(ns.FRAMES) do G.framePaint(w.pics[i], f, me, roster[me] and (roster[me].classFile or roster[me].class)) end
+    pcall(G.lookPanel, w, w.bg)
     w:Show()
     C_Timer.After(20, function() w:Hide() end)
     return w
