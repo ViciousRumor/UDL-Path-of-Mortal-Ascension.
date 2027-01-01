@@ -734,7 +734,6 @@ end)
 
 _run_section("path", function()
 -- Targeted regression checks for Path evidence, rank guards, ready check, and Oath links.
--- Runnable from copy-4de54dc6 (must fail before fixes) or helper clone repo (must pass after fixes).
 -- Synthetic data only.
 
 local h = assert(io.open("tests/addon/panel.lua", "rb"), "run from repository root")
@@ -1046,7 +1045,6 @@ end)
 _run_section("recovery", function()
 -- verification script ()
 -- Runnable from any Black Ledger repository root via:
---   Set-Location <repo-root>; C:\Lua51\lua5.1.exe <path-to-check.lua>
 -- Strictly ASCII. Routes arriving records through ns.receive.
 
 local h = assert(io.open("tests/addon/panel.lua", "rb"), "run from a Black Ledger repo root")

@@ -16,7 +16,6 @@ end
 _run_section("core", function()
 -- Two-word surname and core roster-lookup verification suite.
 -- Run from an addon repository root (either baseline copy or patched clone):
---   C:\Lua51\lua5.1.exe <path-to-this-file>
 -- Exits 1 if any check fails, 0 if all checks pass.
 
 local h = assert(io.open("tests/addon/panel.lua", "rb"), "run from an addon repo root containing tests/addon/panel.lua")
@@ -588,7 +587,6 @@ end)
 _run_section("panel1", function()
 -- 2 verification checks: two-word guild names and roster lookups in Panel files.
 -- Synthetic guild data only. Strictly ASCII.
--- Run with CWD set to either copy-4de54dc6 (must FAIL) or the patched clone repo (must PASS).
 
 local h = assert(io.open("tests/addon/panel.lua", "rb"))
 local source = h:read("*a"):gsub("\r\n", "\n")
@@ -846,7 +844,6 @@ end)
 
 _run_section("panel2", function()
 -- 3 verification suite for two-word roster lookups in Panel files.
--- Runs from the target repository root (copy-4de54dc6 or isolated clone) with Lua 5.1.
 
 local h = assert(io.open("tests/addon/panel.lua", "rb"), "cannot open tests/addon/panel.lua")
 local src = h:read("*a"):gsub("\r\n", "\n")

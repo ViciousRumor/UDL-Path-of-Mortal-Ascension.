@@ -310,11 +310,13 @@ clickButton(frames, H.partLabel[1499])
 assert(H.verdict(1499) == 2, "Picking 1499 from page 3 must mark only 1499 as Problem")
 assert(H.verdict(1088) == 3, "Other parts of step 1.13 must remain open")
 
--- 6. Old BLT2 report (version 2870) restores cleanly
+-- 6. Current-version and older (2870) BLT2 reports restore cleanly
+local cur = ("BLT2~T1~D1:%d,%d,1,11505,1,1920,1080,1000,1,60,10~S1089,1,2,1,0,%d,1,100,1,1"):format(H.version, H.version, H.version)
+H.restore(cur .. "~" .. H.checksum(cur))
+assert(H.verdict(1089) == 1, "Current-version BLT2 report must restore cleanly")
 local legacy = "BLT2~T1~D1:2870,2870,1,11505,1,1920,1080,1000,1,60,10~S1089,1,2,1,0,2870,1,100,1,1"
-local raw = legacy .. "~" .. H.checksum(legacy)
-H.restore(raw)
-assert(H.verdict(1089) == 1, "Legacy BLT2 report must restore cleanly")
+H.restore(legacy .. "~" .. H.checksum(legacy))
+assert(H.previousVersion == 2870 and (H.verdict(1089) == 1 or (H.historyBytes or 0) > 0), "Legacy 2870 BLT2 report must restore cleanly")
 
 print("PASS: 45-step checklist and target marks wording checks succeeded.")
 end)

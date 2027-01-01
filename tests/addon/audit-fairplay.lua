@@ -16,7 +16,6 @@ end
 _run_section("pvp", function()
 -- Builder D1 verification suite (14 checks: PvP, Frames, and Tally).
 -- Strictly ASCII, synthetic names only, all wire messages routed through ns.receive.
--- Run from copy-4de54dc6 (expect 0 passed, 14 failed, exit 1) or clone repo (expect 14 passed, 0 failed, exit 0).
 
 local h = assert(io.open("tests/addon/panel.lua", "rb"), "run from repo root containing tests/addon/panel.lua")
 local source = h:read("*a"):gsub("\r\n", "\n")
@@ -321,7 +320,6 @@ end)
 
 _run_section("events", function()
 -- 2 verification suite (strictly ASCII, synthetic names only)
--- Runs against the repo in the current working directory (copy-4de54dc6 or patched clone).
 
 local h = assert(io.open("tests/addon/panel.lua", "rb"), "run from repo root containing tests/addon/panel.lua")
 local source = h:read("*a"):gsub("\r\n", "\n")

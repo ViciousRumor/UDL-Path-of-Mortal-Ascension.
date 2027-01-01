@@ -764,7 +764,6 @@ end)
 
 _run_section("panels", function()
 -- 2 verification suite (20 checks + reload / old-save / peer-compat / text-size layout).
--- Portable: uses relative paths only. Run from copy-4de54dc6 (must FAIL, exit 1)
 -- or from the patched clone repo root (must PASS, exit 0).
 
 local h = assert(io.open("tests/addon/panel.lua", "rb"), "run from repository root containing tests/addon/panel.lua")
