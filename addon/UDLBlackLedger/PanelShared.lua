@@ -816,7 +816,7 @@ function G.guardPick(key, rows, index, idFn, refreshFn, opts)
     if prev and prev.id == last.id and prev.gen == last.gen then
         return nil, nil
     end
-    if prev and last.shifted and prev.id == last.fromId then
+    if prev and last.shifted and prev.id == last.fromId and (G.pickNow() - (prev.at or 0) < 0.4) then
         last.shifted = nil
         return nil, nil
     end
