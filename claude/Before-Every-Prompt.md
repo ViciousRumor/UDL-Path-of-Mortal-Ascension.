@@ -10,3 +10,4 @@ Claude keeps this file. Claude reads it each time before writing a prompt.
 6. Each prompt is complete in one block. The owner never has to scroll up or join pieces together.
 7. Every prompt: work is saved as it goes, nothing is merged, installed or released, and the game folder, saved settings, backups and Battle.net folders are not touched.
 8. When the owner corrects something, add it here the same day.
+9. Save the finished prompt to a file and run claude/check-prompt.py on it, with codex or gemini. Only a prompt that says "OK to send" goes to the owner. The check catches known mistakes only, so points 1 to 8 are still read.
