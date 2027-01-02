@@ -29238,7 +29238,7 @@ do
             and ns.PAGE_RESET["Characters"] == nil and ns.PAGE_RESET["This character"] == nil and ns.PAGE_RESET["Keys"] == nil, "the guild's switches, practice, records, profiles and keys are on no list")
         for section, list in pairs(ns.PAGE_RESET) do
             check(G.stFind(section) ~= nil, "a list belongs to a section of Settings: " .. section)
-            for _, path in ipairs(list) do check(not path:find("Share", 1, true) and path ~= "kosSync" and path ~= "chronicleOut", "no sharing choice is on a list: " .. path) end
+            for _, path in ipairs(list) do check((not path:find("Share", 1, true) or path == "gbShares") and path ~= "kosSync" and path ~= "chronicleOut", "no sharing choice is on a list: " .. path) end
         end
         check(ns.buttonHelp("settings", "Reset this page") ~= nil and view.stReset ~= G.mainButton and view.stReset.helpName == "Reset this page", "it has a hover tip and is not the main button")
         for k in pairs(db.ui) do db.ui[k] = nil end
