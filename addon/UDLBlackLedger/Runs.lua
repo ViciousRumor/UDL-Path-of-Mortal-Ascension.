@@ -85,6 +85,39 @@ function ns.runBegan(db, place, start, bosses)
     end
     return began
 end
+-- Any visit in a continuing run chain, including 0-boss intermediate visits, recorded a death.
+function ns.runPriorFell(db, place, start, bosses)
+    local last = ns.runContinues(db, place, start, bosses)
+    if not last then return false end
+    start = tonumber(start) or 0
+    local began, had, on, pendingFell = last.start, {}, false, false
+    for _, list in ipairs({bosses or {}, last.bosses}) do
+        for _, b in ipairs(list) do had[type(b) == "table" and b.name or b] = true end
+    end
+    for _, rc in ipairs(ns.runs(db).list) do
+        if not on then
+            if rc == last then
+                if (rc.deaths or 0) > 0 or rc.fell then return true end
+                on = true
+            elseif rc.place == place and rc.start ~= start and (rc.start or 0) <= start then
+                if (rc.deaths or 0) > 0 or rc.fell then return true end
+            end
+        elseif rc.place == place then
+            if began - ((rc.start or 0) + (rc.minutes or 0) * 60) >= ns.RUN_AGAIN then return false end
+            for _, b in ipairs(rc.bosses) do
+                if had[b] or (ns.isFinalBoss and ns.isFinalBoss(place, b)) then return false end
+            end
+            if #rc.bosses > 0 then
+                if pendingFell or (rc.deaths or 0) > 0 or rc.fell then return true end
+                for _, b in ipairs(rc.bosses) do had[b] = true end
+                began = rc.start
+            elseif (rc.deaths or 0) > 0 or rc.fell then
+                pendingFell = true
+            end
+        end
+    end
+    return false
+end
 function ns.runDeath(db)
     local a = ns.runs(db).active
     if a then a.deaths = a.deaths + 1 end
@@ -121,10 +154,15 @@ function ns.runEnd(db, now)
     if not a or now - a.start < MIN_SECONDS then return nil end
     local recap = {place = a.place, kind = a.kind, start = a.start, ended = now, minutes = math.max(1, math.floor((now - a.start) / 60 + 0.5)),
         bosses = {}, deaths = a.deaths, loot = a.loot, with = a.with, role = a.role, fell = a.mdFell or nil}
-    for _, b in ipairs(a.bosses) do recap.bosses[#recap.bosses+1] = b.name end
-    -- 0.228.0: a death in an earlier visit of the same run is carried on.
-    local before = ns.runContinues(db, a.place, a.start, a.bosses)
-    if before and ((before.deaths or 0) > 0 or before.fell) then recap.fell = true end
+    local bossAt = {}
+    for _, b in ipairs(a.bosses) do
+        recap.bosses[#recap.bosses+1] = b.name
+        local at = tonumber(b.at)
+        if at and at > 0 then bossAt[b.name] = math.floor(at) end
+    end
+    if next(bossAt) then recap.bossAt = bossAt end
+    -- Carry deaths from any earlier visit of the same continuing run, including 0-boss intermediate visits.
+    if ns.runPriorFell(db, a.place, a.start, a.bosses) then recap.fell = true end
     -- Your best: the fastest run of this place with as many bosses. A first clear is not a best yet.
     if #recap.bosses > 0 then
         local prior
@@ -143,7 +181,7 @@ function ns.saneCount(n) n = tonumber(n); return n and n == n and math.abs(n) < 
 function ns.runText(rc)
     local parts = {("%s: %d min, %d boss%s"):format(tostring(rc.place), ns.saneCount(rc.minutes), #rc.bosses, #rc.bosses == 1 and "" or "es")}
     parts[#parts+1] = ("%d death%s"):format(ns.saneCount(rc.deaths), rc.deaths == 1 and "" or "s")
-    if rc.with and #rc.with > 1 then parts[#parts+1] = "with " .. table.concat(rc.with, ", ") end
+    if rc.with and #rc.with > 0 then parts[#parts+1] = "with " .. table.concat(rc.with, ", ") end
     return table.concat(parts, ", ")
 end
 
@@ -167,12 +205,21 @@ end
 -- Shared with the guild ------------------------------------------------------------------------------------
 
 function ns.buildRun(me, rc, now)
-    local bosses, with = {}, {}
-    for _, b in ipairs(rc.bosses) do bosses[#bosses+1] = ns.quote(b) end
+    local bosses, with, bossAt = {}, {}, {}
+    for _, b in ipairs(rc.bosses) do
+        bosses[#bosses+1] = ns.quote(b)
+        local at = type(rc.bossAt) == "table" and tonumber(rc.bossAt[b]) or nil
+        if at and at > 0 then bossAt[#bossAt+1] = ns.quote(b) .. ":" .. math.floor(at) end
+    end
     for _, n in ipairs(rc.with or {}) do with[#with+1] = ns.quote(n) end
+    local extra = ""
+    local ended = tonumber(rc.ended)
+    if ended and ended > 0 then extra = extra .. ',"ended":' .. math.floor(ended) end
+    if #bossAt > 0 then extra = extra .. ',"bossAt":{' .. table.concat(bossAt, ",") .. "}" end
     return '{"schema":"udl.run","version":1,"by":' .. ns.quote(me) .. ',"place":' .. ns.quote(rc.place) .. ',"kind":' .. ns.quote(rc.kind or "")
         .. ',"minutes":' .. math.floor(rc.minutes) .. ',"deaths":' .. math.floor(rc.deaths or 0) .. ',"bosses":[' .. table.concat(bosses, ",")
-        .. '],"with":[' .. table.concat(with, ",") .. '],"role":' .. ns.quote(rc.role or "") .. ',"start":' .. math.floor(rc.start or now) .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
+        .. '],"with":[' .. table.concat(with, ",") .. '],"role":' .. ns.quote(rc.role or "") .. ',"start":' .. math.floor(rc.start or now)
+        .. extra .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
 end
 
 -- The role each reporter had (0.145.0), so First time in this role can be checked.
@@ -274,8 +321,69 @@ local function mergeRunWith(g, who, with)
     end
 end
 
+local function noteBossReporters(g, who, bosses)
+    if type(g) ~= "table" or not who or who == "" then return end
+    g.bossReporters = type(g.bossReporters) == "table" and g.bossReporters or {}
+    for _, b in ipairs(bosses or {}) do
+        local bk = tostring(b):lower()
+        if bk ~= "" then
+            g.bossReporters[bk] = type(g.bossReporters[bk]) == "table" and g.bossReporters[bk] or {}
+            g.bossReporters[bk][who] = true
+        end
+    end
+end
+
+local function seedBossReporters(g)
+    if type(g) ~= "table" or g.bossReporters ~= nil then return end
+    g.bossReporters = {}
+    for _, b in ipairs(g.bosses or {}) do
+        local bk = tostring(b):lower()
+        if bk ~= "" then
+            g.bossReporters[bk] = {}
+            for name in pairs(g.reporters or {[tostring(g.by)] = true}) do
+                g.bossReporters[bk][name] = true
+            end
+        end
+    end
+end
+
+local function noteReportedBosses(g, who, bosses)
+    local has = {}
+    for _, b in ipairs(g.bosses or {}) do has[tostring(b):lower()] = true end
+    local reported = {}
+    for _, b in ipairs(bosses or {}) do
+        if has[tostring(b):lower()] then reported[#reported+1] = b end
+    end
+    noteBossReporters(g, who, reported)
+end
+
+local function mergeBossAt(g, bossAt, bosses)
+    if type(g) ~= "table" or type(bossAt) ~= "table" then return end
+    for _, b in ipairs(bosses or g.bosses or {}) do
+        local at = tonumber(bossAt[b])
+        if at and at > 0 then
+            g.bossAt = type(g.bossAt) == "table" and g.bossAt or {}
+            if not g.bossAt[b] then g.bossAt[b] = math.floor(at) end
+        end
+    end
+end
+
+local function runCanScribe(g)
+    if type(g) ~= "table" or type(g.bosses) ~= "table" or #g.bosses == 0 then return false end
+    if ns.DUNGEON_BOSSES and ns.dungeonName and ns.isFinalBoss then
+        local dn = ns.dungeonName(g.place, g.bosses)
+        if dn and ns.DUNGEON_BOSSES[dn] then
+            for _, b in ipairs(g.bosses) do
+                if ns.isFinalBoss(g.place, b) then return true end
+            end
+            return false
+        end
+    end
+    return true
+end
+
 -- Extra bosses reported for a confirmed run count only once two distinct members report them.
-local function mergeExtraBosses(g, who, bosses, minutes, deaths, with)
+local function mergeExtraBosses(g, who, bosses, minutes, deaths, with, bossAt)
     local have, added = {}, false
     local bestMin, bestDeaths = g.minutes or 1, g.deaths or 0
     for _, b in ipairs(g.bosses or {}) do have[tostring(b):lower()] = true end
@@ -286,6 +394,7 @@ local function mergeExtraBosses(g, who, bosses, minutes, deaths, with)
         local bk = tostring(bn):lower()
         if bk ~= "" and not have[bk] and knownDungeonBoss(g.place, bn) then
             local prev = more and more[bk]
+            local at = type(bossAt) == "table" and tonumber(bossAt[bn]) or nil
             if type(prev) == "table" and prev.by and not ns.sameName(prev.by, who) then
                 g.bosses[#g.bosses+1] = bn
                 have[bk] = true
@@ -294,9 +403,18 @@ local function mergeExtraBosses(g, who, bosses, minutes, deaths, with)
                 added = true
                 bestMin = math.max(bestMin, tonumber(prev.minutes) or 1, minutes or 1)
                 bestDeaths = math.max(bestDeaths, tonumber(prev.deaths) or 0, deaths or 0)
+                g.bossReporters = type(g.bossReporters) == "table" and g.bossReporters or {}
+                g.bossReporters[bk] = type(g.bossReporters[bk]) == "table" and g.bossReporters[bk] or {}
+                g.bossReporters[bk][prev.by] = true
+                g.bossReporters[bk][who] = true
+                local bestAt = at or tonumber(prev.at)
+                if bestAt and bestAt > 0 then
+                    g.bossAt = type(g.bossAt) == "table" and g.bossAt or {}
+                    g.bossAt[bn] = g.bossAt[bn] or math.floor(bestAt)
+                end
             elseif not prev and moreCount < 30 then
                 more = more or {}
-                more[bk] = {by = who, minutes = minutes or 1, deaths = deaths or 0}
+                more[bk] = {by = who, minutes = minutes or 1, deaths = deaths or 0, at = at and math.floor(at) or nil}
                 moreCount = moreCount + 1
             end
         end
@@ -319,30 +437,50 @@ function ns.receiveRun(db, record, sender, roster, now)
     -- Several members of one group report the same run: keep one, with everyone who reported it.
     local start = tonumber(record.start) or 0
     if not (start >= 0 and start <= (tonumber(now) or 0) + 86400) then start = 0 end
-    local bosses, with, seenBoss = {}, {}, {}
+    local bosses, with, seenBoss, bossAt = {}, {}, {}, {}
+    local rawBossAt = type(record.bossAt) == "table" and record.bossAt or nil
     for i, b in ipairs(record.bosses) do
         if i <= 30 and type(b) == "string" then
             local bn = b:sub(1, 60)
             local bk = bn:lower()
-            if bn ~= "" and not seenBoss[bk] then seenBoss[bk] = true; bosses[#bosses+1] = bn end
+            if bn ~= "" and not seenBoss[bk] then
+                seenBoss[bk] = true
+                bosses[#bosses+1] = bn
+                local at = rawBossAt and tonumber(rawBossAt[bn]) or nil
+                if at and at > 0 and at <= (tonumber(now) or 0) + 86400 then bossAt[bn] = math.floor(at) end
+            end
         end
     end
     local minutes = math.min(9999, math.max(1, math.floor(tonumber(record.minutes) or 1)))
     local deaths = math.min(9999, math.max(0, math.floor(tonumber(record.deaths) or 0)))
+    local ended = tonumber(record.ended)
+    if not (ended and ended >= start and ended <= (tonumber(now) or 0) + 86400) then ended = nil else ended = math.floor(ended) end
     for i, n in ipairs(record.with) do if i <= 40 and type(n) == "string" then with[#with+1] = n:sub(1, 40) end end
     if minutes < #bosses or start <= 0 then return nil, "invalid run time" end
     local who = ns.shortName(sender)
     local this = {place = record.place:sub(1, 60), kind = tostring(record.kind or ""), by = who,
-        minutes = minutes, deaths = deaths, bosses = bosses, with = with, start = start, seen = now,
-        reporters = {[who] = true}}
+        minutes = minutes, deaths = deaths, bosses = bosses, with = with, start = start, ended = ended,
+        bossAt = next(bossAt) and bossAt or nil, seen = now, reporters = {[who] = true}}
+    noteBossReporters(this, who, bosses)
     if not next(with) or (#with == 1 and ns.sameName(who, with[1])) then return "run-alone", this.place end
     noteRole(this, who, record.role)
     for _, g in ipairs(db.guildRuns) do
-        if g.place == this.place and sameParty(g, this) and (math.abs((g.start or 0) - start) < 600 or sameEnd(g, this, sender)) then
+        if g.place == this.place and sameParty(g, this) and ns.runOverlap(g, this) and (math.abs((g.start or 0) - start) < 600 or sameEnd(g, this, sender)) then
+            seedBossReporters(g)
             g.reporters = g.reporters or {}
             g.reporters[who] = true
+            noteReportedBosses(g, who, bosses)
+            mergeBossAt(g, this.bossAt, g.bosses)
+            if this.ended and (not g.ended or this.ended > g.ended) then g.ended = this.ended end
             noteRole(g, who, record.role)
-            if mergeExtraBosses(g, who, bosses, minutes, deaths, with) then return "run", g.place, false, g end
+            local hadClear = runCanScribe(g)
+            if mergeExtraBosses(g, who, bosses, minutes, deaths, with, this.bossAt) then
+                if not hadClear and not g.scribed and ns.scribeLine and runCanScribe(g) then
+                    g.scribed = true
+                    pcall(ns.scribeLine, db, "run", g, g.by, math.min(now, g.start))
+                end
+                return "run", g.place, false, g
+            end
             return "run", this.place, true
         end
     end
@@ -365,6 +503,7 @@ function ns.receiveRun(db, record, sender, roster, now)
         return "run-waiting", this.place
     end
     first.waiting, first.reporters[who] = nil, true
+    seedBossReporters(first)
     noteRole(first, who, record.role)
     if #bosses > #first.bosses then
         first.first, first.start = first.start, start
@@ -374,24 +513,33 @@ function ns.receiveRun(db, record, sender, roster, now)
         first.minutes = math.max(first.minutes or 1, minutes)
         first.deaths = math.max(first.deaths or 0, deaths)
     end
+    noteBossReporters(first, who, bosses)
+    mergeBossAt(first, this.bossAt, first.bosses)
+    if this.ended and (not first.ended or this.ended > first.ended) then first.ended = this.ended end
     mergeRunWith(first, who, with)
     for i = #waiting, 1, -1 do
         local w = waiting[i]
-        if w.place == first.place and sameParty(first, w) and (math.abs((first.start or 0) - (w.start or 0)) < 600 or sameEnd(first, w, w.by)) then
+        if w.place == first.place and sameParty(first, w) and ns.runOverlap(first, w) and (math.abs((first.start or 0) - (w.start or 0)) < 600 or sameEnd(first, w, w.by)) then
             table.remove(waiting, i)
             first.reporters[w.by] = true
+            noteReportedBosses(first, w.by, w.bosses)
+            mergeBossAt(first, w.bossAt, first.bosses)
+            if w.ended and (not first.ended or w.ended > first.ended) then first.ended = w.ended end
             if type(w.roles) == "table" then
                 first.roles = type(first.roles) == "table" and first.roles or {}
                 for k, v in pairs(w.roles) do first.roles[k] = v end
             end
-            mergeExtraBosses(first, w.by, w.bosses, w.minutes, w.deaths, w.with)
+            mergeExtraBosses(first, w.by, w.bosses, w.minutes, w.deaths, w.with, w.bossAt)
         end
     end
     local spot = 1
     while db.guildRuns[spot] and (db.guildRuns[spot].start or 0) > first.start do spot = spot + 1 end
     table.insert(db.guildRuns, spot, first)
     trimRuns(db.guildRuns)
-    if ns.scribeLine and #first.bosses > 0 then pcall(ns.scribeLine, db, "run", first, first.by, math.min(now, first.start)) end
+    if ns.scribeLine and runCanScribe(first) then
+        first.scribed = true
+        pcall(ns.scribeLine, db, "run", first, first.by, math.min(now, first.start))
+    end
     return "run", first.place, false, first
 end
 

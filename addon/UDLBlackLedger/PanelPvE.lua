@@ -1015,7 +1015,7 @@ end
 function G.kyRosterFilter(rows)
     local w = G.featureOn("attuneroster") and ns.ATTUNEMENTS[G.kyFilter or 0]
     views.roster.keys:SetShown(G.featureOn("attuneroster"))
-    views.roster.keys:SetText(w and ("Has: " .. w.name) or "Key filter: off")
+    views.roster.keys:SetText(w and ("Has or close: " .. w.name) or "Key filter: off")
     if not w then return rows end
     local out = {}
     local members = ns.keyBook(db).members
@@ -1353,14 +1353,49 @@ function G.groupMates()
     return out
 end
 
--- What this group has said. Memory only, and gone with the group.
+-- What this group has said. Memory only, apart from ongoing First run ticks while a run continues.
+function G.firstRunSave()
+    if not db or G.practice then return end
+    local r = ns.runs(db)
+    local a, b = r.active, G.gp
+    if not (a and b) then return end
+    if b.myFirst or next(b.first or {}) then
+        r.firstRun = {
+            began = ns.runBegan(db, a.place, a.start, a.bosses),
+            place = ns.placeKey(a.place, a.bosses),
+            myFirst = b.myFirst,
+            first = b.first,
+        }
+    else
+        r.firstRun = nil
+    end
+end
 function G.groupBook()
     if not G.gp then
         G.gp = {token = math.random(100000, 999999), picks = {}, stays = {}, wipes = {}, first = {}, out = {}, size = 0}
+        if db and not G.practice then
+            local r = ns.runs(db)
+            local a, fr = r.active, type(r.firstRun) == "table" and r.firstRun or nil
+            if fr and a then
+                local began = ns.runBegan(db, a.place, a.start, a.bosses)
+                local place = ns.placeKey(a.place, a.bosses)
+                local samePlace = fr.place == place or ns.dungeonCouldBe(a.place, fr.place)
+                if fr.began == began and samePlace then
+                    if type(fr.myFirst) == "table" then G.gp.myFirst = fr.myFirst end
+                    if type(fr.first) == "table" then G.gp.first = fr.first end
+                else
+                    r.firstRun = nil
+                end
+            end
+        end
     end
     return G.gp
 end
-function G.groupReset() G.gp = nil; if G.groupFrame and G.groupFrame.kind ~= "ask" then G.groupFrame:Hide() end end
+function G.groupReset()
+    G.gp = nil
+    if db and not G.practice then ns.runs(db).firstRun = nil end
+    if G.groupFrame and G.groupFrame.kind ~= "ask" then G.groupFrame:Hide() end
+end
 
 -- Say something to the group. It is tried again until the game hands it back, and once you are outside if it is held in here.
 function G.groupSay(kind, text)
@@ -1456,6 +1491,7 @@ function G.firstTick(kind)
         assert(not db.firstRuns[ns.shortName(me):lower() .. "|" .. tick.place .. "|" .. tick.role], "This bonus was paid before")
     end
     b.myFirst = tick.kind ~= "none" and tick or nil
+    G.firstRunSave()
     G.groupSay("first", ns.firstText(tick))
     G.groupDraw()
     if tick.kind == "none" then return "Taken off" end
@@ -1465,6 +1501,7 @@ function G.firstHeard(name, tick)
     if not G.inGuild(name) and not (G.practice and G.practice.party) then return end
     local b = G.groupBook()
     b.first[name:lower()] = tick.kind ~= "none" and {name = name, tick = tick} or nil
+    G.firstRunSave()
     if b.done and G.serverNow() - b.done.at <= ns.FIRST_WINDOW then G.firstPayAll() end
 end
 -- The final boss is down: pay for each member who ticked and is still here.
@@ -1497,10 +1534,12 @@ function G.firstPayAll()
 end
 function G.groupBossDown(name)
     local a = ns.runs(db).active
-    if not (a and G.gp and not G.gp.done and ns.isFinalBoss(a.place, name)) then return end
+    if not (a and ns.isFinalBoss(a.place, name)) then return end
+    local b = G.groupBook()
+    if b.done then return end
     local with = {}
     for _, m in ipairs(G.practice and G.practice.party or G.groupGuildmates()) do with[m:lower()] = true end
-    G.gp.done = {place = ns.placeKey(a.place, a.bosses), at = G.serverNow(), start = a.start, began = ns.runBegan(db, a.place, a.start, a.bosses), with = with}
+    b.done = {place = ns.placeKey(a.place, a.bosses), at = G.serverNow(), start = a.start, began = ns.runBegan(db, a.place, a.start, a.bosses), with = with}
     G.firstPayAll()
 end
 
@@ -1717,8 +1756,19 @@ end
 
 -- The run began or ended. Leaving tells the answers; what was held inside goes out now that you are outside.
 function G.groupRunStart()
-    local b = G.gp
-    if b then b.done, b.left, b.told, b.myFirst, b.first, b.wipes, b.down, b.wipeAsked = nil, nil, nil, nil, {}, {}, nil, nil; if b.asked == "door" then b.asked = "form" end end
+    local a = db and not G.practice and ns.runs(db).active or nil
+    local cont = a and ns.runContinues(db, a.place, a.start, a.bosses) ~= nil or false
+    local b = cont and G.groupBook() or G.gp
+    if b then
+        b.done, b.left, b.told, b.wipes, b.down, b.wipeAsked = nil, nil, nil, {}, nil, nil
+        if not cont then
+            b.myFirst, b.first = nil, {}
+        end
+        if b.asked == "door" then b.asked = "form" end
+    end
+    if not cont and db and not G.practice then
+        ns.runs(db).firstRun = nil
+    end
 end
 function G.groupRunEnd()
     local b = G.gp
@@ -4447,7 +4497,7 @@ end
 function G.runProofOn() return db ~= nil and db.ui ~= nil and G.featureOn("runproof") end
 -- "auto": saved by itself. "ask": asked once. nil: the question has nowhere to show, so nothing is asked.
 function G.runProofWay()
-    if db.ui.autoProof ~= false and db.path then return "auto" end
+    if db.ui.autoProof ~= false and G.walkedPath() then return "auto" end
     if G.pieceGet("proof", "show") and db.ui.trackersOff ~= true then return "ask" end
     return nil
 end
@@ -4473,6 +4523,11 @@ end
 -- The columns of a part's table: its heads and where each starts.
 function G.runsHeads(part)
     local heads = G.RUNS_HEADS[part]
+    if (part == "guild" or part == "fastest") and heads and heads[5] == "LED BY" then
+        local out = {}
+        for i, h in ipairs(heads) do out[i] = i == 5 and "SENT BY" or h end
+        return out, G.RUNS_COLS
+    end
     if part ~= "mine" or not G.runProofOn() then return heads, G.RUNS_COLS end
     local out = {}
     for i, h in ipairs(heads) do out[i] = h end

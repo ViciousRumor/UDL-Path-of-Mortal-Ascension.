@@ -97,6 +97,46 @@ function ns.pathIsNext(db, path, me, guildRank)
     return (order[path.rank] or 0) >= floor
 end
 
+local function epicAt(db, eid, e)
+    if type(e) == "table" then
+        for _, pair in ipairs({{e.credit, "authorization", "recordedAt"}, {e.judgment, "review", "recordedAt"},
+            {e.review, "review", "recordedAt"}, {e.customization, nil, "createdAt"}}) do
+            if type(pair[1]) == "string" then
+                local ok, obj = pcall(ns.decode, pair[1])
+                if ok and type(obj) == "table" then
+                    local holder = pair[2] and obj[pair[2]] or obj
+                    local ts = type(holder) == "table" and holder[pair[3]]
+                    if type(ts) == "string" and ts ~= "" then return ts end
+                end
+            end
+        end
+        if type(e.receivedAt) == "number" then return ns.timestamp(e.receivedAt) end
+    end
+    local dec = db.decisions and db.decisions[eid]
+    if type(dec) == "table" then
+        if type(dec.json) == "string" then
+            local ok, d = pcall(ns.decode, dec.json)
+            local ts = ok and type(d) == "table" and ((type(d.review) == "table" and d.review.recordedAt) or (type(d.draft) == "table" and d.draft.createdAt))
+            if type(ts) == "string" and ts ~= "" then return ts end
+        end
+        if type(dec.receivedAt) == "number" then return ns.timestamp(dec.receivedAt) end
+    end
+    local rec = db.received and db.received[eid]
+    if type(rec) == "table" then
+        if type(rec.decision) == "string" then
+            local ok, d = pcall(ns.decode, rec.decision)
+            local ts = ok and type(d) == "table" and type(d.review) == "table" and d.review.recordedAt
+            if type(ts) == "string" and ts ~= "" then return ts end
+        end
+        if type(rec.plan) == "string" then
+            local ok, p = pcall(ns.decode, rec.plan)
+            local ts = ok and type(p) == "table" and p.createdAt
+            if type(ts) == "string" and ts ~= "" then return ts end
+        end
+    end
+    return nil
+end
+
 function ns.storePath(db, path)
     if not db.path or db.path.id ~= path.id or db.path.rank ~= path.rank then
         -- 0.254.0 (owner, Decide 203): a new Path of the same rank keeps the quests Inner Council verified, where it holds them too.
@@ -141,10 +181,17 @@ function ns.storePath(db, path)
     end
     db.path = path
     if path.rank == "Squire" and not db.epicVerified then
-        for _, e in pairs(db.epics or {}) do
+        local fullKey = tostring(path.character or ""):lower()
+        local shortKey = ns.shortName and ns.shortName(tostring(path.character or "")):lower() or fullKey
+        local member = db.members and (db.members[fullKey] or db.members[shortKey])
+        local resetAt = member and type(member.resetAt) == "string" and member.resetAt ~= "" and member.resetAt or nil
+        for eid, e in pairs(db.epics or {}) do
             if type(e) == "table" and e.status == "Verified" and ns.sameName(e.character, path.character) then
-                db.epicVerified = true
-                break
+                local at = resetAt and eid ~= path.id and epicAt(db, eid, e) or nil
+                if not resetAt or eid == path.id or (at ~= nil and at >= resetAt) then
+                    db.epicVerified = true
+                    break
+                end
             end
         end
     end

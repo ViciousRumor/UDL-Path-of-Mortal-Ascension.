@@ -122,7 +122,7 @@ function ns.undoSetting(name)
 end
 ns.UNDO_VIEW = {
     ["Previous"] = true, ["Next"] = true, ["Preview"] = true, ["Open"] = true,
-    ["Open Overlord"] = true, ["Close form"] = true, ["Search"] = true, ["Search rulings"] = true,
+    ["Open Overlord"] = true, ["Toggle Overlord"] = true, ["Close form"] = true, ["Search"] = true, ["Search rulings"] = true,
     ["Next battle"] = true, ["Next title"] = true, ["Next death"] = true, ["Next request"] = true, ["Next warband"] = true,
     ["Back to Settings"] = true,
 }

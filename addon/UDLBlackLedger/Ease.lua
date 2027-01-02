@@ -212,33 +212,67 @@ end
 -- A link travels as plain text, [UDL Oath UDL-I-0001: The Covenant of Bones]. Each Black Ledger turns it into a link on its own screen.
 ns.LINK_KINDS = {Oath = true, Bounty = true, Run = true}
 local function cleanLink(s) return (tostring(s or ""):gsub("[%[%]|:\n\r]", " "):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")) end
+local function utf8CutBytes(s, maxBytes)
+    s = tostring(s or "")
+    if #s <= maxBytes then return s end
+    local i, len = 1, #s
+    while i <= len do
+        local b = s:byte(i)
+        local step = 1
+        if b >= 240 then step = 4
+        elseif b >= 224 then step = 3
+        elseif b >= 192 then step = 2
+        end
+        if i + step - 1 > maxBytes or i + step - 1 > len then break end
+        if step > 1 then
+            local valid = true
+            for j = i + 1, i + step - 1 do
+                local cb = s:byte(j)
+                if not cb or cb < 128 or cb > 191 then valid = false; break end
+            end
+            if not valid then step = 1 end
+        end
+        i = i + step
+    end
+    return s:sub(1, i - 1)
+end
 function ns.linkText(kind, id, label)
     if not ns.LINK_KINDS[kind] then return nil end
-    id, label = cleanLink(id), cleanLink(label):sub(1, 60)
+    id, label = cleanLink(id), utf8CutBytes(cleanLink(label), 60)
     if id == "" or label == "" then return nil end
     return ("[UDL %s %s: %s]"):format(kind, id, label)
 end
 -- A Run link asks its named player for an invite, so it becomes a link only when that name is the author of
 -- the message (0.102.2). A run named for anyone else stays plain words. Returns the text, the count and the
 -- names of the runs that became links.
-function ns.linkify(msg, author)
+function ns.linkify(msg, author, token)
     local n, runs = 0, {}
     local from = author and tostring(author):match("^([^%-]+)") or nil
+    local tok = token and cleanLink(token) or nil
+    if tok == "" then tok = nil end
     local out = tostring(msg):gsub("%[UDL (%a+) ([^:%]|]+): ([^%]|]+)%]", function(kind, id, label)
         if not ns.LINK_KINDS[kind] then return nil end
+        local linkId = id
         if kind == "Run" then
             if not (from and ns.sameName(id, from)) then return nil end
-            runs[#runs+1] = id
+            if tok then linkId = id .. ":" .. tok end
+            runs[#runs+1] = linkId
         end
         n = n + 1
-        return ("|cffbb9a6e|Haddon:UDLBlackLedger:%s:%s|h[%s: %s]|h|r"):format(kind, id, kind, label)
+        return ("|cffbb9a6e|Haddon:UDLBlackLedger:%s:%s|h[%s: %s]|h|r"):format(kind, linkId, kind, label)
     end)
     return out, n, runs
 end
 ns.LINK_RUN_SECONDS = 1800      -- a Run link acts for this long after its author posted it
 function ns.linkParse(link)
     local kind, id = tostring(link or ""):match("^addon:UDLBlackLedger:(%a+):(.+)$")
-    if kind and (ns.LINK_KINDS[kind] or ns.LINK_OWN[kind]) then return kind, id end
+    if kind and (ns.LINK_KINDS[kind] or ns.LINK_OWN[kind]) then
+        if kind == "Run" then
+            local who, tok = id:match("^([^:]+):(.+)$")
+            if who then return kind, who, tok end
+        end
+        return kind, id
+    end
 end
 -- 0.256.0 (Decide 234): a link the addon puts in its own chat lines. It never travels: ns.linkify does not make one
 -- from another player's words. "Settings, Window" in a line becomes a link that opens Settings there.
@@ -286,10 +320,21 @@ end
 -- The boss an Oath names, by the dungeon boss list.
 function ns.oathBoss(q)
     if not ns.bossNames then
+        local seen = {}
         ns.bossNames = {}
-        for _, d in pairs(ns.DUNGEON_BOSSES or {}) do
-            for _, b in ipairs(d.bosses or {}) do if #b >= 6 then ns.bossNames[#ns.bossNames+1] = b end end
+        local function add(b)
+            if type(b) == "string" and #b >= 6 and not seen[b] then
+                seen[b] = true
+                ns.bossNames[#ns.bossNames+1] = b
+            end
         end
+        for _, d in pairs(ns.DUNGEON_BOSSES or {}) do
+            for _, b in ipairs(d.bosses or {}) do add(b) end
+        end
+        for _, card in pairs(ns.BOSS_CARDS or {}) do
+            for _, b in ipairs(card.order or {}) do add(b) end
+        end
+        for _, b in ipairs({"Onyxia", "Lord Valthalak", "Ragnaros", "Nefarian", "Kel'Thuzad", "C'Thun", "Hakkar", "Ossirian the Unscarred"}) do add(b) end
         table.sort(ns.bossNames, function(a, b) if #a ~= #b then return #a > #b end return a < b end)
     end
     local text = tostring(q.name) .. " " .. table.concat(q.objectives or {}, " ")
@@ -342,10 +387,10 @@ function ns.shoppingList(ui, usesMana)
 end
 local function shopName(name)
     local s = tostring(name or "")
-    return cleanLink(s:match("%[(.-)%]") or s)
+    return utf8CutBytes(cleanLink(s:match("%[(.-)%]") or s), 60)
 end
 function ns.shoppingAdd(ui, name, usesMana)
-    name = shopName(name):sub(1, 60)
+    name = shopName(name)
     if name == "" then return nil, "empty" end
     ui.shopAdd = type(ui.shopAdd) == "table" and ui.shopAdd or {}
     local key = name:lower()
@@ -464,6 +509,7 @@ Gank marks	Shows or hides gank marks on the world map.
 Heartbeat	Chooses how loud the heartbeat is while enemies are near.
 Phylactery	Wager up to 20 Souls on one run beside a guildmate. It shows the rules first.
 Open Overlord	Opens the Overlord addon when it is installed.
+Toggle Overlord	Opens or closes the Overlord window when it is installed.
 Size	Chooses the size.
 Panels	Full panels, or compact ones that take less room.
 Layout	Chooses which War Room panels show and in what order.

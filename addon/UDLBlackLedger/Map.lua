@@ -449,9 +449,10 @@ function ns.newMapPainter(gm, api)
         world.size, mini.size = size, math.max(6, size - 2)
         if not showFlag then finish(world, 0); finish(mini, 0); painter.valid, painter.used = true, 0; return 0 end
         local names = api.showNames and api.showNames()
-        local used = 0
+        local used, attempted = 0, 0
         for name, p in pairs(gm.members) do
             if p.mapID and p.x and p.y then
+                attempted = attempted + 1
                 local slot = used + 1
                 local d, m = dot(world, slot), dot(mini, slot)
                 for j = 1, 2 do
@@ -463,11 +464,20 @@ function ns.newMapPainter(gm, api)
                 end
                 d.nameText:SetText(names and (ns.streamText and ns.streamText(name) or name) or "")
                 m.nameText:SetText("")
-                if pins:AddWorldMapIconMap(painter, d, p.mapID, p.x, p.y, api.HBD_SHOW_WORLD or 3) ~= false then
-                    if not skipMinimap and pins:AddMinimapIconMap(painter, m, p.mapID, p.x, p.y, false, false) == false then return false end
+                local wok = pins:AddWorldMapIconMap(painter, d, p.mapID, p.x, p.y, api.HBD_SHOW_WORLD or 3)
+                local mok = (wok ~= false) and (skipMinimap or pins:AddMinimapIconMap(painter, m, p.mapID, p.x, p.y, false, false) ~= false)
+                if wok ~= false and mok then
                     used = slot
+                else
+                    d:Hide(); m:Hide()
                 end
             end
+        end
+        if attempted > 0 and used == 0 then
+            finish(world, 0)
+            finish(mini, 0)
+            painter.valid = nil
+            return false
         end
         finish(world, used)
         finish(mini, skipMinimap and 0 or used)

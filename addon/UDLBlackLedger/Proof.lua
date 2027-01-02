@@ -50,8 +50,11 @@ end
 
 -- A capture's status: Failed, Captured, Submitted (evidence for its quest sent since) or Verified (Inner Council
 -- verified the quest). Verified comes only from Inner Council's judgment, never from the capture.
-function ns.proofStatus(db, r)
+function ns.proofStatus(db, r, since)
     if r.state ~= "Captured" then return r.state == "Pending" and "Waiting" or "Failed" end
+    since = tonumber(since) or tonumber(db and db.path and db.path.storedAt) or 0
+    local rAt = tonumber(r.at) or 0
+    if since > 0 and rAt >= 1000000000 and rAt < since then return "Captured" end
     local id = r.questId
     local j = id and db.judgments and db.judgments[id]
     if (j and j.status == "Verified") or (id and db.credits and db.credits[id]) then return "Verified" end
@@ -88,7 +91,7 @@ ns.RUN_PROOF_LATE = 180      -- seconds after its end a run may still get its pr
 function ns.runProofOf(db, rc)
     if type(rc) ~= "table" then return nil end
     local start = tonumber(rc.start) or 0
-    local last = start + ns.saneCount(rc.minutes) * 60 + 60
+    local last = tonumber(rc.ended) or (start + ns.saneCount(rc.minutes) * 60)
     for _, r in ipairs(ns.proofs(db)) do
         if type(r) == "table" and r.state == "Captured" then
             if r.run then
@@ -111,7 +114,8 @@ end
 -- Whether a run that just ended may get its proof now: a boss fell, it ended moments ago and no proof stands for it yet.
 function ns.runProofDue(db, rc, now)
     if type(rc) ~= "table" or #(rc.bosses or {}) == 0 then return false end
-    if (tonumber(now) or 0) - ((tonumber(rc.start) or 0) + ns.saneCount(rc.minutes) * 60) > ns.RUN_PROOF_LATE then return false end
+    local ended = tonumber(rc.ended) or ((tonumber(rc.start) or 0) + ns.saneCount(rc.minutes) * 60)
+    if (tonumber(now) or 0) - ended > ns.RUN_PROOF_LATE then return false end
     return ns.runProofOf(db, rc) == nil
 end
 -- What stands under My runs. way: "auto", "ask" or nil when the question has nowhere to show.

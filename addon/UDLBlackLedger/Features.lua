@@ -973,7 +973,7 @@ ns.addAlert({key = "wardenask", name = "Warden requests and approvals", feature 
 ns.addAlert({key = "wardenarrive", name = "A Warden reached you after your call", feature = "wardens", group = "PvP", sound = "horn", cooldown = 0})
 ns.addAlert({key = "wardensave", name = "You saved a member as a Warden", feature = "wardens", group = "PvP", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "omens", name = "Tonight's forecast of enemies, and last night's (Omens)", feature = "omens", group = "PvP", sound = "rush", cooldown = 0})
-ns.addAlert({key = "omencalm", name = "A zone's busiest hour is near (Bloodtide)", feature = "omens", group = "PvP", sound = "legendary", cooldown = 0})
+ns.addAlert({key = "omencalm", name = "A zone's busiest hour is near (Bloodtide)", feature = "omens", group = "PvP", sound = "legendary", cooldown = 900})
 ns.addAlert({key = "whispers", name = "New whispers and the Seventh Whisper", feature = "whispers", group = "Guild life", sound = "rush", cooldown = 0})
 ns.addAlert({key = "whisperdone", name = "Whispers kept", feature = "whispers", group = "Guild life", sound = "rush", cooldown = 0})
 ns.addAlert({key = "oracle", name = "A new prophecy to stake Souls on", feature = "oracle", group = "Guild life", sound = "rush", cooldown = 0})

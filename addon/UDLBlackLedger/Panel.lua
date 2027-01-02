@@ -1959,7 +1959,7 @@ card("intel", "Enemy intelligence", "Nearby enemies, threat, gank map, after-act
 card("souls", "Souls of the Slain", "Your Souls, soul rarity, the Codex, Myrkul's Hunger and guild fights")
 card("warfront", "War fronts", "Overlord's fronts, keeps and outposts, and who holds them")
 card("battlegrounds", "Battlegrounds", "Your recap after every match")
-card("runs", "Dungeons and raids", "Your runs, the guild's runs and fastest clears")
+card("runs", "Dungeons and raids", "Your runs, the guild's runs and best runs")
 card("bonedeck", "Bone Deck", "Dungeon rule cards for more Souls, and the Weekly Rite")
 card("whispers", "Whispers of Myrkul", "Three contracts a day, for Souls")
 card("bonegames", "Bone Games", "Prophecies staked with Souls, and the weekly Draft of guildmates")
@@ -2105,7 +2105,27 @@ G.attachLogButton = action(views.evidence, 156, 150, "Attach game log", function
     local block = (text ~= "" and "\n\n" or "") .. "Game log:\n" .. table.concat(lines, "\n")
     assert(#text + #block <= 12000, "Too much to attach. Shorten your description first")
     evidenceInput:SetText(text .. block)
+    G.attachedLog = G.attachedLog or {}
+    G.attachedLog[current()] = true
     return #lines .. " log entries attached. Inner Council can ask the guild members named in them to confirm." .. (G.mtAttachNote and G.mtAttachNote(lines) or "")
+end)
+G.once(function()
+    local orig = G.sendEvidenceText
+    G.sendEvidenceText = function(text, questId)
+        local res = orig(text, questId)
+        if res ~= "" and not res:find("\nGame log:\n", 1, true) and not G.featureOn("fulllog")
+            and G.attachedLog and questId and G.attachedLog[questId] then
+            local raw = tostring(text or "")
+            if raw:find("Game log:", 1, true) or raw:find("%[BL%-") then
+                local lines = ns.logLines(db, questId, db.path and db.path.storedAt or 0)
+                if #lines > 0 then
+                    local block = "\n\nGame log:\n" .. table.concat(lines, "\n")
+                    if #res + #block <= 12000 then res = res .. block end
+                end
+            end
+        end
+        return res
+    end
 end)
 
 G.sendButton = action(views.evidence, 0, 150, "Send evidence", function() return G.sendEvidence() end)
@@ -2183,6 +2203,10 @@ views.postnotice.post = action(views.postnotice, 0, 130, "Post notice", function
     local kind, why = ns.receiveHall(db, json, ns.decode(json), me, me, roster)
     assert(kind, why)
     courier.broadcast(json)
+    if G.ceremonySeason and db and db.seasons and db.seasons[G.ceremonySeason] then
+        db.seasons[G.ceremonySeason].posted = true
+    end
+    G.ceremonySeason = nil
     G.postNoticeInput:SetText("")
     G.noticeTitle:SetText("")
     G.noticeUntil:SetText("")
@@ -2629,9 +2653,9 @@ G.FIG_TALL = 44
 -- The words that say no: the button before one of these, in a pair, is a pop-up's main button.
 G.BOX_NO = {["Not now"] = true, ["Pass"] = true, ["Not yet"] = true, ["No thanks"] = true, ["Later"] = true, ["Not this time"] = true,
     ["Decline"] = true, ["Close"] = true, ["Remove"] = true}
-G.RUNS_PARTS = {{"all", "Everything"}, {"mine", "My runs"}, {"guild", "Guild runs"}, {"fastest", "Fastest clears"}}
-G.RUNS_HEADS = {mine = {"PLACE", "WHEN", "TIME", "BOSSES", "DEATHS", "WITH"}, guild = {"PLACE", "WHEN", "TIME", "BOSSES", "LED BY", "WITH"},
-    fastest = {"PLACE", "WHEN", "TIME", "BOSSES", "LED BY", "WITH"}}
+G.RUNS_PARTS = {{"all", "Everything"}, {"mine", "My runs"}, {"guild", "Guild runs"}, {"fastest", "Best runs"}}
+G.RUNS_HEADS = {mine = {"PLACE", "WHEN", "TIME", "BOSSES", "DEATHS", "WITH"}, guild = {"PLACE", "WHEN", "TIME", "BOSSES", "REPORTED BY", "WITH"},
+    fastest = {"PLACE", "WHEN", "TIME", "BOSSES", "REPORTED BY", "WITH"}}
 G.RUNS_COLS = {0, .26, .42, .53, .63, .81, 1}   -- where each column starts, as a share of the panel
 -- 0.257.0: My runs with its Proof column (switch runproof): the same six columns and the chip at the right.
 G.RUNS_PROOF_COLS = {0, .195, .375, .495, .585, .685, .875, 1}
@@ -2840,6 +2864,31 @@ end
 G.askHeading = label(views.ask, 0, "UDLFontNormalLarge")
 G.askRows = G.rowList(views.ask, -30, 8)
 G.askDetails = scrollText(views.ask, "UDLBlackLedgerAskScroll", -230, 72)
+function G.utf8Cut(value, maxLetters, maxBytes)
+    local s = tostring(value or "")
+    local i, n, len = 1, 0, #s
+    while i <= len do
+        local b = s:byte(i)
+        local step = 1
+        if b >= 240 then step = 4
+        elseif b >= 224 then step = 3
+        elseif b >= 192 then step = 2
+        end
+        if i + step - 1 > len then break end
+        if step > 1 then
+            local valid = true
+            for j = i + 1, i + step - 1 do
+                local cb = s:byte(j)
+                if not cb or cb < 128 or cb > 191 then valid = false; break end
+            end
+            if not valid then step = 1 end
+        end
+        if (maxLetters and n + 1 > maxLetters) or (maxBytes and i + step - 1 > maxBytes) then break end
+        n = n + 1
+        i = i + step
+    end
+    return s:sub(1, i - 1)
+end
 G.askBox = CreateFrame("EditBox", "UDLBlackLedgerAskBox", views.ask, "InputBoxTemplate")
 G.askBox:SetSize(400, 20)
 G.askBox:SetPoint("BOTTOMLEFT", views.ask, "BOTTOMLEFT", 6, 42)
@@ -2847,7 +2896,7 @@ G.askBox:SetAutoFocus(false)
 G.askBox:SetMaxLetters(200)
 G.askBox:SetScript("OnEscapePressed", G.askBox.ClearFocus)
 G.askIt = action(views.ask, 0, 140, "Ask", function()
-    local text = (G.askBox:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local text = G.utf8Cut((G.askBox:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", ""), 200, 800)
     assert(text ~= "", "Type your question in the box first.")
     assert(courier, "Not ready yet. Try again in a moment.")
     local id = ("%s-%x"):format(tostring(me):lower(), time())
@@ -2863,7 +2912,7 @@ G.askIt = action(views.ask, 0, 140, "Ask", function()
     return G.holdGuild() and ("Your question waits. " .. G.toldGuild() .. ". Answers appear here.") or "Your question is with every online guild member. Answers appear here."
 end)
 G.answerIt = action(views.ask, 144, 140, "Answer it", function()
-    local text = (G.askBox:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local text = G.utf8Cut((G.askBox:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", ""), 200, 800)
     assert(G.askSelected, "Choose a question first.")
     assert(text ~= "", "Type your answer in the box first.")
     assert(courier, "Not ready yet. Try again in a moment.")
@@ -3051,13 +3100,26 @@ G.heartButton = action(views.souls, 134, 150, "Heartbeat: Soft", function() retu
 
 -- War fronts screen: Overlord's front, keeps and outposts, when Overlord is installed.
 G.wfDetails = scrollText(views.warfront, "UDLBlackLedgerWarfrontScroll", -26, 40)
-G.wfOpen = action(views.warfront, 0, 150, "Open Overlord", function()
+G.wfOpen = action(views.warfront, 0, 150, "Toggle Overlord", function()
     local O = _G.Overlord
     assert(ns.warfrontReady(O), "Overlord is not running")
+    if type(O.UI) ~= "table" then error("Open Overlord from its own minimap button", 0) end
+    if type(O.UI.Show) == "function" then
+        local ok, res = pcall(O.UI.Show, O.UI)
+        assert(ok and res ~= false, "Open Overlord from its own minimap button")
+        return "Overlord opened."
+    end
+    local shownFn = type(O.UI.IsShown) == "function" and O.UI.IsShown or (type(O.UI.frame) == "table" and type(O.UI.frame.IsShown) == "function" and O.UI.frame.IsShown)
+    local shownSelf = type(O.UI.IsShown) == "function" and O.UI or O.UI.frame
+    if shownFn then
+        local okS, vis = pcall(shownFn, shownSelf)
+        if okS and vis then return "Overlord is already open." end
+    end
     -- Overlord's own window toggle (Overlord.UI:Toggle in Overlord Forever 2.9).
-    local toggled = type(O.UI) == "table" and type(O.UI.Toggle) == "function" and pcall(O.UI.Toggle, O.UI)
-    assert(toggled, "Open Overlord from its own minimap button")
-    return "Overlord opened."
+    local ok, res = false, false
+    if type(O.UI.Toggle) == "function" then ok, res = pcall(O.UI.Toggle, O.UI) end
+    assert(ok and res ~= false, "Open Overlord from its own minimap button")
+    return shownFn and "Overlord opened." or "Overlord window toggled."
 end)
 
 -- War Room: the PvP tab's hub (0.82.0). Each module adds a panel; the member picks, orders and sizes them.
@@ -3418,9 +3480,10 @@ G.seasonCouncil = {G.seasonName, G.seasonName.label, G.seasonCount, G.seasonCoun
         return "The season is set."
     end)}
 G.ceremonyButton = action(views.season, 412, 150, "Season-end notice", function()
-    local last = db.seasons[ns.season(G.serverNow()).n - 1]
+    local n = ns.season(G.serverNow()).n - 1
+    local last = db.seasons[n]
     assert(last and last.ceremony, "No season has ended yet")
-    last.posted = true
+    G.ceremonySeason = n
     G.openView("postnotice")
     G.postNoticeInput:SetText(last.ceremony)
     return "The season-end notice is in Post a notice. Edit it, then post."
@@ -4110,6 +4173,8 @@ ns.addTest({key = "crown", about = "The Crown of Bones on the War Room banner, w
     return "War Room shown with a sample Crown"
 end})
 ns.addTest({key = "phylactery", about = "The Phylactery's three alerts, its tracker line and its box", run = function()
+    assert(G.featureOn("phylactery"), "The Phylactery is off in Settings, Feature switches")
+    assert(G.soulsOn() or G.phylNow() ~= nil, "Souls are off in Settings, Souls of the Slain")
     G.alert("phylgrade", "Sample: Your Phylactery is full. 20 Souls back and 10 more", {force = true})
     G.alert("phylshatter", "Sample: Your Phylactery broke: you died. 20 Souls lost", {force = true})
     G.alert("phylback", "Sample: Your Phylactery: 20 Souls back, no bonus: no guildmate's addon confirmed the run", {force = true})
@@ -4309,7 +4374,7 @@ function G.refreshRuns()
             t.best and (t.best .. " min with " .. t.mostBosses .. " boss" .. (t.mostBosses == 1 and "" or "es")) or "-")
     end
     rows[#rows+1] = ""
-    rows[#rows+1] = "Guild records (fastest clear of each place):"
+    rows[#rows+1] = "Guild records (best run of each place):"
     local recs = ns.guildRecords(db)
     if #recs == 0 then rows[#rows+1] = "  None yet." end
     for _, g in ipairs(recs) do
@@ -4449,6 +4514,17 @@ G.bnYes = action(views.bonegames, 0, 86, "Stake Yes", function() return G.oracle
 G.bnNo = action(views.bonegames, 90, 86, "Stake No", function() return G.oracleStake(G.bnSelected(), "no", ns.ORACLE_STAKES[G.bnState.stake]) end)
 G.bnSouls = action(views.bonegames, 180, 86, "Stake: 10", function() G.bnState.stake = G.bnState.stake % #ns.ORACLE_STAKES + 1; refresh() end)
 G.bnDraft = action(views.bonegames, 270, 86, "Draft", function() local msg = G.draftPick(G.bnField:GetText()); G.bnField:SetText(""); return msg end)
+G.once(function()
+    local orig = G.oraclePost
+    G.oraclePost = function(kind, subject, days)
+        if kind == "ask" then
+            local s = tostring(subject or ""):gsub("^%s+", ""):gsub("%s+$", "")
+            if s ~= "" and not s:find("%?$") then s = s .. "?" end
+            assert(#s <= 120, "Keep the question to 120 letters or less")
+        end
+        return orig(kind, subject, days)
+    end
+end)
 G.bnPost = action(views.bonegames, 360, 110, "Post question", function() local msg = G.oraclePost("ask", G.bnField:GetText()); G.bnField:SetText(""); return msg end)
 G.bnSealYes = action(views.bonegames, 474, 86, "Seal Yes", function() return G.oracleSeal(G.bnSelected(), "yes") end)
 G.bnSealNo = action(views.bonegames, 564, 86, "Seal No", function() return G.oracleSeal(G.bnSelected(), "no") end)
@@ -4580,6 +4656,99 @@ ns.addTest({key = "groupquests", about = "The Group quests tracker and the Dunge
     return "Group quests shown with samples"
 end})
 -- Your dungeon group (0.145.0): a run's start and end, and its final boss.
+function G.copyFirstTable(t)
+    if type(t) ~= "table" then return nil end
+    local out = {}
+    for k, v in pairs(t) do
+        if type(v) == "table" then
+            local row = {}
+            for rk, rv in pairs(v) do
+                if type(rv) == "table" then
+                    local sub = {}
+                    for sk, sv in pairs(rv) do sub[sk] = sv end
+                    row[rk] = sub
+                else row[rk] = rv end
+            end
+            out[k] = row
+        else out[k] = v end
+    end
+    return out
+end
+function G.syncFirstRun(b)
+    if not (db and not G.practice and b) then return end
+    local r = ns.runs(db)
+    local a = r.active
+    if a then
+        a.myFirst = G.copyFirstTable(b.myFirst)
+        a.first = G.copyFirstTable(b.first)
+        local began = ns.runBegan(db, a.place, a.start, a.bosses)
+        local place = ns.placeKey(a.place, a.bosses)
+        if b.myFirst or next(b.first or {}) then
+            r.firstRun = {began = began, place = place, myFirst = G.copyFirstTable(b.myFirst), first = G.copyFirstTable(b.first)}
+        else
+            r.firstRun = nil
+        end
+    end
+end
+G.once(function()
+    local origBook, origTick, origHeard, origStart, origReset = G.groupBook, G.firstTick, G.firstHeard, G.groupRunStart, G.groupReset
+    G.groupBook = function()
+        local had = G.gp
+        local b = origBook()
+        if not had and db and not G.practice then
+            local r = ns.runs(db)
+            local a = r.active
+            if a then
+                if a.myFirst or next(a.first or {}) then
+                    b.myFirst = G.copyFirstTable(a.myFirst) or b.myFirst
+                    b.first = G.copyFirstTable(a.first) or b.first
+                elseif r.firstRun and r.firstRun.began == ns.runBegan(db, a.place, a.start, a.bosses) then
+                    b.myFirst = G.copyFirstTable(r.firstRun.myFirst) or b.myFirst
+                    b.first = G.copyFirstTable(r.firstRun.first) or b.first
+                end
+            end
+        end
+        return b
+    end
+    G.firstTick = function(kind)
+        local res = origTick(kind)
+        G.syncFirstRun(G.gp)
+        return res
+    end
+    G.firstHeard = function(name, tick)
+        origHeard(name, tick)
+        G.syncFirstRun(G.gp)
+    end
+    G.groupRunStart = function()
+        local r = db and not G.practice and ns.runs(db) or nil
+        local a = r and r.active or nil
+        local cont = a and ns.runContinues(db, a.place, a.start, a.bosses) ~= nil
+        local keepMy, keepFirst
+        if cont then
+            local b = G.gp
+            if b and (b.myFirst or next(b.first or {})) then
+                keepMy, keepFirst = G.copyFirstTable(b.myFirst), G.copyFirstTable(b.first)
+            elseif r and r.firstRun and r.firstRun.began == ns.runBegan(db, a.place, a.start, a.bosses) then
+                keepMy, keepFirst = G.copyFirstTable(r.firstRun.myFirst), G.copyFirstTable(r.firstRun.first)
+            end
+        elseif r then
+            r.firstRun = nil
+        end
+        origStart()
+        if cont and (keepMy or keepFirst) then
+            local b = G.groupBook()
+            b.myFirst = keepMy
+            b.first = keepFirst or {}
+            G.syncFirstRun(b)
+        end
+    end
+    G.groupReset = function()
+        if db and not G.practice and not ns.runs(db).active then
+            ns.runs(db).firstRun = nil
+        end
+        return origReset()
+    end
+end)
 G.oldGroupTrackRun = G.trackRun
 function G.trackRun()
     -- A practice run is walked with /bl practice run, not by where you stand. 0.260.0: /bl practice inside starts none.
@@ -4587,6 +4756,7 @@ function G.trackRun()
     local was = db and ns.runs(db).active
     G.oldGroupTrackRun()
     local a = db and ns.runs(db).active
+    if a and not G.gp and (a.myFirst or next(a.first or {}) or ns.runs(db).firstRun) then G.groupBook() end
     if a and a ~= was then pcall(G.groupRunStart) end
     if a then a.role = G.firstRole() end
 end
@@ -4597,6 +4767,8 @@ function G.finishRun()
 end
 G.oldGroupDungeonBoss = G.onDungeonBoss
 function G.onDungeonBoss(name)
+    local a = db and not G.practice and ns.runs(db).active
+    if a and not G.gp and (a.myFirst or next(a.first or {}) or ns.runs(db).firstRun) then G.groupBook() end
     pcall(G.groupBossDown, name)
     return G.oldGroupDungeonBoss(name)
 end
@@ -5567,6 +5739,7 @@ function G.refreshGuildMap()
     end
 end
 ns.addTest({key = "ghost", about = "A sample ghost on the Current run tracker and a sample fight played on the world map", run = function()
+    assert(G.featureOn("replay"), "Battle replay is off in Settings, Feature switches.")
     local now = time()
     local fight = {id = "sample", zone = "Arathi Highlands", mapID = (G.myMapSpot()) or 1417, at = now - 600, length = 60, kills = 2, deaths = 1,
         events = {{t = 15, kind = "kill", by = "Morth", enemy = "Gankor"}, {t = 30, kind = "death", by = "Bone", enemy = "Stabby"}, {t = 45, kind = "kill", by = "Morth", enemy = "Stabby"}},
@@ -6293,11 +6466,47 @@ views.judgments.revise = action(views.judgments, 144, 134, "Update evidence", fu
 end)
 
 -- Plan actions
+function G.restorePlanEpic()
+    if not db then return end
+    if G.planEpicDb ~= db then
+        G.planEpicDb = db
+        epicIndex = 0
+    end
+    if epicIndex == 0 then
+        local want = db.planEpic
+        if want == nil and db.myPlan and type(db.myPlan.json) == "string" then
+            local ok, d = pcall(ns.decode, db.myPlan.json)
+            if ok and type(d) == "table" and type(d.proposedEpicQuestId) == "string" then
+                want = d.proposedEpicQuestId
+            end
+        end
+        if type(want) == "string" and want ~= "" then
+            for i, id in ipairs(epicIds()) do
+                if id == want then epicIndex = i; break end
+            end
+        end
+    end
+end
+G.once(function()
+    local origTake, origRefresh = G.epicTake, refreshPlan
+    G.epicTake = function(i, row)
+        origTake(i, row)
+        if not row and db and not G.practice then
+            db.planEpic = epicIds()[epicIndex] or ""
+        end
+    end
+    refreshPlan = function()
+        G.restorePlanEpic()
+        return origRefresh()
+    end
+end)
 G.planSend = action(views.plan, 0, 190, "Send to Inner Council", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(not (G.planIsRecruit and G.planIsRecruit()), "Save your plan for now. Send it once Inner Council admits you as an Initiate.")
+    G.restorePlanEpic()
+    local chosenEpic = epicIds()[epicIndex]
     local json = ns.buildPlan({rank = planRank, character = me, mentor = mentorInput:GetText(),
-        epic = epicIds()[epicIndex], picks = (function()
+        epic = chosenEpic, picks = (function()
             local ids = {}
             for _, id in ipairs(ns.pickable(planRank)) do if G.planPicks()[id] then ids[#ids+1] = id end end
             return ids
@@ -6311,6 +6520,7 @@ G.planSend = action(views.plan, 0, 190, "Send to Inner Council", function()
     local draft = ns.decode(json)
     local recipients = ns.recipientsFor(draft, roster)
     assert(next(recipients), "No Inner Council members found in the guild roster")
+    if not G.practice then db.planEpic = chosenEpic or "" end
     db.myPlan = {json = json, draftId = draft.draftId, delivery = courier.post(json, recipients, "Path")}
     refresh()
     return "Path sent. It is delivered to each Inner Council member" .. (planRank == "Squire" and " and your Mentor" or "")
@@ -6502,7 +6712,35 @@ views.deeds.witnesses = action(views.deeds, 430, 140, "Ask witnesses", function(
     end, {allowRepeat = true})
 end)
 
+function G.syncCreditProposed()
+    if not db then return end
+    local open = {}
+    for _, e in pairs(db.seals or {}) do
+        if type(e) == "table" and not e.done and not e.withdrawn and e.schema == "udl.favor-credit" and type(e.json) == "string" then
+            local ok, inner = pcall(ns.decode, e.json)
+            if ok and type(inner) == "table" and inner.character and inner.questId then
+                open[ns.shortName(inner.character):lower() .. "|" .. tostring(inner.questId)] = true
+            end
+        end
+    end
+    for _, book in ipairs({db.petitions or {}, db.epics or {}, db.campaignDeeds or {}}) do
+        for _, e in pairs(book) do
+            if type(e) == "table" and e.creditProposed and not e.credit then
+                local k = e.character and e.questId and (ns.shortName(e.character):lower() .. "|" .. tostring(e.questId)) or nil
+                if not k or not open[k] then e.creditProposed = nil end
+            end
+        end
+    end
+end
+G.once(function()
+    local origDeeds = refreshDeeds
+    refreshDeeds = function()
+        G.syncCreditProposed()
+        return origDeeds()
+    end
+end)
 views.deeds.credit = action(views.deeds, 430, 140, "Authorize Favor", function()
+    G.syncCreditProposed()
     return G.guardedRun("deeds", petitionRows(), deedIndex, G.rowKey, refresh, function(row)
         assert(courier, "Not ready yet. Try again in a moment.")
         assert(myRank() == "Inner Council", "Only Inner Council authorizes Favor")
@@ -6580,14 +6818,31 @@ views.ranks.promote = action(views.ranks, 288, 160, "Record promotion", function
 end)
 
 -- Epic Quest actions (Mentor and Squire)
-views.epic.prev = action(views.epic, 0, 64, "Previous", function() epicIndexSel = epicIndexSel - 1; epicEditor:SetText(""); refresh() end)
-views.epic.next = action(views.epic, 68, 52, "Next", function() epicIndexSel = epicIndexSel + 1; epicEditor:SetText(""); refresh() end)
+G.once(function()
+    local origEpic = refreshEpic
+    refreshEpic = function()
+        local rows = epicRows()
+        local idx = G.keepPick("epic", rows, epicIndexSel, function(r) return r.draftId end)
+        local row = rows[idx]
+        local owner = row and (tostring(row.character or "") .. ":" .. tostring(row.draftId)) or nil
+        if G.draftField then
+            G.draftField(epicEditor, "epic", owner)
+            G.draftField(epicReference, "epicRef", owner)
+        end
+        return origEpic()
+    end
+end)
+views.epic.prev = action(views.epic, 0, 64, "Previous", function() epicIndexSel = epicIndexSel - 1; refresh() end)
+views.epic.next = action(views.epic, 68, 52, "Next", function() epicIndexSel = epicIndexSel + 1; refresh() end)
 views.epic.send = action(views.epic, 124, 250, "Send chapters to Inner Council", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(G.reviewer(), "Only Knights and Inner Council may send Mentor chapters")
     local row = epicRows()[epicIndexSel]
     assert(row and not row.own, "Choose a Squire you mentor")
     assert(not ns.chaptersStand(db.epics and db.epics[row.draftId]), "These chapters are approved. You send new ones only if Inner Council sends them back.")
+    local owner = tostring(row.character or "") .. ":" .. tostring(row.draftId)
+    if G.reviewCheck and rawget(epicEditor, "reviewKey") ~= nil then G.reviewCheck(epicEditor, "epic", owner) end
+    if G.reviewCheck and rawget(epicReference, "reviewKey") ~= nil then G.reviewCheck(epicReference, "epicRef", owner) end
     local entry = db.received[row.draftId]
     local chapters, benefit, evidence = parseEpicText(epicEditor:GetText())
     local json = ns.buildEpicCustomization(entry.decision, {mentor = me, chapters = chapters, benefit = benefit,
@@ -6596,7 +6851,12 @@ views.epic.send = action(views.epic, 124, 250, "Send chapters to Inner Council",
     local epic = ns.epicEntry(db, row.draftId, record)
     epic.customization, epic.status = json, "Customized"
     courier.post(json, ns.recipientsFor({schema = "udl.epic-customization"}, roster), "Epic Quest")
+    epicEditor:SetText("")
     epicReference:SetText("")
+    if db.typed then
+        db.typed["review:epic:" .. owner] = nil
+        db.typed["review:epicRef:" .. owner] = nil
+    end
     refresh()
     return "Epic Quest sent to Inner Council for approval."
 end)
@@ -6615,6 +6875,8 @@ views.epic.offer = action(views.epic, 378, 150, "Send offering", function()
     assert(courier, "Not ready yet. Try again in a moment.")
     local row = epicRows()[epicIndexSel]
     assert(row and row.own, "This is not your Epic Quest")
+    local owner = tostring(row.character or "") .. ":" .. tostring(row.draftId)
+    if G.reviewCheck and rawget(epicEditor, "reviewKey") ~= nil then G.reviewCheck(epicEditor, "epic", owner) end
     local epic = db.epics and db.epics[row.draftId]
     local reviewJson = epic and (epic.review or (type(epic.judgment) == "string" and ns.jsonPart(ns.jsonPart(epic.judgment, "packet") or "", "review")))
     assert(reviewJson, "Inner Council has not approved your trial yet")
@@ -6624,6 +6886,8 @@ views.epic.offer = action(views.epic, 378, 150, "Send offering", function()
     end
     epic.petition, epic.status, epic.judgment = ns.minify(json), "Offered", nil
     courier.post(json, ns.recipientsFor({schema = "udl.epic-petition"}, roster), "Epic offering")
+    epicEditor:SetText("")
+    if db.typed then db.typed["review:epic:" .. owner] = nil end
     refresh()
     return "Final offering sent to Inner Council."
 end)
@@ -8180,10 +8444,28 @@ end
 -- Key bindings: Capture proof and the Phylactery.
 _G.BINDING_NAME_UDLBLACKLEDGER_PROOF = "Capture proof for your current Oath"
 _G.BINDING_NAME_UDLBLACKLEDGER_PHYLACTERY = "Open the Phylactery"
+G.once(function()
+    local origProof, origPathQ, origAuto = G.proofQuestFor, G.pathQuest, G.autoProof
+    G.proofQuestFor = function(questId)
+        local info = origProof(questId)
+        if info and not (G.walkedPath and G.walkedPath()) then
+            info.rank = (G.huntRank and G.huntRank()) or (G.pathRank and G.pathRank()) or "Member"
+        end
+        return info
+    end
+    G.pathQuest = function(match)
+        if not (G.walkedPath and G.walkedPath()) then return nil end
+        return origPathQ(match)
+    end
+    G.autoProof = function(questId, why)
+        if not (G.walkedPath and G.walkedPath()) then return end
+        return origAuto(questId, why)
+    end
+end)
 function _G.UDLBlackLedger_CaptureProof(fromKey)
     if not G.guildOK() then print("|cffbb9a6eBlack Ledger:|r " .. tostring(G.guildWhy())) return end
     local prior = G.playFacts and G.proof
-    local ok, msg = pcall(function() return G.captureProof(db and db.path and current() or nil, "key") end)
+    local ok, msg = pcall(function() return G.captureProof(db and G.walkedPath() and current() or nil, "key") end)
     if G.playFacts and fromKey == true and ok and G.proof and G.proof ~= prior then pcall(G.actionSeen, "proofKey") end
     if type(msg) == "string" and msg ~= "" then print("|cffbb9a6eBlack Ledger:|r " .. (ok and msg or ns.plainError(msg))) end
 end
@@ -8527,11 +8809,24 @@ function G.chatFilter(self, event, msg, author, ...)
     if not G.guildOK() then return false end
     local changed
     if db and db.ui and G.readable(msg) and type(msg) == "string" and msg:find("[UDL ", 1, true) and G.featureOn("chatlinks") then
-        local ok, new, n, runs = pcall(ns.linkify, msg, G.readable(author) and type(author) == "string" and author or nil)
+        local now = time()
+        G.linkRunSeq = (G.linkRunSeq or 0) + 1
+        local tok = tostring(now) .. "-" .. G.linkRunSeq
+        local ok, new, n, runs = pcall(ns.linkify, msg, G.readable(author) and type(author) == "string" and author or nil, tok)
         if ok and n > 0 then msg, changed = new, true end
         if ok then
             G.linkRuns = G.linkRuns or {}
-            for _, id in ipairs(runs or {}) do G.linkRuns[ns.shortName(id):lower()] = time() end
+            for k, at in pairs(G.linkRuns) do
+                if type(at) ~= "number" or now - at > ns.LINK_RUN_SECONDS then G.linkRuns[k] = nil end
+            end
+            for _, key in ipairs(runs or {}) do
+                local who, rtok = key:match("^([^:]+):(.+)$")
+                if who then
+                    G.linkRuns[ns.shortName(who):lower() .. ":" .. rtok] = now
+                else
+                    G.linkRuns[ns.shortName(key):lower()] = now
+                end
+            end
         end
     end
     local block, m2 = G.oldEzChatFilter(self, event, msg, author, ...)
@@ -8539,6 +8834,26 @@ function G.chatFilter(self, event, msg, author, ...)
     if changed then return false, msg, author, ... end
     return block
 end
+G.once(function()
+    local origClick = G.linkClick
+    G.linkClick = function(link)
+        local kind, id, tok = ns.linkParse(link)
+        if kind == "Run" and tok then
+            if not G.guildOK() or not (db and G.featureOn("chatlinks")) then return nil end
+            G.can.links = (G.can.links or 0) + 1
+            local seen = G.linkRuns and G.linkRuns[ns.shortName(id):lower() .. ":" .. tok]
+            local msg
+            if ns.sameName(id, me) then msg = "That is your own run"
+            elseif not (seen and time() - seen <= ns.LINK_RUN_SECONDS) then msg = "This run link is not from " .. id .. " or is too old. Nothing was sent"
+            elseif C_PartyInfo and C_PartyInfo.RequestInviteFromUnit and pcall(C_PartyInfo.RequestInviteFromUnit, id) then msg = "Asked " .. id .. " for an invite"
+            elseif SendChatMessage and pcall(SendChatMessage, "Invite me to your run, please.", "WHISPER", nil, id) then msg = "Whispered " .. id .. " for an invite"
+            else msg = "Could not ask " .. id .. " for an invite" end
+            if msg then print("|cffbb9a6eBlack Ledger:|r " .. safeText(msg)) end
+            return msg
+        end
+        return origClick(link)
+    end
+end)
 G.once(function()
     if hooksecurefunc and SetItemRef then pcall(hooksecurefunc, "SetItemRef", function(link) pcall(G.linkClick, link) end) end
 end)
@@ -9171,14 +9486,19 @@ G.SLASH_FEATURE = {warroom = "warroom", wars = "wars", grounds = "grounds", seas
 function G.slashOff(word, rest)
     local key = G.SLASH_FEATURE[word]
     if word == "guide" and tostring(rest or ""):lower():find("pve", 1, true) then key = "pveguide" end
-    if word == "keys" and tostring(rest or ""):lower():match("^%s*repair") then key = "repairwarn" end
+    if word == "keys" or word == "attunements" then
+        local sub = tostring(rest or ""):lower():match("^%s*(%S*)")
+        if sub == "ready" then key = "readycheck"
+        elseif sub == "repair" then key = "repairwarn"
+        elseif sub == "briefing" or sub == "card" then key = "briefings" end
+    end
     if word == "setup" and tostring(rest or ""):match("^%s*$") then key = "setup" end
     local f = key and ns.FEATURE_BY[key]
     if not f or not db or not db.ui or G.featureOn(key) then return nil end
     return f.name .. (ns.guildOff(key) and ": turned off by Inner Council" or " is off. Turn on " .. f.name .. " in Settings, " .. (f.head or "Feature switches"))
 end
 SlashCmdList.UDLBLACKLEDGER = function(arg)
-    if type(arg) == "string" and arg:lower():match("^%s*check") then G.check(); return end
+    if type(arg) == "string" and arg:lower():match("^%s*check%s*$") then G.check(); return end
     local word, rest = tostring(arg or ""):match("^%s*(%S*)%s*(.-)%s*$")
     word = word:lower()
     if word == "practice" and not (G.canPractice and G.canPractice()) then word = "" end   -- to a member it is no command at all

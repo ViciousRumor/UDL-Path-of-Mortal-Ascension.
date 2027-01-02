@@ -770,7 +770,7 @@ function ns.myRaidAnswer(db, me, have, check, max, member, only)
 end
 
 -- One name for a boss, however it was typed.
-function ns.raidBoss(name) return (tostring(name or ""):gsub("^%s+", ""):gsub("%s+$", "")):lower() end
+function ns.raidBoss(name) return (clean(name):gsub("^%s+", ""):gsub("%s+$", "")):lower() end
 local function earlier(a, b)
     if a.l.at ~= b.l.at then return a.l.at < b.l.at end
     if a.key ~= b.key then return a.key < b.key end
@@ -1018,6 +1018,17 @@ function ns.raidRank(db, up, there, rankOf)
         if a.rank ~= b.rank then return (a.rank or 0) > (b.rank or 0) end
         return a.who < b.who
     end)
+    if up.rule == "dkp" and #rows > 0 then
+        local top = nil
+        for _, row in ipairs(rows) do
+            if not row.passes and row.score and (not top or row.score > top) then top = row.score end
+        end
+        for _, row in ipairs(rows) do
+            if (row.passes or not top or row.score ~= top) and not row.why:find("^Has ") then
+                row.why = "Has " .. row.note .. ", chosen by leader"
+            end
+        end
+    end
     return rows, ns.raidTie(rows, up), open
 end
 -- Edge 1: rank among equal scores, and the highest says why. Edge 2: guests after members, except under Loot Council.

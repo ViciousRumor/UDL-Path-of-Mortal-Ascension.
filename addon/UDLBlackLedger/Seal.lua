@@ -330,6 +330,16 @@ function ns.sealsLeft(entry, roster)
     return "All three seals are on it. It takes effect here once the seal of " .. tostring(ok and ns.reviewerOf(r) or "its maker") .. " arrives."
 end
 
+local freeProposed
+local function dropSeal(db, k)
+    local e = db.seals and db.seals[k]
+    if type(e) == "table" and not e.done and type(e.json) == "string" then
+        local ok, inner = pcall(ns.decode, e.json)
+        if ok and type(inner) == "table" then freeProposed(db, inner) end
+    end
+    if db.seals then db.seals[k] = nil end
+end
+
 ns.SEALS_OPEN_MAX = 200
 -- Keep a seal. When the seals are complete, act on the record exactly as if its maker had sent it.
 function ns.receiveSeal(db, record, sender, me, roster)
@@ -365,7 +375,7 @@ function ns.receiveSeal(db, record, sender, me, roster)
     if (tonumber(db.sealsPrunedAt) or 0) + 86400 < now then
         db.sealsPrunedAt = now
         for k, e in pairs(db.seals) do
-            if type(e) ~= "table" or (tonumber(e.receivedAt) or 0) + 30 * 86400 < now then db.seals[k] = nil end
+            if type(e) ~= "table" or (tonumber(e.receivedAt) or 0) + 30 * 86400 < now then dropSeal(db, k) end
         end
     end
     local key = fingerprint(record.record)
@@ -414,7 +424,7 @@ function ns.receiveSeal(db, record, sender, me, roster)
         elseif not e.done and not e.held and not e.withdrawn then
             local at = tonumber(e.receivedAt) or 0
             if at < cutoff and k ~= key then
-                db.seals[k] = nil
+                dropSeal(db, k)
             else
                 openRows[#openRows + 1] = {k = k, at = at}
             end
@@ -427,7 +437,7 @@ function ns.receiveSeal(db, record, sender, me, roster)
             if a.at ~= b.at then return a.at > b.at end
             return a.k < b.k
         end)
-        for i = ns.SEALS_OPEN_MAX + 1, #openRows do db.seals[openRows[i].k] = nil end
+        for i = ns.SEALS_OPEN_MAX + 1, #openRows do dropSeal(db, openRows[i].k) end
     end
     entry.to = {}
     for name in pairs(allowed) do entry.to[name] = true end
@@ -486,7 +496,7 @@ function ns.canWithdraw(entry, name, roster)
 end
 
 -- What waited on the proposal on this character's own screens is free again.
-local function freeProposed(db, r)
+freeProposed = function(db, r)
     if r.schema == "udl.favor-credit" then
         for _, book in ipairs({db.petitions or {}, db.epics or {}, db.campaignDeeds or {}}) do
             for _, e in pairs(book) do

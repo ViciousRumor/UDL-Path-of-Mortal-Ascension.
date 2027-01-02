@@ -18,8 +18,17 @@ local function trim(value)
     return (tostring(value or ""):gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
+local function letters(value)
+    local _, n = tostring(value or ""):gsub("[^\128-\191]", "")
+    return n
+end
+
 local function nonempty(value, limit)
     return type(value) == "string" and #value <= limit and value:find("%S") ~= nil
+end
+
+local function nonemptyText(value, limit)
+    return type(value) == "string" and letters(value) <= limit and #value <= limit * 4 and value:find("%S") ~= nil
 end
 
 -- The same roster names recur throughout a redraw. Bound this dictionary
@@ -326,7 +335,7 @@ function ns.buildMentorNote(planJson, mentor, text)
     assert(draft.rank == "Squire", "Mentor notes are for Squire Paths")
     assert(ns.sameName(draft.mentor, mentor), "Only the assigned Mentor can add a note")
     text = trim(text)
-    assert(text ~= "" and #text <= 4000, "Write a note for Inner Council (up to 4,000 characters)")
+    assert(text ~= "" and letters(text) <= 4000 and #text <= 16000, "Write a note for Inner Council (up to 4,000 characters)")
     return "{" .. table.concat({
         '"schema":"udl.ascension-mentor-note"', '"version":1',
         '"draft":' .. ns.minify(planJson),
@@ -341,8 +350,8 @@ function ns.buildDecision(planJson, noteJson, input)
     local draft = ns.checkPlan(ns.decode(planJson))
     assert(OUTCOMES[input.outcome], "Choose a decision")
     local reference, notes, reviewer = trim(input.reference), trim(ns.notesFor(input.notes, input.outcome)), trim(input.reviewer)
-    assert(reference ~= "" and #reference <= 4000, "Enter the Black Ledger reference")
-    assert(notes ~= "" and #notes <= 4000, "Write what must change, so the member knows")
+    assert(reference ~= "" and letters(reference) <= 4000 and #reference <= 16000, "Enter the Black Ledger reference")
+    assert(notes ~= "" and letters(notes) <= 4000 and #notes <= 16000, "Write what must change, so the member knows")
     assert(reviewer ~= "", "Reviewer name missing")
     if noteJson then
         assert(draft.rank == "Squire", "Only Squire Paths carry a Mentor note")
@@ -469,8 +478,8 @@ function ns.buildJudgment(petitionJson, input)
     local p = ns.checkPetition(ns.decode(petitionJson))
     assert(JUDGMENTS[input.outcome], "Choose a judgment")
     local reference, notes, reviewer = trim(input.reference), trim(ns.notesFor(input.notes, input.outcome)), trim(input.reviewer)
-    assert(reference ~= "" and #reference <= 4000, "Enter the Black Ledger reference")
-    assert(notes ~= "" and #notes <= 4000, "Write what must change, so the member knows")
+    assert(reference ~= "" and letters(reference) <= 4000 and #reference <= 16000, "Enter the Black Ledger reference")
+    assert(notes ~= "" and letters(notes) <= 4000 and #notes <= 16000, "Write what must change, so the member knows")
     assert(reviewer ~= "", "Reviewer name missing")
     local favor = input.outcome == "Verified" and ns.questFavor(p.questId, input.picks) or 0
     return "{" .. table.concat({
@@ -493,7 +502,7 @@ function ns.buildCredit(judgmentJson, input)
     local p = ns.checkPetition(deed.petition)
     local quest = ns.catalog[p.questId]
     local reference, reviewer = trim(input.reference), trim(input.reviewer)
-    assert(reference ~= "" and #reference <= 4000, "Enter the Black Ledger reference for the Favor")
+    assert(reference ~= "" and letters(reference) <= 4000 and #reference <= 16000, "Enter the Black Ledger reference for the Favor")
     assert(reviewer ~= "", "Reviewer name missing")
     return "{" .. table.concat({
         '"schema":"udl.favor-credit"', '"version":1',
@@ -545,6 +554,11 @@ function ns.recordDecision(db, json)
     db.received = db.received or {}
     local entry = db.received[key] or {plan = ns.jsonPart(ns.minify(json), "draft"), character = record.draft.character,
         rank = record.draft.rank, receivedAt = time(), asCouncil = true}
+    if ns.isUndo(entry.status, record.status) then
+        entry.undone = true
+    elseif record.status == "Approved" then
+        entry.undone = nil
+    end
     entry.decision, entry.status = ns.minify(json), record.status
     db.received[key] = entry
     return entry
@@ -779,16 +793,18 @@ local function applyWaitingNotes(db, key, held, roster, now, me)
                 local wDraft = wRec.draft
                 if type(wDraft) == "table" and pcall(ns.checkPlan, wDraft)
                     and wDraft.draftId == key and wDraft.rank == "Squire"
-                    and type(wRec.note) == "table" and type(wRec.note.text) == "string"
-                    and trim(wRec.note.text) ~= "" and #trim(wRec.note.text) <= 4000 then
-                    local wSender = wKey or w.sender
-                    local prevA, prevB = activeAliasA, activeAliasB
-                    activeAliasA, activeAliasB = senderAliasPair(roster, wSender, m, w.sender, me)
-                    local okMatch = ns.sameName(wRec.note.mentor, wSender) and ns.sameName(wDraft.mentor, wSender)
-                        and samePlanMember(roster, plan.character, wDraft.character) and ns.sameName(plan.mentor, wSender)
-                    activeAliasA, activeAliasB = prevA, prevB
-                    if okMatch then
-                        held.note, held.asCouncil = w.json, true
+                    and type(wRec.note) == "table" and type(wRec.note.text) == "string" then
+                    local nt = trim(wRec.note.text)
+                    if nt ~= "" and letters(nt) <= 4000 and #nt <= 16000 then
+                        local wSender = wKey or w.sender
+                        local prevA, prevB = activeAliasA, activeAliasB
+                        activeAliasA, activeAliasB = senderAliasPair(roster, wSender, m, w.sender, me)
+                        local okMatch = ns.sameName(wRec.note.mentor, wSender) and ns.sameName(wDraft.mentor, wSender)
+                            and samePlanMember(roster, plan.character, wDraft.character) and ns.sameName(plan.mentor, wSender)
+                        activeAliasA, activeAliasB = prevA, prevB
+                        if okMatch then
+                            held.note, held.asCouncil = w.json, true
+                        end
                     end
                 end
             end
@@ -955,7 +971,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
         if myRank ~= "Inner Council" then return nil, "not for this character" end
         if draft.rank ~= "Squire" then return nil, "only Squire Paths take a Mentor note" end
         local noteText = type(record.note.text) == "string" and trim(record.note.text) or ""
-        if noteText == "" or #noteText > 4000 then return nil, "invalid Mentor note" end
+        if noteText == "" or letters(noteText) > 4000 or #noteText > 16000 then return nil, "invalid Mentor note" end
         local key = draft.draftId
         -- 0.228.0: a Knight or Inner Council writes it, and the Mentor named in the Path this addon already holds.
         if senderRank ~= "Knight" and senderRank ~= "Inner Council" then return nil, "not written by a Knight" end
@@ -1011,6 +1027,11 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
             if keptIsNewer(entry.decision, record, roster) then return "decision", key end
             local why = ns.undoRefused(entry.status, record, sender, roster)
             if why then return nil, why end
+            if ns.isUndo(entry.status, record.status) then
+                entry.undone = true
+            elseif record.status == "Approved" then
+                entry.undone = nil
+            end
             entry.decision, entry.status = ns.minify(json), record.status
             return "decision", key
         end
@@ -1184,7 +1205,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
             and (quest.category == "Mandatory" or quest.category == "Elective")
             and nonempty(record.draftId, 200) and nonempty(record.character, 200)
             and type(auth) == "table" and auth.role == "Inner Council" and ns.sameName(auth.reviewer, sender)
-            and nonempty(record.deedReference, 4000)) then
+            and nonemptyText(record.deedReference, 4000)) then
             return nil, "invalid Favor credit"
         end
         if ns.sameName(record.character, me) then

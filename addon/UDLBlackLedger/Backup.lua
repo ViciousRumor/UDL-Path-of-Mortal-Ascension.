@@ -43,7 +43,7 @@ ns.SAVED_UI = {alerts = "table", features = "table", hidden = "table", notices =
     view = "string"}
 ns.SAVED_UI_OPT = {accent = "string", palette = "string", skinCorner = "number",
     skinCards = "boolean", skinIcons = "boolean", skinMotion = "boolean", skinShadow = "boolean"}
-ns.SAVED_WORDS = {chronicleLog = "string", mentor = "string", myMain = "string", rankEntry = "string", recruitLinesAt = "string", recruitLinesJson = "string",
+ns.SAVED_WORDS = {chronicleLog = "string", mentor = "string", myMain = "string", planEpic = "string", rankEntry = "string", recruitLinesAt = "string", recruitLinesJson = "string",
     udlRank = "string", courierSeq = "number", keptSeq = "number", lfgUntil = "number", recentHK = "number", sealsPrunedAt = "number", thanksTotal = "number"}
 -- The parts of those books that are tables. The book's own reader starts a missing one again.
 ns.SAVED_PARTS = {ads = "helped nights posts", avoid = "mine removed shared told", cap = "asked asks members", crown = "glory mine reclaims reigns status thefts",

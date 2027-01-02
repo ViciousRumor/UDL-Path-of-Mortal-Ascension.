@@ -133,11 +133,12 @@ function ns.bookLine(e)
     return when .. "  " .. who
 end
 
--- The log, newest first, for a name (part of one) and a kind, both optional.
-function ns.bookFilter(book, text, kind, limit)
+-- The log, newest first, for a name (part of one, or exact when exactMatch) and a kind, both optional.
+function ns.bookFilter(book, text, kind, limit, exactMatch)
     local out, find = {}, text and text ~= "" and text:lower() or nil
     for _, e in ipairs(book.log) do
-        if (not kind or e.kind == kind) and (not find or tostring(e.name):lower():find(find, 1, true)) then
+        local matched = not find or (exactMatch and ns.sameName(e.name, find) or not exactMatch and tostring(e.name):lower():find(find, 1, true))
+        if (not kind or e.kind == kind) and matched then
             out[#out+1] = e
             if limit and #out >= limit then break end
         end

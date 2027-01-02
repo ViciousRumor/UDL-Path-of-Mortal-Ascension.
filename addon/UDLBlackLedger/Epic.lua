@@ -13,9 +13,14 @@ local function trim(value)
     return (tostring(value or ""):gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
+local function letters(value)
+    local _, count = tostring(value or ""):gsub("[^\128-\191]", "")
+    return count
+end
+
 local function text(value, limit, message)
     value = trim(value)
-    assert(value ~= "" and #value <= limit, message)
+    assert(value ~= "" and letters(value) <= limit and #value <= limit * 4, message)
     return value
 end
 
@@ -187,6 +192,33 @@ function ns.chaptersStand(entry)
     return ok and type(review) == "table" and review.status == "Approved" or false
 end
 
+local function epicTimestamp(db, eid, e)
+    if type(e) == "table" then
+        for _, pair in ipairs({{e.credit, "authorization", "recordedAt"}, {e.judgment, "review", "recordedAt"},
+            {e.review, "review", "recordedAt"}, {e.customization, nil, "createdAt"}}) do
+            if type(pair[1]) == "string" then
+                local ok, obj = pcall(ns.decode, pair[1])
+                if ok and type(obj) == "table" then
+                    local holder = pair[2] and obj[pair[2]] or obj
+                    local ts = type(holder) == "table" and holder[pair[3]]
+                    if type(ts) == "string" and ts ~= "" then return ts end
+                end
+            end
+        end
+        if type(e.receivedAt) == "number" then return ns.timestamp(e.receivedAt) end
+    end
+    local dec = db.decisions and db.decisions[eid]
+    if type(dec) == "table" then
+        if type(dec.json) == "string" then
+            local ok, d = pcall(ns.decode, dec.json)
+            local ts = ok and type(d) == "table" and ((type(d.review) == "table" and d.review.recordedAt) or (type(d.draft) == "table" and d.draft.createdAt))
+            if type(ts) == "string" and ts ~= "" then return ts end
+        end
+        if type(dec.receivedAt) == "number" then return ns.timestamp(dec.receivedAt) end
+    end
+    return nil
+end
+
 -- Keep an Epic Quest record another character sent. Returns kind, key, or nil and the reason.
 function ns.receiveEpic(db, json, record, sender, me, roster)
     local senderRank = roster[sender] and roster[sender].rank
@@ -290,22 +322,30 @@ function ns.receiveEpic(db, json, record, sender, me, roster)
         if pkt then entry.petition = pkt end
         if not entry.review and rev then entry.review = rev end
         if not entry.customization and rev then entry.customization = ns.jsonPart(rev, "customization") end
+        local key = c.character:lower()
+        local shortKey = ns.shortName and ns.shortName(c.character):lower() or key
+        local m = db.members and (db.members[key] or db.members[shortKey])
+        local resetAt = m and type(m.resetAt) == "string" and m.resetAt ~= "" and m.resetAt or nil
         if undone then
             -- 0.254.0: the Arch Lich took the verification back.
             local any = false
-            for _, e in pairs(db.epics or {}) do
-                if type(e) == "table" and e.status == "Verified" and ns.sameName(e.character, c.character) then any = true; break end
+            for eid, e in pairs(db.epics or {}) do
+                if type(e) == "table" and e.status == "Verified" and ns.sameName(e.character, c.character) then
+                    local eAt = resetAt and eid ~= c.draftId and epicTimestamp(db, eid, e) or nil
+                    if not resetAt or eid == c.draftId or (eAt ~= nil and eAt >= resetAt) then any = true; break end
+                end
             end
             if ns.sameName(c.character, me) and db.path and db.path.rank == "Squire" and not any then db.epicVerified = nil end
-            local m = db.members and db.members[c.character:lower()]
             if m and not any then m.epicVerified = nil end
         end
         if record.status == "Verified" then
-            if ns.sameName(c.character, me) and db.path and db.path.rank == "Squire" then db.epicVerified = true end
-            db.members = db.members or {}
-            local key = c.character:lower()
-            db.members[key] = db.members[key] or {}
-            db.members[key].epicVerified = true
+            local judgAt = type(r.recordedAt) == "string" and r.recordedAt or ""
+            if not resetAt or (judgAt ~= "" and judgAt >= resetAt) then
+                if ns.sameName(c.character, me) and db.path and db.path.rank == "Squire" then db.epicVerified = true end
+                db.members = db.members or {}
+                db.members[key] = db.members[key] or {}
+                db.members[key].epicVerified = true
+            end
         end
         return "epic", c.draftId
     end

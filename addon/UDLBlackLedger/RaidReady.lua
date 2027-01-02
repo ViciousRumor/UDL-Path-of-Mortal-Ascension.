@@ -57,9 +57,10 @@ local function one(schema, part, feature, heard, read)
     end})
 end
 
+ns.PLAN_BOSSES = 25
 -- The bosses that need a flask. bosses: all of them in order, so the ones without can say: save it.
 one("udl.boss-flask", "flasks", "flaskcalls", "rrHeard", function(r)
-    local bosses, yes = names(r.bosses, 25), names(r.yes, 25)
+    local bosses, yes = names(r.bosses, ns.PLAN_BOSSES), names(r.yes, ns.PLAN_BOSSES)
     return bosses and yes and {bosses = bosses, yes = yes} or nil
 end)
 -- The resistance a boss needs.
@@ -143,8 +144,8 @@ function ns.raidEnds(db, event) local x = ns.pvePart(db, "ends")[event]; return 
 
 -- A raid's bosses in order: the confirmed list, then what the leader or the night's record named.
 function ns.eventBosses(db, e)
-    local out, have = {}, {}
-    local function add(list) for _, b in ipairs(list or {}) do if b ~= "" and not have[plain(b)] then have[plain(b)] = true; out[#out+1] = b end end end
+    local out, have, cap = {}, {}, ns.PLAN_BOSSES or 25
+    local function add(list) for _, b in ipairs(list or {}) do if #out < cap and b ~= "" and not have[plain(b)] then have[plain(b)] = true; out[#out+1] = b end end end
     local dungeon = ns.briefingDungeon(e.place)
     if dungeon then add(ns.briefingBosses(db, dungeon)) end
     add((ns.pvePart(db, "flasks")[e.id] or {}).bosses)

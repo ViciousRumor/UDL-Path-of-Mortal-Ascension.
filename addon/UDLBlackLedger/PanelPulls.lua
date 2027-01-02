@@ -171,8 +171,20 @@ end
 function G.bpPullEnd(won, now)
     local p, run = G.bpPull, db and ns.runs(db).active
     G.bpPull, G.bpSeen = nil, nil
-    if not (p and run and G.bpCounts()) then return end
     now = now or G.serverNow()
+    if p and p.game and G.rrPulling then
+        if G.bbPullEnd then pcall(G.bbPullEnd, p.boss, won) end
+        if run and run.kind == "raid" then ns.pullAdd(db, run.place, p.boss, p.at, now, won == true) end
+        G.rrPulling = nil
+    end
+    if won and G.gp and G.gp.breath then
+        local b = G.gp.breath
+        if not p or b.boss == "this boss" or ns.plainName(b.boss) == ns.plainName(p.boss) then
+            G.gp.breath = nil
+            if G.groupFrame and G.groupFrame:IsShown() and G.groupFrame.kind == "wipe" then G.groupFrame:Hide() end
+        end
+    end
+    if not (p and run and G.bpCounts()) then return end
     local x = ns.pullDone(db, run, p.boss, now - p.at, won, now)
     -- Right after a boss fight the game may still hide the names of your group, so a round that cannot start is tried again.
     G.bpDue = nil
@@ -183,7 +195,7 @@ end
 -- The game may not say when a boss fight starts. Then a pull is a fight with the boss in front of you.
 function G.bpWatch(now)
     local run, p = ns.runs(db).active, G.bpPull
-    if not run then G.bpPull, G.bpSeen = nil, nil return end
+    if not run then G.bpPull, G.bpSeen = nil, nil; if not G.inCombat then G.rrPulling = nil end return end
     if G.practice or not G.bpCounts() then return end
     if p then
         if G.inCombat or G.bpGroupFights() then p.idle = nil return end
@@ -205,8 +217,12 @@ end
 
 -- The Wipe breather ------------------------------------------------------------------------------------------------------------
 function G.bpRoundNow()
-    local r = G.gp and G.gp.breath
-    return r and G.bpOn("breather") and time() - r.at <= ns.WIPE_WINDOW and r.run == (ns.runs(db).active or {}).start and r or nil
+    local r, run = G.gp and G.gp.breath, db and ns.runs(db).active
+    if not (r and G.bpOn("breather") and time() - r.at <= ns.WIPE_WINDOW and run and r.run == run.start) then return nil end
+    for _, b in ipairs(run.bosses or {}) do
+        if ns.plainName(type(b) == "table" and b.name or b) == ns.plainName(r.boss) then return nil end
+    end
+    return r
 end
 -- One vote for each round of wipes. The wipe it follows is the one What went wrong asks about, in the same box.
 function G.bpRound(boss, wipes)

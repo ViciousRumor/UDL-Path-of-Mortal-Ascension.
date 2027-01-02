@@ -36,6 +36,28 @@ function ns.noteWarEvent(db, record, sender, now)
     end
     return a, b
 end
+local function runHasMember(g, name)
+    if not name or name == "" then return false end
+    if ns.sameName(g.by, name) then return true end
+    for _, n in ipairs(g.with or {}) do
+        if ns.sameName(n, name) then return true end
+    end
+    for n in pairs(g.reporters or {}) do
+        if ns.sameName(n, name) then return true end
+    end
+    return false
+end
+local function sameRunPlace(place, zone, bosses, bossName)
+    if not zone or zone == "" or not place or place == "" then return true end
+    if place == zone then return true end
+    if ns.placeKey then
+        local kp = ns.placeKey(place, bosses)
+        local kz = ns.placeKey(zone, bossName)
+        if kp == kz then return true end
+        return kp:lower():gsub("^the ", "") == kz:lower():gsub("^the ", "")
+    end
+    return place:lower():gsub("^the ", "") == zone:lower():gsub("^the ", "")
+end
 -- The guildmates whose shared records match one game log entry. Sorted names.
 function ns.matchFor(db, entry, me)
     local set = {}
@@ -48,13 +70,24 @@ function ns.matchFor(db, entry, me)
             end
         end
     elseif entry.kind == "boss" and type(entry.data) == "table" and entry.data.name then
+        local want = tostring(entry.data.name):lower()
         for _, g in ipairs(type(db.guildRuns) == "table" and db.guildRuns or {}) do
             local start = tonumber(g.start) or 0
             local stop = start + (tonumber(g.minutes) or 0) * 60 + ns.MATCH_BOSS_SLACK
             local has = false
-            for _, b in ipairs(g.bosses or {}) do if b == entry.data.name then has = true end end
-            if has and entry.t >= start - 60 and entry.t <= stop then
-                for name in pairs(g.reporters or {[tostring(g.by)] = true}) do
+            for _, b in ipairs(g.bosses or {}) do
+                if tostring(b):lower() == want then has = true; break end
+            end
+            if has and entry.t >= start - 60 and entry.t <= stop
+                and sameRunPlace(g.place, entry.zone, g.bosses, entry.data.name)
+                and runHasMember(g, me) then
+                local reps
+                if type(g.bossReporters) == "table" then
+                    reps = g.bossReporters[want] or g.bossReporters[entry.data.name] or {}
+                else
+                    reps = g.reporters or {[tostring(g.by)] = true}
+                end
+                for name in pairs(reps) do
                     if not ns.sameName(name, me) then set[short(name)] = true end
                 end
             end

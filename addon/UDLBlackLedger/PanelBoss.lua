@@ -152,7 +152,7 @@ end
 function G.bbDied()
     if G.practice or not G.bbOn("whatkills") then return end
     local place, boss = G.bbFighting()
-    if place then G.bbDeath = {place = place, boss = boss, at = time()} end
+    if place then G.bbDeath = {place = place, boss = boss, at = time(), serverAt = G.serverNow()} end
 end
 function G.bbReadDeath()
     local d = G.bbDeath
@@ -164,8 +164,8 @@ function G.bbReadDeath()
     d.tried = time()
     if not (C_DeathRecap and C_DeathRecap.GetRecapEvents) then G.bbDeath = nil return end
     local ok, list = pcall(C_DeathRecap.GetRecapEvents)
-    local fine, cause, stamp = pcall(ns.recapCause, ok and list, G.readable)
-    if not (fine and cause) or stamp ~= 0 and stamp == G.bbStamp then return end
+    local fine, cause, stamp = pcall(ns.recapCause, ok and list, G.readable, d.serverAt)
+    if not (fine and cause) or stamp ~= 0 and (stamp == G.bbStamp or d.serverAt and stamp > 1e9 and stamp < d.serverAt - (ns.RECAP_FRESH or 30)) then return end
     G.bbDeath, G.bbStamp, G.can.recapCause = nil, stamp, cause
     ns.deathAdd(db, d.place, d.boss, cause)
 end
@@ -191,9 +191,9 @@ end
 
 -- The quiz -------------------------------------------------------------------------------------------------------------------------
 function G.bbQuizBox(place, boss)
-    assert(G.bbOn("bossquiz"), G.pveOffLine("bossquiz"))
+    if not G.bbOn("bossquiz") then error(G.pveOffLine("bossquiz"), 0) end
     local list = ns.bossQuiz(db, place, boss)
-    assert(list, "No quiz for " .. boss .. ". Its card is empty or not confirmed yet")
+    if not list then error("No quiz for " .. boss .. ". Its card is empty or not confirmed yet", 0) end
     local q = {list = list, at = 1, right = 0}
     G.bbQuiz = q
     return G.pveBox({key = "bossquiz", title = "Boss quiz: " .. safeText(boss),

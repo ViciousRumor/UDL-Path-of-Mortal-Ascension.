@@ -321,35 +321,80 @@ local function cleared(place, bosses)
     for _, b in ipairs(bosses or {}) do if ns.isFinalBoss(place, b) then return true end end
     return false
 end
-local function starts(m, start)
+local function partySet(party)
+    if type(party) ~= "table" then return nil end
+    local set = {}
+    for k, v in pairs(party) do
+        if type(k) == "number" and type(v) == "string" and v ~= "" then
+            set[low(v)] = true
+        elseif type(k) == "string" and k ~= "" and v then
+            set[low(k)] = true
+        end
+    end
+    return next(set) and set or nil
+end
+local function runParty(by, with, reporters)
+    local set = {}
+    if type(by) == "string" and by ~= "" then set[low(by)] = true end
+    if type(with) == "table" then
+        for _, n in ipairs(with) do
+            if type(n) == "string" and n ~= "" then set[low(n)] = true end
+        end
+    end
+    if type(reporters) == "table" then
+        for n, v in pairs(reporters) do
+            if v and type(n) == "string" and n ~= "" then set[low(n)] = true end
+        end
+    end
+    return next(set) and set or nil
+end
+local function partiesOverlap(a, b)
+    for k in pairs(a) do if b[k] then return true end end
+    return false
+end
+local function starts(m, start, party)
     m.starts = type(m.starts) == "table" and m.starts or {}
-    for _, s in ipairs(m.starts) do if math.abs(s - start) < 600 then return true end end
+    m.parties = type(m.parties) == "table" and m.parties or {}
+    for i, s in ipairs(m.starts) do
+        if math.abs(s - start) < 600 then
+            local p = type(m.parties[i]) == "table" and m.parties[i] or nil
+            if not party or not p or partiesOverlap(party, p) then return true end
+        end
+    end
     return false
 end
 function ns.masteryBook(db)
     local b = ns.pvePart(db, "mastery")
     if not b.seeded then
         b.seeded = true
-        for i = #(db.guildRuns or {}), 1, -1 do local g = db.guildRuns[i]; ns.masteryAdd(db, g.place, g.bosses, #(g.with or {}), g.start) end
+        for i = #(db.guildRuns or {}), 1, -1 do
+            local g = db.guildRuns[i]
+            ns.masteryAdd(db, g.place, g.bosses, #(g.with or {}), g.start, runParty(g.by, g.with, g.reporters))
+        end
     end
     b.list = b.list or {}
     return b.list
 end
 -- Returns the place, and the new rank when this clear reached one.
-function ns.masteryAdd(db, place, bosses, with, start)
+function ns.masteryAdd(db, place, bosses, with, start, party)
     place = ns.placeKey(place, bosses)
     start = math.floor(tonumber(start) or 0)
     if (with or 0) < 1 or not cleared(place, bosses) or start <= 0 then return nil end
     local list = ns.masteryBook(db)
-    local m = list[place] or {n = 0, starts = {}}
-    if starts(m, start) then return nil end
+    local m = list[place] or {n = 0, starts = {}, parties = {}}
+    local pset = partySet(party)
+    if starts(m, start, pset) then return nil end
     list[place] = m
     local was = ns.masteryRank(m.n)
     m.n = m.n + 1
     local at = 1
     while m.starts[at] and m.starts[at] > start do at = at + 1 end
     table.insert(m.starts, at, start)
-    while #m.starts > ns.MASTERY_STARTS do table.remove(m.starts) end
+    table.insert(m.parties, at, pset or false)
+    while #m.starts > ns.MASTERY_STARTS do
+        table.remove(m.starts)
+        table.remove(m.parties)
+    end
     local rank = ns.masteryRank(m.n)
     return place, rank ~= was and rank or nil
 end
@@ -379,7 +424,7 @@ function ns.receiveRun(db, record, sender, roster, now)
     local kind, what, known, confirmed = receiveRun(db, record, sender, roster, now)
     record = confirmed or record
     if kind == "run" and not known and type(record.with) == "table" then
-        local place, rank = ns.masteryAdd(db, record.place, record.bosses, #record.with, record.start)
+        local place, rank = ns.masteryAdd(db, record.place, record.bosses, #record.with, record.start, runParty(record.by, record.with, record.reporters))
         if rank and ns.masteryRose then pcall(ns.masteryRose, db, place, rank) end
     end
     return kind, what

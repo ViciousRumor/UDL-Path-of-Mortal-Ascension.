@@ -2840,7 +2840,18 @@ G.slash.setup = function(rest)
     local run = ({save = function() return G.saveProfile(name) end, use = function() return G.useProfile(name) end,
         copy = G.copySetup, paste = function() G.openPasteSetup(); return "Paste a setup, then select Use this setup." end,
         reset = G.resetSetup, publish = G.publishGuildSetup, backup = function() ns.backupSettings(G.ownRecords(), time()); return "Your settings are backed up." end,
-        restore = G.restoreSettingsBackup})[verb] or function() G.setupAsk(true); return "Setup is open: two questions, then done." end
+        restore = G.restoreSettingsBackup})[verb]
+    if not run then
+        if verb == "" then
+            run = function()
+                if G.setupAsk(true) then return "Setup is open: two questions, then done." end
+                if G.setupDeferred then return "Setup will open when combat ends." end
+                return "Setup cannot open right now."
+            end
+        else
+            run = function() error("Use /bl setup, or /bl setup save, use, copy, paste, reset, publish, backup or restore", 0) end
+        end
+    end
     local ok, msg = pcall(run)
     print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", ""))
     return ok
@@ -2940,7 +2951,11 @@ G.slash.first = function(rest)
     -- 0.256.0 (Decide 233): /bl first steps opens First Steps. /bl first here and /bl first role are as before.
     if tostring(rest or ""):lower():match("^%s*steps%s*$") then return G.nameOpen("firststeps") end
     return say(G.firstTick, tostring(rest or ""):lower():find("role", 1, true) and "role" or "here") end
-G.slash.wipe = function(rest) if tostring(rest or ""):match("%d") then return say(G.wipeVote, rest:match("%d")) end return say(function() G.groupAsk("wipe", true); return "Pick one answer" end) end
+G.slash.wipe = function(rest)
+    local trimmed = tostring(rest or ""):match("^%s*(.-)%s*$")
+    if trimmed ~= "" then return say(G.wipeVote, trimmed) end
+    return say(function() G.groupAsk("wipe", true); return "Pick one answer" end)
+end
 G.slash.speed = function(rest) return say(G.speedCmd, rest) end
 G.slash.icon = function(rest) return say(G.iconCmd, rest) end
 G.slash.look = function(rest) return say(G.lookCmd, rest) end
@@ -3052,14 +3067,24 @@ end
 -- The PvE build: commands and samples (0.181.0).
 G.slash.raidloot = function(rest) local ok, msg = G.pveDo(G.rlCmd, rest) return ok and (msg ~= "" and msg or "raidloot") or nil end
 ns.addTest({key = "raidloot", about = "Raid loot rules: an item up with two rolls, and a line of the loot book", run = function()
-    G.rlNew(1, "srb", "Sample Blade", nil, "EV-sample", "Morth")
-    local up = G.rl
+    if G.rl and not G.rl.done and not G.rl.sample then
+        return "A raid loot roll is already active"
+    end
+    local up = G.rlNew(1, "srb", "Sample Blade", nil, "EV-sample", "Morth", true)
+    if up then up.sample = true end
     G.pveBox({key = "raiditem", title = "Sample Blade", line = "Loot rule: Soft Reserve with bonus", rows = function()
         return {{text = "You reserved it. Roll now"}, {buttons = {{"Roll", function() return "Sample: you rolled 64" end}, {"Pass", function() return "Sample: you pass" end, true}}},
             {text = "Morth: rolled 71 and 10 bonus"}, {text = "Vigil: rolled 64"}}
     end})
     G.alert("raidgiven", "Sample: Morth should get Sample Blade: Reserved it, rolled 71 and 10 bonus", {force = true})
-    C_Timer.After(20, function() if G.rl == up then G.rl = nil end; G.boxHide("raiditem") end)
+    C_Timer.After(20, function()
+        if G.rl == up then
+            G.rl = nil
+            G.boxHide("raiditem")
+        elseif not G.rl or G.rl.done or G.rl.sample then
+            G.boxHide("raiditem")
+        end
+    end)
     return "The item box shows a sample for 20 seconds"
 end})
 -- Raid planning (0.182.0).
@@ -3685,6 +3710,8 @@ function G.onDungeonBoss(name)
 end
 G.oldMdFinishRun = G.finishRun
 function G.finishRun()
+    local run = db and ns.runs(db).active
+    if run and (run.deaths or 0) > 0 then run.mdFell = true end
     pcall(G.mdRunEnds)
     return G.oldMdFinishRun()
 end

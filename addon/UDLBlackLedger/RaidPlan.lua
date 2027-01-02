@@ -96,8 +96,9 @@ end
 -- "over": more came than there are places. "small": too few for the raid. nil: it fits.
 function ns.raidFit(n, size) if n > size then return "over" elseif n > 0 and n < math.ceil(size * ns.RAID_SMALL) then return "small" end end
 
+ns.PLAN_BENCH = 80
 ns.addPveRecord("udl.raid-plan", {feature = "raidplan", keep = ns.PLAN_KEEP, heard = "rpPlanHeard", id = function(r) return r.event end, take = function(db, r, ctx)
-    local raid, bench, will = names(r.raid, 60, 40), names(r.bench, 80, 40), names(r.will, 80, 40)
+    local raid, bench, will = names(r.raid, 60, 40), names(r.bench, ns.PLAN_BENCH, 40), names(r.will, ns.PLAN_BENCH, 40)
     local size = tonumber(r.size)
     if not (base(r) and raid and bench and will and size and size >= 1 and size <= 40 and size == math.floor(size) and (r.groups == nil or type(r.groups) == "table" and #r.groups <= ns.PLAN_GROUPS)) then return nil, "invalid raid plan" end
     local groups = {}
@@ -154,11 +155,11 @@ function ns.benchOwed(db, name, before)
     for _, p in ipairs(list) do
         local at = ns.planPlace(p, name)
         if at == "raid" then break end
-        if at and not has(p.will, name) then owed = owed + (at == "bench" and 2 or 1) end
+        if at and not (has(p.will, name) or ns.willSit(db, p.event, name)) then owed = owed + (at == "bench" and 2 or 1) end
     end
     return owed
 end
-ns.addPveRecord("udl.raid-out", {feature = "raidplan", keep = 14 * 86400, heard = "rpHeard", id = function(r) return r.event end, take = function(db, r, ctx)
+ns.addPveRecord("udl.raid-out", {feature = "raidplan", keep = ns.PLAN_KEEP, heard = "rpHeard", id = function(r) return r.event end, take = function(db, r, ctx)
     if type(r.event) ~= "string" or r.event == "" or #r.event > 90 then return nil, "invalid record" end
     local all = ns.pvePart(db, "outs")
     for k, list in pairs(all) do trim(list, ctx.now); if not next(list) then all[k] = nil end end
@@ -182,23 +183,31 @@ local roster0 = ns.eventRoster
 function ns.eventRoster(db, event)
     local r = roster0(db, event)
     local p = db.pve and db.ui and event.id and ns.featureOn(db.ui, "raidplan") and ns.raidPlan(db, event.id)
-    if not p or #p.raid == 0 then return r end
+    local dungeonOnly = p and #p.raid == 0 and #p.groups > 0
+    if not p or (#p.raid == 0 and not dungeonOnly) then return r end
     -- Guests may arrive after the plan, or a leader may have an older
     -- addon. Keep the guest seats even when the plan names too many members.
     local guests = r.guests or {}
-    local seats, used = math.max(0, event.size - #guests), 0
+    local guestSeats = math.min(#guests, event.size)
+    local seats, used = math.max(0, event.size - guestSeats), 0
     r.roles, r.waiting = {Tank = 0, Healer = 0, Damage = 0}, 0
-    for _, g in ipairs(guests) do r.roles[g.role] = r.roles[g.role] + 1 end
+    for i, g in ipairs(guests) do
+        g.waiting = i > guestSeats or nil
+        if g.waiting then r.waiting = r.waiting + 1
+        else r.roles[g.role] = r.roles[g.role] + 1 end
+    end
     for _, s in ipairs(r.coming) do
-        s.waiting = used >= seats or ns.planPlace(p, s.character) ~= "raid"
+        local place = ns.planPlace(p, s.character)
+        local inPlan = dungeonOnly and type(place) == "number" or not dungeonOnly and place == "raid"
+        s.waiting = used >= seats or not inPlan
         if not s.waiting then used = used + 1 end
     end
     for _, s in ipairs(r.coming) do
-        if s.waiting and used < seats and ns.planPlace(p, s.character) == nil then used, s.waiting = used + 1, false end
+        if not dungeonOnly and s.waiting and used < seats and ns.planPlace(p, s.character) == nil then used, s.waiting = used + 1, false end
         if s.waiting then r.waiting = r.waiting + 1 else r.roles[s.role] = r.roles[s.role] + 1 end
     end
     if #guests > 0 then r.members = used end
-    r.confirmed = used + #guests
+    r.confirmed = used + guestSeats
     return r
 end
 
@@ -287,12 +296,15 @@ function ns.nightsLeft(db, now, realmNow)
     for id, x in pairs(ns.pvePart(db, "nights")) do
         local fresh = x.reset and x.reset > now or not x.reset and now - x.at < 7 * 86400
         if #x.left > 0 and fresh then
-            local planned
+            local retired, planned = false, nil
             for to, a in pairs(ns.pvePart(db, "again")) do
                 local e = db.events and db.events[to]
-                if a.of == id and a.starts >= realmNow and not (e and e.cancelled) then planned = a.starts end
+                if a.of == id and not (e and e.cancelled) then
+                    if ns.raidNight(db, to) then retired = true break end
+                    if a.starts >= realmNow then planned = a.starts end
+                end
             end
-            out[#out+1] = {night = x, planned = planned}
+            if not retired then out[#out+1] = {night = x, planned = planned} end
         end
     end
     table.sort(out, function(a, b)

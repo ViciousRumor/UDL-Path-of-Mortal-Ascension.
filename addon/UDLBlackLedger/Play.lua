@@ -76,10 +76,15 @@ ns.oldPlayRoster = ns.eventRoster
 function ns.eventRoster(db, event)
     local guests = ns.guestsOf(db, event.id)
     if #guests == 0 then local r = ns.oldPlayRoster(db, event); r.guests = guests; return r end
-    local view = setmetatable({size = math.max(0, event.size - #guests)}, {__index = event})
+    local guestSeats = math.min(#guests, event.size)
+    local view = setmetatable({size = math.max(0, event.size - guestSeats)}, {__index = event})
     local r = ns.oldPlayRoster(db, view)
-    for _, g in ipairs(guests) do r.roles[g.role] = r.roles[g.role] + 1 end
-    r.guests, r.members, r.confirmed = guests, r.confirmed, r.confirmed + #guests
+    for i, g in ipairs(guests) do
+        g.waiting = i > guestSeats or nil
+        if g.waiting then r.waiting = r.waiting + 1
+        else r.roles[g.role] = r.roles[g.role] + 1 end
+    end
+    r.guests, r.members, r.confirmed = guests, r.confirmed, r.confirmed + guestSeats
     return r
 end
 -- What your own guests need now: a reminder before the start, one question after it.

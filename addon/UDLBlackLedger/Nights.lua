@@ -580,12 +580,50 @@ function ns.lootAmount(text)
     if not name then return nil end
     return name, tonumber(id), tonumber(text:match("%]|h|r%s*[xX](%d+)")) or 1, text:find("|cff9d9d9d", 1, true) ~= nil or text:find("|cnIQ0:", 1, true) ~= nil
 end
+local NON_FISH_TYPES = {
+    Container = true, Recipe = true, Armor = true, Weapon = true, Quest = true,
+    Key = true, Money = true, Projectile = true, Quiver = true, Gem = true,
+    Glyph = true, Reagent = true, Permanent = true, ["Battle Pets"] = true,
+}
+local NON_FISH_SUBTYPES = {
+    Bag = true, Herb = true, Elemental = true, Cloth = true, Leather = true,
+    ["Metal & Stone"] = true, Parts = true, Devices = true, Explosives = true,
+    Enchanting = true, Junk = true, Holiday = true, Potion = true, Elixir = true,
+    Flask = true, Scroll = true, Bandage = true,
+}
+local NON_FISH_WORDS = {
+    "crate", "trunk", "chest", "lockbox", "strongbox", "junkbox", "footlocker",
+    "coffer", "bottle", "bag", "sack", "pouch", "clam", "bloated", "wreckage", "debris",
+}
+local NON_FISH_PREFIXES = {
+    "recipe:", "pattern:", "plans:", "schematic:", "formula:", "manual:", "design:", "technique:",
+}
+local function isFishLoot(name, id)
+    local info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    if info then
+        local ok, _, _, _, _, _, itemType, itemSubType = pcall(info, id or name)
+        if ok and type(itemType) == "string" and itemType ~= "" then
+            if NON_FISH_TYPES[itemType] then return false end
+            if type(itemSubType) == "string" and NON_FISH_SUBTYPES[itemSubType] then return false end
+        end
+    end
+    local low = tostring(name or ""):lower()
+    for _, prefix in ipairs(NON_FISH_PREFIXES) do
+        if low:sub(1, #prefix) == prefix then return false end
+    end
+    local padded = " " .. low .. " "
+    if padded:find("[^%a]box[^%a]") then return false end
+    for _, w in ipairs(NON_FISH_WORDS) do
+        if low:find(w, 1, true) then return false end
+    end
+    return true
+end
 -- fishing: the loot came up on your line.
 function ns.contestHit(count, text, fishing)
     local name, id, n, gray = ns.lootAmount(text)
     if not name then return 0 end
     local what, want, wantId = ns.contestWhat(count)
-    if what == "fish" then return fishing and not gray and n or 0 end
+    if what == "fish" then return fishing and not gray and isFishLoot(name, id) and n or 0 end
     if what == "ore" then return name:find(" Ore$") and n or 0 end
     return what == "item" and ns.sameItem(want, wantId, name, id) and n or 0
 end
@@ -753,7 +791,7 @@ function ns.bingoRun(rc)
     for _, b in ipairs(rc.bosses) do clear = clear or ns.isFinalBoss(rc.place, b) end
     if clear then
         out[1] = "clear:" .. ns.placeKey(rc.place, rc.bosses)
-        if (rc.deaths or 0) == 0 then out[#out+1] = "nodeath" end
+        if (rc.deaths or 0) == 0 and not rc.fell then out[#out+1] = "nodeath" end
         if #(rc.with or {}) >= 4 then out[#out+1] = "full" end
     end
     if rc.personalBest then out[#out+1] = "best" end

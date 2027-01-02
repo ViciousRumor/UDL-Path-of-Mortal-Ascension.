@@ -210,6 +210,20 @@ function ns.scribeNote(db, kind, x, sender, now)
         local text = t:find("^%%s the Rite") and t:format(opening(id, at), place, #party, table.concat(names, ", ")) or t:format(opening(id, at), #party, place, table.concat(names, ", "))
         return ns.sagaAdd(db, id, at, text, party, place)
     elseif kind == "run" then
+        if type(x) ~= "table" then return nil end
+        if type(x.bosses) == "table" then
+            if #x.bosses == 0 then return nil end
+            if type(x.place) == "string" and ns.DUNGEON_BOSSES and ns.dungeonName and ns.isFinalBoss then
+                local dn = ns.dungeonName(x.place, x.bosses)
+                if dn and ns.DUNGEON_BOSSES[dn] then
+                    local cleared = false
+                    for _, b in ipairs(x.bosses) do
+                        if ns.isFinalBoss(x.place, b) then cleared = true; break end
+                    end
+                    if not cleared then return nil end
+                end
+            end
+        end
         local seen = {}
         local function credit(n)
             local name = short(n)

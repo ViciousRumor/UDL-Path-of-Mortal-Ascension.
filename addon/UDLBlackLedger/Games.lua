@@ -26,10 +26,14 @@ ns.DRAFT_PICKED_SOULS = 2     -- for each team that drafted you
 ns.DRAFT_POINTS = {kills = 1, pack = 2, rites = 5, saves = 3, catches = 3, clears = 3}
 ns.DRAFT_SOULS_PER_POINT = 10 -- Souls earned for one point
 
+local function oracleWeek(at, closes)
+    return (at and closes and ns.mondayWeek and ns.mondayWeek(closes - 1) > ns.mondayWeek(at)) and "next week" or "this week"
+end
+
 ns.ORACLE_KINDS = {
-    bane = {name = "A fall", ask = function(subject) return ("Will %s fall this week?"):format(subject) end},
-    souls = {name = "Top Souls", ask = function(subject) return ("Will %s earn the most Souls this week?"):format(subject) end},
-    boss = {name = "A boss", ask = function(subject) return ("Will the guild kill %s this week?"):format(subject) end},
+    bane = {name = "A fall", ask = function(subject, at, closes) return ("Will %s fall %s?"):format(subject, oracleWeek(at, closes)) end},
+    souls = {name = "Top Souls", ask = function(subject, at, closes) return ("Will %s earn the most Souls %s?"):format(subject, oracleWeek(at, closes)) end},
+    boss = {name = "A boss", ask = function(subject, at, closes) return ("Will the guild kill %s %s?"):format(subject, oracleWeek(at, closes)) end},
     ask = {name = "A question", ask = function(subject) return subject end},
 }
 
@@ -46,6 +50,10 @@ function ns.isCouncil(roster, name)
     return false
 end
 function ns.buildGame(me, kind, fields, now)
+    if kind == "prophecy" and fields and fields.subject ~= nil then
+        local subj = tostring(fields.subject)
+        assert(#subj <= 120, fields.type == "ask" and "Keep the question to 120 letters or less" or "Keep the name to 120 letters or less")
+    end
     local parts = {'{"schema":"udl.bonegame","version":1,"by":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind)}
     for _, k in ipairs({"id", "type", "subject", "text", "side", "pick", "champion"}) do
         if fields and fields[k] ~= nil then parts[#parts+1] = ',"' .. k .. '":' .. ns.quote(tostring(fields[k]):sub(1, 120)) end
@@ -94,10 +102,18 @@ function ns.oracleAnswer(db, p, now)
         if p.fell and p.fell <= p.closes then return "yes" end
         if now >= p.closes then return "no" end
     elseif p.type == "boss" then
+        local want = tostring(p.subject):lower()
         for _, r in ipairs(db.guildRuns or {}) do
             local st = tonumber(r.start) or 0
-            if st >= p.at - 3600 and st <= p.closes then
-                for _, b in ipairs(r.bosses or {}) do if b:lower() == tostring(p.subject):lower() then return "yes" end end
+            local fallback = tonumber(r.ended) or (st + (tonumber(r.minutes) or 0) * 60)
+            if st >= p.at - 3600 then
+                for _, b in ipairs(r.bosses or {}) do
+                    if tostring(b):lower() == want then
+                        local bat = type(r.bossAt) == "table" and (tonumber(r.bossAt[b]) or tonumber(r.bossAt[want])) or nil
+                        local killedAt = bat or fallback
+                        if killedAt >= p.at - 3600 and killedAt <= p.closes then return "yes" end
+                    end
+                end
             end
         end
         if now >= p.closes then return "no" end
@@ -144,7 +160,7 @@ local function seal(db, p, result, by, now, me)
     if mine and not mine.paid then
         mine.paid = true
         out.won = mine.side == result
-        out.souls = out.won and math.floor(mine.souls * math.min(ns.ORACLE_MULT_MAX * 100, mine.mult) / 100 + 0.5) or 0
+        out.souls = out.won and math.floor(mine.souls * math.min(ns.ORACLE_MULT_MAX * 100, mine.mult) / 100) or 0
         out.staked = mine.souls
     end
     return out
@@ -169,7 +185,7 @@ function ns.oracleLine(p, now)
     if p.result then return ("%s %s. Yes %d, No %d Souls"):format(p.text, p.result == "yes" and "Yes" or "No", yes, no) end
     local by = ns.oracleStakeBy(p)
     return ("%s Yes %d, No %d Souls. Yes pays x%.1f, No x%.1f. %s"):format(p.text, yes, no, ns.oracleMult(p, "yes") / 100, ns.oracleMult(p, "no") / 100,
-        now < by and ("Stakes close in " .. ns.spanShort(by - now))
+        now <= by and ("Stakes close in " .. ns.spanShort(by - now))
         or now < p.closes and ("Stakes closed. Answer in " .. ns.spanShort(math.max(60, p.closes - now)))
         or ("Closed. Awaiting answer. Refund in " .. ns.spanShort(math.max(60, p.closes + ns.ORACLE_REFUND_DAYS * 86400 - now))))
 end
@@ -376,11 +392,11 @@ function ns.receiveGame(db, record, sender, roster, now, me)
         if not ns.isCouncil(roster, sender) then return nil, "only Inner Council posts a prophecy" end
         local id = tostring(record.id or "")
         local def = ns.ORACLE_KINDS[tostring(record.type or "")]
-        local subject = tostring(record.subject or ""):sub(1, 120)
+        local subject = tostring(record.subject or "")
         local closes = tonumber(record.closes) or 0
-        if id == "" or not def or subject == "" or closes <= at or closes > at + 8 * 86400 then return nil, "invalid prophecy" end
+        if id == "" or not def or subject == "" or #subject > 120 or closes <= at or closes > at + 8 * 86400 then return nil, "invalid prophecy" end
         if g.oracle[id] then return "game-none" end
-        g.oracle[id] = {id = id, by = by, type = record.type, subject = subject, text = def.ask(subject), at = at, closes = closes, stakes = {}}
+        g.oracle[id] = {id = id, by = by, type = record.type, subject = subject, text = def.ask(subject, at, closes), at = at, closes = closes, stakes = {}}
         return "game-prophecy", g.oracle[id]
     elseif kind == "refusal" then
         local p = g.oracle[tostring(record.id or "")]

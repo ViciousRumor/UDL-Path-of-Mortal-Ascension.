@@ -741,7 +741,7 @@ function G.refreshRosterBook()
         if m.onote and m.onote ~= "" then rows[#rows+1] = "Officer note: " .. safeText(m.onote) end
         rows[#rows+1] = ""
         rows[#rows+1] = "History:"
-        local list = ns.bookFilter(book, exact:lower(), nil, 40)
+        local list = ns.bookFilter(book, exact:lower(), nil, 40, true)
         if #list == 0 then rows[#rows+1] = "  Nothing recorded yet." end
         for _, e in ipairs(list) do rows[#rows+1] = "  " .. safeText(ns.bookLine(e)) end
     else

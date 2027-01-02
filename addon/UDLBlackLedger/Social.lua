@@ -471,13 +471,39 @@ function ns.lfgList(db, now, me)
 end
 
 -- Ask the guild ----------------------------------------------------------------------------------------
+local function utf8Cut(value, maxLetters, maxBytes)
+    local s = tostring(value or "")
+    local i, n, len = 1, 0, #s
+    while i <= len do
+        local b = s:byte(i)
+        local step = 1
+        if b >= 240 then step = 4
+        elseif b >= 224 then step = 3
+        elseif b >= 192 then step = 2
+        end
+        if i + step - 1 > len then break end
+        if step > 1 then
+            local valid = true
+            for j = i + 1, i + step - 1 do
+                local cb = s:byte(j)
+                if not cb or cb < 128 or cb > 191 then valid = false; break end
+            end
+            if not valid then step = 1 end
+        end
+        if n + 1 > maxLetters or (maxBytes and i + step - 1 > maxBytes) then break end
+        n = n + 1
+        i = i + step
+    end
+    return s:sub(1, i - 1)
+end
+
 function ns.buildQuestion(me, id, text, now)
     return '{"schema":"udl.question","version":1,"id":' .. ns.quote(id) .. ',"from":' .. ns.quote(me)
-        .. ',"text":' .. ns.quote(tostring(text):sub(1, 200)) .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
+        .. ',"text":' .. ns.quote(utf8Cut(text, 200, 800)) .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
 end
 function ns.buildAnswer(me, id, text, now)
     return '{"schema":"udl.answer","version":1,"id":' .. ns.quote(id) .. ',"from":' .. ns.quote(me)
-        .. ',"text":' .. ns.quote(tostring(text):sub(1, 200)) .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
+        .. ',"text":' .. ns.quote(utf8Cut(text, 200, 800)) .. ',"at":' .. ns.quote(ns.timestamp(now)) .. "}"
 end
 -- 0.256.0 (owner, Decide 247): one member gives a question three answers at most. A question holds twenty, as before.
 ns.ANSWERS_EACH, ns.ANSWERS_MOST = 3, 20
@@ -597,8 +623,10 @@ function ns.receiveSocial(db, json, record, sender, me, roster, now)
         local q = db.questions[record.id] or {answers = {}}
         -- 0.253.0: a question stays with the member who asked it, and one member fills only so many.
         if q.from and not ns.sameName(q.from, sender) then return nil, "that question belongs to another member" end
+        local qText = utf8Cut(record.text, 200, 800)
+        if qText == "" then return nil, "invalid question" end
         local qAt = (type(record.at) == "string" or type(record.at) == "number") and tostring(record.at):sub(1, 40) or nil
-        q.from, q.text, q.at, q.seen = ns.shortName(sender), record.text:sub(1, 200), qAt, q.seen or now
+        q.from, q.text, q.at, q.seen = ns.shortName(sender), qText, qAt, q.seen or now
         db.questions[record.id] = q
         local rows = {}
         for id, x in pairs(db.questions) do
@@ -615,7 +643,8 @@ function ns.receiveSocial(db, json, record, sender, me, roster, now)
         if not q then return nil, "unknown question" end
         -- 0.256.0: the three of a member that were written first stay, here and on every other addon. A fourth is refused.
         -- One written before those three takes the place of the last of them, also on a question that is full.
-        local text = record.text:sub(1, 200)
+        local text = utf8Cut(record.text, 200, 800)
+        if text == "" then return nil, "invalid answer" end
         local with = ns.answersKept(q.answers)
         for _, a in ipairs(with) do if a.from == ns.shortName(sender) and a.text == text then return "answer", record.id end end
         local new = {from = ns.shortName(sender), text = text, at = type(record.at) == "string" and record.at:sub(1, 40) or nil}

@@ -339,16 +339,17 @@ function G.groupGuildmates()
 end
 
 function G.proofQuestFor(questId)
+    local path = G.walkedPath()
     local q = questId and ns.catalog[questId]
     local b = q and ns.TREE_BRANCHES[ns.branchOf(q.activity)]
-    local rank = (db.path and db.path.rank) or G.huntRank() or "Member"
+    local rank = G.huntRank() or (path and path.rank) or "Member"
     return {questId = questId, questName = q and q.name or "General proof", branch = b and b.name or (q and q.category) or "No branch",
         character = me, rank = rank, code = G.featureOn("stampcode") and G.proofCode(questId) or nil}
 end
 
 -- The evidence code of a quest on your approved Path, made the first time it is asked for. nil off the Path.
 function G.proofCode(questId)
-    local path = db and db.path
+    local path = G.walkedPath()
     if not (path and path.id and questId) then return nil end
     local on = false
     for _, q in ipairs(path.quests or {}) do if q == questId then on = true end end
@@ -360,28 +361,98 @@ function G.proofCode(questId)
 end
 
 -- Whether a screenshot for this quest saved (Proof Capture).
-function G.hasCapture(questId)
-    for _, r in ipairs(ns.proofsFor(db, questId)) do if r.state == "Captured" then return true end end
+function G.hasCapture(questId, since)
+    since = tonumber(since) or tonumber(db and db.path and db.path.storedAt) or 0
+    for _, r in ipairs(ns.proofsFor(db, questId)) do
+        local at = tonumber(r.at) or 0
+        if r.state == "Captured" and (since <= 0 or at < 1000000000 or at >= since) then return true end
+    end
     return false
 end
 
--- What Send evidence sends: the code, and with Whole log at send, every game log line for the deed. Lines typed
--- to look like the addon's own are dropped first, so the log goes as the game recorded it and none can be left out.
-function G.sendEvidenceText(text, questId)
-    local kept = {}
-    for line in (tostring(text or "") .. "\n"):gmatch("([^\n]*)\n") do
-        if not line:find("^%s*%[BL%-") and line ~= "Game log:" then
-            line = line:gsub("%[BL%-LOG[^%]]*%]", ""):gsub("%[BL%-MATCH[^%]]*%]", "")
-            kept[#kept+1] = line
+function G.fitLogLines(lines, budget)
+    if type(lines) ~= "table" or #lines == 0 then return {}, false end
+    local full = table.concat(lines, "\n")
+    if #full <= budget then return lines, false end
+    local notice = "Older log lines omitted to fit."
+    local rem = budget - (#notice + 1)
+    if rem < 0 then
+        if budget >= #notice then return {notice}, true end
+        return {}, true
+    end
+    local headLines, logLines = {}, {}
+    for _, l in ipairs(lines) do
+        if l:find("^%[BL%-LOG ") then logLines[#logLines + 1] = l else headLines[#headLines + 1] = l end
+    end
+    local keptHead, used = {}, 0
+    for _, l in ipairs(headLines) do
+        local add = #l + (used > 0 and 1 or 0)
+        if used + add <= rem then
+            keptHead[#keptHead + 1] = l
+            used = used + add
         end
     end
-    text = table.concat(kept, "\n"):gsub("%s+$", "")
-    if not text:find("%S") then return "" end
-    text = G.withCode(text)
-    if not G.featureOn("fulllog") then return text end
-    local lines = ns.logLines(db, questId, db.path and db.path.storedAt or 0)
-    if #lines > 0 then text = text .. "\n\nGame log:\n" .. table.concat(lines, "\n") end
-    return text
+    local keptLogs = {}
+    for i = #logLines, 1, -1 do
+        local l = logLines[i]
+        local add = #l + (used > 0 and 1 or 0)
+        if used + add <= rem then
+            table.insert(keptLogs, 1, l)
+            used = used + add
+        else
+            break
+        end
+    end
+    local out = {}
+    for _, l in ipairs(keptHead) do out[#out + 1] = l end
+    out[#out + 1] = notice
+    for _, l in ipairs(keptLogs) do out[#out + 1] = l end
+    return out, true
+end
+
+function G.fitEvidenceText(text, questId)
+    local kept, rawSet, hadHeader = {}, {}, false
+    for line in (tostring(text or "") .. "\n"):gmatch("([^\n]*)\n") do
+        rawSet[line] = true
+        if line == "Game log:" then
+            hadHeader = true
+        elseif line == "Older log lines omitted to fit." then
+            -- dropped before re-fitting
+        elseif not line:find("^%s*%[BL%-") then
+            line = line:gsub("%[BL%-LOG[^%]]*%]", ""):gsub("%[BL%-MATCH[^%]]*%]", "")
+            kept[#kept + 1] = line
+        end
+    end
+    local body = table.concat(kept, "\n"):gsub("%s+$", "")
+    if not body:find("%S") then return "", false end
+    body = G.withCode(body)
+    local since = db and db.path and db.path.storedAt or 0
+    local realLines = ns.logLines(db, questId, since)
+    local attachLines = {}
+    if G.featureOn("fulllog") then
+        attachLines = realLines
+    else
+        local key = db and db.path and questId and (db.path.id .. "/" .. tostring(questId))
+        local attached = hadHeader or (key and G.attachedFor == key)
+        if attached then
+            for _, l in ipairs(realLines) do
+                if rawSet[l] then attachLines[#attachLines + 1] = l end
+            end
+        end
+    end
+    if #attachLines == 0 then return body, false end
+    local maxLen = ns.MAX_EVIDENCE or 12000
+    local prefix = "\n\nGame log:\n"
+    local fitted, trimmed = G.fitLogLines(attachLines, maxLen - #body - #prefix)
+    if #fitted == 0 then return body, trimmed end
+    return body .. prefix .. table.concat(fitted, "\n"), trimmed
+end
+
+-- What Send evidence sends: the code, and any attached or full game log lines for the deed. Lines typed
+-- to look like the addon's own are dropped first, so the log goes as the game recorded it and fits the limit.
+function G.sendEvidenceText(text, questId)
+    local out = G.fitEvidenceText(text, questId)
+    return out
 end
 
 -- The one line above the petition: what goes with it at send, and a warning when no proof was captured.
@@ -393,12 +464,19 @@ function G.evidenceSendLine(questId)
         if where then return where end
     end
     local parts = {}
+    local since = db and db.path and db.path.storedAt or 0
     if G.featureOn("fulllog") then
-        local n = #ns.logLines(db, questId, db.path and db.path.storedAt or 0)
-        parts[#parts+1] = n > 0 and ("At send: %d game log line%s with it."):format(n, n == 1 and " goes" or "s go") or "At send: no game log lines yet."
+        local lines = ns.logLines(db, questId, since)
+        local n = #lines
+        local fitted, trimmed = G.fitLogLines(lines, (ns.MAX_EVIDENCE or 12000) - 300)
+        if n > 0 and trimmed then
+            parts[#parts + 1] = ("At send: %d of %d game log lines go with it (shortened to fit)."):format(#fitted, n)
+        else
+            parts[#parts + 1] = n > 0 and ("At send: %d game log line%s with it."):format(n, n == 1 and " goes" or "s go") or "At send: no game log lines yet."
+        end
     end
-    if G.featureOn("nocapture") and not G.hasCapture(questId) then
-        parts[#parts+1] = ns.hueText("bad", "e07060") .. "No proof captured. You may still send.|r"
+    if G.featureOn("nocapture") and not G.hasCapture(questId, since) then
+        parts[#parts + 1] = ns.hueText("bad", "e07060") .. "No proof captured. You may still send.|r"
     end
     return #parts > 0 and table.concat(parts, " ") or "Proof to copy"
 end
@@ -460,7 +538,7 @@ end
 
 -- Auto capture when a deed the addon can see is done, for the matching quest on the Path. One shot every 20 seconds at most.
 function G.autoProof(questId, why)
-    if not (db and db.ui and db.ui.autoProof ~= false and db.path) then return end
+    if not (db and db.ui and db.ui.autoProof ~= false and G.walkedPath()) then return end
     if G.lastAutoProof and time() - G.lastAutoProof < 20 then return end
     G.lastAutoProof = time()
     pcall(G.captureProof, questId, why or "auto")
@@ -468,7 +546,8 @@ end
 
 -- The Path quest a detected deed belongs to: match(q) picks it.
 function G.pathQuest(match)
-    for _, id in ipairs(db and db.path and db.path.quests or {}) do
+    local path = G.walkedPath()
+    for _, id in ipairs(path and path.quests or {}) do
         local q = ns.catalog[id]
         if q and match(q, id) then return id end
     end
@@ -2129,6 +2208,21 @@ function refreshPlan()
         {"Mandatory", ("%d / %d"):format(pickedFavor, target.mandatory), ("%d of %d picked"):format(picked, rule.picks), pickedFavor >= target.mandatory},
         {"Sworn Oaths", ("%d / %d"):format(oathsFavor, target.oath), ("%d Oath%s chosen"):format(oaths, oaths == 1 and "" or "s"), oathsFavor >= target.oath},
     }
+    if planRank == "Squire" and (G.planEpicDb ~= db or epicIndex == 0) then
+        G.planEpicDb = db
+        local want = type(db.planEpic) == "string" and db.planEpic or nil
+        if want == nil and type(db.myPlan) == "table" and type(db.myPlan.json) == "string" then
+            local ok, d = pcall(ns.decode, db.myPlan.json)
+            if ok and type(d) == "table" and type(d.proposedEpicQuestId) == "string" then want = d.proposedEpicQuestId end
+        end
+        if want == "" then
+            epicIndex = 0
+        elseif type(want) == "string" then
+            local found = 0
+            for i, id in ipairs(epicIds()) do if id == want then found = i; break end end
+            epicIndex = found
+        end
+    end
     if planRank == "Squire" then
         local epic = ns.catalog[epicIds()[epicIndex]]
         cells[#cells+1] = {"Epic Quest", epic and "Proposed" or "Not chosen", epic and safeText(epic.name) or "", epic and "epic" or false}
@@ -2424,6 +2518,7 @@ function G.ensureReviewBoxes()
         return box == mentorNote or box == G.askBox or box == commentEditor
             or box == _G.UDLBlackLedgerOrderExamNote or box == _G.UDLBlackLedgerOrderMentorNote
             or box == _G.UDLBlackLedgerActivityReport or box == G.rvAnswer
+            or box == epicEditor or box == epicReference
     end
 end
 
@@ -2434,6 +2529,19 @@ function G.guardStep(btn, key)
     if not orig then return end
     btn:SetScript("OnClick", function(self, a1, a2)
         G.userPick(key)
+        if key == "epic" and not G.practice then
+            for _, box in ipairs({epicEditor, epicReference}) do
+                local old = box and rawget(box, "reviewKey")
+                if old and rawget(box, "reviewDb") == db then
+                    local text = G.typedOwn(box)
+                    if type(db.typed) ~= "table" then db.typed = {} end
+                    G.rememberDraft(old, text)
+                    db.typed[old] = text and #text <= 20000 and text or nil
+                    if G.typedMade then G.typedMade[old] = nil end
+                    box.reviewKey = nil
+                end
+            end
+        end
         return orig(self, a1, a2)
     end)
 end
@@ -2485,6 +2593,7 @@ function G.guardButton(btn, key, rowsFn, getIdx, setIdx, idFn, opts)
                 return false
             end
             if failed then return false end
+            if o and o.after then o.after(row, at) end
             if o and o.btnGuard and wantId ~= nil then
                 G.actedBtn = G.actedBtn or {}
                 G.actedBtn[self] = {listKey = key, key = wantId, gen = wantGen, at = G.pickNow()}
@@ -2504,22 +2613,62 @@ function G.findChildButton(parent, textLabel)
 end
 
 function refreshEpic()
+    G.ensureReviewBoxes()
     local rows = epicRows()
     epicIndexSel = G.keepPick("epic", rows, epicIndexSel, function(r) return r.draftId end)
     local row = rows[epicIndexSel]
     local function epicIdFn(r) return r.draftId end
     local function setEpic(at) epicIndexSel = at end
+    local function epicOwner(r) return r and (tostring(r.character or "") .. ":" .. tostring(r.draftId or "")) or nil end
+    local function clearEpicDraft(r)
+        local o = epicOwner(r)
+        if o and db and db.typed then
+            db.typed["review:epic:" .. o] = nil
+            db.typed["review:epicRef:" .. o] = nil
+        end
+        if o and G.typedMade then
+            G.typedMade["review:epic:" .. o] = nil
+            G.typedMade["review:epicRef:" .. o] = nil
+        end
+        if epicEditor then epicEditor.reviewKey = nil; epicEditor:SetText("") end
+        if epicReference then epicReference.reviewKey = nil; epicReference:SetText("") end
+        refreshEpic()
+    end
     G.guardStep(views.epic.prev, "epic")
     G.guardStep(views.epic.next, "epic")
-    G.guardButton(views.epic.send, "epic", epicRows, function() return epicIndexSel end, setEpic, epicIdFn, {btnGuard = true})
-    G.guardButton(views.epic.offer, "epic", epicRows, function() return epicIndexSel end, setEpic, epicIdFn, {btnGuard = true})
+    G.guardButton(views.epic.send, "epic", epicRows, function() return epicIndexSel end, setEpic, epicIdFn, {
+        btnGuard = true,
+        check = function(r)
+            local o = epicOwner(r)
+            G.reviewCheck(epicEditor, "epic", o)
+            G.reviewCheck(epicReference, "epicRef", o)
+        end,
+        after = clearEpicDraft,
+    })
+    G.guardButton(views.epic.offer, "epic", epicRows, function() return epicIndexSel end, setEpic, epicIdFn, {
+        btnGuard = true,
+        check = function(r) G.reviewCheck(epicEditor, "epic", epicOwner(r)) end,
+        after = clearEpicDraft,
+    })
     G.guardButton(views.epic.frameNext, "epic", epicRows, function() return epicIndexSel end, setEpic, epicIdFn, {allowRepeat = true})
     local epic = row and db.epics and db.epics[row.draftId] or {}
+    if row and not row.own and G.epicChoices[row.draftId] == nil and epic then
+        local qid = type(epic.questId) == "string" and epic.questId ~= "" and epic.questId or nil
+        if not qid and type(epic.customization) == "string" and epic.customization ~= "" then
+            local okC, c = pcall(ns.decode, epic.customization)
+            if okC and type(c) == "table" and type(c.questId) == "string" and c.questId ~= "" then qid = c.questId end
+        end
+        if qid then G.epicChoices[row.draftId] = qid end
+    end
     local mentorMode = row and not row.own
     local squireMode = row and row.own and (epic.status == "Approved" or ((epic.status == "Revision required" or epic.status == "Rejected") and (epic.petition or epic.judgment)))
     -- 0.254.0 (owner, Decide 205): approved chapters stand, so the Mentor's writing box is put away until they are sent back.
     local standing = mentorMode and ns.chaptersStand(epic)
     if standing then mentorMode = false end
+    local activeOwner = (mentorMode or squireMode) and epicOwner(row) or nil
+    local refOwner = mentorMode and activeOwner or nil
+    G.draftField(epicEditor, "epic", activeOwner)
+    G.draftField(epicReference, "epicRef", refOwner)
     epicRefLabel:SetShown(mentorMode or false)
     epicReference:SetShown(mentorMode or false)
     views.epic.send:SetShown(mentorMode or false)
@@ -2947,9 +3096,16 @@ function G.myrkulTick()
     local o = ns.omens(db)
     local nextHour = now - now % 3600 + 3600
     if nextHour - now <= ns.OMEN_CALM then
+        G.omenCalmSent = G.omenCalmSent or {}
+        local sent = G.omenCalmSent[o]
+        if not sent then sent = {}; G.omenCalmSent[o] = sent end
+        for k, exp in pairs(sent) do if exp < now then sent[k] = nil end end
         for zone in pairs(o.marked) do
-            if ns.omenAt(db, zone, nextHour).level >= 4 and ns.omenAt(db, zone, now).level < 4 then
-                G.alert("omencalm", ("Bloodtide warning: forecast in %s in %s"):format(zone, G.spanText(nextHour - now)), {subject = zone .. nextHour})
+            local key = zone .. "|" .. tostring(nextHour)
+            if not sent[key] and ns.omenAt(db, zone, nextHour).level >= 4 and ns.omenAt(db, zone, now).level < 4 then
+                if G.alert("omencalm", ("Bloodtide warning: forecast in %s in %s"):format(zone, G.spanText(nextHour - now)), {subject = zone .. nextHour}) then
+                    sent[key] = nextHour
+                end
             end
         end
     end
@@ -3123,10 +3279,22 @@ function G.inviteComing(e)
     assert(e and not e.cancelled, "Choose an event")
     assert(ns.sameName(e.organizer, me) or myRank() == "Inner Council" or G.rpJob(e.id, "invites"), "The organizer, Inner Council or the one with the Invites job invites")
     local r = ns.eventRoster(db, e)
+    local p = db.pve and db.ui and e.id and ns.featureOn(db.ui, "raidplan") and ns.raidPlan(db, e.id)
+    local dgOnly = p and #p.raid == 0 and #(p.groups or {}) > 0
+    local myGroup = dgOnly and ns.planPlace(p, me) or nil
     local names = {}
     for _, sgn in ipairs(r.coming) do
         local m, rk = ns.rosterEntry(roster, sgn.character)
-        if not sgn.waiting and not ns.sameName(rk or sgn.character, me) and (not m or m.online) then
+        local wait = sgn.waiting
+        if dgOnly then
+            local at = ns.planPlace(p, sgn.character)
+            if at == "bench" then
+                wait = true
+            elseif #p.groups > 1 and type(myGroup) == "number" and at ~= myGroup then
+                wait = true
+            end
+        end
+        if not wait and not ns.sameName(rk or sgn.character, me) and (not m or m.online) then
             local target = G.wowTarget(rk or sgn.character)
             if target then names[#names+1] = target end
         end
@@ -3346,7 +3514,7 @@ end
 
 function G.linkClick(link)
     if not G.guildOK() then return nil end
-    local kind, id = ns.linkParse(link)
+    local kind, id, token = ns.linkParse(link)
     if not kind or not (db and G.featureOn("chatlinks")) then return nil end
     G.can.links = (G.can.links or 0) + 1
     if kind == "Setting" then return G.settingOpen(id) end   -- 0.256.0 (Decide 234)
@@ -3367,12 +3535,17 @@ function G.linkClick(link)
         msg = "Bounties shows the bounty on " .. id
     else
         -- Only a run its own leader posted in chat, and not long ago: the click sends them a request.
-        local seen = G.linkRuns and G.linkRuns[ns.shortName(id):lower()]
-        if ns.sameName(id, me) then msg = "That is your own run"
-        elseif not (seen and time() - seen <= ns.LINK_RUN_SECONDS) then msg = "This run link is not from " .. id .. " or is too old. Nothing was sent"
-        elseif C_PartyInfo and C_PartyInfo.RequestInviteFromUnit and pcall(C_PartyInfo.RequestInviteFromUnit, id) then msg = "Asked " .. id .. " for an invite"
-        elseif SendChatMessage and pcall(SendChatMessage, "Invite me to your run, please.", "WHISPER", nil, id) then msg = "Whispered " .. id .. " for an invite"
-        else msg = "Could not ask " .. id .. " for an invite" end
+        local leader, key = id, token
+        if not key and type(id) == "string" and id:find(":", 1, true) then
+            leader, key = id:match("^([^:]+):(.+)$")
+        end
+        local base = ns.shortName(leader):lower()
+        local seen = G.linkRuns and (key and (G.linkRuns[base .. ":" .. key] or G.linkRuns[base .. "|" .. key]) or (not key and G.linkRuns[base]))
+        if ns.sameName(leader, me) then msg = "That is your own run"
+        elseif not (seen and time() - seen <= ns.LINK_RUN_SECONDS) then msg = "This run link is not from " .. leader .. " or is too old. Nothing was sent"
+        elseif C_PartyInfo and C_PartyInfo.RequestInviteFromUnit and pcall(C_PartyInfo.RequestInviteFromUnit, leader) then msg = "Asked " .. leader .. " for an invite"
+        elseif SendChatMessage and pcall(SendChatMessage, "Invite me to your run, please.", "WHISPER", nil, leader) then msg = "Whispered " .. leader .. " for an invite"
+        else msg = "Could not ask " .. leader .. " for an invite" end
     end
     if msg then print("|cffbb9a6eBlack Ledger:|r " .. safeText(msg)) end
     return msg
@@ -3866,7 +4039,8 @@ function G.sendEvidence()
     local treeOpen, why = G.gateFor(current())
     assert(treeOpen, why)
     assert(courier, "Not ready yet. Try again in a moment.")
-    local json = ns.exportPetition(ns.petition(db.path, current(), G.sendEvidenceText(evidenceInput:GetText(), current())))
+    local finalEv, trimmed = G.fitEvidenceText(evidenceInput:GetText(), current())
+    local json = ns.exportPetition(ns.petition(db.path, current(), finalEv))
     local recipients = ns.recipientsFor({schema = "udl.deed-petition"}, roster)
     local council = false
     for name in pairs(recipients) do if roster[name] and roster[name].rank == "Inner Council" then council = true end end
@@ -3880,11 +4054,14 @@ function G.sendEvidence()
         evidenceDrafts[evidenceKey] = nil
         if db.evidenceDrafts then db.evidenceDrafts[evidenceKey] = nil end
     end
+    local since = db and db.path and db.path.storedAt or 0
+    local missingCap = G.featureOn("nocapture") and not G.hasCapture(current(), since)
     refresh()
-    if G.featureOn("nocapture") and not G.hasCapture(current()) then
-        return "Evidence sent with no proof captured. Inner Council may ask you for a screenshot."
+    local trimNote = trimmed and " Older log lines were shortened to fit." or ""
+    if missingCap then
+        return "Evidence sent with no proof captured. Inner Council may ask you for a screenshot." .. trimNote
     end
-    return "Evidence sent to Inner Council and the Knights while online. Keep your proof ready."
+    return "Evidence sent to Inner Council and the Knights while online. Keep your proof ready." .. trimNote
 end
 
 -- The main button on Deed evidence follows the state: label and run, or nil to hide it.
@@ -3916,10 +4093,11 @@ function G.answerText(id)
     -- 0.234.0: two panels, the proofs of this quest and the answer. A check is a saved capture.
     local out = {"Your proofs:"}
     local proofs = ns.proofsFor(db, id)
+    local since = db and db.path and db.path.storedAt or 0
     if #proofs == 0 then out[#out+1] = "  None yet. Capture Proof takes a screenshot with a proof stamp." end
     for i, r in ipairs(proofs) do
         if i > 8 then break end
-        out[#out+1] = (r.state == "Captured" and "[x] " or "[ ] ") .. ("%s, %s, %s"):format(ns.displayDate(r.at, true), safeText(r.file), ns.proofStatus(db, r))
+        out[#out+1] = (r.state == "Captured" and "[x] " or "[ ] ") .. ("%s, %s, %s"):format(ns.displayDate(r.at, true), safeText(r.file), ns.proofStatus(db, r, since))
     end
     out[#out+1] = ""
     out[#out+1] = "Inner Council's answer:"
@@ -3927,8 +4105,50 @@ function G.answerText(id)
     return table.concat(out, "\n")
 end
 
+function G.wrapAttachLogButton()
+    local b = G.attachLogButton
+    if not b or b.udlLogFitWrapped then return end
+    b.udlLogFitWrapped = true
+    local orig = b:GetScript("OnClick")
+    b:SetScript("OnClick", function(self, ...)
+        local qid = current()
+        if not (qid and db and db.path) then return orig(self, ...) end
+        local lines = ns.logLines(db, qid, db.path.storedAt or 0)
+        if #lines == 0 then return orig(self, ...) end
+        local maxLen = ns.MAX_EVIDENCE or 12000
+        local raw = tostring(evidenceInput:GetText() or "")
+        local cleaned = {}
+        for line in (raw .. "\n"):gmatch("([^\n]*)\n") do
+            if not line:find("^%s*%[BL%-") and line ~= "Game log:" and line ~= "Older log lines omitted to fit." then
+                cleaned[#cleaned + 1] = line
+            end
+        end
+        local text = table.concat(cleaned, "\n"):gsub("%s+$", "")
+        local code = db.evidenceCodes and db.evidenceCodes[db.path.id .. "/" .. qid]
+        local codeReserve = (code and text:find("%S") and not ns.evidenceCodeIn(text)) and (#code + 18) or 0
+        local prefix = (text ~= "" and "\n\n" or "") .. "Game log:\n"
+        local full = prefix .. table.concat(lines, "\n")
+        if #text + #full + codeReserve <= maxLen then
+            G.attachedFor = db.path.id .. "/" .. qid
+            G.attachedLog = lines
+            return orig(self, ...)
+        end
+        local ok, msg = pcall(G.undoRun, "Attach game log", function()
+            local kept, trimmed = G.fitLogLines(lines, maxLen - #text - #prefix - codeReserve)
+            assert(#kept > 0, "Too much to attach. Shorten your description first")
+            evidenceInput:SetText(text .. prefix .. table.concat(kept, "\n"))
+            G.attachedFor = db.path.id .. "/" .. qid
+            G.attachedLog = kept
+            local note = trimmed and " Older log lines omitted to fit." or ""
+            return #kept .. " log entries attached. Inner Council can ask the guild members named in them to confirm." .. (G.mtAttachNote and G.mtAttachNote(kept) or "") .. note
+        end)
+        status:SetText(safeText(ok and (msg or "") or ns.plainError(msg)))
+    end)
+end
+
 -- The deed page: state chip on the heading, the next step, and the answer or the by-hand boxes.
 function G.drawDeedPage(id)
+    G.wrapAttachLogButton()
     if not G.answerDetails then return end
     local on = G.featureOn("deedpage")
     local quest = id and ns.catalog[id]
@@ -4033,6 +4253,7 @@ end
 -- about what they do has changed. A line is left out as its button was: Attach game log with Whole log at send, By hand
 -- with Website route folded off.
 function G.evidenceMore()
+    G.wrapAttachLogButton()
     local function press(b) return function() b:GetScript("OnClick")(b) end end
     local function tip(name) return ns.buttonHelp and ns.buttonHelp("evidence", name, name) or nil end
     local list = {}

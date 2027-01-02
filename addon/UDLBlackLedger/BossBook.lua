@@ -125,7 +125,7 @@ function ns.hideName(name)
     return ("%.0f"):format(h)
 end
 -- The cause in the game's death recap: the hit that killed, and the time of the last hit. entries: in any order, told by their time.
-function ns.recapCause(entries, readable)
+function ns.recapCause(entries, readable, at)
     readable = readable or function() return true end
     local last, best
     for _, e in ipairs(type(entries) == "table" and entries or {}) do
@@ -136,6 +136,7 @@ function ns.recapCause(entries, readable)
         end
     end
     if not best then return nil end
+    if at and last > 1e9 and last < at - (ns.RECAP_FRESH or 30) then return nil end
     if best.event:find("^SWING") then return "Melee hits", last end
     if best.event:find("^ENVIRONMENTAL") then
         local kind = readable(best.environmentalType) and tostring(best.environmentalType or "") or ""

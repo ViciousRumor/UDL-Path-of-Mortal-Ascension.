@@ -136,7 +136,8 @@ function ns.saveSignup(db, event, me, role, status, roster)
     local list = db.signups and db.signups[event.id]
     local old = list and (list[key] or (legacyKey ~= key and list[legacyKey]))
     local since = old and old.status == "Coming" and (old.since or old.signedAt) or nil
-    local json = ns.buildSignup(event, charName, role, status, "", nil, since, old and old.signedAt)
+    local clock = GetServerTime and GetServerTime() or time()
+    local json = ns.buildSignup(event, charName, role, status, "", clock, since, old and old.signedAt)
     local record = ns.decode(json)
     local kind, why = ns.receiveCalendar(db, json, record, me, me, roster)
     local saved = db.signups[event.id] and db.signups[event.id][key]
@@ -221,10 +222,16 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
         if old and old.signedAt >= record.signedAt then return "signup", record.eventId end
         local ev = db.events and db.events[record.eventId]
         local now = GetServerTime and GetServerTime() or time()
-        if ev and (ev.kind == ns.RACE_KIND or ev.kind == ns.CONTEST_KIND) and ev.from
-            and old and old.status == "Coming" and record.status ~= "Coming"
-            and (now >= ev.from or record.signedAt >= ns.timestamp(ev.from)) then
-            return nil, "cannot withdraw once the race or contest has started"
+        if ev and (ev.kind == ns.RACE_KIND or ev.kind == ns.CONTEST_KIND) and ev.from then
+            local started = ns.timestamp(ev.from)
+            if old and old.status == "Coming" and record.status ~= "Coming"
+                and (now >= ev.from or record.signedAt >= started) then
+                return nil, "cannot withdraw once the race or contest has started"
+            end
+            if (not old or old.status ~= "Coming") and record.status == "Coming"
+                and record.signedAt >= started then
+                return nil, "sign-ups close once the race or contest has started"
+            end
         end
         local since
         if record.status == "Coming" then

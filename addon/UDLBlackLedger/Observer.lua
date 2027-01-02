@@ -216,6 +216,10 @@ function ns.logLines(db, questId, since)
         end
     end
     local path = db.path
+    if kinds.kills and path and path.killsBaseline and db.logState and db.logState.kills then
+        head[#head+1] = ("[BL-KILLS] Honorable kills since this Path was approved: %d (lifetime %d)")
+            :format(db.logState.kills - path.killsBaseline, db.logState.kills)
+    end
     if ns.bondLogLines then
         for _, l in ipairs(ns.bondLogLines(db, questId, since)) do head[#head+1] = l end
     end
@@ -225,13 +229,9 @@ function ns.logLines(db, questId, since)
     if ns.proofLogLines then
         for _, l in ipairs(ns.proofLogLines(db, questId, since)) do head[#head+1] = l end
     end
-    if kinds.kills and path and path.killsBaseline and db.logState and db.logState.kills then
-        head[#head+1] = ("[BL-KILLS] Honorable kills since this Path was approved: %d (lifetime %d)")
-            :format(db.logState.kills - path.killsBaseline, db.logState.kills)
-    end
     local lines = {}
-    local startHead = math.max(1, #head - 59)
-    for i = startHead, #head do lines[#lines+1] = head[i] end
+    local keepHead = math.min(60, #head)
+    for i = 1, keepHead do lines[#lines+1] = head[i] end
     local room = 60 - #lines
     if room > 0 then
         local startLog = math.max(1, #logs - room + 1)

@@ -4756,12 +4756,13 @@ function G.bossCompute(active, mutate)
     elseif not G.inBattleground() and mutate then
         G.bossPick.inHunt = nil
     end
-    -- Inside a listed dungeon, the picker starts on it.
-    local inside = active and ns.dungeonName(active.place)
-    if inside and G.bossPick.run ~= active.start then
+    -- Inside a listed dungeon, the picker starts on it (and updates Lower -> Upper if an Upper boss falls).
+    local inside = active and ns.dungeonName(active.place, active.bosses)
+    local curPlace = places[(placeIdx - 1) % #places + 1]
+    if inside and (G.bossPick.run ~= active.start or (G.bossPick.inside ~= inside and not G.bossPick.manual and curPlace == G.bossPick.inside)) then
         bossIdx = 1
         for i, name in ipairs(places) do if name == inside then placeIdx = i end end
-        if mutate then G.bossPick.run, G.bossPick.place, G.bossPick.boss = active.start, placeIdx, bossIdx end
+        if mutate then G.bossPick.run, G.bossPick.inside, G.bossPick.manual, G.bossPick.place, G.bossPick.boss = active.start, inside, nil, placeIdx, bossIdx end
     end
     placeIdx = (placeIdx - 1) % #places + 1
     if mutate then G.bossPick.place = placeIdx end
@@ -9906,11 +9907,11 @@ function G.trackUnpin()
         if G.trackArrow then pcall(TomTom.RemoveWaypoint, TomTom, G.trackArrow) end
     end
     if db.ui.trackPin and G.trackPinMine() and C_Map and C_Map.ClearUserWaypoint then pcall(C_Map.ClearUserWaypoint) end
-    G.trackArrow, G.trackArrows, db.ui.trackPin = nil, nil, nil
+    G.trackArrow, G.trackArrows, G.trackHasPin, db.ui.trackPin = nil, nil, nil, nil
 end
 -- Sets the pin. first: you just chose this enemy, so it may take the place of a pin you set yourself. Later moves never do.
 function G.trackPlace(e, first)
-    if G.practice then return "practice" end
+    if G.practice then G.trackHasPin = false; return "practice" end
     local title = e.name .. ", seen near here"
     if TomTom and TomTom.AddWaypoint and (TomTom.RemoveWaypoint or not G.trackArrow) then
         if TomTom.RemoveWaypoint then G.trackUnpin() end
@@ -9920,6 +9921,7 @@ function G.trackPlace(e, first)
             G.trackArrows = G.trackArrows or {}
             if uid ~= nil then G.trackArrows[#G.trackArrows + 1] = uid end
             G.can.track = "TomTom"
+            G.trackHasPin = true
             return "tomtom"
         end
     end
@@ -9929,17 +9931,19 @@ function G.trackPlace(e, first)
             -- A pin that is gone from the map is nobody's: only one you set yourself stays.
             if not first and not G.trackPinMine() then
                 local there, _, read = ns.gameObject(C_Map.GetUserWaypoint)
-                if not read or there then return "yours" end
+                if not read or there then G.trackHasPin = false; return "yours" end
             end
             if ns.setMapPin(e) then
                 if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true) end
                 db.ui.trackPin = {mapID = e.mapID, x = e.x, y = e.y}
                 G.can.track = "map"
+                G.trackHasPin = true
                 return "map"
             end
         end
     end
     G.can.track = "none"
+    G.trackHasPin = false
     return nil
 end
 function G.trackSpot(e) return ("%s, %d, %d"):format(tostring(e and e.zone or ""), math.floor((tonumber(e and e.x) or 0) * 100 + .5), math.floor((tonumber(e and e.y) or 0) * 100 + .5)) end
@@ -9963,7 +9967,7 @@ function G.trackStart(name)
     db.ui.tracked, db.ui.trackedAt = e.name, e.at
     local how = G.trackPlace(e, true)
     if frame:IsShown() then refresh() end
-    return ("Tracking %s. %s near here: %s, by %s"):format(e.name, how and how ~= "practice" and "A pin marks the spot. Seen" or "Seen", G.trackSpot(e), e.by)
+    return ("Tracking %s. %s near here: %s, by %s"):format(e.name, (how == "tomtom" or how == "map") and "A pin marks the spot. Seen" or "Seen", G.trackSpot(e), e.by)
 end
 function G.trackStop()
     local name = db.ui.tracked
@@ -10029,7 +10033,13 @@ function G.sightRows(rows, go)
     local zones = ns.sightZones(db, now, G.zoneName(), ns.sightWanted(db, G.today()))
     local top = zones[1] and zones[1].rows[1] and zones[1].rows[1].e.name or nil
     G.pickMark("intel_top", top, top and 1 or nil)
-    if db.ui.tracked then rows[#rows+1] = "Tracking " .. safeText(db.ui.tracked) .. ". The pin is where a guildmate stood: seen near here."; rows[#rows+1] = "" end
+    if db.ui.tracked then
+        local hasPin = not G.practice and (G.trackHasPin == true or (G.trackHasPin == nil and ((G.can.track and G.can.track ~= "none") or (G.can.track == nil and db.ui.trackPin and G.trackPinMine()))))
+        rows[#rows+1] = hasPin
+            and ("Tracking " .. safeText(db.ui.tracked) .. ". The pin is where a guildmate stood: seen near here.")
+            or ("Tracking " .. safeText(db.ui.tracked) .. ". Seen near here (no map pin here).")
+        rows[#rows+1] = ""
+    end
     rows[#rows+1] = "Seen by the guild in the last 30 minutes:"
     if #zones == 0 then rows[#rows+1] = "  No enemy player seen yet." end
     local shown, all = 0, 0
@@ -11281,7 +11291,10 @@ function G.figCells(key)
         local open = 0
         local rows, rank = ns.bountyBoard(db, G.today(), G.serverNow())
         for _, b in ipairs(rows) do if rank(b) == 1 then open = open + 1 end end
-        return {{ns.warTotals(db, now - 7 * 86400).kills, "your honor kills, 7 days"}, {open, "bounties open"}, {#(G.kosNames()), "on Kill on Sight"}}
+        ns.kosSettle(db)
+        local kos = 0
+        for _ in pairs(ns.guildWar(db).kos) do kos = kos + 1 end
+        return {{ns.warTotals(db, now - 7 * 86400).kills, "your honor kills, 7 days"}, {open, "bounties open"}, {kos, "on Kill on Sight"}}
     elseif key == "souls" then
         local s = ns.souls(db)
         local cells = {{s.held, "Souls you hold"}, {ns.earnedSince(s, now - 7 * 86400), "earned in 7 days"}, {s.earned, "earned in all"}}
@@ -11707,7 +11720,8 @@ function G.worldpvpModern(wanted)
             local tip = {name, safeText((e.class or "Class unknown") .. (e.guild and (" <" .. e.guild .. ">") or ""))}
             if e.killedUs == 0 and e.kosNote and e.kosNote ~= "" then tip[#tip + 1] = safeText(e.kosNote)
             else
-                tip[#tip + 1] = ("Killed %d of us (%d member%s), we killed %d, %s"):format(e.killedUs, e.victims, e.victims == 1 and "" or "s", e.weKilled, all and "all told" or "this week")
+                local who = e.victims and (" (%d member%s)"):format(e.victims, e.victims == 1 and "" or "s") or ""
+                tip[#tip + 1] = ("Killed %d of us%s, we killed %d, %s"):format(e.killedUs, who, e.weKilled, all and "all told" or "this week")
                 if e.kosNote and e.kosNote ~= "" then tip[#tip + 1] = safeText(e.kosNote) end
             end
             local tagLine = ns.tagText(e.tags)
@@ -12629,6 +12643,7 @@ function G.pvpEnsureHooks()
 
     G.pvpWrapButton(G.bossPlaceButton, function()
         G.userPick("boss_mark")
+        G.bossPick.manual = true
         G.bossPick.place, G.bossPick.boss = G.bossPick.place + 1, 1
         refresh()
     end)

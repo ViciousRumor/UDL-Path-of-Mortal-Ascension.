@@ -194,6 +194,8 @@ function ns.noteWarEvent(db, record, sender, now)
         e.killedUs = e.killedUs + 1
         e.week[week].killedUs = e.week[week].killedUs + 1
         e.victims[short(sender)] = (e.victims[short(sender)] or 0) + 1
+        e.week[week].victims = e.week[week].victims or {}
+        e.week[week].victims[short(sender)] = (e.week[week].victims[short(sender)] or 0) + 1
         -- Fair-fight tags the member's own addon set (Recap.lua). Only known tags are kept.
         local tags = ns.cleanTags and ns.cleanTags(record.tags) or {}
         if #tags > 0 then
@@ -377,12 +379,21 @@ local function wantedRows(g, week, allTime, limit)
     limit = math.max(5, limit)
     local list = {}
     for name, e in pairs(g.enemies) do
-        local n = allTime and e.killedUs or ((e.week[week] or {}).killedUs or 0)
+        local wk = e.week and e.week[week]
+        local n = allTime and e.killedUs or (wk and wk.killedUs or 0)
         if n > 0 or g.kos[name] then
-            local victims = 0
-            for _ in pairs(e.victims or {}) do victims = victims + 1 end
+            local victims
+            if allTime then
+                victims = 0
+                for _ in pairs(e.victims or {}) do victims = victims + 1 end
+            elseif wk and wk.victims then
+                victims = 0
+                for _ in pairs(wk.victims) do victims = victims + 1 end
+            elseif n == 0 then
+                victims = 0
+            end
             list[#list+1] = {name = name, killedUs = n, victims = victims, kos = g.kos[name] ~= nil,
-                weKilled = allTime and e.weKilled or ((e.week[week] or {}).weKilled or 0), tagCount = ns.tagCount(e.tags)}
+                weKilled = allTime and e.weKilled or (wk and wk.weKilled or 0), tagCount = ns.tagCount(e.tags)}
         end
     end
     -- Kill on Sight names show too (December 17, 2026), even before they have killed anyone.

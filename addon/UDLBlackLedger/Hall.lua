@@ -171,12 +171,16 @@ end
 -- was posted), so it can shorten a notice's time and never lengthen it. One day of room: the stamp is the poster's own
 -- clock in UTC, and the realm's day may be the next one already.
 ns.NOTICE_TITLE_MOST = 60
+local function letters(value)
+    local _, count = tostring(value or ""):gsub("[^\128-\191]", "")
+    return count
+end
 local function realDay(day) return type(day) == "string" and day:match("^%d%d%d%d%-%d%d%-%d%d$") ~= nil and ns.shiftDay(day, 0) == day end
 function ns.noticeLastDay(postedAt) return ns.shiftDay(tostring(postedAt):sub(1, 10), ns.HALL_KEEP_DAYS + 1) end
 -- Why a notice's title or last day cannot stand, or nothing when they can. One rule for the writer and for every reader.
 function ns.noticeFault(record)
     local title, last = record.title, record.showUntil
-    if title ~= nil and not (type(title) == "string" and #title <= ns.NOTICE_TITLE_MOST and not title:find("%c")) then return "invalid notice title" end
+    if title ~= nil and not (type(title) == "string" and letters(title) <= ns.NOTICE_TITLE_MOST and #title <= ns.NOTICE_TITLE_MOST * 4 and not title:find("%c")) then return "invalid notice title" end
     if last ~= nil then
         if not realDay(last) then return "invalid notice end day" end
         if not (type(record.postedAt) == "string" and realDay(record.postedAt:sub(1, 10))) then return "invalid notice" end
@@ -192,7 +196,7 @@ end
 function ns.buildGuildNotice(input)
     local text = trim(input.text)
     assert(text ~= "", "Write the notice first")
-    assert(#text <= 600, "Keep the notice under 600 letters")
+    assert(letters(text) <= 600 and #text <= 2400, "Keep the notice under 600 letters")
     local at = ns.timestamp(input.clock)
     local id = input.id or ("GN-%s-%s"):format(key(input.author), at:gsub("[^%d]", ""))
     local parts = {'"schema":"udl.guild-notice"', '"version":1', '"id":' .. ns.quote(id),
@@ -201,7 +205,7 @@ function ns.buildGuildNotice(input)
     -- A withdrawal says only which notice leaves.
     local title = not input.withdrawn and trim(input.title):gsub("%s+", " ") or ""
     local last = not input.withdrawn and input.showUntil ~= "" and input.showUntil or nil
-    assert(#title <= ns.NOTICE_TITLE_MOST, "Keep the title to " .. ns.NOTICE_TITLE_MOST .. " letters")
+    assert(letters(title) <= ns.NOTICE_TITLE_MOST and #title <= ns.NOTICE_TITLE_MOST * 4, "Keep the title to " .. ns.NOTICE_TITLE_MOST .. " letters")
     if title ~= "" then parts[#parts+1] = '"title":' .. ns.quote(title) end
     if last ~= nil then
         assert(realDay(last), "Pick the last day from the calendar")
@@ -403,7 +407,7 @@ function ns.receiveHall(db, json, record, sender, me, roster)
         return "hello", sender
     elseif record.schema == "udl.guild-notice" then
         if not (type(record.id) == "string" and type(record.text) == "string" and type(record.postedAt) == "string"
-            and #record.text <= 600) then
+            and letters(record.text) <= 600 and #record.text <= 2400) then
             return nil, "invalid notice"
         end
         -- 0.257.0: a title too long or not words, and a last day that is no day or past the keeping time, are refused whole.

@@ -746,6 +746,7 @@ function G.isReviewBox(box)
     return box == decisionNotes or box == referenceInput or box == deedNotes or box == deedReference
         or box == G.noteText or box == G.noteRef or box == trialNotes or box == trialReference
         or box == mentorNote or box == rankReference or box == rankMentor
+        or box == epicEditor or box == epicReference
         or box == G.askReply or box == G.rankRef
         or rawget(box, "reviewKey") ~= nil
 end
@@ -753,7 +754,7 @@ function G.pickNow()
     return GetTime and GetTime() or time()
 end
 function G.clearPicks()
-    G.picks, G.actedPick, G.actedBtn, G.userPicked, G.premadeInvAt = {}, {}, {}, {}, {}
+    G.picks, G.actedPick, G.actedBtn, G.userPicked, G.premadeInvAt, G.attachedLog, G.ceremonySeason = {}, {}, {}, {}, {}, nil, nil
 end
 function G.userPick(key)
     if not key then return end
@@ -1291,7 +1292,16 @@ function G.walkedPath()
 end
 
 function G.epicFramework(row)
+    if not row or not row.draftId then return nil end
     if G.epicChoices[row.draftId] ~= nil then return G.epicChoices[row.draftId] or nil end
+    local epic = db and db.epics and db.epics[row.draftId]
+    if epic then
+        if type(epic.questId) == "string" and epic.questId ~= "" then return epic.questId end
+        if type(epic.customization) == "string" and epic.customization ~= "" then
+            local okc, c = pcall(ns.decode, epic.customization)
+            if okc and type(c) == "table" and type(c.questId) == "string" and c.questId ~= "" then return c.questId end
+        end
+    end
     local entry = db.received and db.received[row.draftId]
     local ok, d = pcall(ns.decode, entry and entry.decision or "")
     return ok and d.draft and d.draft.proposedEpicQuestId or nil
@@ -2314,7 +2324,7 @@ function G.runTest(word)
     if trial then
         trial.active,trial.ok,trial.answered=false,ok and 1 or 0,ok and type(msg)=="string" and msg~="" and 1 or 0
     end
-    print("|cffbb9a6eBlack Ledger:|r test " .. word .. ": " .. (ok and tostring(G.practiceHush(msg) or "shown") or ("failed: " .. tostring(msg))))
+    print("|cffbb9a6eBlack Ledger:|r test " .. word .. ": " .. (ok and tostring(G.practiceHush(msg) or "shown") or ("failed: " .. tostring(msg):gsub("^.-:%d+: ", ""))))
     return ok
 end
 
@@ -3135,6 +3145,18 @@ end
 function G.leaveNow()
     pcall(G.undoSettle)
     if G.pveTick then pcall(G.pveTick, true) end
+    if db and db.lfgStay and not G.practice then
+        local s = db.lfgStay
+        db.lfgStay, db.lfgUntil, db.lfgTold = nil, nil, nil
+        if courier and me then
+            if type(courier.queue) == "table" then
+                for i = #courier.queue, 1, -1 do
+                    if courier.queue[i] and courier.queue[i].about == "lfg" then table.remove(courier.queue, i) end
+                end
+            end
+            pcall(courier.broadcast, ns.buildLfg(me, s.kind or (db.ui and db.ui.lfgKind) or "Anything", s.note or "", 0))
+        end
+    end
     local run = db and ns.runs(db).active
     if run then
         if G.runSync then G.runSync(run) end
@@ -3446,13 +3468,24 @@ function G.areaName(id)
     return ok and name or nil
 end
 
--- Questie's quests by the place they belong to: [place key] = {quest ids}. Built once.
+-- Questie's quests by the place they belong to: [place key] = {quest ids}. Rebuilt if QuestPointers grows.
 function G.questiePlaces()
     local Q = G.questie()
     if not Q then return nil end
-    if G.questieIndex then return G.questieIndex end
+    local ptrs = Q.q and Q.q.QuestPointers
+    if type(ptrs) ~= "table" then return G.questieIndex end
+    local now = time()
+    if G.questieIndex and G.questiePtrTbl == ptrs and math.abs(now - (G.questieCheckedAt or 0)) < 2 then
+        return G.questieIndex
+    end
+    G.questieCheckedAt = now
+    local ptrCount = 0
+    for _ in pairs(ptrs) do ptrCount = ptrCount + 1 end
+    if G.questieIndex and G.questiePtrTbl == ptrs and G.questiePtrCount == ptrCount then
+        return G.questieIndex
+    end
     local index, names, count = {}, {}, 0
-    for id in pairs(Q.q.QuestPointers) do
+    for id in pairs(ptrs) do
         local ok, zone = pcall(Q.q.QueryQuestSingle, id, "zoneOrSort")
         if ok and tonumber(zone) and zone > 0 then
             if names[zone] == nil then names[zone] = G.areaName(zone) or false end
@@ -3464,7 +3497,9 @@ function G.questiePlaces()
             end
         end
     end
-    if count > 0 then G.questieIndex, G.questieCount = index, count end
+    if count > 0 or G.questieIndex then
+        G.questieIndex, G.questieCount, G.questiePtrCount, G.questiePtrTbl = index, count, ptrCount, ptrs
+    end
     return index
 end
 
@@ -3503,12 +3538,14 @@ function G.questieQuest(id, field)
     return ok and v or nil
 end
 
--- Before you go: quests for a dungeon that you neither have nor finished. nil when Questie shares nothing.
+-- Before you go: quests for a dungeon that you neither have nor finished. nil when Questie shares nothing or log unreadable.
 function G.questsLacking(place)
     local index = G.questiePlaces()
-    if not index then return nil end
+    if not index then return nil, "questie" end
+    local log = G.questLog()
+    if not log then return nil, "questlog" end
     local have = {}
-    for _, q in ipairs(G.questLog() or {}) do have[q.id] = true end
+    for _, q in ipairs(log) do have[q.id] = true end
     local level = UnitLevel and tonumber(UnitLevel("player")) or 60
     local flagged = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
     local out = {}
@@ -3533,8 +3570,13 @@ end
 
 function G.beforeYouGo(place, force)
     if not G.featureOn("beforeyougo") then return nil end
-    local list = G.questsLacking(place)
-    if not list then return nil end
+    local list, why = G.questsLacking(place)
+    if not list then
+        if force and why == "questlog" then
+            G.alert("beforeyougo", "Before you go: your quest log is not readable right now", {subject = place, force = true})
+        end
+        return nil, why
+    end
     G.questPlace = place
     if #list > 0 or force then
         G.alert("beforeyougo", #list == 0 and ("Before you go: you lack no quest for %s"):format(place)
@@ -3557,11 +3599,13 @@ function G.questGroupChanged()
     G.questDraw()
 end
 
--- Turn-in reminder: finished quests in your log, and who takes them. nil when Questie shares nothing.
+-- Turn-in reminder: finished quests in your log, and who takes them. nil when Questie shares nothing or log unreadable.
 function G.questTurnIns()
-    if not G.questie() then return nil end
+    if not G.questie() then return nil, "questie" end
+    local log = G.questLog()
+    if not log then return nil, "questlog" end
     local out = {}
-    for _, q in ipairs(G.questLog() or {}) do
+    for _, q in ipairs(log) do
         if q.done then out[#out+1] = {id = q.id, title = q.title, giver = G.questieNpc(G.questieQuest(q.id, "finishedBy"))} end
     end
     return out
@@ -3569,8 +3613,14 @@ end
 
 function G.turnInReminder(force)
     if not G.featureOn("turnin") then return nil end
-    local list = G.questTurnIns()
-    if not list or (#list == 0 and not force) then return list end
+    local list, why = G.questTurnIns()
+    if not list then
+        if force and why == "questlog" then
+            G.alert("turnin", "Turn-in reminder: your quest log is not readable right now", {subject = "run" .. time(), force = true})
+        end
+        return nil, why
+    end
+    if #list == 0 and not force then return list end
     local parts = {}
     for i, t in ipairs(list) do
         if i > 3 then break end
@@ -7113,7 +7163,8 @@ function G.ezCmd(word, rest)
         return "Taken off your shopping list: " .. gone
     end
     if sub == "reset" then db.ui.shopAdd, db.ui.shopOff = nil, nil; return "Your shopping list is the standard one again" end
-    return G.shopSend()
+    if sub == "" then return G.shopSend() end
+    error("Use /bl shop, or /bl shop add, remove, reset or who", 0)
 end
 
 -- Minimap button collectors and full UI replacements gather buttons through LibDBIcon and LibDataBroker.

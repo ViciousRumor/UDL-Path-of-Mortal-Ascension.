@@ -389,7 +389,7 @@ function G.lfgTick()
     if G.instanceKind() then return end
     if G.groupSize() > 1 then
         courier.broadcast(ns.buildLfg(me, s.kind, s.note, 0))
-        db.lfgUntil, db.lfgStay = nil, nil
+        db.lfgUntil, db.lfgStay, db.lfgTold = nil, nil, nil
         print("|cffbb9a6eBlack Ledger:|r you joined a group, so you are off the Looking for group list.")
     elseif db.lfgUntil - now <= ns.READY_RENEW and not (UnitIsAFK and G.readableOr(UnitIsAFK("player"))) then
         courier.broadcast(ns.buildLfg(me, s.kind, s.note, ns.LFG_MINUTES))

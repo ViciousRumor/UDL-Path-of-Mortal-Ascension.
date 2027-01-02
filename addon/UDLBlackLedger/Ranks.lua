@@ -170,21 +170,22 @@ end
 
 -- 0.253.0: a member's approved Path of a rank, the newest when Inner Council approved more than one. Returns its key and draft.
 function ns.approvedPlan(db, character, rank)
-    local key, draft, at
+    local key, draft, at, status
     local member = db.members and db.members[tostring(character or ""):lower()]
     local resetAt = member and type(member.resetAt) == "string" and member.resetAt or nil
     for k, entry in pairs(db.received or {}) do
-        if entry.status == "Approved" and ns.sameName(entry.character, character) and entry.rank == rank then
+        if (entry.status == "Approved" or entry.undone) and ns.sameName(entry.character, character) and entry.rank == rank then
             local ok, d = pcall(ns.decode, entry.plan)
             local okD, decided = pcall(ns.decode, entry.decision or "")
-            local recAt = okD and type(decided.review) == "table" and tostring(decided.review.recordedAt) or ""
+            local recAt = okD and type(decided) == "table" and type(decided.review) == "table" and tostring(decided.review.recordedAt) or ""
             local when = recAt .. "|" .. tostring(k)
             if ok and type(d) == "table" and (not resetAt or (recAt ~= "" and recAt >= resetAt) or (type(d.createdAt) == "string" and d.createdAt >= resetAt))
                 and (not at or when > at) then
-                key, draft, at = k, d, when
+                key, draft, at, status = k, d, when, entry.status
             end
         end
     end
+    if status ~= "Approved" then return nil end
     return key, draft
 end
 

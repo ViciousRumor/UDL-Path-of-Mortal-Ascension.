@@ -142,7 +142,13 @@ function G.drawRoster(rows, viewerRank)
                     c.ledger:SetText("none")
                     c.ledger:SetTextColor(.62, .58, .54)
                 end
-                if tally then G.tallyCells(c, r.name) end
+                if tally then
+                    G.tallyCells(c, r.name)
+                    if r.keyNote then
+                        c.status:SetText(r.keyNote)
+                        c.status:SetTextColor(ns.goldText())
+                    end
+                end
                 local more = ns.rosterDetail(r)
                 local openRow = G.rosterOpen[r.name]
                 G.leftRowButtons(row, openRow and r.name)
@@ -757,7 +763,7 @@ function G.eventDetails(e)
     G.huntMore(e, lines)
     lines[#lines+1] = ("    Coming %d of %d - Tank %d - Healer %d - Damage %d%s"):format(r.confirmed, e.size,
         r.roles.Tank, r.roles.Healer, r.roles.Damage, r.waiting > 0 and (" - Standby %d"):format(r.waiting) or "")
-    for _, g in ipairs(r.guests or {}) do lines[#lines+1] = "      Guest: " .. safeText(g.name) .. " (" .. g.role .. ") - asked by " .. safeText(g.by) end
+    for _, g in ipairs(r.guests or {}) do lines[#lines+1] = "      Guest: " .. safeText(g.name) .. " (" .. g.role .. ")" .. (g.waiting and " - Standby" or "") .. " - asked by " .. safeText(g.by) end
     for _, group in ipairs({{"Coming", r.coming}, {"Tentative", r.tentative}, {"Declined", r.declined}}) do
         for _, sgn in ipairs(group[2]) do
             lines[#lines+1] = "      " .. group[1] .. ": " .. safeText(sgn.character) .. " (" .. sgn.role .. ")"
@@ -765,6 +771,7 @@ function G.eventDetails(e)
         end
     end
     local standby = {}
+    for _, g in ipairs(r.guests or {}) do if g.waiting then standby[#standby+1] = safeText(g.name) .. " (" .. g.role .. ")" end end
     for _, sgn in ipairs(r.coming) do if sgn.waiting then standby[#standby+1] = safeText(sgn.character) .. " (" .. sgn.role .. ")" end end
     if #standby > 0 then lines[#lines+1] = "    Standby: " .. table.concat(standby, ", ") end
     local a, absent, unsigned = ns.attendanceCompare(db, e)
@@ -2436,6 +2443,14 @@ function G.gamesDraw()
     if G.nav and (G.nav.view == "bonegames" or G.nav.view == "saga") and frame:IsShown() then pcall(refresh) end
 end
 
+function G.oracleTakesStakes(p, now)
+    local by = p and ns.oracleStakeBy(p)
+    if not by then return false end
+    if now < by then return true end
+    if now > by then return false end
+    return not ns.oracleLine(p, now):find("Stakes closed", 1, true)
+end
+
 function G.oraclePost(kind, subject, days)
     assert(G.featureOn("oracle"), "The Oracle of Bones is off in Settings, Feature switches.")
     assert(G.council(), "Only Inner Council posts a prophecy")
@@ -2447,14 +2462,18 @@ function G.oraclePost(kind, subject, days)
     if kind == "ask" then
         closes = now + math.max(1, math.min(7, tonumber(days) or ns.ORACLE_DAYS)) * 86400
         if not subject:find("%?$") then subject = subject .. "?" end
+        assert(#subject <= 120, "Keep the question to 120 letters or less")
     else
         closes = ns.mondayStart(ns.mondayWeek(now) + 1)
         if closes - now < 12 * 3600 then closes = closes + 7 * 86400 end
     end
     local open = 0
-    for _, q in pairs(ns.games(db).oracle) do if not q.result and now <= ns.oracleStakeBy(q) then open = open + 1 end end
+    for _, q in pairs(ns.games(db).oracle) do if not q.result and G.oracleTakesStakes(q, now) then open = open + 1 end end
     assert(open < ns.ORACLE_OPEN, ("%d prophecies take stakes now. Wait for one to close"):format(ns.ORACLE_OPEN))
     local _, p = G.gameSend("prophecy", {id = ns.shortName(me) .. "-" .. now, type = kind, subject = subject, closes = closes})
+    if kind ~= "ask" and ns.mondayWeek(closes - 1) > ns.mondayWeek(now) and p and type(p.text) == "string" then
+        p.text = p.text:gsub(" this week%?", " next week?")
+    end
     return "The Oracle asks: " .. p.text
 end
 
@@ -2467,7 +2486,7 @@ function G.oracleStake(p, side, souls)
     assert(p and not p.result, "Select an open prophecy first")
     local mine, now = ns.shortName(me), G.serverNow()
     assert(not p.stakes[mine], "You already staked on this prophecy")
-    assert(now <= ns.oracleStakeBy(p), "Stakes are closed on this prophecy")
+    assert(G.oracleTakesStakes(p, now), "Stakes are closed on this prophecy")
     assert(ns.oracleAnswer(db, p, now) == nil, "The answer is already known")
     assert(not G.oracleSelf(p, mine), "This prophecy is about you")
     souls = math.floor(tonumber(souls) or 0)
@@ -2480,7 +2499,7 @@ function G.oracleStake(p, side, souls)
     local ok, err = pcall(G.gameSend, "stake", {id = p.id, side = side, souls = souls, mult = mult})
     if not ok then ns.returnSouls(s, souls); error(err, 0) end
     if G.drawTracker then pcall(G.drawTracker, "souls") end
-    return ("%d Souls staked on %s. A right answer pays %d"):format(souls, side == "yes" and "Yes" or "No", math.floor(souls * mult / 100 + 0.5))
+    return ("%d Souls staked on %s. A right answer pays %d"):format(souls, side == "yes" and "Yes" or "No", math.floor(souls * mult / 100))
 end
 
 function G.oracleSeal(p, side)
@@ -2612,7 +2631,7 @@ function G.gamesLines(gdb, brief)
         local open = ns.oracleOpen(gdb, now)
         local waiting = 0
         for _, p in ipairs(open) do
-            if not p.stakes[mine] and now <= ns.oracleStakeBy(p) and not G.oracleSelf(p, mine) then waiting = waiting + 1 end
+            if not p.stakes[mine] and G.oracleTakesStakes(p, now) and not G.oracleSelf(p, mine) then waiting = waiting + 1 end
         end
         out[#out+1] = ("Oracle: %d open, %d await your stake"):format(#open, waiting)
     end
@@ -2657,7 +2676,7 @@ function G.refreshBoneGames()
             go[line] = go[line] or {}
             go[line][#go[line] + 1] = p.id
             local s = p.stakes[mine]
-            if s then rows[#rows+1] = ("    Your stake: %d Souls on %s. A right answer pays %d."):format(s.souls, s.side == "yes" and "Yes" or "No", math.floor(s.souls * math.min(ns.ORACLE_MULT_MAX * 100, s.mult) / 100 + 0.5))
+            if s then rows[#rows+1] = ("    Your stake: %d Souls on %s. A right answer pays %d."):format(s.souls, s.side == "yes" and "Yes" or "No", math.floor(s.souls * math.min(ns.ORACLE_MULT_MAX * 100, s.mult) / 100))
             elseif G.oracleSelf(p, mine) then rows[#rows+1] = "    This prophecy is about you." end
         end
         for _, p in ipairs(ns.oracleDone(gdb, 4)) do rows[#rows+1] = "  Answered: " .. safeText(ns.oracleLine(p, now)) end
@@ -2730,7 +2749,7 @@ function G.refreshBoneGames()
             refresh()
         end
     end)
-    local canStake = not sample and G.featureOn("oracle") and sel ~= nil and not sel.stakes[mine] and now <= ns.oracleStakeBy(sel) and not G.oracleSelf(sel, mine)
+    local canStake = not sample and G.featureOn("oracle") and sel ~= nil and not sel.stakes[mine] and G.oracleTakesStakes(sel, now) and not G.oracleSelf(sel, mine)
     G.bnYes:SetShown(canStake); G.bnNo:SetShown(canStake); G.bnSouls:SetShown(canStake)
     G.bnSouls:SetText("Stake: " .. ns.ORACLE_STAKES[G.bnState.stake])
     local council = not sample and G.featureOn("oracle") and G.council()
@@ -6955,13 +6974,29 @@ function G.pathForm(path)
 end
 -- The Epic Quest is one list, on the planner and on the Mentor's screen.
 function G.epicTake(i, row)
-    if row then G.epicChoices[row.draftId] = epicIds()[i] or false else epicIndex = i end
+    if row then
+        G.epicChoices[row.draftId] = epicIds()[i] or false
+    else
+        epicIndex = i
+        if db then db.planEpic = epicIds()[i] or "" end
+        G.planEpicDb = db
+    end
 end
 function G.epicList(row)
     local names, now = {"Not chosen"}, 0
+    local cur = row and G.epicFramework(row) or nil
+    if row and G.epicChoices[row.draftId] == nil then
+        local epic = db and db.epics and db.epics[row.draftId]
+        local qid = epic and type(epic.questId) == "string" and epic.questId ~= "" and epic.questId or nil
+        if not qid and epic and type(epic.customization) == "string" and epic.customization ~= "" then
+            local okC, c = pcall(ns.decode, epic.customization)
+            if okC and type(c) == "table" and type(c.questId) == "string" and c.questId ~= "" then qid = c.questId end
+        end
+        if qid then cur = qid end
+    end
     for i, id in ipairs(epicIds()) do
         names[#names+1] = ns.catalog[id].name
-        if row and G.epicFramework(row) == id or not row and epicIndex == i then now = i end
+        if row and cur == id or not row and epicIndex == i then now = i end
     end
     G.pickList("Epic Quest", row and "Choose it with the Squire" or "Choose it with your Mentor", names, names[now + 1], function(_, i) G.epicTake(i - 1, row) end)
     return ""
