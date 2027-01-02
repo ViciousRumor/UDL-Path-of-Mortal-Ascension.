@@ -676,13 +676,20 @@ function ns.recordDated(record, now)
             -- 0.252.0: and kept as a number. Two dates of one kind can then always be compared.
             local cap = key == "at" and record.schema == "udl.warcamp" and record.kind == "plan"
                 and now + (ns.CAMP_AHEAD or 7 * 86400) or limit
-            if type(v) == "string" and tonumber(v) then v = tonumber(v); record[key] = v end
-            if type(v) == "number" and (v ~= v or v < 0 or v > cap) then return false end
-            if type(v) == "string" then
-                if v:find("^%d%d%d%d%-%d%d%-%d%dT") then
-                    if v > iso then return false end
-                elseif key:find("%l+At$") and key ~= "startsAt" and key ~= "endsAt" and v ~= "" then return false end
-            elseif type(v) ~= "number" and (key == "at" or key:find("%l+At$")) then return false end
+            if key == "bossAt" and type(v) == "table" then
+                for _, bt in pairs(v) do
+                    local bn = tonumber(bt)
+                    if not (bn and bn == bn and bn >= 0 and bn <= limit) then return false end
+                end
+            else
+                if type(v) == "string" and tonumber(v) then v = tonumber(v); record[key] = v end
+                if type(v) == "number" and (v ~= v or v < 0 or v > cap) then return false end
+                if type(v) == "string" then
+                    if v:find("^%d%d%d%d%-%d%d%-%d%dT") then
+                        if v > iso then return false end
+                    elseif key:find("%l+At$") and key ~= "startsAt" and key ~= "endsAt" and v ~= "" then return false end
+                elseif type(v) ~= "number" and (key == "at" or key:find("%l+At$")) then return false end
+            end
         end
     end
     return true

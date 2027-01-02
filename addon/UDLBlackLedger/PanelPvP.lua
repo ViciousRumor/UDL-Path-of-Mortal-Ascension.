@@ -12787,7 +12787,9 @@ function G.pvpEnsureHooks()
         G.pvpOrigSetFeature = ns.setFeature
         ns.setFeature = function(ui, key, on)
             local r1, r2 = G.pvpOrigSetFeature(ui, key, on)
-            if G.sightClearOff then G.sightClearOff() end
+            if G.sightClearOff and (G.trackArrow or G.trackArrows or G.trackHasPin or (db and db.ui and db.ui.trackPin)) then
+                G.sightClearOff()
+            end
             return r1, r2
         end
     end
