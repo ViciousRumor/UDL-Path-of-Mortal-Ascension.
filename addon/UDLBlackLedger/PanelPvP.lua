@@ -4787,7 +4787,7 @@ function G.bossTarget(active)
     G.pvpEnsureHooks()
     G.pvpCheckDb()
     local place, boss = G.bossCompute(active, true)
-    G.pickMark("boss_mark", (place and boss) and (place .. "|" .. boss) or nil, 1)
+    G.pickMark("boss_mark", (place and boss) and (place .. "|" .. boss .. "|" .. (ns.bossNeeded(db, place, boss) and "1" or "0")) or nil, 1)
     return place, boss
 end
 
@@ -4832,7 +4832,7 @@ function G.markBoss()
     end
     local place, boss = G.bossCompute(ns.runs(db).active, false)
     if G.picks and G.picks.boss_mark and G.picks.boss_mark.id ~= nil then
-        local rows = (place and boss) and {{place = place, boss = boss, id = place .. "|" .. boss}} or {}
+        local rows = (place and boss) and {{place = place, boss = boss, id = place .. "|" .. boss .. "|" .. (ns.bossNeeded(db, place, boss) and "1" or "0")}} or {}
         return G.pvpGuard("boss_mark", rows, 1, function(x) return x.id end, function(x)
             return applyMark(x.place, x.boss)
         end)
