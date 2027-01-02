@@ -4894,7 +4894,7 @@ do
     check(t.state == "Running" and #t.rounds[1] == 2, "the bracket is drawn")
     for _ = 1, 3 do
         local m = MP.openMatch(t)
-        if m then morth.click("Won: " .. m.a); network() end
+        if m then clock = clock + 1; morth.click("Won: " .. m.a); network() end
     end
     check(t.state == "Done" and t.champion, "the last fighter standing is champion")
     local champ = t.champion
