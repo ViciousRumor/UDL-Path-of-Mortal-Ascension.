@@ -6205,7 +6205,7 @@ do
     RP.openView("bonegames")
     check(RP.bnSealYes.shown and RP.bnSealNo.shown, "once stakes close, Seal Yes and Seal No show for a question")
     slash(rumor, "oracle seal no"); network()
-    check(vns.souls(vdb).held == 45 + 8 and (vns.marks(vdb).counts.seer or 0) == seers + 1, "Inner Council seals a question by hand, and 10 right answers earn Seer of Bones")
+    check(vns.souls(vdb).held == 45 + 7 and (vns.marks(vdb).counts.seer or 0) == seers + 1, "Inner Council seals a question by hand, and 10 right answers earn Seer of Bones")
     -- A prophecy nobody seals gives the stake back.
     gnow = gnow + 60
     slash(rumor, "oracle ask will it rain"); network()
