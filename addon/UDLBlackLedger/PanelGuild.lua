@@ -787,7 +787,7 @@ end
 
 function G.selectedEvent()
     local events = G.events()
-    if G.picks and G.picks.calendar then
+    if G.nav and G.nav.view == "calendar" and G.picks and G.picks.calendar and G.picks.calendar.index == G.event then
         return (G.pickTarget("calendar", events, G.event, G.calEventId))
     end
     return events[G.event]
