@@ -46,9 +46,51 @@ function ns.huntSync(db, now)
     for id, h in pairs(ns.hunts(db)) do if now > h.to + ns.HUNT_KEEP then ns.hunts(db)[id] = nil end end
 end
 -- "Coming", "Tentative", "Declined", or nil when nothing was heard.
-function ns.huntSigned(db, id, who)
-    local s = db.signups and db.signups[id] and db.signups[id][low(who)]
-    return s and s.status or nil
+function ns.huntSigned(db, id, who, roster)
+    local list = db and db.signups and db.signups[id]
+    if type(list) ~= "table" or type(who) ~= "string" then return nil end
+    local key = low(who)
+    local s = list[key]
+    if s then return s.status end
+    if type(roster) == "table" then
+        if ns.rosterEntry then
+            local m, k, ambig = ns.rosterEntry(roster, who)
+            if ambig then return nil end
+            if m and k then
+                local dk = type(m.display) == "string" and m.display ~= "" and low(m.display) or nil
+                if dk and list[dk] then return list[dk].status end
+                local kk = low(k)
+                local _, _, kAmbig = ns.rosterEntry(roster, kk)
+                if not kAmbig and list[kk] then return list[kk].status end
+                local fk = kk:match("^([^%s]+)")
+                if fk and fk ~= kk then
+                    local _, _, fAmbig = ns.rosterEntry(roster, fk)
+                    if not fAmbig and list[fk] then return list[fk].status end
+                end
+            end
+        end
+        return nil
+    end
+    if not key:find("%s") then
+        local match, count = nil, 0
+        for k, entry in pairs(list) do
+            if type(k) == "string" and type(entry) == "table" and k:match("^([^%s]+)") == key then
+                if entry.mine then return entry.status end
+                match, count = entry, count + 1
+            end
+        end
+        if count == 1 and match then return match.status end
+    else
+        local first = key:match("^([^%s]+)")
+        if first and list[first] then
+            local extra = false
+            for k in pairs(list) do
+                if type(k) == "string" and k ~= first and k:match("^([^%s]+)") == first then extra = true; break end
+            end
+            if not extra then return list[first].status end
+        end
+    end
+    return nil
 end
 function ns.huntIn(h, zone) return h.place == ns.HUNT_ANY or ns.placeMatches(h.place, zone) end
 -- Does a kill of mine at this moment and place count for a hunt I signed up for?
@@ -107,9 +149,21 @@ function ns.buildHuntResult(h, me, now)
 end
 ns.HUNT_SCHEMAS = {["udl.hunt-list"] = true, ["udl.hunt-result"] = true}
 local HUNT_WAIT_DAYS, HUNT_WAIT_MOST, HUNT_WAIT_PER_SENDER, HUNT_WAIT_MAX_BYTES = 14, 40, 5, 16000
+local function sameMember(roster, a, b)
+    if type(a) ~= "string" or type(b) ~= "string" then return false end
+    if ns.sameName(a, b) then return true end
+    if type(roster) == "table" and ns.rosterEntry then
+        local _, ka, ambA = ns.rosterEntry(roster, a)
+        local _, kb, ambB = ns.rosterEntry(roster, b)
+        if ambA or ambB then return false end
+        if ka and kb then return ns.sameName(ka, kb) end
+    end
+    return false
+end
+
 local function isHuntAuthority(e, h, sender, roster)
     local maker = (e and e.organizer) or (h and h.by)
-    if maker and ns.sameName(maker, sender) then return true end
+    if maker and sameMember(roster, maker, sender) then return true end
     local m = roster and (ns.rosterEntry and ns.rosterEntry(roster, sender) or roster[sender])
     return m ~= nil and m.rank == "Inner Council"
 end
@@ -164,8 +218,18 @@ function ns.drainWaitingHuntResults(db, id, roster, now)
 end
 -- Returns "hunt" and its id.
 function ns.receiveHunt(db, r, sender, roster, now)
-    if not (roster and (ns.rosterEntry and ns.rosterEntry(roster, sender) or roster[sender])) then return nil, "not a guild member" end
-    if not ns.sameName(r.by, sender) then return nil, "a member speaks only for themselves" end
+    local senderMember, senderKey, senderAmbig
+    if type(roster) == "table" then
+        if ns.rosterEntry then
+            senderMember, senderKey, senderAmbig = ns.rosterEntry(roster, sender)
+        else
+            senderMember = roster[sender]
+            senderKey = senderMember and sender or nil
+        end
+    end
+    if senderAmbig or not senderMember then return nil, "not a guild member" end
+    if not sameMember(roster, r.by, sender) then return nil, "a member speaks only for themselves" end
+    local canonSender = (type(senderMember.display) == "string" and senderMember.display ~= "") and senderMember.display or senderKey or sender
     if type(r.id) ~= "string" or #r.id > 80 or type(r.place) ~= "string" or r.place == "" or not ns.huntSpan(r.from, r.to) then return nil, "invalid hunt" end
     if r.from > now + 300 or r.to < now - ns.HUNT_KEEP then return nil, "invalid time" end
     local e = db.events and db.events[r.id]
@@ -186,7 +250,7 @@ function ns.receiveHunt(db, r, sender, roster, now)
             h = entry(db, e or r)
             h.by = e and e.organizer or nil
             if not e then
-                h.from1 = low(sender)
+                h.from1 = low(canonSender)
                 local rows = {}
                 for id, x in pairs(ns.hunts(db)) do
                     if x.from1 == h.from1 and not (db.events and db.events[id]) then rows[#rows+1] = {at = x.from, key = id, drop = function() ns.hunts(db)[id] = nil end} end
@@ -202,13 +266,13 @@ function ns.receiveHunt(db, r, sender, roster, now)
     end
     -- Only members signed up as Coming count when sign-ups for this hunt are known.
     local signups = db.signups and db.signups[r.id]
-    if type(signups) == "table" and next(signups) ~= nil and ns.huntSigned(db, r.id, sender) ~= "Coming" then
+    if type(signups) == "table" and next(signups) ~= nil and ns.huntSigned(db, r.id, sender, roster) ~= "Coming" then
         return nil, "not signed up"
     end
     if not h then
         h = entry(db, r)
         if not e then
-            h.from1 = low(sender)
+            h.from1 = low(canonSender)
             local rows = {}
             for id, x in pairs(ns.hunts(db)) do
                 if x.from1 == h.from1 and not (db.events and db.events[id]) then rows[#rows+1] = {at = x.from, key = id, drop = function() ns.hunts(db)[id] = nil end} end
@@ -217,7 +281,7 @@ function ns.receiveHunt(db, r, sender, roster, now)
             if not ns.hunts(db)[r.id] then return nil, "too many hunts" end
         end
     end
-    local l, at, list = mine(h, sender), tonumber(r.at) or 0, {}
+    local l, at, list = mine(h, canonSender), tonumber(r.at) or 0, {}
     if l.done and l.at >= at then return "hunt-known", h.id end
     for enemy, t in tostring(r.list or ""):gmatch("([^:;]+):(%d+)") do
         t = h.from + tonumber(t)

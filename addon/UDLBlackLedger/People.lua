@@ -449,7 +449,12 @@ function ns.receivePeopleRecord(db, json, record, sender, me, roster, sealed, no
         trimPeopleVotes(db, now)
         return "people-sealed", ns.minify(json)
     end
-    local seat = roster[sender] and roster[sender].rank == "Inner Council" and roster[sender].seat
+    local senderRow = roster[sender]
+    if not senderRow and ns.rosterEntry then
+        local entry, _, ambig = ns.rosterEntry(roster, sender)
+        if not ambig then senderRow = entry end
+    end
+    local seat = senderRow and senderRow.rank == "Inner Council" and senderRow.seat
     if seat ~= "Arch Lich" and seat ~= "Officer" then return nil, "sender is not the Arch Lich or an Officer" end
     local vote = db.peopleVotes[key] or {json = ns.minify(json), sealers = {}, at = now}
     if vote.json ~= ns.minify(json) then return nil, "conflicting record" end

@@ -204,8 +204,41 @@ ns.WAITING_CAMPAIGN_MOST = 40
 ns.WAITING_CAMPAIGN_PER_SENDER = 5
 ns.WAITING_CAMPAIGN_MAX_BYTES = 16000
 
-local function pruneWaitingCampaign(db, now)
-    local wait = type(db.waitingCampaignDeeds) == "table" and db.waitingCampaignDeeds or nil
+local function sameMember(roster, a, b)
+    if type(a) ~= "string" or type(b) ~= "string" then return false end
+    if ns.sameName(a, b) then return true end
+    if roster and ns.rosterEntry then
+        local _, ka, ambA = ns.rosterEntry(roster, a)
+        local _, kb, ambB = ns.rosterEntry(roster, b)
+        if ambA or ambB then return false end
+        if ka and kb then return ns.sameName(ka, kb) end
+    end
+    return false
+end
+
+local function isMeName(roster, name, me)
+    if ns.sameName(name, me) then return true end
+    if roster and ns.rosterEntry then
+        local _, k, ambig = ns.rosterEntry(roster, name)
+        if ambig then return false end
+        if k then
+            if ns.sameName(k, me) then return true end
+            local _, mk = ns.rosterEntry(roster, me)
+            if mk and ns.sameName(k, mk) then return true end
+        end
+    end
+    return false
+end
+
+local function rosterLookup(roster, name, me)
+    if type(roster) ~= "table" or type(name) ~= "string" then return nil end
+    if me and name == me and type(roster[me]) == "table" then return roster[me] end
+    if ns.rosterEntry then return ns.rosterEntry(roster, name) end
+    return roster[name]
+end
+
+local function pruneWaiting(db, field, now)
+    local wait = type(db[field]) == "table" and db[field] or nil
     if not wait then return nil end
     local cutoff = now - ns.WAITING_CAMPAIGN_DAYS * 86400
     for k, w in pairs(wait) do
@@ -217,10 +250,10 @@ local function pruneWaitingCampaign(db, now)
     return wait
 end
 
-local function queueWaitingCampaign(db, key, sender, minified, now)
-    if #minified > ns.WAITING_CAMPAIGN_MAX_BYTES then return nil, "campaign deed is too large" end
-    db.waitingCampaignDeeds = type(db.waitingCampaignDeeds) == "table" and db.waitingCampaignDeeds or {}
-    local wait = pruneWaitingCampaign(db, now)
+local function queueWaiting(db, field, key, sender, minified, now, waitKind, what)
+    if #minified > ns.WAITING_CAMPAIGN_MAX_BYTES then return nil, what .. " is too large" end
+    db[field] = type(db[field]) == "table" and db[field] or {}
+    local wait = pruneWaiting(db, field, now)
     local lowSender = tostring(sender):lower()
     local wkey = tostring(key) .. "|" .. lowSender
     local mine, total = {}, 0
@@ -238,16 +271,53 @@ local function queueWaitingCampaign(db, key, sender, minified, now)
                 total = total - 1
             end
         end
-        if total >= ns.WAITING_CAMPAIGN_MOST then return nil, "too many waiting campaign deeds" end
+        if total >= ns.WAITING_CAMPAIGN_MOST then return nil, "too many waiting " .. what .. "s" end
     end
     wait[wkey] = {key = key, sender = sender, json = minified, at = now}
-    return "campaign-petition-waiting", key
+    return waitKind, key
+end
+
+local function applyWaitingWitnesses(db, deeds, key, deed, me, myRank, roster, now)
+    if myRank ~= "Inner Council" or not (deed and deed.petition) or deed.status == "Verified" then return end
+    local wait = pruneWaiting(db, "waitingCampaignWitnesses", now)
+    if not (wait and next(wait)) then return end
+    local list = {}
+    for wkey, w in pairs(wait) do
+        if w.key == key then
+            list[#list + 1] = {wkey = wkey, w = w}
+            wait[wkey] = nil
+        end
+    end
+    if #list == 0 then return end
+    table.sort(list, function(a, b) if a.w.at ~= b.w.at then return a.w.at < b.w.at end return a.wkey < b.wkey end)
+    for _, item in ipairs(list) do
+        local w = item.w
+        local m = rosterLookup(roster, w.sender, me)
+        if m and (m.rank == "Knight" or m.rank == "Inner Council") then
+            local okRec, wRec = pcall(ns.decode, w.json)
+            if okRec and type(wRec) == "table" and wRec.schema == "udl.campaign-witness"
+                and (not ns.recordTyped or ns.recordTyped(wRec))
+                and (not ns.recordParts or ns.recordParts(wRec))
+                and (not ns.recordDated or ns.recordDated(wRec, now)) then
+                local a = wRec.petition and wRec.petition.assignment
+                if type(a) == "table" and wRec.role == "Knight"
+                    and sameMember(roster, wRec.reviewer, w.sender)
+                    and sameMember(roster, a.leader, w.sender)
+                    and sameMember(roster, deed.leader, w.sender)
+                    and assignmentKey(a) == key
+                    and a.questId == deed.questId and a.campaign == deed.campaign
+                    and sameMember(roster, a.character, deed.character) then
+                    deed.testimony = w.json
+                end
+            end
+        end
+    end
 end
 
 local function acceptCampaignPetition(db, deeds, key, deed, record, minified, sender, me, myRank, roster)
     local a = record.assignment
-    if not (type(a) == "table" and ns.sameName(a.character, sender)) then return nil, "not the member's own campaign deed" end
-    if not (((myRank == "Knight" or myRank == "Inner Council") and ns.sameName(a.leader, me)) or myRank == "Inner Council") then return nil, "not for this character" end
+    if not (type(a) == "table" and sameMember(roster, a.character, sender)) then return nil, "not the member's own campaign deed" end
+    if not (((myRank == "Knight" or myRank == "Inner Council") and isMeName(roster, a.leader, me)) or myRank == "Inner Council") then return nil, "not for this character" end
     if myRank == "Inner Council" and ns.unadmittedRecruit and ns.unadmittedRecruit(db, sender, roster) then return nil, "sender is a Recruit, not yet admitted" end
     local asked = type(a.questId) == "string" and ns.catalog[a.questId]
     if not (asked and asked.category == "Campaign" and type(a.campaign) == "string"
@@ -255,7 +325,7 @@ local function acceptCampaignPetition(db, deeds, key, deed, record, minified, se
         and a.potentialFavor == asked.favor
         and type(a.operationCreatedAt) == "string" and a.operationCreatedAt ~= ""
         and type(record.evidence) == "string") then return nil, "invalid assignment" end
-    if not (ns.sameName(deed.character, a.character) and ns.sameName(deed.leader, a.leader)
+    if not (sameMember(roster, deed.character, a.character) and sameMember(roster, deed.leader, a.leader)
         and deed.questId == a.questId and deed.campaign == a.campaign) then
         return nil, "invalid assignment"
     end
@@ -264,7 +334,11 @@ local function acceptCampaignPetition(db, deeds, key, deed, record, minified, se
         return nil, "invalid assignment"
     end
     if deed.status == "Verified" then return "campaign-petition", key end
-    if deed.judgment and ns.jsonPart(deed.judgment, "petition") == minified then deed.petition = minified; return "campaign-petition", key end
+    if deed.judgment and ns.jsonPart(deed.judgment, "petition") == minified then
+        deed.petition = minified
+        applyWaitingWitnesses(db, deeds, key, deed, me, myRank, roster, time())
+        return "campaign-petition", key
+    end
     deed.petition, deed.testimony, deed.status, deed.judgment = minified, nil, "Petitioned", nil
     local pkey = "campaign|" .. key
     if not deed.credit and db.pendingCredits and db.pendingCredits[pkey] and not ns.takenBack(deed.status) then
@@ -272,11 +346,12 @@ local function acceptCampaignPetition(db, deeds, key, deed, record, minified, se
         db.pendingCredits[pkey] = nil
     end
     deeds[key] = deed
+    applyWaitingWitnesses(db, deeds, key, deed, me, myRank, roster, time())
     return "campaign-petition", key
 end
 
 local function applyWaitingCampaign(db, deeds, key, deed, me, myRank, roster, now)
-    local wait = pruneWaitingCampaign(db, now)
+    local wait = pruneWaiting(db, "waitingCampaignDeeds", now)
     if not (wait and next(wait) and deed) then return end
     local list = {}
     for wkey, w in pairs(wait) do
@@ -289,7 +364,7 @@ local function applyWaitingCampaign(db, deeds, key, deed, me, myRank, roster, no
     table.sort(list, function(a, b) if a.w.at ~= b.w.at then return a.w.at < b.w.at end return a.wkey < b.wkey end)
     for _, item in ipairs(list) do
         local w = item.w
-        local m = ns.rosterEntry and ns.rosterEntry(roster, w.sender) or (roster and roster[w.sender])
+        local m = rosterLookup(roster, w.sender, me)
         if m then
             local okRec, wRec = pcall(ns.decode, w.json)
             if okRec and type(wRec) == "table" and wRec.schema == "udl.campaign-petition"
@@ -310,16 +385,11 @@ end
 
 -- Keep a campaign record another character sent. Returns kind, key, or nil and the reason.
 function ns.receiveCampaign(db, json, record, sender, me, roster)
-    local senderRank = roster[sender] and roster[sender].rank
-    local myRank = roster[me] and roster[me].rank
-    local function isMe(name)
-        if ns.sameName(name, me) then return true end
-        if roster and ns.rosterEntry then
-            local _, k = ns.rosterEntry(roster, name)
-            if k and ns.sameName(k, me) then return true end
-        end
-        return false
-    end
+    local senderMember = rosterLookup(roster, sender, me)
+    local myMember = type(roster) == "table" and (roster[me] or (ns.rosterEntry and ns.rosterEntry(roster, me))) or nil
+    local senderRank = senderMember and senderMember.rank
+    local myRank = myMember and myMember.rank
+    local function isMe(name) return isMeName(roster, name, me) end
     local campaigns, deeds = store(db)
     local minified = ns.minify(json)
     if record.schema == "udl.campaign-operation" then
@@ -377,7 +447,7 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         local key = assignmentKey(a)
         local deed = deeds[key]
         if not deed then
-            return queueWaitingCampaign(db, key, sender, minified, time())
+            return queueWaiting(db, "waitingCampaignDeeds", key, sender, minified, time(), "campaign-petition-waiting", "campaign deed")
         end
         local kind, why = acceptCampaignPetition(db, deeds, key, deed, record, minified, sender, me, myRank, roster)
         if kind and type(db.waitingCampaignDeeds) == "table" then
@@ -386,17 +456,28 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         return kind, why
     elseif record.schema == "udl.campaign-witness" then
         local a = record.petition and record.petition.assignment
-        if not (type(a) == "table" and record.role == "Knight" and ns.sameName(record.reviewer, sender) and ns.sameName(a.leader, sender)) then
+        if not (type(a) == "table" and record.role == "Knight" and sameMember(roster, record.reviewer, sender) and sameMember(roster, a.leader, sender)) then
             return nil, "only the appointed Knight testifies"
         end
         if myRank ~= "Inner Council" then return nil, "not for this character" end
+        if senderRank ~= "Knight" and senderRank ~= "Inner Council" then return nil, "only the appointed Knight testifies" end
+        if not (type(a.operationCreatedAt) == "string" and a.operationCreatedAt ~= ""
+            and type(a.character) == "string" and a.character ~= ""
+            and type(a.questId) == "string") then
+            return nil, "invalid assignment"
+        end
         local key = assignmentKey(a)
         local deed = deeds[key]
-        if not deed or not deed.petition then return nil, "no matching petition here" end
-        if deed.status == "Verified" then return nil, "campaign deed is already verified" end
+        if deed and deed.status == "Verified" then return nil, "campaign deed is already verified" end
         -- 0.228.0: the Knight this addon holds as the deed's leader testifies, and nobody else.
-        if not ns.sameName(deed.leader, sender) or (senderRank ~= "Knight" and senderRank ~= "Inner Council") then return nil, "only the appointed Knight testifies" end
+        if deed and not sameMember(roster, deed.leader, sender) then return nil, "only the appointed Knight testifies" end
+        if not deed or not deed.petition then
+            return queueWaiting(db, "waitingCampaignWitnesses", key, sender, minified, time(), "campaign-witness-waiting", "campaign witness")
+        end
         deed.testimony = minified
+        if type(db.waitingCampaignWitnesses) == "table" then
+            db.waitingCampaignWitnesses[tostring(key) .. "|" .. tostring(sender):lower()] = nil
+        end
         return "campaign-witness", key
     elseif record.schema == "udl.campaign-judgment" then
         local a = record.petition and record.petition.assignment
@@ -439,10 +520,10 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
         if not (quest and quest.category == "Campaign" and quest.campaign == record.campaign and quest.rank == record.rank and record.favor == quest.favor) then return nil, "invalid Campaign Favor credit" end
         local key = assignmentKey(record)
         local deed = deeds[key]
-        if ns.sameName(record.character, me) then
+        if isMe(record.character) then
             if not (deed and deed.status == "Verified") then return nil, "campaign deed not yet verified here" end
             if deed.credit then return "campaign-credit", key end
-            deed.credit, deed.favor = minified, record.favor
+            deed.credit, deed.favor, deed.favorFor = minified, record.favor, me
             return "campaign-credit", key
         end
         if myRank == "Inner Council" then
@@ -464,10 +545,12 @@ function ns.receiveCampaign(db, json, record, sender, me, roster)
 end
 
 -- The member's Campaign Favor, kept apart from Path Favor.
-function ns.campaignFavor(db, me)
+function ns.campaignFavor(db, me, roster)
     local total = 0
     for _, deed in pairs(db.campaignDeeds or {}) do
-        if deed.favor and ns.sameName(deed.character, me) then total = total + deed.favor end
+        if deed.favor and (isMeName(roster, deed.character, me) or (not roster and deed.favorFor and ns.sameName(deed.favorFor, me))) then
+            total = total + deed.favor
+        end
     end
     return total
 end

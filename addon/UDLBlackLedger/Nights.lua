@@ -15,6 +15,39 @@ local function among(list, name) for _, n in ipairs(list or {}) do if ns.sameNam
 ns.nightAmong = among
 local function join(a, b, most) for _, n in ipairs(b) do if not among(a, n) and #a < most then a[#a+1] = ns.shortName(n) end end return a end
 
+local function canonMember(roster, name, me, isOwn)
+    if type(roster) == "table" then
+        if isOwn and me and name == me and type(roster[me]) == "table" and type(roster[me].display) == "string" and roster[me].display ~= "" then
+            return ns.shortName(roster[me].display)
+        end
+        if ns.rosterEntry then
+            local m, k, ambig = ns.rosterEntry(roster, name)
+            if not ambig and m and k then
+                local d = type(m.display) == "string" and m.display ~= "" and m.display or k
+                return ns.shortName(d)
+            end
+        end
+    end
+    return ns.shortName(name)
+end
+
+local function sameRosterMember(roster, a, b, me, isOwn)
+    if type(a) ~= "string" or type(b) ~= "string" then return false end
+    if ns.sameName(a, b) then return true end
+    if type(roster) == "table" and ns.rosterEntry then
+        local ca = canonMember(roster, a, me, isOwn)
+        local cb = canonMember(roster, b, me, isOwn)
+        if ns.sameName(ca, cb) then return true end
+        local _, ka, ambA = ns.rosterEntry(roster, a)
+        local _, kb, ambB = ns.rosterEntry(roster, b)
+        if isOwn and me and a == me and type(roster[me]) == "table" then ka, ambA = me, false end
+        if isOwn and me and b == me and type(roster[me]) == "table" then kb, ambB = me, false end
+        if ambA or ambB then return false end
+        if ka and kb then return ns.sameName(ka, kb) end
+    end
+    return false
+end
+
 ns.RACE_KIND, ns.CONTEST_KIND = "Race night", "Guild contest"
 ns.NIGHT_SETTLE = 1800         -- seconds after the end before a result is told: a group inside sends its result when it leaves
 ns.NIGHT_LAST = 60             -- results close this long before that, so the last one is with everyone in time
@@ -74,10 +107,28 @@ local function event(db, id, kind)
     local b = type(id) == "string" and ns.pvePart(db, kind == ns.RACE_KIND and "races" or "contests")[id]
     return b and b.from and b.to and {id = id, kind = kind, title = b.title, place = b.place, count = b.count, from = b.from, to = b.to, organizer = b.org} or nil
 end
-local function coming(db, e, who)
-    if db.signups and db.signups[e.id] then return ns.huntSigned(db, e.id, who) == "Coming" end
+local function coming(db, e, who, roster, isOwn, me)
+    local checkWho = (isOwn and me and who == me and type(roster) == "table" and type(roster[me]) == "table"
+        and type(roster[me].display) == "string" and roster[me].display ~= "") and roster[me].display or who
+    if db.signups and db.signups[e.id] then return ns.huntSigned(db, e.id, checkWho, roster) == "Coming" end
     local b = ns.pvePart(db, e.kind == ns.RACE_KIND and "races" or "contests")[e.id]
-    return b ~= nil and b.coming ~= nil and b.coming[low(who)] == true
+    if not (b and b.coming) then return false end
+    if b.coming[low(checkWho)] == true then return true end
+    if type(roster) == "table" and ns.rosterEntry then
+        local m, k, ambig = ns.rosterEntry(roster, checkWho)
+        if ambig or not (m and k) then return false end
+        local dk = type(m.display) == "string" and m.display ~= "" and low(m.display) or nil
+        if dk and b.coming[dk] == true then return true end
+        local kk = low(k)
+        local _, _, kAmbig = ns.rosterEntry(roster, kk)
+        if not kAmbig and b.coming[kk] == true then return true end
+        local fk = kk:match("^([^%s]+)")
+        if fk and fk ~= kk then
+            local _, _, fAmbig = ns.rosterEntry(roster, fk)
+            if not fAmbig and b.coming[fk] == true then return true end
+        end
+    end
+    return false
 end
 
 -- When a result counts and when it is told (0.252.0) --------------------------------------------------------------------------
@@ -104,16 +155,18 @@ ns.addPveRecord(x[1], {feature = key, keep = ns.NIGHT_WAIT, id = function(r) ret
     end
     local who, vals = off and {} or names(r.who, 80), off and {} or r.v
     if not (who and type(vals) == "table" and #vals == #who and r.at >= e.to and type(r.since) == "number" and r.since >= 0 and r.since <= r.at) then return nil, "invalid list" end
-    if not coming(db, e, ctx.who) then return nil, "not signed up" end
+    if not coming(db, e, ctx.who, ctx.roster, ctx.own, ctx.me) then return nil, "not signed up" end
     local b = book(db, x[3], e)
     local senderEntry = ctx.roster and (ns.rosterEntry and ns.rosterEntry(ctx.roster, ctx.who) or ctx.roster[ctx.who])
     local isCouncil = senderEntry and senderEntry.rank == "Inner Council"
-    local isAuth = ns.sameName(e.organizer, ctx.who) or isCouncil
+    local isAuth = sameRosterMember(ctx.roster, e.organizer, ctx.who, ctx.me, ctx.own) or isCouncil
     if off then
         if not (b.off or isAuth) then return nil, "cannot withdraw once the race or contest has started" end
     end
     b.held = b.held or {}
-    local old = b.held[low(ctx.who)]
+    local heldBy = canonMember(ctx.roster, ctx.who, ctx.me, ctx.own)
+    local heldKey = low(heldBy)
+    local old = b.held[heldKey] or (heldKey ~= low(ctx.who) and b.held[low(ctx.who)])
     if old and old.at >= r.at then return e.id, "known" end
     local list = {}
     for i, n in ipairs(who) do
@@ -121,20 +174,92 @@ ns.addPveRecord(x[1], {feature = key, keep = ns.NIGHT_WAIT, id = function(r) ret
         -- Only what can be true: a count, or a time at which a result can have been sent.
         if not v or v ~= v then return nil, "invalid list" end
         if key == "contest" and (v < 1 or v > 20000) or key == "racenight" and (v < e.from - 60 or ns.nightLate(e, v)) then return nil, "invalid list" end
-        list[low(n)] = v
+        list[low(canonMember(ctx.roster, n, ctx.me, ctx.own and n == ctx.me))] = v
     end
-    local person = low(ns.mainOf and ns.mainOf(db, ctx.who) or ctx.who)
-    b.held[low(ctx.who)] = {at = r.at, since = r.since, list = list, off = off or nil, auth = isAuth or nil, person = person}
+    local person = low(ns.mainOf and ns.mainOf(db, heldBy) or heldBy)
+    b.held[heldKey] = {at = r.at, since = r.since, list = list, off = off or nil, auth = isAuth or nil, person = person}
     return e.id, "new"
 end})
 end
 -- May this addon tell the winner now, and is it sure of it? since: from when on it heard the guild without a break. me: what others
 -- hold of you is never waited for. An addon that is not sure after three days names nobody, so it never names another winner.
 -- old: it ended before this version came (ns.nightOld), so nobody may ever say what is missing. What came in is enough then.
-function ns.nightReady(b, me, now, since, old, db)
+function ns.nightReady(b, me, now, since, old, db, roster)
     local tell = b.to + ns.NIGHT_SETTLE
     if now < tell then return false end
     local mine, away = low(me), since > b.to
+    local mineSet = {[mine] = true}
+    if type(roster) == "table" then
+        if type(roster[me]) == "table" and type(roster[me].display) == "string" and roster[me].display ~= "" then
+            mineSet[low(roster[me].display)] = true
+        elseif ns.rosterEntry then
+            local m, k, ambig = ns.rosterEntry(roster, me)
+            if not ambig and m and k then
+                mineSet[low(k)] = true
+                if type(m.display) == "string" and m.display ~= "" then mineSet[low(m.display)] = true end
+            end
+        end
+    else
+        local sList = db and db.signups and b.id and db.signups[b.id]
+        if type(sList) == "table" then
+            local found, n = nil, 0
+            for sk, s in pairs(sList) do
+                if type(sk) == "string" and type(s) == "table" then
+                    if s.mine and (sk == mine or sk:match("^([^%s]+)") == mine) then mineSet[sk] = true end
+                    if sk:match("^([^%s]+)") == mine then found, n = sk, n + 1 end
+                end
+            end
+            if n == 1 and found then mineSet[found] = true end
+        end
+        if not mine:find("%s") then
+            local uniq, multi = nil, false
+            for _, tbl in ipairs({b.coming, b.held, b.list}) do
+                if type(tbl) == "table" then
+                    for k in pairs(tbl) do
+                        if type(k) == "string" and k:match("^([^%s]+)") == mine and k:find("%s") then
+                            if uniq and uniq ~= k then multi = true else uniq = k end
+                        end
+                    end
+                end
+            end
+            if uniq and not multi then mineSet[uniq] = true end
+        end
+    end
+    local function entryFor(tbl, name)
+        if type(tbl) ~= "table" then return nil end
+        if tbl[name] ~= nil then return tbl[name] end
+        if type(roster) == "table" and ns.rosterEntry then
+            local m, k, ambig = ns.rosterEntry(roster, name)
+            if ambig or not (m and k) then return nil end
+            local dk = type(m.display) == "string" and m.display ~= "" and low(m.display) or nil
+            if dk and tbl[dk] ~= nil then return tbl[dk] end
+            local kk = low(k)
+            local _, _, kAmbig = ns.rosterEntry(roster, kk)
+            if not kAmbig and tbl[kk] ~= nil then return tbl[kk] end
+            local fk = kk:match("^([^%s]+)")
+            if fk and fk ~= kk then
+                local _, _, fAmbig = ns.rosterEntry(roster, fk)
+                if not fAmbig and tbl[fk] ~= nil then return tbl[fk] end
+            end
+            return nil
+        end
+        if name:find("%s") then
+            local first = name:match("^([^%s]+)")
+            if first and tbl[first] ~= nil then
+                for k in pairs(tbl) do
+                    if type(k) == "string" and k ~= first and k ~= name and k:match("^([^%s]+)") == first then return nil end
+                end
+                return tbl[first]
+            end
+        else
+            local found, count = nil, 0
+            for k, v in pairs(tbl) do
+                if type(k) == "string" and k:match("^([^%s]+)") == name then found, count = v, count + 1 end
+            end
+            if count == 1 then return found end
+        end
+        return nil
+    end
     local heard, there, says, saysAuth, has, lacks = false, 0, {}, {}, false, false
     local function markSay(slot, who, h)
         local person = h.person or low(db and ns.mainOf and ns.mainOf(db, who) or who)
@@ -143,19 +268,23 @@ function ns.nightReady(b, me, now, since, old, db)
         if h.auth then saysAuth[slot] = true end
     end
     for who, h in pairs(b.held or {}) do
-        if who ~= mine and h.off then markSay(1, who, h)
-        elseif who ~= mine then
-            local was, n = (h.since or now) <= b.to, 0   -- was there from the end on
+        if not mineSet[who] and h.off then markSay(1, who, h)
+        elseif not mineSet[who] then
+            local was, n, hasMine = (h.since or now) <= b.to, 0, false   -- was there from the end on
             heard = true
             if was then there = there + 1 end
             for name, v in pairs(h.list) do
                 n = n + 1
-                local x = b.list[name]
-                if name == mine then has = has or was
-                elseif (b.coming or {})[name] and (not x or (b.count and x.n or x.at) < v) then markSay(name, who, h) end
+                if mineSet[name] then
+                    has = has or was
+                    hasMine = true
+                elseif entryFor(b.coming, name) then
+                    local x = entryFor(b.list, name)
+                    if not x or (b.count and x.n or x.at) < v then markSay(name, who, h) end
+                end
             end
             -- With two results and none of yours, a winner was told there without you.
-            if was and n >= 2 and not h.list[mine] then lacks = true end
+            if was and n >= 2 and not hasMine then lacks = true end
         end
     end
     -- A winner is held up only by the organizer, an Officer, or two distinct people who agree (a main and its alts count as one).
@@ -169,11 +298,13 @@ function ns.nightReady(b, me, now, since, old, db)
     if away and there == 0 and not old then
         -- Nobody who was there is heard. Those who came later are enough once all who signed up have said it, or after a day.
         local all = heard
-        for name in pairs(b.coming or {}) do all = all and (name == mine or (b.held or {})[name] ~= nil) end
+        for name in pairs(b.coming or {}) do all = all and (mineSet[name] or entryFor(b.held, name) ~= nil) end
         if not all and not (heard and now >= b.to + ns.NIGHT_LATER) then missed = true end
     end
     if missed then return now >= b.to + ns.NIGHT_WAIT, false end
-    if away and lacks and not has then b.list[mine] = nil end   -- yours never reached them
+    if away and lacks and not has then
+        for k in pairs(mineSet) do b.list[k] = nil end   -- yours never reached them
+    end
     return true, true
 end
 -- Did it end before this member's first login with 0.252.0, or while they had an older version? The others told it on the older one
@@ -220,16 +351,31 @@ local function postedBy(e, key, at)
 end
 -- With the switch off: does this event belong to those that stay? For the guild's switch: posted before it went off, for everyone.
 -- For the member's own: they posted it or are coming, and it stood on the Calendar before. With no time known, the first is enough.
-function ns.evKept(db, ui, key, e, me)
+function ns.evKept(db, ui, key, e, me, roster)
     if type(e) ~= "table" or e.cancelled or ns.evKey(e) ~= key then return false end
     local off = ns.guildOff(key)
     if off then
         if not postedBy(e, key, off.at) then return false end
         if ns.ownOn(ui, key) then return true end
     end
-    local s = db.signups and db.signups[e.id] and db.signups[e.id][low(me)]
+    local list = db.signups and db.signups[e.id]
+    local s = list and list[low(me)]
+    if not s and type(list) == "table" then
+        if type(roster) == "table" and type(roster[me]) == "table" and type(roster[me].display) == "string" and roster[me].display ~= "" then
+            s = list[low(roster[me].display)]
+        elseif type(roster) ~= "table" then
+            local raw, found, n = low(me), nil, 0
+            for sk, row in pairs(list) do
+                if type(sk) == "string" and type(row) == "table" then
+                    if row.mine and (sk == raw or sk:match("^([^%s]+)") == raw) then s = row; break end
+                    if sk:match("^([^%s]+)") == raw then found, n = row, n + 1 end
+                end
+            end
+            if not s and n == 1 then s = found end
+        end
+    end
     local coming = s and s.status == "Coming"
-    if not (coming or ns.sameName(e.organizer, me)) then return false end
+    if not (coming or sameRosterMember(roster, e.organizer, me, me, true)) then return false end
     local since = type(ui.evOff) == "table" and ui.evOff[key]
     if type(since) ~= "string" then return true end
     return type(e.updatedAt) == "string" and e.updatedAt <= since or coming and tostring(s.since or s.signedAt) <= since or false
@@ -284,15 +430,25 @@ ns.addPveRecord("udl.race-run", {feature = "racenight", keep = ns.NIGHT_WAIT, he
     local e = event(db, r.event, ns.RACE_KIND)
     if not e then return nil, "no such race" end
     local secs, n, who = tonumber(r.secs), tonumber(r.n), names(r.who, 40)
-    if not (secs and secs >= 1 and secs <= e.to - e.from and n and n >= 1 and n <= 30 and who and among(who, ctx.who)) then return nil, "invalid result" end
+    local hasSender = false
+    for _, name in ipairs(who or {}) do
+        if sameRosterMember(ctx.roster, name, ctx.who, ctx.me, ctx.own) then hasSender = true; break end
+    end
+    if not (secs and secs >= 1 and secs <= e.to - e.from and n and n >= 1 and n <= 30 and who and hasSender) then return nil, "invalid result" end
     -- 0.252.0: from one who signed up, and not before the run can have ended.
-    if not coming(db, e, ctx.who) then return nil, "not signed up" end
+    if not coming(db, e, ctx.who, ctx.roster, ctx.own, ctx.me) then return nil, "not signed up" end
     if r.at < e.from + secs - 60 then return nil, "too early" end
     if ns.nightLate(e, r.at) then return nil, "too late" end
     local b = book(db, "races", e)
-    local old = b.list[low(ctx.who)]
+    local runBy = canonMember(ctx.roster, ctx.who, ctx.me, ctx.own)
+    local runKey = low(runBy)
+    local old = b.list[runKey] or (runKey ~= low(ctx.who) and b.list[low(ctx.who)])
     if b.won or old and old.at >= r.at then return e.id, "known" end
-    b.list[low(ctx.who)] = {by = ctx.who, secs = math.floor(secs), n = math.floor(n), clear = r.clear == 1, who = who, at = r.at}
+    local resolvedWho = {}
+    for i, name in ipairs(who) do
+        resolvedWho[i] = canonMember(ctx.roster, name, ctx.me, ctx.own and name == ctx.me)
+    end
+    b.list[runKey] = {by = runBy, secs = math.floor(secs), n = math.floor(n), clear = r.clear == 1, who = resolvedWho, at = r.at}
     return e.id, "new"
 end})
 -- What a group's reports say together (0.252.0). One report is taken as it is. With more, the result is the best one that two members
@@ -315,19 +471,47 @@ local function together(list, from)
     end
     return p.n, p.clear, secs
 end
+local function teamKey(roster, name)
+    if type(roster) == "table" and ns.rosterEntry then
+        local m, k, ambig = ns.rosterEntry(roster, name)
+        if ambig then return nil, nil end
+        if m and k then
+            local d = type(m.display) == "string" and m.display ~= "" and m.display or k
+            return low(d), ns.shortName(d)
+        end
+    end
+    return low(name), ns.shortName(name)
+end
+local function amongTeam(list, target, roster)
+    local tk = teamKey(roster, target)
+    if not tk then return false end
+    for _, n in ipairs(list or {}) do
+        local nk = teamKey(roster, n)
+        if nk and nk == tk then return true end
+        if type(roster) ~= "table" and ns.sameName(n, target) then return true end
+    end
+    return false
+end
+local function joinTeam(a, b, most, roster)
+    for _, n in ipairs(b) do
+        local k, disp = teamKey(roster, n)
+        if k and not amongTeam(a, disp, roster) and #a < most then a[#a+1] = disp end
+    end
+    return a
+end
 -- The groups of a race, best first. Reports by members of one group are one group.
-function ns.raceTeams(b)
+function ns.raceTeams(b, roster)
     local runs, teams = {}, {}
     for _, r in pairs(b and b.list or {}) do runs[#runs+1] = r end
     table.sort(runs, function(x, y) if x.at ~= y.at then return x.at < y.at end return x.by < y.by end)
     for _, r in ipairs(runs) do
         local t
         -- One group: each names the other. A member who ran twice does not join two groups into one.
-        for _, x in ipairs(teams) do for _, o in ipairs(x.from) do if not t and among(o.who, r.by) and among(r.who, o.by) then t = x end end end
+        for _, x in ipairs(teams) do for _, o in ipairs(x.from) do if not t and amongTeam(o.who, r.by, roster) and amongTeam(r.who, o.by, roster) then t = x end end end
         if t then
-            join(t.who, r.who, 40)
+            joinTeam(t.who, r.who, 40, roster)
             t.from[#t.from+1] = r
-        else teams[#teams+1] = {who = join({}, r.who, 40), from = {r}} end
+        else teams[#teams+1] = {who = joinTeam({}, r.who, 40, roster), from = {r}} end
     end
     local valid = {}
     for _, t in ipairs(teams) do
@@ -336,12 +520,13 @@ function ns.raceTeams(b)
             for _, r in ipairs(t.from) do
                 local seen = {}
                 for _, n in ipairs(r.who or {}) do
-                    local k = low(n)
-                    if not seen[k] then seen[k] = true; counts[k] = (counts[k] or 0) + 1 end
+                    local k = teamKey(roster, n)
+                    if k and not seen[k] then seen[k] = true; counts[k] = (counts[k] or 0) + 1 end
                 end
             end
             for _, n in ipairs(t.who) do
-                if (counts[low(n)] or 0) >= 2 then agreed[#agreed + 1] = n end
+                local k = teamKey(roster, n)
+                if k and (counts[k] or 0) >= 2 then agreed[#agreed + 1] = n end
             end
             t.who = agreed
             t.n, t.clear, t.secs = together(t.from, b.from)
@@ -410,11 +595,13 @@ ns.addPveRecord("udl.contest", {feature = "contest", keep = ns.NIGHT_WAIT, heard
     local n = tonumber(r.n)
     if not (n and n >= 1 and n <= 20000 and r.at >= e.from) then return nil, "invalid count" end
     if ns.nightLate(e, r.at) then return nil, "too late" end
-    if not coming(db, e, ctx.who) then return nil, "not signed up" end
+    if not coming(db, e, ctx.who, ctx.roster, ctx.own, ctx.me) then return nil, "not signed up" end
     local b = book(db, "contests", e)
-    local old = b.list[low(ctx.who)]
+    local contestBy = canonMember(ctx.roster, ctx.who, ctx.me, ctx.own)
+    local contestKey = low(contestBy)
+    local old = b.list[contestKey] or (contestKey ~= low(ctx.who) and b.list[low(ctx.who)])
     if b.won or old and old.n >= n then return e.id, "known" end
-    b.list[low(ctx.who)] = {by = ctx.who, n = math.floor(n), at = r.at}
+    b.list[contestKey] = {by = contestBy, n = math.floor(n), at = r.at}
     return e.id, "new"
 end})
 function ns.contestAdd(db, e, me, n, now)

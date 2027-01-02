@@ -15,6 +15,38 @@ for _, v in ipairs(ns.SIGNUP_STATUS) do STATUS[v] = true end
 
 local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
 
+local function rosterLookup(roster, name, me)
+    if type(roster) ~= "table" or type(name) ~= "string" then return nil, nil, false end
+    if me and name == me and type(roster[me]) == "table" then return roster[me], me, false end
+    if ns.rosterEntry then return ns.rosterEntry(roster, name) end
+    local m = roster[name]
+    return m, m and name or nil, false
+end
+
+local function canonicalName(member, key, fallback)
+    if type(member) == "table" and type(member.display) == "string" and member.display ~= "" then
+        return trim(member.display)
+    end
+    if type(key) == "string" and key ~= "" then return trim(key) end
+    return trim(fallback)
+end
+
+local function sameSignupSender(roster, charName, sender, me)
+    if type(charName) ~= "string" or type(sender) ~= "string" then return false end
+    if ns.sameName(charName, sender) then return true end
+    if type(roster) ~= "table" then return false end
+    local sm, sk, sAmb = rosterLookup(roster, sender, me)
+    if sAmb or not sk then return false end
+    if type(sm) == "table" and type(sm.display) == "string" and sm.display ~= "" and ns.sameName(charName, sm.display) then
+        return true
+    end
+    if ns.rosterEntry then
+        local _, ck, cAmb = ns.rosterEntry(roster, charName)
+        if not cAmb and ck and ns.sameName(sk, ck) then return true end
+    end
+    return false
+end
+
 -- Realm date and time as "YYYY-MM-DD HH:MM".
 function ns.validWhen(when)
     local y, mo, d, h, mi = tostring(when or ""):match("^(%d%d%d%d)%-(%d%d)%-(%d%d) (%d%d):(%d%d)$")
@@ -97,10 +129,14 @@ end
 
 -- Only announce an answer that the local Calendar accepted and kept.
 function ns.saveSignup(db, event, me, role, status, roster)
-    local key = me:lower()
-    local old = db.signups and db.signups[event.id] and db.signups[event.id][key]
+    local selfMember, selfKey = rosterLookup(roster, me, me)
+    local charName = canonicalName(selfMember, selfKey, me)
+    local key = charName:lower()
+    local legacyKey = trim(me):lower()
+    local list = db.signups and db.signups[event.id]
+    local old = list and (list[key] or (legacyKey ~= key and list[legacyKey]))
     local since = old and old.status == "Coming" and (old.since or old.signedAt) or nil
-    local json = ns.buildSignup(event, me, role, status, "", nil, since, old and old.signedAt)
+    local json = ns.buildSignup(event, charName, role, status, "", nil, since, old and old.signedAt)
     local record = ns.decode(json)
     local kind, why = ns.receiveCalendar(db, json, record, me, me, roster)
     local saved = db.signups[event.id] and db.signups[event.id][key]
@@ -136,9 +172,10 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
         end
         local hunt = ns.timedKind(record.kind)
         if hunt and not (ns.validWhen(record.ends) and ns.huntSpan(record.from, record.to)) then return nil, "invalid hunt" end
-        local byOrganizer = ns.sameName(record.organizer, sender)
-        local byCouncil = record.cancelled == true and type(record.cancelledBy) == "string" and ns.sameName(record.cancelledBy, sender)
-            and roster[sender] and roster[sender].rank == "Inner Council"
+        local senderMember = rosterLookup(roster, sender, me)
+        local byOrganizer = sameSignupSender(roster, record.organizer, sender, me)
+        local byCouncil = record.cancelled == true and type(record.cancelledBy) == "string" and sameSignupSender(roster, record.cancelledBy, sender, me)
+            and senderMember and senderMember.rank == "Inner Council"
         if not (byOrganizer or byCouncil) then return nil, "only the organizer posts or changes an event" end
         local old = db.events[record.id]
         if old and not ns.sameName(old.organizer, record.organizer) then return nil, "event belongs to someone else" end
@@ -164,11 +201,23 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
             and type(record.signedAt) == "string") then
             return nil, "invalid sign-up"
         end
-        if not ns.sameName(record.character, sender) then return nil, "not the sender's own sign-up" end
+        if not sameSignupSender(roster, record.character, sender, me) then return nil, "not the sender's own sign-up" end
         local list = db.signups[record.eventId] or {}
-        local key = trim(record.character):lower()
+        local senderMember, senderKey, senderAmbig = rosterLookup(roster, sender, me)
+        local canon = (not senderAmbig and senderMember) and canonicalName(senderMember, senderKey, record.character) or trim(record.character)
+        local key = canon:lower()
+        local rawKey = trim(record.character):lower()
         if key == "" then return nil, "invalid sign-up" end
-        local old = list[key]
+        local old, migrateKey = list[key], nil
+        if not old then
+            local selfKey = me and trim(me):lower() or nil
+            if sender == me and selfKey and selfKey ~= key and list[selfKey] then
+                old, migrateKey = list[selfKey], selfKey
+            elseif rawKey ~= key and rawKey ~= "" and list[rawKey] then
+                local rawAmbig = type(roster) == "table" and ns.rosterEntry and select(3, ns.rosterEntry(roster, rawKey))
+                if not rawAmbig then old, migrateKey = list[rawKey], rawKey end
+            end
+        end
         if old and old.signedAt >= record.signedAt then return "signup", record.eventId end
         local ev = db.events and db.events[record.eventId]
         local now = GetServerTime and GetServerTime() or time()
@@ -186,8 +235,10 @@ function ns.receiveCalendar(db, json, record, sender, me, roster)
                 since = record.comingSince
             end
         end
-        list[key] = {json = ns.minify(json), character = trim(record.character), role = record.role, status = record.status,
-            note = type(record.note) == "string" and record.note or nil, signedAt = record.signedAt, since = since}
+        if migrateKey then list[migrateKey] = nil end
+        local isMine = (me and sender == me) or (old and old.mine) or nil
+        list[key] = {json = ns.minify(json), character = canon, role = record.role, status = record.status,
+            note = type(record.note) == "string" and record.note or nil, signedAt = record.signedAt, since = since, mine = isMine}
         db.signups[record.eventId] = list
         local rows = {}
         for id, l in pairs(db.signups) do
@@ -286,11 +337,27 @@ function ns.eventRoster(db, event)
 end
 
 -- What this character re-sends when someone asks: only the events and sign-ups they made, still to come.
-function ns.myCalendarRecords(db, me, now)
+function ns.myCalendarRecords(db, me, now, roster)
     local out = {}
+    local selfMember, selfKey = rosterLookup(roster, me, me)
+    local canonKey = canonicalName(selfMember, selfKey, me):lower()
+    local rawKey = trim(me):lower()
     for _, e in ipairs(ns.upcomingEvents(db, now)) do
-        if ns.sameName(e.organizer, me) or (e.cancelledBy and ns.sameName(e.cancelledBy, me)) then out[#out+1] = e.json end
-        local s = db.signups and db.signups[e.id] and db.signups[e.id][trim(me):lower()]
+        if sameSignupSender(roster, e.organizer, me, me) or (e.cancelledBy and sameSignupSender(roster, e.cancelledBy, me, me)) then
+            out[#out+1] = e.json
+        end
+        local list = db.signups and db.signups[e.id]
+        local s = list and (list[canonKey] or list[rawKey])
+        if not s and type(list) == "table" and type(roster) ~= "table" then
+            local found, n = nil, 0
+            for k, row in pairs(list) do
+                if type(row) == "table" then
+                    if row.mine then s = row; break end
+                    if type(k) == "string" and k:match("^([^%s]+)") == rawKey then found, n = row, n + 1 end
+                end
+            end
+            if not s and n == 1 then s = found end
+        end
         if s then out[#out+1] = s.json end
     end
     return out

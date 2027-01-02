@@ -13,7 +13,7 @@ function ns.approvedPath(row, character)
     assert(type(draft) == "table" and draft.schema == "udl.ascension-plan" and draft.version == 1
         and (draft.rank == "Initiate" or draft.rank == "Squire")
         and nonempty(draft.draftId, 200), "Invalid Path draft")
-    assert(nonempty(draft.character, 200) and draft.character:lower() == character:lower(),
+    assert(nonempty(draft.character, 200) and (ns.sameName and ns.sameName(draft.character, character) or draft.character:lower() == character:lower()),
         "Path character must match your current character")
     assert(type(row.review.recordedAt) == "string"
         and row.review.recordedAt:match("^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%d%.%d%d%dZ$"),
@@ -123,8 +123,8 @@ function ns.storePath(db, path)
             end
         elseif old and old.rank == path.rank then
             -- The same Path approved again after the Arch Lich took its approval back.
-            for id, j in pairs(db.judgments or {}) do if on[id] and j.status == "Verified" then kept[id] = j end end
-            local pool = type(db.carriedJudgments) == "table" and db.carriedJudgments[path.rank]
+            for id, j in pairs(db.judgments or {}) do if on[id] and type(j) == "table" and j.status == "Verified" then kept[id] = j end end
+            local pool = type(db.carriedJudgments) == "table" and type(db.carriedJudgments[path.rank]) == "table" and db.carriedJudgments[path.rank] or nil
             for id, j in pairs(pool or {}) do
                 if on[id] and not kept[id] and type(j) == "table" and j.status == "Verified" then kept[id] = j end
             end

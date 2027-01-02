@@ -35,6 +35,7 @@ function ns.recordNameKey(name)
 end
 
 local activeAliasA, activeAliasB
+local activeMeA, activeMeB
 function ns.sameName(a, b)
     if type(a) ~= "string" or type(b) ~= "string" then return false end
     if a == b then return true end
@@ -43,7 +44,49 @@ function ns.sameName(a, b)
     if activeAliasA and ((ka == activeAliasA and kb == activeAliasB) or (ka == activeAliasB and kb == activeAliasA)) then
         return true
     end
+    if activeMeA and ((ka == activeMeA and kb == activeMeB) or (ka == activeMeB and kb == activeMeA)) then
+        return true
+    end
     return false
+end
+
+local function senderAliasPair(roster, senderKey, senderMember, rawSender, me)
+    if not senderKey then return nil, nil end
+    local first = ns.characterName and ns.characterName(ns.shortName(senderKey))
+    if first and first ~= senderKey and ns.rosterEntry and select(2, ns.rosterEntry(roster, first)) == senderKey then
+        return ns.recordNameKey(senderKey), ns.recordNameKey(first)
+    end
+    if senderMember and type(senderMember.display) == "string" and senderMember.display ~= "" then
+        local disp = ns.shortName and ns.shortName(senderMember.display) or senderMember.display
+        if ns.recordNameKey(disp) ~= ns.recordNameKey(senderKey) then
+            local dKey = ns.rosterEntry and select(2, ns.rosterEntry(roster, disp))
+            if (dKey == senderKey and ns.rosterEntry and select(2, ns.rosterEntry(roster, senderKey)) == senderKey)
+                or (senderMember.self == true and rawSender == me) then
+                return ns.recordNameKey(senderKey), ns.recordNameKey(disp)
+            end
+        end
+    end
+    return nil, nil
+end
+
+local function meAliasPair(roster, me)
+    if type(me) ~= "string" or me == "" then return nil, nil end
+    local myMember, myKey
+    if ns.selfEntry then
+        myMember, myKey = ns.selfEntry(roster, me)
+    elseif ns.rosterEntry then
+        myMember, myKey = ns.rosterEntry(roster, me)
+    elseif roster and roster[me] then
+        myMember, myKey = roster[me], me
+    end
+    if not myMember then return nil, nil end
+    local myDisp = type(myMember.display) == "string" and myMember.display ~= ""
+        and (ns.shortName and ns.shortName(myMember.display) or myMember.display) or myKey
+    local mk = ns.recordNameKey(me)
+    local other = (myDisp and myDisp ~= "" and ns.recordNameKey(myDisp) ~= mk) and myDisp
+        or (myKey and myKey ~= "" and ns.recordNameKey(myKey) ~= mk) and myKey or nil
+    if other then return mk, ns.recordNameKey(other) end
+    return nil, nil
 end
 
 -- Remove whitespace outside strings. Keeps field order, so the record is unchanged.
@@ -689,7 +732,17 @@ local function queueWaitingNote(db, draftId, sender, minified, now)
     return "note-waiting", draftId
 end
 
-local function applyWaitingNotes(db, key, held, roster, now)
+local function samePlanMember(roster, a, b)
+    if ns.sameName(a, b) then return true end
+    if roster and ns.rosterEntry then
+        local _, ka = ns.rosterEntry(roster, a)
+        local _, kb = ns.rosterEntry(roster, b)
+        if ka and kb and ka == kb then return true end
+    end
+    return false
+end
+
+local function applyWaitingNotes(db, key, held, roster, now, me)
     local wait = pruneWaitingNotes(db, now)
     if not (wait and next(wait) and held and held.plan) then return end
     local list = {}
@@ -703,9 +756,21 @@ local function applyWaitingNotes(db, key, held, roster, now)
     table.sort(list, function(a, b) if a.w.at ~= b.w.at then return a.w.at < b.w.at end return a.wkey < b.wkey end)
     local okPlan, plan = pcall(ns.decode, held.plan)
     if not (okPlan and type(plan) == "table" and plan.rank == "Squire" and plan.mentor) then return end
+    local prevMeA, prevMeB = activeMeA, activeMeB
+    if not activeMeA and me then
+        activeMeA, activeMeB = meAliasPair(roster, me)
+    end
     for _, item in ipairs(list) do
         local w = item.w
-        local m = ns.rosterEntry and ns.rosterEntry(roster, w.sender) or (roster and roster[w.sender])
+        local m, wKey
+        if ns.rosterEntry then
+            m, wKey = ns.rosterEntry(roster, w.sender)
+            if not m and me and w.sender == me and ns.selfEntry then
+                m, wKey = ns.selfEntry(roster, me)
+            end
+        elseif roster and roster[w.sender] then
+            m, wKey = roster[w.sender], w.sender
+        end
         local sRank = m and m.rank
         if sRank == "Knight" or sRank == "Inner Council" then
             local okRec, wRec = pcall(ns.decode, w.json)
@@ -715,14 +780,21 @@ local function applyWaitingNotes(db, key, held, roster, now)
                 if type(wDraft) == "table" and pcall(ns.checkPlan, wDraft)
                     and wDraft.draftId == key and wDraft.rank == "Squire"
                     and type(wRec.note) == "table" and type(wRec.note.text) == "string"
-                    and trim(wRec.note.text) ~= "" and #trim(wRec.note.text) <= 4000
-                    and ns.sameName(wRec.note.mentor, w.sender) and ns.sameName(wDraft.mentor, w.sender)
-                    and ns.sameName(plan.character, wDraft.character) and ns.sameName(plan.mentor, w.sender) then
-                    held.note, held.asCouncil = w.json, true
+                    and trim(wRec.note.text) ~= "" and #trim(wRec.note.text) <= 4000 then
+                    local wSender = wKey or w.sender
+                    local prevA, prevB = activeAliasA, activeAliasB
+                    activeAliasA, activeAliasB = senderAliasPair(roster, wSender, m, w.sender, me)
+                    local okMatch = ns.sameName(wRec.note.mentor, wSender) and ns.sameName(wDraft.mentor, wSender)
+                        and samePlanMember(roster, plan.character, wDraft.character) and ns.sameName(plan.mentor, wSender)
+                    activeAliasA, activeAliasB = prevA, prevB
+                    if okMatch then
+                        held.note, held.asCouncil = w.json, true
+                    end
                 end
             end
         end
     end
+    activeMeA, activeMeB = prevMeA, prevMeB
 end
 
 local function receiveBody(db, json, record, sender, me, roster, sealed, senderMember)
@@ -792,7 +864,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
     end
     if record.schema == "udl.fillin" then return ns.receiveFill(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.gather" then return ns.receiveGather(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
-    if record.schema == "udl.good-stranger" then local mm = ns.rosterEntry and ns.rosterEntry(roster, me) or (roster and roster[me]); return ns.receiveGoodStranger(db, record, sender, roster, time(), ns.mayRecruit(db, me, mm and mm.rank)) end
+    if record.schema == "udl.good-stranger" then local selfFn = ns.selfEntry or ns.rosterEntry; local mm = selfFn and selfFn(roster, me) or (roster and roster[me]); return ns.receiveGoodStranger(db, record, sender, roster, time(), ns.mayRecruit(db, me, mm and mm.rank)) end
     if record.schema == "udl.keys" then return ns.receiveKeys(db, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.banner" then return ns.receiveBanner(db, json, record, sender, roster, GetServerTime and GetServerTime() or time()) end
     if record.schema == "udl.layer-ask" then return ns.receiveLayerAsk(record, sender, me, roster, GetServerTime and GetServerTime() or time()) end
@@ -838,7 +910,8 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
     if ns.KOS_SCHEMAS[record.schema] then return ns.receiveKos(db, json, record, sender, me, roster) end
     if record.schema == "udl.recover-bundle" then return ns.receiveRecoverBundle(db, record, sender, me, roster) end
     if not sealed and ns.needsSeals(record) then return nil, "needs the seals of the Arch Lich and two Officers" end
-    local myMember = ns.rosterEntry and ns.rosterEntry(roster, me) or (roster and roster[me])
+    local selfFn = ns.selfEntry or ns.rosterEntry
+    local myMember = selfFn and selfFn(roster, me) or (roster and roster[me])
     local myRank = myMember and myMember.rank
     local senderRank = senderMember and senderMember.rank
     db.received = db.received or {}
@@ -868,7 +941,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
         -- 0.253.0: one member's Paths without a decision end. The newest stay.
         entry.madeAt = record.createdAt
         ns.keepOpen(db.received, sender, "madeAt", ns.PATHS_MOST)
-        if db.received[key] and asCouncil then applyWaitingNotes(db, key, db.received[key], roster, time()) end
+        if db.received[key] and asCouncil then applyWaitingNotes(db, key, db.received[key], roster, time(), me) end
         return "plan", key
     elseif record.schema == "udl.ascension-mentor-note" then
         local draft = record.draft
@@ -932,7 +1005,7 @@ local function receiveBody(db, json, record, sender, me, roster, sealed, senderM
             entry = {plan = ns.jsonPart(ns.minify(json), "draft"), character = draft.character, rank = draft.rank,
                 receivedAt = time(), asCouncil = true}
             db.received[key] = entry
-            applyWaitingNotes(db, key, entry, roster, time())
+            applyWaitingNotes(db, key, entry, roster, time(), me)
         end
         if entry and ((entry.asMentor and (myRank == "Knight" or myRank == "Inner Council")) or myRank == "Inner Council") then
             if keptIsNewer(entry.decision, record, roster) then return "decision", key end
@@ -1214,19 +1287,26 @@ function ns.receive(db, json, sender, me, roster, sealed)
     if not ok or type(record) ~= "table" then return nil, "unreadable" end
     if not ns.recordTyped(record) or not ns.recordParts(record) or not ns.recordFinite(record, roster) then return nil, "unreadable" end
     if not ns.recordDated(record, math.max(time(), GetServerTime and GetServerTime() or 0)) then return nil, "dated in the future" end
-    local senderMember, senderKey
+    local rawSender = sender
+    local senderMember, senderKey, senderAmbig
     if ns.rosterEntry then
-        senderMember, senderKey = ns.rosterEntry(roster, sender)
+        senderMember, senderKey, senderAmbig = ns.rosterEntry(roster, sender)
+        if not senderMember and sender == me and ns.selfEntry then
+            senderMember, senderKey, senderAmbig = ns.selfEntry(roster, me)
+        end
     else
         senderMember, senderKey = roster and roster[sender], roster and roster[sender] and sender or nil
     end
-    local first = senderKey and ns.characterName and ns.characterName(ns.shortName(senderKey))
+    if not senderMember and senderAmbig then return nil, "two guild members share that first name" end
     if senderKey then sender = senderKey end
-    if first and first ~= senderKey and ns.rosterEntry and select(2, ns.rosterEntry(roster, first)) == senderKey then
-        local prevA, prevB = activeAliasA, activeAliasB
-        activeAliasA, activeAliasB = ns.recordNameKey(senderKey), ns.recordNameKey(first)
+    local prevA, prevB, prevMeA, prevMeB = activeAliasA, activeAliasB, activeMeA, activeMeB
+    local aliasA, aliasB = senderAliasPair(roster, senderKey, senderMember, rawSender, me)
+    local meA, meB = meAliasPair(roster, me)
+    if aliasA or meA or prevA or prevMeA then
+        activeAliasA, activeAliasB = aliasA, aliasB
+        activeMeA, activeMeB = meA, meB
         local okRun, kind, reason, reply = pcall(receiveBody, db, json, record, sender, me, roster, sealed, senderMember)
-        activeAliasA, activeAliasB = prevA, prevB
+        activeAliasA, activeAliasB, activeMeA, activeMeB = prevA, prevB, prevMeA, prevMeB
         if not okRun then error(kind, 0) end
         return kind, reason, reply
     end

@@ -32,7 +32,7 @@ for name in ([[sceneDrafts typed ads after askSeen avengers avoid awayMemo backu
     wraith]]):gmatch("%a+") do ns.SAVED_BOOKS[#ns.SAVED_BOOKS+1] = name end
 for name in ([[activities attendance bloodings bossRules bounties calls campaignDeeds campaigns chronicles councilNotes councilVotes credits decisions epics
     events examinations guildBattles guildBounties guildHunts guildNotices guildRuns hellos history judgments log members memberState mentorNotes news noteShares
-    orderReviews outbox petitions polls premades proofs received seals sightings sights signups tourneys waitingCampaignDeeds waitingConcernCloses waitingHuntResults waitingNotes warbands warHistory wars
+    orderReviews outbox petitions polls premades proofs received seals sightings sights signups tourneys waitingCampaignDeeds waitingCampaignWitnesses waitingConcernCloses waitingHuntResults waitingNotes warbands warHistory wars
     witness]]):gmatch("%a+") do ns.SAVED_ROWS[#ns.SAVED_ROWS+1] = name end
 -- The parts of ui that are tables, and those that are not.
 ns.SAVED_UI = {alerts = "table", features = "table", hidden = "table", notices = "table", opened = "table", order = "table", pins = "table", recent = "table",
@@ -56,7 +56,7 @@ ns.SAVED_PARTS = {ads = "helped nights posts", avoid = "mine removed shared told
     unfinished = "asks done hidden members", war = "deaths enemies kills recaps", whispers = "list", wraith = "nights reported"}
 ns.SAVED_NUMBERS = {banner = "at downAt", logState = "kills", war = "bestStreak streak", souls = "bestRush earned held run spent", myRecord = "firstSeen"}
 -- Books whose entries are all of one kind, and what an entry of a list must hold.
-ns.SAVED_OF = {awayMemo = "number", evidenceCodes = "string", folded = "table", heard = "number", judgmentRecords = "string", newsJson = "string", seen = "number"}
+ns.SAVED_OF = {awayMemo = "number", carriedJudgments = "table", evidenceCodes = "string", folded = "table", heard = "number", judgmentRecords = "string", newsJson = "string", seen = "number"}
 ns.SAVED_HOLDS = {
     bloodings = {recruits = "table", rites = "table"}, campaigns = {campaign = "string", status = "string"},
     guildBattles = {start = "number", minutes = "number", guild = "string", zone = "string"}, guildHunts = {from = "number", to = "number", place = "string"},
@@ -69,6 +69,7 @@ ns.SAVED_HOLDS = {
     wars = {guild = "string", us = "table", them = "table"},
     waitingNotes = {draftId = "string", json = "string", sender = "string", at = "number"},
     waitingCampaignDeeds = {key = "string", json = "string", sender = "string", at = "number"},
+    waitingCampaignWitnesses = {key = "string", json = "string", sender = "string", at = "number"},
     waitingConcernCloses = {id = "string", sender = "string", at = "number"}}
 -- A book that is no use without these is dropped whole.
 ns.SAVED_NEEDS = {path = "id rank quests", decreeDraft = "class ranks tier"}
@@ -535,9 +536,12 @@ end
 -- first (the Path decision, then deed judgments, then Favor authorizations). Returns the bundle to send
 -- back, or nil and the reason.
 function ns.receiveRecoverRequest(db, record, sender, me, roster, now)
-    local myMember = ns.rosterEntry(roster, me)
+    local myMember, _, myAmbig = (ns.selfEntry or ns.rosterEntry)(roster, me)
     local myRank = myMember and myMember.rank
-    if myRank ~= "Inner Council" then return nil, "not for this character" end
+    if myRank ~= "Inner Council" then
+        if myAmbig then return nil, "two guild members share that first name without a matching GUID" end
+        return nil, "not for this character"
+    end
     if not ns.sameName(record.character, sender) then return nil, "a member asks only for their own records" end
     now = now or time()
     db.recoverAnswered = db.recoverAnswered or {}
@@ -545,6 +549,7 @@ function ns.receiveRecoverRequest(db, record, sender, me, roster, now)
         if type(t) ~= "number" or now - t >= 600 then db.recoverAnswered[k] = nil end
     end
     local _, senderKey = ns.rosterEntry(roster, sender)
+    if not senderKey and sender == me and ns.selfEntry then _, senderKey = ns.selfEntry(roster, me) end
     local path = type(record.draftId) == "string" and record.draftId
     local key = ns.recordNameKey(senderKey or sender) .. (path and ":path" or "")
     if (db.recoverAnswered[key] or 0) > now - 600 then return nil, "answered within the last ten minutes" end

@@ -50,9 +50,19 @@ function ns.buildInterested(e)
     for _, k in ipairs({"level", "added", "changed", "claimed"}) do out[#out+1] = '"' .. k .. '":' .. math.floor(tonumber(e[k]) or 0) end
     return "{" .. table.concat(out, ",") .. "}"
 end
+local function validName(raw)
+    if type(raw) ~= "string" then return nil end
+    if raw:find("[%c|]") then return nil end
+    local s = trim(raw)
+    if ns.validPlayerName then return ns.validPlayerName(s, 48) end
+    s = short(s)
+    if s == "" or #s > 48 then return nil end
+    if s:match("^[^%s%c%d%p]+$") or s:match("^[^%s%c%d%p]+ [^%s%c%d%p]+$") then return s end
+    return nil
+end
 local function clean(r)
-    local name = short(tostring(r.name or "")):gsub("[%c|]", ""):sub(1, 24)
-    if name == "" or name:find("%s") then return nil end
+    local name = validName(r.name)
+    if not name then return nil end
     local e = {name = name, status = has(ns.TALK_STATUS, r.status) and r.status or "New"}
     for k, max in pairs({by = 40, class = 14, recruiter = 40, enjoy = 40, nights = 14, bottom = 3, friends = 60, event = 80, from = 30}) do e[k] = trim(r[k]):sub(1, max) end
     for _, k in ipairs({"level", "added", "changed", "claimed"}) do e[k] = math.max(0, math.floor(tonumber(r[k]) or 0)) end

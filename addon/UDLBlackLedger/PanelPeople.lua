@@ -112,13 +112,25 @@ function G.myPid()
 end
 function G.peopleName(typed)
     typed = tostring(typed or ""):gsub("^%s+", ""):gsub("%s+$", "")
-    if typed == "" then return nil end
-    for name in pairs(roster) do if ns.sameName(name, typed) or name:lower() == typed:lower() then return name end end
-    return nil
+    if typed == "" then return nil, false end
+    if ns.rosterEntry then
+        local m, key, ambig = ns.rosterEntry(roster, typed)
+        if m and key then return key, false end
+        if ambig then return nil, true end
+        return nil, false
+    end
+    for name, m in pairs(roster) do
+        if ns.sameName(name, typed) or name:lower() == typed:lower()
+            or (type(m) == "table" and type(m.display) == "string" and m.display ~= "" and ns.shortName(m.display):lower() == typed:lower()) then
+            return name, false
+        end
+    end
+    return nil, false
 end
 -- 0.253.0: a Knight's name as typed, as the roster writes it. Empty stays empty: the record asks for it in its own words.
 function G.knightTyped(typed)
-    local name = G.peopleName(typed)
+    local name, ambig = G.peopleName(typed)
+    assert(not ambig, safeText(tostring(typed or ""):gsub("^%s+", ""):gsub("%s+$", "")) .. " matches more than one guild member. Write their full name")
     if not name and not tostring(typed or ""):find("%S") then return "" end
     local rank = name and roster[name].rank
     assert(rank == "Knight" or rank == "Inner Council", safeText(name or typed) .. (name and " is not a Knight" or " is not on the guild roster") .. ". Choose a Knight, an Officer or the Arch Lich")
@@ -512,13 +524,16 @@ function G.gatekeeperPropose()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council names the Gatekeeper")
     local typed = (G.gateBox:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
-    local name = typed ~= "" and G.peopleName(typed) or ""
-    assert(name, typed .. " is not on the guild roster.")
-    assert(name ~= "" or ns.gatekeeperClearable(db, roster), "Nobody is Gatekeeper. Write an Officer's name first")
-    if name ~= "" then
-        local m = roster[name]
+    local name = ""
+    if typed ~= "" then
+        local key, ambig = G.peopleName(typed)
+        assert(not ambig, safeText(typed) .. " matches more than one guild member. Write their full name.")
+        assert(key and roster[key], safeText(typed) .. " is not on the guild roster.")
+        local m = roster[key]
         assert(m and m.rank == "Inner Council" and m.seat == "Officer", "Only an Officer can hold the Gatekeeper seat")
+        name = (type(m.display) == "string" and m.display ~= "") and ns.shortName(m.display) or key
     end
+    assert(name ~= "" or ns.gatekeeperClearable(db, roster), "Nobody is Gatekeeper. Write an Officer's name first")
     propose(ns.buildGatekeeper(me, name, G.serverNow()), {}, "Gatekeeper")
     G.gateBox:SetText("")
     return sealMessage(name ~= "" and (name .. " as Gatekeeper") or "No Gatekeeper")

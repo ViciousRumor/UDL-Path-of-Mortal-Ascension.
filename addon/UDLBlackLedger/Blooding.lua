@@ -182,9 +182,87 @@ ns.ESCORTS_MOST = 40
 -- least this long before the traveller arrived, by this addon's own clock from the moment it heard the Take.
 ns.ESCORT_MIN_SECONDS = 180
 function ns.escortJourney(e) return trim(e.from):lower() ~= trim(e.to):lower() end
+local function escortRosterMember(roster, name, me)
+    if type(roster) ~= "table" or type(name) ~= "string" then return nil, nil, false end
+    if me and name == me and type(roster[me]) == "table" then return roster[me], me, false end
+    if ns.rosterEntry then return ns.rosterEntry(roster, name) end
+    local m = roster[name]
+    return m, m and name or nil, false
+end
+
+local function isEscortMe(roster, name, me)
+    if type(name) ~= "string" or type(me) ~= "string" then return false end
+    if type(roster) == "table" and ns.rosterEntry then
+        local m, k, ambig = ns.rosterEntry(roster, name)
+        if ambig then return false end
+        if k then
+            if ns.sameName(k, me) then return true end
+            if type(roster[me]) == "table" and m == roster[me] then return true end
+            local _, mk, mAmb = ns.rosterEntry(roster, me)
+            if not mAmb and mk and ns.sameName(k, mk) then return true end
+            return false
+        end
+    end
+    return ns.sameName(name, me)
+end
+
+local function sameEscortMember(roster, a, b, me)
+    if type(a) ~= "string" or type(b) ~= "string" then return false end
+    if ns.sameName(a, b) then return true end
+    if type(roster) == "table" and ns.rosterEntry then
+        if me and b == me and isEscortMe(roster, a, me) then return true end
+        local _, ka, ambA = ns.rosterEntry(roster, a)
+        local _, kb, ambB = ns.rosterEntry(roster, b)
+        if ambA or ambB then return false end
+        if ka and kb then return ns.sameName(ka, kb) end
+    end
+    return false
+end
+
+local function escortLookup(tbl, name, roster, me)
+    if type(tbl) ~= "table" or type(name) ~= "string" then return nil, nil end
+    local s = short(name)
+    if type(roster) == "table" and ns.rosterEntry then
+        local m, k, ambig = ns.rosterEntry(roster, name)
+        if ambig then return nil, nil end
+        if tbl[s] ~= nil then return s, tbl[s] end
+        if m and k then
+            local ks = short(k)
+            if tbl[ks] ~= nil then return ks, tbl[ks] end
+            if type(m.display) == "string" and m.display ~= "" then
+                local ds = short(m.display)
+                if tbl[ds] ~= nil then return ds, tbl[ds] end
+            end
+            if me and (ns.sameName(k, me) or (type(roster[me]) == "table" and m == roster[me])) and tbl[short(me)] ~= nil then
+                return short(me), tbl[short(me)]
+            end
+        end
+        return nil, nil
+    end
+    if tbl[s] ~= nil then return s, tbl[s] end
+    if me and ns.sameName(name, me) and tbl[short(me)] ~= nil then return short(me), tbl[short(me)] end
+    return nil, nil
+end
+
+local function escortCanon(roster, name)
+    if type(roster) == "table" and ns.rosterEntry then
+        local m, k, ambig = ns.rosterEntry(roster, name)
+        if not ambig and m and k then
+            return (type(m.display) == "string" and m.display ~= "") and short(m.display) or short(k)
+        end
+    end
+    return short(name)
+end
+
 -- How long the escort has been with the traveller. One taken before 0.267.0 counts from the ask.
-function ns.escortWith(e, name, now) return now - (type(e.taken) == "table" and tonumber(e.taken[short(name)]) or tonumber(e.at) or now) end
-function ns.escortCounts(e, name, now) return e.escorts[short(name)] == true and ns.escortJourney(e) and ns.escortWith(e, name, now) >= ns.ESCORT_MIN_SECONDS end
+function ns.escortWith(e, name, now, roster, me)
+    local _, t = escortLookup(e and e.taken, name, roster, me)
+    return now - (tonumber(t) or tonumber(e and e.at) or now)
+end
+function ns.escortCounts(e, name, now, roster, me)
+    local _, has = escortLookup(e and e.escorts, name, roster, me)
+    return has == true and ns.escortJourney(e) and ns.escortWith(e, name, now, roster, me) >= ns.ESCORT_MIN_SECONDS
+end
 local function escortZone()
     local zone = GetRealZoneText and GetRealZoneText() or GetZoneText and GetZoneText()
     if zone and zone ~= "" then return zone end
@@ -204,15 +282,16 @@ function ns.escortNoteZone(db, name)
         end
     end
 end
-function ns.escortMoved(e, name)
-    local who = short(name)
-    if e.moved and e.moved[who] then return true end
-    local start, zone = e.zones and e.zones[who], escortZone()
+function ns.escortMoved(e, name, roster, me)
+    local _, moved = escortLookup(e and e.moved, name, roster, me)
+    if moved then return true end
+    local _, start = escortLookup(e and e.zones, name, roster, me)
+    local zone = escortZone()
     return start and zone and start ~= zone
 end
 function ns.receiveEscort(db, record, sender, roster, me, now, groupedWith)
-    local member = roster[sender]
-    if not member or not ns.sameName(record.by, sender) then return nil, "a member speaks only for themselves" end
+    local member, _, ambig = escortRosterMember(roster, sender, me)
+    if ambig or not member or not sameEscortMember(roster, record.by, sender, me) then return nil, "a member speaks only for themselves" end
     local all = ns.escorts(db)
     if record.schema == "udl.escort" then
         if type(record.id) ~= "string" then return nil, "invalid record" end
@@ -242,7 +321,7 @@ function ns.receiveEscort(db, record, sender, roster, me, now, groupedWith)
         e.state = "Under way"
         return "escort-move", record.id
     elseif record.kind == "arrived" or record.kind == "cancel" then
-        if not ns.sameName(e.by, sender) then return nil, "only the traveller confirms" end
+        if not sameEscortMember(roster, e.by, sender, me) then return nil, "only the traveller confirms" end
         if e.state == "Arrived" or e.state == "Cancelled" then return nil, "that escort is over" end
         e.state = record.kind == "arrived" and "Arrived" or "Cancelled"
         e.deaths = tonumber(record.deaths) or 0
@@ -256,15 +335,17 @@ function ns.receiveEscort(db, record, sender, roster, me, now, groupedWith)
                 if d and d < cutoff then db.escortPairs[k] = nil end
             end
             for _, name in ipairs(type(record.escorts) == "table" and record.escorts or {}) do
-                local key = short(name):lower() .. "|" .. e.by:lower() .. "|" .. day
-                if ns.escortCounts(e, name, now) and not db.escortPairs[key] then
-                    if ns.sameName(name, me) and groupedWith and not groupedWith(e.by) then
+                local isMe = isEscortMe(roster, name, me)
+                local keyName = escortCanon(roster, name)
+                local key = keyName:lower() .. "|" .. e.by:lower() .. "|" .. day
+                if ns.escortCounts(e, name, now, roster, me) and not db.escortPairs[key] then
+                    if isMe and groupedWith and not groupedWith(e.by) then
                         e.outOfGroup = true
-                    elseif ns.sameName(name, me) and not ns.escortMoved(e, name) then
+                    elseif isMe and not ns.escortMoved(e, name, roster, me) then
                         e.noTravel = true
                     else
                         db.escortPairs[key] = true
-                        credited[#credited+1] = short(name)
+                        credited[#credited+1] = isMe and short(me) or short(name)
                     end
                 end
             end

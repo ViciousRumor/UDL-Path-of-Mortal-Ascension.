@@ -6013,6 +6013,16 @@ function G.recruiters(council)
     return to, n
 end
 -- One change to one player: kept here and told to the other recruiters.
+function G.talkFriendClaim(from, target)
+    if not from or (from.recruiter or "") == "" then return 0 end
+    local now = G.serverNow()
+    if ns.sameName(target.recruiter, from.recruiter) and (target.claimed or 0) >= (target.added or 0)
+        and (target.status == "Joined" or target.claimed >= now - ns.TALK_KEEP) then
+        return target.claimed
+    end
+    local base = (from.claimed or 0) > 0 and from.claimed or now
+    return math.max(base, target.added or 0)
+end
 function G.talkPut(e, change, from)
     local new = {}
     for k, v in pairs(e) do new[k] = v end
@@ -6027,7 +6037,7 @@ function G.talkPut(e, change, from)
         -- Friends keep the same recruiter and the same first event.
         for _, o in pairs(ns.talkBook(db).people) do
             if o.friends == new.friends and o.name ~= new.name and o.status ~= "Do not contact" and (o.recruiter ~= new.recruiter or o.event ~= new.event) then
-                G.talkPut(o, {recruiter = new.recruiter, claimed = new.claimed, event = new.event}, true)
+                G.talkPut(o, {recruiter = new.recruiter, claimed = G.talkFriendClaim(new, o), event = new.event}, true)
             end
         end
     end
@@ -6210,7 +6220,7 @@ function G.talkSelect(name)
             G.talkHold(from)
             local group = from.friends ~= "" and from.friends or e.friends ~= "" and e.friends or from.name:lower() .. "-" .. G.serverNow()
             -- A prior claim may still stand. Leave both players alone if it does.
-            local ok, why = pcall(G.talkPut, e, {friends = group, recruiter = from.recruiter, claimed = from.claimed, event = from.event}, true)
+            local ok, why = pcall(G.talkPut, e, {friends = group, recruiter = from.recruiter, claimed = G.talkFriendClaim(from, e), event = from.event}, true)
             if not ok then
                 if tostring(why):find("already newer", 1, true) then error("The earlier recruiter keeps this player. Friends were not linked", 0) end
                 error(why, 0)
@@ -6277,7 +6287,7 @@ function G.talkBuild()
     local p = CreateFrame("Frame", nil, G.recruitContent)
     p:SetPoint("TOPLEFT", 0, 0)
     G.talkPane = p
-    p.name = G.talkBox("UDLBlackLedgerInterestedName", 130, 24)
+    p.name = G.talkBox("UDLBlackLedgerInterestedName", 130, 48)
     p.name:SetPoint("TOPLEFT", 8, -2)
     p.add = G.recruitButton(p, "Add player", 90, function()
         local name = ns.adTrim(p.name:GetText())

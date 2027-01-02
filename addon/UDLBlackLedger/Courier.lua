@@ -216,6 +216,45 @@ function ns.rosterEntry(roster, name)
     return nil, nil, false
 end
 
+-- Find this character's own row on a roster. A row verified as self resolves even when another
+-- guild member shares the first name; otherwise falls back to an unambiguous rosterEntry lookup.
+-- Returns member, rosterKey, ambiguous.
+function ns.selfEntry(roster, me)
+    if type(roster) ~= "table" or type(me) ~= "string" or me == "" then return nil, nil, false end
+    if issecretvalue and issecretvalue(me) then return nil, nil, false end
+    local s = me:find("-", 1, true) and short(me) or me
+    if s:find("^%s") or s:find("%s$") then s = s:gsub("^%s+", ""):gsub("%s+$", "") end
+    if s == "" then return nil, nil, false end
+    local low = s:lower()
+    local hasSpace = low:find("%s") ~= nil
+    local function matchesSelf(k, m)
+        if type(k) ~= "string" or type(m) ~= "table" or m.self ~= true then return false end
+        local ks = (k:find("-", 1, true) and short(k) or k):lower()
+        local ds = type(m.display) == "string" and m.display ~= "" and (m.display:find("-", 1, true) and short(m.display) or m.display):lower() or nil
+        if ks == low or ds == low then return true end
+        if not hasSpace then
+            local kf = ks:match("^%s*([^%s]+)")
+            local df = ds and ds:match("^%s*([^%s]+)")
+            if kf == low or df == low then return true end
+        end
+        return false
+    end
+    local direct = roster[me] or roster[s]
+    if type(direct) == "table" and direct.self == true then
+        local dk = roster[me] == direct and me or s
+        if matchesSelf(dk, direct) then return direct, dk, false end
+    end
+    local foundM, foundK
+    for k, m in pairs(roster) do
+        if matchesSelf(k, m) then
+            if foundM then return nil, nil, true end
+            foundM, foundK = m, k
+        end
+    end
+    if foundM then return foundM, foundK, false end
+    return ns.rosterEntry(roster, me)
+end
+
 -- env: send(prefix, text, target), now(), roster() -> {Name = {rank=, online=, full=}}, random(n)
 --      hasAddon(name), optional: true once that member's addon has said hello. A record waits for a member
 --      until then, so nothing goes out to guildmates who do not run the Black Ledger.
@@ -748,8 +787,13 @@ end
 function ns.readRoster(me)
     local roster, duplicates = {}, {}
     local function hidden(v) return issecretvalue ~= nil and issecretvalue(v) end
+    local myGuid
+    if UnitGUID then
+        local okG, g = pcall(UnitGUID, "player")
+        if okG and type(g) == "string" and g ~= "" and not hidden(g) then myGuid = g end
+    end
     for index = 1, (GetNumGuildMembers and GetNumGuildMembers() or 0) do
-        local ok, name, rankName, rankIndex, level, class, zone, note, onote, online, _, classFile = pcall(GetGuildRosterInfo, index)
+        local ok, name, rankName, rankIndex, level, class, zone, note, onote, online, _, classFile, _, _, _, _, _, guid = pcall(GetGuildRosterInfo, index)
         -- A row the game hides (Midnight's secret values) or that fails to read is skipped, not fatal.
         if ok and type(name) == "string" and not hidden(name) and not hidden(rankName) and not hidden(rankIndex) then
             -- WoW: Forever's roster gives "Name Surname", and two members can share a first name,
@@ -762,23 +806,42 @@ function ns.readRoster(me)
                 local okL, years, months, days = pcall(GetGuildRosterLastOnline, index)
                 if okL and type(years) == "number" and not hidden(years) then daysAway = years * 365 + (months or 0) * 30 + (days or 0) end
             end
+            local rowGuid = type(guid) == "string" and guid ~= "" and not hidden(guid) and guid or nil
+            local isSelf = rowGuid ~= nil and myGuid ~= nil and rowGuid == myGuid or nil
             roster[s] = {full = name, rank = ns.udlRank(rankName, rankIndex), online = online and true or false,
                 seat = ns.councilSeat and ns.councilSeat(rankName, rankIndex), rankName = rankName, level = level,
                 class = class, zone = zone, gm = rankIndex == 0, daysAway = daysAway, index = rankIndex,
                 display = s, classFile = type(classFile) == "string" and not hidden(classFile) and classFile or nil,
+                guid = rowGuid, self = isSelf,
                 -- Guild notes, for the Roster Book. The officer note is empty unless this character may read it.
                 note = type(note) == "string" and not hidden(note) and note or nil,
                 onote = type(onote) == "string" and not hidden(onote) and onote or nil}
         end
     end
-    -- The game calls this character by its first name alone: find its roster row by that, if only one matches.
-    if me and not roster[me] then
-        local _, found = ns.rosterEntry(roster, me)
-        if found and found ~= me then
-            if duplicates[found:lower()] then duplicates[short(me):lower()] = true end
-            roster[me] = roster[found]
-            roster[found] = nil
-            roster[me].self = true
+    -- The game calls this character by its first name alone: find its roster row by GUID match or unique first name.
+    if me then
+        local selfKey
+        for k, m in pairs(roster) do
+            if type(m) == "table" and m.self then selfKey = k; break end
+        end
+        if selfKey then
+            if selfKey ~= me and not roster[me] then
+                if duplicates[selfKey:lower()] then duplicates[short(me):lower()] = true end
+                roster[me] = roster[selfKey]
+                roster[selfKey] = nil
+            end
+        else
+            local _, found = ns.rosterEntry(roster, me)
+            if found then
+                if found ~= me and not roster[me] then
+                    if duplicates[found:lower()] then duplicates[short(me):lower()] = true end
+                    roster[me] = roster[found]
+                    roster[found] = nil
+                    roster[me].self = true
+                elseif found == me then
+                    roster[me].self = true
+                end
+            end
         end
         rosterIndex[roster] = nil
     end
