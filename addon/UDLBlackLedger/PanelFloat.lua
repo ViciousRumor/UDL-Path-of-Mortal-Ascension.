@@ -1872,7 +1872,9 @@ function G.floatPath()
     local f = G.trackerFrames and G.trackerFrames.path
     if not f then return end
     local path = G.walkedPath() or db.path
-    local on = f:IsShown() and not G.layoutOn and path ~= nil
+    local hasCard = false
+    for _, row in ipairs(f.allRows or {}) do if type(row) == "table" and row.card then hasCard = true; break end end
+    local on = f:IsShown() and not G.layoutOn and path ~= nil and not hasCard
     local s = G.trackerUi().trackers.path
     if not on or s.minimized then
         if f.mMarks then for _, m in pairs(f.mMarks) do m:Hide() end f.mCount:Hide(); f.mWell:Hide(); f.mFill:Hide() end
