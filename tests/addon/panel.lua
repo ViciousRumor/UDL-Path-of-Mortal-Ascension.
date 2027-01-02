@@ -617,7 +617,7 @@ for _, w in ipairs(vigil.env.frames) do
     if w.kind == "EditBox" and w.scripts.OnEnterPressed then mentorField = w; break end
 end
 mentorField:SetText("Morth")
-vigil.click("Pick Epic"); vigil.pick(vigil.ns.catalog[vigil.ns.questsFor("Squire", "Epic")[1]].name)
+vigil.click("Pick Epic"); vigil.pick("1. " .. vigil.ns.catalog[vigil.ns.questsFor("Squire", "Epic")[1]].name)
 vigil.click("Send to Inner Council")
 check(vigil.env.UDLBlackLedgerCharDB.myPlan, "the Path is recorded as sent")
 network()
@@ -1005,7 +1005,7 @@ function seesText(c, needle) -- a global: the test is at its local limit
     for _, w in ipairs(c.env.frames) do if w.kind == "FontString" and w.shown ~= false and (w.text or ""):find(needle, 1, true) then return true end end
 end
 check(seesText(morth, "Epic Quest: " .. morth.ns.catalog[epics[1]].name), "the Mentor starts from the Squire's proposal")
-morth.click("Pick Epic"); morth.pick(morth.ns.catalog[epics[2]].name)
+morth.click("Pick Epic"); morth.pick("2. " .. morth.ns.catalog[epics[2]].name)
 check(seesText(morth, "Epic Quest: " .. morth.ns.catalog[epics[2]].name), "the Mentor can choose another Epic Quest")
 morth.click("Send chapters to Inner Council")
 network()
@@ -15801,7 +15801,7 @@ do
     end
     check(put(d, "Morth") == "interested" and ns.talkLine(d.talk.people.krag, now + 7200) == "Krag, 32 Warrior. New, waiting 2 h. Nobody has them yet", "a new player, and how long they waited: " .. ns.talkLine(d.talk.people.krag, now + 7200))
     check(not put(d, "Bone", {name = "Dura"}) and not ns.receiveInterested({}, ns.decode(ns.buildInterested({by = "Morth", name = "Dura", status = "New", changed = now})), "Morth", "Vigil", r, now), "only recruiters send it, and only recruiters keep it")
-    check(not put(d, "Morth", {name = "Dura", changed = now + 5000}, now) and not put(d, "Morth", {name = "Two Words", changed = now}) , "not from the future, not a sentence")
+    check(not put(d, "Morth", {name = "Dura", changed = now + 5000}, now) and not put(d, "Morth", {name = "One Two Three", changed = now}) , "not from the future, not a sentence")
     -- I've got this: one recruiter, the first of two, free after 3 days without a change.
     local a, b = {}, {}
     local one, two = {recruiter = "Morth", claimed = now + 5, changed = now + 5}, {recruiter = "Rumor", claimed = now + 6, changed = now + 6}

@@ -1,5 +1,14 @@
 # The Black Ledger: changes
 
+## 0.290.0
+
+- List action buttons across guild, PvP, dungeon, raid, Council and tracker screens now confirm the exact record shown before acting, ignore accidental double clicks, and keep typed drafts tied to their own record.
+- Character matching uses character IDs for your own roster row and keeps two-word names and members with shared first names separate across records, seals, events, hunts, recruitment and waiting queues.
+- World PvP, Kill on Sight, bounties, wars, battlegrounds, Souls, daily challenges, Whispers and Oracle payouts handle edge cases, ties, same-second bounties and cross-version sync cleanly.
+- Dungeon runs, raids, raid loot samples, Paths, Epic Quests, attached game-log proofs, Calendar events and Nights behave consistently across reloads and roster updates.
+- Floating trackers, popups, tooltips, layout spacing, Settings, alerts, Leader calls, quiet modes, menu ordering, search and wording are tidied up across small and large text sizes.
+- The optional Test Helper preserves per-tracker custom look checks, distinguishes helper and Ledger errors, keeps step navigation and send-state accurate, and updates 20 in-game steps to match current screens.
+
 ## 0.289.0
 
 - Every floating tracker, card, box, splash, bar and option menu now shares the main window's dark red wash, gold-to-bronze edge, rounded corners and soft shadow through one shared drawing helper, with faster redraws and less garbage.
