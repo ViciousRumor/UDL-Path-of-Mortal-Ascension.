@@ -7254,6 +7254,7 @@ views.operations.prepare = action(views.operations, 348, 150, "Prepare campaign"
     for name in pairs(roster) do if not ns.sameName(name, me) then everyone[name] = true end end
     courier.post(json, everyone, "Campaign")
     UDLBlackLedgerOpObjectives:SetText(""); UDLBlackLedgerOpReference:SetText("")
+    G.userPick("operations"); opIndex = 1
     refresh()
     return "Campaign prepared and sent to the guild. Advance it to Scheduled when ready."
 end)
@@ -7270,7 +7271,9 @@ views.operations.advance = action(views.operations, 348, 136, "Advance", functio
         local gen = G.picks and G.picks.operations and G.picks.operations.gen
         G.actedBtn = G.actedBtn or {}
         local prev = G.actedBtn[views.operations.advance]
-        if prev and prev.key == row.key and prev.gen == gen then return "" end
+        local typedRef = UDLBlackLedgerOpReference:GetText() or ""
+        local nowT = G.pickNow()
+        if prev and prev.key == row.key and prev.gen == gen and (typedRef == "" or typedRef == prev.ref) and (nowT - (prev.at or 0) < 0.4) then return "" end
         assert(courier, "Not ready yet. Try again in a moment.")
         assert(myRank() == "Inner Council", "Only Inner Council advances campaigns")
         assert(row, "Choose a campaign")
@@ -7280,7 +7283,7 @@ views.operations.advance = action(views.operations, 348, 136, "Advance", functio
         for name in pairs(roster) do if not ns.sameName(name, me) then everyone[name] = true end end
         courier.post(json, everyone, "Campaign")
         UDLBlackLedgerOpReference:SetText("")
-        G.actedBtn[views.operations.advance] = {key = row.key, gen = gen}
+        G.actedBtn[views.operations.advance] = {key = row.key, gen = gen, ref = typedRef, at = nowT}
         refresh()
         return safeText(row.op.campaign) .. " is now " .. state .. "."
     end, {allowRepeat = true})
