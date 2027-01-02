@@ -869,8 +869,13 @@ function G.runListAction(btn, resolveFn, actFn, refreshFn, opts)
     G.actedBtn = G.actedBtn or {}
     local prev = G.actedBtn[btn]
     local now = G.pickNow()
-    if prev and prev.listKey == listKey and ((prev.key == itemKey and prev.gen == itemGen) or (prev.key ~= itemKey and now - prev.at < 0.4)) then
-        return false
+    if prev and prev.listKey == listKey then
+        if prev.key == itemKey and prev.gen == itemGen then
+            return false
+        elseif prev.key ~= itemKey and now - prev.at < 0.4 then
+            G.actedBtn[btn] = nil
+            return false
+        end
     end
     local item = resolveFn and resolveFn(itemKey) or nil
     if not item then
@@ -1514,6 +1519,7 @@ function G.navTab(key)
 end
 -- Opening a screen: remember where we were, so Back returns there.
 function showView(key, fromBack)
+    G.actedBtn = {}
     if not fromBack and G.nav and (G.nav.view ~= key) then
         G.history[#G.history+1] = {tab = G.nav.tab, view = G.nav.view}
         if #G.history > 30 then table.remove(G.history, 1) end
