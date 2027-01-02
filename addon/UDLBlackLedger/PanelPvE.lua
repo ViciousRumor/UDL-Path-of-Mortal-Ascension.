@@ -3851,16 +3851,31 @@ function G.guestAdd(name, off)
     if courier then courier.broadcast(json) end
     if not off and G.talkOn() then
         local t = G.talkGet(name)
-        if not t then t = G.talkAdd(name, "a guest seat") end
-        if t.status == "New" or t.status == "Talking" then pcall(G.talkPut, t, {status = "Guest", event = e.id}) end
+        if not t then
+            local okAdd, added = pcall(G.talkAdd, name, "a guest seat")
+            t = okAdd and added or nil
+        end
+        if t and (t.status == "New" or t.status == "Talking") then pcall(G.talkPut, t, {status = "Guest", event = e.id}) end
     end
     return name .. (off and " is no longer a guest" or " is a guest: " .. ns.SIGNUP_ROLES[G.role or 3])
 end
 -- The same button adds a guest, or takes off one who is there already.
 function G.guestClick(name)
     local e = G.selectedEvent()
-    local g = e and db.guests and db.guests[e.id] and db.guests[e.id][ns.adTrim(name):lower()]
+    local clean = ns.adTrim(name)
+    local key = clean:lower()
+    local g = e and db.guests and db.guests[e.id] and db.guests[e.id][key]
+    local prev, now = G.guestLastAdded, G.pickNow()
+    if g and not g.off and prev and prev.event == e.id and prev.name == key and now - prev.at < 1 then
+        G.guestName:SetText("")
+        return clean .. " is already a guest"
+    end
     local msg = G.guestAdd(name, g ~= nil and not g.off)
+    if not (g and not g.off) and e then
+        G.guestLastAdded = {event = e.id, name = key, at = now}
+    else
+        G.guestLastAdded = nil
+    end
     G.guestName:SetText("")
     return msg
 end

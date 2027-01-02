@@ -44,10 +44,15 @@ end
 
 -- Tonight's pick ------------------------------------------------------------------------------------------------------------
 function G.cwTonight() return ns.tonight(db, roster, G.cwLevel or G.unLevel(), G.serverNow()) end
-function G.cwVote(place)
+function G.cwVote(place, unvoteOnly)
     G.cwNeed(ns.PICK_KEY)
     local old = ns.pvePart(db, "picks")[ns.lowName(me)]
-    if old and old.place == place then place = "" end
+    if unvoteOnly then
+        assert(old and old.place and old.place ~= "", "You did not vote")
+        place = ""
+    elseif old and old.place == place then
+        place = ""
+    end
     G.pvePost("udl.tonight-vote", {place = place, ends = G.cwReset(), at = G.cwAt(old)})
     G.cwDraw()
     return place == "" and "Your vote is taken back" or "Your vote: " .. place
@@ -85,7 +90,9 @@ function G.cwPickBox()
         local list = G.cwTonight()
         for i, x in ipairs(list) do
             out[#out+1] = {text = ("%s: %s, %d online fit"):format(x.place, ns.plural(x.votes, "vote"), x.fit), color = i == 1 and x.votes > 0 and {.847, .773, .655} or nil,
-                buttons = {{"Vote", function() return G.cwVote(x.place) end, false, mine == x.place, "One tap votes. Another tap takes it back"}}}
+                buttons = {{"Vote", function(btn)
+                    return G.runListAction(btn, function() return x.place end, function(p) return G.cwVote(p) end, G.boxFill)
+                end, false, mine == x.place, "One tap votes. Another tap takes it back", listKey = "tonight", itemKey = tostring(x.place) .. "|" .. tostring(mine == x.place)}}}
             local why = {("Level %d to %d"):format(x.from, x.to)}
             local ok, more = false, nil
             if ns.dungeonReasons then ok, more = pcall(ns.dungeonReasons, db, me, x.place) end
@@ -94,7 +101,13 @@ function G.cwPickBox()
             out[#out+1] = {text = "      " .. table.concat(why, ". "), color = {.66, .61, .54}}
         end
         if #list == 0 then return {{text = "No dungeon suits your level yet"}} end
-        out[#out+1] = {buttons = {{"Start group", G.cwPickStart, true, nil, "Invites those who voted for the first one, and puts you on the list for it"}, {"Take my vote back", function() assert(mine, "You did not vote"); return G.cwVote(mine) end}}}
+        out[#out+1] = {buttons = {{"Start group", G.cwPickStart, true, nil, "Invites those who voted for the first one, and puts you on the list for it"}, {"Take my vote back", function(btn)
+            if btn then
+                return G.runListAction(btn, function() return ns.pickBy(db, me, G.serverNow()) end, function(p) return G.cwVote(p, true) end, G.boxFill)
+            end
+            assert(mine, "You did not vote")
+            return G.cwVote(mine, true)
+        end, false, nil, nil, listKey = "tonight", itemKey = "unvote|" .. tostring(mine or "")}}}
         return out
     end})
 end
@@ -170,22 +183,27 @@ function G.cwPairBox()
             local who = safeText(p.name)
             if p.state == "offer" or p.state == "asks" then
                 out[#out+1] = {text = (p.state == "asks" and "%s agreed. %d runs together" or "You and %s, %d runs together"):format(who, p.runs), color = {.847, .773, .655},
-                    buttons = {{"Agree", function() return G.cwPairSay(p.name, true) end, false, nil, "The guild sees the pair once both agree"}, {"Not now", function() return G.cwPairSay(p.name, false) end}}}
+                    buttons = {
+                        {"Agree", function(btn) return G.runListAction(btn, function() return G.cwPairOf(p.name) end, function(live) return G.cwPairSay(live.name, true) end, G.boxFill) end, false, nil, "The guild sees the pair once both agree", listKey = "goodpair", itemKey = tostring(p.name) .. "|" .. tostring(p.state) .. "|yes"},
+                        {"Not now", function(btn) return G.runListAction(btn, function() return G.cwPairOf(p.name) end, function(live) return G.cwPairSay(live.name, false) end, G.boxFill) end, false, nil, nil, listKey = "goodpair", itemKey = tostring(p.name) .. "|" .. tostring(p.state) .. "|no"}}}
             elseif p.state ~= "no" then
                 out[#out+1] = {text = p.state == "pair" and ("You and %s are a good pair, %d runs"):format(who, p.runs) or ("Waiting for %s to agree"):format(who), color = p.state == "pair" and {.56, .88, .60} or nil,
-                    buttons = {{"Whisper", function() return G.cwSay(p.name) end}, {p.state == "pair" and "Stop" or "Take back", function() return G.cwPairSay(p.name, false) end, false, nil, "They are not told why"}}}
+                    buttons = {{"Whisper", function() return G.cwSay(p.name) end}, {p.state == "pair" and "Stop" or "Take back", function(btn) return G.runListAction(btn, function() return G.cwPairOf(p.name) end, function(live) return G.cwPairSay(live.name, false) end, G.boxFill) end, false, nil, "They are not told why", listKey = "goodpair", itemKey = tostring(p.name) .. "|" .. tostring(p.state) .. "|stop"}}}
             end
         end
         for _, p in ipairs(ns.goodPairs(db)) do
             if not ns.sameName(p.tank, me) and not ns.sameName(p.healer, me) then
                 local both = G.cwOnline(p.tank) and G.cwOnline(p.healer)
                 out[#out+1] = {text = ("%s (tank) and %s (healer)%s"):format(safeText(p.tank), safeText(p.healer), both and "" or ", not both online"),
-                    buttons = {{"Whisper", function() return G.cwSay(p.tank) end}, {"Invite", function()
-                        assert(both, "They are not both online")
-                        G.cwInvite(p.tank)
-                        G.cwInvite(p.healer)
-                        return (G.practice and "In the real game this invites " or "Invited ") .. safeText(p.tank) .. " and " .. safeText(p.healer)
-                    end, false, nil, "Invites both"}}}
+                    buttons = {{"Whisper", function() return G.cwSay(p.tank) end}, {"Invite", function(btn)
+                        return G.runListAction(btn, function()
+                            return (ns.isPair(db, p.tank, p.healer) and G.cwOnline(p.tank) and G.cwOnline(p.healer)) and p or nil
+                        end, function(live)
+                            G.cwInvite(live.tank)
+                            G.cwInvite(live.healer)
+                            return (G.practice and "In the real game this invites " or "Invited ") .. safeText(live.tank) .. " and " .. safeText(live.healer)
+                        end, G.boxFill)
+                    end, false, nil, "Invites both", listKey = "goodpair", itemKey = tostring(p.tank) .. "|" .. tostring(p.healer) .. "|invite"}}}
             end
         end
         if #out == 0 then out[1] = {text = "No pair yet. Your addon counts by itself after each finished run"} end
@@ -227,8 +245,15 @@ function G.cwLearnStop()
     G.cwDraw()
     return "Your learning run is off the list"
 end
+function G.cwLearnLive(who, at)
+    local live = who and ns.learnOf(db, who, G.serverNow()) or nil
+    if not live or (at and live.at ~= at) then return nil end
+    return live
+end
 function G.cwLearnAnswer(x, how)
     G.cwNeed("learnrun")
+    local live = assert(G.cwLearnLive(x and x.who, x and x.at), "That learning run is no longer active")
+    x = live
     local h = x.helpers[ns.lowName(me)]
     if h and h.how == how then how = "out" end
     assert(how ~= "out" or h, "You did not answer yet")
@@ -312,8 +337,10 @@ function G.cwLearnBox()
         for _, x in ipairs(ns.learnRuns(db, now)) do
             if not ns.sameName(x.who, me) then
                 local h = x.helpers[ns.lowName(me)]
-                out[#out+1] = {text = safeText(ns.learnLine(x)) .. (x.starts and ", " .. ns.displayDate(x.starts, true) or ""), buttons = {{"Teach", function() return G.cwLearnAnswer(x, "teach") end, false, h and h.how == "teach", "You have done this role before"},
-                    {"Join", function() return G.cwLearnAnswer(x, "join") end, false, h and h.how == "join", "You come along"}}}
+                local itemKey = tostring(x.who) .. "|" .. tostring(x.at) .. "|" .. tostring(h and h.how or "")
+                out[#out+1] = {text = safeText(ns.learnLine(x)) .. (x.starts and ", " .. ns.displayDate(x.starts, true) or ""), buttons = {
+                    {"Teach", function(btn) return G.runListAction(btn, function() return G.cwLearnLive(x.who, x.at) end, function(live) return G.cwLearnAnswer(live, "teach") end, G.boxFill) end, false, h and h.how == "teach", "You have done this role before", listKey = "learnrun", itemKey = itemKey .. "|teach"},
+                    {"Join", function(btn) return G.runListAction(btn, function() return G.cwLearnLive(x.who, x.at) end, function(live) return G.cwLearnAnswer(live, "join") end, G.boxFill) end, false, h and h.how == "join", "You come along", listKey = "learnrun", itemKey = itemKey .. "|join"}}}
             end
         end
         local souls = ns.pveNum(db, "learnSouls")
@@ -992,9 +1019,14 @@ function G.needAsk()
     return "Your ask is up for " .. ns.NEED_DAYS .. " days. Guildmates see it on Looking for group, Asks."
 end
 
+function G.needLive(id)
+    local e = id and ns.pvePart(db, "needs")[id]
+    if not e or e.closed or e.at + ns.NEED_DAYS * 86400 <= G.serverNow() then return nil end
+    return e
+end
 function G.needClose()
     local P = G.needPane
-    local e = P.picked and ns.pvePart(db, "needs")[P.picked]
+    local e = G.needLive(P.picked)
     assert(e and ns.sameName(e.owner, me), "Select one of your own asks first.")
     local who = (P.helper:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
     local helper
@@ -1077,11 +1109,18 @@ function G.needDraw()
         P.kind = action(P, 0, 150, "Kind", function() G.needKind = (G.needKind or 1) % #ns.NEED_KINDS + 1; G.needDraw() end)
         P.ask = action(P, 154, 110, "Ask the guild", function() return G.needAsk() end)
         P.whisper = action(P, 268, 90, "Whisper", function()
-            local e = P.picked and ns.pvePart(db, "needs")[P.picked]
-            assert(e, "Select an ask first.")
-            assert(not (ns.stream and ns.stream.on), "Whispering a member is off in Streamer mode.")
-            G.openChat("/w " .. e.owner .. " ")
-            return "Whisper " .. e.owner .. " in the chat box."
+            local msg
+            local ran = G.runListAction(P.whisper, G.needLive, function(e)
+                assert(not (ns.stream and ns.stream.on), "Whispering a member is off in Streamer mode.")
+                G.openChat("/w " .. e.owner .. " ")
+                msg = "Whisper " .. e.owner .. " in the chat box."
+                return msg
+            end, G.needDraw, {quiet = true})
+            if not ran then
+                if P.picked and not G.needLive(P.picked) then P.picked = nil; G.needDraw(); return "That ask is no longer open." end
+                return ""
+            end
+            return msg
         end)
         P.helper = field(P, 338, 0, 110, 40)
         G.boxHint(P.helper, "Who helped")
@@ -1132,8 +1171,8 @@ function G.needDraw()
         return function() P.picked = e.id; G.needDraw() end, nil,
             e.relayed and "Selects this ask. Its owner is offline and a guildmate passed it on" or "Selects this ask"
     end)
-    local picked = P.picked and ns.pvePart(db, "needs")[P.picked]
-    if picked and (picked.closed or picked.at + ns.NEED_DAYS * 86400 <= now) then picked, P.picked = nil, nil end
+    local picked = G.needLive(P.picked)
+    if P.picked and not picked then P.picked = nil end
     local mine = picked and G.rosterIsMe(picked.owner)
     P.head:SetText(("%s. An ask stays %d days. Tick one to answer it"):format(ns.plural(#list, "ask"), ns.NEED_DAYS))
     P.kind:SetText(ns.NEED_KINDS[G.needKind or 1])
@@ -1141,6 +1180,8 @@ function G.needDraw()
     P.box:ClearAllPoints()
     P.box:SetPoint("BOTTOMLEFT", P, "BOTTOMLEFT", 6, 36)
     P.box:SetPoint("RIGHT", P, "RIGHT", -6, 0)
+    G.bindListAction(P.whisper, "needs", picked and not mine and P.picked or nil)
+    G.bindListAction(P.close, "needs", picked and mine and P.picked or nil)
     P.whisper:SetShown(picked ~= nil and not mine)
     P.close:SetShown(mine and true or false)
     P.helper:SetShown(mine and true or false)

@@ -232,8 +232,54 @@ function G.lines()
 end
 function G.sealedLines() return db.recruitLines or ns.RECRUITMENT end
 
+function G.calEventId(e)
+    return e and e.id or nil
+end
+
+function G.calKeep(events)
+    local last = G.picks and G.picks.calendar
+    local user = G.userPicked and G.userPicked.calendar
+    if (G.event or 0) > 0 and last and last.id ~= nil and not user and last.index == G.event and not (events[G.event] and events[G.event].id == last.id) then
+        local at
+        for i, ev in ipairs(events) do if ev.id == last.id then at = i; break end end
+        if at then
+            G.event = at
+            if G.calOpenAt == "up" then G.calRowClick = true end
+        else
+            G.calPicked = true
+            G.event = 0
+            G.calLastEvent = nil
+            G.calLastEventId = nil
+            G.pickMark("calendar", nil, 0)
+            return
+        end
+    end
+    if (G.event or 0) > 0 then
+        local oldId = last and last.id
+        G.event = G.keepPick("calendar", events, G.event, G.calEventId)
+        local newId = G.picks and G.picks.calendar and G.picks.calendar.id
+        if oldId and oldId ~= newId then G.calLastEvent = nil; G.calLastEventId = nil end
+    elseif G.calPicked then
+        G.pickMark("calendar", nil, 0)
+    end
+end
+
 -- The details under the grid are rows: event rows open and close their details when clicked.
 function G.calDetails(segments, keepScroll)
+    local events = G.events()
+    local cur = (G.event or 0) > 0 and events[G.event] or nil
+    G.pickMark("calendar", cur and cur.id or nil, G.event or 0)
+    if views and views.calendar then
+        local cv = views.calendar
+        local function setCal(at) G.event = at end
+        local function getCal() return G.event end
+        G.guardStep(cv.prev, "calendar")
+        G.guardStep(cv.next, "calendar")
+        G.guardButton(cv.cancel, "calendar", G.events, getCal, setCal, G.calEventId, {allowRepeat = false})
+        for _, b in ipairs({cv.coming, cv.tentative, cv.decline, cv.attend, cv.invite, cv.fill, cv.guest, cv.sermon, cv.bring, cv.here}) do
+            G.guardButton(b, "calendar", G.events, getCal, setCal, G.calEventId, {allowRepeat = true})
+        end
+    end
     local width = math.max(1, G.calArea:GetWidth() - 4)
     G.calContent:SetWidth(width)
     local font, size, flags = G.calText:GetFont()
@@ -254,7 +300,7 @@ function G.calDetails(segments, keepScroll)
             row.band = row:CreateTexture(nil, "BACKGROUND")
             row.band:SetAllPoints(row)
             row.band:SetTexture("Interface\\Buttons\\WHITE8X8")
-            row:SetScript("OnClick", function(self) if self.eventIndex then G.calClick(self.eventIndex, self.where) end end)
+            row:SetScript("OnClick", function(self) if self.eventIndex or self.eventId then G.calClick(self.eventIndex, self.where, self.eventId) end end)
             G.calRows[i] = row
         end
         if type(font) == "string" then row.text:SetFont(font, (size or 12) + (seg.size or 0), flags) end
@@ -276,6 +322,7 @@ function G.calDetails(segments, keepScroll)
         local c = seg.color or (seg.detail and {.80, .76, .70}) or {.92, .88, .82}
         row.text:SetTextColor(c[1], c[2], c[3])
         row.eventIndex, row.where = seg.event, seg.where
+        row.eventId = seg.event and events[seg.event] and events[seg.event].id or nil
         row:EnableMouse(seg.event ~= nil)
         local btnH = (seg.buttons and #seg.buttons > 0) and math.max(15, math.ceil((size or 12) + 5)) or 0
         local h = math.max(14, btnH, (tonumber((row.text:GetStringHeight())) or 14) + (seg.band and 6 or 2))
@@ -507,11 +554,21 @@ function G.postModern()
 end
 
 -- Clicking an event opens its details beneath it; clicking it again closes them.
-function G.calClick(index, where)
+function G.calClick(index, where, eventId)
+    local events = G.events()
+    if eventId ~= nil then
+        local at
+        for i, ev in ipairs(events) do if ev.id == eventId then at = i; break end end
+        if not at then refresh(); return end
+        index = at
+    end
+    G.userPick("calendar")
     if index == G.event and G.calOpenAt == where then
         G.calCollapsed = not G.calCollapsed
     else
         G.event, G.calOpenAt, G.calCollapsed, G.calRowClick = index, where, false, true
+        local picked = events[index]
+        G.pickMark("calendar", picked and picked.id or nil, index)
     end
     refresh()
 end
@@ -552,12 +609,16 @@ function G.calTentativeToday(events, today)
     return out
 end
 function G.calStep(step)
+    local events = G.events()
     if G.calTentative then
-        local list = G.calTentativeToday(G.events(), G.realmNow():sub(1, 10))
+        local list = G.calTentativeToday(events, G.realmNow():sub(1, 10))
         for i, index in ipairs(list) do
             if index == G.event then G.event = list[i + step] or index; break end
         end
-    else G.event = math.max(1, G.event + step) end
+    else G.event = math.max(1, math.min(G.event + step, math.max(1, #events))) end
+    G.userPick("calendar")
+    local picked = events[G.event]
+    G.pickMark("calendar", picked and picked.id or nil, G.event)
     refresh()
 end
 
@@ -641,12 +702,16 @@ end
 
 -- Choosing a day selects its first guild event, if it has one.
 function G.pickDay(day, tentative)
+    G.userPick("calendar")
     G.calTentative = tentative and day or nil
     G.calPicked = true
     G.calDay = day
     G.calMonth = {tonumber(day:sub(1, 4)), tonumber(day:sub(6, 7))}
     G.event = 0
-    for i, e in ipairs(G.events()) do if e.startsAt:sub(1, 10) == day then G.event = i; break end end
+    local events = G.events()
+    for i, e in ipairs(events) do if e.startsAt:sub(1, 10) == day then G.event = i; break end end
+    local picked = events[G.event]
+    G.pickMark("calendar", picked and picked.id or nil, G.event)
     G.calLastEvent = G.event
     refresh()
 end
@@ -676,7 +741,13 @@ function G.blizzardOn(y, m, d)
     return out
 end
 
-function G.selectedEvent() return G.events()[G.event] end
+function G.selectedEvent()
+    local events = G.events()
+    if G.picks and G.picks.calendar then
+        return (G.pickTarget("calendar", events, G.event, G.calEventId))
+    end
+    return events[G.event]
+end
 
 function G.eventDetails(e)
     local r = ns.eventRoster(db, e)
@@ -711,7 +782,15 @@ end
 
 function G.signUp(status, event)
     assert(courier, "Not ready yet. Try again in a moment.")
-    local e = event or G.selectedEvent()
+    local e = event
+    if not e and G.picks and G.picks.calendar then
+        local picked, err, at = G.guardPick("calendar", G.events(), G.event, G.calEventId, refresh, {allowRepeat = true, quiet = true})
+        assert(picked, err or "Choose a day with a guild event, or move to one with Event >")
+        G.event = at
+        e = picked
+    elseif not e then
+        e = G.selectedEvent()
+    end
     assert(e, "Choose a day with a guild event, or move to one with Event >")
     assert(not e.cancelled, "This event was cancelled")
     local json = ns.saveSignup(db, e, me, ns.SIGNUP_ROLES[G.signRole()], status, roster)
@@ -1049,6 +1128,12 @@ function G.newsLocal(at)
     return day, hm
 end
 
+function G.newsRowId(n)
+    if type(n) ~= "table" then return nil end
+    if n.key and n.key ~= "" then return tostring(n.key) end
+    return tostring(n.kind or "") .. "|" .. tostring(n.subject or "") .. "|" .. tostring(n.at or "") .. "|" .. tostring(n.text or "")
+end
+
 -- 0.234.0: Guild News as one panel of rows, newest first. Each row has the icon of its kind, the news,
 -- its kind in smaller words and the day on the right. A click chooses the row.
 function G.modernNews(list)
@@ -1110,7 +1195,18 @@ function G.modernNews(list)
             r.hl = r:CreateTexture(nil, "HIGHLIGHT")
             r.hl:SetAllPoints(r.band)
             r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
-            r:SetScript("OnClick", function(self) G.newsIndex = self.itemId; L.keep = true; refresh() end)
+            r:SetScript("OnClick", function(self)
+                G.runListAction(self, function(itemId)
+                    for at, item in ipairs(db.news or {}) do
+                        if G.newsRowId(item) == itemId then return {at = at} end
+                    end
+                end, function(found)
+                    G.userPick("news")
+                    G.newsIndex = found.at
+                    L.keep = true
+                    refresh()
+                end, refresh, {allowRepeat = true})
+            end)
             r:SetScript("OnEnter", function(self)
                 if not GameTooltip then return end
                 GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
@@ -1122,6 +1218,7 @@ function G.modernNews(list)
             L.rows[i] = r
         end
         r.itemId = i
+        G.bindListAction(r, "news_row", G.newsRowId(n))
         local day, clock = G.newsLocal(n.at)
         local when = day == today and "Today" or day == yesterday and "Yesterday"
             or ns.displayDate(day)
@@ -1183,8 +1280,13 @@ end
 
 function G.refreshNews()
     local list = db.news or {}
-    G.newsIndex = math.max(1, math.min(G.newsIndex, math.max(1, #list)))
+    G.newsIndex = G.keepPick("news", list, G.newsIndex, G.newsRowId)
     G.modernNews(list)
+    local function getNews() return G.newsIndex end
+    local function setNews(at) G.newsIndex = at end
+    local function allNews() return db.news or {} end
+    G.guardButton(views.news.welcome, "news", allNews, getNews, setNews, G.newsRowId, {allowRepeat = false})
+    G.guardButton(views.news.announce, "news", allNews, getNews, setNews, G.newsRowId, {allowRepeat = false})
     views.news.announce:SetShown(myRank() == "Inner Council" and list[G.newsIndex] ~= nil)
     local item = list[G.newsIndex]
     views.news.announce:SetText(item and item.kind == "joined" and "Welcome in guild chat" or "Announce in guild chat")
@@ -1570,7 +1672,8 @@ function G.pollsModern(list, p, council, area)
                     or (t2 .. (t2 == 1 and " vote" or " votes") .. ((not o.closed and not G.pollMine(o)) and ". You have not voted" or ""))
                 local line = bright .. safeText(o.question) .. "|r  " .. soft .. (o.closed and "Closed " or "Asked ") .. G.noteDay(o.postedAt) .. ". " .. fact .. "|r"
                 lines[#lines+1] = "• " .. line
-                open[line] = {j, o.closed and "See result" or "Open"}
+                open[line] = open[line] or {}
+                open[line][#open[line] + 1] = {id = o.id, label = o.closed and "See result" or "Open"}
             end
         end
         if #lines == 0 then lines = {"• Every member may vote", "• Polls are advice. Inner Council decides"} end
@@ -1587,30 +1690,74 @@ function G.pollsModern(list, p, council, area)
         for _, b in ipairs(G.pollSteps) do b:SetShown(#list > 1 and not room) end
     end
     if not p then return nil end
-    return table.concat(lines, "\n"), function(text)
-        local to = open[text]
+    local seen, counts = {}, {}
+    return table.concat(lines, "\n"), function(text, seg)
+        local entries = open[text]
+        if not entries then return nil end
+        local to
+        if seg then
+            to = seen[seg]
+            if not to then
+                local n = (counts[text] or 0) + 1
+                counts[text] = n
+                to = entries[n]
+                if to then seen[seg] = to end
+            end
+        else
+            to = entries[1]
+        end
         if not to then return nil end
-        return function() G.pollIndex = to[1]; refresh() end, to[2], "Shows this poll and its answers"
+        return function()
+            local cur = ns.polls(db)
+            for at, item in ipairs(cur) do
+                if item.id == to.id then
+                    G.userPick("polls")
+                    G.pollIndex = at
+                    refresh()
+                    return
+                end
+            end
+            refresh()
+        end, to.label, "Shows this poll and its answers"
     end
+end
+
+function G.pollRowId(p)
+    return p and p.id or nil
 end
 
 function G.refreshPolls()
     G.boxHint(G.pollQuestion, "What do you ask the guild?"); G.boxHint(G.pollOptions, "Two to six, with commas between")
-    local list = ns.polls(db)
-    G.pollIndex = math.max(1, math.min(G.pollIndex, math.max(1, #list)))
+    local function pollList() return ns.polls(db) end
+    local list = pollList()
+    G.pollIndex = G.keepPick("polls", list, G.pollIndex, G.pollRowId)
     local p = list[G.pollIndex]
     local council = myRank() == "Inner Council"
     -- 0.234.0: the heading only repeats the title, so the page puts it away. The other polls are a list to select
     -- from. The two step buttons show only where that list has no room (G.pollsModern).
-    for _, b in ipairs(G.pollSteps) do b:Hide() end
+    for _, b in ipairs(G.pollSteps) do
+        G.guardStep(b, "polls")
+        b:Hide()
+    end
+    G.guardButton(views.polls.close, "polls", pollList, function() return G.pollIndex end, function(at) G.pollIndex = at end, G.pollRowId, {allowRepeat = false})
     G.pollHeading:SetText(G.titles.polls)
     for i, b in ipairs(G.pollRows) do
         if p and p.options[i] then
-            b:SetScript("OnClick", not p.closed and function()
-                local ok, msg = G.pveDo(G.pollVote, p.id, i)
-                refresh()
-                return ok, msg
+            G.bindListAction(b, "poll_vote", p.id .. ":" .. i)
+            b:SetScript("OnClick", not p.closed and function(self)
+                return G.runListAction(self, function(itemKey)
+                    local pid, opt = tostring(itemKey):match("^(.*):(%d+)$")
+                    local row = G.guardPick("polls", pollList(), G.pollIndex, G.pollRowId, refresh, {allowRepeat = true})
+                    if not row or row.id ~= pid or row.closed then return nil end
+                    return {id = pid, opt = tonumber(opt)}
+                end, function(hit)
+                    local ok, msg = G.pveDo(G.pollVote, hit.id, hit.opt)
+                    refresh()
+                    return ok, msg
+                end, refresh, {allowRepeat = true})
             end or nil)
+        else
+            G.bindListAction(b, "poll_vote", nil)
         end
     end
     for i, b in ipairs(G.pollRows) do b:SetShown(p ~= nil and p.options[i] ~= nil) end
@@ -2081,25 +2228,83 @@ function G.askModern(list)
     area:SetPoint("TOPLEFT", m.card, "TOPLEFT", 12, -top - 8); area:SetPoint("BOTTOMRIGHT", m.card, "BOTTOMRIGHT", -28, 8)
 end
 
+function G.askRowId(q)
+    return q and q.id or nil
+end
+
+function G.ensureAskReviewBox()
+    if G.udlAskBoxWrapped then return end
+    G.udlAskBoxWrapped = true
+    local orig = G.isReviewBox
+    G.isReviewBox = function(box)
+        return (orig and orig(box)) or box == G.askBox
+    end
+end
+
 function G.refreshAsk()
-    local list = ns.questions(db, time())
-    if G.askSelected and not (db.questions or {})[G.askSelected] then G.askSelected = nil end
-    G.askSelected = G.askSelected or (list[1] and list[1].id)
+    G.ensureAskReviewBox()
+    local function askList() return ns.questions(db, time()) end
+    local list = askList()
+    local foundAt
+    if G.askSelected then
+        for i, item in ipairs(list) do
+            if item.id == G.askSelected then foundAt = i; break end
+        end
+        if not foundAt then
+            G.askSelected = nil
+            G.askLost = true
+            G.pickMark("ask", nil, 0)
+        end
+    end
+    local hasDraft = not G.askSelected and (G.askBox and (G.askBox:GetText() or "") ~= "")
+    if not G.askSelected and not G.askLost and not hasDraft and list[1] then
+        G.askSelected = list[1].id
+        foundAt = 1
+    end
+    if G.askSelected and foundAt then
+        foundAt = G.keepPick("ask", list, foundAt, G.askRowId)
+        G.askSelected = list[foundAt] and list[foundAt].id or nil
+    end
+    if G.askSelected then
+        G.draftField(G.askBox, "ask", G.askSelected)
+    elseif not G.askLost and not hasDraft then
+        G.draftField(G.askBox, "ask", nil)
+    end
     G.answerIt:SetShown(G.askSelected ~= nil)
+    G.guardButton(G.answerIt, "ask", askList, function()
+        for i, item in ipairs(askList()) do if item.id == G.askSelected then return i end end
+        return 1
+    end, function(at, item) G.askSelected = item and item.id or nil end, G.askRowId, {
+        allowRepeat = true,
+        check = function(item) G.reviewCheck(G.askBox, "ask", item.id) end,
+    })
     db.askSeen = db.askSeen or {}
     G.askModern(list)
     for i, b in ipairs(G.askRows) do
         local q = list[i]
         if q then
             b.id = q.id
-            b:SetScript("OnClick", function(self) G.askSelected = self.id; refresh() end)
+            G.bindListAction(b, "ask_row", q.id)
+            b:SetScript("OnClick", function(self)
+                G.runListAction(self, function(qid)
+                    for _, item in ipairs(askList()) do
+                        if item.id == qid then return item end
+                    end
+                end, function(item)
+                    G.userPick("ask")
+                    G.askLost = nil
+                    G.askSelected = item.id
+                    refresh()
+                end, refresh, {allowRepeat = true})
+            end)
             b:Show()
         else
+            G.bindListAction(b, "ask_row", nil)
             b:Hide()
         end
     end
     local rows = {}
-    local q = G.askSelected and db.questions[G.askSelected]
+    local q = G.askSelected and db.questions and db.questions[G.askSelected]
     if q then
         db.askSeen[G.askSelected] = true
         rows[1] = safeText(q.from) .. " asks: " .. safeText(q.text)
@@ -2416,14 +2621,26 @@ function G.gamesLines(gdb, brief)
     return out
 end
 
+function G.oracleRowId(p)
+    return p and p.id or nil
+end
+
 function G.refreshBoneGames()
     local gdb, now, mine = G.gamesDb(), G.serverNow(), ns.shortName(me)
     local sample = G.gamesSampleDb ~= nil
     G.bnHeading:SetText(sample and "Bone Games: sample" or "Bone Games")
     local rows, go = {}, {}
+    local function openOracle() return ns.oracleOpen(gdb, G.serverNow()) end
     local open = ns.oracleOpen(gdb, now)
-    G.bnState.sel = math.max(1, math.min(G.bnState.sel, math.max(1, #open)))
+    G.bnState.sel = G.keepPick("bonegames", open, G.bnState.sel, G.oracleRowId)
     local sel = open[G.bnState.sel]
+    G.bnState.selId = sel and sel.id or nil
+    local function setOracle(at, p) G.bnState.sel = at; G.bnState.selId = p and p.id or nil end
+    local function getOracle() return G.bnState.sel end
+    local function realOracle() return ns.oracleOpen(db, G.serverNow()) end
+    for _, b in ipairs({G.bnYes, G.bnNo, G.bnSealYes, G.bnSealNo}) do
+        G.guardButton(b, "bonegames", realOracle, getOracle, setOracle, G.oracleRowId, {allowRepeat = false})
+    end
     if G.featureOn("oracle") then
         rows[#rows+1] = "Oracle of Bones (prophecies staked with Souls):"
         rows[#rows+1] = ("  Stake %d to %d Souls on Yes or No. The quieter side pays more. Never gold, never Favor."):format(ns.ORACLE_MIN, ns.ORACLE_MAX)
@@ -2431,7 +2648,8 @@ function G.refreshBoneGames()
         for i, p in ipairs(open) do
             local line = safeText(ns.oracleLine(p, now))
             rows[#rows+1] = (i == G.bnState.sel and "> " or "  ") .. line
-            go[line] = function() G.bnState.sel = i; refresh() end
+            go[line] = go[line] or {}
+            go[line][#go[line] + 1] = p.id
             local s = p.stakes[mine]
             if s then rows[#rows+1] = ("    Your stake: %d Souls on %s. A right answer pays %d."):format(s.souls, s.side == "yes" and "Yes" or "No", math.floor(s.souls * math.min(ns.ORACLE_MULT_MAX * 100, s.mult) / 100 + 0.5)) end
         end
@@ -2475,7 +2693,36 @@ function G.refreshBoneGames()
         rows[#rows+1] = "  Also: a Lure catch 3, a dungeon clear 3, 10 Souls earned 1."
     end
     if #rows == 0 then rows[#rows+1] = "The Bone Games are switched off. Settings, Feature switches turns them on." end
-    G.bnDetails(table.concat(rows, "\n"), function(text) return go[text] end)
+    local seen, counts = {}, {}
+    G.bnDetails(table.concat(rows, "\n"), function(text, seg)
+        local ids = go[text]
+        if not ids then return nil end
+        local pid
+        if seg then
+            pid = seen[seg]
+            if not pid then
+                local n = (counts[text] or 0) + 1
+                counts[text] = n
+                pid = ids[n]
+                if pid then seen[seg] = pid end
+            end
+        else
+            pid = ids[1]
+        end
+        if not pid then return nil end
+        return function()
+            for at, p in ipairs(openOracle()) do
+                if p.id == pid then
+                    G.userPick("bonegames")
+                    G.bnState.sel = at
+                    G.bnState.selId = pid
+                    refresh()
+                    return
+                end
+            end
+            refresh()
+        end
+    end)
     local canStake = not sample and G.featureOn("oracle") and sel ~= nil and not sel.stakes[mine] and now <= ns.oracleStakeBy(sel)
     G.bnYes:SetShown(canStake); G.bnNo:SetShown(canStake); G.bnSouls:SetShown(canStake)
     G.bnSouls:SetText("Stake: " .. ns.ORACLE_STAKES[G.bnState.stake])
@@ -2488,7 +2735,13 @@ function G.refreshBoneGames()
     G.bnField:SetShown(council or picking); G.bnField.label:SetShown(council or picking)
 end
 
-function G.bnSelected() return ns.oracleOpen(db, G.serverNow())[G.bnState.sel] end
+function G.bnSelected()
+    local open = ns.oracleOpen(db, G.serverNow())
+    if G.picks and G.picks.bonegames then
+        return (G.pickTarget("bonegames", open, G.bnState.sel, G.oracleRowId))
+    end
+    return open[G.bnState.sel]
+end
 
 function G.oracleCmd(rest)
     local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
@@ -2560,14 +2813,21 @@ function G.sagaChapter()
     return ("The saga of <Undead Lords>, %s"):format(ns.displayDate(day * 86400, false, true)), ns.sagaNight(sdb, day)
 end
 
+function G.sagaRowId(l)
+    return l and l.id or nil
+end
+
 function G.refreshSaga()
     local sdb = G.sagaDb()
     local s = ns.saga(sdb)
     G.sgHeading:SetText(G.sagaSampleDb and "Saga Book: sample" or "Saga Book")
     local rows, go = {}, {}
     if not G.featureOn("scribe") then rows[#rows+1] = "The Saga Book is switched off. Settings, Feature switches turns it on."; rows[#rows+1] = "" end
+    local function sagaLines() return select(2, G.sagaChapter()) end
     local title, lines = G.sagaChapter()
-    G.sg.sel = math.max(1, math.min(G.sg.sel, math.max(1, #lines)))
+    G.sg.sel = G.keepPick("saga", lines, G.sg.sel, G.sagaRowId)
+    for _, b in ipairs({G.sgMode, G.sgEarlier, G.sgLater}) do G.guardStep(b, "saga") end
+    G.guardButton(G.sgPin, "saga", sagaLines, function() return G.sg.sel end, function(at) G.sg.sel = at end, G.sagaRowId, {allowRepeat = true})
     rows[#rows+1] = title .. ":"
     if G.sg.mode == 2 then rows[#rows+1] = "  Your week. " .. ns.weekReset("saga", G.serverNow()) .. "." end   -- 0.268.0 (Decide 274)
     if #lines == 0 then
@@ -2578,7 +2838,8 @@ function G.refreshSaga()
     for i, l in ipairs(lines) do
         local line = safeText(l.text) .. (pinned[l.id] and " (pinned)" or "")
         rows[#rows+1] = (i == G.sg.sel and "> " or "  ") .. line
-        go[line] = function() G.sg.sel = i; refresh() end
+        go[line] = go[line] or {}
+        go[line][#go[line] + 1] = l.id
     end
     rows[#rows+1] = ""
     if G.featureOn("epithets") then
@@ -2593,7 +2854,35 @@ function G.refreshSaga()
     rows[#rows+1] = ("Your pinned lines, %d of %d:"):format(#s.pins, ns.SAGA_PINS)
     if #s.pins == 0 then rows[#rows+1] = "  Select a line and select Pin line to keep it here." end
     for _, p in ipairs(s.pins) do rows[#rows+1] = "  " .. safeText(p.text) end
-    G.sgDetails(table.concat(rows, "\n"), function(text) return go[text] end)
+    local seen, counts = {}, {}
+    G.sgDetails(table.concat(rows, "\n"), function(text, seg)
+        local ids = go[text]
+        if not ids then return nil end
+        local lid
+        if seg then
+            lid = seen[seg]
+            if not lid then
+                local n = (counts[text] or 0) + 1
+                counts[text] = n
+                lid = ids[n]
+                if lid then seen[seg] = lid end
+            end
+        else
+            lid = ids[1]
+        end
+        if not lid then return nil end
+        return function()
+            for at, l in ipairs(sagaLines()) do
+                if l.id == lid then
+                    G.userPick("saga")
+                    G.sg.sel = at
+                    refresh()
+                    return
+                end
+            end
+            refresh()
+        end
+    end)
     G.sgMode:SetText("Show: " .. G.SAGA_MODES[G.sg.mode])
     local nights = #ns.sagaNights(sdb)
     G.sgEarlier:SetShown(G.sg.mode == 1 and G.sg.night < nights)
@@ -2604,6 +2893,7 @@ function G.refreshSaga()
 end
 
 function G.sagaFind(text)
+    G.userPick("saga")
     G.sg.query = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
     G.sg.mode, G.sg.sel = 3, 1
     G.openView("saga")

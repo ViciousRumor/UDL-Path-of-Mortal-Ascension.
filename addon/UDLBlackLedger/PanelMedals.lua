@@ -236,16 +236,30 @@ function G.ztBox(map)
         end
         local kills = ns.pvePart(db, "rarekills")[tostring(map)] or {}
         local function on(name) for i, n in ipairs(ic) do if ns.plainName(n) == ns.plainName(name) then return i end end end
-        for i, n in ipairs(ic) do
-            out[#out+1] = {text = safeText(n) .. (kills[ns.plainName(n)] and ", you killed it" or ""), buttons = {{"Take out", function() table.remove(ic, i) return n .. " is off the list. Select Confirm list" end}}}
+        local function takeOut(name)
+            local idx = on(name)
+            if not idx then return false end
+            table.remove(ic, idx)
+            return name .. " is off the list. Select Confirm list"
+        end
+        local function addRare(name)
+            if on(name) then return false end
+            assert(#ic < ns.RARES_MOST, ("A list holds %d names"):format(ns.RARES_MOST))
+            ic[#ic+1] = name
+            return name .. " is on the list. Select Confirm list"
+        end
+        for _, n in ipairs(ic) do
+            out[#out+1] = {text = safeText(n) .. (kills[ns.plainName(n)] and ", you killed it" or ""), buttons = {{"Take out", function(btn)
+                if btn then return G.runListAction(btn, function() return on(n) and n or nil end, takeOut, G.boxFill) end
+                return takeOut(n) or (n .. " is already off the list")
+            end, nil, nil, nil, listKey = "zonerares", itemKey = tostring(map) .. "|take|" .. ns.plainName(n)}}}
         end
         for _, n in ipairs(ns.pvePart(db, "rareseen")[tostring(map)] or {}) do
             if not on(n) then
-                out[#out+1] = {text = "Seen here: " .. safeText(n), buttons = {{"Add", function()
-                    assert(#ic < ns.RARES_MOST, ("A list holds %d names"):format(ns.RARES_MOST))
-                    ic[#ic+1] = n
-                    return n .. " is on the list. Select Confirm list"
-                end}}}
+                out[#out+1] = {text = "Seen here: " .. safeText(n), buttons = {{"Add", function(btn)
+                    if btn then return G.runListAction(btn, function() return (not on(n)) and n or nil end, addRare, G.boxFill) end
+                    return addRare(n) or (n .. " is already on the list")
+                end, nil, nil, nil, listKey = "zonerares", itemKey = tostring(map) .. "|add|" .. ns.plainName(n)}}}
             end
         end
         out[#out+1] = {input = "Rare", hint = "Another rare", value = "", stay = true, ok = "Add", fn = function()
@@ -256,7 +270,10 @@ function G.ztBox(map)
             ic[#ic+1] = typed
             return typed .. " is on the list. Select Confirm list"
         end}
-        out[#out+1] = {stay = true, buttons = {{"Confirm list", function() return G.ztPost(map, ic) end, true, nil, "Sends this list to the guild"}}}
+        out[#out+1] = {stay = true, buttons = {{"Confirm list", function(btn)
+            if btn then return G.runListAction(btn, function() return G.ztDraft end, function(draft) return G.ztPost(map, draft) end, G.boxFill) end
+            return G.ztPost(map, ic)
+        end, true, nil, "Sends this list to the guild", listKey = "zonerares", itemKey = tostring(map) .. "|confirm"}}}
         return out
     end})
 end

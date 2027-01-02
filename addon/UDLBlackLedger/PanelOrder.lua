@@ -22,7 +22,39 @@ function G.rosterDragTo(cursorX)
     if G.rosterLast then G.rosterKeepScroll = true; G.drawRoster(G.rosterLast[1], G.rosterLast[2]) end
 end
 
+function G.actRowId(r)
+    return r and r.id or nil
+end
+
+function G.ensureActivityRefresh()
+    if G.udlActivityRefreshWrapped then return end
+    G.udlActivityRefreshWrapped = true
+    local orig = G.refresh
+    if not orig then return end
+    G.refresh = function()
+        G.ensureReviewBoxes()
+        local given = G.activityRows()
+        G.activity = G.keepPick("activities", given, G.activity, G.actRowId)
+        local function myActRows() return G.activityRows(function(a) return ns.sameName(a.recruit, me) end) end
+        local mine = myActRows()
+        G.myActivity = G.keepPick("myactivities", mine, G.myActivity, G.actRowId)
+        local myRow = mine[G.myActivity]
+        G.draftField(_G.UDLBlackLedgerActivityReport, "myactivities", myRow and myRow.id or nil)
+        G.guardStep(G.findChildButton(views.activities, "Previous"), "activities")
+        G.guardStep(G.findChildButton(views.activities, "Next"), "activities")
+        G.guardButton(views.activities.ack, "activities", G.activityRows, function() return G.activity end,
+            function(at) G.activity = at end, G.actRowId, {allowRepeat = false})
+        G.guardStep(G.findChildButton(views.myactivities, "Previous"), "myactivities")
+        G.guardStep(G.findChildButton(views.myactivities, "Next"), "myactivities")
+        G.guardButton(G.findChildButton(views.myactivities, "Send report"), "myactivities", myActRows,
+            function() return G.myActivity end, function(at) G.myActivity = at end, G.actRowId,
+            {allowRepeat = true, check = function(r) G.reviewCheck(_G.UDLBlackLedgerActivityReport, "myactivities", r.id) end})
+        return orig()
+    end
+end
+
 function G.activityRows(test)
+    G.ensureActivityRefresh()
     local rows = {}
     for id, a in pairs(db.activities or {}) do if not test or test(a) then rows[#rows+1] = {id = id, a = a} end end
     table.sort(rows, function(x, y) return tostring(x.a.assignedAt) > tostring(y.a.assignedAt) end)
@@ -39,10 +71,20 @@ function G.describeActivity(a)
 end
 
 function refreshMentor()
-    local rows = entries("asMentor")
-    mentorIndex = math.max(1, math.min(mentorIndex, #rows))
+    G.ensureReviewBoxes()
+    local function mentorRows() return entries("asMentor") end
+    local rows = mentorRows()
+    mentorIndex = G.keepPick("mentor", rows, mentorIndex, G.rowKey)
     G.steps("mentor", #rows)
     local row = rows[mentorIndex]
+    G.draftField(mentorNote, "mentor", G.reviewOwner(row))
+    G.guardStep(G.findChildButton(views.mentor, "Previous"), "mentor")
+    G.guardStep(G.findChildButton(views.mentor, "Next"), "mentor")
+    local function setMentor(at) mentorIndex = at end
+    local function getMentor() return mentorIndex end
+    G.guardButton(views.mentor.send, "mentor", mentorRows, getMentor, setMentor, G.rowKey,
+        {allowRepeat = true, check = function(r) G.reviewCheck(mentorNote, "mentor", G.reviewOwner(r)) end})
+    G.guardButton(views.mentor.consent, "mentor", mentorRows, getMentor, setMentor, G.rowKey, {btnGuard = true})
     mentorHeading:SetText(row and (safeText(row.entry.character) .. G.ofCount(mentorIndex, #rows)) or "No Squire Paths received")
     local rv = row and ns.orderReview(db, "mentor", row.key, me)
     G.showReviewCells(G.mentorCells, views.mentor, row and row.entry)
@@ -131,18 +173,34 @@ function G.chronRow(i)
     row.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
     row.hl:SetVertexColor(.83, .72, .55, .12)
     row:SetScript("OnClick", function(self)
-        if type(self.index) == "number" then chronicleIndex = self.index; refresh() end
+        if rawget(self, "udlItemKey") ~= nil then
+            G.runListAction(self, function(rowKey)
+                for at, r in ipairs(chronicleRows()) do
+                    if r.key == rowKey then return {at = at} end
+                end
+            end, function(found)
+                G.userPick("chronicles")
+                chronicleIndex = found.at
+                refresh()
+            end, refresh, {allowRepeat = true})
+        elseif type(self.index) == "number" then
+            G.userPick("chronicles")
+            chronicleIndex = self.index
+            refresh()
+        end
     end)
     G.chronRows[i] = row
     return row
 end
 
 function refreshChronicles()
+    G.ensureReviewBoxes()
     G.buildChronicles()
     G.modernBox(G.chronListBg, .85, views.chronicles)
     local rows = chronicleRows()
-    chronicleIndex = math.max(1, math.min(chronicleIndex, #rows))
+    chronicleIndex = G.keepPick("chronicles", rows, chronicleIndex, G.rowKey)
     local row = rows[chronicleIndex]
+    G.draftField(commentEditor, "chronicles", G.reviewOwner(row))
     views.chronicles.share:SetShown(myRank() == "Inner Council" and row ~= nil)
     views.chronicles.share:SetText(row and row.entry.shared and "Stop sharing" or "Share feedback")
     views.chronicles.fold:SetShown(false)
@@ -158,6 +216,7 @@ function refreshChronicles()
             used = used + 1
             local h = G.chronRow(used)
             h.index = false
+            G.bindListAction(h, "chronicles_row", nil)
             h:EnableMouse(false)
             h.name:SetText("Week " .. safeText(tostring(c.week):match("W(%d+)") or c.week) .. " - " .. safeText(tostring(c.week):match("^(%d+)") or ""))
             h.name:SetTextColor(.90, .80, .62)
@@ -175,6 +234,7 @@ function refreshChronicles()
         used = used + 1
         local b = G.chronRow(used)
         b.index = i
+        G.bindListAction(b, "chronicles_row", r.key)
         b:EnableMouse(true)
         local n, mine = 0, false
         for _, cm in pairs(c.comments or {}) do
@@ -211,6 +271,7 @@ function refreshChronicles()
         used = used + 1
         local e = G.chronRow(used)
         e.index = false
+        G.bindListAction(e, "chronicles_row", nil)
         e:EnableMouse(false)
         e.name:SetText("No reports yet")
         e.name:SetTextColor(.6, .56, .5)
@@ -247,7 +308,9 @@ end
 
 function refreshExamine()
     local rows = examRows()
-    examIndex = math.max(1, math.min(examIndex, #rows))
+    examIndex = G.keepPick("examine", rows, examIndex, G.rowKey, function()
+        examChecks = {original = false, objectives = false, duplicate = false}
+    end)
     G.steps("examine", #rows)
     local row = rows[examIndex]
     views.examine.recommendation:SetText(ns.RECOMMENDATIONS[examRecommendation])
@@ -409,14 +472,31 @@ function G.inboxList()
     return out
 end
 
+function G.reviewDeathId(d)
+    return d and (tostring(d.at or "") .. "|" .. tostring(d.killer or "")) or nil
+end
+
+function G.reviewAskId(v)
+    return v and v.id or nil
+end
+
 function G.refreshReviews()
+    G.ensureReviewBoxes()
     local r = ns.reviews(db)
     local answering = G.reviewer() and G.rv.answering
     G.rvHeading:SetText(answering and "Death Review: asked of you" or "Death Review")
     local rows = {}
     if answering then
         local list = G.inboxList()
-        G.rv.ask = math.max(1, math.min(G.rv.ask, math.max(1, #list)))
+        G.rv.ask = G.keepPick("reviews_ask", list, G.rv.ask, G.reviewAskId)
+        local curAsk = list[G.rv.ask]
+        G.draftField(G.rvAnswer, "reviews_ask", curAsk and curAsk.id or nil)
+        if G.rvAnswerWidgets then
+            G.guardStep(G.rvAnswerWidgets[5], "reviews_ask")
+            G.guardButton(G.rvAnswerWidgets[6], "reviews_ask", G.inboxList, function() return G.rv.ask end,
+                function(at) G.rv.ask = at end, G.reviewAskId,
+                {allowRepeat = false, check = function(v) G.reviewCheck(G.rvAnswer, "reviews_ask", v.id) end})
+        end
         if #list == 0 then rows[#rows+1] = "Nobody has asked you for a review." end
         for i, v in ipairs(list) do
             rows[#rows+1] = (i == G.rv.ask and "> " or "  ") .. safeText(v.by) .. ", " .. ns.displayDate(v.diedAt or v.at, true)
@@ -425,9 +505,18 @@ function G.refreshReviews()
         rows[#rows+1] = ""
         rows[#rows+1] = ("Reviews you have given: %d. They show on your Service Record."):format(r.given)
     else
-        local deaths = {}
-        for _, d in ipairs(ns.warRecord(db).deaths) do if d.pvp and #deaths < 5 then deaths[#deaths+1] = d end end
-        G.rv.death = math.max(1, math.min(G.rv.death, math.max(1, #deaths)))
+        local function deathList()
+            local out = {}
+            for _, d in ipairs(ns.warRecord(db).deaths) do if d.pvp and #out < 5 then out[#out+1] = d end end
+            return out
+        end
+        local deaths = deathList()
+        G.rv.death = G.keepPick("reviews_death", deaths, G.rv.death, G.reviewDeathId)
+        if G.rvAskWidgets then
+            G.guardStep(G.rvAskWidgets[5], "reviews_death")
+            G.guardButton(G.rvAskWidgets[6], "reviews_death", deathList, function() return G.rv.death end,
+                function(at) G.rv.death = at end, G.reviewDeathId, {allowRepeat = true})
+        end
         rows[#rows+1] = "Your last deaths to enemy players:"
         if #deaths == 0 then rows[#rows+1] = "  None yet." end
         for i, d in ipairs(deaths) do
@@ -1280,16 +1369,31 @@ function G.orderMentorRows()
     return rows
 end
 
+function G.orderRowId(row)
+    return row and (tostring(row.key or "") .. "|" .. tostring(row.knight or "")) or nil
+end
+
 function G.orderRow(view)
     local rows = view == "orderexams" and G.orderExamRows() or G.orderMentorRows()
     local st = G.orderState[view]
+    if G.picks and G.picks[view] then
+        local row, _, at = G.pickTarget(view, rows, st.index, G.orderRowId)
+        return row, #rows, st, at
+    end
     st.index = math.max(1, math.min(st.index, #rows))
-    return rows[st.index], #rows, st
+    return rows[st.index], #rows, st, st.index
 end
 
 function G.refreshOrderReview(view)
+    G.ensureReviewBoxes()
     local v = views[view]
-    local row, n, st = G.orderRow(view)
+    local rows = view == "orderexams" and G.orderExamRows() or G.orderMentorRows()
+    local st = G.orderState[view]
+    st.index = G.keepPick(view, rows, st.index, G.orderRowId)
+    local row, n = rows[st.index], #rows
+    G.draftField(v.note, view, row and G.orderRowId(row) or nil)
+    G.guardStep(G.findChildButton(v, "Previous"), view)
+    G.guardStep(G.findChildButton(v, "Next"), view)
     G.steps(view, n)
     v.verdict:SetText(st.verdict == 1 and "Verdict: Approve" or "Verdict: Suggestion")
     if not row then
@@ -1326,16 +1430,23 @@ end
 function G.proposeOrderReview(view)
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(myRank() == "Inner Council", "Only Inner Council reviews Knights' work")
-    local row, _, st = G.orderRow(view)
-    assert(row, "Select a line in the list first")
+    local function orderRows() return view == "orderexams" and G.orderExamRows() or G.orderMentorRows() end
+    local st = G.orderState[view]
     local v = views[view]
     local verdict = ns.ORDER_VERDICTS[st.verdict]
-    local json = ns.buildOrderReview({kind = view == "orderexams" and "examination" or "mentor", key = row.key, member = row.member,
-        knight = row.knight, verdict = verdict, text = v.note:GetText(), reviewer = me})
-    propose(json, {[ns.shortName(row.knight)] = true}, "Order review")
-    v.note:SetText("")
-    refresh()
-    return sealMessage(verdict == "Approved" and "Approval" or "Suggestion")
+    local said
+    local ok, err = G.guardAction(view, orderRows(), st.index, G.orderRowId, refresh, function(row, at)
+        st.index = at
+        G.reviewCheck(v.note, view, G.orderRowId(row))
+        local json = ns.buildOrderReview({kind = view == "orderexams" and "examination" or "mentor", key = row.key, member = row.member,
+            knight = row.knight, verdict = verdict, text = v.note:GetText(), reviewer = me})
+        propose(json, {[ns.shortName(row.knight)] = true}, "Order review")
+        v.note:SetText("")
+        refresh()
+        said = sealMessage(verdict == "Approved" and "Approval" or "Suggestion")
+    end, {allowRepeat = false})
+    if not ok then return err or "" end
+    return said
 end
 
 function G.buildSettings()
@@ -1803,13 +1914,30 @@ function G.buildSettings()
         return db.myMain and "This is no alt after all" or "This character counts as your main", nil
     end)
     local altLabel, altRow = G.settingRow("Alts")
-    G.confirmAltButton = G.settingButton(altRow, 300, 110, "Confirm alt", function() G.answerAlt(true) end)
-    G.refuseAltButton = G.settingButton(altRow, 414, 106, "Refuse alt", function() G.answerAlt(false) end)
+    local function resolveAlt(name)
+        if G.pendingAlts()[1] == name then return name end
+    end
+    local function actAlt(btn, yes)
+        G.runListAction(btn, resolveAlt, function(name)
+            if yes then
+                db.myAlts = db.myAlts or {}
+                db.myAlts[name:lower()] = name
+                pcall(G.sendHello)
+            else
+                db.refusedAlts = db.refusedAlts or {}
+                db.refusedAlts[name:lower()] = true
+            end
+        end, G.refreshSettings)
+    end
+    G.confirmAltButton = G.settingButton(altRow, 300, 110, "Confirm alt", function() actAlt(G.confirmAltButton, true) end)
+    G.refuseAltButton = G.settingButton(altRow, 414, 106, "Refuse alt", function() actAlt(G.refuseAltButton, false) end)
     G.settingRefresh[#G.settingRefresh+1] = function()
         local claims = G.pendingAlts()
         altLabel:SetText(G.altsText())
         G.confirmAltButton:SetShown(#claims > 0)
         G.refuseAltButton:SetShown(#claims > 0)
+        G.bindListAction(G.confirmAltButton, "alts", claims[1])
+        G.bindListAction(G.refuseAltButton, "alts", claims[1])
         if claims[1] then G.confirmAltButton:SetText("Confirm " .. claims[1]); G.refuseAltButton:SetText("Refuse " .. claims[1]) end
     end
     local releaseAlts
@@ -1906,6 +2034,7 @@ function G.lsOpenPage(key, set, box)
 end
 function G.lsBackToList()
     G.lsOpen = nil
+    G.actedBtn = {}
     refresh()
 end
 -- A button inside a list. It runs the way the screens' own buttons do (action, PanelShared.lua).
@@ -1914,6 +2043,20 @@ function G.lsButton(parent, height)
     b:SetHeight(height)
     b:SetScript("OnClick", function(self)
         if type(self.go) ~= "function" then return end
+        if rawget(self, "udlItemKey") ~= nil then
+            local ok, message = pcall(G.undoRun, self.undoName or self:GetText() or "", function()
+                local out
+                local ran = G.runListAction(self, function() return self.udlItemKey end, function()
+                    out = self.go()
+                    return out
+                end, refresh, self.udlListOpts)
+                if not ran then return "" end
+                return out
+            end)
+            if not ok then message = ns.plainError(message) end
+            status:SetText(safeText(message or ""))
+            return
+        end
         local ok, message = pcall(G.undoRun, self.undoName or self:GetText() or "", self.go)
         if not ok then message = ns.plainError(message) end
         status:SetText(safeText(message or ""))
@@ -1986,7 +2129,14 @@ function G.lsRow(P, i)
     r.hl:SetAllPoints(r)
     r.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
     r.hl:SetVertexColor(.83, .72, .55, .08)
-    r:SetScript("OnClick", function(self) if type(self.go) == "function" then self.go() end end)
+    r:SetScript("OnClick", function(self)
+        if type(self.go) ~= "function" then return end
+        if rawget(self, "udlItemKey") ~= nil then
+            G.runListAction(self, function() return self.udlItemKey end, function() return self.go() end, refresh, {allowRepeat = true})
+        else
+            self.go()
+        end
+    end)
     r:SetScript("OnEnter", function(self)
         if not GameTooltip then return end
         local cut
@@ -2045,14 +2195,19 @@ function G.lsPills(P, spec, y)
     return spec.pills and y + 28 or y
 end
 -- One line of the list. Returns its height.
-function G.lsDrawRow(r, e, W, cols, wides)
+function G.lsDrawRow(r, e, W, cols, wides, listKey)
     local near = G.near(2)
     local C = ns.MODERN_COLORS
+    local itemKey = e.itemKey or (tostring(e.name or (e.cells and table.concat(e.cells, "|")) or "") .. "|" .. tostring(e.sub or ""))
+    local navActs = {Open = true, Read = true, Examine = true, Testify = true, ["Check it"] = true, Suggest = true,
+        Approve = true, Verify = true, ["Ask for a fix"] = true, ["Send back"] = true, Promote = true, Judge = true}
     local right = 10
     for k = 2, 1, -1 do
         local act, b = e.acts and e.acts[k], r.acts[k]
         if act then
             local w = G.lsFit(b, act[1], act[2], act[3])
+            G.bindListAction(b, listKey or "ls", itemKey)
+            b.udlListOpts = navActs[act[1]] and {allowRepeat = true} or nil
             -- 0.253.0: the buttons of one column are as wide as the widest of them.
             if wides then
                 wides[k] = math.max(wides[k] or 0, w)
@@ -2061,7 +2216,11 @@ function G.lsDrawRow(r, e, W, cols, wides)
             b:ClearAllPoints()
             b:SetPoint("TOPRIGHT", r, "TOPRIGHT", -right, near - 4)
             right = right + w + 6
-        else b:Hide() end
+        else
+            G.bindListAction(b, listKey or "ls", nil)
+            b.udlListOpts = nil
+            b:Hide()
+        end
     end
     r.chip:SetShown(e.chip and true or false); r.chipEdge:SetShown(e.chip and true or false)
     if e.chip then
@@ -2220,10 +2379,12 @@ function G.lsDrawPane(key, spec)
             local e = spec.rows[i]
             local r = G.lsRow(sheet, i)
             r.go = e.open
+            local rowItemKey = e.itemKey or (tostring(e.name or (e.cells and table.concat(e.cells, "|")) or "") .. "|" .. tostring(e.sub or ""))
+            G.bindListAction(r, key, e.open and rowItemKey or nil)
             r:EnableMouse(e.open and true or false)
             r:ClearAllPoints(); r:SetPoint("TOPLEFT", sheet.content, "TOPLEFT", 0, -tall)
             r:Show()
-            local h = G.lsDrawRow(r, e, wide, cols, wides)
+            local h = G.lsDrawRow(r, e, wide, cols, wides, key)
             if key == "ranks" and sheet ~= P then
                 local buttons = sheet.content.rankActions
                 local label = e.acts[1][1]
@@ -2363,9 +2524,17 @@ end
 function G.lsExamine(key)
     local out = {}
     for i, row in ipairs(examRows()) do
-        local e = row.entry
-        local function open() return G.lsOpenPage(key, function() examIndex = i end) end
-        out[i] = {name = safeText(e.character) .. ", " .. G.lsQuest(e.questId), sub = safeText(e.rank) .. (e.sent and (". You recommended: " .. safeText(e.recommendation)) or ""),
+        local e, rowKey = row.entry, row.key
+        local function open()
+            for at, cur in ipairs(examRows()) do
+                if cur.key == rowKey then
+                    return G.lsOpenPage(key, function() G.userPick("examine"); examIndex = at end)
+                end
+            end
+            refresh()
+            return "The list changed. Check your pick and click again."
+        end
+        out[i] = {itemKey = rowKey, name = safeText(e.character) .. ", " .. G.lsQuest(e.questId), sub = safeText(e.rank) .. (e.sent and (". You recommended: " .. safeText(e.recommendation)) or ""),
             chip = e.sent and "Sent" or "New", done = e.sent, mark = e.sent and "check" or "ring", open = open, acts = {{e.sent and "Open" or "Examine", open}}}
     end
     return {rows = out, foot = "Look at the proof and recommend. Inner Council decides.",
@@ -2374,16 +2543,24 @@ end
 function G.lsOrder(key)
     local out, exams = {}, key == "orderexams"
     for i, row in ipairs(exams and G.orderExamRows() or G.orderMentorRows()) do
+        local rowId = G.orderRowId(row)
         local rv = ns.orderReview(db, exams and "examination" or "mentor", row.key, row.knight)
         local function open(verdict)
             return function()
-                return G.lsOpenPage(key, function() local st = G.orderState[key]; st.index = i; st.verdict = verdict or st.verdict end, verdict == 2 and views[key].note)
+                local list = exams and G.orderExamRows() or G.orderMentorRows()
+                for at, cur in ipairs(list) do
+                    if G.orderRowId(cur) == rowId then
+                        return G.lsOpenPage(key, function() G.userPick(key); local st = G.orderState[key]; st.index = at; st.verdict = verdict or st.verdict end, verdict == 2 and views[key].note)
+                    end
+                end
+                refresh()
+                return "The list changed. Check your pick and click again."
             end
         end
         local sub
         if exams then sub = G.lsQuest(row.entry.questId) .. ". " .. safeText(row.exam.recommendation)
         else sub = safeText(row.entry.rank) .. (row.entry.note and ". The Mentor sent a note" or ". No note from the Mentor yet") end
-        out[i] = {name = safeText(row.knight) .. (exams and " examined " or " mentors ") .. safeText(row.member), sub = sub,
+        out[i] = {itemKey = rowId, name = safeText(row.knight) .. (exams and " examined " or " mentors ") .. safeText(row.member), sub = sub,
             chip = rv and (rv.verdict == "Approved" and "Approved" or "Suggested") or nil, done = rv and true or false, mark = rv and "check" or "ring", open = open(),
             acts = rv and {{"Open", open()}} or {{"Suggest", open(2)}, {"Approve", open(1)}}}
     end
@@ -2394,10 +2571,18 @@ end
 function G.lsMentor(key)
     local out = {}
     for i, row in ipairs(entries("asMentor")) do
-        local e = row.entry
-        local function open() return G.lsOpenPage(key, function() mentorIndex = i end) end
+        local e, rowKey = row.entry, row.key
+        local function open()
+            for at, cur in ipairs(entries("asMentor")) do
+                if cur.key == rowKey then
+                    return G.lsOpenPage(key, function() G.userPick("mentor"); mentorIndex = at end)
+                end
+            end
+            refresh()
+            return "The list changed. Check your pick and click again."
+        end
         local ago = G.lsAgo(e.receivedAt)
-        out[i] = {name = safeText(e.character), tone = G.lsTone(e.character), sub = safeText(e.rank) .. (ago and (". Path sent " .. ago) or ""),
+        out[i] = {itemKey = rowKey, name = safeText(e.character), tone = G.lsTone(e.character), sub = safeText(e.rank) .. (ago and (". Path sent " .. ago) or ""),
             chip = e.myNote and "Note sent" or "New", done = e.myNote and true or false, open = open, acts = {{e.myNote and "Open" or "Read", open}}}
     end
     return {rows = out, foot = "Your note is advice. Inner Council alone approves a Path.",
@@ -2407,13 +2592,21 @@ function G.lsReports(key)
     local week, all, answer = ns.chronicleWeek(), chronicleRows(), 0
     local part, out = G.LIST_PART[key] or "all", {}
     for i, row in ipairs(all) do
-        local c, mine = row.entry, false
+        local c, rowKey, mine = row.entry, row.key, false
         for _, cm in pairs(c.comments or {}) do if ns.sameName(cm.author, me) then mine = true end end
         if not mine then answer = answer + 1 end
         if part == "all" or part == "week" and c.week == week or part == "answer" and not mine then
-            local function open() return G.lsOpenPage(key, function() chronicleIndex = i end) end
+            local function open()
+                for at, cur in ipairs(chronicleRows()) do
+                    if cur.key == rowKey then
+                        return G.lsOpenPage(key, function() G.userPick("chronicles"); chronicleIndex = at end)
+                    end
+                end
+                refresh()
+                return "The list changed. Check your pick and click again."
+            end
             local first = safeText(tostring(c.text or ""):gsub("%s+", " "))
-            out[#out + 1] = {name = ("%s, week %s"):format(safeText(c.character), safeText(tostring(c.week):match("W(%d+)") or c.week)),
+            out[#out + 1] = {itemKey = rowKey, name = ("%s, week %s"):format(safeText(c.character), safeText(tostring(c.week):match("W(%d+)") or c.week)),
                 sub = first, chip = mine and "You commented" or c.shared and "Feedback shared" or nil, done = mine, mark = mine and "check" or "ring", open = open, acts = {{mine and "Open" or "Read", open}}}
         end
     end
@@ -2424,11 +2617,20 @@ function G.lsReports(key)
 end
 function G.lsWitness(key)
     local out = {}
-    for i, row in ipairs(deedRowsWhere(function(d) return d.petition ~= nil and ns.sameName(d.leader, me) end)) do
-        local d = row.deed
+    local function witnessRows() return deedRowsWhere(function(d) return d.petition ~= nil and ns.sameName(d.leader, me) end) end
+    for i, row in ipairs(witnessRows()) do
+        local d, rowKey = row.deed, row.key
         local said = d.testimony ~= nil
-        local function open() return G.lsOpenPage(key, function() witnessIndex = i end) end
-        out[i] = {name = safeText(d.character) .. ", " .. G.lsQuest(d.questId), sub = safeText(d.campaign), chip = said and "Sent" or "New", done = said,
+        local function open()
+            for at, cur in ipairs(witnessRows()) do
+                if cur.key == rowKey then
+                    return G.lsOpenPage(key, function() G.userPick("witness"); witnessIndex = at end)
+                end
+            end
+            refresh()
+            return "The list changed. Check your pick and click again."
+        end
+        out[i] = {itemKey = rowKey, name = safeText(d.character) .. ", " .. G.lsQuest(d.questId), sub = safeText(d.campaign), chip = said and "Sent" or "New", done = said,
             mark = said and "check" or "ring", open = open, acts = {{said and "Open" or "Testify", open}}}
     end
     return {rows = out, foot = "Your name goes on the record as witness.", empty = "Deeds of members in campaigns you lead arrive here."}
@@ -2437,12 +2639,20 @@ function G.lsActivities(key)
     local all, part, out, reports = G.activityRows(), G.LIST_PART[key] or "all", {}, 0
     if #all == 0 then return {page = true, rows = out} end
     for i, row in ipairs(all) do
-        local a = row.a
+        local a, rowId = row.a, row.id
         local waits = a.report and not a.ack
         if waits then reports = reports + 1 end
         if part == "all" or waits then
-            local function open() return G.lsOpenPage(key, function() G.activity = i end) end
-            out[#out + 1] = {name = safeText(a.recruit) .. ", " .. safeText(a.title), sub = "From " .. safeText(a.knight) .. ", " .. safeText(ns.displayDate(a.assignedAt)) .. G.dueFact(a),
+            local function open()
+                for at, cur in ipairs(G.activityRows()) do
+                    if cur.id == rowId then
+                        return G.lsOpenPage(key, function() G.userPick("activities"); G.activity = at end)
+                    end
+                end
+                refresh()
+                return "The list changed. Check your pick and click again."
+            end
+            out[#out + 1] = {itemKey = rowId, name = safeText(a.recruit) .. ", " .. safeText(a.title), sub = "From " .. safeText(a.knight) .. ", " .. safeText(ns.displayDate(a.assignedAt)) .. G.dueFact(a),
                 chip = a.ack and "Done" or waits and "Reported" or "Not done yet", done = not waits, mark = a.ack and "check" or "ring", open = open,
                 acts = {{waits and "Check it" or "Open", open}}}
         end

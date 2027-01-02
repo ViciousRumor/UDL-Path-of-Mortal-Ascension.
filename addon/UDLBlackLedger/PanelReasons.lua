@@ -37,6 +37,7 @@ function G.rsParty()
 end
 function G.rsDraw()
     if G.drawTracker then pcall(G.drawTracker, "run") end
+    if G.boxIs and G.boxIs("wantedgear") then G.boxFill() end
     if frame and frame:IsShown() then pcall(refresh) end
 end
 
@@ -242,7 +243,10 @@ function G.rsWantRows()
         out[1] = {input = "WantItem", hint = "Item, by link", ok = "Add", fn = function() return G.rsWantType(G.boxText("WantItem")) end, tip = "Shift-click an item or type its name"}
         if AtlasLoot then out[2] = {text = "Or pick it from AtlasLoot", buttons = {{"Browse", function() G.rsWantStep({pick = true}) end}}} end
         for _, w in ipairs(ns.wants(db)) do
-            out[#out+1] = {item = {item = w.name, id = w.id}, text = w.name .. ", " .. w.place .. (w.runs > 0 and ", " .. ns.plural(w.runs, "run") or ""), buttons = {{"Remove", function() return G.rsWantDrop(w) end}}}
+            local key = tostring(w.id or "") .. "|" .. tostring(w.name or "")
+            out[#out+1] = {item = {item = w.name, id = w.id}, text = w.name .. ", " .. w.place .. (w.runs > 0 and ", " .. ns.plural(w.runs, "run") or ""), buttons = {{"Remove", function(btn)
+                return G.runListAction(btn, function() return ns.wantFind(db, w.name, w.id) end, function(live) return G.rsWantDrop(live) end, G.boxFill)
+            end, nil, nil, nil, listKey = "wantedgear", itemKey = key}}}
         end
         out[#out+1] = {text = db.ui.rsPrivate and "Your list is private" or "Your list is shared", stay = true, buttons = {{db.ui.rsPrivate and "Share" or "Hide", G.rsPrivacy, false, nil, "Guildmates see what you want, or only you do"}}}
         return out
@@ -256,11 +260,18 @@ function G.rsWantRows()
         local list = G.rsAtlas(n.boss)
         for _, x in ipairs(list or {}) do
             local has = ns.wantFind(db, x.name or "", x.id)
-            out[#out+1] = {item = {item = x.name, id = x.id}, text = x.name or "Reading the name", buttons = {{has and "Remove" or "Mark", function()
-                if has then return G.rsWantDrop(has) end
-                assert(x.name, "The game is still reading this item. Try again in a moment")
-                return G.rsWantSave({name = x.name, id = x.id, place = n.place, boss = n.boss}, true)
-            end}}}
+            local key = tostring(x.id or x.name or "") .. "|" .. (has and "rem" or "mark")
+            out[#out+1] = {item = {item = x.name, id = x.id}, text = x.name or "Reading the name", buttons = {{has and "Remove" or "Mark", function(btn)
+                return G.runListAction(btn, function()
+                    local cur = ns.wantFind(db, x.name or "", x.id)
+                    if has then return cur end
+                    return not cur and x or nil
+                end, function(live)
+                    if has then return G.rsWantDrop(live) end
+                    assert(live.name, "The game is still reading this item. Try again in a moment")
+                    return G.rsWantSave({name = live.name, id = live.id, place = n.place, boss = n.boss}, true)
+                end, G.boxFill)
+            end, nil, nil, nil, listKey = "wantedgear", itemKey = key}}}
         end
         if #out == 0 then out[1] = {text = list and "AtlasLoot lists nothing for this boss" or "Open AtlasLoot once, then try again"} end
     end

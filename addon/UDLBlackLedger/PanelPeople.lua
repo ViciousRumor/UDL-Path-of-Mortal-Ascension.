@@ -560,6 +560,7 @@ function G.broughtSave()
     assert(courier and db and me, "The Black Ledger is still starting")
     assert(ns.BROUGHT_RANKS[myRank() or ""], "Knights and above only")
     assert(P.picked and roster[P.picked], "Select a member in the list first.")
+    assert(not ns.broughtOf(db, P.picked), "That member already has an answer.")
     local sources = G.broughtSources()
     local source = sources[(P.source or 1)] or sources[1]
     local now = G.serverNow()
@@ -616,6 +617,11 @@ function G.broughtPane()
         end
     end
     table.sort(names)
+    if P.picked then
+        local still
+        for i = 1, math.min(#names, 12) do if names[i] == P.picked then still = true; break end end
+        if not still then P.picked = nil end
+    end
     for i = 1, math.min(#names, 12) do
         at[safeText(names[i])] = {name = names[i]}
         lines[#lines + 1] = (P.picked == names[i] and "[x] " or "[ ] ") .. safeText(names[i])

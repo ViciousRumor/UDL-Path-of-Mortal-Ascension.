@@ -79,7 +79,27 @@ G.TRACKERS = {
     end},
     {key = "lfg", names = true, title = "Looking for group", view = "lfg", lineAction = "Ask", lineWide = 78,
         lineTip = "Asks them, answers, or posts your open seat. Nothing is sent before your click",
-        onLine = function(what) local ok, msg = pcall(G.capLineClick, what); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
+        resolveLine = function(what)
+            local s = tostring(what or "")
+            local qpName = s:match("^qpinvite:(.+)$")
+            if qpName then
+                local b = ns.queueBook(G.qpDb and G.qpDb() or G.state())
+                local a = b and b.asked and b.asked[qpName:lower()]
+                return (a and a.yes) and what or nil
+            end
+            local askBy = s:match("^qpyes:(.+)$")
+            if askBy then
+                local b = ns.queueBook(G.qpDb and G.qpDb() or G.state())
+                return (b and b.asks and b.asks[askBy:lower()]) and what or nil
+            end
+            local mate = s:match("^qpask:(.+)$")
+            if mate then
+                local b = ns.queueBook(G.qpDb and G.qpDb() or G.state())
+                return (b and not (b.asked and b.asked[mate:lower()])) and what or nil
+            end
+            return what
+        end,
+        onLine = function(what) local ok, msg = pcall(G.capLineClick, what); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. "."); return ok end,
         lines = function(db, now)
         local _, _, me = G.state()
         local out = {}
@@ -119,13 +139,47 @@ G.TRACKERS = {
     -- 0.97.0: the Banner, Same layer? and the War Camp. Each shows only while it has something to say.
     {key = "banner", title = "The Banner", view = "guildmap", default = true, lineAction = "Pin", lineWide = 62,
         lineTip = "Strike together: a pin on your map, joining or leaving, or 5 more minutes",
-        onLine = function(what) local ok, msg = pcall(G.skLine, what); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
+        resolveLine = function(what)
+            local s = G.skNow()
+            local str = tostring(what or "")
+            local id, want = str:match("^skin:([^:]+):(%a+)$")
+            if id then
+                if not s or tostring(s.id) ~= id then return nil end
+                local _, _, me = G.state()
+                local mine = s.joins and s.joins[ns.shortName(me):lower()] and true or false
+                return ((want == "in" and not mine) or (want == "out" and mine)) and what or nil
+            end
+            local addId, land = str:match("^skadd:([^:]+):(%d+)$")
+            if addId then
+                return (s and tostring(s.id) == addId and tostring(s.land) == land) and what or nil
+            end
+            local goId = str:match("^skgo:(.+)$")
+            if goId then
+                return (s and tostring(s.id) == goId) and what or nil
+            end
+            return what
+        end,
+        onLine = function(what)
+            local str = tostring(what or "")
+            local key = str:match("^(skin):") or str:match("^(skadd):") or str:match("^(skgo):") or what
+            local ok, msg = pcall(G.skLine, key)
+            print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".")
+            return ok
+        end,
         only = function(db) return not G.instanceKind() and (G.featureOn("banner") and ns.bannerNow(G.bfDb(), G.serverNow()) ~= nil or G.skNow() ~= nil) end,
         action = function(db) local b = ns.bannerNow(G.bfDb(), G.serverNow()); return b and not ns.sameName(b.by, ns.me) and select(4, G.bfWhere(b.by)) and "Waypoint" or nil end,
         onAction = function() local b = ns.bannerNow(G.bfDb(), G.serverNow()); if b then G.waypointTo((select(4, G.bfWhere(b.by)))) end end,
         lines = function(db)
         local b = G.featureOn("banner") and ns.bannerNow(G.bfDb(), G.serverNow())
         local out = G.skRows(LINES)
+        local s = G.skNow()
+        if s then
+            for _, r in ipairs(out) do
+                if r[3] == "skin" then r[3] = "skin:" .. tostring(s.id) .. ":" .. (r[4] == "Out" and "out" or "in")
+                elseif r[3] == "skadd" then r[3] = "skadd:" .. tostring(s.id) .. ":" .. tostring(s.land)
+                elseif r[3] == "skgo" then r[3] = "skgo:" .. tostring(s.id) end
+            end
+        end
         if not b then return out end
         for i, l in ipairs(ns.bannerLines(b, G.serverNow(), ns.me, G.bfWhere(b and b.by or ""))) do out[#out+1] = {l, i == 1 and "gold" or nil} end
         return out
@@ -137,11 +191,45 @@ G.TRACKERS = {
         lines = function() return G.leadRows() end},
     {key = "sermon", first = true, names = true, title = "Sermon", view = "calendar", default = true, lineAction = "Skip", lineWide = 52,
         lineTip = "For the leader: skips this line, or ends the Sermon for all",
-        onLine = function(what) local ok, msg = pcall(G.sermonLine, what); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
-        action = function() return G.sermonTurn() end,
-        onAction = function() local ok, msg = pcall(G.sermonSay); if not ok then print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end end,
+        resolveLine = function(what)
+            local s = G.sermonOn()
+            local str = tostring(what or "")
+            local id, idx = str:match("^skip:([^:]+):(%d+)$")
+            if id then
+                return (s and tostring(s.id) == id and (s.done + 1) == tonumber(idx)) and what or nil
+            end
+            local stopId = str:match("^stop:(.+)$")
+            if stopId then
+                return (s and tostring(s.id) == stopId) and what or nil
+            end
+            return s and what or nil
+        end,
+        onLine = function(what)
+            local str = tostring(what or "")
+            local key = str:find("^skip:") and "skip" or str:find("^stop:") and "stop" or what
+            local ok, msg = pcall(G.sermonLine, key)
+            print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".")
+            return ok
+        end,
+        action = function()
+            local label = G.sermonTurn()
+            if not label then return nil end
+            local s = G.sermonOn()
+            return label, s and (tostring(s.id) .. ":" .. tostring(s.done)) or label
+        end,
+        onAction = function() local ok, msg = pcall(G.sermonSay); if not ok then print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end; return ok end,
         only = function() return #G.sermonRows(LINES) > 0 end,
-        lines = function() return G.sermonRows(LINES) end},
+        lines = function()
+            local out = G.sermonRows(LINES)
+            local s = G.sermonOn()
+            if s then
+                for _, r in ipairs(out) do
+                    if r[3] == "skip" then r[3] = "skip:" .. tostring(s.id) .. ":" .. tostring(s.done + 1)
+                    elseif r[3] == "stop" then r[3] = "stop:" .. tostring(s.id) end
+                end
+            end
+            return out
+        end},
     {key = "firstweek", first = true, names = true, title = "First week", view = "firststeps", default = true, lineAction = "Whisper", lineWide = 62,
         lineTip = "Opens the chat box with their name. You write and send it",
         onLine = function(name) print("|cffbb9a6eBlack Ledger:|r " .. G.weekWhisper(name) .. ".") end,
@@ -149,16 +237,26 @@ G.TRACKERS = {
         lines = function() return G.weekRows(LINES) end},
     {key = "tally", names = true, title = "Favor and Souls", view = "roster", default = true, lineAction = "Drop", lineWide = 52,
         lineTip = "Takes this member off the tracker",
-        onLine = function(what) pcall(G.tallyFollow, what) end,
+        resolveLine = function(what)
+            local b = ns.tallyBook(G.state())
+            if not b or b.everyone then return nil end
+            for _, n in ipairs(b.track or {}) do
+                if ns.sameName(n, what) then return n end
+            end
+            return nil
+        end,
+        onLine = function(what) local ok = pcall(G.tallyFollow, what); return ok end,
         action = function() return G.tallySeesAll() and (ns.tallyBook(G.state()).everyone and "Show those I follow" or "Show everyone") or nil end,
-        onAction = function() pcall(G.tallyMode) end,
+        onAction = function() local ok = pcall(G.tallyMode); return ok end,
         only = function() return #G.tallyRows(LINES) > 0 end,
         lines = function() return G.tallyRows(LINES) end},
     {key = "samelayer", names = true, title = "Same layer?", view = "guildmap", default = true,
         lineAction = "Invite", lineWide = 62, lineTip = "A group invite: to a guild event, or to the layer an enemy was seen on",
-        onLine = function(what) local ok, msg = pcall(G.bmLine, what); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
+        onLine = function(what) local ok, msg = pcall(G.bmLine, what); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. "."); return ok end,
         only = function() return G.featureOn("samelayer") and #G.layerLines() > 0 or #G.bmRows() > 0 end,
-        action = function() return G.layerAction() end, onAction = function() G.layerOnAction() end,
+        action = function() return G.layerAction() end,
+        resolveAction = function(key) return G.layerResolveAction and G.layerResolveAction(key) or key end,
+        onAction = function(key) return G.layerOnAction(key) end,
         lines = function()
         local out = G.bmRows()
         local all = {}
@@ -180,14 +278,39 @@ G.TRACKERS = {
     end},
     {key = "warcamp", first = true, title = "War Camp", view = "warroom", default = true, lineAction = "Bring",
         only = function(db) return G.featureOn("warcamp") and ns.campNow(G.bfSample or db, G.serverNow()) ~= nil end,
-        onLine = function(i) local ok, msg = pcall(G.campToggle, i); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
+        resolveLine = function(what)
+            local c = ns.campNow(G.bfSample or G.state(), G.serverNow())
+            if not c then return nil end
+            local cid, idx, pname, want = tostring(what or ""):match("^camp:([^:]+):(%d+):([^:]+):(%a+)$")
+            if cid then
+                local n = tonumber(idx)
+                if tostring(c.id) ~= cid or not n or c.pieces[n] ~= pname then return nil end
+                local _, _, me = G.state()
+                local mine = c.bring and c.bring[n] and c.bring[n][ns.shortName(me)] and true or false
+                if mine ~= (want == "drop") then return nil end
+                return what
+            end
+            local n = tonumber(what)
+            return (n and c.pieces[n]) and what or nil
+        end,
+        onLine = function(what)
+            local idx = tonumber(tostring(what or ""):match("^camp:[^:]+:(%d+):")) or what
+            local ok, msg = pcall(G.campToggle, idx)
+            print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", ""))
+            return ok
+        end,
         lines = function(db)
         local c = ns.campNow(G.bfSample or db, G.serverNow())
         if not c then return {} end
+        local _, _, me = G.state()
         local out = {{("%s, %s. %d of %d pieces covered"):format(c.place, ns.campWhen(c, G.serverNow()), ns.campCovered(c), #c.pieces), "gold"}}
         for i, p in ipairs(c.pieces) do
             local names = ns.campBringers(c, i)
-            if #out < LINES then out[#out+1] = {p .. ": " .. (#names > 0 and table.concat(names, ", ") or "nobody yet"), #names == 0 and "gold" or nil, i} end
+            local mine = c.bring and c.bring[i] and c.bring[i][ns.shortName(me)] and true or false
+            if #out < LINES then
+                out[#out+1] = {p .. ": " .. (#names > 0 and table.concat(names, ", ") or "nobody yet"), #names == 0 and "gold" or nil,
+                    "camp:" .. tostring(c.id) .. ":" .. tostring(i) .. ":" .. tostring(p) .. ":" .. (mine and "drop" or "bring")}
+            end
         end
         return out
     end},
@@ -275,7 +398,7 @@ G.TRACKERS = {
             local k = ns.huntPending(db, time())
             return rank == "Initiate" or rank == "Squire" or (k ~= nil and k.race ~= nil and k.class ~= nil)
         end,
-        action = function(db) local k = ns.huntPending(db, time()); return k and k.race and k.class and "Sacrifice to Myrkul" or nil end,
+        action = function(db) local k = ns.huntPending(db, time()); return k and k.race and k.class and "Sacrifice to Myrkul", k and (tostring(k.name) .. ":" .. tostring(k.at or "")) or nil end,
         onAction = function() G.sacrifice() end,
         lines = function(db)
         local out = G.groupRuleLines()
@@ -300,7 +423,7 @@ G.TRACKERS = {
             local k = ns.huntPending(db, time())
             return ns.leaderCity(G.zoneName()) or (k and k.leader ~= nil) or false
         end,
-        action = function(db) local k = ns.huntPending(db, time()); return k and k.leader and "Sacrifice to Myrkul" or nil end,
+        action = function(db) local k = ns.huntPending(db, time()); return k and k.leader and "Sacrifice to Myrkul", k and (tostring(k.leader) .. ":" .. tostring(k.at or "")) or nil end,
         onAction = function() G.sacrifice() end,
         lines = function(db)
         -- 0.180.0: a city raid's progress first (CityRaid.lua).
@@ -393,7 +516,7 @@ G.TRACKERS = {
     -- A bounty target slain: the sacrifice that claims the bounty.
     {key = "bountykill", title = "Bounty kill", view = "bounties", default = true,
         only = function(db) local k = ns.huntPending(db, time()); return k ~= nil and k.bounty ~= nil end,
-        action = function(db) local k = ns.huntPending(db, time()); return k and k.bounty and "Sacrifice to Myrkul" or nil end,
+        action = function(db) local k = ns.huntPending(db, time()); return k and k.bounty and "Sacrifice to Myrkul", k and (tostring(k.name) .. ":" .. tostring(k.at or "")) or nil end,
         onAction = function() G.sacrifice() end,
         lines = function(db)
         local k = ns.huntPending(db, time())
@@ -483,7 +606,13 @@ G.TRACKERS = {
     end},
     {key = "fights", names = true, title = "Guild fights", view = "souls", default = true, lineAction = "Join",
         lineTip = "Ask this guildmate for a group invite. Joining their group can move you to their layer",
-        onLine = function(name) local ok, msg = pcall(G.ferryJoin, name); print("Black Ledger: " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
+        resolveLine = function(name)
+            for _, f in ipairs(G.fightList()) do
+                if ns.sameName(f.name, name) then return f.name end
+            end
+            return nil
+        end,
+        onLine = function(name) local ok, msg = pcall(G.ferryJoin, name); print("Black Ledger: " .. tostring(msg):gsub("^.-:%d+: ", "")); return ok end,
         only = function() return G.soulsOn() and #G.fightList() > 0 end,
         lines = function()
         local out = {}
@@ -496,7 +625,13 @@ G.TRACKERS = {
     -- Asking to join (Soul Ferry until 0.163.0): guildmates asking to join your fight.
     {key = "ferry", names = true, title = "Asking to join", view = "souls", default = true, lineAction = "Invite",
         lineTip = "Invite them to your group. The game can move them to your layer",
-        onLine = function(name) local ok, msg = pcall(G.ferryInvite, name); print("Black Ledger: " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
+        resolveLine = function(name)
+            for _, a in ipairs(ns.ferryList(time())) do
+                if ns.sameName(a.name, name) then return a.name end
+            end
+            return nil
+        end,
+        onLine = function(name) local ok, msg = pcall(G.ferryInvite, name); print("Black Ledger: " .. tostring(msg):gsub("^.-:%d+: ", "")); return ok end,
         only = function() return #ns.ferryList(time()) > 0 end,
         lines = function()
         local out = {}
@@ -559,7 +694,22 @@ G.TRACKERS = {
     -- Grounds (0.84.0): this week's grounds and their status, with Call to arms on one that is slipping.
     {key = "grounds", names = true, title = "Grounds", view = "grounds", default = true, lineAction = "Call",
         lineTip = "Calls the guild to arms from where you stand, or pins a road nobody watches",
-        onLine = function(what) local ok, msg = pcall(function() return G.rdClick(what) and "Pinned on your map" or G.callToArms() end); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
+        resolveLine = function(what)
+            local road, zone = tostring(what or ""):match("^(road:%d+)@(.*)$")
+            if road then
+                if tostring(G.zoneName() or "") ~= zone then return nil end
+                local n = tonumber(road:match("^road:(%d+)$"))
+                local roads = ns.roadsOf(G.state(), zone)
+                return (n and roads and roads[n]) and what or nil
+            end
+            return what
+        end,
+        onLine = function(what)
+            local road = tostring(what or ""):match("^(road:%d+)@") or what
+            local ok, msg = pcall(function() return G.rdClick(road) and "Pinned on your map" or G.callToArms() end)
+            print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", ""))
+            return ok
+        end,
         -- Shown on a ground, or while one is slipping.
         only = function(db)
             if G.groundSample then return true end
@@ -572,7 +722,11 @@ G.TRACKERS = {
         for _, st in ipairs(list) do
             out[#out+1] = {ns.groundLine(st), st.status == "Holding" and "gold" or st.status == "Slipping" and "red" or nil, st.status == "Slipping" and st.zone or nil}
         end
-        for _, r in ipairs(G.rdRows(LINES - #out)) do out[#out+1] = r end
+        local zone = G.zoneName()
+        for _, r in ipairs(G.rdRows(LINES - #out)) do
+            if type(r[3]) == "string" and r[3]:match("^road:%d+$") then r[3] = r[3] .. "@" .. tostring(zone or "") end
+            out[#out+1] = r
+        end
         return out
     end},
     -- Warband (0.86.0): slots, roles and who is in.
@@ -645,7 +799,29 @@ G.TRACKERS = {
     -- Group quests (0.93.0): who in the group has each quest, Share all, and guildmates on your quests.
     {key = "groupquests", names = true, title = "Group quests", view = "runs", default = true, lineAction = "Invite", lineWide = 54,
         lineTip = "Does what it says, at once. Nothing is sent without your click",
-        onLine = function(name) local ok, msg = pcall(tostring(name):find(":", 1, true) and G.gatherClick or G.questInvite, name); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
+        resolveLine = function(what)
+            local str = tostring(what or "")
+            local kind, rest = str:match("^(%a+):(.*)$")
+            if not kind then return what end
+            local g = ns.gatherBook(G.state())
+            if kind == "invite" then
+                local m = g.mine
+                if not m then return nil end
+                local k = rest:lower()
+                if m.yes and m.yes[k] and not (m.invited and m.invited[k]) then return what end
+                for _, s in ipairs(m.strangers or {}) do
+                    if ns.sameName(s.name, rest) and not s.invited then return what end
+                end
+                return nil
+            elseif kind == "join" then
+                local a = g.asks and g.asks[rest:lower()]
+                return (a and not a.joined) and what or nil
+            elseif kind == "stop" then
+                return g.mine and what or nil
+            end
+            return what
+        end,
+        onLine = function(name) local ok, msg = pcall(tostring(name):find(":", 1, true) and G.gatherClick or G.questInvite, name); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")); return ok end,
         action = function() local _, _, n = G.questLines(); return G.featureOn("questshare") and not G.questSample and n > 0 and ("Share all (" .. n .. ")") or nil end,
         onAction = function() local ok, msg = pcall(G.questShareAll); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
         only = function() local lines, matches = G.questLines(); return #lines + #matches > 0 or #G.gatherRows({}, 1) > 0 end,
@@ -757,11 +933,39 @@ G.TRACKERS = {
         return {{t.name, "gold"}, {("Next: %s vs %s"):format(m.a, m.b)}, {t.place ~= "" and ("At " .. t.place) or ("Best of " .. t.bestOf)}}
     end},
     {key = "waiting", title = "Waiting for you", view = nil, lineAction = "Open", lineWide = 52, lineTip = "Shows the question. It leaves by itself if you never answer",
-        onLine = function(key) G.pveDo(G.waitOpen, key) end, lines = function()
-        local out = G.waitRows()
-        if #out == 0 then out[1] = {"Nothing waits for you."} end
-        return out
-    end},
+        resolveLine = function(key)
+            local kind, id = tostring(key or ""):match("^act:sacrifice:([^:]+):(.*)$")
+            if kind then
+                local db = G.state()
+                local kill = ns.huntPending(db, time())
+                if kind == "kill" then
+                    return (kill and (tostring(kill.name or "") .. ":" .. tostring(kill.at or "")) == id) and key or nil
+                elseif kind == "boss" then
+                    local ok, p = ns.canSacrifice(db)
+                    return (not kill and ok and p and tostring(p.final or "") == id) and key or nil
+                end
+                return nil
+            end
+            return key
+        end,
+        onLine = function(key)
+            local sendKey = tostring(key or ""):find("^act:sacrifice:") and "act:sacrifice" or key
+            G.pveDo(G.waitOpen, sendKey)
+        end,
+        lines = function()
+            local out = G.waitRows()
+            local db = G.state()
+            local kill = ns.huntPending(db, time())
+            local ok, p = not kill and ns.canSacrifice(db)
+            for _, r in ipairs(out) do
+                if r[3] == "act:sacrifice" then
+                    if kill then r[3] = "act:sacrifice:kill:" .. tostring(kill.name or "") .. ":" .. tostring(kill.at or "")
+                    elseif ok and p then r[3] = "act:sacrifice:boss:" .. tostring(p.final or "") end
+                end
+            end
+            if #out == 0 then out[1] = {"Nothing waits for you."} end
+            return out
+        end},
 }
 G.TRACKER_BY = {}
 for _, t in ipairs(G.TRACKERS) do G.TRACKER_BY[t.key] = t end
@@ -996,7 +1200,24 @@ local function lineButton(f, def, i)
     local b = CreateFrame("Button", "UDLBlackLedgerTrackerLine_" .. def.key .. i, f, "UIPanelButtonTemplate")
     b:SetSize(def.lineWide or 44, 14)
     b:SetText(def.lineAction)
-    b:SetScript("OnClick", function(self) G.trackerUsed(def.key); if self.questId then pcall(G.TRACKER_BY[self.part or def.key].onLine, self.questId) end end)
+    b:SetScript("OnClick", function(self)
+        G.trackerUsed(def.key)
+        local qid = self.questId
+        if not qid then return end
+        local partKey = self.part or def.key
+        local tdef = G.TRACKER_BY[partKey]
+        if not tdef or not tdef.onLine then return end
+        local function forceRedraw()
+            if G.floatDrawOld then G.floatDrawOld(def.key) else G.drawTracker(def.key) end
+        end
+        G.runListAction(self, function()
+            if tdef.resolveLine then return tdef.resolveLine(qid) end
+            return qid
+        end, function(target)
+            local ok, res = pcall(tdef.onLine, target)
+            if not ok or res == false then return false end
+        end, forceRedraw)
+    end)
     b:SetScript("OnEnter", function(self)
         if GameTooltip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip or G.TRACKER_BY[self.part or def.key].lineTip or "Capture Proof for this quest", ns.goldText()); if self.line then GameTooltip:AddLine(ns.streamText and ns.streamText(self.line) or self.line, .91, .85, .76, true) end; GameTooltip:Show() end
     end)
@@ -1105,7 +1326,31 @@ local function makeTracker(def)
     if def.action then
         f.actionButton = CreateFrame("Button", "UDLBlackLedgerTrackerAction_" .. def.key, f, "UIPanelButtonTemplate")
         f.actionButton:SetHeight(22)
-        f.actionButton:SetScript("OnClick", function() G.trackerUsed(def.key); pcall((f.liveDef or def).onAction) end)
+        f.actionButton:SetScript("OnClick", function(self)
+            if self.off then return end
+            G.trackerUsed(def.key)
+            local live = f.liveDef or def
+            local akey = self.udlActionKey
+            local function forceRedraw()
+                if G.floatDrawOld then G.floatDrawOld(def.key) else G.drawTracker(def.key) end
+            end
+            G.runListAction(self, function()
+                if live.resolveAction then return live.resolveAction(akey, G.state()) end
+                local cur, curKey = live.action and live.action(G.state())
+                local curStated = live.button and live.button(G.state())
+                if curStated then
+                    cur = curStated.label
+                    if curStated.key ~= nil then curKey = curStated.key end
+                end
+                if not cur then return nil end
+                if curStated and not curStated.enabled then return nil end
+                if akey ~= nil and curKey ~= nil and akey ~= curKey then return nil end
+                return curKey or cur
+            end, function()
+                local ok, res = pcall(live.onAction, akey)
+                if not ok or res == false then return false end
+            end, forceRedraw)
+        end)
         f.actionButton:Hide()
         if G.skin then pcall(G.skin, f.actionButton) end
     end
@@ -1201,12 +1446,37 @@ function G.mergedRunDef()
         button = function(db)
             local b = dungeon.button(db)
             local ask = run.action(db)
-            if ask and (b and not b.enabled or not b and not dungeon.action(db)) then return {label = ask, enabled = true, summon = true} end
-            return b
+            if ask and (b and not b.enabled or not b and not dungeon.action(db)) then
+                return {label = ask, enabled = true, summon = true, key = "run:summon"}
+            end
+            if b then
+                local copy = {}
+                for k, v in pairs(b) do copy[k] = v end
+                copy.key = "dungeon:" .. tostring(b.label or "") .. ":" .. tostring(b.enabled and "1" or "0")
+                return copy
+            end
         end,
-        onAction = function()
+        resolveAction = function(akey, db)
+            local b = G.runMerged.button(db)
+            if type(akey) == "string" and akey:find("^run:summon") then
+                return (b and b.summon) and akey or nil
+            elseif type(akey) == "string" and akey:find("^dungeon:") then
+                if b then return (not b.summon and b.enabled and b.key == akey) and akey or nil end
+                return dungeon.action(db) and akey or nil
+            end
+            if b then return b.enabled and (b.key or b.label) or nil end
+            return dungeon.action(db) or run.action(db)
+        end,
+        onAction = function(akey)
             local d = G.state()
             local b = G.runMerged.button(d)
+            if type(akey) == "string" and akey:find("^run:summon") then
+                if b and b.summon then return run.onAction() end
+                return false
+            elseif type(akey) == "string" and akey:find("^dungeon:") then
+                if (b and not b.summon and b.enabled) or (not b and dungeon.action(d)) then return dungeon.onAction() end
+                return false
+            end
             if b and b.summon then return run.onAction() end
             return dungeon.onAction()
         end,
@@ -1271,13 +1541,45 @@ function G.mergedDef(host, parts, most)
         for part, h in pairs(ns.TRACKER_MERGES) do if h == host and G.TRACKER_BY[part].action then acts = true end end
         if acts then
             d.action = function(db)
+                d.actor, d.actorKey = nil, nil
                 for _, k in ipairs(d.parts) do
                     local p = G.TRACKER_BY[k]
-                    local ok, label = pcall(p.action or function() end, db)
-                    if ok and label then d.actor = p; return label end
+                    local ok, label, subKey = pcall(p.action or function() end, db)
+                    if ok and label then
+                        d.actor, d.actorKey = p, k
+                        return label, k .. ":" .. tostring(subKey or label)
+                    end
                 end
             end
-            d.onAction = function() if d.actor then d.actor.onAction() end end
+            d.resolveAction = function(akey, db)
+                local partKey, subKey
+                if type(akey) == "string" then partKey, subKey = akey:match("^([^:]+):(.*)$") end
+                partKey = partKey or d.actorKey
+                local p = partKey and G.TRACKER_BY[partKey]
+                if not p then return nil end
+                local inParts = false
+                for _, k in ipairs(d.parts or {}) do if k == partKey then inParts = true; break end end
+                if not inParts then return nil end
+                if p.only then
+                    local okOnly, liveOnly = pcall(p.only, db)
+                    if not okOnly or not liveOnly then return nil end
+                end
+                if p.resolveAction then
+                    return p.resolveAction(subKey, db) and (akey or partKey) or nil
+                end
+                local ok, curLabel, curSub = pcall(p.action or function() end, db)
+                if not ok or not curLabel then return nil end
+                if subKey and tostring(curSub or curLabel) ~= subKey then return nil end
+                return akey or partKey
+            end
+            d.onAction = function(akey)
+                local partKey, subKey
+                if type(akey) == "string" then partKey, subKey = akey:match("^([^:]+):(.*)$") end
+                partKey = partKey or d.actorKey
+                local p = partKey and G.TRACKER_BY[partKey]
+                if not p or not d.resolveAction(akey or (partKey .. ":" .. tostring(subKey or "")), G.state()) then return false end
+                return p.onAction(subKey)
+            end
         end
         d.lines = function(db, now)
             local out = {}
@@ -1586,9 +1888,14 @@ function G.drawTracker(key)
                 if row[3] then
                     local words = row[4] or (row.part and G.TRACKER_BY[row.part].lineAction) or def.lineAction
                     if words then lb:SetText(words) end
+                    local partKey = row.part or def.key
+                    local bindKey = row.bindKey or (partKey .. ":" .. tostring(row[3]) .. ":" .. tostring(words or ""))
+                    G.bindListAction(lb, def.key .. ":line:" .. i, bindKey)
                     lb:ClearAllPoints()
                     lb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, -23 - tall)
                     lb:SetHeight(math.max(12, lineHeight - 2))
+                else
+                    lb.udlListKey, lb.udlItemKey, lb.udlItemGen = nil, nil, nil
                 end
             end
             -- With a color blind palette, a danger line says so with a mark as well.
@@ -1607,17 +1914,25 @@ function G.drawTracker(key)
         else
             fs:Hide()
             cardHide(f.cards[i])
-            if f.lineButtons and f.lineButtons[i] then f.lineButtons[i]:Hide() end
+            if f.lineButtons and f.lineButtons[i] then
+                local lb = f.lineButtons[i]
+                lb.questId, lb.part, lb.udlListKey, lb.udlItemKey, lb.udlItemGen = nil, nil, nil, nil, nil
+                lb:Hide()
+            end
         end
     end
     -- Minimized, the tracker is only its buttons; the title and bar fold away.
     local buttons = top and 4 or 3
     f.title:SetShown(not mini)
     f.minButton.tip = mini and ("Open " .. tostring(f.title:GetText() or def.title) .. " again") or "Minimize to its buttons, or open it again"
-    local action = not mini and not sample and def.action and def.action(db)
+    local action, actionKey
+    if not mini and not sample and def.action then action, actionKey = def.action(db) end
     -- A tracker may state its button in full: label, whether it can be used now, and one hint line under it.
     local stated = not mini and not sample and def.button and def.button(db) or nil
-    if stated then action = stated.label end
+    if stated then
+        action = stated.label
+        if stated.key ~= nil then actionKey = stated.key end
+    end
     if f.actionButton then
         f.actionButton:SetShown(action and true or false)
         if action then
@@ -1625,6 +1940,10 @@ function G.drawTracker(key)
             f.actionButton:ClearAllPoints()
             f.actionButton:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -26 - tall)
             f.actionButton:SetWidth(width - 16)
+            G.bindListAction(f.actionButton, def.key .. ":action", tostring(def.key) .. ":" .. tostring(actionKey or action))
+            f.actionButton.udlActionKey = actionKey
+        else
+            f.actionButton.udlListKey, f.actionButton.udlItemKey, f.actionButton.udlItemGen, f.actionButton.udlActionKey = nil, nil, nil, nil
         end
         local off = stated ~= nil and not stated.enabled
         f.actionButton.off = off or nil

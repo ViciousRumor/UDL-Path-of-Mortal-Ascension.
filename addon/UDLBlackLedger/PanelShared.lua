@@ -409,11 +409,23 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         r:SetScript("OnClick", function(self)
             if type(self.fold) == "string" then folds[self.fold] = not folds[self.fold]; foldRev = foldRev + 1; render(last, true)
             elseif type(self.go) == "function" then
-                local ok, err = pcall(self.go)
-                if not ok then
-                    if status then status:SetText(ns.plainError(err)) end
-                    if G.netCaught then G.netCaught("row", err) end
-                end
+                local goFn = self.go
+                local rowOwner = rawget(self, "udlOwner")
+                local rowStamp = rawget(self, "udlSheetStamp")
+                G.runListAction(self, function()
+                    if rowOwner and ((G.fills and G.fills[rowOwner.content]) or rowOwner.renderStamp ~= rowStamp) then
+                        return nil
+                    end
+                    return goFn
+                end, function(fn)
+                    local ok, err = pcall(fn)
+                    if not ok then
+                        if status then status:SetText(ns.plainError(err)) end
+                        if G.netCaught then G.netCaught("row", err) end
+                    end
+                end, function()
+                    if not (rowOwner and G.fills and G.fills[rowOwner.content]) then render(last, true) end
+                end)
             end
         end)
         r:SetScript("OnEnter", function(self)
@@ -445,9 +457,12 @@ function scrollText(parent, name, top, bottom, bottomPoint)
         for i = 1, #now do if drawn[i] ~= now[i] then same = false break end end
         if same and not G.measuring and (times >= 2 or owner.frontRows) then return end
         times, drawn = same and times + 1 or 1, now
+        owner.renderStamp = (owner.renderStamp or 0) + 1
+        local stamp = owner.renderStamp
         content:SetWidth(width + side)
         local segs = richParse(value, book, linker)
         local sheet = G.rowSheet(owner, #segs)
+        sheet.renderStamp = stamp
         local content, rows = sheet.content, sheet.rows
         -- 0.141.0: each section is a card, its heading in gold and its count in a pill. Section cards off: a plain page.
         local cards = G.lookNow and G.lookNow().cards
@@ -487,22 +502,28 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 r.rowKind = k
                 -- A screen may make a line clickable: it then opens what the line names.
                 -- 0.142.0: it may also name the click and explain it under the pointer.
-                local second
+                local second, goKey
                 r.go, r.goText, r.goTip = false, nil, nil
                 if k ~= "header" and k ~= "quest" and linker then
-                    r.go, r.goText, r.goTip, second = linker(seg.text, seg)
+                    r.go, r.goText, r.goTip, second, goKey = linker(seg.text, seg)
                     -- 0.190.2: the page takes away a line's indent, box or ">". A screen that kept them is asked again.
                     for _, words in ipairs(not r.go and seg.raw and seg.raw ~= seg.text and {seg.raw, (seg.raw:gsub("^[%s>]+", ""))} or {}) do
-                        if not r.go then r.go, r.goText, r.goTip, second = linker(words, seg) end
+                        if not r.go then r.go, r.goText, r.goTip, second, goKey = linker(words, seg) end
                     end
                 end
                 r.go = r.go or false
                 if r.goTip then r.goTip = disp(r.goTip) end
                 if type(second) == "table" and mask then
-                    second = {text = disp(second.text), run = second.run, tip = disp(second.tip)}
+                    second = {text = disp(second.text), run = second.run, tip = disp(second.tip), key = second.key}
                 end
                 r:EnableMouse(k == "header" or k == "quest" or r.go ~= false)
                 r.raw = seg.raw
+                r.udlOwner, r.udlSheetStamp = owner, stamp
+                if type(r.go) == "function" then
+                    G.bindListAction(r, (name or "scroll") .. ":row", (type(goKey) == "string" and goKey or (tostring(seg.text or "") .. "#" .. tostring(i))) .. "@" .. tostring(stamp))
+                else
+                    r.udlListKey, r.udlItemKey, r.udlItemGen = nil, nil, nil
+                end
                 local beside = ((k == "header" or k == "quest") and 0 or near) - drop
                 r.beside = beside
                 local indent = (k == "quest" and 8) or (k == "quote" and 22) or (k == "note" and 14) or (cards and k == "header" and 10) or (k == "bullet" and (seg.deep and 30 or 18)) or ((k == "check" or k == "num") and 24) or (k == "indent" and 18) or (k == "chosen" and (seg.tick and 24 or 10)) or (open and 10 or 4)
@@ -721,7 +742,147 @@ function G.reviewCheck(box, field, owner)
         "The selection changed. Open the record again before sending")
 end
 function G.isReviewBox(box)
-    return box == decisionNotes or box == referenceInput or box == deedNotes or box == deedReference or box == G.noteText or box == G.noteRef or box == trialNotes or box == trialReference
+    if not box then return false end
+    return box == decisionNotes or box == referenceInput or box == deedNotes or box == deedReference
+        or box == G.noteText or box == G.noteRef or box == trialNotes or box == trialReference
+        or box == mentorNote or box == rankReference or box == rankMentor
+        or box == G.askReply or box == G.rankRef
+        or rawget(box, "reviewKey") ~= nil
+end
+function G.pickNow()
+    return GetTime and GetTime() or time()
+end
+function G.clearPicks()
+    G.picks, G.actedPick, G.actedBtn, G.userPicked, G.premadeInvAt = {}, {}, {}, {}, {}
+end
+function G.userPick(key)
+    if not key then return end
+    G.userPicked = G.userPicked or {}
+    G.actedPick = G.actedPick or {}
+    G.userPicked[key] = true
+    G.actedPick[key] = nil
+end
+function G.pickMark(key, id, index, gone)
+    G.picks = G.picks or {}
+    local last = G.picks[key]
+    local user = G.userPicked and G.userPicked[key]
+    if G.userPicked then G.userPicked[key] = nil end
+    local shifted, fromId
+    if last and last.id ~= nil and last.id ~= id and not user then
+        shifted, fromId = true, last.id
+        if gone then gone() end
+    end
+    if id == nil then
+        G.picks[key] = nil
+        return nil
+    end
+    local same = last and last.id == id
+    local gen = same and last.gen or ((G.pickGen or 0) + 1)
+    if not same then G.pickGen = gen end
+    if same and last.shifted and not user then shifted, fromId = last.shifted, last.fromId end
+    G.picks[key] = {index = index, id = id, gen = gen, shifted = shifted, fromId = fromId}
+    return G.picks[key]
+end
+function G.pickTarget(key, rows, index, idFn, shownId)
+    local last = G.picks and G.picks[key]
+    local want = shownId ~= nil and shownId or (last and last.id)
+    if want == nil then return nil, "Nothing is selected." end
+    if type(rows) ~= "table" then return nil, "The list changed. Check your pick and click again." end
+    local at = index and rows[index]
+    if at and idFn(at) == want then return at, nil, index end
+    for i, row in ipairs(rows) do
+        if idFn(row) == want then return row, nil, i end
+    end
+    return nil, "The list changed. Check your pick and click again."
+end
+function G.guardPick(key, rows, index, idFn, refreshFn, opts)
+    local o = type(opts) == "table" and opts or nil
+    local last = G.picks and G.picks[key]
+    if not last or last.id == nil then
+        local direct = type(rows) == "table" and index and rows[index] or nil
+        if direct and idFn and idFn(direct) ~= nil then
+            G.pickMark(key, idFn(direct), index)
+            last = G.picks[key]
+        else
+            if refreshFn then refreshFn() end
+            local msg = "Nothing is selected."
+            if not (o and o.quiet) and G.setStatus then G.setStatus(msg) end
+            return nil, msg
+        end
+    end
+    G.actedPick = G.actedPick or {}
+    local prev = G.actedPick[key]
+    if prev and prev.id == last.id and prev.gen == last.gen then
+        return nil, nil
+    end
+    if prev and last.shifted and prev.id == last.fromId then
+        last.shifted = nil
+        return nil, nil
+    end
+    local row, err, at = G.pickTarget(key, rows, index, idFn, last.id)
+    if not row then
+        if refreshFn then refreshFn() end
+        if not (o and o.quiet) and G.setStatus then G.setStatus(err) end
+        return nil, err
+    end
+    return row, nil, at
+end
+function G.markPickActed(key, id, gen)
+    local last = G.picks and G.picks[key]
+    G.actedPick = G.actedPick or {}
+    G.actedPick[key] = {
+        id = id ~= nil and id or (last and last.id),
+        gen = gen ~= nil and gen or (last and last.gen),
+        at = G.pickNow(),
+    }
+end
+function G.guardAction(key, rows, index, idFn, refreshFn, actFn, opts)
+    local last = G.picks and G.picks[key]
+    local wantId = last and last.id
+    local wantGen = last and last.gen
+    local row, err, at = G.guardPick(key, rows, index, idFn, refreshFn, opts)
+    if not row then return false, err end
+    local res = actFn(row, at)
+    if res ~= false and not (type(opts) == "table" and opts.allowRepeat) then
+        G.markPickActed(key, wantId, wantGen)
+    end
+    return true
+end
+function G.bindListAction(btn, listKey, itemKey)
+    if not btn then return end
+    local oldKey = rawget(btn, "udlItemKey")
+    local gen = (oldKey == itemKey and rawget(btn, "udlListKey") == listKey) and rawget(btn, "udlItemGen") or ((G.pickGen or 0) + 1)
+    if gen ~= rawget(btn, "udlItemGen") then G.pickGen = gen end
+    btn.udlListKey, btn.udlItemKey, btn.udlItemGen = listKey, itemKey, gen
+end
+function G.runListAction(btn, resolveFn, actFn, refreshFn, opts)
+    if not btn then return false end
+    local o = type(opts) == "table" and opts or nil
+    local listKey = rawget(btn, "udlListKey")
+    local itemKey = rawget(btn, "udlItemKey")
+    local itemGen = rawget(btn, "udlItemGen")
+    if itemKey == nil then
+        if refreshFn then refreshFn() end
+        return false
+    end
+    G.actedBtn = G.actedBtn or {}
+    local prev = G.actedBtn[btn]
+    local now = G.pickNow()
+    if prev and prev.listKey == listKey and ((prev.key == itemKey and prev.gen == itemGen) or (prev.key ~= itemKey and now - prev.at < 0.4)) then
+        return false
+    end
+    local item = resolveFn and resolveFn(itemKey) or nil
+    if not item then
+        if refreshFn then refreshFn() end
+        local msg = "The list changed. Check your pick and click again."
+        if not (o and o.quiet) and G.setStatus then G.setStatus(msg) end
+        return false
+    end
+    local res = actFn(item)
+    if res ~= false and not (o and o.allowRepeat) then
+        G.actedBtn[btn] = {key = itemKey, gen = itemGen, listKey = listKey, at = now}
+    end
+    return true
 end
 function G.typedKey(box)
     if G.isReviewBox(box) then
@@ -772,6 +933,7 @@ function G.typedOne(box)
     if type(text) == "string" and tostring(box:GetText() or "") == "" then box.udlSet(box, text) end
 end
 function G.typedBack()
+    G.clearPicks()
     local saved = db and db.typed
     if not G.practice and type(saved) == "table" and (saved.UDLBlackLedgerCouncilNote or saved.UDLBlackLedgerNoteReference) then
         -- The roster may arrive later. A legacy spelling is not proof of ownership.
@@ -1181,7 +1343,7 @@ function G.refresh()
         for i, r in ipairs(mine) do
             local line = safeText(r.a.title) .. "  |cffc4b398From " .. safeText(r.a.knight) .. "|r"
             while at[line] do line = line .. "|r" end   -- two activities of one name from one Knight keep their own rows
-            at[line] = {i, r.a.ack and "Done" or r.a.report and "Reported" or "To do"}
+            at[line] = {r.id, r.a.ack and "Done" or r.a.report and "Reported" or "To do"}
             -- The check means done: the Knight acknowledged it. A report that waits keeps the ring.
             lines[#lines+1] = (i == G.myActivity and "> " or "") .. (r.a.ack and "[x] " or "[ ] ") .. line
         end
@@ -1198,7 +1360,23 @@ function G.refresh()
         G.myHeading:SetText(("%d activit%s, %d to do"):format(#mine, #mine == 1 and "y" or "ies", todo))
         G.myDetails(table.concat(lines, "\n"), function(text)
             local hit = at[text]
-            if hit then return function() G.myActivity = hit[1]; refresh() end, hit[2], "Shows this activity" end
+            if hit then
+                return function()
+                    local rows = G.activityRows(function(a) return ns.sameName(a.recruit, me) end)
+                    local idx
+                    for i, r in ipairs(rows) do
+                        if r.id == hit[1] then idx = i; break end
+                    end
+                    if not idx then
+                        if G.setStatus then G.setStatus("The list changed. Check your pick and click again.") end
+                        refresh()
+                        return
+                    end
+                    G.userPick("myactivities")
+                    G.myActivity = idx
+                    refresh()
+                end, hit[2], "Shows this activity", nil, "myactivities:" .. tostring(hit[1])
+            end
         end)
     else
         G.myDetails("A Knight or Inner Council member may give you an activity to learn the guild. It carries no Favor.")
@@ -3071,6 +3249,10 @@ function G.onSystemLine(text)
         G.cupWins[key] = wins
         wins[by] = (wins[by] or 0) + 1
         G.alert("tourney", (t.bestOf == 3 and wins[by] < 2 and "%s beat %s. Best of 3: 2 wins decide the match" or "%s beat %s. Confirm with Won: %s on Duel Grounds"):format(winner, loser, winner), {subject = m.id})
+        if G.nav and G.nav.view == "duels" and frame and frame:IsShown() then
+            if G.refreshDuels then pcall(G.refreshDuels) end
+        end
+        if G.refreshSoon then G.refreshSoon() end
     end
 end
 
@@ -3418,7 +3600,21 @@ function G.premadeMine()
     for _, p in ipairs(ns.premadeList(db, G.serverNow())) do if ns.sameName(p.by, me) then return p end end
 end
 
+function G.premadeLive(p)
+    if not p or not p.id then return nil end
+    for _, live in ipairs(ns.premadeList(db, G.serverNow())) do
+        if live.id == p.id then return live end
+    end
+    return nil
+end
+
 function G.premadeToggle(p)
+    local live = G.premadeLive(p)
+    if not live then
+        if G.refreshSoon then G.refreshSoon() end
+        error("That sign-up is no longer open", 0)
+    end
+    p = live
     local mine = ns.shortName(me)
     if p.by == mine then return G.premadeInvite(p) end
     if p.signed[mine] then G.premadeSend("leave", {id = p.id}); return "You left the sign-up for " .. p.bg end
@@ -3427,7 +3623,16 @@ function G.premadeToggle(p)
 end
 
 function G.premadeInvite(p)
-    p = assert(p or G.premadeMine(), "You lead no sign-up")
+    if p then
+        p = assert(G.premadeLive(p), "That sign-up is no longer open")
+    else
+        p = assert(G.premadeMine(), "You lead no sign-up")
+    end
+    G.premadeInvAt = G.premadeInvAt or {}
+    local now = G.pickNow()
+    if G.premadeInvAt[p.id] and now - G.premadeInvAt[p.id] < 0.4 then
+        return "Invites already sent"
+    end
     local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
     assert(invite, "Invites are not available here")
     local n = 0
@@ -3440,6 +3645,7 @@ function G.premadeInvite(p)
             end
         end
     end
+    G.premadeInvAt[p.id] = now
     return n == 0 and "Nobody else signed up is online" or ("Invited %d signed member%s"):format(n, n == 1 and "" or "s")
 end
 
@@ -3585,16 +3791,46 @@ end
 function G.layerAction()
     if not G.featureOn("samelayer") then return nil end
     local asks = G.lyAsking()
-    if #asks > 0 then return "Invite " .. asks[1] end
-    if #G.lySuspects() > 0 then return "I cannot see you" end
+    if #asks > 0 then return "Invite " .. asks[1], "invite:" .. asks[1] end
+    local suspects = G.lySuspects()
+    if #suspects > 0 then return "I cannot see you", "ask:" .. suspects[1].name end
 end
 
-function G.layerOnAction()
+function G.layerResolveAction(key)
+    if not G.featureOn("samelayer") or type(key) ~= "string" then return nil end
+    local kind, name = key:match("^(%a+):(.+)$")
+    if kind == "invite" then
+        for _, who in ipairs(G.lyAsking()) do
+            if ns.sameName(who, name) then return "invite:" .. who end
+        end
+        return nil
+    elseif kind == "ask" then
+        for _, s in ipairs(G.lySuspects()) do
+            if ns.sameName(s.name, name) then return "ask:" .. s.name end
+        end
+        return nil
+    end
+end
+
+function G.layerOnAction(key)
     local ok, msg = pcall(function()
+        if type(key) == "string" then
+            local kind, name = key:match("^(%a+):(.+)$")
+            if kind == "invite" then
+                local resolved = G.layerResolveAction(key)
+                assert(resolved, "The list changed. Check your pick and click again.")
+                return G.layerInvite(resolved:sub(8))
+            elseif kind == "ask" then
+                local resolved = G.layerResolveAction(key)
+                assert(resolved, "The list changed. Check your pick and click again.")
+                return G.layerAsk(resolved:sub(5))
+            end
+        end
         if #G.lyAsking() > 0 then return G.layerInvite() end
         return G.layerAsk()
     end)
     print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", ""))
+    return ok
 end
 
 function G.layerLines()
@@ -6999,6 +7235,7 @@ function G.playAs(who)
         G.sermonBox.shownScene = nil
     end
     db, me, roster, courier = P.dbs[c.name], c.name, P.roster, P.couriers[c.name]
+    G.clearPicks()
     selected = 1
     ns.chronDraftLoaded = nil
     P.as, ns.me = c, c.name
@@ -7029,6 +7266,7 @@ function G.endPractice()
     pcall(G.practiceRunOut, P)
     G.undoSettle()
     db, me, roster, courier = P.real.db, P.real.me, P.real.roster, P.real.courier
+    G.clearPicks()
     selected = 1
     for _, pdb in pairs(P.dbs or {}) do if type(pdb) == "table" then pdb.ui = nil end end
     local pstore = G.practiceStore and G.practiceStore()
@@ -8739,13 +8977,30 @@ end
 -- A small button on a text row, left of the row's own click (0.179.0). s: {text, run, tip}, or nil to hide it. Returns the room it takes.
 function G.rowSecond(r, s, pad)
     if not s then
-        if r.second then r.second:Hide() end
+        if r.second then
+            r.second.udlListKey, r.second.udlItemKey, r.second.udlItemGen = nil, nil, nil
+            r.second:Hide()
+        end
         return 0
     end
     local b = r.second
     if not b then
         b = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
-        b:SetScript("OnClick", function(self) if self.run then self.run() end end)
+        b:SetScript("OnClick", function(self)
+            local runFn = self.run
+            if not runFn then return end
+            local row = rawget(self, "udlRow")
+            local rowOwner = row and rawget(row, "udlOwner")
+            local rowStamp = row and rawget(row, "udlSheetStamp")
+            G.runListAction(self, function()
+                if rowOwner and ((G.fills and G.fills[rowOwner.content]) or rowOwner.renderStamp ~= rowStamp) then
+                    return nil
+                end
+                return runFn
+            end, function(fn)
+                fn()
+            end)
+        end)
         b:SetScript("OnEnter", function(self)
             if not (self.tip and GameTooltip) then return end
             GameTooltip:SetOwner(self, "ANCHOR_TOPRIGHT")
@@ -8758,7 +9013,9 @@ function G.rowSecond(r, s, pad)
     end
     local fs = b.GetFontString and b:GetFontString()
     local size = select(2, fs and fs.GetFont and fs:GetFont()) or (db and db.ui and db.ui.textSize) or 12
-    b.run, b.tip = s.run, s.tip
+    b.run, b.tip, b.udlRow = s.run, s.tip, r
+    G.bindListAction(b, (rawget(r, "udlListKey") or "scroll") .. ":second",
+        (type(s.key) == "string" and s.key or tostring(s.text or "")) .. ":" .. tostring(r.raw or (r.text and r.text:GetText()) or "") .. "@" .. tostring(rawget(r, "udlSheetStamp") or 0))
     b:SetText(s.text)
     local tw = G.wordsWidth and G.wordsWidth(b) or (fs and fs.GetStringWidth and tonumber((fs:GetStringWidth()))) or (6 * #s.text)
     local w = math.ceil(tw) + 16

@@ -5,12 +5,19 @@ setfenv(1, ns.panelEnv)
 
 function G.boardRows() return (ns.bountyBoard(db, G.today(), G.serverNow())) end
 
+function G.bountyId(b) return b and b.id or nil end
+function G.bountySubKeys() return {"bounties_pledge", "bounties_close", "bounties_paid", "bounties_zone"} end
+
 function G.refreshBounties()
+    G.pvpEnsureHooks()
     ns.kosSettle(db)
     local today = G.today()
     local rows = ns.bountyBoard(db, today, G.serverNow())
-    G.bounty = math.max(1, math.min(G.bounty, #rows))
+    local prevId = G.picks and G.picks.bounties and G.picks.bounties.id
+    G.bounty = G.pvpSyncPick("bounties", G.bountySubKeys(), rows, G.bounty, G.bountyId, function() G.pledgeBox:SetText("") end)
     local selected = rows[G.bounty]
+    local newId = G.bountyId(selected)
+    if prevId ~= nil and prevId ~= newId then G.pledgeBox:SetText("") end
     G.bountyHeading:SetText("Bounty board of <Undead Lords>")
     local rule = ns.bountyRule(db)
     local open = selected and selected.status == "Open" and not selected.claim
@@ -95,7 +102,7 @@ function G.bountyCards(rows, today)
             c.hl:SetPoint("TOPLEFT", 4, -4); c.hl:SetPoint("BOTTOMRIGHT", -4, 4)
             c.hl:SetTexture("Interface\\Buttons\\WHITE8X8")
             c.hl:SetVertexColor(C.gold[1], C.gold[2], C.gold[3], .06)
-            c:SetScript("OnClick", function(self) if self.index then G.bounty = self.index; refresh() end end)
+            c:SetScript("OnClick", function(self) if self.index then G.pvpUserPick("bounties", G.bountySubKeys()); G.bounty = self.index; refresh() end end)
             v.mCards[i] = c
         end
         if c then
@@ -301,6 +308,7 @@ function G.placeBountyLay(rule)
 end
 
 function G.registerBountyEvents(f)
+    G.pvpEnsureHooks()
     G.can.combatLog = false
     for bountyEvent in pairs(G.bountyEvents) do
         if bountyEvent == "UNIT_HEALTH" and f.RegisterUnitEvent then pcall(f.RegisterUnitEvent, f, "UNIT_HEALTH", "target")
@@ -1881,28 +1889,64 @@ function G.refreshWorldPvp()
 end
 
 function G.setKos(add)
+    local raw = tostring(G.kosName:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
     -- 0.142.0: Take off list also takes a guild's strikes off: <Guild>: reason.
-    if not add and tostring(G.kosName:GetText()):find("^%s*<") then return G.clearStrikes(G.kosName:GetText()) end
-    local name, reason = G.kosFromText(G.kosName:GetText(), add)
-    G.kosName:SetText("")
-    return G.sendKos(add, name, reason)
+    if not add and raw == "" and G.kosRemoveDone and G.pickNow() - G.kosRemoveDone.at < 0.4 then
+        return G.kosRemoveDone.msg
+    end
+    local msg
+    if not add and raw:find("^<") then
+        msg = G.clearStrikes(raw)
+    else
+        local name, reason = G.kosFromText(raw, add)
+        G.kosName:SetText("")
+        msg = G.sendKos(add, name, reason)
+    end
+    G.kosClicked = nil
+    if not add then G.kosRemoveDone = {at = G.pickNow(), msg = msg} end
+    return msg
+end
+
+function G.kosIsKnownName(text)
+    text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if text == "" then return false end
+    local low = text:lower()
+    if G.kosClicked and low == G.kosClicked:lower() then return true end
+    if db and ns.kosFind(db, text) then return true end
+    if db and ns.enemyNote(db, text) then return true end
+    if G.kosLinks and G.kosLinks[low] then return true end
+    local short = ns.shortName(text)
+    if db and db.sights and db.sights[short:lower()] then return true end
+    if db and ns.guildWar(db).enemies and ns.guildWar(db).enemies[short] then return true end
+    if roster and ns.kosMate(text, roster) then return true end
+    return false
 end
 
 -- Your own note on an enemy: "Name: note", or the note alone with the enemy targeted.
 function G.saveEnemyNote()
     local text = (G.kosName:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if text == "" and G.kosNoteDone and G.pickNow() - G.kosNoteDone.at < 0.4 then
+        return G.kosNoteDone.msg
+    end
     local name, note = text:match("^([^:]+):%s*(.*)$")
     if not name then
-        local target = G.enemyIn("target")
-        if target then name, note = target, text elseif text ~= "" and (not text:find(" ") or ns.enemyNote(db, text)) then name, note = text, "" end
+        if text ~= "" and (G.kosIsKnownName(text) or not text:find("%s")) then
+            name, note = text, ""
+        else
+            local target = G.enemyIn("target")
+            if target then name, note = target, text elseif text ~= "" then name, note = text, "" end
+        end
     end
     name = name and name:gsub("%s+$", "") or ""
     assert(name ~= "", "Type Name: your note, or target the enemy and type the note.")
     assert(note ~= "" or ns.enemyNote(db, name), "There is no note on " .. name .. ". Type Name: your note")
     local kept = ns.setEnemyNote(db, name, note)
     G.kosName:SetText("")
+    G.kosClicked = nil
     refresh()
-    return kept and ("Note saved on " .. name .. ". Only you can see it.") or ("Note on " .. name .. " removed.")
+    local msg = kept and ("Note saved on " .. name .. ". Only you can see it.") or ("Note on " .. name .. " removed.")
+    G.kosNoteDone = {at = G.pickNow(), msg = msg}
+    return msg
 end
 
 -- Name: reason, or the reason alone with the enemy targeted. Removing needs the name only.
@@ -1910,8 +1954,19 @@ function G.kosFromText(text, needReason)
     text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
     local name, reason = text:match("^([^:]+):%s*(.*)$")
     if not name then
-        local target = G.enemyIn("target")
-        if target then name, reason = target, text else name, reason = text, "" end
+        if not needReason then
+            if text ~= "" then
+                name, reason = text, ""
+            else
+                local target = G.enemyIn("target")
+                if target then name, reason = target, "" end
+            end
+        elseif text ~= "" and G.kosIsKnownName(text) then
+            name, reason = text, ""
+        else
+            local target = G.enemyIn("target")
+            if target then name, reason = target, text else name, reason = text, "" end
+        end
     end
     name = (name or ""):gsub("%s+$", "")
     assert(name ~= "", "Type Name: reason, or target the enemy and type the reason.")
@@ -2744,7 +2799,15 @@ function G.buildValorSettings(ui)
         function() return "The top matchup tip on an enemy's tooltip", ui().tipLine == "off" and "Off" or ui().tipLine == "kos" and "Kill on Sight only" or "On every enemy" end)
 end
 
-function G.wbSelected() return ns.openWarbands(db)[G.wbSel] end
+function G.wbSelected()
+    local list = ns.openWarbands(db)
+    local id = G.picks and G.picks.warbands and G.picks.warbands.id
+    if id ~= nil then
+        for _, w in ipairs(list) do if w.id == id then return w end end
+        return nil
+    end
+    return list[G.wbSel]
+end
 
 function G.wbSend(json)
     assert(courier and G.guildOK(), G.guildWhy())
@@ -2757,7 +2820,8 @@ end
 function G.myTourney(org)
     local best
     for _, t in pairs(ns.tourneys(db)) do
-        if t.state ~= "Done" and t.state ~= "Cancelled" and not ns.tourneyOld(t, time()) and (not org or ns.sameName(t.organizer, me)) and (not best or t.at > best.at) then best = t end
+        if t.state ~= "Done" and t.state ~= "Cancelled" and not ns.tourneyOld(t, time()) and (not org or ns.sameName(t.organizer, me))
+            and (not best or t.at > best.at or (t.at == best.at and tostring(t.id) > tostring(best.id))) then best = t end
     end
     return best
 end
@@ -2799,12 +2863,15 @@ function G.cupOpen(joined)
     for _, t in pairs(ns.tourneys(db)) do
         local listed = false
         for _, f in ipairs(t.fighters) do listed = listed or ns.sameName(f, me) end
-        if t.state == "Sign-ups" and listed == joined and not ns.tourneyOld(t, time()) and (not best or t.at > best.at) then best = t end
+        if t.state == "Sign-ups" and listed == joined and not ns.tourneyOld(t, time())
+            and (not best or t.at > best.at or (t.at == best.at and tostring(t.id) > tostring(best.id))) then best = t end
     end
     return best
 end
 
 function G.refreshDuels()
+    G.pvpEnsureHooks()
+    G.pvpCheckDb()
     local now = time()
     G.dgHeading:SetText("Duel Grounds")
     local st = ns.duelStats(db)
@@ -2839,7 +2906,13 @@ function G.refreshDuels()
     G.dgFormatBtn:SetText(G.dgFormat == "single" and "1 loss out" or "2 losses out")
     G.dgBestBtn:SetText("Best of " .. G.dgBest)
     G.dgAskBtn:SetText("Against: " .. (G.dgAskClass == 1 and "Anyone" or ns.ENEMY_CLASSES[G.dgAskClass - 1]))
-    local m = G.openMatch(G.myTourney(true))
+    local t = G.myTourney(true)
+    local m = G.openMatch(t)
+    G.pickMark("duels_match", (t and m) and (t.id .. "|" .. m.id) or nil, 1)
+    local joinCup = G.cupOpen(false)
+    local quitCup = G.cupOpen(true)
+    G.pickMark("duels_cup", joinCup and joinCup.id or nil, 1)
+    G.pickMark("duels_quit", quitCup and quitCup.id or nil, 1)
     G.dgWinA:SetText(m and ("Won: " .. m.a) or "Won: first")
     G.dgWinB:SetText(m and ("Won: " .. m.b) or "Won: second")
 end
@@ -4576,7 +4649,7 @@ function G.buildBondSettings(ui)
         function() return "How the Bait calls the Snares. Key only if combat with an enemy is not seen", ui().lureKeyOnly and "Key only" or "Automatic" end)
 end
 
-function G.bossTarget(active)
+function G.bossCompute(active, mutate)
     local places, lists = {}, ns.markLists()
     for name, def in pairs(lists) do if not def.hunt or ns.huntLive() then places[#places+1] = name end end
     -- Dungeons first, then the battleground hunt's races.
@@ -4586,23 +4659,38 @@ function G.bossTarget(active)
         return a < b
     end)
     if #places == 0 then return nil end
+    local placeIdx, bossIdx = G.bossPick.place or 1, G.bossPick.boss or 1
     -- In a battleground, the picker starts on the hunt.
     if G.inBattleground() and not G.bossPick.inHunt then
-        G.bossPick.inHunt, G.bossPick.boss = true, 1
-        for i, name in ipairs(places) do if lists[name].hunt then G.bossPick.place = i; break end end
-    elseif not G.inBattleground() then G.bossPick.inHunt = nil end
+        bossIdx = 1
+        for i, name in ipairs(places) do if lists[name].hunt then placeIdx = i; break end end
+        if mutate then G.bossPick.inHunt, G.bossPick.place, G.bossPick.boss = true, placeIdx, bossIdx end
+    elseif not G.inBattleground() and mutate then
+        G.bossPick.inHunt = nil
+    end
     -- Inside a listed dungeon, the picker starts on it.
     local inside = active and ns.dungeonName(active.place)
     if inside and G.bossPick.run ~= active.start then
-        G.bossPick.run, G.bossPick.boss = active.start, 1
-        for i, name in ipairs(places) do if name == inside then G.bossPick.place = i end end
+        bossIdx = 1
+        for i, name in ipairs(places) do if name == inside then placeIdx = i end end
+        if mutate then G.bossPick.run, G.bossPick.place, G.bossPick.boss = active.start, placeIdx, bossIdx end
     end
-    G.bossPick.place = (G.bossPick.place - 1) % #places + 1
-    local place, list = places[G.bossPick.place], {}
+    placeIdx = (placeIdx - 1) % #places + 1
+    if mutate then G.bossPick.place = placeIdx end
+    local place, list = places[placeIdx], {}
     for _, b in ipairs(lists[place].bosses) do if ns.canMarkBoss(place, b) then list[#list+1] = b end end
     if #list == 0 then return place, nil end
-    G.bossPick.boss = (G.bossPick.boss - 1) % #list + 1
-    return place, list[G.bossPick.boss]
+    bossIdx = (bossIdx - 1) % #list + 1
+    if mutate then G.bossPick.boss = bossIdx end
+    return place, list[bossIdx]
+end
+
+function G.bossTarget(active)
+    G.pvpEnsureHooks()
+    G.pvpCheckDb()
+    local place, boss = G.bossCompute(active, true)
+    G.pickMark("boss_mark", (place and boss) and (place .. "|" .. boss) or nil, 1)
+    return place, boss
 end
 
 -- A Knight or Inner Council member in a listed dungeon, grouped with an Initiate or Squire: the marking duty.
@@ -4629,20 +4717,29 @@ end
 function G.markBoss()
     assert(courier, "Not ready yet. Try again in a moment.")
     assert(ns.MARKER_RANKS[myRank() or ""], "Only Knights and Inner Council mark a boss not needed")
-    local place, boss = G.bossTarget(ns.runs(db).active)
-    assert(place and boss, "No boss to mark")
-    local needed = not ns.bossNeeded(db, place, boss)
-    local old = ns.bossRules(db)[ns.bossRuleKey(place, boss)]
-    local json = ns.buildBossRule(place, boss, needed, me, math.max(time(), (old and old.at or 0) + 1))
-    local kind, why = ns.receiveBossRule(db, json, ns.decode(json), me, roster)
-    assert(kind == "boss-rule", why or "Not saved")
-    courier.broadcast(json)
-    -- Guild messages wait while inside an instance: guildmates in the group get the mark by whisper at once.
-    local group = {}
-    for _, name in ipairs(G.groupGuildmates()) do group[name] = true end
-    if next(group) then courier.post(json, group, "Boss mark") end
-    refresh()
-    return boss .. (needed and " counts again in " or " is not needed in ") .. place .. ". " .. G.toldGuild() .. "."
+    local function applyMark(place, boss)
+        assert(place and boss, "No boss to mark")
+        local needed = not ns.bossNeeded(db, place, boss)
+        local old = ns.bossRules(db)[ns.bossRuleKey(place, boss)]
+        local json = ns.buildBossRule(place, boss, needed, me, math.max(time(), (old and old.at or 0) + 1))
+        local kind, why = ns.receiveBossRule(db, json, ns.decode(json), me, roster)
+        assert(kind == "boss-rule", why or "Not saved")
+        courier.broadcast(json)
+        -- Guild messages wait while inside an instance: guildmates in the group get the mark by whisper at once.
+        local group = {}
+        for _, name in ipairs(G.groupGuildmates()) do group[name] = true end
+        if next(group) then courier.post(json, group, "Boss mark") end
+        refresh()
+        return boss .. (needed and " counts again in " or " is not needed in ") .. place .. ". " .. G.toldGuild() .. "."
+    end
+    local place, boss = G.bossCompute(ns.runs(db).active, false)
+    if G.picks and G.picks.boss_mark and G.picks.boss_mark.id ~= nil then
+        local rows = (place and boss) and {{place = place, boss = boss, id = place .. "|" .. boss}} or {}
+        return G.pvpGuard("boss_mark", rows, 1, function(x) return x.id end, function(x)
+            return applyMark(x.place, x.boss)
+        end)
+    end
+    return applyMark(place, boss)
 end
 
 -- The dungeon the group is forming for: named in a group member's looking for group note.
@@ -5692,14 +5789,19 @@ end
 
 function G.closeSelected(status)
     assert(courier, "Not ready yet. Try again in a moment.")
-    local b = G.boardRows()[G.bounty]
-    assert(b and not b.guildwide and b.status == "Open" and not b.claim, "No open bounty selected")
-    local json = ns.closeBounty(b.json, status, me, G.serverNow())
-    local kind, why = ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
-    assert(kind, why)
-    courier.broadcast(json)
-    refresh()
-    return "The bounty on " .. safeText(b.target) .. " is " .. status:lower() .. "."
+    local function closeOne(b)
+        assert(b and not b.guildwide and b.status == "Open" and not b.claim, "No open bounty selected")
+        local json = ns.closeBounty(b.json, status, me, G.serverNow())
+        local kind, why = ns.receiveBounty(db, json, ns.decode(json), me, me, roster)
+        assert(kind, why)
+        courier.broadcast(json)
+        refresh()
+        return "The bounty on " .. safeText(b.target) .. " is " .. status:lower() .. "."
+    end
+    if G.picks and G.picks.bounties_close then
+        return G.pvpGuard("bounties_close", G.boardRows(), G.bounty, G.bountyId, closeOne)
+    end
+    return closeOne(G.boardRows()[G.bounty])
 end
 
 -- Inner Council (an Officer or the Arch Lich) opens or closes bounty placing to Recruits, Initiates and Squires.
@@ -5894,9 +5996,9 @@ function G.kosRowClick(text)
             if not (G.gbOnNow() and ns.canPlaceBounty(db, myRank())) then return nil end
             return function() G.gbForm(name) end, "Bounty", "Opens Place Bounty with this guild filled in"
         end
-        return function() G.kosName:SetText(name .. ": "); status:SetText("Type the reason, then select Take off list.") end, "Take off", "Types this guild below. Add a reason, then Take off list"
+        return function() G.kosClicked = name; G.kosName:SetText(name .. ": "); status:SetText("Type the reason, then select Take off list.") end, "Take off", "Types this guild below. Add a reason, then Take off list"
     end
-    return function() G.kosName:SetText(name); G.openArmory(name) end, "Armory", "The Armory link. Works for level 10 and up"
+    return function() G.kosClicked = name; G.kosName:SetText(name); G.openArmory(name) end, "Armory", "The Armory link. Works for level 10 and up"
 end
 -- Inner Council takes a guild's strikes off, with a reason.
 function G.clearStrikes(text)
@@ -5988,18 +6090,24 @@ function G.autoBountyMore(b)
 end
 function G.pledge(gold, b)
     assert(courier, "Not ready yet. Try again in a moment.")
-    b = b or G.boardRows()[G.bounty]
-    assert(b and b.auto and b.status == "Open" and not b.claim, "Choose an open automatic bounty first")
-    gold = tonumber(gold)
-    assert(gold and gold == math.floor(gold) and gold >= 0 and gold <= ns.BOUNTY_MAX_GOLD, "Pledge a whole number of gold. 0 takes your pledge back")
-    local old = b.pledges[ns.kosLow(me)]
-    local json = ns.buildPledge(me, b.id, gold, math.max(G.serverNow(), old and old.at + 1 or 0))
-    local kind, why = ns.receiveKos(db, json, ns.decode(json), me, me, roster)
-    assert(kind == "bounty-pledge", why or "Not saved")
-    courier.broadcast(json)
-    refresh()
-    local _, all = ns.bountyPledges(b)
-    return gold == 0 and "Your pledge is taken back." or ("You pledged %d gold on %s. %d gold in all. Mail it to the hunter after the claim."):format(gold, safeText(b.target), all)
+    local function doPledge(picked)
+        assert(picked and picked.auto and picked.status == "Open" and not picked.claim, "Choose an open automatic bounty first")
+        local n = tonumber(gold)
+        assert(n and n == math.floor(n) and n >= 0 and n <= ns.BOUNTY_MAX_GOLD, "Pledge a whole number of gold. 0 takes your pledge back")
+        local old = picked.pledges[ns.kosLow(me)]
+        local json = ns.buildPledge(me, picked.id, n, math.max(G.serverNow(), old and old.at + 1 or 0))
+        local kind, why = ns.receiveKos(db, json, ns.decode(json), me, me, roster)
+        assert(kind == "bounty-pledge", why or "Not saved")
+        courier.broadcast(json)
+        if G.pledgeBox then G.pledgeBox:SetText("") end
+        refresh()
+        local _, all = ns.bountyPledges(picked)
+        return n == 0 and "Your pledge is taken back." or ("You pledged %d gold on %s. %d gold in all. Mail it to the hunter after the claim."):format(n, safeText(picked.target), all)
+    end
+    if not b and G.picks and G.picks.bounties_pledge then
+        return G.pvpGuard("bounties_pledge", G.boardRows(), G.bounty, G.bountyId, doPledge)
+    end
+    return doPledge(b or G.boardRows()[G.bounty])
 end
 
 -- What arrives about names, guilds and pledges.
@@ -6186,11 +6294,30 @@ function G.battleDraw()
     if G.drawTracker then pcall(G.drawTracker, "war") end
     if G.nav and (G.nav.view == "wars" or G.nav.view == "calendar") and frame:IsShown() then pcall(refresh) end
 end
+function G.battleVisible(list)
+    local out = {}
+    for i = 1, math.min(6, #list) do out[i] = list[i] end
+    return out
+end
+function G.battleSubKeys() return {"wars_accept", "wars_copy", "wars_off", "wars_rematch"} end
+function G.battleKeep(list)
+    local vis = G.battleVisible(list or ns.battleList(db))
+    G.battleSel = G.pvpSyncPick("wars_battle", G.battleSubKeys(), vis, G.battleSel or 1, function(b) return b.id end)
+    return vis
+end
+function G.battleAct(tag, b, fn, opts)
+    if b ~= nil then return fn(b) end
+    if G.picks and G.picks[tag] then
+        return G.pvpGuard(tag, G.battleVisible(ns.battleList(db)), G.battleSel, function(x) return x.id end, fn, opts)
+    end
+    return fn(assert(G.battleSelected(), "No guild battle yet"))
+end
 function G.battleSelected()
     local list = ns.battleList(db)
-    if #list == 0 then return nil, 0 end
-    G.battleSel = math.max(1, math.min(G.battleSel or 1, #list))
-    return list[G.battleSel], #list
+    local n = math.min(6, #list)
+    if n == 0 then return nil, 0 end
+    G.battleSel = math.max(1, math.min(G.battleSel or 1, n))
+    return list[G.battleSel], n
 end
 function G.battleTell(b)
     if courier and (G.guildOK() or G.practice) then courier.broadcast(ns.buildBattle(b, me)) end
@@ -6221,59 +6348,64 @@ function G.battleWrite()
     b.tally = {}
     ns.battles(db)[b.id] = b
     for i, x in ipairs(ns.battleList(db)) do if x == b then G.battleSel = i end end
+    G.pvpUserPick("wars_battle", G.battleSubKeys())
     G.battleTell(b)
     G.battleDraw()
     G.battleCopy(b)
     return "Challenge written. Copy it, post it, and mark it accepted when they answer"
 end
 function G.battleCopy(b)
-    b = assert(b or G.battleSelected(), "No guild battle yet")
-    G.exportParts = {ns.battleChallenge(b)}
-    G.showExport(1)
-    return "Press Ctrl+C, then paste it into Discord"
+    return G.battleAct("wars_copy", b, function(picked)
+        G.exportParts = {ns.battleChallenge(picked)}
+        G.showExport(1)
+        return "Press Ctrl+C, then paste it into Discord"
+    end, {allowRepeat = true})
 end
 -- Any one Inner Council member. It goes on the Calendar for sign-ups at once.
 function G.battleAccept(b)
-    b = assert(b or G.battleSelected(), "No guild battle yet")
-    assert(myRank() == "Inner Council", "Inner Council marks it accepted")
-    assert(b.status == "Challenge", "This battle is " .. ns.BATTLE_WORDS[b.status]:lower())
-    assert(G.serverNow() < b.start, "Its start has passed. Use Rematch")
-    b.status, b.accepter, b.at = "Accepted", ns.shortName(me), math.max(b.at + 1, G.serverNow())
-    G.battleTell(b)
-    local json = ns.buildEvent({id = "EV-" .. b.id, organizer = me, kind = "Other", place = b.zone, title = "Guild battle: <" .. b.guild .. ">", startsAt = b.when, size = b.team,
-        notes = ("%s, %d minutes. %sSend a scout first to check the layer."):format(ns.battlePlace(b), b.minutes, b.rules ~= "" and ("Rules: " .. b.rules .. ". ") or "")})
-    ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
-    G.announced[ns.decode(json).id] = true
-    if courier then courier.broadcast(json) end
-    G.battleDraw()
-    return G.heldAfter("Accepted. Members sign up on the Calendar")   -- 0.263.0
+    return G.battleAct("wars_accept", b, function(picked)
+        assert(myRank() == "Inner Council", "Inner Council marks it accepted")
+        assert(picked.status == "Challenge", "This battle is " .. ns.BATTLE_WORDS[picked.status]:lower())
+        assert(G.serverNow() < picked.start, "Its start has passed. Use Rematch")
+        picked.status, picked.accepter, picked.at = "Accepted", ns.shortName(me), math.max(picked.at + 1, G.serverNow())
+        G.battleTell(picked)
+        local json = ns.buildEvent({id = "EV-" .. picked.id, organizer = me, kind = "Other", place = picked.zone, title = "Guild battle: <" .. picked.guild .. ">", startsAt = picked.when, size = picked.team,
+            notes = ("%s, %d minutes. %sSend a scout first to check the layer."):format(ns.battlePlace(picked), picked.minutes, picked.rules ~= "" and ("Rules: " .. picked.rules .. ". ") or "")})
+        ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
+        G.announced[ns.decode(json).id] = true
+        if courier then courier.broadcast(json) end
+        G.battleDraw()
+        return G.heldAfter("Accepted. Members sign up on the Calendar")   -- 0.263.0
+    end)
 end
 function G.battleOff(b)
-    b = assert(b or G.battleSelected(), "No guild battle yet")
-    assert(myRank() == "Inner Council", "Inner Council calls it off")
-    assert(b.status ~= "Off" and G.serverNow() < b.start, "Only a battle to come can be called off")
-    b.status, b.at = "Off", math.max(b.at + 1, G.serverNow())
-    G.battleTell(b)
-    local e = db.events and db.events["EV-" .. b.id]
-    if e and not e.cancelled then
-        local json = ns.cancelEvent(e.json, me)
-        ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
-        if courier then courier.broadcast(json) end
-    end
-    G.battleDraw()
-    return "Called off"
+    return G.battleAct("wars_off", b, function(picked)
+        assert(myRank() == "Inner Council", "Inner Council calls it off")
+        assert(picked.status ~= "Off" and G.serverNow() < picked.start, "Only a battle to come can be called off")
+        picked.status, picked.at = "Off", math.max(picked.at + 1, G.serverNow())
+        G.battleTell(picked)
+        local e = db.events and db.events["EV-" .. picked.id]
+        if e and not e.cancelled then
+            local json = ns.cancelEvent(e.json, me)
+            ns.receiveCalendar(db, json, ns.decode(json), me, me, roster)
+            if courier then courier.broadcast(json) end
+        end
+        G.battleDraw()
+        return "Called off"
+    end)
 end
 -- The same terms a week later, ready to change and write.
 function G.battleRematch(b)
-    b = assert(b or G.battleSelected(), "No guild battle yet")
-    assert(myRank() == "Inner Council", "Inner Council writes a challenge")
-    G.battleMode = true
-    G.battleForm = {radius = b.radius, minutes = b.minutes, team = b.team, spot = b.radius > 0 and {b.map, b.x, b.y} or nil}
-    local when = b.when
-    repeat when = ns.shiftDay(when, 7) until when > G.realmNow()
-    G.battleGuildBox:SetText(b.guild); G.battlePlaceBox:SetText(b.zone); G.battleWhenBox:SetText(when); G.battleRulesBox:SetText(b.rules)
-    if G.nav and G.nav.view ~= "wars" then G.openView("wars") else refresh() end
-    return "Rematch: the same terms on " .. ns.displayDate(when, true) .. ". Change what you like, then Write challenge"
+    return G.battleAct("wars_rematch", b, function(picked)
+        assert(myRank() == "Inner Council", "Inner Council writes a challenge")
+        G.battleMode = true
+        G.battleForm = {radius = picked.radius, minutes = picked.minutes, team = picked.team, spot = picked.radius > 0 and {picked.map, picked.x, picked.y} or nil}
+        local when = picked.when
+        repeat when = ns.shiftDay(when, 7) until when > G.realmNow()
+        G.battleGuildBox:SetText(picked.guild); G.battlePlaceBox:SetText(picked.zone); G.battleWhenBox:SetText(when); G.battleRulesBox:SetText(picked.rules)
+        if G.nav and G.nav.view ~= "wars" then G.openView("wars") else refresh() end
+        return "Rematch: the same terms on " .. ns.displayDate(when, true) .. ". Change what you like, then Write challenge"
+    end)
 end
 
 -- Scoring ----------------------------------------------------------------------------------------------------------
@@ -6379,6 +6511,7 @@ end
 function G.battleRows(rows)
     if not G.battleOn() then return end
     local list = G.battleSample or ns.battleList(db)
+    if not G.battleSample then G.battleKeep(list) end
     rows[#rows+1] = ""
     rows[#rows+1] = "Guild battles:"
     if #list == 0 then rows[#rows+1] = "  None yet. Inner Council sets the guild, the place and the time." end
@@ -6389,6 +6522,7 @@ function G.battleRows(rows)
     end
 end
 function G.battleShow(council)
+    G.pvpEnsureHooks()
     local mode = council and G.battleOn() and G.battleMode or false
     for _, w in ipairs(G.warCouncilButtons or {}) do w:SetShown(council and not mode) end
     for _, w in ipairs(G.battleWidgets) do w:SetShown(mode) end
@@ -6397,6 +6531,7 @@ function G.battleShow(council)
     G.battleModeButton:SetText(mode and "Back to wars" or "Guild battles")
     G.blackOpen:Hide(); G.warsCancel:Hide()
     if not mode then G.formWars(council) return end
+    G.battleKeep()
     local f = G.battleForm
     -- An empty start shows how to write one: tomorrow evening.
     if G.battleWhenBox:GetText() == "" then G.battleWhenBox:SetText(ns.shiftDay(G.realmNow(), 1):sub(1, 10) .. " 20:00") end
@@ -8245,10 +8380,36 @@ function G.skJoin(s)
     local secs, _, n = G.skWay(s)
     return {id = s.id, secs = secs, n = n or 1}
 end
-function G.skToggle()
+function G.skToggle(want)
     local s = G.skNow()
-    if s and G.skLeads(s) then G.skSend("off", s); return "The strike is called off" end
-    return G.skMark()
+    local now = G.pickNow()
+    if want == "off" then
+        assert(s, "No strike is called")
+        G.skSend("off", s)
+        G.skLastToggle = {at = now, active = false, msg = "The strike is called off"}
+        return "The strike is called off"
+    end
+    if G.skLastToggle and now - G.skLastToggle.at < 0.4 and (s ~= nil) == G.skLastToggle.active then
+        return G.skLastToggle.msg
+    end
+    if G.skButton and G.skButton:IsShown() then
+        local label = G.skButton:GetText()
+        if label == "Strike" and s then
+            refresh()
+            return "A strike is active already"
+        elseif label == "End strike" and not s then
+            refresh()
+            return "No strike is called"
+        end
+    end
+    if s and G.skLeads(s) then
+        G.skSend("off", s)
+        G.skLastToggle = {at = now, active = false, msg = "The strike is called off"}
+        return "The strike is called off"
+    end
+    local msg = G.skMark()
+    G.skLastToggle = {at = now, active = true, msg = msg}
+    return msg
 end
 function G.skAdd(minutes)
     local s = assert(G.skNow(), "No strike is called")
@@ -8258,13 +8419,30 @@ function G.skAdd(minutes)
     G.skSend("move", {id = s.id, land = math.max(now + 30, s.land + minutes * 60)})
     return "Strike in " .. ns.strikeMins(ns.strikeNow(db, now).land - now)
 end
-function G.skIn()
+function G.skIn(want)
     local s = assert(G.skNow(), "No strike is called")
     if G.skSample then return "Sample: nothing is sent" end
-    if s.joins[ns.shortName(me):lower()] then G.skSend("leave", s); return "You are out of the strike" end
+    local key = ns.shortName(me):lower()
+    local joined = s.joins[key] ~= nil
+    local now = G.pickNow()
+    if want then
+        G.skLastIn = nil
+    elseif G.skLastIn and G.skLastIn.id == s.id and now - G.skLastIn.at < 0.4 and joined == G.skLastIn.joined then
+        return G.skLastIn.msg
+    end
+    if want == "out" or (not want and joined) then
+        if not joined then return "You are not in the strike" end
+        G.skSend("leave", s)
+        local msg = "You are out of the strike"
+        if not want then G.skLastIn = {id = s.id, at = now, joined = false, msg = msg} end
+        return msg
+    end
+    if joined then return "You are in the strike already" end
     G.skSend("join", G.skJoin(s))
     pcall(G.waypointTo, {name = "Strike: " .. s.place, mapID = s.mapID, x = s.x, y = s.y})
-    return "You are in. The tracker says when to leave"
+    local msg = "You are in. The tracker says when to leave"
+    if not want then G.skLastIn = {id = s.id, at = now, joined = true, msg = msg} end
+    return msg
 end
 -- Once a second, and only while a strike is called.
 function G.skTick()
@@ -8306,7 +8484,7 @@ function G.skRows(max)
     local secs, yards = G.skWay(s)
     add(("Strike at %s, by %s"):format(s.place, s.by), "gold", "skgo", "Pin")
     local when, color = ns.strikeWhen(s, secs, now)
-    add(when, color, "skin", mine and "Out" or "I'm in")
+    add(when, color, mine and "skin_out" or "skin_in", mine and "Out" or "I'm in")
     if yards then add(("%d yards in a straight line. An estimate"):format(math.floor(yards + .5))) end
     local joins, short = ns.strikeJoins(s, now)
     if leads then
@@ -8320,6 +8498,8 @@ function G.skRows(max)
     return out
 end
 function G.skLine(what)
+    if what == "skin_in" then return G.skIn("in") end
+    if what == "skin_out" then return G.skIn("out") end
     if what == "skin" then return G.skIn() end
     if what == "skadd" then return G.skAdd(5) end
     local s = assert(G.skNow(), "No strike is called")
@@ -8332,12 +8512,12 @@ function G.skMarks()
 end
 function G.skCmd(rest)
     local word, more = tostring(rest or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
-    if word == "in" or word == "out" then return G.skIn() end
+    if word == "in" or word == "out" then return G.skIn(word) end
     if word == "add" then return G.skAdd(more) end
     if word == "off" then
         local s = assert(G.skNow(), "No strike is called")
         assert(G.skLeads(s), "Only its leader or Inner Council calls off a strike")
-        return G.skToggle()
+        return G.skToggle("off")
     end
     if tonumber(word) then return G.skMark(word) end
     local s = G.skNow()
@@ -9603,10 +9783,37 @@ function G.trackStop()
 end
 -- The Track button: stops, or starts on the enemy in your target, or on the one the list shows first.
 function G.trackPress()
-    if db.ui.tracked then return G.trackStop() end
+    local now = G.pickNow()
+    if G.trackPressed and now - G.trackPressed.at < 0.4 and (db.ui.tracked ~= nil) == (G.trackPressed.action == "start") then
+        return G.trackPressed.msg
+    end
+    if db.ui.tracked then
+        local msg = G.trackStop()
+        G.trackPressed = {at = now, action = "stop", msg = msg}
+        return msg
+    end
     local name = G.enemyIn("target")
-    if name then return G.trackStart(name) end
-    for _, z in ipairs(ns.sightZones(db, G.serverNow(), G.zoneName(), ns.sightWanted(db, G.today()))) do return G.trackStart(z.rows[1].e.name) end
+    if name then
+        local msg = G.trackStart(name)
+        G.trackPressed = {at = now, action = "start", msg = msg}
+        return msg
+    end
+    local list = {}
+    for _, z in ipairs(ns.sightZones(db, G.serverNow(), G.zoneName(), ns.sightWanted(db, G.today()))) do
+        for _, r in ipairs(z.rows) do list[#list+1] = r.e.name end
+    end
+    if G.picks and G.picks.intel_top and G.picks.intel_top.id ~= nil then
+        return G.pvpGuard("intel_top", list, 1, function(n) return n end, function(n)
+            local msg = G.trackStart(n)
+            G.trackPressed = {at = now, action = "start", msg = msg}
+            return msg
+        end)
+    end
+    if list[1] then
+        local msg = G.trackStart(list[1])
+        G.trackPressed = {at = now, action = "start", msg = msg}
+        return msg
+    end
     error("Nobody has been seen in the last 30 minutes")
 end
 function G.trackCmd(rest)
@@ -9618,14 +9825,18 @@ end
 
 -- The rows on Enemy intelligence. go: line text to a click that tracks that enemy.
 function G.sightRows(rows, go)
+    G.pvpEnsureHooks()
+    G.pvpCheckDb()
     if G.trackButton then
         G.trackButton:SetShown(G.sightsOn())
         G.trackButton:SetText(db.ui.tracked and "Stop tracking" or "Track")
     end
     G.sightSecond = {}
-    if not G.sightsOn() then return end
+    if not G.sightsOn() then G.pickMark("intel_top", nil, nil) return end
     local now = G.serverNow()
     local zones = ns.sightZones(db, now, G.zoneName(), ns.sightWanted(db, G.today()))
+    local top = zones[1] and zones[1].rows[1] and zones[1].rows[1].e.name or nil
+    G.pickMark("intel_top", top, top and 1 or nil)
     if db.ui.tracked then rows[#rows+1] = "Tracking " .. safeText(db.ui.tracked) .. ". The pin is where a guildmate stood: seen near here."; rows[#rows+1] = "" end
     rows[#rows+1] = "Seen by the guild in the last 30 minutes:"
     if #zones == 0 then rows[#rows+1] = "  No enemy player seen yet." end
@@ -10001,6 +10212,8 @@ function G.gbPlace(guild, gold, reason, days)
     local zone = myRank() == "Inner Council" and G.placeZone or ""
     local b = G.gbSend(ns.buildGuildBounty({placer = me, guild = guild, gold = gold, shares = ns.gbShares(db.ui), reason = reason, days = days, zone = zone, at = now})).b
     G.placeZone = nil
+    G.bounty = 1
+    G.pvpUserPick("bounties", G.bountySubKeys())
     return ("Bounty placed on %s. %d gold for each of %d kills%s."):format(safeText(b.target), ns.gbParts(b)[1].gold, b.shares, zone ~= "" and ", only in " .. zone or "")
 end
 function G.gbAdd(b, gold)
@@ -10010,6 +10223,7 @@ function G.gbAdd(b, gold)
     local at = G.serverNow()
     for _, a in ipairs(b.adds) do if ns.sameName(a.by, me) and a.at >= at then at = a.at + 1 end end
     local left = b.shares - #ns.gbTaken(b)
+    if G.pledgeBox then G.pledgeBox:SetText("") end
     G.gbSend(ns.buildGbAdd(b.id, me, gold, at))
     return ("You added %d gold on %s, split over the %d open kill%s."):format(gold, safeText(b.target), left, left == 1 and "" or "s")
 end
@@ -12024,5 +12238,254 @@ function G.intelModern()
     if raw then
         G.intelRaw = nil
         G.intelDetailsOld(text, raw[2])
+    end
+end
+
+function G.pvpCheckDb()
+    if G.pvpPicksDb ~= db then
+        if G.clearPicks then G.clearPicks() end
+        G.pvpPicksDb = db
+    end
+end
+
+function G.pvpUserPick(mainKey, subKeys)
+    if G.userPick then G.userPick(mainKey) end
+    if subKeys then
+        for _, sk in ipairs(subKeys) do G.userPick(sk) end
+    end
+end
+
+function G.pvpSyncPick(mainKey, subKeys, rows, index, idFn, gone)
+    G.pvpCheckDb()
+    local user = G.userPicked and G.userPicked[mainKey]
+    index = G.keepPick(mainKey, rows, index, idFn, gone)
+    local picked = rows[index] and idFn(rows[index]) or nil
+    for _, sk in ipairs(subKeys) do
+        if user then G.userPick(sk) end
+        G.pickMark(sk, picked, index)
+    end
+    return index
+end
+
+function G.pvpGuard(key, rows, index, idFn, actFn, opts)
+    local out
+    local ok, err = G.guardAction(key, rows, index, idFn, refresh, function(row, at)
+        out = actFn(row, at)
+        return out
+    end, opts)
+    if not ok then return err or (status and status:GetText()) or "" end
+    return out
+end
+
+function G.pvpWrapButton(btn, fn)
+    if not btn or rawget(btn, "udlPvpGuarded") then return end
+    btn.udlPvpGuarded = true
+    local name = rawget(btn, "helpName") or (btn.GetText and btn:GetText()) or ""
+    btn:SetScript("OnClick", function()
+        local ok, message = pcall(G.undoRun, name, fn)
+        if not ok then
+            message = ns.plainError(message)
+        end
+        status:SetText(safeText(message or ""))
+    end)
+end
+
+function G.sagaKeepPick()
+    if G.sagaSampleDb then return end
+    G.pvpCheckDb()
+    local chap = tostring(G.sg.mode) .. ":" .. tostring(G.sg.night) .. ":" .. tostring(G.sg.query or "")
+    if G.sgLastChapter ~= chap then
+        G.sgLastChapter = chap
+        G.userPick("saga")
+    end
+    local _, lines = G.sagaChapter()
+    G.sg.sel = G.keepPick("saga", lines, G.sg.sel or 1, function(l) return l.id end)
+end
+
+function G.duelWinSide(side)
+    local t = G.myTourney(true)
+    local m = G.openMatch(t)
+    if not (G.picks and G.picks.duels_match) then assert(m, "No open match") end
+    local rows = (t and m) and {{t = t, m = m, id = t.id .. "|" .. m.id}} or {}
+    return G.pvpGuard("duels_match", rows, 1, function(x) return x.id end, function(x)
+        G.tourneySend(ns.buildTourneyMove(me, x.t.id, "result", {match = x.m.id, winner = side == "a" and x.m.a or x.m.b}))
+    end)
+end
+
+function G.pvpEnsureHooks()
+    if G.pvpButtonsHooked then return end
+    if not (views and views.bounties and G.dgWinA and G.wbWidgets and G.sgPin) then return end
+    G.pvpButtonsHooked = true
+
+    local vb = views.bounties
+    G.pvpWrapButton(vb.prev, function() G.pvpUserPick("bounties", G.bountySubKeys()); G.bounty = G.bounty - 1; refresh() end)
+    G.pvpWrapButton(vb.next, function() G.pvpUserPick("bounties", G.bountySubKeys()); G.bounty = G.bounty + 1; refresh() end)
+    G.pvpWrapButton(vb.withdraw, function() return G.closeSelected("Withdrawn") end)
+    G.pvpWrapButton(vb.remove, function()
+        assert((roster[me] and roster[me].rank) == "Inner Council", "Only Inner Council removes a bounty")
+        return G.closeSelected("Removed")
+    end)
+    G.pvpWrapButton(vb.paid, function()
+        assert(courier, "Not ready yet. Try again in a moment.")
+        return G.pvpGuard("bounties_paid", G.boardRows(), G.bounty, G.bountyId, function(b)
+            if b.guildwide then return G.gbPayNext(b) end
+            assert(b.claim and (ns.sameName(b.placer, me) or (b.auto and ns.myPledge(b, me))), "Only a member who pledged marks it paid")
+            G.bountyPaid(b)
+            pcall(G.payDraw)
+            refresh()
+            return "Marked paid. Mail the gold to " .. safeText(b.claims[b.claim].hunter) .. " if you have not already."
+        end)
+    end)
+    G.pvpWrapButton(G.pledgeButton, function()
+        return G.pvpGuard("bounties_pledge", G.boardRows(), G.bounty, G.bountyId, function(b)
+            local gold = G.pledgeBox:GetText()
+            if b.guildwide then return G.gbAdd(b, gold) end
+            return G.pledge(gold, b)
+        end)
+    end)
+    if G.pledgeBox and not rawget(G.pledgeBox, "udlPvpTextHook") then
+        G.pledgeBox.udlPvpTextHook = true
+        G.pledgeBox:HookScript("OnTextChanged", function(self, isUser)
+            if isUser and (self:GetText() or "") ~= "" and G.actedPick then
+                G.actedPick.bounties_pledge = nil
+            end
+        end)
+    end
+    G.pvpWrapButton(vb.gbZone, function()
+        return G.pvpGuard("bounties_zone", G.boardRows(), G.bounty, G.bountyId, function(b)
+            return G.gbLimit(b)
+        end)
+    end)
+    G.pvpWrapButton(vb.gbClose, function()
+        return G.pvpGuard("bounties_close", G.boardRows(), G.bounty, G.bountyId, function(b)
+            return G.gbClose(b)
+        end)
+    end)
+
+    G.pvpWrapButton(G.dgWinA, function() return G.duelWinSide("a") end)
+    G.pvpWrapButton(G.dgWinB, function() return G.duelWinSide("b") end)
+    G.pvpWrapButton(G.dgJoin, function()
+        local t = G.cupOpen(false)
+        if not (G.picks and G.picks.duels_cup) then assert(t, "No tournament is taking sign-ups") end
+        local rows = t and {t} or {}
+        return G.pvpGuard("duels_cup", rows, 1, function(x) return x.id end, function(x)
+            G.tourneySend(ns.buildTourneyMove(me, x.id, "join"))
+            return "You are signed up for " .. x.name .. "."
+        end)
+    end)
+    G.pvpWrapButton(G.dgQuit, function()
+        local t = G.cupOpen(true)
+        if not (G.picks and G.picks.duels_quit) then assert(t, "You are signed up for no tournament") end
+        local rows = t and {t} or {}
+        return G.pvpGuard("duels_quit", rows, 1, function(x) return x.id end, function(x)
+            G.tourneySend(ns.buildTourneyMove(me, x.id, "leave"))
+            return "Signed out of " .. x.name .. "."
+        end)
+    end)
+
+    G.pvpWrapButton(G.battleNextButton, function()
+        local _, n = G.battleSelected()
+        G.pvpUserPick("wars_battle", G.battleSubKeys())
+        G.battleSel = (G.battleSel or 1) % math.max(1, math.min(6, n)) + 1
+        refresh()
+    end)
+
+    if not G.pvpHookedBg and G.refreshBattlegrounds then
+        G.pvpHookedBg = true
+        G.pvpOrigRefreshBg = G.refreshBattlegrounds
+        G.refreshBattlegrounds = function()
+            if db and G.featureOn("warbands") then
+                G.pvpCheckDb()
+                local list = ns.openWarbands(db)
+                G.wbSel = G.keepPick("warbands", list, G.wbSel or 1, function(w) return w.id end)
+            end
+            return G.pvpOrigRefreshBg()
+        end
+    end
+    G.pvpWrapButton(G.wbWidgets[7], function()
+        G.userPick("warbands")
+        G.wbSel = (G.wbSel or 1) + 1
+        if G.wbSel > #ns.openWarbands(db) then G.wbSel = 1 end
+        refresh()
+    end)
+    G.pvpWrapButton(G.wbWidgets[9], function()
+        return G.pvpGuard("warbands", ns.openWarbands(db), G.wbSel, function(w) return w.id end, function(w)
+            assert(ns.warbandWaits(db, me) ~= w, "You are on the waiting list already. Leave takes you off it")
+            G.wbSend(ns.buildWarbandMove(me, w.id, "join", G.wbRoleNow(), time()))
+            return ns.warbandWaits(db, me) == w and w.name .. " is full. You are on its waiting list" or "You are in " .. w.name .. "."
+        end)
+    end)
+    G.pvpWrapButton(G.wbWidgets[10], function()
+        local w = ns.warbandOf(db, me) or ns.warbandWaits(db, me)
+        assert(w, "You are in no warband")
+        G.userPick("warbands")
+        G.wbSend(ns.buildWarbandMove(me, w.id, "leave", nil, time()))
+        return "You left " .. w.name .. "."
+    end)
+
+    G.pvpWrapButton(G.sgPin, function()
+        local _, lines = G.sagaChapter()
+        if not (G.picks and G.picks.saga) then assert(lines[G.sg.sel], "Select a line first") end
+        return G.pvpGuard("saga", lines, G.sg.sel, function(l) return l.id end, function(l)
+            local on = ns.sagaPin(db, l.id)
+            refresh()
+            return on and "Pinned to your lines" or "Unpinned"
+        end)
+    end)
+
+    G.pvpWrapButton(G.bossPlaceButton, function()
+        G.userPick("boss_mark")
+        G.bossPick.place, G.bossPick.boss = G.bossPick.place + 1, 1
+        refresh()
+    end)
+    G.pvpWrapButton(G.bossNameButton, function()
+        G.userPick("boss_mark")
+        G.bossPick.boss = G.bossPick.boss + 1
+        refresh()
+    end)
+
+    if not G.pvpHookedTimed and G.timed then
+        G.pvpHookedTimed = true
+        G.pvpOrigTimed = G.timed
+        G.timed = function(kind, fn, what)
+            if not G.pvpButtonsHooked then G.pvpEnsureHooks() end
+            return G.pvpOrigTimed(kind, fn, what)
+        end
+    end
+
+    if not G.pvpOrigOnSystemLine and G.onSystemLine then
+        G.pvpOrigOnSystemLine = G.onSystemLine
+        G.onSystemLine = function(text)
+            local prev = G.cupMatch
+            G.pvpOrigOnSystemLine(text)
+            if G.cupMatch ~= prev and G.refreshSoon and frame and frame:IsShown() and G.nav and G.nav.view == "duels" then
+                G.refreshSoon()
+            end
+        end
+    end
+
+    if not G.pvpOrigRefreshSaga and G.refreshSaga then
+        G.pvpOrigRefreshSaga = G.refreshSaga
+        G.refreshSaga = function()
+            G.pvpEnsureHooks()
+            G.sagaKeepPick()
+            return G.pvpOrigRefreshSaga()
+        end
+    end
+
+    if not G.pvpOrigSagaFind and G.sagaFind then
+        G.pvpOrigSagaFind = G.sagaFind
+        G.sagaFind = function(text)
+            G.userPick("saga")
+            return G.pvpOrigSagaFind(text)
+        end
+    end
+
+    if not G.pvpOrigFormBands and G.formBands then
+        G.pvpOrigFormBands = G.formBands
+        G.formBands = function()
+            G.pvpEnsureHooks()
+            return G.pvpOrigFormBands()
+        end
     end
 end

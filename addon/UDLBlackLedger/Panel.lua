@@ -616,9 +616,12 @@ function G.refreshCalendar()
         for _, i in ipairs(tentative) do if i == G.event then match = i break end end
         G.event = match or tentative[1] or 0
     end
+    if G.calKeep then G.calKeep(events) end
     local selected = events[G.event]
-    if G.calLastEvent ~= G.event then
+    local selId = selected and selected.id or nil
+    if G.calLastEvent ~= G.event or G.calLastEventId ~= selId then
         G.calLastEvent = G.event
+        G.calLastEventId = selId
         if not G.calRowClick then G.calOpenAt, G.calCollapsed = "day", false end
         G.calDay = selected and selected.startsAt:sub(1, 10) or G.calDay or today
         G.calMonth = {tonumber(G.calDay:sub(1, 4)), tonumber(G.calDay:sub(6, 7))}
@@ -2418,6 +2421,7 @@ views.polls.post = action(views.polls, 208, 100, "Post poll", function()
     assert(kind, why)
     courier.broadcast(json)
     G.pollQuestion:SetText(""); G.pollOptions:SetText("")
+    G.userPick("polls")
     G.pollIndex = 1
     refresh()
     return G.holdGuild() and ("The poll waits. " .. G.toldGuild() .. ".") or "Poll posted to the guild."
@@ -2838,6 +2842,7 @@ G.askIt = action(views.ask, 0, 140, "Ask", function()
     local kind, why = ns.receiveSocial(db, json, ns.decode(json), me, me, roster)
     assert(kind, why)
     courier.broadcast(json)
+    G.userPick("ask")
     G.askSelected = id
     G.askBox:SetText("")
     refresh()
@@ -3431,22 +3436,27 @@ ns.addTest({key = "season", about = "War Season and a sample mark alert", run = 
     return "War Season shown"
 end})
 -- The guildmate you avenged sees it, with a Thank button on Souls of the Slain.
+function G.avengerId(a)
+    return tostring(a.by) .. "|" .. tostring(a.enemy) .. "|" .. tostring(a.at)
+end
 G.avengeThank = action(views.souls, 288, 130, "Thank avenger", function()
-    local a = db.avengers and db.avengers[1]
-    assert(a and not a.thanked, "Nobody to thank")
-    assert(courier and G.guildOK(), G.guildWhy())
-    a.thanked = true
-    local json = ns.buildThanks(me, a.by, "Avenged me against " .. a.enemy, time())
-    G.logDeed("thanks", "Thanked " .. a.by, {name = a.by})
-    courier.post(json, {[ns.shortName(a.by)] = true}, "Thanks")
-    refresh()
-    return "Thanks sent to " .. a.by .. "."
+    return G.guardedRun("avengers", db.avengers or {}, 1, G.avengerId, refresh, function(a)
+        assert(a and not a.thanked, "Nobody to thank")
+        assert(courier and G.guildOK(), G.guildWhy())
+        a.thanked = true
+        local json = ns.buildThanks(me, a.by, "Avenged me against " .. a.enemy, time())
+        G.logDeed("thanks", "Thanked " .. a.by, {name = a.by})
+        courier.post(json, {[ns.shortName(a.by)] = true}, "Thanks")
+        refresh()
+        return "Thanks sent to " .. a.by .. "."
+    end)
 end)
 G.avengeThank:Hide()
 G.oldRefreshSouls = G.refreshSouls
 function G.refreshSouls()
     if G.oldRefreshSouls then G.oldRefreshSouls() end
     local a = db.avengers and db.avengers[1]
+    G.pickMark("avengers", a and G.avengerId(a) or nil, a and 1 or 0)
     G.avengeThank:SetShown(a and not a.thanked and G.serverNow() - a.at < 3600 or false)
 end
 
@@ -6317,8 +6327,8 @@ views.plan.guide:SetScript("OnLeave", function() if GameTooltip then GameTooltip
 views.plan.epicNext = action(views.plan, 198, 100, "Pick Epic", function() return G.epicList() end)
 
 -- Inner Council actions
-action(views.council, 0, 70, "Previous", function() councilIndex = councilIndex - 1; refresh() end)
-action(views.council, 74, 70, "Next", function() councilIndex = councilIndex + 1; refresh() end)
+action(views.council, 0, 70, "Previous", function() G.userPick("council"); councilIndex = councilIndex - 1; refresh() end)
+action(views.council, 74, 70, "Next", function() G.userPick("council"); councilIndex = councilIndex + 1; refresh() end)
 views.council.outcome = action(views.council, 148, 170, "Decision: Approved", function()
     outcomeIndex = outcomeIndex % #outcomes + 1
     refresh()
@@ -6336,32 +6346,33 @@ function G.undoLine(kept, credited)
     return "\n\nThree seals " .. (kept == "Approved" and "approved" or "verified") .. " this. As Arch Lich you alone can take it back: write the reason, then choose Revision required or Rejected."
 end
 G.councilSend = function()
-    assert(courier, "Not ready yet. Try again in a moment.")
-    assert(myRank() == "Inner Council", "Only Inner Council decides Paths")
-    local row = entries("asCouncil")[councilIndex]
-    assert(row, "Select a Path in the list first")
-    G.reviewCheck(decisionNotes, "council", G.reviewOwner(row))
-    G.reviewCheck(referenceInput, "councilRef", G.reviewOwner(row))
-    G.undoCheck(row.entry.status, outcomes[outcomeIndex], nil, "Path")
-    -- The decision never carries the Mentor's note; a Squire reads a note only once it is shared.
-    local json = ns.buildDecision(row.entry.plan, nil, {outcome = outcomes[outcomeIndex],
-        reference = G.refText(referenceInput, ns.decode(row.entry.plan).character), notes = decisionNotes:GetText(), reviewer = me})
-    local draft = ns.decode(row.entry.plan)
-    local members = {[ns.shortName(draft.character)] = true}
-    if type(draft.mentor) == "string" then members[draft.mentor] = true end
-    referenceInput:SetText("")
-    decisionNotes:SetText("")
-    if ns.needsSeals(ns.decode(json)) then
-        propose(json, members, "Decision")
+    return G.guardedRun("council", entries("asCouncil"), councilIndex, G.rowKey, refresh, function(row)
+        assert(courier, "Not ready yet. Try again in a moment.")
+        assert(myRank() == "Inner Council", "Only Inner Council decides Paths")
+        assert(row, "Select a Path in the list first")
+        G.reviewCheck(decisionNotes, "council", G.reviewOwner(row))
+        if rawget(referenceInput, "reviewKey") ~= nil then G.reviewCheck(referenceInput, "councilRef", G.reviewOwner(row)) end
+        G.undoCheck(row.entry.status, outcomes[outcomeIndex], nil, "Path")
+        -- The decision never carries the Mentor's note; a Squire reads a note only once it is shared.
+        local json = ns.buildDecision(row.entry.plan, nil, {outcome = outcomes[outcomeIndex],
+            reference = G.refText(referenceInput, ns.decode(row.entry.plan).character), notes = decisionNotes:GetText(), reviewer = me})
+        local draft = ns.decode(row.entry.plan)
+        local members = {[ns.shortName(draft.character)] = true}
+        if type(draft.mentor) == "string" then members[draft.mentor] = true end
+        referenceInput:SetText("")
+        decisionNotes:SetText("")
+        if ns.needsSeals(ns.decode(json)) then
+            propose(json, members, "Decision")
+            refresh()
+            return sealMessage("Approval of " .. safeText(draft.character) .. "'s Path")
+        end
+        local to = councilOthers()
+        for name in pairs(members) do if not ns.sameName(name, me) then to[name] = true end end
+        ns.recordDecision(db, json)
+        row.entry.delivery = courier.post(json, to, "Decision")
         refresh()
-        return sealMessage("Approval of " .. safeText(draft.character) .. "'s Path")
-    end
-    local to = councilOthers()
-    for name in pairs(members) do if not ns.sameName(name, me) then to[name] = true end end
-    ns.recordDecision(db, json)
-    row.entry.delivery = courier.post(json, to, "Decision")
-    refresh()
-    return "Decision sent to " .. safeText(draft.character) .. ". Record it in the Black Ledger."
+        return "Decision sent to " .. safeText(draft.character) .. ". Record it in the Black Ledger."
+    end, {allowRepeat = true})
 end
 views.council.send = action(views.council, 322, 140, "Send decision", G.councilSend)
 -- 0.117.0: the Path mockup's C5. One button for each answer. Changes and a refusal need a reason.
@@ -6382,114 +6393,130 @@ end)
 views.mentor.full:Hide()
 
 -- Inner Council deed actions
-action(views.deeds, 0, 64, "Previous", function() deedIndex = deedIndex - 1; refresh() end)
-action(views.deeds, 68, 52, "Next", function() deedIndex = deedIndex + 1; refresh() end)
+action(views.deeds, 0, 64, "Previous", function() G.userPick("deeds"); if G.actedBtn then G.actedBtn[views.deeds.witnesses] = nil end; deedIndex = deedIndex - 1; refresh() end)
+action(views.deeds, 68, 52, "Next", function() G.userPick("deeds"); if G.actedBtn then G.actedBtn[views.deeds.witnesses] = nil end; deedIndex = deedIndex + 1; refresh() end)
 views.deeds.outcome = action(views.deeds, 124, 168, "Judgment: Verified", function()
     judgmentIndex = judgmentIndex % #judgmentOutcomes + 1
     refresh()
 end)
 action(views.deeds, 296, 130, "Send judgment", function()
-    assert(courier, "Not ready yet. Try again in a moment.")
-    assert(myRank() == "Inner Council", "Only Inner Council judges deeds")
-    local row = petitionRows()[deedIndex]
-    assert(row, "Select a deed in the list first")
-    G.reviewCheck(deedNotes, "deeds", G.reviewOwner(row))
-    G.reviewCheck(deedReference, "deedsRef", G.reviewOwner(row))
-    G.undoCheck(row.entry.status, judgmentOutcomes[judgmentIndex], row.entry.credit or row.entry.creditProposed or db.creditsIssued and db.creditsIssued[row.key], "deed")
-    if judgmentOutcomes[judgmentIndex] == "Verified" then
-        G.assertWitnessRule(row.entry)
-        local q = row.entry.questId and ns.catalog and ns.catalog[row.entry.questId]
-        if q and (q.category == "Elective" or q.finalStep) and ns.treeEvidenceOpen and row.entry.draftId then
-            local planEntry = db.received and db.received[row.entry.draftId]
-            local okPl, draft = pcall(ns.decode, planEntry and planEntry.plan or "")
-            if okPl and type(draft) == "table" then
-                local ver, quests = {}, {}
-                for _, list in ipairs({draft.mandatoryQuestIds, draft.electiveQuestIds}) do
-                    for _, qid in ipairs(type(list) == "table" and list or {}) do quests[#quests + 1] = qid end
-                end
-                for _, other in pairs(db.petitions or {}) do
-                    if (other.status == "Verified" or other.credit) and ns.deedCounts and ns.deedCounts(other, row.entry.character, row.entry.rank, row.entry.draftId, draft) then
-                        ver[other.questId] = true
+    return G.guardedRun("deeds", petitionRows(), deedIndex, G.rowKey, refresh, function(row)
+        assert(courier, "Not ready yet. Try again in a moment.")
+        assert(myRank() == "Inner Council", "Only Inner Council judges deeds")
+        assert(row, "Select a deed in the list first")
+        G.reviewCheck(deedNotes, "deeds", G.reviewOwner(row))
+        if rawget(deedReference, "reviewKey") ~= nil then G.reviewCheck(deedReference, "deedsRef", G.reviewOwner(row)) end
+        G.undoCheck(row.entry.status, judgmentOutcomes[judgmentIndex], row.entry.credit or row.entry.creditProposed or db.creditsIssued and db.creditsIssued[row.key], "deed")
+        if judgmentOutcomes[judgmentIndex] == "Verified" then
+            G.assertWitnessRule(row.entry)
+            local q = row.entry.questId and ns.catalog and ns.catalog[row.entry.questId]
+            if q and (q.category == "Elective" or q.finalStep) and ns.treeEvidenceOpen and row.entry.draftId then
+                local planEntry = db.received and db.received[row.entry.draftId]
+                local okPl, draft = pcall(ns.decode, planEntry and planEntry.plan or "")
+                if okPl and type(draft) == "table" then
+                    local ver, quests = {}, {}
+                    for _, list in ipairs({draft.mandatoryQuestIds, draft.electiveQuestIds}) do
+                        for _, qid in ipairs(type(list) == "table" and list or {}) do quests[#quests + 1] = qid end
                     end
+                    for _, other in pairs(db.petitions or {}) do
+                        if (other.status == "Verified" or other.credit) and ns.deedCounts and ns.deedCounts(other, row.entry.character, row.entry.rank, row.entry.draftId, draft) then
+                            ver[other.questId] = true
+                        end
+                    end
+                    local mandatory = draft.mandatoryPicks == true and draft.mandatoryQuestIds or nil
+                    local open, why = ns.treeEvidenceOpen(row.entry.questId, ver, mandatory, quests)
+                    assert(open, why or "This Sworn Oath is not open on the Bone Tree yet")
                 end
-                local mandatory = draft.mandatoryPicks == true and draft.mandatoryQuestIds or nil
-                local open, why = ns.treeEvidenceOpen(row.entry.questId, ver, mandatory, quests)
-                assert(open, why or "This Sworn Oath is not open on the Bone Tree yet")
             end
         end
-    end
-    local json = ns.buildJudgment(row.entry.json, {outcome = judgmentOutcomes[judgmentIndex],
-        reference = G.refText(deedReference, row.entry.character), notes = deedNotes:GetText(), reviewer = me,
-        picks = ns.pathPicked(db, ns.decode(row.entry.json).draftId)})
-    deedNotes:SetText("")
-    deedReference:SetText("")
-    if ns.needsSeals(ns.decode(json)) then
-        propose(json, {[ns.shortName(row.entry.character)] = true}, "Judgment")
+        local json = ns.buildJudgment(row.entry.json, {outcome = judgmentOutcomes[judgmentIndex],
+            reference = G.refText(deedReference, row.entry.character), notes = deedNotes:GetText(), reviewer = me,
+            picks = ns.pathPicked(db, ns.decode(row.entry.json).draftId)})
+        deedNotes:SetText("")
+        deedReference:SetText("")
+        if ns.needsSeals(ns.decode(json)) then
+            propose(json, {[ns.shortName(row.entry.character)] = true}, "Judgment")
+            refresh()
+            return sealMessage("Verification of " .. safeText(row.entry.character) .. "'s deed")
+        end
+        local to = councilOthers()
+        to[ns.shortName(row.entry.character)] = true
+        row.entry.judgment, row.entry.status = json, judgmentOutcomes[judgmentIndex]
+        row.entry.judgmentDelivery = courier.post(json, to, "Judgment")
         refresh()
-        return sealMessage("Verification of " .. safeText(row.entry.character) .. "'s deed")
-    end
-    local to = councilOthers()
-    to[ns.shortName(row.entry.character)] = true
-    row.entry.judgment, row.entry.status = json, judgmentOutcomes[judgmentIndex]
-    row.entry.judgmentDelivery = courier.post(json, to, "Judgment")
-    refresh()
-    return "Judgment sent to " .. safeText(row.entry.character) .. ". Record it in the Black Ledger."
+        return "Judgment sent to " .. safeText(row.entry.character) .. ". Record it in the Black Ledger."
+    end, {allowRepeat = true})
 end)
 views.deeds.witnesses = action(views.deeds, 430, 140, "Ask witnesses", function()
-    assert(courier, "Not ready yet. Try again in a moment.")
-    assert(myRank() == "Inner Council", "Only Inner Council asks witnesses")
-    local row = petitionRows()[deedIndex]
-    assert(row, "Select a deed in the list first")
-    local okP, p = pcall(ns.decode, row.entry.json or "")
-    local asked = 0
-    local _, charKey = ns.rosterEntry(roster, row.entry.character)
-    for _, item in ipairs(okP and ns.parseLogLines(p.evidence) or {}) do
-        if not ns.witnessSharedDetail or ns.witnessSharedDetail(item.detail) then
-            for _, name in ipairs(item.with) do
-                local _, nameKey = ns.rosterEntry(roster, name)
-                if not ns.sameName(name, row.entry.character) and not (charKey and nameKey and charKey == nameKey) then
-                    courier.post(ns.buildWitnessQuery(row.entry.character, item, me), {[name] = true}, "Witness question")
-                    asked = asked + 1
+    return G.guardedRun("deeds", petitionRows(), deedIndex, G.rowKey, refresh, function(row)
+        local gen = G.picks and G.picks.deeds and G.picks.deeds.gen
+        G.actedBtn = G.actedBtn or {}
+        local prev = G.actedBtn[views.deeds.witnesses]
+        if prev and prev.key == row.key and prev.gen == gen then return "" end
+        assert(courier, "Not ready yet. Try again in a moment.")
+        assert(myRank() == "Inner Council", "Only Inner Council asks witnesses")
+        assert(row, "Select a deed in the list first")
+        local okP, p = pcall(ns.decode, row.entry.json or "")
+        local asked = 0
+        local _, charKey = ns.rosterEntry(roster, row.entry.character)
+        for _, item in ipairs(okP and ns.parseLogLines(p.evidence) or {}) do
+            if not ns.witnessSharedDetail or ns.witnessSharedDetail(item.detail) then
+                for _, name in ipairs(item.with) do
+                    local _, nameKey = ns.rosterEntry(roster, name)
+                    if not ns.sameName(name, row.entry.character) and not (charKey and nameKey and charKey == nameKey) then
+                        courier.post(ns.buildWitnessQuery(row.entry.character, item, me), {[name] = true}, "Witness question")
+                        asked = asked + 1
+                    end
                 end
             end
         end
-    end
-    assert(asked > 0, "The evidence names no guild witnesses to ask")
-    return asked .. " question(s) sent. Each witness's addon answers from its own log while they are online."
+        assert(asked > 0, "The evidence names no guild witnesses to ask")
+        G.actedBtn[views.deeds.witnesses] = {key = row.key, gen = gen}
+        return asked .. " question(s) sent. Each witness's addon answers from its own log while they are online."
+    end, {allowRepeat = true})
 end)
 
 views.deeds.credit = action(views.deeds, 430, 140, "Authorize Favor", function()
-    assert(courier, "Not ready yet. Try again in a moment.")
-    assert(myRank() == "Inner Council", "Only Inner Council authorizes Favor")
-    local row = petitionRows()[deedIndex]
-    assert(row and row.entry.status == "Verified", "Verify the deed first")
-    db.creditsIssued = db.creditsIssued or {}
-    assert(not db.creditsIssued[row.key] and not row.entry.credit, "Favor for this deed was already authorized")
-    assert(not row.entry.creditProposed, "This Favor is already awaiting seals")
-    local _, plan = ns.approvedPlan(db, row.entry.character, row.entry.rank)
-    local picked = plan and (plan.mandatoryPicks == true) or (not plan and ns.pathPicked(db, ns.decode(row.entry.judgment).petition.draftId))
-    local json = ns.buildCredit(row.entry.judgment, {reference = G.refText(deedReference, row.entry.character), reviewer = me, picks = picked})
-    propose(json, {[ns.shortName(row.entry.character)] = true}, "Favor")
-    if not row.entry.credit then row.entry.creditProposed = true end
-    deedReference:SetText("")
-    refresh()
-    return sealMessage("Favor for " .. safeText(row.entry.character)) .. " It counts once."
+    return G.guardedRun("deeds", petitionRows(), deedIndex, G.rowKey, refresh, function(row)
+        assert(courier, "Not ready yet. Try again in a moment.")
+        assert(myRank() == "Inner Council", "Only Inner Council authorizes Favor")
+        assert(row and row.entry.status == "Verified", "Verify the deed first")
+        if rawget(deedReference, "reviewKey") ~= nil then G.reviewCheck(deedReference, "deedsRef", G.reviewOwner(row)) end
+        db.creditsIssued = db.creditsIssued or {}
+        assert(not db.creditsIssued[row.key] and not row.entry.credit, "Favor for this deed was already authorized")
+        assert(not row.entry.creditProposed, "This Favor is already awaiting seals")
+        local _, plan = ns.approvedPlan(db, row.entry.character, row.entry.rank)
+        local picked = plan and (plan.mandatoryPicks == true) or (not plan and ns.pathPicked(db, ns.decode(row.entry.judgment).petition.draftId))
+        local json = ns.buildCredit(row.entry.judgment, {reference = G.refText(deedReference, row.entry.character), reviewer = me, picks = picked})
+        propose(json, {[ns.shortName(row.entry.character)] = true}, "Favor")
+        if not row.entry.credit then row.entry.creditProposed = true end
+        deedReference:SetText("")
+        refresh()
+        return sealMessage("Favor for " .. safeText(row.entry.character)) .. " It counts once."
+    end, {allowRepeat = true})
 end)
-action(views.ranks, 0, 64, "Previous", function() rankIndex = rankIndex - 1; rankConfirmed = false; refresh() end)
-action(views.ranks, 68, 52, "Next", function() rankIndex = rankIndex + 1; rankConfirmed = false; refresh() end)
+function G.rankPickId(r) return r.name .. " " .. r.rank end
+action(views.ranks, 0, 64, "Previous", function() G.userPick("ranks"); rankIndex = rankIndex - 1; rankConfirmed = false; refresh() end)
+action(views.ranks, 68, 52, "Next", function() G.userPick("ranks"); rankIndex = rankIndex + 1; rankConfirmed = false; refresh() end)
 views.ranks.confirm = action(views.ranks, 124, 160, "I checked this: no", function()
-    rankConfirmed = not rankConfirmed
-    refresh()
-    return rankConfirmed and "You confirmed the listed items in the Black Ledger." or ""
+    return G.guardedRun("ranks", rankRows(), rankIndex, G.rankPickId, refresh, function()
+        rankConfirmed = not rankConfirmed
+        refresh()
+        return rankConfirmed and "You confirmed the listed items in the Black Ledger." or ""
+    end, {allowRepeat = true})
 end)
 views.ranks.admit = action(views.ranks, 288, 160, "Admit as Initiate", function()
-    assert(courier, "Not ready yet. Try again in a moment.")
-    assert(myRank() == "Inner Council", "Only Inner Council admits Recruits")
-    local row = rankRows()[rankIndex]
-    assert(row and row.rank == "Recruit", "Choose a Recruit")
-    assert(not G.rankWaiting(row.name), "This is already recorded and waits for seals. See Seals")
-    sendRankRecord(ns.buildAdmission({character = row.name, reviewer = me, reference = G.refText(rankReference, row.name)}), row.name)
-    return G.rankSaid(row.name, "Initiate")
+    return G.guardedRun("ranks", rankRows(), rankIndex, G.rankPickId, refresh, function(row)
+        assert(courier, "Not ready yet. Try again in a moment.")
+        assert(myRank() == "Inner Council", "Only Inner Council admits Recruits")
+        assert(row and row.rank == "Recruit", "Choose a Recruit")
+        assert(not G.rankWaiting(row.name), "This is already recorded and waits for seals. See Seals")
+        local owner = tostring(row.name) .. ":" .. tostring(row.rank)
+        G.reviewCheck(rankReference, "ranks", owner)
+        sendRankRecord(ns.buildAdmission({character = row.name, reviewer = me, reference = G.refText(rankReference, row.name)}), row.name)
+        if db and db.typed then db.typed["review:ranks:" .. owner] = nil end
+        return G.rankSaid(row.name, "Initiate")
+    end)
 end)
 -- 0.253.0: a record that still waits for seals admits nobody, so the guild rank is not to be changed yet.
 function G.rankSaid(name, rank)
@@ -6505,17 +6532,25 @@ function G.rankWaiting(name)
     return false
 end
 views.ranks.promote = action(views.ranks, 288, 160, "Record promotion", function()
-    assert(courier, "Not ready yet. Try again in a moment.")
-    assert(myRank() == "Inner Council", "Only Inner Council promotes")
-    local row = rankRows()[rankIndex]
-    assert(row and (row.rank == "Initiate" or row.rank == "Squire"), "Choose an Initiate or Squire")
-    assert(not G.rankWaiting(row.name), "This is already recorded and waits for seals. See Seals")
-    assert(ns.councilReadiness(db, row.name, row.rank).ready, "The list above shows a requirement that is not met yet")
-    assert(rankConfirmed, "Read the list above, then select I checked this")
-    local mentor = row.rank == "Initiate" and G.knightTyped(rankMentor:GetText()) or nil
-    sendRankRecord(ns.buildPromotion({character = row.name, from = row.rank, mentor = mentor, reviewer = me,
-        reference = G.refText(rankReference, row.name)}), row.name, mentor)
-    return G.rankSaid(row.name, ns.NEXT_RANK[row.rank])
+    return G.guardedRun("ranks", rankRows(), rankIndex, G.rankPickId, refresh, function(row)
+        assert(courier, "Not ready yet. Try again in a moment.")
+        assert(myRank() == "Inner Council", "Only Inner Council promotes")
+        assert(row and (row.rank == "Initiate" or row.rank == "Squire"), "Choose an Initiate or Squire")
+        assert(not G.rankWaiting(row.name), "This is already recorded and waits for seals. See Seals")
+        local owner = tostring(row.name) .. ":" .. tostring(row.rank)
+        G.reviewCheck(rankReference, "ranks", owner)
+        G.reviewCheck(rankMentor, "ranksmentor", owner)
+        assert(ns.councilReadiness(db, row.name, row.rank).ready, "The list above shows a requirement that is not met yet")
+        assert(rankConfirmed, "Read the list above, then select I checked this")
+        local mentor = row.rank == "Initiate" and G.knightTyped(rankMentor:GetText()) or nil
+        sendRankRecord(ns.buildPromotion({character = row.name, from = row.rank, mentor = mentor, reviewer = me,
+            reference = G.refText(rankReference, row.name)}), row.name, mentor)
+        if db and db.typed then
+            db.typed["review:ranks:" .. owner] = nil
+            db.typed["review:ranksmentor:" .. owner] = nil
+        end
+        return G.rankSaid(row.name, ns.NEXT_RANK[row.rank])
+    end)
 end)
 
 -- Epic Quest actions (Mentor and Squire)
@@ -6568,59 +6603,63 @@ views.epic.offer = action(views.epic, 378, 150, "Send offering", function()
 end)
 
 -- Epic Trials actions (Inner Council)
-action(views.trials, 0, 64, "Previous", function() trialIndex = trialIndex - 1; refresh() end)
-action(views.trials, 68, 52, "Next", function() trialIndex = trialIndex + 1; refresh() end)
+action(views.trials, 0, 64, "Previous", function() G.userPick("trials"); trialIndex = trialIndex - 1; refresh() end)
+action(views.trials, 68, 52, "Next", function() G.userPick("trials"); trialIndex = trialIndex + 1; refresh() end)
 views.trials.outcome = action(views.trials, 124, 168, "Decision: Approved", function()
     trialOutcome = trialOutcome % 3 + 1
     refresh()
 end)
 action(views.trials, 296, 130, "Send to Squire", function()
-    assert(courier, "Not ready yet. Try again in a moment.")
-    assert(myRank() == "Inner Council", "Only Inner Council decides Epic Quests")
-    local row = trialRows()[trialIndex]
-    assert(row, "Select an Epic Quest first")
-    local owner = tostring(row.entry.character or "") .. ":" .. tostring(row.draftId)
-    G.reviewCheck(trialNotes, "trials", owner)
-    G.reviewCheck(trialReference, "trialsRef", owner)
-    local offered = G.trialOffered(row.entry)
-    local choices = offered and {"Verified", "Revision required", "Rejected"} or {"Approved", "Revision required", "Rejected"}
-    local okKept, keptReview = pcall(ns.decode, row.entry.review or "")
-    G.undoCheck(offered and row.entry.status or okKept and type(keptReview) == "table" and keptReview.status or row.entry.status, choices[trialOutcome],
-        row.entry.credit or row.entry.creditProposed or db.creditsIssued and db.creditsIssued["epic|" .. row.draftId], "Epic Quest")
-    local input = {outcome = choices[trialOutcome], reviewer = me, reference = G.refText(trialReference, row.entry.character), notes = trialNotes:GetText()}
-    if offered then assert(type(row.entry.petition) == "string", "The Squire's offering has not arrived here yet")
-    else assert(type(row.entry.customization) == "string", "The Mentor's chapters have not arrived here yet") end
-    local json = offered and ns.buildEpicJudgment(row.entry.petition, input) or ns.buildEpicReview(row.entry.customization, input)
-    local members = {[ns.shortName(row.entry.character)] = true}
-    if row.entry.mentor then members[row.entry.mentor] = true end
-    trialNotes:SetText("")
-    trialReference:SetText("")
-    if ns.needsSeals(ns.decode(json)) then
-        propose(json, members, "Epic Quest")
+    return G.guardedRun("trials", trialRows(), trialIndex, function(r) return r.draftId end, refresh, function(row)
+        assert(courier, "Not ready yet. Try again in a moment.")
+        assert(myRank() == "Inner Council", "Only Inner Council decides Epic Quests")
+        assert(row, "Select an Epic Quest first")
+        local owner = tostring(row.entry.character or "") .. ":" .. tostring(row.draftId)
+        G.reviewCheck(trialNotes, "trials", owner)
+        if rawget(trialReference, "reviewKey") ~= nil then G.reviewCheck(trialReference, "trialsRef", owner) end
+        local offered = G.trialOffered(row.entry)
+        local choices = offered and {"Verified", "Revision required", "Rejected"} or {"Approved", "Revision required", "Rejected"}
+        local okKept, keptReview = pcall(ns.decode, row.entry.review or "")
+        G.undoCheck(offered and row.entry.status or okKept and type(keptReview) == "table" and keptReview.status or row.entry.status, choices[trialOutcome],
+            row.entry.credit or row.entry.creditProposed or db.creditsIssued and db.creditsIssued["epic|" .. row.draftId], "Epic Quest")
+        local input = {outcome = choices[trialOutcome], reviewer = me, reference = G.refText(trialReference, row.entry.character), notes = trialNotes:GetText()}
+        if offered then assert(type(row.entry.petition) == "string", "The Squire's offering has not arrived here yet")
+        else assert(type(row.entry.customization) == "string", "The Mentor's chapters have not arrived here yet") end
+        local json = offered and ns.buildEpicJudgment(row.entry.petition, input) or ns.buildEpicReview(row.entry.customization, input)
+        local members = {[ns.shortName(row.entry.character)] = true}
+        if row.entry.mentor then members[row.entry.mentor] = true end
+        trialNotes:SetText("")
+        trialReference:SetText("")
+        if ns.needsSeals(ns.decode(json)) then
+            propose(json, members, "Epic Quest")
+            refresh()
+            return sealMessage((offered and "Verification" or "Approval") .. " of " .. safeText(row.entry.character) .. "'s Epic Quest")
+        end
+        ns.receiveEpic(db, json, ns.decode(json), me, me, roster)
+        local to = councilOthers()
+        for name in pairs(members) do if not ns.sameName(name, me) then to[name] = true end end
+        courier.post(json, to, "Epic Quest")
         refresh()
-        return sealMessage((offered and "Verification" or "Approval") .. " of " .. safeText(row.entry.character) .. "'s Epic Quest")
-    end
-    ns.receiveEpic(db, json, ns.decode(json), me, me, roster)
-    local to = councilOthers()
-    for name in pairs(members) do if not ns.sameName(name, me) then to[name] = true end end
-    courier.post(json, to, "Epic Quest")
-    refresh()
-    return (offered and "Judgment" or "Decision") .. " sent to " .. safeText(row.entry.character) .. ". Record it in the Black Ledger."
+        return (offered and "Judgment" or "Decision") .. " sent to " .. safeText(row.entry.character) .. ". Record it in the Black Ledger."
+    end, {allowRepeat = true})
 end)
 views.trials.credit = action(views.trials, 430, 170, "Authorize 100 Favor", function()
-    assert(courier, "Not ready yet. Try again in a moment.")
-    assert(myRank() == "Inner Council", "Only Inner Council authorizes Favor")
-    local row = trialRows()[trialIndex]
-    assert(row and row.entry.status == "Verified", "Verify the Epic Quest first")
-    db.creditsIssued = db.creditsIssued or {}
-    assert(not row.entry.credit and not db.creditsIssued["epic|" .. row.draftId], "The Epic Quest's Favor was already authorized")
-    assert(not row.entry.creditProposed, "This Favor is already awaiting seals")
-    local json = ns.buildEpicCredit(row.entry.judgment, {reviewer = me, reference = G.refText(trialReference, row.entry.character)})
-    propose(json, {[ns.shortName(row.entry.character)] = true}, "Epic Favor")
-    if not row.entry.credit then row.entry.creditProposed = true end
-    trialReference:SetText("")
-    refresh()
-    return sealMessage("100 Favor for " .. safeText(row.entry.character) .. "'s Epic Quest") .. " It counts once."
+    return G.guardedRun("trials", trialRows(), trialIndex, function(r) return r.draftId end, refresh, function(row)
+        assert(courier, "Not ready yet. Try again in a moment.")
+        assert(myRank() == "Inner Council", "Only Inner Council authorizes Favor")
+        assert(row and row.entry.status == "Verified", "Verify the Epic Quest first")
+        local owner = tostring(row.entry.character or "") .. ":" .. tostring(row.draftId)
+        if rawget(trialReference, "reviewKey") ~= nil then G.reviewCheck(trialReference, "trialsRef", owner) end
+        db.creditsIssued = db.creditsIssued or {}
+        assert(not row.entry.credit and not db.creditsIssued["epic|" .. row.draftId], "The Epic Quest's Favor was already authorized")
+        assert(not row.entry.creditProposed, "This Favor is already awaiting seals")
+        local json = ns.buildEpicCredit(row.entry.judgment, {reviewer = me, reference = G.refText(trialReference, row.entry.character)})
+        propose(json, {[ns.shortName(row.entry.character)] = true}, "Epic Favor")
+        if not row.entry.credit then row.entry.creditProposed = true end
+        trialReference:SetText("")
+        refresh()
+        return sealMessage("100 Favor for " .. safeText(row.entry.character) .. "'s Epic Quest") .. " It counts once."
+    end, {allowRepeat = true})
 end)
 
 -- Chronicle actions (members)
@@ -6774,8 +6813,8 @@ views.chronicles.share = action(views.chronicles, 382, 150, "Share feedback", fu
     refresh()
     return "Feedback no longer shared with " .. safeText(row.entry.character) .. " for new comments."
 end)
-action(views.operations, 0, 64, "Previous", function() opIndex = opIndex - 1; refresh() end)
-action(views.operations, 68, 52, "Next", function() opIndex = opIndex + 1; refresh() end)
+action(views.operations, 0, 64, "Previous", function() G.userPick("operations"); if G.actedBtn then G.actedBtn[views.operations.advance] = nil end; opIndex = opIndex - 1; refresh() end)
+action(views.operations, 68, 52, "Next", function() G.userPick("operations"); if G.actedBtn then G.actedBtn[views.operations.advance] = nil end; opIndex = opIndex + 1; refresh() end)
 views.operations.campaignName = action(views.operations, 124, 220, "Campaign", function()
     G.pickList("Campaign", "One of the six Grand Campaigns", ns.CAMPAIGNS, ns.CAMPAIGNS[newCampaign], function(_, i) newCampaign = i end)
 end)
@@ -6801,82 +6840,91 @@ views.operations.quest = action(views.operations, 124, 220, "Quest", function()
     refresh()
 end)
 views.operations.advance = action(views.operations, 348, 136, "Advance", function()
-    assert(courier, "Not ready yet. Try again in a moment.")
-    assert(myRank() == "Inner Council", "Only Inner Council advances campaigns")
-    local row = opRow()
-    assert(row, "Choose a campaign")
-    local json, state = ns.advanceOperation(row.op.json, {reviewer = me, reference = G.refText(UDLBlackLedgerOpReference, "Campaign")})
-    ns.receiveCampaign(db, json, ns.decode(json), me, me, roster)
-    local everyone = {}
-    for name in pairs(roster) do if not ns.sameName(name, me) then everyone[name] = true end end
-    courier.post(json, everyone, "Campaign")
-    UDLBlackLedgerOpReference:SetText("")
-    refresh()
-    return safeText(row.op.campaign) .. " is now " .. state .. "."
+    return G.guardedRun("operations", operationRows(), opIndex, G.rowKey, refresh, function(row)
+        local gen = G.picks and G.picks.operations and G.picks.operations.gen
+        G.actedBtn = G.actedBtn or {}
+        local prev = G.actedBtn[views.operations.advance]
+        if prev and prev.key == row.key and prev.gen == gen then return "" end
+        assert(courier, "Not ready yet. Try again in a moment.")
+        assert(myRank() == "Inner Council", "Only Inner Council advances campaigns")
+        assert(row, "Choose a campaign")
+        local json, state = ns.advanceOperation(row.op.json, {reviewer = me, reference = G.refText(UDLBlackLedgerOpReference, "Campaign")})
+        ns.receiveCampaign(db, json, ns.decode(json), me, me, roster)
+        local everyone = {}
+        for name in pairs(roster) do if not ns.sameName(name, me) then everyone[name] = true end end
+        courier.post(json, everyone, "Campaign")
+        UDLBlackLedgerOpReference:SetText("")
+        G.actedBtn[views.operations.advance] = {key = row.key, gen = gen}
+        refresh()
+        return safeText(row.op.campaign) .. " is now " .. state .. "."
+    end, {allowRepeat = true})
 end)
 views.operations.assign = action(views.operations, 488, 100, "Assign", function()
-    assert(courier, "Not ready yet. Try again in a moment.")
-    assert(myRank() == "Inner Council", "Only Inner Council assigns campaign quests")
-    local row = opRow()
-    assert(row, "Choose a campaign")
-    -- 0.253.0: the name as the roster writes it, or the assignment never reaches the member.
-    local member = G.peopleName(UDLBlackLedgerOpMember:GetText()) or ""
-    local rank = memberRank(member)
-    assert(rank == "Initiate" or rank == "Squire", "Enter an Initiate or Squire in the guild")
-    local quests = ns.campaignQuests(row.op.campaign, rank)
-    campaignQuestIndex = math.max(1, math.min(campaignQuestIndex, math.max(1, #quests)))
-    local questId = assert(quests[campaignQuestIndex], "No campaign quest for that rank")
-    local json = ns.buildAssignment(row.op.json, {character = member, rank = rank, questId = questId, reviewer = me, reference = G.refText(UDLBlackLedgerOpReference, "Campaign")})
-    local record = ns.decode(json)
-    ns.receiveCampaign(db, json, record, me, me, roster)
-    local to = councilOthers()
-    if not ns.sameName(member, me) then to[ns.shortName(member)] = true end
-    if not ns.sameName(record.leader, me) then to[record.leader] = true end
-    courier.post(json, to, "Assignment")
-    refresh()
-    return safeText(ns.catalog[questId].name) .. " assigned to " .. safeText(member) .. "."
+    return G.guardedRun("operations", operationRows(), opIndex, G.rowKey, refresh, function(row)
+        assert(courier, "Not ready yet. Try again in a moment.")
+        assert(myRank() == "Inner Council", "Only Inner Council assigns campaign quests")
+        assert(row, "Choose a campaign")
+        -- 0.253.0: the name as the roster writes it, or the assignment never reaches the member.
+        local member = G.peopleName(UDLBlackLedgerOpMember:GetText()) or ""
+        local rank = memberRank(member)
+        assert(rank == "Initiate" or rank == "Squire", "Enter an Initiate or Squire in the guild")
+        local quests = ns.campaignQuests(row.op.campaign, rank)
+        campaignQuestIndex = math.max(1, math.min(campaignQuestIndex, math.max(1, #quests)))
+        local questId = assert(quests[campaignQuestIndex], "No campaign quest for that rank")
+        local json = ns.buildAssignment(row.op.json, {character = member, rank = rank, questId = questId, reviewer = me, reference = G.refText(UDLBlackLedgerOpReference, "Campaign")})
+        local record = ns.decode(json)
+        ns.receiveCampaign(db, json, record, me, me, roster)
+        local to = councilOthers()
+        if not ns.sameName(member, me) then to[ns.shortName(member)] = true end
+        if not ns.sameName(record.leader, me) then to[record.leader] = true end
+        courier.post(json, to, "Assignment")
+        refresh()
+        return safeText(ns.catalog[questId].name) .. " assigned to " .. safeText(member) .. "."
+    end, {allowRepeat = true})
 end)
-action(views.cdeeds, 0, 64, "Previous", function() cdeedIndex = cdeedIndex - 1; refresh() end)
-action(views.cdeeds, 68, 52, "Next", function() cdeedIndex = cdeedIndex + 1; refresh() end)
+action(views.cdeeds, 0, 64, "Previous", function() G.userPick("cdeeds"); cdeedIndex = cdeedIndex - 1; refresh() end)
+action(views.cdeeds, 68, 52, "Next", function() G.userPick("cdeeds"); cdeedIndex = cdeedIndex + 1; refresh() end)
 views.cdeeds.outcome = action(views.cdeeds, 124, 168, "Judgment: Verified", function() cdeedOutcome = cdeedOutcome % 3 + 1; refresh() end)
 action(views.cdeeds, 296, 200, "Send campaign judgment", function()
-    assert(courier, "Not ready yet. Try again in a moment.")
-    assert(myRank() == "Inner Council", "Only Inner Council judges campaign deeds")
-    local row = cdeedRow()
-    assert(row, "Select a campaign deed first")
-    local outcomes = {"Verified", "Revision required", "Rejected"}
-    G.undoCheck(row.deed.status, outcomes[cdeedOutcome], row.deed.credit or row.deed.creditProposed or db.creditsIssued and db.creditsIssued["campaign|" .. row.key], "campaign deed")
-    assert(type(row.deed.petition) == "string", "The member's petition has not arrived here yet")
-    local json = ns.buildCampaignJudgment(row.deed.petition, row.deed.testimony, {outcome = outcomes[cdeedOutcome], reviewer = me,
-        reference = G.refText(UDLBlackLedgerCDeedReference, row.deed.character), notes = UDLBlackLedgerCDeedNotes:GetText()})
-    local members = {[ns.shortName(row.deed.character)] = true, [row.deed.leader] = true}
-    UDLBlackLedgerCDeedNotes:SetText("")
-    if ns.needsSeals(ns.decode(json)) then
-        propose(json, members, "Campaign judgment")
+    return G.guardedRun("cdeeds", deedRowsWhere(function(d) return d.petition ~= nil end), cdeedIndex, G.rowKey, refresh, function(row)
+        assert(courier, "Not ready yet. Try again in a moment.")
+        assert(myRank() == "Inner Council", "Only Inner Council judges campaign deeds")
+        assert(row, "Select a campaign deed first")
+        local outcomes = {"Verified", "Revision required", "Rejected"}
+        G.undoCheck(row.deed.status, outcomes[cdeedOutcome], row.deed.credit or row.deed.creditProposed or db.creditsIssued and db.creditsIssued["campaign|" .. row.key], "campaign deed")
+        assert(type(row.deed.petition) == "string", "The member's petition has not arrived here yet")
+        local json = ns.buildCampaignJudgment(row.deed.petition, row.deed.testimony, {outcome = outcomes[cdeedOutcome], reviewer = me,
+            reference = G.refText(UDLBlackLedgerCDeedReference, row.deed.character), notes = UDLBlackLedgerCDeedNotes:GetText()})
+        local members = {[ns.shortName(row.deed.character)] = true, [row.deed.leader] = true}
+        UDLBlackLedgerCDeedNotes:SetText("")
+        if ns.needsSeals(ns.decode(json)) then
+            propose(json, members, "Campaign judgment")
+            refresh()
+            return sealMessage("Verification of " .. safeText(row.deed.character) .. "'s campaign deed")
+        end
+        ns.receiveCampaign(db, json, ns.decode(json), me, me, roster)
+        local to = councilOthers()
+        for name in pairs(members) do if not ns.sameName(name, me) then to[name] = true end end
+        courier.post(json, to, "Campaign judgment")
         refresh()
-        return sealMessage("Verification of " .. safeText(row.deed.character) .. "'s campaign deed")
-    end
-    ns.receiveCampaign(db, json, ns.decode(json), me, me, roster)
-    local to = councilOthers()
-    for name in pairs(members) do if not ns.sameName(name, me) then to[name] = true end end
-    courier.post(json, to, "Campaign judgment")
-    refresh()
-    return "Judgment sent to " .. safeText(row.deed.character) .. ". Record it in the Black Ledger."
+        return "Judgment sent to " .. safeText(row.deed.character) .. ". Record it in the Black Ledger."
+    end, {allowRepeat = true})
 end)
 views.cdeeds.credit = action(views.cdeeds, 500, 210, "Authorize Campaign Favor", function()
-    assert(courier, "Not ready yet. Try again in a moment.")
-    assert(myRank() == "Inner Council", "Only Inner Council authorizes Favor")
-    local row = cdeedRow()
-    assert(row and row.deed.status == "Verified", "Verify the campaign deed first")
-    db.creditsIssued = db.creditsIssued or {}
-    assert(not row.deed.credit and not db.creditsIssued["campaign|" .. row.key], "This Campaign Favor was already authorized")
-    assert(not row.deed.creditProposed, "This Campaign Favor is already awaiting seals")
-    local json = ns.buildCampaignCredit(row.deed.judgment, {reviewer = me, reference = G.refText(UDLBlackLedgerCDeedReference, row.deed.character)})
-    propose(json, {[ns.shortName(row.deed.character)] = true}, "Campaign Favor")
-    if not row.deed.credit then row.deed.creditProposed = true end
-    UDLBlackLedgerCDeedReference:SetText("")
-    refresh()
-    return sealMessage("Campaign Favor for " .. safeText(row.deed.character)) .. " It counts once."
+    return G.guardedRun("cdeeds", deedRowsWhere(function(d) return d.petition ~= nil end), cdeedIndex, G.rowKey, refresh, function(row)
+        assert(courier, "Not ready yet. Try again in a moment.")
+        assert(myRank() == "Inner Council", "Only Inner Council authorizes Favor")
+        assert(row and row.deed.status == "Verified", "Verify the campaign deed first")
+        db.creditsIssued = db.creditsIssued or {}
+        assert(not row.deed.credit and not db.creditsIssued["campaign|" .. row.key], "This Campaign Favor was already authorized")
+        assert(not row.deed.creditProposed, "This Campaign Favor is already awaiting seals")
+        local json = ns.buildCampaignCredit(row.deed.judgment, {reviewer = me, reference = G.refText(UDLBlackLedgerCDeedReference, row.deed.character)})
+        propose(json, {[ns.shortName(row.deed.character)] = true}, "Campaign Favor")
+        if not row.deed.credit then row.deed.creditProposed = true end
+        UDLBlackLedgerCDeedReference:SetText("")
+        refresh()
+        return sealMessage("Campaign Favor for " .. safeText(row.deed.character)) .. " It counts once."
+    end, {allowRepeat = true})
 end)
 action(views.witness, 0, 64, "Previous", function() witnessIndex = witnessIndex - 1; refresh() end)
 action(views.witness, 68, 52, "Next", function() witnessIndex = witnessIndex + 1; refresh() end)
@@ -7332,22 +7380,22 @@ for _, r in ipairs({{"Weighted score", {{"weighted", "calc"}}}, {"Serious unreso
     {"Notes", {{"notes", "multi", 46}}}}) do table.insert(G.FORMS.evaluation.rows, r) end
 
 -- Seal actions
-action(views.seals, 0, 64, "Previous", function() sealIndex = sealIndex - 1; refresh() end)
-action(views.seals, 68, 52, "Next", function() sealIndex = sealIndex + 1; refresh() end)
+action(views.seals, 0, 64, "Previous", function() G.userPick("seals"); sealIndex = sealIndex - 1; refresh() end)
+action(views.seals, 68, 52, "Next", function() G.userPick("seals"); sealIndex = sealIndex + 1; refresh() end)
 views.seals.seal = action(views.seals, 124, 120, "Seal", function()
-    local row = ns.pendingSeals(db)[sealIndex]
-    assert(row, "Select a line in the list first")
-    local msg = G.sealRow(row)
-    refresh()
-    return msg
+    return G.guardedRun("seals", ns.pendingSeals(db), sealIndex, G.rowKey, refresh, function(row)
+        local msg = G.sealRow(row)
+        refresh()
+        return msg
+    end)
 end)
 -- 0.254.0 (owner, Decide 198): the member who proposed it may withdraw it while a seal is still missing.
 views.seals.withdraw = action(views.seals, 556, 140, "Withdraw proposal", function()
-    local row = ns.pendingSeals(db)[sealIndex]
-    assert(row, "Select a line in the list first")
-    local msg = G.sealWithdraw(row)
-    refresh()
-    return msg
+    return G.guardedRun("seals", ns.pendingSeals(db), sealIndex, G.rowKey, refresh, function(row)
+        local msg = G.sealWithdraw(row)
+        refresh()
+        return msg
+    end)
 end)
 views.seals.withdraw:Hide()
 -- 0.128.0 (owner, Decide row 150): seal every record still waiting on you. Each seal is your own act, two rounds kept.
@@ -7370,18 +7418,20 @@ action(views.seals, 248, 150, "Propose seat list", views.seals.seatList)
 action(views.mentornotes, 0, 64, "Previous", function() noteIndex = noteIndex - 1; refresh() end)
 action(views.mentornotes, 68, 52, "Next", function() noteIndex = noteIndex + 1; refresh() end)
 action(views.council, 466, 150, "Share Mentor note", function()
-    assert(courier, "Not ready yet. Try again in a moment.")
-    assert(myRank() == "Inner Council", "Only Inner Council shares Mentor notes")
-    local row = entries("asCouncil")[councilIndex]
-    assert(row and row.entry.note, "This Path has no Mentor note")
-    local share = ns.noteShare(row.entry)
-    assert(not share.approved and not share.proposed, "Sharing this note is already approved or awaiting seals")
-    local json = ns.buildNoteApproval(row.entry.note, me, G.refText(referenceInput, row.entry.character))
-    propose(json, {[ns.shortName(row.entry.character)] = true}, "Note sharing")
-    if not share.approved then share.proposed = true end
-    referenceInput:SetText("")
-    refresh()
-    return sealMessage("Sharing the Mentor note with " .. safeText(row.entry.character)) .. " The Mentor must also allow it."
+    return G.guardedRun("council", entries("asCouncil"), councilIndex, G.rowKey, refresh, function(row)
+        assert(courier, "Not ready yet. Try again in a moment.")
+        assert(myRank() == "Inner Council", "Only Inner Council shares Mentor notes")
+        assert(row and row.entry.note, "This Path has no Mentor note")
+        if rawget(referenceInput, "reviewKey") ~= nil then G.reviewCheck(referenceInput, "councilRef", G.reviewOwner(row)) end
+        local share = ns.noteShare(row.entry)
+        assert(not share.approved and not share.proposed, "Sharing this note is already approved or awaiting seals")
+        local json = ns.buildNoteApproval(row.entry.note, me, G.refText(referenceInput, row.entry.character))
+        propose(json, {[ns.shortName(row.entry.character)] = true}, "Note sharing")
+        if not share.approved then share.proposed = true end
+        referenceInput:SetText("")
+        refresh()
+        return sealMessage("Sharing the Mentor note with " .. safeText(row.entry.character)) .. " The Mentor must also allow it."
+    end, {allowRepeat = true})
 end)
 
 -- Mentor actions
@@ -8863,7 +8913,12 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
     end
     if event == "LOOT_OPENED" then pcall(G.ntLootOpen); return end
     if event == "CHAT_MSG_LOOT" then pcall(G.onGearLoot, loaded); pcall(G.rlLoot, loaded) end
-    if event == "CHAT_MSG_SYSTEM" then pcall(G.onSystemLine, loaded); return end
+    if event == "CHAT_MSG_SYSTEM" then
+        local before = G.cupMatch
+        pcall(G.onSystemLine, loaded)
+        if G.cupMatch ~= before and G.nav and G.nav.view == "duels" and frame and frame:IsShown() then G.refreshSoon() end
+        return
+    end
     if G.runEvents[event] then pcall(G.onRunEvent, event, loaded, text, channel, sender, ...) end
     if G.bountyEvents[event] then
         pcall(G.onBountyEvent, event, loaded)

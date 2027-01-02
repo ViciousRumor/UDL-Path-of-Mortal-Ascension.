@@ -2415,10 +2415,105 @@ function G.epicModern(row, epic, mentorMode, squireMode, count)
     return true
 end
 
+function G.ensureReviewBoxes()
+    if G.udlReviewBoxesWrapped then return end
+    G.udlReviewBoxesWrapped = true
+    local orig = G.isReviewBox
+    G.isReviewBox = function(box)
+        if orig and orig(box) then return true end
+        return box == mentorNote or box == G.askBox or box == commentEditor
+            or box == _G.UDLBlackLedgerOrderExamNote or box == _G.UDLBlackLedgerOrderMentorNote
+            or box == _G.UDLBlackLedgerActivityReport or box == G.rvAnswer
+    end
+end
+
+function G.guardStep(btn, key)
+    if not btn or btn.udlStepGuarded then return end
+    btn.udlStepGuarded = true
+    local orig = btn:GetScript("OnClick")
+    if not orig then return end
+    btn:SetScript("OnClick", function(self, a1, a2)
+        G.userPick(key)
+        return orig(self, a1, a2)
+    end)
+end
+
+function G.guardButton(btn, key, rowsFn, getIdx, setIdx, idFn, opts)
+    if not btn or btn.udlGuardWrapped then return end
+    btn.udlGuardWrapped = true
+    local orig = btn:GetScript("OnClick")
+    if not orig then return end
+    local o = type(opts) == "table" and opts or nil
+    btn:SetScript("OnClick", function(self, a1, a2)
+        local rows = rowsFn()
+        local idx = getIdx and getIdx() or 1
+        local last = G.picks and G.picks[key]
+        if o and o.btnGuard and last and last.id ~= nil then
+            G.actedBtn = G.actedBtn or {}
+            local prev = G.actedBtn[self]
+            if prev and prev.listKey == key and prev.key == last.id and prev.gen == last.gen then
+                return
+            end
+            if prev and prev.listKey == key and last.shifted and prev.key == last.fromId then
+                last.shifted = nil
+                return
+            end
+        end
+        local wantId = last and last.id
+        local wantGen = last and last.gen
+        local actOpts = (o and o.btnGuard) and {allowRepeat = true, quiet = o.quiet} or o
+        local ok, err = G.guardAction(key, rows, idx, idFn, refresh, function(row, at)
+            if setIdx then setIdx(at, row) end
+            if o and o.check then
+                local cok, cerr = pcall(o.check, row, at)
+                if not cok then
+                    if status and status.SetText then status:SetText(safeText(ns.plainError(cerr))) end
+                    return false
+                end
+            end
+            local origUndo = G.undoRun
+            local failed = false
+            G.undoRun = function(name, fn, how)
+                local uok, a, b, c, d = pcall(origUndo, name, fn, how)
+                if not uok then failed = true; error(a, 0) end
+                return a, b, c, d
+            end
+            local runOk, runErr = pcall(orig, self, a1, a2)
+            G.undoRun = origUndo
+            if not runOk then
+                if status and status.SetText then status:SetText(safeText(ns.plainError(runErr))) end
+                return false
+            end
+            if failed then return false end
+            if o and o.btnGuard and wantId ~= nil then
+                G.actedBtn = G.actedBtn or {}
+                G.actedBtn[self] = {listKey = key, key = wantId, gen = wantGen, at = G.pickNow()}
+            end
+        end, actOpts)
+        if not ok and err and status and status.SetText then
+            status:SetText(safeText(err))
+        end
+    end)
+end
+
+function G.findChildButton(parent, textLabel)
+    if not (parent and parent.GetChildren) then return nil end
+    for _, ch in ipairs({parent:GetChildren()}) do
+        if ch.GetText and ch:GetText() == textLabel then return ch end
+    end
+end
+
 function refreshEpic()
     local rows = epicRows()
     epicIndexSel = G.keepPick("epic", rows, epicIndexSel, function(r) return r.draftId end)
     local row = rows[epicIndexSel]
+    local function epicIdFn(r) return r.draftId end
+    local function setEpic(at) epicIndexSel = at end
+    G.guardStep(views.epic.prev, "epic")
+    G.guardStep(views.epic.next, "epic")
+    G.guardButton(views.epic.send, "epic", epicRows, function() return epicIndexSel end, setEpic, epicIdFn, {btnGuard = true})
+    G.guardButton(views.epic.offer, "epic", epicRows, function() return epicIndexSel end, setEpic, epicIdFn, {btnGuard = true})
+    G.guardButton(views.epic.frameNext, "epic", epicRows, function() return epicIndexSel end, setEpic, epicIdFn, {allowRepeat = true})
     local epic = row and db.epics and db.epics[row.draftId] or {}
     local mentorMode = row and not row.own
     local squireMode = row and row.own and (epic.status == "Approved" or ((epic.status == "Revision required" or epic.status == "Rejected") and (epic.petition or epic.judgment)))
@@ -2519,7 +2614,7 @@ end
 
 function refreshWitness()
     local rows = deedRowsWhere(function(d) return d.petition ~= nil and ns.sameName(d.leader, me) end)
-    witnessIndex = math.max(1, math.min(witnessIndex, #rows))
+    witnessIndex = G.keepPick("witness", rows, witnessIndex, G.rowKey)
     G.steps("witness", #rows)
     local row = rows[witnessIndex]
     views.witness.outcome:SetText("Testimony: " .. ns.TESTIMONY[witnessOutcome])
@@ -2529,7 +2624,7 @@ end
 
 function refreshMyCampaign()
     local rows = deedRowsWhere(function(d) return ns.sameName(d.character, me) and d.assignment ~= nil end)
-    myCampaignIndex = math.max(1, math.min(myCampaignIndex, #rows))
+    myCampaignIndex = G.keepPick("campaign", rows, myCampaignIndex, G.rowKey)
     G.steps("campaign", #rows)
     local row = rows[myCampaignIndex]
     -- 0.234.0: the campaigns, then every quest given to you as a row with its mark, then the open one,
@@ -3191,13 +3286,37 @@ function foldAction(view, x)
 end
 
 -- Grand Campaign actions
-function opRow() return operationRows()[opIndex] end
+function opRow()
+    local rows = operationRows()
+    if G.picks and G.picks.operations then
+        return (G.pickTarget("operations", rows, opIndex, G.rowKey))
+    end
+    return rows[opIndex]
+end
 
-function cdeedRow() return deedRowsWhere(function(d) return d.petition ~= nil end)[cdeedIndex] end
+function cdeedRow()
+    local rows = deedRowsWhere(function(d) return d.petition ~= nil end)
+    if G.picks and G.picks.cdeeds then
+        return (G.pickTarget("cdeeds", rows, cdeedIndex, G.rowKey))
+    end
+    return rows[cdeedIndex]
+end
 
-function witnessRow() return deedRowsWhere(function(d) return d.petition ~= nil and ns.sameName(d.leader, me) end)[witnessIndex] end
+function witnessRow()
+    local rows = deedRowsWhere(function(d) return d.petition ~= nil and ns.sameName(d.leader, me) end)
+    if G.picks and G.picks.witness then
+        return (G.pickTarget("witness", rows, witnessIndex, G.rowKey))
+    end
+    return rows[witnessIndex]
+end
 
-function myCampaignRow() return deedRowsWhere(function(d) return ns.sameName(d.character, me) and d.assignment ~= nil end)[myCampaignIndex] end
+function myCampaignRow()
+    local rows = deedRowsWhere(function(d) return ns.sameName(d.character, me) and d.assignment ~= nil end)
+    if G.picks and G.picks.campaign then
+        return (G.pickTarget("campaign", rows, myCampaignIndex, G.rowKey))
+    end
+    return rows[myCampaignIndex]
+end
 
 function G.journeyText(stage, rank)
     if stage == 1 then return "Tier 1 of 3: you walk with the guild. Inner Council admits Recruits as Initiates." end

@@ -107,16 +107,56 @@ end
 function G.keepPick(key, rows, index, id, gone)
     G.picks = G.picks or {}
     local last = G.picks[key]
-    if last and last.index == index and not (rows[index] and id(rows[index]) == last.id) then
+    local user = G.userPicked and G.userPicked[key]
+    if last and not user and last.index == index and not (rows[index] and id(rows[index]) == last.id) then
         local at
         for i, row in ipairs(rows) do if id(row) == last.id then at = i end end
         if at then index = at elseif gone then gone() end
     end
     index = math.max(1, math.min(index, #rows))
-    G.picks[key] = rows[index] and {index = index, id = id(rows[index])} or nil
+    local picked = rows[index] and id(rows[index]) or nil
+    G.pickMark(key, picked, index)
     return index
 end
 function G.rowKey(row) return row.key end
+
+function G.guardedRun(key, rows, index, idFn, refreshFn, actFn, opts)
+    local out
+    local ok, err = G.guardAction(key, rows, index, idFn, refreshFn, function(row, at)
+        local msg = actFn(row, at)
+        out = msg
+        return msg ~= false
+    end, opts)
+    if not ok then return err or "" end
+    return out or ""
+end
+
+function G.lsOpenByKey(key, rowsFn, matchFn, applyFn, box)
+    local rows = rowsFn()
+    for at, row in ipairs(rows) do
+        if matchFn(row) then
+            return G.lsOpenPage(key, function() G.userPick(key); applyFn(at, row) end, box)
+        end
+    end
+    refresh()
+    return "The list changed. Check your pick and click again."
+end
+
+function G.lsSealAct(wantKey, checkFn, actFn)
+    return function()
+        local hit
+        for _, current in ipairs(ns.pendingSeals(db)) do
+            if current.key == wantKey then hit = current; break end
+        end
+        if not (hit and checkFn(hit)) then
+            refresh()
+            error("The list changed. Check your pick and click again.", 0)
+        end
+        local msg = actFn(hit)
+        refresh()
+        return msg
+    end
+end
 
 function refreshCouncil()
     local rows = entries("asCouncil")
@@ -186,6 +226,9 @@ function refreshRanks()
     rankIndex = G.keepPick("ranks", rows, rankIndex, function(r) return r.name .. " " .. r.rank end, function() rankConfirmed = false end)
     G.steps("ranks", #rows)
     local row = rows[rankIndex]
+    local owner = row and (tostring(row.name) .. ":" .. tostring(row.rank)) or nil
+    G.draftField(rankReference, "ranks", owner)
+    G.draftField(rankMentor, "ranksmentor", owner)
     views.ranks.admit:SetShown(row and row.rank == "Recruit" or false)
     views.ranks.promote:SetShown(row and row.rank ~= "Recruit" or false)
     views.ranks.confirm:SetShown(row and row.rank ~= "Recruit" or false)
@@ -266,7 +309,10 @@ end
 function refreshOperations()
     local rows = operationRows()
     local total = #rows + 1
-    opIndex = math.max(1, math.min(opIndex, total))
+    local pickRows = {}
+    for i, r in ipairs(rows) do pickRows[i] = r end
+    pickRows[total] = {key = "__new__"}
+    opIndex = G.keepPick("operations", pickRows, opIndex, G.rowKey)
     G.steps("operations", total)
     local row = rows[opIndex]
     local isNew = row == nil
@@ -672,6 +718,7 @@ function G.startPractice(who)
     local P = {typed = G.typedNow(), real = {db = db, me = me, roster = roster, courier = courier, vow = G.vow}, roster = ns.practiceRoster(),
         dbs = {}, couriers = {}, wire = {}}
     G.practice = P
+    if G.clearPicks then G.clearPicks() end
     pcall(G.practiceShadow)
     G.practiceKeep(P)
     for _, c in ipairs(ns.PRACTICE_CAST) do
@@ -839,14 +886,21 @@ function G.lsSeals(key)
         for l in (ns.describeSeal(row.entry, roster) .. "\n"):gmatch("([^\n]*)\n") do if l:find("%S") then lines[#lines + 1] = safeText(l:gsub("^%s+", "")) end end
         local mine = sealedByMe(row.entry)
         local arch, officers = ns.sealCount(row.entry, roster)
-        local function open() return G.lsOpenPage(key, function() sealIndex = i end) end
+        local wantKey = row.key
+        local function open()
+            return G.lsOpenByKey(key, function() return ns.pendingSeals(db) end, function(r) return r.key == wantKey end, function(at) sealIndex = at end)
+        end
         local canSeal = G.hasSealSeat()
-        out[i] = {name = (table.remove(lines, 1) or ""):gsub(" %- ", ": ", 1), sub = (table.concat(lines, ". "):gsub("%.%. ", ". "):gsub(" %- ", ", ")), open = open, done = mine,
+        out[i] = {itemKey = wantKey, name = (table.remove(lines, 1) or ""):gsub(" %- ", ": ", 1), sub = (table.concat(lines, ". "):gsub("%.%. ", ". "):gsub(" %- ", ", ")), open = open, done = mine,
             chip = ("%d of %d seals"):format(math.min(arch, ns.SEALS.archLich) + math.min(officers, ns.SEALS.officers), need), mark = mine and "check" or "ring",
-            acts = (mine or not canSeal) and {{"Open", open}} or {{"Seal it", function() local msg = G.sealRow(row); refresh(); return msg end, "Seal"}}}
+            acts = (mine or not canSeal) and {{"Open", open}} or {{"Seal it", G.lsSealAct(wantKey, function(current)
+                return not sealedByMe(current.entry)
+            end, G.sealRow), "Seal"}}}
         -- 0.254.0 (owner, Decide 198): what I proposed, I may take back while a seal is missing.
         if ns.canWithdraw(row.entry, me, roster) then
-            out[i].acts = {{"Withdraw proposal", function() local msg = G.sealWithdraw(row); refresh(); return msg end}, {"Open", open}}
+            out[i].acts = {{"Withdraw proposal", G.lsSealAct(wantKey, function(current)
+                return ns.canWithdraw(current.entry, me, roster)
+            end, G.sealWithdraw)}, {"Open", open}}
         end
     end
     local adds = {}
@@ -869,10 +923,14 @@ function G.lsCouncil(key)
         local favor = 0
         for _, id in ipairs(ok and type(draft.electiveQuestIds) == "table" and draft.electiveQuestIds or {}) do favor = favor + (ns.catalog[id] and ns.catalog[id].favor or 0) end
         local _, seals = ns.pathSealLine(db, e.character, roster)
+        local wantKey = row.key
         local function open(pick, box)
-            return function() return G.lsOpenPage(key, function() councilIndex = i; if pick and not compact then outcomeIndex = pick end end, box) end
+            return function()
+                return G.lsOpenByKey(key, function() return entries("asCouncil") end, function(r) return r.key == wantKey end,
+                    function(at) councilIndex = at; if pick and not compact then outcomeIndex = pick end end, box)
+            end
         end
-        out[i] = {name = safeText(e.character) .. ", " .. safeText(e.rank), sub = ("%s. %d Favor planned"):format(ns.plural(n, "quest"), favor), open = open(),
+        out[i] = {itemKey = wantKey, name = safeText(e.character) .. ", " .. safeText(e.rank), sub = ("%s. %d Favor planned"):format(ns.plural(n, "quest"), favor), open = open(),
             chip = e.status and safeText(e.status) or (seals or 0) > 0 and (seals .. " of 3 seals") or "New", done = e.status and true or false,
             mark = e.status and "check" or "ring", acts = e.status and {{"Open", open()}} or {{"Send back", open(2, decisionNotes)}, {"Approve", open(1)}}}
     end
@@ -896,10 +954,14 @@ function G.lsDeeds(key)
                 if ok and type(x) == "table" and x.recommendation then said[#said + 1] = safeText(type(x.examiner) == "table" and x.examiner.knight or knight) .. ": " .. safeText(x.recommendation) end
             end
             table.sort(said)
+            local wantKey = row.key
             local function open(pick, box)
-                return function() return G.lsOpenPage(key, function() deedIndex = i; judgmentIndex = pick or judgmentIndex end, box) end
+                return function()
+                    return G.lsOpenByKey(key, petitionRows, function(r) return r.key == wantKey end,
+                        function(at) deedIndex = at; judgmentIndex = pick or judgmentIndex end, box)
+                end
             end
-            out[#out + 1] = {name = safeText(e.character) .. ", " .. name, open = open(), done = e.status and true or false, mark = e.status == "Verified" and "check" or not e.status and "ring",
+            out[#out + 1] = {itemKey = wantKey, name = safeText(e.character) .. ", " .. name, open = open(), done = e.status and true or false, mark = e.status == "Verified" and "check" or not e.status and "ring",
                 sub = (#said > 0 and table.concat(said, ". ") or "No Knight examined it yet") .. (q and (". " .. G.deedFavor(e) .. " Favor") or ""),
                 chip = e.status and (e.status == "Verified" and e.credit and "Favor given" or safeText(e.status)) or nil,
                 acts = e.status and {{"Open", open()}} or {{"Ask for a fix", open(2, deedNotes)}, {"Verify", open(1)}}}
@@ -913,11 +975,15 @@ function G.lsCampaignDeeds(key)
     local out = {}
     for i, row in ipairs(deedRowsWhere(function(d) return d.petition ~= nil end)) do
         local d = row.deed
+        local wantKey = row.key
         local function open(pick, box)
-            return function() return G.lsOpenPage(key, function() cdeedIndex = i; cdeedOutcome = pick or cdeedOutcome end, box) end
+            return function()
+                return G.lsOpenByKey(key, function() return deedRowsWhere(function(x) return x.petition ~= nil end) end,
+                    function(r) return r.key == wantKey end, function(at) cdeedIndex = at; cdeedOutcome = pick or cdeedOutcome end, box)
+            end
         end
         local judged = d.status == "Verified" or d.status == "Rejected" or d.status == "Revision required"
-        out[i] = {name = safeText(d.character) .. ", " .. G.lsQuest(d.questId), sub = "Witness: " .. safeText(d.leader) .. (d.testimony and "" or ", no word yet"),
+        out[i] = {itemKey = wantKey, name = safeText(d.character) .. ", " .. G.lsQuest(d.questId), sub = "Witness: " .. safeText(d.leader) .. (d.testimony and "" or ", no word yet"),
             open = open(), chip = judged and safeText(d.status) or nil, done = judged, mark = d.status == "Verified" and "check" or not judged and "ring",
             acts = judged and {{"Open", open()}} or {{"Ask for a fix", open(2, _G.UDLBlackLedgerCDeedNotes)}, {"Verify", open(1)}}}
     end
@@ -946,10 +1012,11 @@ function G.lsRanks(key, ready)
             -- A roster update can reorder an index while its replacement is filling.
             for at, current in ipairs(rankRows()) do
                 if current.name == row.name and current.rank == row.rank then
-                    return G.lsOpenPage(key, function() rankIndex, rankConfirmed = at, false end)
+                    return G.lsOpenPage(key, function() G.userPick("ranks"); rankIndex, rankConfirmed = at, false end)
                 end
             end
-            G.refreshSoon(true)
+            refresh()
+            return "The list changed. Check your pick and click again."
         end
         -- 0.254.0 (owner, Decide 207): the button opens the page and admits nobody, so it says Open.
         local left, act = "Your seal to admit", "Open"
@@ -959,7 +1026,7 @@ function G.lsRanks(key, ready)
         end
         if ns.rankAhead(db, row.name, row.rank) then left, act = "Sealed. Change the guild rank", "Open" end
         if G.rankWaiting(row.name) then left, act = "Waits for seals", "Open" end
-        out[i] = {cells = {safeText(row.name), row.rank, ({Recruit = "Initiate", Initiate = "Squire", Squire = "Knight"})[row.rank], left}, tone = G.lsTone(row.name),
+        out[i] = {itemKey = row.name .. " " .. row.rank, cells = {safeText(row.name), row.rank, ({Recruit = "Initiate", Initiate = "Squire", Squire = "Knight"})[row.rank], left}, tone = G.lsTone(row.name),
             open = open, acts = {{act, open}}}
     end
     local spec = {rows = out, heads = {"Who", "Now", "Next", "What is left"}, cols = {0, .274, .384, .494}, foot = "A promotion needs three seals before the game rank changes.",
@@ -979,8 +1046,12 @@ function G.lsTrials(key)
         ok = ok and type(c) == "table"
         local done, offered = e.status == "Verified", e.status == "Offered"
         local waits = offered or not (done or e.status == "Approved" or e.status == "Rejected" or e.status == "Revision required")
-        local function open() return G.lsOpenPage(key, function() trialIndex = i; if waits then trialOutcome = 1 end end) end
-        out[i] = {name = safeText(e.character) .. ": " .. (ok and G.lsQuest(c.questId) or "Epic Quest"), sub = "Mentor " .. safeText(e.mentor), open = open,
+        local wantId = row.draftId
+        local function open()
+            return G.lsOpenByKey(key, trialRows, function(r) return r.draftId == wantId end,
+                function(at) trialIndex = at; if waits then trialOutcome = 1 end end)
+        end
+        out[i] = {itemKey = wantId, name = safeText(e.character) .. ": " .. (ok and G.lsQuest(c.questId) or "Epic Quest"), sub = "Mentor " .. safeText(e.mentor), open = open,
             chip = offered and "To judge" or waits and "To approve" or safeText(e.status), done = not waits, mark = waits and "ring" or "check",
             acts = {{offered and "Judge" or waits and "Approve" or "Open", open}}}
     end
@@ -991,13 +1062,16 @@ function G.lsCampaigns(key)
     local rows = operationRows()
     for i, row in ipairs(rows) do
         local op = row.op
-        local function open() return G.lsOpenPage(key, function() opIndex = i end) end
-        out[i] = {name = safeText(op.campaign), sub = ("%s to %s. Led by %s"):format(safeText(ns.displayDate(op.start or "?")), safeText(ns.displayDate(op["end"] or "?")), safeText(op.leader or "nobody")),
+        local wantKey = row.key
+        local function open()
+            return G.lsOpenByKey(key, operationRows, function(r) return r.key == wantKey end, function(at) opIndex = at end)
+        end
+        out[i] = {itemKey = wantKey, name = safeText(op.campaign), sub = ("%s to %s. Led by %s"):format(safeText(ns.displayDate(op.start or "?")), safeText(ns.displayDate(op["end"] or "?")), safeText(op.leader or "nobody")),
             chip = safeText(op.status), done = op.status == "Concluded", open = open, acts = {{"Open", open}}}
     end
     -- No campaign yet: the form for the first one.
     if #out == 0 then return {page = true, rows = out} end
-    return {rows = out, adds = {{"New campaign", function() return G.lsOpenPage(key, function() opIndex = #rows + 1 end) end}},
+    return {rows = out, adds = {{"New campaign", function() return G.lsOpenPage(key, function() G.userPick("operations"); opIndex = #operationRows() + 1 end) end}},
         foot = "Open one to advance it or to give a member a quest."}
 end
 -- The Roster Book: the pills choose the part, each a table. A member's name typed in full opens that member as before.

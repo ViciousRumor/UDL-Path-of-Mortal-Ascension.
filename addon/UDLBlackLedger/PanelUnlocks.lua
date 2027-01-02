@@ -692,16 +692,33 @@ function G.ulDaySet(d)
         return out
     end})
 end
+function G.ulDayLive(key)
+    local d = key and ns.pvePart(db, "dayone")[key]
+    if type(d) ~= "table" or d.off or not d.name or not d.when then return nil end
+    return d
+end
 function G.ulReadyBox(d)
     assert(G.ulOn("raidplan"), G.ulOff("raidplan"))
-    return G.pveBox({key = "ulready", title = "Day one: " .. d.name, line = ns.displayDate(d.when, true) .. G.ownText(d.when) .. ". What do you come as?", rows = function()
-        local mine, b = G.ulDayMine(d), {}
-        for i, role in ipairs(ns.GROUP_ROLES) do b[i] = {role, function() return G.ulReady(d, role) end, true, mine ~= nil and mine.role == role} end
-        return {{buttons = b}, mine and {buttons = {{"I cannot come", function() return G.ulReady(d) end, true}}} or nil}
+    local live = assert(G.ulDayLive(d and d.key), "This date was removed")
+    local key = live.key
+    return G.pveBox({key = "ulready", title = "Day one: " .. live.name, line = ns.displayDate(live.when, true) .. G.ownText(live.when) .. ". What do you come as?", rows = function()
+        local cur = G.ulDayLive(key)
+        if not cur then return nil end
+        local mine, b = G.ulDayMine(cur), {}
+        for i, role in ipairs(ns.GROUP_ROLES) do
+            b[i] = {role, function(btn)
+                return G.runListAction(btn, function() return G.ulDayLive(key) end, function(row) return G.ulReady(row, role) end, G.boxFill)
+            end, true, mine ~= nil and mine.role == role, nil, listKey = "ulready", itemKey = key .. "|" .. role .. "|" .. tostring(mine and mine.role or "")}
+        end
+        return {{buttons = b}, mine and {buttons = {{"I cannot come", function(btn)
+            return G.runListAction(btn, function() return G.ulDayLive(key) end, function(row) return G.ulReady(row) end, G.boxFill)
+        end, true, nil, nil, listKey = "ulready", itemKey = key .. "|off"}}} or nil}
     end})
 end
 function G.ulReady(d, role)
     assert(G.ulOn("raidplan"), G.ulOff("raidplan"))
+    local live = assert(G.ulDayLive(d and d.key), "This date was removed")
+    d = live
     local old = (ns.pvePart(db, "dayready")[d.key] or {})[ns.lowName(me)]
     G.pvePost("udl.day-ready", {day = d.key, yes = role ~= nil, role = role, at = math.max(G.serverNow(), old and old.at + 1 or 0)})
     return role and ("You are ready for %s as %s"):format(safeText(d.name), role) or "You are off the list"
