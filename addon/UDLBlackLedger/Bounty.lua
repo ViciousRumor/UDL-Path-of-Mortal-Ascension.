@@ -260,7 +260,7 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
             or not record.updatedAt:find("^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%d")
             or not record.expiresOn:find("^%d%d%d%d%-%d%d%-%d%d$") then return nil, "invalid bounty" end
         if old and not ns.sameName(old.placer, record.placer) then return nil, "bounty belongs to someone else" end
-        if old and not ns.sameName(old.target, target) then return nil, "bounty is for someone else" end
+        if old and record.status ~= "Open" and not ns.sameName(old.target, target) then return nil, "bounty is for someone else" end
         if not old and byPlacer and not ns.canPlaceBounty(db, member.rank, record.placedAt) then
             return nil, "only Knights and Inner Council place bounties"
         end

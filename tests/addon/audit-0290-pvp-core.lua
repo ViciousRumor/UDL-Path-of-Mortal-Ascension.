@@ -60,10 +60,13 @@ runCheck("quick_bounties_same_second_unique_and_wire_valid", function()
     local kc = ns.receiveBounty(db, closeJ, ns.decode(closeJ), "Rumor", "Vigil", roster, today)
     check(kc == "bounty" and db.bounties[r2.id].status == "Withdrawn", "same-second withdraw succeeds")
 
-    -- A colliding id with a different target must be rejected.
-    local forgedJ = ns.buildBounty({id = r1.id, placer = "Rumor", target = "Vane", gold = 5, reason = "", days = 7, today = today, clock = T0})
-    local kf = ns.receiveBounty(db, forgedJ, ns.decode(forgedJ), "Rumor", "Vigil", roster, today)
-    check(kf == nil, "receiveBounty must reject a colliding id with a different target")
+    -- A colliding id with a different target must never overwrite target or close the original bounty.
+    local forgedOpen = ns.buildBounty({id = r1.id, placer = "Rumor", target = "Vane", gold = 5, reason = "", days = 7, today = today, clock = T0})
+    ns.receiveBounty(db, forgedOpen, ns.decode(forgedOpen), "Rumor", "Vigil", roster, today)
+    check(db.bounties[r1.id].target == "Brook", "colliding open bounty must keep original target")
+    local forgedClose = ns.closeBounty(forgedOpen, "Withdrawn", "Rumor", T0 + 1)
+    local kf = ns.receiveBounty(db, forgedClose, ns.decode(forgedClose), "Rumor", "Vigil", roster, today)
+    check(kf == nil and db.bounties[r1.id].status == "Open", "receiveBounty must reject closing a colliding id with a different target")
 end)
 
 runCheck("war_ignores_events_at_or_after_deadline", function()
