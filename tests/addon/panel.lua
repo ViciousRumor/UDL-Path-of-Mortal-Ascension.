@@ -29308,6 +29308,9 @@ do
     local shots = {}
     G.captureProof = function(q, source, run) shots[#shots + 1] = {id = q, source = source, run = run} end
     db.proofs, db.runs, db.guildRuns = {}, {list = {}}, {}
+    local oldRank, oldUdlRank = R.roster[R.me] and R.roster[R.me].rank, db.udlRank
+    if R.roster[R.me] then R.roster[R.me].rank = "Squire" end
+    db.udlRank = nil
     db.path, db.ui.autoProof = {id = "P-run-test", quests = {id}, rank = "Squire"}, nil
     G.proofAsked, G.lastAutoProof, G.proof = nil, nil, nil
     if G.proofPiece then G.proofPiece:Hide() end
@@ -29392,6 +29395,8 @@ do
     G.pieceSet("proof", "show", false); R.refresh()
     check(M.note:GetText() == "One click proof is hidden in Settings, Floating pieces. No run asks for its proof.", "and it never promises a question that cannot show")
     G.pieceSet("proof", "show", true); db.ui.autoProof = nil
+    if R.roster[R.me] then R.roster[R.me].rank = oldRank end
+    db.udlRank = oldUdlRank
     for _, part in ipairs({"guild", "fastest"}) do
         db.guildRuns = {{place = place, kind = "party", by = "Rumor", minutes = 30, deaths = 0, bosses = {"A"}, with = {}, start = r3.start, seen = now, reporters = {Rumor = true}}}
         G.runsPart = part; R.refresh()
