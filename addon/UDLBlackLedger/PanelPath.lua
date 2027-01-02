@@ -559,8 +559,12 @@ end
 
 function G.proofDone(ok, attempt, timedOut)
     if attempt == nil and not timedOut and (G.proofUnresolved or 0) > 0 then
-        G.proofUnresolved = G.proofUnresolved - 1
-        return
+        if G.proofUnresolvedAt and time() - G.proofUnresolvedAt <= 60 then
+            G.proofUnresolved = G.proofUnresolved - 1
+            if G.proofUnresolved <= 0 then G.proofUnresolvedAt = nil end
+            return
+        end
+        G.proofUnresolved, G.proofUnresolvedAt = 0, nil
     end
     local p = G.proof
     if not (p and p.mode == "stamp" and p.rec) then return end
@@ -568,6 +572,7 @@ function G.proofDone(ok, attempt, timedOut)
     if attempt == nil and not p.shotSent then return end
     if timedOut and p.shotSent and not p.answered then
         G.proofUnresolved = (G.proofUnresolved or 0) + 1
+        G.proofUnresolvedAt = time()
     elseif not timedOut then
         p.answered = true
     end
