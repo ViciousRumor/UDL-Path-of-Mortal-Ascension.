@@ -126,12 +126,16 @@ function ns.omenClass(db, zone, t)
     local cw = o.classWeeks[zone]
     if t ~= nil and type(cw) == "table" and next(cw) ~= nil then
         local week = ns.omenWeek(t)
-        counts = {}
-        for wk, byClass in pairs(cw) do
-            local age = week - wk
-            if age >= 1 and age < ns.OMEN_WEEKS and type(byClass) == "table" then
-                for class, n in pairs(byClass) do
-                    counts[class] = (counts[class] or 0) + n
+        local hasPast = false
+        for wk in pairs(cw) do if week - wk >= 1 then hasPast = true; break end end
+        if hasPast then
+            counts = {}
+            for wk, byClass in pairs(cw) do
+                local age = week - wk
+                if age >= 1 and age < ns.OMEN_WEEKS and type(byClass) == "table" then
+                    for class, n in pairs(byClass) do
+                        counts[class] = (counts[class] or 0) + n
+                    end
                 end
             end
         end
@@ -277,7 +281,8 @@ function ns.omenSample(db, now)
     local o = ns.omens(db)
     local week = ns.omenWeek(now)
     local function fill(zone, perHour, class)
-        o.cells[zone], o.classes[zone] = {}, {[class] = 30, WARRIOR = 10}
+        o.cells[zone], o.classes[zone], o.classWeeks[zone] = {}, {[class] = 30, WARRIOR = 10}, {}
+        for wk = week - 3, week - 1 do o.classWeeks[zone][wk] = {[class] = 10, WARRIOR = 3} end
         for h = 0, 167 do
             o.cells[zone][h] = {}
             for wk = week - 3, week - 1 do o.cells[zone][h][wk] = perHour end
