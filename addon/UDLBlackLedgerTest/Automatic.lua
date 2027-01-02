@@ -49,7 +49,22 @@ function H.captureReload()
     end
 end
 local function applyReload(id,row,force)
-    if force and H.steps[id] and not H.retry(id) then return end
+    local cur=H.steps[id]
+    if force and cur then
+        local sameRow=true
+        for i=1,required[id] do
+            local x=row and row[i]
+            local answer=(x==1 or x==2) and x or 3
+            local reason=answer==1 and 401 or answer==2 and 402 or x==0 and 403 or 406
+            local r=cur[i]
+            if not r or r.version~=H.version or r.answer~=answer or r.reason~=reason then
+                sameRow=false
+                break
+            end
+        end
+        if sameRow then return end
+        if not H.retry(id) then return end
+    end
     put(id,row,406)
 end
 local function reloaded(t)
@@ -66,6 +81,7 @@ function H.reloadWorld(isReload)
     pendingReload=nil
     if not v or isReload~=true then return end
     H.note(81,unpack(v))
+    applyReload(900,{unpack(v,2,6)},true)
     if v[7]==1 then applyReload(980,{v[7],v[8]},true) end
     if v[9]==1 then applyReload(1132,{v[9],v[10]},true) end
 end
@@ -86,17 +102,14 @@ function H.compareReload(waitForWorld)
     end
     v[7],v[8]=old[7],restored(old[7],now[6],now[8])
     v[9],v[10]=old[8],restored(old[8],now[7],now[9])
-    local keep=v
     if waitForWorld then
         pendingReload=v
-        keep={v[1],v[2],v[3],v[4],v[5],v[6],0,0,0,0}
+        return
     end
-    H.note(81,unpack(keep))
-    applyReload(900,{unpack(keep,2,6)},true)
-    if not waitForWorld then
-        if v[7]==1 then applyReload(980,{v[7],v[8]},true) end
-        if v[9]==1 then applyReload(1132,{v[9],v[10]},true) end
-    end
+    H.note(81,unpack(v))
+    applyReload(900,{unpack(v,2,6)},true)
+    if v[7]==1 then applyReload(980,{v[7],v[8]},true) end
+    if v[9]==1 then applyReload(1132,{v[9],v[10]},true) end
 end
 
 local function measured(r)
@@ -174,7 +187,9 @@ local function probe(id,s,t)
         if d[2] and d[2]>=0 and d[3] and d[3]>=0 and d[4] and d[4]>=0 then
             version=d[2]*10000+d[3]*10+d[4]
         end
-        return {measured(page("settings")) and 1 or 3,same(version,H.version)}
+        local verMatch=same(version,H.version)
+        if verMatch==1 and H.helperVersion and H.helperVersion~=0 then verMatch=same(version,H.helperVersion) end
+        return {measured(page("settings")) and 1 or 3,verMatch}
     elseif id==2 then
         return {count()}
     elseif id==92 then
@@ -195,7 +210,7 @@ local function probe(id,s,t)
         end
         return {d[1] and d[1]>0 and (d[2]==0 or d[2]==1) and same(d[1]==29 and d[2]==1,true) or 3,yes(complete)}
     elseif id==168 then
-        return {yes(s.complete),same(s.before,s.after)}
+        return {yes(s.complete),s.userMoved and s.before~=s.after and 3 or same(s.before,s.after)}
     elseif id==169 then
         return {t[1],s.warned>0 and 2 or s.complete and 1 or 3}
     elseif id==179 then
@@ -205,7 +220,7 @@ local function probe(id,s,t)
         if d[1] and d[2] and d[1]>=0 and d[2]>=0 then
             if d[2]>0 and d[1]==0 then return {2} end
             if d[1]>0 and d[2]==0 and d[3] and d[3]>0 then return {1} end
-            if d[1]>0 and d[2]>0 then return {3} end
+            if d[1]>0 and d[2]>0 then return {t[1]==1 and H.verdict(199)==2 and 1 or 3} end
         end
         return t
     elseif id==236 then

@@ -90,7 +90,8 @@ local function run(scale,sw,sh)
     e.geometry=true
     e.GetLocale=function() return "enUS" end
     e.InCombatLockdown=function() return fight end
-    e.GetTime=e.time
+    local clickClock = 100
+    e.GetTime=function() return clickClock end
     local scheduled={}
     e.C_Timer={After=function(_,fn) scheduled[#scheduled+1]=fn end}
     local function settle()
@@ -130,6 +131,7 @@ local function run(scale,sw,sh)
         end
     end
     local function click(text)
+        clickClock = clickClock + 1
         local b=assert(find(text),"Missing "..text.." on "..tostring(H.page))
         b.scripts.OnClick(b)
     end
@@ -240,6 +242,7 @@ local function run(scale,sw,sh)
     click("More checks")
     click("+")
     view("detail")
+    click("Back")
     click("Back")
     click("Test it again")
     assert(H.page=="question")

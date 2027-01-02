@@ -149,10 +149,16 @@ function H.record(on)
             local previous=geterrorhandler()
             local function errors(msg,...)
                 if H.started and type(msg)=="string" and not (issecretvalue and issecretvalue(msg)) then
-                    local file,line=msg:match("UDLBlackLedger[^:]-([%w_]+)%.lua:(%d+)")
+                    local addon,file,line=msg:match("(UDLBlackLedger[^/\\:]*)[/\\].-([%w_]+)%.lua:(%d+)")
                     if file then
                         local i=0
-                        for j,n in ipairs(H.sources) do if n==file then i=j end end
+                        if addon=="UDLBlackLedgerTest" then
+                            local target="Test/"..file
+                            for j,n in ipairs(H.sources) do if n==target then i=j; break end end
+                        end
+                        if i==0 then
+                            for j,n in ipairs(H.sources) do if n==file then i=j; break end end
+                        end
                         local kind=msg:find("nil value",1,true) and 1 or msg:find("number",1,true) and 2 or 3
                         H.add(H.context(),"X"..H.nums(i,tonumber(line),kind,time()-H.started))
                     end

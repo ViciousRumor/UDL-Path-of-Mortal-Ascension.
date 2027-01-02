@@ -6,7 +6,8 @@ local function version(name)
     local a,b,c=tostring(v):match("^(%d+)%.(%d+)%.(%d+)$")
     return a and a*10000+b*10+c or H.version
 end
-H.version=version("UDLBlackLedger")
+H.version=version("UDLBlackLedgerTest")
+H.helperVersion=H.version
 H.results, H.samples, H.notes = {}, {}, {}
 H.ids = {}
 for _, row in ipairs(H.rows) do H.ids[row[1]] = true end
@@ -113,7 +114,8 @@ function H.step(id,index,judge,answer,reason,total,attempt)
     local _,first=next(latest)
     if first and first.total~=total then return end
     if latest[index] and (latest[index].answer~=3 or answer==3 and latest[index].reason==reason) then return end
-    local place=H.actualPlace and H.actualPlace() or ({2,4,5,6})[H.context()]
+    local place=judge==2 and whole(H.chosenPlace,1,6) and H.chosenPlace
+        or (H.actualPlace and H.actualPlace() or ({2,4,5,6})[H.context()])
     if not whole(place,1,6) then return end
     local r=row(id,index,judge,answer,reason,H.version,place,time(),current,total)
     H.attempts[id],H.steps[id],latest[index]=current,latest,r
@@ -192,6 +194,7 @@ function H.snapshot()
     local duration=(H.duration or 0)+(H.started and time()-H.started or 0)
     H.note(1,version("UDLBlackLedger"),version("UDLBlackLedgerTest"),tonumber(build),interface,locales[GetLocale()],GetScreenWidth(),GetScreenHeight(),UIParent:GetEffectiveScale()*1000,rank,level,duration)
     local size,scale,simple,sharing=read("settings")
+    if type(scale)=="number" and scale>0 and scale<10 then scale=math.floor(scale*100+0.5) end
     H.notes[2]=size and H.nums(size,scale,simple,sharing) or nil
     local faults=read("scanFaults")
     H.notes[10]=type(faults)=="string" and faults:match("^[%d,%-]+$") or nil

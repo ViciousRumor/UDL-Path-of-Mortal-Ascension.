@@ -4379,6 +4379,7 @@ function G.ltShow(seconds, rule)
     rule = rule or b and b.loot and b.loot.rule
     local raid = G.rlRaidRule()
     if not (G.ltOn() and (raid or ns.LOOT_RULES[rule])) then return nil end
+    G.ltSample = nil
     local f = G.ltBarMake()
     f.text:SetText("Loot: " .. (raid and ns.RAID_RULE_BY[raid.rule].name .. ", " .. ns.RAID_RULE_BY[raid.rule].line or ns.LOOT_RULES[rule].line))
     f:SetWidth(math.max(180, (tonumber((f.text:GetStringWidth())) or 200) + 24))
@@ -4391,14 +4392,15 @@ function G.ltShow(seconds, rule)
     G.ltUntil = time() + seconds
     return f
 end
-function G.ltHide() G.ltUntil, G.ltRolls = nil, nil; if G.ltBar then G.ltBar:Hide() end end
+function G.ltHide() G.ltUntil, G.ltRolls, G.ltSample = nil, nil, nil; if G.ltBar then G.ltBar:Hide() end end
 function G.ltRoll(event, id, rollTime)
     if event == "START_LOOT_ROLL" then
+        if G.ltSample then G.ltHide() end
         G.can.lootRoll = true
         if not G.readable(id) or id == nil then id = "roll" end
         G.ltRolls = G.ltRolls or {}
         G.ltRolls[id] = true
-        G.ltShow(ns.lootSeconds(G.readableOr(rollTime)))
+        G.can.lootRuleShown = G.ltShow(ns.lootSeconds(G.readableOr(rollTime))) ~= nil
     elseif event == "CANCEL_LOOT_ROLL" and G.ltRolls and G.readable(id) and id ~= nil then
         G.ltRolls[id] = nil
         if next(G.ltRolls) == nil then G.ltHide() end
@@ -4422,6 +4424,9 @@ function G.ltSettings()
         function() return "The agreed rule, beside each loot roll. Drag it where you like", db.ui.lootLineAt and "Put it back" or "Beside the roll" end)
 end
 function G.ltCheckLine()
+    if G.can.lootRoll and not G.can.lootRuleShown then
+        return "  Loot agreement and One person deep: a loot roll was seen, with no agreed rule."
+    end
     return "  Loot agreement and One person deep: " .. (G.can.lootRoll and "a loot roll was seen, and the rule shows beside it" or "no loot roll seen yet, so join one in a dungeon")
         .. (_G.GroupLootFrame1 and "; the game's roll window was found." or "; the game's roll window was not found, so the line stands low on the screen. Drag it.")
 end

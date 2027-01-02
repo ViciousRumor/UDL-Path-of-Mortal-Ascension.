@@ -689,4 +689,6 @@ H.sources = {
 "Guild",
 "Actions",
 "Controls",
+"Test/Group",
+"Test/Guild",
 }

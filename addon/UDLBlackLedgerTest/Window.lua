@@ -14,12 +14,27 @@ local edge,ground,panel,control,crimson={.51,.38,.24},{.051,.047,.043},{.11,.098
 local window,box,copyBox,progress,faults,highlight,dot
 local labels,buttons,nt,nb={},{},0,0
 local home,places,codes,question,results,finish,send,scan,group
-local place,copy,part,questionID
+local place,copy,part,questionID,questionOpenedAt,pendingScan
 local function combat() return H.fighting or InCombatLockdown() end
 local function live()
     if not H.read then return false end
     local ok,rank=pcall(H.read,"profile")
     return ok and rank~=nil
+end
+local function addonLoaded(name)
+    if not name then return true end
+    local fn=C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
+    if fn then
+        local ok,loaded=pcall(fn,name)
+        if ok and loaded then return true end
+        if name=="AtlasLoot" then
+            local ok2,loaded2=pcall(fn,"AtlasLootClassic")
+            if ok2 and loaded2 then return true end
+        end
+    end
+    if _G[name]~=nil then return true end
+    if name=="Questie" and _G.QuestieLoader~=nil then return true end
+    return false
 end
 local function interrupt(reason)
     if H.running then H.interruptScan(reason) end
@@ -270,6 +285,7 @@ end
 local function page(name,hint,tall)
     H.page=name
     questionID=nil
+    if name~="question" and name~="reason" then questionOpenedAt=nil end
     if name~="copy" then forget() end
     for _,t in ipairs(labels) do t:Hide() end
     for _,b in ipairs(buttons) do b:Hide(); b:SetScript("OnClick",nil) end
@@ -346,13 +362,15 @@ places=function()
     for i,s in ipairs(H.places) do
         button(40+((i-1)%2)*285,181+math.floor((i-1)/2)*50,275,38,s,function()
             place=i
+            H.chosenPlace=i
             first()
         end)
     end
-    line(405,{{"Use my location",function() place=nil; first() end},{"Back",home}})
+    line(405,{{"Use my location",function() place=nil; H.chosenPlace=nil; first() end},{"Back",home}})
 end
 local function start()
     if not live() then return warning("Load the Ledger and leave practice before recording.") end
+    pendingScan=nil
     stale()
     H.record(true)
     home()
@@ -408,10 +426,14 @@ local function recordHuman(id,answer,reason)
 end
 question=function(idx,feedback,roundSteps)
     if not canAsk(idx) then return home("That step is not available here.") end
+    local prev=questionID
     local entry=H.checklist[idx]
     local _,ready=queue()
     local here=H.places[place] or H.places[H.actualPlace()] or "Here"
     roundSteps=roundSteps or ready
+    local function cooling()
+        return GetTime and questionOpenedAt and GetTime()-questionOpenedAt<0.4
+    end
     local function another()
         local seen=false
         for _,k in ipairs(roundSteps) do
@@ -421,15 +443,19 @@ question=function(idx,feedback,roundSteps)
         home("This round is complete. Press Needs you to revisit open steps.")
     end
     local function markWorks()
+        if cooling() then return end
         if not canAsk(idx) then return home("Your place changed. Try this again when you return.") end
         for _,p in ipairs(entry.parts) do
-            local id=p[1]
-            local v=H.verdict(id)
-            if v~=1 and v~=2 then recordHuman(id,1,0) end
+            if not p.addon or addonLoaded(p.addon) then
+                local id=p[1]
+                local v=H.verdict(id)
+                if v~=1 and v~=2 then recordHuman(id,1,0) end
+            end
         end
         another()
     end
     local function defer(reason)
+        if cooling() then return end
         if not canAsk(idx) then return home("Your place changed. Try this again when you return.") end
         for _,p in ipairs(entry.parts) do
             if H.verdict(p[1])==3 then
@@ -470,7 +496,9 @@ question=function(idx,feedback,roundSteps)
     end
     local subtitle=page("question",here.."   /   "..#ready.." waiting here",282)
     questionID=idx
-    text(38,113,557,22,"STEP "..entry.key.."   /   "..H.places[entry.place].."   /   "..#entry.parts.." checks",13,muted)
+    if prev and idx~=prev then questionOpenedAt=GetTime and GetTime() or 0 end
+    local nparts=#entry.parts
+    text(38,113,557,22,"STEP "..entry.key.."   /   "..H.places[entry.place].."   /   "..nparts..(nparts==1 and " check" or " checks"),13,muted)
     text(38,136,557,30,entry.title,20,gold)
     text(38,170,560,20,"What to do:",14,gold)
     text(38,190,560,94,entry.doText,15,ink)
@@ -486,7 +514,11 @@ question=function(idx,feedback,roundSteps)
 end
 
 scan=function()
-    if H.recording then return warning("Finish recording first. Then choose Keep testing to scan.") end
+    if H.recording then
+        pendingScan=true
+        return warning("Finish recording first. Then choose Keep testing to scan.")
+    end
+    pendingScan=nil
     if not live() then return warning("Load the Ledger and leave practice before scanning.") end
     stale()
     local progressText
@@ -519,6 +551,12 @@ local function test(r)
         end
         return question(idx)
     end
+    if r.action=="reload" then
+        local idx=H.stepOf[r.id]
+        if not idx or not canAsk(idx) then return home("This step needs a different place. Choose a place when you get there.") end
+        if not H.retry(r.id) then return warning("Results full. Finish and send your file.") end
+        return question(idx)
+    end
     if r.action=="scan" then return scan() end
     if r.action=="read" then
         if not live() then return warning("Leave practice first.") end
@@ -534,7 +572,7 @@ local function test(r)
     warning("The helper cannot read this yet. No answer is needed.")
 end
 
-local function row(r,y)
+local function row(r,y,onBack)
     local w=r.action and 520 or 560
     text(39,y,262,34,r.title,15)
     text(307,y,w-268,34,r.status,14,H.verdict(r.id)==1 and green or muted,"RIGHT")
@@ -542,7 +580,7 @@ local function row(r,y)
         button(570,y+2,32,30,"+",function()
             page("detail","My results")
             card(r.title,r.status..(H.waitFor[r.id] and "\n\nWaiting for "..H.waitFor[r.id] or ""))
-            line(405,{{"Test it again",function() test(r) end},{"Back",results}},true)
+            line(405,{{"Test it again",function() test(r) end},{"Back",onBack or results}},true)
         end)
     end
 end
@@ -553,13 +591,15 @@ results=function(index,startAt,details)
     local i=math.min(index or 1,n)
     local p=problems[i]
     local offset=startAt or 1
-    local function back() results() end
+    if count>0 and offset>count then offset=1 end
+    local function backHere() results(index,startAt) end
+    local function backProblem() results(i) end
     local function how() send(false) end
     local function more() results(i,offset+7<=count and offset+7 or 1) end
     if details then
         page("summary","My results   /   Scan details",286)
         for j,s in ipairs(model.counts) do text(39,113+22*(j-1),564,22,s,15) end
-        line(405,{{"Back",back},{"How do I send it?",how}})
+        line(405,{{"Back",backHere},{"How do I send it?",how}})
     elseif p and not startAt then
         page("results","My results   /   Problem "..i.." of "..#problems,302)
         text(38,112,562,29,p.title,19,gold)
@@ -570,21 +610,37 @@ results=function(index,startAt,details)
             text(136,y,466,24,p[k] or "",15,k=="retest" and p.workedAgain and green or ink)
         end
         line(290,{{"Test it again",function() test(p) end},{"Next problem",function() results(i%n+1) end}},true,39,562)
-        for j=1,2 do if rows[j] then row(rows[j],331+34*(j-1)) end end
-        line(412,{{"Other checks",function() results(i,1) end},{"Scan details",function() results(nil,nil,true) end},{"How do I send it?",how},{"Back",home}})
+        for j=1,2 do if rows[j] then row(rows[j],331+34*(j-1),backProblem) end end
+        line(412,{{"Other checks",function() results(i,1) end},{"Scan details",function() results(i,nil,true) end},{"How do I send it?",how},{"Back",home}})
     else
-        page("results","My results   /   Other checks   "..offset.." to "..math.min(offset+6,#rows).." of "..#rows,287)
-        for j=0,6 do if rows[offset+j] then row(rows[offset+j],117+37*j) end end
-        line(405,{{"More checks",more},{"Scan details",function() results(nil,nil,true) end},{"How do I send it?",how},{"Back",p and back or home}})
+        local span=count==0 and "0 of 0" or (offset.." to "..math.min(offset+6,count).." of "..count)
+        page("results","My results   /   Other checks   "..span,287)
+        if count==0 then
+            text(39,130,562,40,"No other checks right now.",16,muted)
+        else
+            for j=0,6 do if rows[offset+j] then row(rows[offset+j],117+37*j,backHere) end end
+        end
+        local nav={}
+        if count>7 then nav[#nav+1]={"More checks",more} end
+        nav[#nav+1]={"Scan details",function() results(index,startAt,true) end}
+        nav[#nav+1]={"How do I send it?",how}
+        nav[#nav+1]={"Back",p and backProblem or home}
+        line(405,nav)
     end
 end
 
 local function showPart()
+    if H.recording then
+        interrupt(4)
+        H.record(false)
+        H.group(false)
+    end
     if not copy then
         copy=H.save()
         part=1
         if not copy then return warning("Saving failed. Keep the previous file.") end
     end
+    H.reportReady=true
     local n=math.ceil(#copy/3500)
     page("copy","Copy as text   /   Part "..part.." of "..n)
     text(40,132,560,36,"Part "..part.." of "..n,21,gold)
@@ -601,6 +657,8 @@ local function saveReload()
         H.notes[12]=nil
         return warning("Saving failed. Keep the previous file.")
     end
+    H.reportReady=true
+    pendingScan=nil
     local fn=ReloadUI or (C_UI and C_UI.Reload)
     if fn then pcall(fn) end
     -- A rejected protected call can also return without raising an error.
@@ -625,11 +683,14 @@ send=function(saved,fromCopy)
         text(64,y,530,51,s,16,i==5 and red or ink)
     end
     line(405,{{"I sent it",function()
-        if H.recording or (H.notes[13]=="2" and not fromCopy) then return finish() end
+        if H.recording or not H.reportReady or (H.notes[13]=="2" and not fromCopy) then return finish() end
         H.note(13,1)
         if not H.save() then return warning("The file was kept. The helper could not save this change.") end
         close()
-    end},{"Show this again later",close},{"I cannot find the file",showPart}},true)
+    end},{"Show this again later",function()
+        H.note(12,1)
+        close()
+    end},{"I cannot find the file",showPart}},true)
 end
 finish=function()
     interrupt(4)
@@ -644,7 +705,13 @@ finish=function()
     text(61,234,524,36,"UDLBlackLedgerTest.lua",21,gold)
     text(61,270,524,28,"In _forever_, WTF, Account, your account, SavedVariables.",15,muted)
     text(37,302,563,42,"Never send UDLBlackLedger.lua. It holds private records.",16,red)
-    line(405,{{"Save and reload",saveReload},{"Copy as text instead",showPart},{"Keep testing",home}},true)
+    local function keepTesting()
+        local runScan=pendingScan
+        pendingScan=nil
+        if runScan then return scan() end
+        home()
+    end
+    line(405,{{"Save and reload",saveReload},{"Copy as text instead",showPart},{"Keep testing",keepTesting}},true)
 end
 group=function()
     page("group","With a guildmate")
@@ -718,6 +785,7 @@ boot:SetScript("OnEvent",function(self,event,name,isReload)
     if event=="ADDON_LOADED" and name==addon then
         self:UnregisterEvent(event)
         H.invalid=not pcall(H.restore,UDLBlackLedgerTestDB)
+        H.reportReady=not H.invalid and UDLBlackLedgerTestDB~=nil
     elseif event=="PLAYER_LOGIN" then
         self:UnregisterEvent(event)
         if not H.code or H.invalid then return end
@@ -757,7 +825,8 @@ boot:SetScript("OnEvent",function(self,event,name,isReload)
         local stopped=H.running
         interrupt(2)
         if stopped and window and window:IsShown() and not combat() then home("Scan interrupted by travel. Scan again when ready.") end
-        if window and window:IsShown() and questionID then close() end
+        local entry=questionID and H.checklist and H.checklist[questionID]
+        if window and window:IsShown() and questionID and not (entry and entry.afterInstance and canAsk(questionID)) then close() end
         afterReload()
     elseif (event=="UI_SCALE_CHANGED" or event=="DISPLAY_SIZE_CHANGED") and window then
         resize()

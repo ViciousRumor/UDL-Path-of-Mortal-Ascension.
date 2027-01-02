@@ -24,7 +24,9 @@ for _, addon in ipairs({"UDLBlackLedger", "UDLBlackLedgerTest"}) do
             checked, row = checked + 1, nil
             handler("Interface\\AddOns\\" .. addon .. "\\" .. name .. ".lua:42: nil value")
             local id = row and row:match("^X(%d+),42,1,0$")
-            if H.sources[tonumber(id)] ~= name:match("([^\\/]+)$") then
+            local base = name:match("([^\\/]+)$")
+            local want = (addon == "UDLBlackLedgerTest" and (base == "Group" or base == "Guild")) and ("Test/" .. base) or base
+            if H.sources[tonumber(id)] ~= want then
                 missing[#missing + 1] = name
             end
         end

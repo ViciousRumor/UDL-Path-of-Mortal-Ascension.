@@ -2358,6 +2358,7 @@ function G.runTest(word)
         trial.number,trial.issues=0,0
     end
     local ok, msg = pcall(t.run, G)
+    if ok and (word == "loot" or word == "wantedgear") and G.ltBar and G.ltBar:IsShown() then G.ltSample = true end
     if ok and word == "alerts" and type(msg) == "string" and not msg:lower():find("banner", 1, true) then
         msg = msg .. ". Banners only sample the last few"
     end
@@ -9680,6 +9681,7 @@ function G.helperRead(op, index, size)
         and size >= 9 and size <= 22 and size % 1 == 0) then return end
     if not db or not db.ui or G.measuring or (InCombatLockdown and InCombatLockdown()) then return nil, 2 end
     local own = db.ui.order and next(db.ui.order) and 1 or 0
+    local nav, shown = G.nav, frame:IsShown()
     local function unavailable()
         -- Keep the menu's decision. No probe may open a blocked screen.
         if key == "postevent" or (db.ui.hidden and db.ui.hidden[key]) or G.starterShut(key) then return 3 end
@@ -9691,6 +9693,7 @@ function G.helperRead(op, index, size)
         return 1
     end
     local function blocked()
+        if key == "postevent" and shown and nav and nav.view == "postevent" and G.canReach("calendar") then return false end
         return key ~= "home" and key ~= "settings" and (not cards[key] or not cards[key]:IsShown())
     end
     if op == "screen" then
@@ -9712,7 +9715,7 @@ function G.helperRead(op, index, size)
         return c
     end
     local real, people, wire, since = db, roster, courier, G.speedFrom
-    local nav, view, hist, shown, savedCan = G.nav, activeView, G.history, frame:IsShown(), G.can
+    local view, hist, savedCan = activeView, G.history, G.can
     local wasPrint, wasTimer = rawget(ns.panelEnv, "print"), rawget(ns.panelEnv, "C_Timer")
     G.can = copy(savedCan or {})
     local function quiet() end
@@ -9831,11 +9834,16 @@ function G.helperRead(op, index, size)
         end
         return key, #found, m.clip, m.labels, m
     end
+    local wasApplied = G.appliedText
     local function closeOpening()
         if not G.helperOpening then return end
         G.helperOpening = nil
         if frame.lookMotion then pcall(frame.lookMotion.Stop, frame.lookMotion) end
         frame:Hide()
+        if G.appliedText ~= wasApplied and G.applyFonts and db and db.ui then
+            if real and real.ui and db ~= real then db.ui.textSize = real.ui.textSize end
+            if db.ui.textSize then pcall(G.applyFonts) end
+        end
     end
     local function openHome()
         db.ui.textSize = size
@@ -9966,12 +9974,13 @@ function G.actionSeen(action, arg)
     elseif action == "stream" and f.streaming ~= nil then
         local badge = G.stBadgeText and G.stBadgeText:IsVisible() or false
         local answer = result((G.featureOn("streamer") == true) ~= f.streaming and badge ~= f.streaming)
-        if not f.streaming then
+        if not f.first then
             f.first = answer
-            if answer == 2 then vote(127, 2, 3); f.first = nil end
-        elseif f.first then
+            f.firstFrom = f.streaming
+            if answer == 2 then vote(127, 2, 3); f.first, f.firstFrom = nil, nil end
+        elseif f.streaming ~= f.firstFrom then
             vote(127, f.first, answer)
-            f.first = nil
+            f.first, f.firstFrom = nil, nil
         end
         f.streaming = nil
     elseif action == "guild" then

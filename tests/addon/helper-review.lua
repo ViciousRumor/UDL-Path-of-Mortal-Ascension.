@@ -16,12 +16,12 @@ local function find(rows,id)
     for _,r in ipairs(rows) do if r.id==id then return r end end
 end
 local initial=H.review()
-assert(#initial.rows==228 and H.problemCount()==0)
+assert(#initial.rows==238 and H.problemCount()==0)
 for _,r in ipairs(initial.rows) do
     assert(not r.title:match("^Check %d+$"),r.id)
     assert(#r.title<=36,r.title)
     assert(#r.status<=42,r.status)
-    assert(H.groups[r.id]~="D" and H.groups[r.id]~="E")
+    assert((H.groups[r.id]~="D" or (H.stepOf and H.stepOf[r.id])) and H.groups[r.id]~="E")
     assert((r.action=="question")== (H.groups[r.id]=="A"))
 end
 assert(find(initial.rows,94).status=="Not tested: tooltip not verified")

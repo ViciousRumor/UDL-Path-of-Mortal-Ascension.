@@ -63,6 +63,7 @@ blocked("kill timing uncertain",1432)
 blocked("timing needs live play",1483)
 local function action(id)
     if limits[id] then return end
+    if id==900 or id==980 or id==1132 then return "reload" end
     local group=H.groups[id]
     if group=="A" then return "question" end
     if group=="C" then return "scan" end
@@ -115,7 +116,8 @@ local function status(id,verdict,choice)
     local reason
     local idx=H.stepOf and H.stepOf[id]
     local st=idx and H.checklist and H.checklist[idx]
-    if group=="A" and st and not H.stepEligible(st,choice) then
+    local humanChecklist=group=="A" or (group=="D" and st~=nil)
+    if humanChecklist and st and not H.stepEligible(st,choice) then
         local name=addonNeeds[id]
         if name and not _G[name] then return "Helper: waiting for "..(name=="BountyHunter" and "Bounty Hunter" or name) end
         return "Helper: waiting for "..(placeNeeds[st.place] or "a chance")
@@ -127,8 +129,9 @@ local function status(id,verdict,choice)
         end
     end
     if reason then return "Helper: "..reason end
-    if group=="A" then
-        local answered=H.steps[id] and H.steps[id][H.required[id]]
+    if humanChecklist then
+        local req=H.required and H.required[id]
+        local answered=req and H.steps[id] and H.steps[id][req]
         if answered and answered.answer==1 then return "Helper: waiting for proof" end
         return "Your turn", YOUR_TURN
     end
@@ -186,6 +189,7 @@ local function problem(row,f,verdict)
     if not target and row[4] and #row[4]<=66 then target=row[4] end
     local retry=action(id) or (f.judge==2 and H.stepOf and H.stepOf[id] and "question" or nil)
     local nextStep=({question="Try the step again in the same place.",scan="Scan again outside combat.",
+        reload="Repeat step 1.15, then /reload.",
         record="Start recording and repeat the activity.",read="Repeat the activity, then take a fresh reading.",
         group="Try the group test again with a guildmate."})[retry]
     local retested=f.version~=H.version or (H.attempts[id] or 1)>f.attempt or f.attempt>1
@@ -335,6 +339,10 @@ local function earlierScan(s)
         said="No answer needed",next="Run a fresh scan outside combat.",retest=latest,action="scan"}
 end
 
+local function inReview(id)
+    return (H.groups[id] and H.groups[id]<="C") or (H.stepOf and H.stepOf[id]~=nil)
+end
+
 function H.problemCount()
     local s=H.scanSummary()
     local n=s and s.warned+s.mediaFailed or 0
@@ -348,7 +356,7 @@ function H.problemCount()
     local specific=n>0
     if old then n=n+1 end
     for id in pairs(H.failures) do
-        if H.groups[id] and H.groups[id]<="C" and (id~=238 or not old and (not specific or H.verdict(id)~=2)) then n=n+1 end
+        if inReview(id) and (id~=238 or not old and (not specific or H.verdict(id)~=2)) then n=n+1 end
     end
     return n
 end
@@ -362,7 +370,7 @@ function H.review(choice)
     local totals={0,0,0}
     for _,row in ipairs(H.rows) do
         local id=row[1]
-        if H.groups[id] and H.groups[id]<="C" then
+        if inReview(id) then
             local v=H.verdict(id)
             totals[v]=totals[v]+1
             local f=H.failures[id]

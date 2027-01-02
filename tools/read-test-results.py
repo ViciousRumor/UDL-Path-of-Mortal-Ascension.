@@ -224,12 +224,18 @@ def scan_lines(info, copies):
     version, helper, *_, duration = info[1]
     recording = "Recording" if info.get(9) == [1] else "Not recording"
     yield f"Ledger v{version} | Helper v{helper} | {recording} | {duration}s recorded"
+    settings = info.get(2)
+    if settings and len(settings) == 4:
+        size, scale, simple, sharing = settings
+        scale_text = f"{scale}%" if scale > 10 else str(scale)
+        yield (f"Settings | text {size} | scale {scale_text} | "
+               f"simple {'on' if simple else 'off'} | sharing {'on' if sharing else 'off'}")
     totals = screen_counts(info)
     if totals:
         yield "Screens | " + " | ".join(f"{key} {totals[key]}" for key in
                                         ("clear", "warnings", "errors", "unavailable", "fit", "text", "shortened"))
     previous = info.get(16)
-    if previous:
+    if previous and previous != info.get(7):
         require(len(previous) in (14, 15))
         yield (f"Previous scan problem | {previous[7]} | warnings {previous[5]} | "
                f"media failures {previous[3]} | measurement errors {previous[4]} | helper errors {previous[6]}")

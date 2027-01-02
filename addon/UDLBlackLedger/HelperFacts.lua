@@ -337,10 +337,11 @@ function G.helperReload()
     local function mix(n,x) return (n*131+x)%2147483647 end
     for _,t in ipairs(G.TRACKERS) do
         local v=ui.trackers and ui.trackers[t.key] or {}
+        local opts=type(v.opts)=="table" and v.opts or v
         tracks=mix(tracks,v.shown and 2 or 1)
         tracks=mix(tracks,v.minimized and 2 or 1)
         for _,k in ipairs({"width","text","lines","alpha","scale"}) do
-            tracks=mix(tracks,math.floor(100*(tonumber(v[k]) or 0)))
+            tracks=mix(tracks,math.floor(100*(tonumber(opts[k]~=nil and opts[k] or v[k]) or 0)))
         end
     end
     for _,f in ipairs(ns.FEATURES) do

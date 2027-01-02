@@ -5403,6 +5403,7 @@ end})
 ns.addTest({key = "loot", about = "Loot agreement: the line that stands beside a loot roll", run = function()
     G.alert("lootrule", "Sample: Loot rule: Need only what you will wear now. Select Agree", {force = true})
     if not G.ltShow(20, 1) then return "Loot agreement is off in Settings, Feature switches" end
+    G.ltSample = true
     if G.playFacts then pcall(G.actionSeen, "loot") end
     return "The rule stands on your screen for 20 seconds. Drag it where you like"
 end})
@@ -9448,7 +9449,7 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
                 elseif id==141 or id==1420 then f=G.layoutBar
                 elseif id==165 or id==190 or id==211 then f=G.muTargetIcon
                 elseif id==224 then f=step==2 and views.hunted or G.trackerFrames.nearby
-                elseif id==243 then f=G.ltBar
+                elseif id==243 then f=(step~=1 or not G.ltSample) and G.ltBar or nil
                 elseif id==506 then f=G.flightCard
                 elseif id==508 then f=G.campCard
                 elseif id==527 then f=step==2 and G.frameStripBox or G.trackerFrames.leaders
@@ -9496,7 +9497,7 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
                 if op == "profile" then return ranks[roster[me] and roster[me].rank] or 0, UnitLevel("player") end
                 if op == "settings" then
                     local u = db.ui or {}
-                    return tonumber(u.textSize) or 12, tonumber(u.scale) or 1, u.simple and 1 or 0, db.shareLocation and 1 or 0
+                    return tonumber(u.textSize) or 12, math.floor(((tonumber(u.scale) or 1) * 100) + 0.5), G.featureOn("starter") and 1 or 0, db.shareLocation and 1 or 0
                 end
                 if op == "counter" then
                     local can = G.can or {}

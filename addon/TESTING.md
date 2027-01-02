@@ -8,7 +8,7 @@ For invited testers only. Enable **UDLBlackLedger** and **UDLBlackLedgerTest** o
 2. **Scan the screens.** Stay somewhere safe for a few minutes. You may hear brief sounds. If you enter combat or change zones, start the scan again when safe.
 3. **Start recording.** Close the helper with Esc and play normally. Try opening your mailbox. During combat only a small bar shows. Recording continues across a reload until you press **Finish**.
 4. Type `/bltest` again. **Needs you** counts tasks requiring your eyes, ears or hands. **Choose a place** narrows the list. Choose **With a guildmate** when testing together outside a group. **Use my location** returns to automatic selection.
-5. Follow the numbered steps. **Show it** runs a sample where offered. Choose **Yes** or **No** for the question on screen. For **No**, pick the closest reason. **Not sure** and **Later** keep the question open.
+5. Follow the numbered steps. **Show it** runs a sample where offered. Choose **Works** or **Problem** for the question on screen. For **Problem**, select the failing named check(s). **Not sure** and **Later** keep the question open.
 
 **My results** shows problems first. **Test it again** keeps the earlier failure. **Scan details** shows what the helper measured. A check stays open until every step has evidence. You can leave waiting checks alone.
 

@@ -242,14 +242,20 @@ local function scan(s,copy)
         elseif why==3 then problem(s,11,3); s.incomplete=true end
     end
     coroutine.yield("Waiting for the window",0,#s.sizes*count,.25)
+    local lastRestored=not s.close and s.before or nil
     for si,sz in ipairs(s.sizes) do
         -- Home is last in the index. Read it first while the real opening
         -- is visible, then restore the window before the long screen walk.
         local homeFirst=s.close~=nil
         for j=1,count do
             local i=homeFirst and (j==1 and count or j-1) or j
+            local currentPlace=read("scanPlace")
+            if lastRestored~=nil and currentPlace~=nil and currentPlace~=lastRestored then
+                s.userMoved=true
+            end
             screen(s,i,sz,si,copy and add)
             closeOpening(s)
+            lastRestored=read("scanPlace")
             coroutine.yield("Checking screens at text size "..sz,s.attempts,#s.sizes*count)
         end
     end
@@ -257,6 +263,9 @@ local function scan(s,copy)
     s.complete=completeScan(s)
     H.mark(238,1,s.warned>0 and 2 or s.complete and 1 or 3,s.tested,s.warned,s.unavailable,s.attempts)
     s.after=read("scanPlace")
+    if lastRestored~=nil and s.after~=nil and s.after~=lastRestored then
+        s.userMoved=true
+    end
     if not pcall(H.scanChecks,s) then problem(s,12,3) end
     s.interrupted=0
     save(s)
