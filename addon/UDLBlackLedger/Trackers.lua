@@ -1194,7 +1194,7 @@ local function cardLay(f, i, row, y, o)
         local unbounded = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or (fs.GetStringWidth and fs:GetStringWidth()) or 0
         local room = o.width - x - right - chip
         if room < 40 or (tonumber(unbounded) or 0) > room then
-            under = math.max(o.text + 6, chipSize + 10)
+            under = math.max(o.text + 6, chipSize + 9)
             c.chip:ClearAllPoints()
             c.chip:SetPoint("BOTTOMRIGHT", c.at, "BOTTOMRIGHT", -right - 4, 6)
         else right = right + chip + 5 end   -- 0.253.0: the quiet line keeps 8 from the pill, it kept 3
