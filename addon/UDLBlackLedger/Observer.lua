@@ -59,8 +59,20 @@ function ns.newObserver(db, env)
         local entry = {id = ("%x%03x"):format(now, state.counter % 4096), t = now, kind = kind,
             detail = detail, zone = readable(z) and type(z) == "string" and z or "", with = guildmates(), data = data}
         db.log[#db.log+1] = entry
-        while #db.log > MAX_ENTRIES do table.remove(db.log, 1) end
+        while #db.log > MAX_ENTRIES do
+            if ns.dailyNoteDrop and type(db.log[1]) == "table" and db.log[1].kind ~= "zone" then
+                ns.dailyNoteDrop(db, db.log[1])
+            end
+            table.remove(db.log, 1)
+        end
         return entry
+    end
+
+    local function dailyKey(now)
+        if ns.dailyDay and ns.dayKey then
+            return ns.dayKey(ns.dailyDay(db, now) * 86400)
+        end
+        return date("%Y-%m-%d", now)
     end
 
     -- Lifetime honorable kills, recorded whenever they change; Paths compare against a baseline.
@@ -118,7 +130,9 @@ function ns.newObserver(db, env)
             end
         elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED" or event == "RAID_ROSTER_UPDATE" then
             -- Grouping with a guild member: logged once a day for each of them.
-            local day = date("!%Y-%m-%d", env.now())
+            local now = env.now and env.now() or 0
+            if not readable(now) or type(now) ~= "number" then now = 0 end
+            local day = dailyKey(now)
             if state.groupDay ~= day or type(state.groupedToday) ~= "table" then state.groupDay, state.groupedToday = day, {} end
             local me = env.me and env.me()
             if not readable(me) then me = nil end
@@ -133,7 +147,9 @@ function ns.newObserver(db, env)
         elseif event == "CHAT_MSG_GUILD" then
             -- Greeting the guild: only that you spoke in guild chat today is kept, never what you said.
             local _, author = ...
-            local day = date("!%Y-%m-%d", env.now())
+            local now = env.now and env.now() or 0
+            if not readable(now) or type(now) ~= "number" then now = 0 end
+            local day = dailyKey(now)
             local me = env.me and env.me()
             if readable(me) and readable(author) and type(author) == "string" and ns.sameName(ns.shortName(author), me) and state.greetDay ~= day then
                 state.greetDay = day

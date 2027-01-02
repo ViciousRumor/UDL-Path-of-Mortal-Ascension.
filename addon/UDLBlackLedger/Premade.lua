@@ -26,10 +26,12 @@ function ns.likelyClose(db, now)
     local p = ns.likelyBook(db)
     local cur, n = p.now, 0
     p.now = nil
-    if not cur then return end
-    for _ in pairs(cur.names) do n = n + 1 end
-    if n >= 2 then table.insert(p.matches, 1, {at = cur.last, zone = cur.zone, names = cur.names}) end
-    for i = #p.matches, 1, -1 do if i > ns.LIKELY_MATCHES or p.matches[i].at < now - ns.LIKELY_KEEP then table.remove(p.matches, i) end end
+    if cur then
+        for _ in pairs(cur.names) do n = n + 1 end
+        if n >= 2 then table.insert(p.matches, 1, {at = cur.last, zone = cur.zone, names = cur.names}) end
+    end
+    local cutoff = (now or 0) - ns.LIKELY_KEEP
+    for i = #p.matches, 1, -1 do if i > ns.LIKELY_MATCHES or (tonumber(p.matches[i].at) or 0) < cutoff then table.remove(p.matches, i) end end
 end
 -- You are in a battleground. After a reload or a dropped connection the same match goes on.
 function ns.likelyStart(db, zone, now)
@@ -42,19 +44,47 @@ function ns.likelyStart(db, zone, now)
 end
 function ns.likelySaw(db, name, now)
     local cur = ns.likelyBook(db).now
-    if not cur or type(name) ~= "string" or name == "" then return end
-    cur.names[ns.shortName(name):lower()] = ns.shortName(name)
+    if not cur or type(name) ~= "string" then return end
+    local clean = name:gsub("^%s+", ""):gsub("%s+$", "")
+    if clean == "" then return end
+    cur.names[clean:lower()] = clean
     cur.last = now
 end
 -- How many of the enemies here stood together in one earlier match, at most, and their names.
-function ns.likelyCount(db)
+function ns.likelyCount(db, now)
     local p = ns.likelyBook(db)
     if not p.now then return 0, {} end
+    local cutoff = (now or p.now.last or 0) - ns.LIKELY_KEEP
     local best = {}
     for _, m in ipairs(p.matches) do
-        local same = {}
-        for k in pairs(p.now.names) do if m.names[k] then same[#same+1] = m.names[k] end end
-        if #same > #best then best = same end
+        if (tonumber(m.at) or 0) >= cutoff then
+            local same, usedPrev, usedCur = {}, {}, {}
+            for k in pairs(p.now.names) do
+                if m.names[k] then
+                    same[#same+1] = m.names[k]
+                    usedPrev[k], usedCur[k] = true, true
+                end
+            end
+            for k in pairs(p.now.names) do
+                if not usedCur[k] then
+                    local stem = k:match("^([^%-]+)%-")
+                    if stem and m.names[stem] and not usedPrev[stem] then
+                        same[#same+1] = m.names[stem]
+                        usedPrev[stem], usedCur[k] = true, true
+                    elseif not stem then
+                        local prefix = k .. "-"
+                        for mk, mv in pairs(m.names) do
+                            if not usedPrev[mk] and mk:sub(1, #prefix) == prefix then
+                                same[#same+1] = mv
+                                usedPrev[mk], usedCur[k] = true, true
+                                break
+                            end
+                        end
+                    end
+                end
+            end
+            if #same > #best then best = same end
+        end
     end
     table.sort(best)
     return #best, best

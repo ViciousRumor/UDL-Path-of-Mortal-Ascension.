@@ -59,6 +59,20 @@ function ns.bountyReplay(db, bountyId, roster)
     return true
 end
 
+local bountySeq, bountySeqCount = {}, 0
+local function nextBountyId(placer, at, book)
+    local prefix = ("BH-%s-%s"):format(placer:lower(), at:gsub("[^%d]", ""):sub(1, 14))
+    local seq = bountySeq[prefix] or 0
+    while book and book[prefix .. ("%03d"):format(seq)] do seq = seq + 1 end
+    bountySeq[prefix] = seq + 1
+    bountySeqCount = bountySeqCount + 1
+    if bountySeqCount > 64 then
+        bountySeq = {[prefix] = seq + 1}
+        bountySeqCount = 1
+    end
+    return prefix .. ("%03d"):format(seq)
+end
+
 function ns.buildBounty(input)
     local placer, target, reason = trim(input.placer), trim(input.target), trim(input.reason)
     assert(ns.validPlayerName(target, 60) == target, "Enter the enemy player's name")
@@ -76,7 +90,7 @@ function ns.buildBounty(input)
     local today = input.today
     assert(today and today:match("^%d%d%d%d%-%d%d%-%d%d"), "Today's date is missing")
     local at = ns.timestamp(input.clock)
-    local id = input.id or ("BH-%s-%s"):format(placer:lower(), at:gsub("[^%d]", ""))
+    local id = input.id or nextBountyId(placer, at, input.db and input.db.bounties)
     return "{" .. table.concat({
         '"schema":"udl.bounty"', '"version":1', '"id":' .. ns.quote(id), '"placer":' .. ns.quote(placer),
         '"target":' .. ns.quote(target), '"reason":' .. ns.quote(reason), '"gold":' .. gold,
@@ -246,6 +260,7 @@ function ns.receiveBounty(db, json, record, sender, me, roster, today)
             or not record.updatedAt:find("^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%d")
             or not record.expiresOn:find("^%d%d%d%d%-%d%d%-%d%d$") then return nil, "invalid bounty" end
         if old and not ns.sameName(old.placer, record.placer) then return nil, "bounty belongs to someone else" end
+        if old and not ns.sameName(old.target, target) then return nil, "bounty is for someone else" end
         if not old and byPlacer and not ns.canPlaceBounty(db, member.rank, record.placedAt) then
             return nil, "only Knights and Inner Council place bounties"
         end

@@ -169,7 +169,9 @@ function ns.oracleLine(p, now)
     if p.result then return ("%s %s. Yes %d, No %d Souls"):format(p.text, p.result == "yes" and "Yes" or "No", yes, no) end
     local by = ns.oracleStakeBy(p)
     return ("%s Yes %d, No %d Souls. Yes pays x%.1f, No x%.1f. %s"):format(p.text, yes, no, ns.oracleMult(p, "yes") / 100, ns.oracleMult(p, "no") / 100,
-        now < by and ("Stakes close in " .. ns.spanShort(by - now)) or ("Stakes closed. Answer in " .. ns.spanShort(math.max(60, p.closes - now))))
+        now < by and ("Stakes close in " .. ns.spanShort(by - now))
+        or now < p.closes and ("Stakes closed. Answer in " .. ns.spanShort(math.max(60, p.closes - now)))
+        or ("Closed. Awaiting answer. Refund in " .. ns.spanShort(math.max(60, p.closes + ns.ORACLE_REFUND_DAYS * 86400 - now))))
 end
 function ns.spanShort(seconds)
     local m = math.max(1, math.ceil(seconds / 60))

@@ -119,12 +119,13 @@ function ns.openWarbands(db, now)
     table.sort(out, function(a, b) return a.at < b.at end)
     return out
 end
--- After the match: the recap counts for the warband when half its members were in your group.
+-- After the match: the recap counts for the warband when half its members were in your group (at least 2 for multi-member bands).
 function ns.warbandRecap(w, recap, groupNames)
     local inGroup, n = {}, 0
     for _, g in ipairs(groupNames) do inGroup[short(g):lower()] = true end
     for _, m in ipairs(w.members) do if inGroup[m.name:lower()] then n = n + 1 end end
-    if n < math.max(1, math.floor(#w.members / 2)) then return false end
+    local need = math.max(#w.members >= 2 and 2 or 1, math.ceil(#w.members / 2))
+    if n < need then return false end
     if recap.won == true then w.record.won = w.record.won + 1 elseif recap.won == false then w.record.lost = w.record.lost + 1 end
     return true
 end

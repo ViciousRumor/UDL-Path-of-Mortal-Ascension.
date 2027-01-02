@@ -26,7 +26,20 @@ function ns.buildStrike(kind, me, s, now)
             .. ',"y":' .. math.floor((tonumber(s.y) or 0) * 10000 + .5) .. ',"place":' .. ns.quote(clean(s.place, 60))
     end
     if kind == "mark" or kind == "move" then t = t .. ',"land":' .. math.floor(tonumber(s.land) or 0) end
-    if kind == "join" then t = t .. ',"secs":' .. math.floor(tonumber(s.secs) or -1) .. ',"n":' .. math.max(1, math.floor(tonumber(s.n) or 1)) end
+    if kind == "join" then
+        t = t .. ',"secs":' .. math.floor(tonumber(s.secs) or -1) .. ',"n":' .. math.max(1, math.floor(tonumber(s.n) or 1))
+        if type(s.mates) == "table" and #s.mates > 0 then
+            local q, seen = {}, {}
+            for _, name in ipairs(s.mates) do
+                local sn = short(tostring(name or ""))
+                if sn ~= "" and not seen[sn:lower()] and #q < 40 then
+                    seen[sn:lower()] = true
+                    q[#q + 1] = ns.quote(sn)
+                end
+            end
+            if #q > 0 then t = t .. ',"mates":[' .. table.concat(q, ",") .. "]" end
+        end
+    end
     return t .. ',"at":' .. math.floor(tonumber(now) or 0) .. "}"
 end
 function ns.receiveStrike(db, json, record, sender, roster, now)
@@ -58,7 +71,21 @@ function ns.receiveStrike(db, json, record, sender, roster, now)
     elseif kind == "join" then
         local secs = tonumber(record.secs) or -1
         local fresh = not cur.joins[low(by)]
-        cur.joins[low(by)] = {name = by, secs = secs >= 0 and secs or nil, n = math.max(1, math.min(40, tonumber(record.n) or 1)), at = at}
+        local mates
+        if type(record.mates) == "table" then
+            local list, seen = {}, {}
+            for _, name in ipairs(record.mates) do
+                if type(name) == "string" then
+                    local sn = short(name)
+                    if sn ~= "" and #sn <= 40 and not seen[sn:lower()] and #list < 40 then
+                        seen[sn:lower()] = true
+                        list[#list + 1] = sn
+                    end
+                end
+            end
+            if #list > 0 then mates = list end
+        end
+        cur.joins[low(by)] = {name = by, secs = secs >= 0 and secs or nil, n = math.max(1, math.min(40, tonumber(record.n) or 1)), mates = mates, at = at}
         return "strike", {kind = kind, by = by, fresh = fresh}
     elseif kind == "leave" then
         if not cur.joins[low(by)] then return nil, "not in the strike" end
@@ -101,6 +128,22 @@ function ns.strikeJoins(s, now)
     end
     table.sort(out, function(a, b) if (a.secs or -1) ~= (b.secs or -1) then return (a.secs or -1) > (b.secs or -1) end return a.name < b.name end)
     return out, math.ceil(short_ / 60)
+end
+function ns.strikeMemberCount(s)
+    local seen, total, extra = {}, 0, 0
+    for _, j in pairs((type(s) == "table" and s.joins) or {}) do
+        local key = low(j.name)
+        if key ~= "" and not seen[key] then seen[key] = true; total = total + 1 end
+        if type(j.mates) == "table" and #j.mates > 0 then
+            for _, m in ipairs(j.mates) do
+                local mk = low(m)
+                if mk ~= "" and not seen[mk] then seen[mk] = true; total = total + 1 end
+            end
+        else
+            extra = extra + math.max(0, (tonumber(j.n) or 1) - 1)
+        end
+    end
+    return total + extra
 end
 function ns.strikeJoinLine(j)
     local who = j.name .. (j.n > 1 and (" and %d more"):format(j.n - 1) or "")

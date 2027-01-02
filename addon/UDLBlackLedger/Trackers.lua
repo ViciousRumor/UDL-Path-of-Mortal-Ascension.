@@ -566,15 +566,16 @@ G.TRACKERS = {
     {key = "souls", title = "Souls", view = "souls", default = true,
         only = function(db)
             if not G.soulsOn() then return false end
-            local s, now = ns.souls(db), time()
-            return G.vwHand() ~= nil or ns.comboLeft(s, now) > 0 or ns.rushLeft(s, now) > 0 or ns.hungerNow(G.serverNow()) ~= nil or (s.recent[1] ~= nil and now - s.recent[1].at <= 120)
+            local s, now = ns.souls(db), G.serverNow()
+            local rush = (s.rush and s.rush.last and now - s.rush.last >= 0) and math.min(ns.RUSH_WINDOW, ns.rushLeft(s, now)) or 0
+            return G.vwHand() ~= nil or ns.comboLeft(s, now) > 0 or rush > 0 or ns.hungerNow(now) ~= nil or (s.recent[1] ~= nil and now - s.recent[1].at <= 120)
         end,
         lines = function(db)
-        local s, now, out = ns.souls(db), time(), {}
-        local h = ns.hungerNow(G.serverNow())
+        local s, now, out = ns.souls(db), G.serverNow(), {}
+        local h = ns.hungerNow(now)
         if h then
             local won = ns.soulGuild(db).hunger[h.id]
-            local left = h.ends - G.serverNow()
+            local left = h.ends - now
             out[#out+1] = won and {("Hunger fed by %s"):format(won.by), "gold"}
                 or {("Myrkul hungers: %s, %d:%02d"):format(ns.hungerText(h), math.floor(left / 60), left % 60), "red"}
         end
@@ -582,7 +583,7 @@ G.TRACKERS = {
         local combo = ns.comboText(s, now)
         if combo then out[#out+1] = {combo, "gold"} end
         for _, l in ipairs(G.vwRows()) do out[#out+1] = l end
-        local left = ns.rushLeft(s, now)
+        local left = (s.rush and s.rush.last and now - s.rush.last >= 0) and math.min(ns.RUSH_WINDOW, ns.rushLeft(s, now)) or 0
         if left > 0 then
             local name = ns.rushName(s.rush.n)
             out[#out+1] = {("Bloodrush: %s, %d s"):format(name or (s.rush.n .. " kill"), left), s.rush.n >= 2 and "red" or nil}
@@ -673,6 +674,12 @@ G.TRACKERS = {
         onLine = function(id)
             local enemy, guild = tostring(id):match("^tag|(.-)|(.+)$")
             if not enemy then G.openView("wars"); return end
+            local db = G.state()
+            local e = db and db.guildWar and db.guildWar.enemies and db.guildWar.enemies[ns.shortName(enemy)]
+            if e and e.lastKillBg and ns.warBgOut(db, {bg = 1}) then
+                print("|cffbb9a6eBlack Ledger:|r Battleground kills are off in Settings, Wars.")
+                return
+            end
             local ok, msg = pcall(G.tagKill, enemy, guild)
             print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", ""))
         end,
@@ -681,12 +688,15 @@ G.TRACKERS = {
         local out = {}
         G.tpTrack(out)
         out[#out+1] = G.battleTrack()
+        local gw = db.guildWar and db.guildWar.enemies
         for _, w in ipairs(not G.featureOn("wars") and {} or G.warSample and G.warSample.wars or ns.activeWars(db)) do
             out[#out+1] = {("<%s> us %d, them %d"):format(w.guild, w.us.total, w.them.total), "gold"}
             if w.goal == "kills" then out[#out+1] = {ns.warGoalText(w)} end
             for _, u in ipairs(G.untagged or {}) do
                 if #out >= LINES then break end
-                if time() - u.at < 600 then out[#out+1] = {("Tag %s for <%s>"):format(u.enemy, w.guild), "red", "tag|" .. u.enemy .. "|" .. w.guild} end
+                local e = gw and gw[ns.shortName(u.enemy)]
+                local bgOut = (u.bg or (e and e.lastKillBg)) and ns.warBgOut(db, {bg = 1})
+                if time() - u.at < 600 and not bgOut then out[#out+1] = {("Tag %s for <%s>"):format(u.enemy, w.guild), "red", "tag|" .. u.enemy .. "|" .. w.guild} end
             end
         end
         return out
@@ -706,7 +716,13 @@ G.TRACKERS = {
         end,
         onLine = function(what)
             local road = tostring(what or ""):match("^(road:%d+)@") or what
-            local ok, msg = pcall(function() return G.rdClick(road) and "Pinned on your map" or G.callToArms() end)
+            local ok, msg = pcall(function()
+                if tostring(road):find("^road:%d+$") then
+                    local res = G.rdClick(road)
+                    return type(res) == "string" and res or (res and "Pinned on your map" or "Could not set a map pin.")
+                end
+                return G.callToArms()
+            end)
             print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", ""))
             return ok
         end,
@@ -2762,10 +2778,19 @@ G.slash = {
         local name, text = trimmed:match("^([^:]+):%s*(.-)$")
         if name then
             name = name:gsub("%s+$", "")
-        elseif db and trimmed ~= "" and ns.enemyNote(db, trimmed) then
-            name, text = trimmed, ""
         else
-            name, text = trimmed:match("^(%S+)%s*(.-)$")
+            local notes = db and db.war and db.war.notes
+            local exact = false
+            if type(notes) == "table" and trimmed ~= "" then
+                if notes[trimmed] ~= nil then exact = true
+                else for k in pairs(notes) do if ns.sameName(k, trimmed) then exact = true; break end end
+                end
+            end
+            if db and trimmed ~= "" and (not trimmed:find("%s") or exact) and ns.enemyNote(db, trimmed) then
+                name, text = trimmed, ""
+            else
+                name, text = trimmed:match("^(%S+)%s*(.-)$")
+            end
         end
         if not (db and name and name ~= "") then print("|cffbb9a6eBlack Ledger:|r Type /bl note, a name and your note, like /bl note Morth camps the mailbox"); return end
         name = name:gsub(":$", "")

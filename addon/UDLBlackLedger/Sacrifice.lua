@@ -481,6 +481,21 @@ local function hunt(db)
 end
 ns.hunt = hunt
 
+local function trimPending(pending, keepNonBounty, keepBounty)
+    local nonBounty, bounty = 0, 0
+    for i = #pending, 1, -1 do
+        if pending[i].bounty then bounty = bounty + 1 else nonBounty = nonBounty + 1 end
+    end
+    for i = #pending, 1, -1 do
+        if nonBounty <= keepNonBounty and bounty <= keepBounty then break end
+        if pending[i].bounty then
+            if bounty > keepBounty then table.remove(pending, i); bounty = bounty - 1 end
+        elseif nonBounty > keepNonBounty then
+            table.remove(pending, i); nonBounty = nonBounty - 1
+        end
+    end
+end
+
 -- A kill the game credited in a battleground: kept for the sacrifice if it is an Alliance race and class on the list.
 -- kill: {name, raceToken, raceName, classToken, className, zone}; ranks: guildmates in the group by name.
 function ns.huntKill(db, kill, ranks, now)
@@ -497,7 +512,7 @@ function ns.huntKill(db, kill, ranks, now)
     local entry = {name = tostring(kill.name), race = race, class = class, zone = kill.zone, at = now, with = with, markers = markers,
         hasMarker = #markers > 0, enoughGuild = #with >= ns.SACRIFICE_GUILDMATES}
     table.insert(h.pending, 1, entry)
-    while #h.pending > 5 do table.remove(h.pending) end
+    trimPending(h.pending, 5, 50)
     return entry
 end
 
@@ -658,7 +673,7 @@ function ns.leaderKill(db, name, ranks, now, zone)
     local entry = {name = name, leader = name, zone = zone, at = now, with = with, markers = markers,
         hasMarker = #markers > 0, enoughGuild = #with >= ns.SACRIFICE_GUILDMATES}
     table.insert(h.pending, 1, entry)
-    while #h.pending > 5 do table.remove(h.pending) end
+    trimPending(h.pending, 5, 50)
     return entry
 end
 
@@ -794,6 +809,6 @@ function ns.bountyKill(db, bounty, name, witnesses, source, now, zone)
     local entry = {name = tostring(name), bounty = bounty.id, placer = bounty.placer, gold = bounty.gold, source = source, zone = zone,
         at = now, with = witnesses or {}, markers = {}, hasMarker = true, enoughGuild = true}
     table.insert(h.pending, 1, entry)
-    while #h.pending > 5 do table.remove(h.pending) end
+    trimPending(h.pending, 5, 50)
     return entry
 end

@@ -27,8 +27,8 @@ local function withGuildmate(e) return type(e.with) == "table" and #e.with >= 2 
 
 -- The things the game log can count, over a stretch of time.
 function ns.logStats(log, from, to)
-    local s = {kills = 0, battlegrounds = 0, wins = 0, bosses = 0, runs = 0, groupRuns = 0, levels = 0, skills = 0,
-        grouped = 0, greeted = 0, thanks = 0, mates = {}}
+    local s = {kills = 0, battlegrounds = 0, wins = 0, bosses = 0, runs = 0, groupRuns = 0, dailyGroupRuns = 0,
+        levels = 0, skills = 0, grouped = 0, greeted = 0, thanks = 0, mates = {}}
     for _, e in ipairs(log or {}) do
         if type(e.t) == "number" and e.t >= from and e.t < to then
             if e.kind == "kills" then s.kills = s.kills + killGain(e)
@@ -38,7 +38,11 @@ function ns.logStats(log, from, to)
             elseif e.kind == "boss" then s.bosses = s.bosses + 1
             elseif e.kind == "instance" or (e.kind == "battleground" and tostring(e.detail):find("^Entered")) then
                 s.runs = s.runs + 1
-                if withGuildmate(e) then s.groupRuns = s.groupRuns + 1 end
+                if withGuildmate(e) then
+                    s.groupRuns = s.groupRuns + 1
+                    local isRaid = (type(e.data) == "table" and e.data.type == "raid") or tostring(e.detail):find("^Entered raid:") ~= nil
+                    if not isRaid then s.dailyGroupRuns = s.dailyGroupRuns + 1 end
+                end
             elseif e.kind == "level" then s.levels = s.levels + 1
             elseif e.kind == "skill" then s.skills = s.skills + 1
             elseif e.kind == "group" then
@@ -56,7 +60,7 @@ end
 ns.DAILY_TASKS = {
     {id = "greet", social = true, text = "Greet the guild in guild chat", done = function(s) return s.greeted > 0 end},
     {id = "group", social = true, text = "Group up with a guildmate", done = function(s) return s.grouped > 0 end},
-    {id = "grouprun", social = true, text = "Do a dungeon or battleground with a guildmate", done = function(s) return s.groupRuns > 0 end},
+    {id = "grouprun", social = true, text = "Do a dungeon or battleground with a guildmate", done = function(s) return (s.dailyGroupRuns or 0) > 0 end},
     {id = "thank", social = true, text = "Thank a guildmate (Guild tab, Daily tasks)", done = function(s) return s.thanks > 0 end},
     {id = "kills", text = "Earn 10 honorable kills", done = function(s) return s.kills >= 10 end, goal = 10, value = "kills"},
     {id = "battleground", text = "Finish a battleground", done = function(s) return s.battlegrounds > 0 end},
@@ -155,6 +159,12 @@ function ns.dailyDay(db, now)
         local top = own
         for d in pairs(wins) do if d > top then top = d end end
         for d in pairs(wins) do if d < top - ns.DAILY_KEPT then wins[d] = nil end end
+        if type(db.daily.done) == "table" then
+            local cutoffDay = dayName(top - ns.DAILY_KEPT)
+            for k in pairs(db.daily.done) do
+                if type(k) ~= "string" or k < cutoffDay then db.daily.done[k] = nil end
+            end
+        end
     end
     return at, wins[at].from, wins[at].till
 end
@@ -183,19 +193,72 @@ local function windowStats(log, from, to)
     return stats
 end
 
+-- Save any completed tasks for an entry's day before it rolls off db.log.
+function ns.dailyNoteDrop(db, entry)
+    if type(db) ~= "table" or type(entry) ~= "table" or type(entry.t) ~= "number" then return end
+    local k = entry.kind
+    if k ~= "greet" and k ~= "group" and k ~= "thanks" and k ~= "kills"
+        and k ~= "battleground" and k ~= "instance" and k ~= "boss" and k ~= "level" and k ~= "skill" then
+        return
+    end
+    local wins = type(db.daily) == "table" and type(db.daily.wins) == "table" and db.daily.wins or nil
+    local d, from, till
+    if wins then
+        for n, w in pairs(wins) do
+            if type(w) == "table" and entry.t >= w.from and entry.t < w.till then
+                d, from, till = n, w.from, w.till
+                break
+            end
+        end
+    end
+    if not d then
+        if not wins or next(wins) == nil then
+            d, from, till = ns.dailyDay(db, entry.t)
+        else
+            local off = ownOff(entry.t)
+            d = math.floor((entry.t + off) / DAY)
+            from, till = looseWin(wins, d, off)
+        end
+    end
+    local day = dayName(d)
+    local s = ns.logStats(db.log, from, till)
+    db.daily = type(db.daily) == "table" and db.daily or {}
+    db.daily.done = type(db.daily.done) == "table" and db.daily.done or {}
+    db.daily.days = type(db.daily.days) == "table" and db.daily.days or {}
+    local kept, all = type(db.daily.done[day]) == "table" and db.daily.done[day] or nil, true
+    for _, t in ipairs(ns.dailyTasks(day)) do
+        if t.done(s) then
+            if not kept then kept = {}; db.daily.done[day] = kept end
+            kept[t.id] = true
+        elseif not (kept and kept[t.id]) then
+            all = false
+        end
+    end
+    if all then db.daily.days[day] = true end
+end
+
 -- Today's tasks with whether each is done, and the streak of days with all three done.
 function ns.dailyStatus(db, now)
     local d, from, till = ns.dailyDay(db, now)
     local day = dayName(d)
     local s = windowStats(db.log, from, till)
-    local tasks, all = {}, true
-    for _, t in ipairs(ns.dailyTasks(day)) do
-        local done = t.done(s) and true or false
-        all = all and done
-        tasks[#tasks+1] = {id = t.id, text = t.text, done = done, progress = t.value and math.min(s[t.value], t.goal) or nil, goal = t.goal}
-    end
     db.daily = type(db.daily) == "table" and db.daily or {}
     db.daily.days = db.daily.days or {}
+    db.daily.done = type(db.daily.done) == "table" and db.daily.done or {}
+    local kept = type(db.daily.done[day]) == "table" and db.daily.done[day] or nil
+    local allKept = db.daily.days[day]
+    local tasks, all = {}, true
+    for _, t in ipairs(ns.dailyTasks(day)) do
+        local live = t.done(s) and true or false
+        local done = live or (kept and kept[t.id] and true) or (allKept and true) or false
+        if done and not (kept and kept[t.id]) then
+            if not kept then kept = {}; db.daily.done[day] = kept end
+            kept[t.id] = true
+        end
+        all = all and done
+        local prog = t.value and math.min(done and t.goal or s[t.value], t.goal) or nil
+        tasks[#tasks+1] = {id = t.id, text = t.text, done = done, progress = prog, goal = t.goal}
+    end
     if all then db.daily.days[day] = true end
     local streak, t = 0, d
     if not db.daily.days[day] then t = d - 1 end   -- today still open: the streak runs to yesterday
@@ -229,13 +292,29 @@ function ns.weekStats(db, now, roster)
     local tasks = 0
     -- 0.256.0 (Decide 235): each day is counted over its own stretch, the one the member saw, so no deed counts twice.
     local wins = type(db.daily) == "table" and type(db.daily.wins) == "table" and db.daily.wins or {}
+    local doneByDay = type(db.daily) == "table" and type(db.daily.done) == "table" and db.daily.done or nil
+    local daysDone = type(db.daily) == "table" and type(db.daily.days) == "table" and db.daily.days or nil
     for d = 0, 6 do
         local n = math.floor(from / DAY) + d
         local a, b
         if wins[n] then a, b = wins[n].from, wins[n].till else a, b = looseWin(wins, n, ownOff(now)) end
         if a <= now and b > a then
             local ds = windowStats(db.log, a, b)
-            for _, task in ipairs(ns.dailyTasks(dayName(n))) do if task.done(ds) then tasks = tasks + 1 end end
+            local dName = dayName(n)
+            local kept = doneByDay and type(doneByDay[dName]) == "table" and doneByDay[dName] or nil
+            local allKept = daysDone and daysDone[dName]
+            for _, task in ipairs(ns.dailyTasks(dName)) do
+                local live = task.done(ds)
+                if live or (kept and kept[task.id]) or allKept then
+                    tasks = tasks + 1
+                    if live and type(db.daily) == "table" then
+                        db.daily.done = type(db.daily.done) == "table" and db.daily.done or {}
+                        doneByDay = db.daily.done
+                        if not kept then kept = {}; doneByDay[dName] = kept end
+                        kept[task.id] = true
+                    end
+                end
+            end
         end
     end
     local thanked = 0

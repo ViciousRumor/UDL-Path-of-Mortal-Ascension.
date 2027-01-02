@@ -25,6 +25,7 @@ function ns.omens(db)
     local o = db.omens
     o.cells = type(o.cells) == "table" and o.cells or {}       -- [zone][hour of week][week] = sightings
     o.classes = type(o.classes) == "table" and o.classes or {} -- [zone][class] = sightings
+    o.classWeeks = type(o.classWeeks) == "table" and o.classWeeks or {} -- [zone][week][class] = sightings
     o.foes = type(o.foes) == "table" and o.foes or {}          -- [enemy] = {n, at = {[zone|hour of day] = n}}
     o.recent = type(o.recent) == "table" and o.recent or {}    -- one sighting of an enemy in a zone each hour
     o.marked = type(o.marked) == "table" and o.marked or {}
@@ -57,6 +58,9 @@ function ns.omenNote(db, record, now)
     if class ~= "" then
         o.classes[zone] = o.classes[zone] or {}
         o.classes[zone][class] = (o.classes[zone][class] or 0) + 1
+        o.classWeeks[zone] = o.classWeeks[zone] or {}
+        o.classWeeks[zone][week] = o.classWeeks[zone][week] or {}
+        o.classWeeks[zone][week][class] = (o.classWeeks[zone][week][class] or 0) + 1
     end
     if ns.huntedTier and (ns.huntedTier(db, enemy) or 0) > 0 then
         local f = o.foes[enemy] or {n = 0, at = {}}
@@ -76,7 +80,21 @@ function ns.omenTrim(db, now)
             for wk in pairs(weeks) do if wk <= oldest then weeks[wk] = nil end end
             if not next(weeks) then hours[h] = nil end
         end
-        if not next(hours) then o.cells[zone] = nil; o.classes[zone] = nil end
+        local cw = o.classWeeks[zone]
+        if type(cw) == "table" then
+            local rebuilt = {}
+            for wk, byClass in pairs(cw) do
+                if wk <= oldest or type(byClass) ~= "table" then
+                    cw[wk] = nil
+                else
+                    for c, n in pairs(byClass) do
+                        rebuilt[c] = (rebuilt[c] or 0) + n
+                    end
+                end
+            end
+            if next(cw) then o.classes[zone] = rebuilt else o.classWeeks[zone] = nil; o.classes[zone] = nil end
+        end
+        if not next(hours) then o.cells[zone] = nil; o.classes[zone] = nil; o.classWeeks[zone] = nil end
     end
     local keep, foes = ns.OMEN_WEEKS * 604800, {}
     for enemy, f in pairs(o.foes) do
@@ -102,9 +120,24 @@ function ns.omenLevelOf(expect)
     return level
 end
 -- The class seen most in a zone, when it is at least 4 in 10 of the sightings there.
-function ns.omenClass(db, zone)
+function ns.omenClass(db, zone, t)
+    local o = ns.omens(db)
+    local counts = o.classes[zone]
+    local cw = o.classWeeks[zone]
+    if t ~= nil and type(cw) == "table" and next(cw) ~= nil then
+        local week = ns.omenWeek(t)
+        counts = {}
+        for wk, byClass in pairs(cw) do
+            local age = week - wk
+            if age >= 1 and age < ns.OMEN_WEEKS and type(byClass) == "table" then
+                for class, n in pairs(byClass) do
+                    counts[class] = (counts[class] or 0) + n
+                end
+            end
+        end
+    end
     local best, bestN, total = nil, 0, 0
-    for class, n in pairs(ns.omens(db).classes[zone] or {}) do
+    for class, n in pairs(counts or {}) do
         total = total + n
         if n > bestN or (n == bestN and best and class < best) then best, bestN = class, n end
     end
@@ -140,7 +173,7 @@ function ns.omenAt(db, zone, t)
     om.expect = 0.75 * same / span + 0.25 * weighted / (span * 7)
     om.level = ns.omenLevelOf(om.expect)
     om.lo, om.hi = math.floor(om.expect * 0.75), math.max(1, math.ceil(om.expect * 1.25))
-    om.class = ns.omenClass(db, zone)
+    om.class = ns.omenClass(db, zone, t)
     return om
 end
 function ns.omenName(level) return level == 0 and "Not enough sightings yet" or ns.OMEN_LEVELS[level] end
@@ -512,6 +545,13 @@ function ns.whisperEvent(db, kind, info, now)
                 if wsp.pack and (tonumber(info.pack) or 0) < wsp.pack then hit = false end
                 if wsp.place and ns.riteListed(wsp.place) ~= ns.riteListed(info.place or "") then hit = false end
                 if kind == "rite" and #(info.kept or {}) == 0 then hit = false end
+                if hit and wsp.on == "seen" and type(info.enemy) == "string" and info.enemy ~= "" then
+                    local foeKey = short(info.enemy):lower()
+                    if foeKey ~= "" then
+                        wsp.seenEnemies = type(wsp.seenEnemies) == "table" and wsp.seenEnemies or {}
+                        if wsp.seenEnemies[foeKey] then hit = false else wsp.seenEnemies[foeKey] = true end
+                    end
+                end
             end
         end
         if hit then

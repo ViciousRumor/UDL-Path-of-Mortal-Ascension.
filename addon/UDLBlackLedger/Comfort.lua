@@ -181,6 +181,7 @@ local function afterFindFight(all, where, ended)
         end
     end
     local k = afterFightKey(where, ended)
+    while all[k] do k = k .. "+" end
     local e = {place = where, ended = ended, n = 0, well = {}, wrong = {}}
     all[k] = e
     return k, e, true
@@ -347,22 +348,26 @@ ns.addPveRecord("udl.after", {feature = "afterfight", keep = ns.AFTER_KEEP * DAY
     local byMap = afterBy[db]
     if not byMap then byMap = {}; afterBy[db] = byMap end
     local whoKey = tostring(ctx.who or pid):lower()
-    -- Check if this member already voted for a nearby fight at the same place (covers end-time drift across the tally window).
-    local fk, f, created
+    -- Check if this member already voted for a nearby fight at the same place within AFTER_SAME.
+    local fk, f, created, bestDist
     for fk2, voters in pairs(seen) do
         local pv = voters[whoKey]
         local e2 = all[fk2]
-        if pv and type(e2) == "table" and e2.place == where
-            and math.abs((pv.ended or e2.ended or 0) - ended) <= 2 * ns.AFTER_SAME then
-            fk, f, created = fk2, e2, false
-            break
+        if pv and type(e2) == "table" and e2.place == where then
+            local dist = math.abs((pv.ended or e2.ended or 0) - ended)
+            if dist <= ns.AFTER_SAME and (not bestDist or dist < bestDist or (dist == bestDist and fk2 < fk)) then
+                fk, f, created, bestDist = fk2, e2, false, dist
+            end
         end
     end
     if not fk then
+        bestDist = nil
         for k, e in pairs(all) do
-            if type(e) == "table" and type(e.well) == "table" and e.place == where and math.abs((e.ended or 0) - ended) <= ns.AFTER_SAME then
-                fk, f, created = k, e, false
-                break
+            if type(e) == "table" and type(e.well) == "table" and e.place == where then
+                local dist = math.abs((e.ended or 0) - ended)
+                if dist <= ns.AFTER_SAME and (not bestDist or dist < bestDist or (dist == bestDist and k < fk)) then
+                    fk, f, created, bestDist = k, e, false, dist
+                end
             end
         end
     end
@@ -405,15 +410,22 @@ ns.addPveRecord("udl.after", {feature = "afterfight", keep = ns.AFTER_KEEP * DAY
     afterCap(all, ctx.now, byMap)
     return fk, "after"
 end})
--- The answers for one fight: the same place, ended within the window of each other.
+-- The answers for one fight: the closest fight at the same place within the window.
 function ns.afterTally(db, where, ended)
     local well, wrong, n = {}, {}, 0
-    for _, e in pairs(ns.afterPart(db)) do
-        if type(e) == "table" and e.place == where and math.abs((e.ended or 0) - ended) <= ns.AFTER_SAME then
-            n = n + (tonumber(e.n) or 0)
-            for i, c in pairs(e.well or {}) do well[i] = (well[i] or 0) + (tonumber(c) or 0) end
-            for i, c in pairs(e.wrong or {}) do wrong[i] = (wrong[i] or 0) + (tonumber(c) or 0) end
+    local bestKey, bestEntry, bestDist
+    for k, e in pairs(ns.afterPart(db)) do
+        if type(e) == "table" and e.place == where then
+            local dist = math.abs((e.ended or 0) - ended)
+            if dist <= ns.AFTER_SAME and (not bestDist or dist < bestDist or (dist == bestDist and k < bestKey)) then
+                bestKey, bestEntry, bestDist = k, e, dist
+            end
         end
+    end
+    if bestEntry then
+        n = tonumber(bestEntry.n) or 0
+        for i, c in pairs(bestEntry.well or {}) do well[i] = tonumber(c) or 0 end
+        for i, c in pairs(bestEntry.wrong or {}) do wrong[i] = tonumber(c) or 0 end
     end
     return {n = n, well = well, wrong = wrong}
 end

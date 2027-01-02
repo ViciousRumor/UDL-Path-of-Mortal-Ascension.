@@ -224,7 +224,10 @@ function G.tpTick()
         s.town = G.tpHere()
         if s.town then s.why = G.tpWhy(now) else G.tpStep = nil end
     end
-    G.tpHear(ns.trespassLook(db, now, s))
+    local hadClock = t.clock ~= nil
+    local what, town, souls = ns.trespassLook(db, now, s)
+    G.tpHear(what, town, souls)
+    if not what and hadClock and not t.clock and G.drawTracker then pcall(G.drawTracker, "war") end
 end
 function G.tpShows()
     if not G.miOn("trespass") then return false end
@@ -278,11 +281,26 @@ function G.mgPick(goal)
     return g.pick and "Your goal for the next match: " .. ns.matchText(db, goal) or "No goal for the next match"
 end
 -- Your own row of the scoreboard: from the recap just made, or from the game when no recap came.
-function G.mgRow()
+function G.mgRow(goal)
     local r = ns.warRecord(db).recaps[1]
     if G.recapDone and r and time() - r.at < 60 then return r end
     local mine = ns.scorePlayer(G.readScoreboard(), me)
-    if mine and mine.kb and mine.hk and mine.deaths then return mine end
+    if not mine then return nil end
+    if goal == "kills" then
+        if mine.kb ~= nil then return mine end
+    elseif goal == "honor" then
+        if mine.hk ~= nil then return mine end
+    elseif goal == "deaths" then
+        if mine.deaths ~= nil and mine.hk ~= nil then return mine end
+    elseif G.handsOn() then
+        if (mine.kb ~= nil and mine.hk ~= nil and mine.deaths ~= nil)
+            or ns.matchMet(db, "kills", mine) or ns.matchMet(db, "honor", mine)
+            or ns.matchMet(db, "deaths", mine) then
+            return mine
+        end
+    else
+        if mine.kb ~= nil and mine.hk ~= nil and mine.deaths ~= nil then return mine end
+    end
 end
 function G.mgIsOver()
     local winner = G.bgWinner()
@@ -322,7 +340,7 @@ function G.mgTick()
     end
     local r = ns.matchSecond(db, G.zoneName(), G.serverNow(), G.inCombat, G.miPlayer(UnitIsAFK))
     if not over then return end
-    local row = G.mgRow()
+    local row = G.mgRow(r.goal)
     if not row then return end
     pcall(G.capMatch)   -- the cap bonus is settled first. It pays once a match, whoever asks
     if r.goal or G.handsOn() then G.mgTell(ns.matchOver(db, row, G.serverNow(), G.handsOn())) else r.over = true end

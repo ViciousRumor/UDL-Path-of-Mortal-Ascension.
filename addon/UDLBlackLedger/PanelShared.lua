@@ -1219,7 +1219,8 @@ function G.waypointTo(pin)
         if ok and arrow ~= false then print("|cffbb9a6eBlack Ledger:|r TomTom arrow to " .. title .. "."); return "tomtom" end
     end
     if C_Map and C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates then
-        if ns.setMapPin(pin) then
+        local okAsk, can = pcall(function() return not C_Map.CanSetUserWaypointOnMap or C_Map.CanSetUserWaypointOnMap(pin.mapID) end)
+        if okAsk and can and ns.setMapPin(pin) then
             if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true) end
             print("|cffbb9a6eBlack Ledger:|r map pin set on " .. title .. ".")
             return "map"
@@ -1234,7 +1235,7 @@ function G.mapMembers()
     if G.gm and G.gm == G.mapSource and G.mapRevision == G.gm.revision and G.gm.members == G.mapTable then return G.mapRows end
     local out = {}
     for name, p in pairs(G.gm and G.gm.members or {}) do
-        if p.mapID and p.x and p.y then
+        if type(p) == "table" and p.class ~= "UDL_CALL" and p.mapID and p.x and p.y then
             local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(p.mapID)
             out[#out+1] = {name = name, level = p.level, class = p.class, zone = info and info.name or ("map " .. p.mapID), mapID = p.mapID, x = p.x, y = p.y}
         end
@@ -3635,18 +3636,29 @@ function G.premadeInvite(p)
     end
     local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
     assert(invite, "Invites are not available here")
-    local n = 0
+    local inGroup = {}
+    for _, gName in ipairs(G.groupGuildmates and G.groupGuildmates() or {}) do
+        inGroup[gName:lower()] = true
+        local _, rk = ns.rosterEntry(roster, gName)
+        if rk then inGroup[rk:lower()] = true end
+    end
+    local n, anyInGroup = 0, false
     for _, name in ipairs(ns.premadeNames(p)) do
         if not ns.sameName(name, me) then
             local m, rk = ns.rosterEntry(roster, name)
-            if m and m.online then
+            local key = rk or name
+            if inGroup[name:lower()] or inGroup[key:lower()] then
+                anyInGroup = true
+            elseif m and m.online then
+                if db.ui.inviteOne and n >= 1 then break end
                 local t = G.wowTarget(rk)
                 if t then invite(t); n = n + 1 end
             end
         end
     end
     G.premadeInvAt[p.id] = now
-    return n == 0 and "Nobody else signed up is online" or ("Invited %d signed member%s"):format(n, n == 1 and "" or "s")
+    if n == 0 then return anyInGroup and "Everyone online is already in your group" or "Nobody else signed up is online" end
+    return ("Invited %d signed member%s"):format(n, n == 1 and "" or "s")
 end
 
 function G.onPremadeHeard(kind, id)
@@ -7006,9 +7018,13 @@ function G.linkMake(kind, rest)
         text = ns.linkText("Oath", id, q.name)
     elseif kind == "bounty" then
         local found
-        for _, b in ipairs(ns.bountyBoard(db, G.today())) do
-            local target = b.target or (b.bounty and b.bounty.target)
-            if type(target) == "string" and (rest == "" or target:lower() == rest:lower()) then found = found or target end
+        local today, now = G.today(), G.serverNow()
+        local rows, rank = ns.bountyBoard(db, today, now)
+        for _, b in ipairs(rows) do
+            if rank(b) == 1 then
+                local target = b.target or (b.bounty and b.bounty.target)
+                if type(target) == "string" and (rest == "" or target:lower() == rest:lower()) then found = found or target end
+            end
         end
         text = ns.linkText("Bounty", assert(found, "No open bounty" .. (rest ~= "" and " on that name" or "")), "bounty on " .. found)
     elseif kind == "run" then
@@ -7017,7 +7033,10 @@ function G.linkMake(kind, rest)
         text = ns.linkText("Run", ns.shortName(me), assert(place, "Name the dungeon"))
     end
     assert(text, "Links: /bl link oath and a name, /bl link bounty, /bl link run and a dungeon")
-    if not G.openChat(text) then print("|cffbb9a6eBlack Ledger:|r " .. text) end
+    if not G.openChat(text) then
+        print("|cffbb9a6eBlack Ledger:|r " .. text)
+        return "The link was printed in chat. Copy it into a guild, group or whisper message"
+    end
     return "The link is in your chat box. Send it to the guild, your group or a whisper"
 end
 

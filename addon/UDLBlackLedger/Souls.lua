@@ -363,7 +363,8 @@ end
 -- Bloodrush: kills within a minute of each other climb the combo.
 function ns.rushKill(s, now)
     local r = s.rush
-    if r.last and now - r.last <= ns.RUSH_WINDOW then r.n = r.n + 1 else r.n = 1 end
+    local elapsed = r.last and (now - r.last) or nil
+    if elapsed and elapsed >= 0 and elapsed <= ns.RUSH_WINDOW then r.n = r.n + 1 else r.n = 1 end
     r.last = now
     s.bestRush = math.max(s.bestRush, r.n)
     return r.n, ns.rushName(r.n)
@@ -375,7 +376,9 @@ end
 function ns.rushLeft(s, now)
     local r = s.rush
     if not r.last or r.n < 1 then return 0 end
-    return math.max(0, ns.RUSH_WINDOW - (now - r.last))
+    local elapsed = now - r.last
+    if elapsed < 0 or elapsed >= ns.RUSH_WINDOW then return 0 end
+    return math.min(ns.RUSH_WINDOW, ns.RUSH_WINDOW - elapsed)
 end
 
 -- Cheated Death: a kill while at 10% health or less.

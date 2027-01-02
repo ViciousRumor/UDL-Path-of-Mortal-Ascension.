@@ -84,11 +84,17 @@ end
 function ns.buildWarDeclare(by, guild, grievance, goal, count, ends, now, targets)
     guild, grievance = guildName(guild), trim(grievance)
     assert(guild ~= "", "Name the Alliance guild")
+    assert(not ns.sameGuild(guild, ns.GUILD_NAME), "You cannot declare war on your own guild")
     assert(grievance ~= "", "Give the grievance in one line")
     assert(#grievance <= 120, "Keep the grievance to 120 letters")
     assert(ns.WAR_GOALS[goal], "Pick a goal")
-    count = math.floor(tonumber(count) or 0)
-    if goal == "kills" then assert(count >= 10 and count <= 1000, "A kill count from 10 to 1000") else count = 0 end
+    if goal == "kills" then
+        local n = tonumber(count)
+        assert(n and n == math.floor(n) and n >= 10 and n <= 1000, "A whole kill count from 10 to 1000")
+        count = n
+    else
+        count = 0
+    end
     local targetJson = ""
     if goal == "blacklist" then
         local cleanTargets, seen = {}, {}
@@ -114,7 +120,12 @@ end
 function ns.buildBlacklist(by, op, name, reason, now)
     name, reason = short(trim(name)), trim(reason)
     assert(name ~= "", "Name the enemy")
-    if op == "add" then assert(reason ~= "" and #reason <= 100, "Give a reason, up to 100 letters") else reason = "" end
+    if op == "add" then
+        assert(ns.validPlayerName(name, 60) == name, "Enter a valid enemy player name")
+        assert(reason ~= "" and #reason <= 100, "Give a reason, up to 100 letters")
+    else
+        reason = ""
+    end
     local season = ns.season(now).n
     return '{"schema":"udl.blacklist","version":1,"id":' .. ns.quote(("bl-%d-%s-%s"):format(now, op, name:lower())) .. ',"by":' .. ns.quote(by)
         .. ',"op":' .. ns.quote(op) .. ',"name":' .. ns.quote(name) .. ',"reason":' .. ns.quote(reason)
@@ -128,7 +139,13 @@ function ns.checkWarRecord(db, r, now)
     if r.schema == "udl.war-declare" then
         if ns.wars(db)[r.id] then return nil, "already declared" end
         for _, h in ipairs(db.warHistory) do if h.id == r.id then return nil, "already fought" end end
+        if type(r.guild) ~= "string" or guildName(r.guild) == "" then return nil, "invalid guild" end
+        if ns.sameGuild(guildName(r.guild), ns.GUILD_NAME) then return nil, "cannot declare war on your own guild" end
         if not ns.WAR_GOALS[r.goal] then return nil, "invalid goal" end
+        if r.goal == "kills" then
+            local n = tonumber(r.count)
+            if not n or n ~= math.floor(n) or n < 10 or n > 1000 then return nil, "invalid kill count" end
+        end
         if r.goal == "blacklist" then
             local list = type(r.targets) == "table" and r.targets or ns.blacklistInGuild(db, r.guild, now)
             local valid = 0
@@ -155,6 +172,7 @@ function ns.checkWarRecord(db, r, now)
         local on = false
         for _, e in ipairs(list) do if ns.sameName(e.name, r.name) then on = true end end
         if r.op == "add" then
+            if type(r.name) ~= "string" or ns.validPlayerName(r.name, 60) ~= short(trim(r.name)) then return nil, "invalid enemy name" end
             if on then return nil, tostring(r.name) .. " is already on the Black List" end
             if #list >= ns.BLACKLIST_MAX then return nil, "the Black List holds " .. ns.BLACKLIST_MAX .. " names a season" end
         elseif r.op == "remove" then
@@ -320,6 +338,7 @@ function ns.warNoteEvent(db, record, sender, now)
         if bl then hits[#hits+1] = {kind = "blacklist", enemy = enemy, by = short(sender), reason = bl.reason} end
     end
     local w = ns.warOn(db, record.guild)
+    if w and w.ends and now >= w.ends then w = nil end
     if not w then return hits end
     local key = record.kind .. "|" .. enemy:lower() .. (record.kind == "death" and ("|" .. short(sender):lower()) or "")
     if (w.seen[key] or 0) > now - ns.WAR_REPEAT then return hits end
@@ -360,7 +379,7 @@ function ns.receiveWarTag(db, record, sender, roster, now)
     e.guild = trim(record.guild)
     e.lastKillNoGuild = nil
     -- 0.255.0: a tag is for the kill that was told, so a kill in a battleground stays one.
-    return "war-tag", ns.warNoteEvent(db, {kind = "kill", enemy = record.enemy, guild = record.guild, zone = record.zone, bg = e.lastKillBg and 1 or nil}, sender, now)
+    return "war-tag", ns.warNoteEvent(db, {kind = "kill", enemy = record.enemy, guild = record.guild, zone = e.lastKillZone or record.zone, bg = e.lastKillBg and 1 or nil}, sender, now)
 end
 
 -- Black List sightings reach the guild like a Kill on Sight alert.

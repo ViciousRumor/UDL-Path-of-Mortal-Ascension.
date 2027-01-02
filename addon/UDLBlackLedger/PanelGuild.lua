@@ -2458,6 +2458,10 @@ function G.oraclePost(kind, subject, days)
     return "The Oracle asks: " .. p.text
 end
 
+function G.oracleSelf(p, mine)
+    return p ~= nil and p.type == "souls" and ns.sameName(ns.shortName(p.subject), mine or ns.shortName(me))
+end
+
 function G.oracleStake(p, side, souls)
     assert(G.featureOn("oracle"), "The Oracle of Bones is off in Settings, Feature switches.")
     assert(p and not p.result, "Select an open prophecy first")
@@ -2465,7 +2469,7 @@ function G.oracleStake(p, side, souls)
     assert(not p.stakes[mine], "You already staked on this prophecy")
     assert(now <= ns.oracleStakeBy(p), "Stakes are closed on this prophecy")
     assert(ns.oracleAnswer(db, p, now) == nil, "The answer is already known")
-    assert(not (p.type == "souls" and ns.sameName(ns.shortName(p.subject), ns.shortName(me))), "This prophecy is about you")
+    assert(not G.oracleSelf(p, mine), "This prophecy is about you")
     souls = math.floor(tonumber(souls) or 0)
     assert(souls >= ns.ORACLE_MIN and souls <= ns.ORACLE_MAX, ("Stake %d to %d Souls"):format(ns.ORACLE_MIN, ns.ORACLE_MAX))
     local s = ns.souls(db)
@@ -2607,7 +2611,9 @@ function G.gamesLines(gdb, brief)
     if G.featureOn("oracle") then
         local open = ns.oracleOpen(gdb, now)
         local waiting = 0
-        for _, p in ipairs(open) do if not p.stakes[mine] and now <= ns.oracleStakeBy(p) then waiting = waiting + 1 end end
+        for _, p in ipairs(open) do
+            if not p.stakes[mine] and now <= ns.oracleStakeBy(p) and not G.oracleSelf(p, mine) then waiting = waiting + 1 end
+        end
         out[#out+1] = ("Oracle: %d open, %d await your stake"):format(#open, waiting)
     end
     if G.featureOn("draft") then
@@ -2651,7 +2657,8 @@ function G.refreshBoneGames()
             go[line] = go[line] or {}
             go[line][#go[line] + 1] = p.id
             local s = p.stakes[mine]
-            if s then rows[#rows+1] = ("    Your stake: %d Souls on %s. A right answer pays %d."):format(s.souls, s.side == "yes" and "Yes" or "No", math.floor(s.souls * math.min(ns.ORACLE_MULT_MAX * 100, s.mult) / 100 + 0.5)) end
+            if s then rows[#rows+1] = ("    Your stake: %d Souls on %s. A right answer pays %d."):format(s.souls, s.side == "yes" and "Yes" or "No", math.floor(s.souls * math.min(ns.ORACLE_MULT_MAX * 100, s.mult) / 100 + 0.5))
+            elseif G.oracleSelf(p, mine) then rows[#rows+1] = "    This prophecy is about you." end
         end
         for _, p in ipairs(ns.oracleDone(gdb, 4)) do rows[#rows+1] = "  Answered: " .. safeText(ns.oracleLine(p, now)) end
         local seer = ns.seerOf(gdb)
@@ -2723,7 +2730,7 @@ function G.refreshBoneGames()
             refresh()
         end
     end)
-    local canStake = not sample and G.featureOn("oracle") and sel ~= nil and not sel.stakes[mine] and now <= ns.oracleStakeBy(sel)
+    local canStake = not sample and G.featureOn("oracle") and sel ~= nil and not sel.stakes[mine] and now <= ns.oracleStakeBy(sel) and not G.oracleSelf(sel, mine)
     G.bnYes:SetShown(canStake); G.bnNo:SetShown(canStake); G.bnSouls:SetShown(canStake)
     G.bnSouls:SetText("Stake: " .. ns.ORACLE_STAKES[G.bnState.stake])
     local council = not sample and G.featureOn("oracle") and G.council()
@@ -5253,13 +5260,20 @@ end
 -- Leaving an instance: messages may have been missed there, so ask the guild again, and add to attendance.
 function G.onZone()
     if G.practice then return end
-    G.recapDone = nil
+    local ikind = G.instanceKind and G.instanceKind() or nil
+    local inPvp = ikind == "pvp" or ikind == "arena"
+    if inPvp then
+        if G.wasPvp == false or (G.bgWinner and G.bgWinner() == nil)
+            or (G.lastScore and G.lastScore.place and G.zoneName and G.zoneName() ~= "" and G.lastScore.place ~= G.zoneName()) then
+            G.recapDone = nil
+        end
+    end
     if G.lastHK == nil then G.lastHK = G.honorKills() end
     pcall(G.trackRun)
     local inside = IsInInstance()
     pcall(G.syncUnitEvents)
     if G.crownPlated then pcall(G.crownPlates) end
-    if G.instanceKind and G.instanceKind() ~= "pvp" then
+    if ikind ~= "pvp" then
         G.likelyAt = nil
         local book = db and db.battles
         if type(book) == "table" and type(book.now) == "table" and book.now.over then book.now = nil end
@@ -5274,6 +5288,7 @@ function G.onZone()
         end)
     end
     G.wasInside = inside and true or false
+    G.wasPvp = inPvp
     pcall(G.dangerEnter)
 end
 

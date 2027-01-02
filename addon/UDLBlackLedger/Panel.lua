@@ -922,10 +922,13 @@ function G.onHonorKillGained(gain)
         local ok, line = pcall(G.myrkulKill, victim, class, zone, G.huntedPack())
         if ok and line and not ns.soulsShut then soulLines[#soulLines+1] = line end
     end
+    local shut = ns.soulsShut
     for i = 1, math.max(1, gain or 1) do
+        ns.soulsShut = (i == 1) and shut or nil
         local ok, _, _, lines = pcall(G.soulKill, i == 1 and victim or nil)
         if ok and lines and not ns.soulsShut then for _, l in ipairs(lines) do soulLines[#soulLines+1] = l end end
     end
+    ns.soulsShut = shut
     -- A wanted enemy slain: Proof Capture, when the member keeps auto proof on.
     if victim and ns.warRecord(db).kills[1] and ns.warRecord(db).kills[1].wanted then
         G.autoProof(G.pathQuest(function(q) return q.activity == "PvP" end), "wanted kill")
@@ -1042,7 +1045,7 @@ G.revenantAlerted = {}
 -- Every honorable kill rolls a soul. victim: the dead enemy in your target, when there is one.
 function G.soulKill(victim)
     if not G.soulsOn() then return end
-    local s, now = ns.souls(db), time()
+    local s, now = ns.souls(db), G.serverNow()
     local v = victim and G.soulVictim(G.killUnit or "target") or {}
     local first, firstRank = ns.codexAdd(s, v.race, v.class, v.rank)
     local revenant = victim and ns.revenantOf(db, victim) or nil
@@ -1078,6 +1081,7 @@ function G.soulKill(victim)
     table.insert(s.recent, 1, {at = now, enemy = victim and ns.shortName(victim) or nil, race = v.race, class = v.class, rank = v.rank,
         tier = tier.key, score = score, gain = gain})
     while #s.recent > 30 do table.remove(s.recent) end
+    if s.rush and s.rush.last and now - s.rush.last < 0 then s.rush.last, s.rush.n = nil, 0 end
     local n, rushName = ns.rushKill(s, now)
     if rushName == ns.RUSH_TOP then G.markEarned(ns.earnMark(db, "chosen", now)) end
     local lines = {}
@@ -1131,7 +1135,13 @@ end
 function G.openChat(text)
     local open = (ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
     if not open then return false end
-    open(text)
+    local ok, res = pcall(open, text)
+    if not ok or res == false then return false end
+    local active = (ChatFrameUtil and ChatFrameUtil.GetActiveWindow) or ChatEdit_GetActiveWindow
+    if active then
+        local okW, box = pcall(active)
+        if okW and not box then return false end
+    end
     return true
 end
 function G.gameReadyCheck()
@@ -1231,7 +1241,9 @@ function G.refreshGuildMap()
     views.guildmap.show:SetText(db.showGuildMap ~= false and "Show guild on maps: on" or "Show guild on maps: off")
     local names = {}
     local members = G.gm and G.gm.members or {}
-    for name in pairs(members) do names[#names+1] = name end
+    for name, p in pairs(members) do
+        if type(p) == "table" and p.class ~= "UDL_CALL" then names[#names+1] = name end
+    end
     table.sort(names)
     G.mapHeading:SetText(("Guild Map - %s sharing"):format(ns.plural(#names, "member")))
     local inside = G.gm and G.gm.instances() or {}
@@ -2517,9 +2529,10 @@ G.thankButton = action(views.daily, 214, 90, "Thank", function()
     for name in pairs(roster) do if ns.sameName(name, who) or name:lower() == who:lower() then target = name end end
     assert(target, who .. " is not on the guild roster.")
     assert(courier and G.observer, "Not ready yet. Try again in a moment.")
-    local today = ns.dayKey(time())
+    local now = time()
+    local _, from, till = ns.dailyDay(db, now)
     for _, e in ipairs(db.log or {}) do
-        if e.kind == "thanks" and type(e.data) == "table" and e.data.name == target and ns.dayKey(e.t) == today then
+        if e.kind == "thanks" and type(e.data) == "table" and e.data.name == target and type(e.t) == "number" and e.t >= from and e.t < till then
             error("You have already thanked " .. target .. " today.")
         end
     end
@@ -3105,13 +3118,21 @@ G.warPanel({key = "fights", title = "Guild fights", feature = "souls", open = "s
     return lines
 end})
 G.warPanel({key = "bounties", title = "Bounties", open = "bounties", lines = function(c)
+    local today = c.today or G.today()
     local n, gold = 0, 0
-    for _, b in pairs(c.db.bounties or {}) do if b.status == "Open" and not b.claim then n = n + 1; gold = gold + (tonumber(b.gold) or 0) end end
+    for _, b in pairs(c.db.bounties or {}) do
+        if b.status == "Open" and not b.claim and (not b.expiresOn or b.expiresOn >= today) then
+            n = n + 1; gold = gold + (tonumber(b.gold) or 0)
+        end
+    end
     if n == 0 then return {"No open bounties."} end
     return {("%d open, %d gold pledged"):format(n, gold)}
 end, rows = function(c)
+    local today = c.today or G.today()
     local list, out = {}, {}
-    for _, b in pairs(c.db.bounties or {}) do if b.status == "Open" and not b.claim then list[#list+1] = b end end
+    for _, b in pairs(c.db.bounties or {}) do
+        if b.status == "Open" and not b.claim and (not b.expiresOn or b.expiresOn >= today) then list[#list+1] = b end
+    end
     table.sort(list, function(a, b)
         local x, y = tonumber(a.gold) or 0, tonumber(b.gold) or 0
         if x ~= y then return x > y end
@@ -5705,7 +5726,12 @@ function G.SP_READ.away()
     end
     for _, g in ipairs(ns.intel(db).ganks) do if (tonumber(g.at) or 0) >= since and g.kind ~= "wraith" then d.marks = d.marks + 1 end end
     local stamp = ns.timestamp(since)
-    for _, b in pairs(db.bounties or {}) do if type(b.placedAt) == "string" and b.placedAt >= stamp and not b.status then d.bounties = d.bounties + 1 end end
+    local today = G.today()
+    for _, b in pairs(db.bounties or {}) do
+        if type(b.placedAt) == "string" and b.placedAt >= stamp and (b.status == "Open" or not b.status) and not b.claim and (not b.expiresOn or b.expiresOn >= today) then
+            d.bounties = d.bounties + 1
+        end
+    end
     for _, e in pairs(db.events or {}) do if type(e.updatedAt) == "string" and e.updatedAt >= stamp and not e.cancelled then d.events = d.events + 1 end end
     if d.kos + d.marks == 0 then d.view = G.spView(d.bounties > 0 and "bounties" or "calendar") end
     return d

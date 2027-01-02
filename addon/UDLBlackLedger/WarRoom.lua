@@ -176,6 +176,10 @@ function ns.kdStats(db, now)
         -- Deaths during a Blooding are kept apart from the Recruit's record.
         if d.pvp and not d.blooding then out.deaths = out.deaths + 1; count(d.at, d.zone, d.class, "d") end
     end
+    if type(w.totals) == "table" then
+        out.kills = math.max(out.kills, w.totals.kills or 0)
+        out.deaths = math.max(out.deaths, w.totals.pvpDeaths or 0)
+    end
     table.sort(out.weeks, function(a, b) return a.name > b.name end)
     local function busy(a, b) if a.k + a.d ~= b.k + b.d then return a.k + a.d > b.k + b.d end return a.name < b.name end
     table.sort(out.zones, busy)

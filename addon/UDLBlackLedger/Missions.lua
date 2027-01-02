@@ -142,7 +142,7 @@ function ns.trespassLook(db, now, s)
         t.fell[c.town], t.clock = true, nil
         return "fell", c.town
     end
-    if not s.town or ns.trespassWas(t, s.town) then return nil end
+    if not s.town or ns.trespassWas(t, s.town) then t.clock = nil; return nil end
     if not c or c.town ~= s.town then
         t.clock = {town = s.town, secs = 0, at = now, why = s.why}
         return "start", s.town

@@ -18,6 +18,17 @@ function ns.warRecord(db)
     w.streak = w.streak or 0
     w.bestStreak = w.bestStreak or 0
     w.recaps = w.recaps or {}      -- battleground recaps, newest first
+    if type(w.totals) ~= "table" then
+        local named, wanted, pvpDeaths = 0, 0, 0
+        for _, k in ipairs(w.kills) do
+            if k.enemy then named = named + 1 end
+            if k.wanted then wanted = wanted + 1 end
+        end
+        for _, d in ipairs(w.deaths) do
+            if d.pvp and not d.blooding then pvpDeaths = pvpDeaths + 1 end
+        end
+        w.totals = {kills = #w.kills, deaths = #w.deaths, pvpDeaths = pvpDeaths, named = named, wanted = wanted}
+    end
     return w
 end
 local function keep(list, n) while #list > n do table.remove(list) end end
@@ -45,6 +56,9 @@ function ns.warKill(db, now, victim, class, zone, guild, tags)
     if w.streak > w.bestStreak then w.bestStreak = w.streak end
     -- A wanted enemy (Kill on Sight, or this week's Most Wanted) counts apart in the 24-hour tracking.
     local wanted = victim and ns.wantedReason and ns.wantedReason(db, victim, now) ~= nil or nil
+    w.totals.kills = (w.totals.kills or 0) + 1
+    if victim then w.totals.named = (w.totals.named or 0) + 1 end
+    if wanted then w.totals.wanted = (w.totals.wanted or 0) + 1 end
     tags = ns.cleanTags and ns.cleanTags(tags) or {}
     table.insert(w.kills, 1, {at = now, enemy = victim and short(victim) or nil, class = class, zone = zone, wanted = wanted,
         tags = #tags > 0 and tags or nil})
@@ -64,6 +78,8 @@ function ns.warDeath(db, now, killer, class, zone, pvp, guild, extra)
     local streak = w.streak
     w.streak = 0
     extra = extra or {}
+    w.totals.deaths = (w.totals.deaths or 0) + 1
+    if pvp and not extra.blooding then w.totals.pvpDeaths = (w.totals.pvpDeaths or 0) + 1 end
     local tags = ns.cleanTags and ns.cleanTags(extra.tags) or {}
     table.insert(w.deaths, 1, {at = now, killer = killer and short(killer) or nil, class = class, zone = zone, pvp = pvp and true or nil, streak = streak,
         how = killer and extra.how or nil, level = killer and tonumber(extra.level) or nil, tags = #tags > 0 and tags or nil})
@@ -96,6 +112,14 @@ function ns.warTotals(db, from)
         end
     end
     for _, d in ipairs(w.deaths) do if d.at >= (from or 0) then t.deaths = t.deaths + 1; if d.pvp and not d.blooding then t.pvpDeaths = t.pvpDeaths + 1 end end end
+    if not from or from <= 0 then
+        local tot = w.totals
+        t.kills = math.max(t.kills, tot.kills or 0)
+        t.deaths = math.max(t.deaths, tot.deaths or 0)
+        t.pvpDeaths = math.max(t.pvpDeaths, tot.pvpDeaths or 0)
+        t.named = math.max(t.named, tot.named or 0)
+        t.wanted = math.max(t.wanted, tot.wanted or 0)
+    end
     return t
 end
 
@@ -180,6 +204,7 @@ function ns.noteWarEvent(db, record, sender, now)
         e.weKilled = e.weKilled + 1
         e.week[week].weKilled = e.week[week].weKilled + 1
         e.lastKillAt, e.lastKillBy = now, short(sender)
+        e.lastKillZone = (type(record.zone) == "string" and record.zone ~= "") and record.zone or nil
         e.lastKillBg = tonumber(record.bg) == 1 or nil
         e.lastKillDuel = tonumber(record.duel) == 1 or nil
         e.lastKillNoGuild = (not record.guild or record.guild == "") and true or nil

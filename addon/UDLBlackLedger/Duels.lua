@@ -108,6 +108,8 @@ function ns.buildTourney(me, name, format, bestOf, rule, place, now)
     name, rule, place = trim(name), trim(rule), trim(place)
     assert(name ~= "" and #name <= 40, "Name the tournament, up to 40 letters")
     assert(format == "single" or format == "double", "Single or double elimination")
+    assert(#rule <= 120, "Keep the rules to 120 letters")
+    assert(#place <= 60, "Keep the meeting place to 60 letters")
     bestOf = tonumber(bestOf) == 3 and 3 or 1
     return '{"schema":"udl.tourney","version":1,"id":' .. ns.quote(("TR-%s-%d"):format(short(me):lower(), now)) .. ',"by":' .. ns.quote(me)
         .. ',"name":' .. ns.quote(name) .. ',"format":' .. ns.quote(format) .. ',"bestOf":' .. bestOf .. ',"rule":' .. ns.quote(rule)

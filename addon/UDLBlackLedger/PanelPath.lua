@@ -2857,7 +2857,7 @@ function G.omenRows()
     return rows
 end
 
-function G.omenMark(zone)
+function G.omenMark(zone, state)
     assert(G.featureOn("omens"), "Myrkul's Omens are off in Settings, Feature switches.")
     zone = tostring(zone or "")
     if zone == "" then zone = G.zoneName() end
@@ -2866,7 +2866,11 @@ function G.omenMark(zone)
     -- Typed names match the zones the Omens know, whatever the capitals.
     for z in pairs(o.cells) do if z:lower() == zone:lower() then zone = z end end
     for z in pairs(o.marked) do if z:lower() == zone:lower() then zone = z end end
-    o.marked[zone] = not o.marked[zone] or nil
+    if state == nil then
+        o.marked[zone] = not o.marked[zone] or nil
+    else
+        o.marked[zone] = state and true or nil
+    end
     refresh()
     return o.marked[zone] and (zone .. " is marked. You are warned 15 minutes before a Bloodtide there.") or (zone .. " is no longer marked.")
 end
@@ -2927,6 +2931,7 @@ function G.myrkulTick()
             G.alert("whispers", seventh and "Myrkul whispers. The Seventh Whisper is among them. All end at midnight"
                 or ("Myrkul whispers %d contracts. They end at midnight"):format(#w.list), {subject = "day" .. w.day})
             if G.drawTracker then pcall(G.drawTracker, "whispers") end
+            if frame and frame:IsShown() and ((G.nav and G.nav.view == "whispers") or (views.whispers and views.whispers:IsShown())) then pcall(refresh) end
         end
     end
     if not G.featureOn("omens") then return end
@@ -3022,6 +3027,7 @@ end
 
 function G.whisperRefuse(index)
     assert(G.featureOn("whispers"), "The Whispers of Myrkul are off in Settings, Feature switches.")
+    assert(not G.myrkulSampleDb, "Close the sample whispers before refusing a real whisper.")
     local wsp = ns.whisperRefuse(db, index, math.random, G.serverNow())
     if G.drawTracker then pcall(G.drawTracker, "whispers") end
     refresh()
@@ -3030,14 +3036,25 @@ end
 
 function G.whisperCmd(rest)
     local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
-    if word == "refuse" then return G.whisperRefuse(tonumber(arg) or G.wh.sel) end
+    if word:lower() == "refuse" then
+        local idx
+        if arg == "" then
+            idx = G.wh.sel
+        else
+            idx = tonumber(arg)
+            assert(idx and idx == math.floor(idx) and idx >= 1 and idx <= 3, "Usage: /bl whispers refuse [1-3]")
+        end
+        return G.whisperRefuse(idx)
+    end
     G.openView("whispers")
     return "Whispers of Myrkul opened"
 end
 
 function G.omenCmd(rest)
     local word, arg = tostring(rest or ""):match("^%s*(%S*)%s*(.-)%s*$")
-    if word == "mark" or word == "unmark" then return G.omenMark(arg) end
+    word = word:lower()
+    if word == "mark" then return G.omenMark(arg, true) end
+    if word == "unmark" then return G.omenMark(arg, false) end
     G.openView("intel")
     return "Myrkul's Omens are on the Enemy intelligence screen"
 end
@@ -3353,8 +3370,9 @@ function G.linkClick(link)
         local seen = G.linkRuns and G.linkRuns[ns.shortName(id):lower()]
         if ns.sameName(id, me) then msg = "That is your own run"
         elseif not (seen and time() - seen <= ns.LINK_RUN_SECONDS) then msg = "This run link is not from " .. id .. " or is too old. Nothing was sent"
-        elseif C_PartyInfo and C_PartyInfo.RequestInviteFromUnit then pcall(C_PartyInfo.RequestInviteFromUnit, id); msg = "Asked " .. id .. " for an invite"
-        elseif SendChatMessage then pcall(SendChatMessage, "Invite me to your run, please.", "WHISPER", nil, id); msg = "Whispered " .. id .. " for an invite" end
+        elseif C_PartyInfo and C_PartyInfo.RequestInviteFromUnit and pcall(C_PartyInfo.RequestInviteFromUnit, id) then msg = "Asked " .. id .. " for an invite"
+        elseif SendChatMessage and pcall(SendChatMessage, "Invite me to your run, please.", "WHISPER", nil, id) then msg = "Whispered " .. id .. " for an invite"
+        else msg = "Could not ask " .. id .. " for an invite" end
     end
     if msg then print("|cffbb9a6eBlack Ledger:|r " .. safeText(msg)) end
     return msg

@@ -101,6 +101,24 @@ function ns.markTitles(db, seasonName)
     end
     return out
 end
+function ns.seasonMarkTitles(db, season)
+    local m = ns.marks(db)
+    local earned = type(m.seasons) == "table" and m.seasons[season]
+    if type(earned) ~= "table" then return {} end
+    local out = {}
+    local info = type(db.seasons) == "table" and db.seasons[season]
+    local name = info and info.name and tostring(info.name):match("^Season of the (.+)$")
+    for _, def in ipairs(ns.MARKS) do
+        if (earned[def.key] or 0) > 0 then
+            if (def.kind == "season" or def.season) and name then
+                out[#out + 1] = def.name .. " of the " .. name
+            else
+                out[#out + 1] = def.name
+            end
+        end
+    end
+    return out
+end
 function ns.markLines(db, season)
     local m, out = ns.marks(db), {}
     local here = m.seasons[season] or {}
@@ -401,10 +419,28 @@ end
 function ns.seasonNoteEvent(db, record, now, sender)
     if record.kind ~= "kill" then return end
     local s = ns.seasonInfo(db, ns.season(now).n)
-    s.kills = s.kills + 1
+    local enemy = ns.shortName(tostring(record.enemy or "")):lower()
+    local who = ns.shortName(tostring(sender or record.by or "")):lower()
+    local zone = tostring(record.zone or ""):lower()
+    local dup = false
+    if ns.oneDeath and enemy ~= "" and who ~= "" then
+        s.slain = type(s.slain) == "table" and s.slain or {}
+        local key = enemy .. "|" .. zone
+        local last = s.slain[key]
+        if last and ns.oneDeath(last.at, last.by, who, now) then
+            last.by[who] = true
+            dup = true
+        else
+            for k, item in pairs(s.slain) do
+                if now < item.at or now - item.at > ns.HUNTED_ONE_DEATH then s.slain[k] = nil end
+            end
+            s.slain[key] = {at = now, by = {[who] = true}}
+        end
+    end
+    if not dup then s.kills = s.kills + 1 end
     -- 0.255.0 (owner, Decide 218): a Black List name slain in a battleground counts only for a member who counts those.
     if ns.onBlacklist and ns.onBlacklist(db, record.enemy, now) and not (ns.warBgOut and ns.warBgOut(db, record)) then
-        s.blSlain[ns.shortName(tostring(record.enemy)):lower()] = true
+        s.blSlain[enemy] = true
         if sender then
             s.executioners = s.executioners or {}
             s.executioners[ns.shortName(sender)] = true
@@ -413,7 +449,7 @@ function ns.seasonNoteEvent(db, record, now, sender)
 end
 
 -- The ceremony: drafted when a season ends, for one seat to edit and post as a Guild Notice.
-function ns.ceremonyText(db, n, marks)
+function ns.ceremonyText(db, n, marks, who)
     local s = ns.seasonInfo(db, n)
     local r = ns.seasonRecord(db, n)
     local lines = {("%s is ended."):format(s.name)}
@@ -424,7 +460,12 @@ function ns.ceremonyText(db, n, marks)
         lines[#lines+1] = ("Our goal, %s %d: %s."):format(ns.SEASON_GOALS[s.goal]:lower(), need, have >= need and "met" or ("not met, " .. have))
     end
     if type(s.champions) == "table" and #s.champions > 0 then lines[#lines+1] = "Tournament champions: " .. table.concat(s.champions, ", ") .. "." end
-    if marks and #marks > 0 then lines[#lines+1] = "Marks earned: " .. table.concat(marks, ", ") .. "." end
+    local seasonMarks = marks
+    if seasonMarks == nil then seasonMarks = ns.seasonMarkTitles(db, n) end
+    if seasonMarks and #seasonMarks > 0 then
+        local label = type(who) == "string" and who ~= "" and ("Marks earned by " .. ns.shortName(who) .. ": ") or "Personal marks earned: "
+        lines[#lines+1] = label .. table.concat(seasonMarks, ", ") .. "."
+    end
     lines[#lines+1] = "Myrkul keeps the count. The next season begins."
     return table.concat(lines, "\n")
 end

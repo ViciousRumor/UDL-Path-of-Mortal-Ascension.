@@ -327,7 +327,13 @@ end
 function ns.lastWordArgs(text, defaultStake)
     local stake, enemy
     for word in tostring(text or ""):gmatch("%S+") do
-        if tonumber(word) and not stake then stake = tonumber(word) elseif not enemy then enemy = word end
+        if tonumber(word) then
+            assert(not stake, "Type one stake and the enemy's first name only")
+            stake = tonumber(word)
+        else
+            assert(not enemy, "Type one stake and the enemy's first name only")
+            enemy = word
+        end
     end
     return math.floor(stake or defaultStake or 10), enemy
 end
