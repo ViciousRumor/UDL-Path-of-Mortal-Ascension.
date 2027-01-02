@@ -396,10 +396,34 @@ end
 -- Looking for group ----------------------------------------------------------------------------------
 ns.LFG_KINDS = {"Dungeon", "Raid", "Battleground", "Anything"}
 ns.LFG_MINUTES = 30
+function ns.utf8CutBytes(s, maxBytes)
+    s = tostring(s or "")
+    if #s <= maxBytes then return s end
+    local i, len = 1, #s
+    while i <= len do
+        local b = s:byte(i)
+        local step = 1
+        if b >= 240 then step = 4
+        elseif b >= 224 then step = 3
+        elseif b >= 192 then step = 2
+        end
+        if i + step - 1 > maxBytes or i + step - 1 > len then break end
+        if step > 1 then
+            local valid = true
+            for j = i + 1, i + step - 1 do
+                local cb = s:byte(j)
+                if not cb or cb < 128 or cb > 191 then valid = false; break end
+            end
+            if not valid then step = 1 end
+        end
+        i = i + step
+    end
+    return s:sub(1, i - 1)
+end
 -- minutes 0 takes the member off the list.
 function ns.buildLfg(me, kind, note, minutes)
     return '{"schema":"udl.lfg","version":1,"character":' .. ns.quote(me) .. ',"kind":' .. ns.quote(kind or "Anything")
-        .. ',"note":' .. ns.quote(tostring(note or ""):sub(1, 80)) .. ',"minutes":' .. math.floor(minutes or 0) .. "}"
+        .. ',"note":' .. ns.quote(ns.utf8CutBytes(note or "", 80)) .. ',"minutes":' .. math.floor(minutes or 0) .. "}"
 end
 -- Who is ready right now, newest first; me is left out.
 -- Match the advertised activity, never a word in a member's note.

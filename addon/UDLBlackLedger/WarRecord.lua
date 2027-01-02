@@ -473,7 +473,8 @@ end
 function ns.setEnemyNote(db, name, text)
     local w = ns.warRecord(db)
     w.notes = type(w.notes) == "table" and w.notes or {}
-    text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", ""):sub(1, 120)
+    text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    text = ns.utf8CutBytes and ns.utf8CutBytes(text, 120) or text:sub(1, 120)
     w.notes[ns.noteName(w.notes, name)] = text ~= "" and text or nil
     return text ~= ""
 end

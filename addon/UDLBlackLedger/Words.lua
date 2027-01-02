@@ -273,7 +273,7 @@ Walkthrough|The steps to a raid attunement or a dungeon key. Steps tick themselv
 Keys and attunements|Who in the guild is attuned to each raid, carries each dungeon key, or is saved this week|Dungeons and raids
 Boss briefing|A short tactics card shown when you reach a boss|Dungeons and raids
 Summon line|Group members who are not at the dungeon yet|Dungeons and raids
-Bring me there|At a guild event, asks members already there for an invite, which puts you on their layer|Calendar
+Bring me there|At a guild event, asks members already there for an invite, which may move you to their layer|Calendar
 Battleground jobs|What each warband member does in the match. The leader gives them before the queue|Battlegrounds
 Time check|How long each member can stay, against the guild's usual time. The line never names who|Dungeons and raids
 Unfinished business|Dungeons and bosses in your level range that you never finished|Dungeons and raids
@@ -287,8 +287,8 @@ Ready check plus|At a ready check, and as you enter or join: durability, bags, p
 
 -- 0.97.0
 addWords([=[
-Raid loot rules|Inner Council picks one loot rule for a raid. It shows on the event before you sign up|Calendar
-Soft Reserve|You reserve an item before the raid. Only those who reserved it roll for it|Calendar
+Raid loot rules|Inner Council picks one loot rule for a raid on the Calendar event before the raid (pending until picked)|Calendar
+Soft Reserve|Reserve an item before the raid. Only reservers roll, or anyone who needs it if nobody present reserved it|Calendar
 DKP|A loot rule: you earn raid points for coming and for bosses, and spend them on items|Calendar
 Raid points|The points of the DKP rule. Inner Council may give them another name. Not Favor, not gold|Calendar
 Cap and weekly loss|The most raid points you can hold, and the part you lose each Monday. Inner Council may set both|Calendar
@@ -383,7 +383,7 @@ Blind spots|Roads into this week's grounds that nobody watches. Gold on the map 
 Rise together|Members dead in one place see who is back at their body. One countdown, then each clicks Resurrect|Souls of the Slain
 Strike together|A leader marks a spot and a time. Each group sees when to leave so all arrive at once|Guild Map
 Runs with|Enemies you saw together on 3 different days or more. Only names seen in game|Enemy intelligence
-Same layer?|A guildmate beside you on the map but not in sight is likely on another layer. Joining their group fixes it|Guild Map
+Same layer?|A guildmate on your map spot but out of sight is likely on another layer. Joining their group may move you|Guild Map
 The Banner|A Knight or Inner Council member raises it. Every member gets an arrow and a distance to them for 30 minutes|Guild Map
 Sermon|A scene 2 to 5 members read aloud. Each sees only their next line and says it with a click|Calendar
 Favor and Souls|What a member has gathered so far. Their own Black Ledger tells the guild, and awards nothing|Guild Roster

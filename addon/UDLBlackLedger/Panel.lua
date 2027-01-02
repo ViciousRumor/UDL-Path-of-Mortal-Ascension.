@@ -142,7 +142,7 @@ end
 pathHeading = label(views.path, 0, "UDLFontNormalLarge")
 pathDetails = label(views.path, -26)
 G.pathPasteNote = label(views.path, -66)
-G.pathPasteNote:SetText("Your Path comes by itself. Paste an approved one here only if it did not.")
+G.pathPasteNote:SetText("New Paths arrive sealed in-game. Paste here only a pre-December 11, 2026 recovered Path.")
 pathInput = editor(views.path, "UDLBlackLedgerPathInput", -93, 48)
 
 questHeading = label(views.quests, 0, "UDLFontNormalLarge")
@@ -461,7 +461,7 @@ for i, col in ipairs(G.ROSTER_COLUMNS) do
             db.ui.rosterWidths = {}
         else
             local sort = type(db.ui.rosterSort) == "table" and db.ui.rosterSort or {}
-            if sort.key == self.key then sort.desc = not sort.desc else sort.key, sort.desc = self.key, false end
+            if (sort.key or "status") == self.key then sort.key, sort.desc = self.key, not sort.desc else sort.key, sort.desc = self.key, false end
             db.ui.rosterSort = sort
         end
         G.rosterKeepScroll = true
@@ -1120,21 +1120,22 @@ function G.soulKill(victim)
         gain = gain + math.floor(tier.value * ns.TITHE + 0.5)
     end
     -- Outnumbered glory: half, once or twice the soul's worth more at 2, 3 or 5 to 1. It adds to the combo (0.197.0).
-    local oddsLine
+    local baseGain, oddsText, oddsExtra = gain, nil, nil
     if G.featureOn("outnumbered") then
         local o = G.fight and G.fight.odds or {e = G.nearCount(ns.ODDS_WINDOW), a = math.max(1, GetNumGroupMembers and GetNumGroupMembers() or 1)}
         local mult = ns.oddsBonus(o.e, o.a)
         if mult > 1 then
-            local extra = math.floor(tier.value * (mult - 1) + 0.5)
-            gain = gain + extra
-            oddsLine = ("%s: %d more"):format(ns.oddsText(o.e, o.a), extra)
-            if db.ui.oddsSound ~= false then G.soulSound("rush") end
+            oddsExtra = math.floor(tier.value * (mult - 1) + 0.5)
+            gain = gain + oddsExtra
+            oddsText = ns.oddsText(o.e, o.a)
         end
     end
     local sNow = G.serverNow()
     local fit = not ns.soulsShut and (ns.soulRoomFit and ns.soulRoomFit(s, "kills", gain, ns.soulMost("killsday"), sNow) or gain) or gain
     gain = ns.earnSouls(s, fit, sNow)   -- 0.230.1: what was paid is what is shown and counted
     if not ns.soulsShut and gain > 0 then ns.soulRoom(s, "kills", gain, ns.soulMost("killsday"), sNow) end
+    local paidExtra = oddsExtra and math.max(0, math.min(oddsExtra, gain - baseGain)) or 0
+    if paidExtra > 0 and db.ui.oddsSound ~= false then G.soulSound("rush") end
     pcall(G.soulsDayCheck)
     if tier.key == "legendary" then G.markEarned(ns.earnMark(db, "soulreaper", now)) end
     table.insert(s.recent, 1, {at = now, enemy = victim and ns.shortName(victim) or nil, race = v.race, class = v.class, rank = v.rank,
@@ -1145,7 +1146,7 @@ function G.soulKill(victim)
     if rushName == ns.RUSH_TOP then G.markEarned(ns.earnMark(db, "chosen", now)) end
     local lines = {}
     local who = victim and (ns.shortName(victim) .. (v.rank > 0 and (", " .. ns.pvpTitle(v.rank)) or "")) or "an enemy"
-    if oddsLine then lines[#lines+1] = oddsLine end
+    if gain > 0 and paidExtra > 0 and oddsText then lines[#lines+1] = ("%s: %d more"):format(oddsText, paidExtra) end
     -- The revenge streak: Revenants slain in a row, told to the guild at 3, 5 and 10.
     local step = ns.revengeStreak(s, revenant ~= nil)
     if step and G.featureOn("revengestreak") then
@@ -1855,7 +1856,25 @@ function G.findIndex()
     end
     if ns.pvpGuide and G.featureOn("guide") then items[#items+1] = {text = "PvP guide", label = "PvP guide: what to do in PvP", kind = "Guide", key = "pvp"} end
     if ns.pveGuide and G.featureOn("pveguide") then items[#items+1] = {text = "Dungeon guide", label = "Dungeon guide: what to do in dungeons and raids", kind = "Guide", key = "pve"} end
-    for _, s in ipairs(G.settingSections or {}) do if not (s.only and not s.only()) then items[#items+1] = {text = s.text, kind = "Setting", key = s.text} end end
+    local featureNames, alertNames, trackerNames = {}, {}, {}
+    for _, f in ipairs(ns.FEATURES or {}) do if f.name then featureNames[f.name] = true end end
+    for _, a in ipairs(ns.ALERTS or {}) do if a.name then alertNames[a.name] = true end end
+    for _, t in ipairs(G.TRACKERS or {}) do if t.title then trackerNames[t.title] = true end end
+    for _, s in ipairs(G.settingSections or {}) do
+        if not (s.only and not s.only()) then
+            items[#items+1] = {text = s.text, kind = "Setting", key = s.text}
+            local seenCtrl = {[s.text] = true}
+            for _, ctrl in ipairs(s.controls or {}) do
+                local covered = (s.text == "Feature switches" and featureNames[ctrl])
+                    or (s.text == "Alert center" and alertNames[ctrl])
+                    or (s.text == "Trackers" and trackerNames[ctrl])
+                if not seenCtrl[ctrl] and not covered then
+                    seenCtrl[ctrl] = true
+                    items[#items+1] = {text = ctrl, label = ctrl .. ": " .. s.text, kind = "Setting", key = s.text}
+                end
+            end
+        end
+    end
     -- 0.105.0: a switch, a tracker or an alert is changed in the result. Oaths are found too.
     local rank = myRank() or ""
     local isIC = rank == "Inner Council"
@@ -2374,7 +2393,10 @@ G.hbFind:SetSize(140, 20)
 G.hbFind:SetPoint("BOTTOMLEFT", views.handbook, "BOTTOMLEFT", 296, 9)
 G.hbFind:SetAutoFocus(false)
 G.hbFind:SetScript("OnEscapePressed", G.hbFind.ClearFocus)
-G.hbFind:SetScript("OnEnterPressed", function() pcall(G.findInHandbook) end)
+G.hbFind:SetScript("OnEnterPressed", function()
+    local click = G.hbFindButton and G.hbFindButton.GetScript and G.hbFindButton:GetScript("OnClick")
+    if click then click(G.hbFindButton) end
+end)
 -- Some sections are long run-on paragraphs; these lay them out as lists without changing a word.
 G.HANDBOOK_LAYOUT = {
     -- II: the four ranks as a table of rank, title and what each means.
@@ -2680,6 +2702,7 @@ G.lfgMine:SetPoint("BOTTOMLEFT", views.lfg, "BOTTOMLEFT", 2, 84)
 G.lfgMine:SetPoint("RIGHT", views.lfg, "RIGHT", -4, 0)
 function G.refreshLfg()
     local list = ns.lfgList(db, time(), me)
+    G.lfgTotal = #list
     G.lfgHeading:SetText("Looking for group - " .. #list .. " ready")
     G.lfgHelp:SetText("Choose what you are up for, then select I'm ready. Online guild members see you for 30 minutes.\nSelect someone below to whisper them.")
     -- 0.228.0: the list starts under the help text, however many lines that takes.
@@ -2728,6 +2751,7 @@ G.lfgNote:SetSize(240, 20)
 G.lfgNote:SetPoint("BOTTOMLEFT", views.lfg, "BOTTOMLEFT", 162, 9)
 G.lfgNote:SetAutoFocus(false)
 G.lfgNote:SetMaxLetters(80)
+if G.lfgNote.SetMaxBytes then G.lfgNote:SetMaxBytes(80) end
 G.lfgNote.label = small(views.lfg, 0, 0, "Note")
 G.lfgNote.label:ClearAllPoints(); G.lfgNote.label:SetPoint("BOTTOMLEFT", views.lfg, "BOTTOMLEFT", 126, 13)
 G.lfgNote:SetScript("OnEscapePressed", G.lfgNote.ClearFocus)
@@ -2893,7 +2917,7 @@ function G.lfgModern()
     for i, b in ipairs(rows) do if b:IsShown() then used = i end end
     if fit >= 1 and used > fit then
         for i = fit + 1, used do rows[i]:Hide() end
-        rows[fit].text:SetText(("%d more not shown"):format(used - fit + 1))
+        rows[fit].text:SetText(("%d more not shown"):format(math.max(used, G.lfgTotal or used) - fit + 1))
         rows[fit]:SetScript("OnClick", nil)
     end
     for i, b in ipairs(rows) do
@@ -4711,15 +4735,23 @@ function G.questRunRows(rows, go)
             end
         end
     end
+    local function anyPin(list)
+        for i, t in ipairs(list) do
+            if i > 8 then break end
+            if t.giver and t.giver.pin then return true end
+        end
+        return false
+    end
     local turn = G.featureOn("turnin") and G.questTurnIns()
     if turn and #turn > 0 then
-        rows[#rows+1] = "Quests to turn in (select one for a waypoint):"
+        rows[#rows+1] = anyPin(turn) and "Quests to turn in (select one for a waypoint):" or "Quests to turn in:"
         giverRows(turn, "to")
         rows[#rows+1] = ""
     end
     local lack = G.questPlace and G.featureOn("beforeyougo") and G.questsLacking(G.questPlace)
     if lack then
-        rows[#rows+1] = ("Before you go, %s (quests you lack; select one for a waypoint):"):format(safeText(G.questPlace))
+        rows[#rows+1] = anyPin(lack) and ("Before you go, %s (quests you lack; select one for a waypoint):"):format(safeText(G.questPlace))
+            or ("Before you go, %s (quests you lack):"):format(safeText(G.questPlace))
         if #lack == 0 then rows[#rows+1] = "  You lack none." end
         giverRows(lack, "from")
         rows[#rows+1] = ""
@@ -5180,6 +5212,7 @@ function G.refreshLfg()
     local pre = ns.premadeList(mdb, now)
     if #pre == 0 then return end
     local list = ns.lfgList(db, time(), me)
+    G.lfgTotal = #pre + #list
     for i, b in ipairs(G.lfgRows) do
         local p, e = pre[i], list[i - #pre]
         if p then

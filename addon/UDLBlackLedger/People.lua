@@ -325,7 +325,7 @@ local function clean(t, most)
     return t
 end
 ns.cleanLine = clean
-local function utf8Lower(s)
+local utf8Lower = ns.utf8Lower or function(s)
     return (tostring(s or ""):lower():gsub("\195([\128-\150\152-\158])", function(b)
         return "\195" .. string.char(b:byte(1) + 32)
     end))
@@ -553,7 +553,7 @@ ns.DUTY_STEPS = {
     }},
     {job = "Run a raid", ranks = {"Knight", "Inner Council"}, steps = {
         {text = "Post the raid with the day, the time and the roles you need.", opens = "Calendar"},
-        {text = "Set the loot rule before the first pull and say it in raid chat.", opens = "Dungeons and raids"},
+        {text = "Inner Council picks the raid's loot rule on the Calendar event, and a Knight asks Inner Council to set it there before announcing it in raid chat.", opens = "Calendar"},
         {text = "Check who is ready before each boss.", opens = "Dungeons and raids"},
         {text = "After the raid, thank the group and note what went wrong.", opens = "Dungeons and raids"},
     }},

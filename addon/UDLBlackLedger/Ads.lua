@@ -190,7 +190,9 @@ function ns.zoneWord(realmNow, utc)
     return ({[-5] = "ET", [-6] = "CT", [-7] = "MT", [-8] = "PT"})[hours - (summer and 1 or 0)] or "realm time"
 end
 function ns.clock12(when)
-    local h, m = tostring(when):match(" (%d+):(%d+)")
+    local s = tostring(when)
+    local h, m = s:match(" (%d+):(%d+)")
+    if not h then h, m = s:match("^%s*(%d+):(%d+)") end
     h = tonumber(h) or 0
     return ("%d:%s %s"):format((h + 11) % 12 + 1, m or "00", h >= 12 and "PM" or "AM")
 end

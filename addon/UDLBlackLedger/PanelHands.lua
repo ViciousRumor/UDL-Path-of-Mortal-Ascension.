@@ -358,7 +358,10 @@ end
 
 -- I'm ready. stay: what you said, sent again before it runs out. Only a member who is alone stays on by itself.
 function G.lfgSet(on)
-    local kind, note = db.ui.lfgKind or "Anything", G.lfgNote:GetText()
+    local raw = tostring((G.lfgNote and G.lfgNote.GetText and G.lfgNote:GetText()) or "")
+    local note = G.utf8Cut and G.utf8Cut(raw, 80, 80) or raw
+    if note ~= raw and G.lfgNote and G.lfgNote.SetText then G.lfgNote:SetText(note) end
+    local kind = db.ui.lfgKind or "Anything"
     courier.broadcast(ns.buildLfg(me, kind, note, on and ns.LFG_MINUTES or 0))
     db.lfgUntil = on and (time() + ns.LFG_MINUTES * 60) or nil
     db.lfgStay = on and G.featureOn("readystays") and G.groupSize() < 2 and {kind = kind, note = note} or nil

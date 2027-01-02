@@ -193,14 +193,33 @@ end
 
 -- Search: dungeons and enemies -------------------------------------------------------------------------
 function ns.findExtra(db)
-    local items = {}
-    for name in pairs(ns.DUNGEON_BOSSES or {}) do items[#items+1] = {text = name, label = name .. ": bosses and briefings", kind = "Dungeon", key = name} end
+    local items, aliasBy = {}, {}
+    for alias, target in pairs(ns.DUNGEON_ALIASES or {}) do
+        aliasBy[target] = aliasBy[target] or {}
+        aliasBy[target][alias] = true
+    end
+    if ns.DUNGEON_BOSSES and ns.DUNGEON_BOSSES["Upper Blackrock Spire"] then
+        aliasBy["Upper Blackrock Spire"] = aliasBy["Upper Blackrock Spire"] or {}
+        aliasBy["Upper Blackrock Spire"]["Blackrock Spire"] = true
+    end
+    for name in pairs(ns.DUNGEON_BOSSES or {}) do
+        local list, seenAlias = {}, {}
+        local function addAlias(a)
+            if type(a) == "string" and a ~= "" and a ~= name and not seenAlias[a] then
+                seenAlias[a] = true
+                list[#list+1] = a
+            end
+        end
+        for a in pairs(aliasBy[name] or {}) do addAlias(a) end
+        addAlias(name:find("^The ") and name:sub(5) or ("The " .. name))
+        items[#items+1] = {text = name, aliases = #list > 0 and list or nil, label = name .. ": bosses and briefings", kind = "Dungeon", key = name}
+    end
     local g = ns.guildWar and ns.guildWar(db)
-    local seen, n = {}, 0
+    local seen = {}
     for _, list in ipairs(g and {g.kos, g.enemies} or {}) do
         for name in pairs(list) do
-            if not seen[name] and n < 400 then
-                seen[name] = true; n = n + 1
+            if not seen[name] then
+                seen[name] = true
                 items[#items+1] = {text = name, label = name .. (g.kos[name] and ": Kill on Sight" or ": enemy"), kind = "Enemy", key = name}
             end
         end
@@ -212,7 +231,7 @@ end
 -- A link travels as plain text, [UDL Oath UDL-I-0001: The Covenant of Bones]. Each Black Ledger turns it into a link on its own screen.
 ns.LINK_KINDS = {Oath = true, Bounty = true, Run = true}
 local function cleanLink(s) return (tostring(s or ""):gsub("[%[%]|:\n\r]", " "):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")) end
-local function utf8CutBytes(s, maxBytes)
+local utf8CutBytes = ns.utf8CutBytes or function(s, maxBytes)
     s = tostring(s or "")
     if #s <= maxBytes then return s end
     local i, len = 1, #s
@@ -888,6 +907,11 @@ function ns.addonLines()
         end
         out[#out+1] = {key = a.key, name = a.name, here = ns.otherHere(a.key), ready = ns.otherReady(a.key), needs = needs, helps = helps}
     end
+    table.sort(out, function(a, b)
+        if a.here ~= b.here then return a.here end
+        if a.ready ~= b.ready then return a.ready end
+        return a.name:lower() < b.name:lower()
+    end)
     return out
 end
 -- "Needed by Before you go. More for Wanted gear."

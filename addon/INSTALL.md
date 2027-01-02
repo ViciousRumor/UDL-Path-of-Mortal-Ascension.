@@ -696,12 +696,12 @@ See [Addons required for full functionality](#addons-required-for-full-functiona
 
 1. Install the update with Forever closed, then launch the game once. The new TOC registers the inbox file.
 2. In the installed addon folder, double-click `Start-Inbox.cmd` and leave its window open. It opens **Documents > Black Ledger Inbox**. It only stages files locally.
-3. Save a Path draft, Mentor note, approved Council Path or single deed judgment as UTF-8 `.json` in that folder.
+3. Save a Path draft or Mentor note as UTF-8 `.json` in that folder (current approved Council Paths and deed judgments arrive sealed in-game and cannot be imported from files; only pre-December 11, 2026 recovered approvals and judgments matching Inner Council's record are accepted).
    - If you only have JSON text, open `Save-to-Inbox.html` from the ZIP, paste the text, and save it there.
    - If the browser downloads it elsewhere, move it into the inbox.
 4. When the watcher says **Ready**, type `/reload` in Forever.
    - Open `/blackledger` to see the result.
-   - It imports the newest matching approval and newer deed judgments for that Path.
+   - It stages your outgoing Path drafts and Mentor notes to send in-game, and imports any pre-December 11, 2026 recovered approvals or judgments that match your Path.
    - Imports for other characters are skipped.
 
 - The watcher considers the 64 most recently modified JSON files.

@@ -192,7 +192,7 @@ function G.bountyModernLines(selected, today)
             if seen then lines[#lines+1] = "  Last seen in " .. safeText(seen.zone) .. " by " .. safeText(seen.by) .. " at " .. G.stampSaid(seen.at) end
             for _, c in pairs(selected.claims or {}) do
                 local ok, named = ns.claimWitnessed(c)
-                lines[#lines+1] = "  Killing blow by " .. safeText(c.hunter) .. " in " .. safeText(c.zone) .. " at " .. G.stampSaid(c.killedAt)
+                lines[#lines+1] = "  " .. (c.source == "honorable kill" and "Honorable kill by " or "Killing blow by ") .. safeText(c.hunter) .. " in " .. safeText(c.zone) .. " at " .. G.stampSaid(c.killedAt)
                 lines[#lines+1] = named > 0 and ("  %d of %d named witnesses confirmed for %s"):format(ok, named, safeText(c.hunter))
                     or ("  No witnesses named for " .. safeText(c.hunter))
             end
@@ -1088,11 +1088,9 @@ function G.soulsWait(key, want, got, label, kind, run)
     local s, now = ns.souls(db), G.serverNow()
     local owed = ns.soulsOwe(s, key, (tonumber(want) or 0) - (tonumber(got) or 0), label, kind, run) or 0
     if not G.soulsOn() or owed <= 0 then return "" end
-    local dayCap, weekCap = ns.soulMost("soulsday"), ns.soulMost("soulsweek")
-    local dayFull = dayCap > 0 and ns.soulRoomUsed(s, "all", now) >= dayCap
+    local weekCap = ns.soulMost("soulsweek")
     local weekFull = weekCap > 0 and ns.earnedSince(s, ns.mondayStart(ns.mondayWeek(now))) >= weekCap
-    local subFull = (kind == "runs" or kind == "firstrun") and ns.soulMost("runsday") > 0 and ns.soulRoomUsed(s, "runs", now) >= ns.soulMost("runsday")
-    local why = (weekFull and not dayFull and not subFull) and "for Monday: this week's are earned" or ("until " .. ns.dayTurn(now) .. ": today's are earned")
+    local why = weekFull and "for Monday: this week's are earned" or ("until " .. ns.dayTurn(now) .. ": today's are earned")
     return ". " .. ns.plural(owed, "Soul") .. (owed == 1 and " waits " or " wait ") .. why
 end
 -- Pay a reward that comes once and queue any unpaid part (cap or Souls off). Returns paid now, wait text.
@@ -1117,7 +1115,9 @@ function G.soulTick()
             G.hungerSeen = h.id
             if db.ui.hungerAlerts ~= false then
                 G.soulSound("hunger")
-                pcall(G.bigAlert, ("Myrkul hungers: %s. %d minutes."):format(ns.hungerText(h), ns.HUNGER_LENGTH / 60), ns.lookColor(db.ui, "hunger"))
+                local left = math.max(1, math.floor((tonumber(h.ends) or 0) - G.serverNow()))
+                local span = left < 60 and ns.plural(left, "second") or ns.plural(math.ceil(left / 60), "minute")
+                pcall(G.bigAlert, ("Myrkul hungers: %s. %s."):format(ns.hungerText(h), span), ns.lookColor(db.ui, "hunger"))
             end
         end
     end
@@ -2284,8 +2284,13 @@ function G.refreshWarfront()
         end
         gap()
         if ready then say("Read from Overlord " .. safeText(ns.warfrontVersion(O)) .. ". Overlord's own window has more.", true) end
-        say("When we take a site with you there, a Proof Capture screenshot is taken.", true)
-        say("Inner Council verifies it. A capture alone earns no Favor.", true)
+        if db.ui.warfrontProof ~= false then
+            say("When we take a site with you there, a Proof Capture screenshot is taken.", true)
+            say("Inner Council verifies it. A capture alone earns no Favor.", true)
+        else
+            say("Capture proof is off in Settings, Maps and war fronts, so no screenshot is taken when we take a site.", true)
+            say("A capture alone earns no Favor.", true)
+        end
     end
     -- The pills, the panel, the heads and the list, from the top down.
     local openW = math.max(120, math.ceil(G.wfWide(M.meter, G.wfOpen:GetText() or "Open Overlord")) + 22)
@@ -4851,15 +4856,20 @@ function G.questCmd(rest)
     if word == "share" then return G.questShareAll() end
     if word == "before" then
         assert(G.featureOn("beforeyougo"), "Before you go is off in Settings, Feature switches.")
+        assert(G.featureOn("questie"), "Questie quest givers is off in Settings, Feature switches.")
         local found
         for place in pairs(ns.DUNGEON_BOSSES) do if arg ~= "" and G.placeKey(place):find(G.placeKey(arg), 1, true) then found = found or place end end
         assert(found, "Name a dungeon, like /bl groupquests before deadmines")
-        assert(G.beforeYouGo(found, true), "Questie is not installed or does not share its data")
+        local ok, why = G.beforeYouGo(found, true)
+        assert(ok, why == "questlog" and "Your quest log is not readable right now" or "Questie is not installed or does not share its data")
         G.openView("runs")
         return "Before you go: " .. found
     end
     if word == "turnin" then
-        assert(G.turnInReminder(true), "Questie is not installed or does not share its data")
+        assert(G.featureOn("turnin"), "Turn-in reminder is off in Settings, Feature switches.")
+        assert(G.featureOn("questie"), "Questie quest givers is off in Settings, Feature switches.")
+        local ok, why = G.turnInReminder(true)
+        assert(ok, why == "questlog" and "Your quest log is not readable right now" or "Questie is not installed or does not share its data")
         return "Turn-in reminder shown"
     end
     local lines, matches = G.questLines()
@@ -6182,6 +6192,26 @@ function G.kosSettings(ui)
     G.settingChoice("Armory region", "Automatic", function()
         ui().armoryRegion = ui().armoryRegion == nil and "us" or ui().armoryRegion == "us" and "eu" or nil
     end, function() return "Armory links open", ui().armoryRegion == "us" and "Americas" or ui().armoryRegion == "eu" and "Europe" or "Automatic" end)
+    if type(ns.findExtra) == "function" and not G.pvpWrappedFindExtra then
+        G.pvpWrappedFindExtra = true
+        local prevFindExtra = ns.findExtra
+        ns.findExtra = function(d)
+            local items = prevFindExtra(d)
+            local g = ns.guildWar and ns.guildWar(d)
+            if not (g and type(g.kos) == "table") then return items end
+            local seen = {}
+            for _, it in ipairs(items) do
+                if it.kind == "Enemy" and it.key then seen[it.key] = true end
+            end
+            for name in pairs(g.kos) do
+                if not seen[name] then
+                    seen[name] = true
+                    items[#items + 1] = {text = name, label = name .. ": Kill on Sight", kind = "Enemy", key = name}
+                end
+            end
+            return items
+        end
+    end
 end
 
 -- The rule for everyone, set by any one of Inner Council.

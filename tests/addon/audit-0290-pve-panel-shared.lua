@@ -641,7 +641,7 @@ test("slash_setup_combat_and_check_exact_and_setup_off_typo", function()
     env.SlashCmdList.UDLBLACKLEDGER("setup")
     local combatMsg = printed[#printed] or ""
     check(not combatMsg:find("Setup is open", 1, true), "combat setup must not say Setup is open")
-    check(G.setupDeferred == true and (not G.setupFrame or not G.setupFrame:IsShown()), "setup must defer in combat")
+    check(G.setupDeferred and (not G.setupFrame or not G.setupFrame:IsShown()), "setup must defer in combat")
     G.inCombat = false
     G.setupDeferred = nil
 

@@ -681,18 +681,33 @@ function ns.restoreSettings(db, index, now)
     return b.at
 end
 
+function ns.utf8Lower(s)
+    return (tostring(s or ""):lower():gsub("\195([\128-\150\152-\158])", function(b)
+        return "\195" .. string.char(b:byte(1) + 32)
+    end))
+end
 -- Search (Find a screen until 0.105.0) ----------------------------------------------------------------------------------------------------
 -- items: {text, kind, key}. Matches the start of a word first, then anywhere. Returns at most limit.
 function ns.findItems(items, query, limit)
-    query = tostring(query or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    query = ns.utf8Lower(query):gsub("^%s+", ""):gsub("%s+$", "")
     if #query < 2 then return {} end
+    local escaped = query:gsub("(%p)", "%%%1")
+    local function scoreText(cand)
+        local t = ns.utf8Lower(cand)
+        if t:sub(1, #query) == query then return 3
+        elseif t:find("[%s%p]" .. escaped) then return 2
+        elseif t:find(query, 1, true) then return 1 end
+        return nil
+    end
     local scored = {}
     for _, it in ipairs(items) do
-        local t = tostring(it.text):lower()
-        local score
-        if t:sub(1, #query) == query then score = 3
-        elseif t:find("[%s%p]" .. query:gsub("(%p)", "%%%1")) then score = 2
-        elseif t:find(query, 1, true) then score = 1 end
+        local score = scoreText(it.text)
+        if type(it.aliases) == "table" then
+            for _, alias in ipairs(it.aliases) do
+                local s = scoreText(alias)
+                if s and (not score or s > score) then score = s end
+            end
+        end
         if score then scored[#scored+1] = {item = it, score = score} end
     end
     table.sort(scored, function(a, b)
@@ -726,7 +741,7 @@ ns.HELP = {
     quests = {"Every quest on your approved Path.", "Capture Proof takes a stamped screenshot.", "Pick a quest to see its objectives and evidence."},
     evidence = {"Describe what you did and attach the game log.", "Show your evidence code in screenshots.", "Inner Council judges. A Knight may examine."},
     judgments = {"Inner Council's answer on each quest.", "Revision required means try again with more evidence.", "Verified quests count toward your rank."},
-    favor = {"Favor Inner Council authorized, by quest.", "Initiates need 350; Squires need 500 from quests and Oaths plus 100 from the Epic Quest.", "No evidence. No verification. No Favor."},
+    favor = {"Favor Inner Council authorized, by quest.", "Initiates need 350 (180 on a fixed Path); Squires need 500 from quests and Oaths (400 on a fixed Path) plus 100 from the Epic Quest.", "No evidence. No verification. No Favor."},
     readiness = {"What still stands between you and the next rank.", "Minimum time is the earliest possible date.", "Inner Council decides each promotion."},
     epic = {"The Squire's capstone quest.", "Your Mentor shapes it, Inner Council approves it.", "Worth 100 Favor when judged."},
     chronicle = {"Your weekly Progress Report.", "Knights read it and may comment.", "Write a few lines on what you did."},
@@ -785,7 +800,7 @@ ns.HELP = {
     wraith = {"Starts by itself when an enemy player kills you.", "Every enemy you see as a ghost is told to the guild.", "Kills they make within 5 minutes share Souls with you."},
     blooding = {"A Knight leads 1 to 3 Recruits.", "First Blood, The Watch, The Answer.", "The Knight signs each step. No Favor."},
     warchronicle = {"Written each week, and any time.", "Copy it for the message board or as a recruitment line.", "Any member can ask not to be named."},
-    words = {"Every name the Black Ledger uses, in one line.", "Type a name in Search to jump here.", "The ? on each screen lists its names."},
+    words = {"Every name the Black Ledger uses, in one line.", "Type a name in Search to jump here.", "The ? on each screen opens its guide or a short summary."},
     wars = {"Wars Inner Council declared, with the score.", "Kills count only on members of that guild.", "Earns Souls. Favor only through a War Oath."},
     warroom = {"Everything in PvP at a glance.", "Select a panel name to open its screen.", "Choose panels and their order in Settings, War Room."},
     worldpvp = {"Your kills and deaths, Most Wanted and Kill on Sight.", "Your K/D is shown only to you.", "Ask a Knight or your Mentor about a death."},

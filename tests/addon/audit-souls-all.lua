@@ -266,7 +266,8 @@ addCheck("souls_wait_weekly_vs_daily_and_souls_off", function()
     check(msgW:lower():find("week", 1, true) ~= nil and not msgW:lower():find("today's are earned", 1, true),
         "weekly-capped soulsWait must mention week, got: " .. tostring(msgW))
 
-    -- Daily cap full -> still says today's are earned.
+    -- Daily cap full (weekly cap has room) -> still says today's are earned.
+    s.log = {}
     s.room = {day = ns.dayKey(step(0)), n = {all = 150}}
     local msgD = G.soulsWait("test|daily", 10, 0, "Daily Test", "all")
     check(msgD:find("today's are earned", 1, true) ~= nil, "daily-capped soulsWait keeps daily wording, got: " .. tostring(msgD))

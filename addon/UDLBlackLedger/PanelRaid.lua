@@ -3085,16 +3085,28 @@ function G.addonName(name, m)
     local color = how == "good" and ns.hueText("good", "7fd17f") or how == "bad" and ns.hueText("bad", "ff7366") or ns.hueText("warn", "ffb840")
     return name .. (G.lookNow().cards and "  " .. color .. text .. "|r" or " (" .. color .. text .. "|r)")
 end
+function G.sortedAddonLines()
+    local list = {}
+    for _, a in ipairs(ns.addonLines()) do list[#list+1] = a end
+    table.sort(list, function(a, b)
+        local sa = a.ready and 2 or (a.here and 1 or 0)
+        local sb = b.ready and 2 or (b.here and 1 or 0)
+        if sa ~= sb then return sa > sb end
+        return a.name:lower() < b.name:lower()
+    end)
+    return list
+end
 -- Settings, Features: every addon the Black Ledger works with, and what uses it.
 function G.buildAddonSettings()
     G.settingRow("Other addons", true)
     G.settingRow("For all features to work, install and enable the addons listed below.")
     G.settingRow("Needs means required. More with means the feature also works without that addon.")
+    G.settingRow("Turn addon switches on or off under Feature switches.")
     G.settingCardsFrom()
     for i in ipairs(ns.OTHER_ADDONS) do
         local label = G.settingRow("")
         G.settingRefresh[#G.settingRefresh+1] = function()
-            local a = ns.addonLines()[i]
+            local a = G.sortedAddonLines()[i]
             label:SetText(G.settingTwo(G.addonState(a), ns.addonUses(a)))
         end
     end

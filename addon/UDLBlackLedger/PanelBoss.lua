@@ -274,17 +274,32 @@ end
 function G.bbPlacesBox()
     assert(G.featureOn("briefings"), "Boss briefings are off in Settings, Feature switches")
     return G.pveBox({key = "bossplaces", title = "Boss cards", line = "Pick a raid or a dungeon", rows = function()
-        local list, out = {}, {}
-        for place, d in pairs(ns.BRIEFINGS) do list[#list+1] = {place, d.raid and 0 or 1} end
-        table.sort(list, function(a, b) if a[2] ~= b[2] then return a[2] < b[2] end return ns.plainName(a[1]) < ns.plainName(b[1]) end)
-        for i = 1, #list, 2 do
-            local btns = {}
-            for j = i, i + 1 do
-                local x = list[j]
-                btns[#btns+1] = x and {x[1], function() G.bbShow(x[1]) end, true, G.kyPlaceNow() == x[1]} or {"Close", function() end, true}
-            end
-            out[#out+1] = {buttons = btns}
+        local raids, dungeons, out = {}, {}, {}
+        for place, d in pairs(ns.BRIEFINGS) do
+            local target = d.raid and raids or dungeons
+            target[#target + 1] = place
         end
+        local function byName(a, b) return ns.plainName(a) < ns.plainName(b) end
+        table.sort(raids, byName)
+        table.sort(dungeons, byName)
+        local function addSection(heading, items, closeLast)
+            if #items == 0 then return end
+            out[#out + 1] = {text = heading, color = ns.MODERN_COLORS and ns.MODERN_COLORS.gold}
+            for i = 1, #items, 2 do
+                local btns = {}
+                for j = i, i + 1 do
+                    local x = items[j]
+                    if x then
+                        btns[#btns + 1] = {x, function() G.bbShow(x) end, true, G.kyPlaceNow() == x}
+                    elseif closeLast then
+                        btns[#btns + 1] = {"Close", function() end, true}
+                    end
+                end
+                out[#out + 1] = {buttons = btns, more = i == 1}
+            end
+        end
+        addSection("Raids", raids, false)
+        addSection("Dungeons", dungeons, true)
         return out
     end})
 end

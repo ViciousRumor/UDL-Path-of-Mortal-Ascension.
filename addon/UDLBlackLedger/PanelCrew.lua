@@ -377,6 +377,18 @@ function G.cwGoPlace()
         if p and ns.fillDungeon(p) then return ns.fillDungeon(p), p == (a and a.place) end
     end
 end
+function G.cwClearGo(b)
+    if not b then return end
+    b.go = nil
+    if b.goes then b.goes[ns.lowName(me)] = nil end
+end
+function G.cwActiveGo()
+    local go = G.gp and G.gp.go
+    if not go then return nil end
+    local place = G.cwGoPlace()
+    if go.place ~= "" and place and go.place ~= place then return nil end
+    return go
+end
 function G.cwGoSay(stay, boss)
     G.cwNeed("grouppace")
     assert(G.groupSize() > 1, "Join a group first")
@@ -389,12 +401,12 @@ function G.cwGoSay(stay, boss)
     return "Your group sees: " .. ns.shortName(me) .. " " .. ns.goWords(b.go)
 end
 function G.cwGoStay(stay)
-    local go = G.gp and G.gp.go
+    local go = G.cwActiveGo()
     assert(stay or go and go.boss ~= "", "Pick the boss you came for first")
     return G.cwGoSay(stay, go and go.boss)
 end
 function G.cwGoPick(boss)
-    local go = G.gp and G.gp.go
+    local go = G.cwActiveGo()
     local msg = G.cwGoSay(go == nil or go.stay, boss)
     if G.cwBack then G.cwBack = nil; G.boxHide("staygo"); G.groupAsk("pace", true) end
     return msg
@@ -417,16 +429,25 @@ function G.cwGoBox()
     G.cwBack = f ~= nil and f:IsShown() and f.kind == "pace"
     if G.cwBack then f:Hide() end
     return G.pveBox({key = "staygo", title = "Stay or go", line = "The boss you came for, and whether you stay to the end. Your group sees it", rows = function()
-        local out, go = {}, G.gp and G.gp.go
+        local out, go = {}, G.cwActiveGo()
         local place, inside = G.cwGoPlace()
         if not place then
             out[1] = {text = "Which dungeon does your group go to?"}
-            for _, p in ipairs(G.cwLearnPlaces()) do out[#out+1] = {text = p, buttons = {{"This one", function() G.groupBook().cwPlace = p; return "Your group goes to " .. p end}}} end
+            for _, p in ipairs(G.cwLearnPlaces()) do out[#out+1] = {text = p, buttons = {{"This one", function()
+                local b = G.groupBook()
+                if b.go and b.go.place ~= p then G.cwClearGo(b); G.groupDraw() end
+                b.cwPlace = p
+                return "Your group goes to " .. p
+            end}}} end
             return out
         end
         out[1] = {stay = true, buttons = {{"Stay to the end", function() return G.cwGoStay(true) end, false, go and go.stay}, {"Leave after my boss", function() return G.cwGoStay(false) end, false, go and not go.stay}}}
         for _, x in ipairs(G.cwGoes()) do if x ~= go then out[#out+1] = {text = safeText(x.name) .. " " .. safeText(ns.goWords(x)), color = x.stay and {.56, .88, .60} or {.88, .62, .50}} end end
-        out[#out+1] = {text = place .. ":", color = {.847, .773, .655}, buttons = not inside and {{"Elsewhere", function() G.groupBook().cwPlace = nil; G.seatPlace = nil; return "Pick the dungeon" end}} or nil}
+        out[#out+1] = {text = place .. ":", color = {.847, .773, .655}, buttons = not inside and {{"Elsewhere", function()
+            local b = G.groupBook()
+            b.cwPlace = nil; G.seatPlace = nil; G.cwClearGo(b); G.groupDraw()
+            return "Pick the dungeon"
+        end}} or nil}
         for _, boss in ipairs(ns.DUNGEON_BOSSES[place].bosses) do
             out[#out+1] = {text = "   " .. boss, buttons = {{"I came for it", function() return G.cwGoPick(boss) end, G.cwBack, go and go.boss == boss}}}
         end
@@ -438,9 +459,10 @@ function G.cwRows() return (G.cwOn("grouppace") and 1 or 0) + (G.cwLearnNow() an
 function G.cwFill(put, rows)
     local b = G.groupBook()
     if G.cwOn("grouppace") then
+        local go = G.cwActiveGo()
         rows = rows + 1
-        put(rows, 1, 2, "Stay to the end", function() return G.cwGoStay(true) end, false, b.go and b.go.stay)
-        put(rows, 2, 2, b.go and b.go.boss ~= "" and "Change my boss" or "Pick my boss", function() G.cwGoBox(); return "Pick the boss you came for" end, false, b.go and b.go.boss ~= "")
+        put(rows, 1, 2, "Stay to the end", function() return G.cwGoStay(true) end, false, go and go.stay)
+        put(rows, 2, 2, go and go.boss ~= "" and "Change my boss" or "Pick my boss", function() G.cwGoBox(); return "Pick the boss you came for" end, false, go and go.boss ~= "")
     end
     if G.cwLearnNow() then
         rows = rows + 1

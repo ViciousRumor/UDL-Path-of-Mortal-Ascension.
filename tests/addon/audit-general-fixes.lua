@@ -64,6 +64,8 @@ run("before_you_go_winged_dungeon_quests", function()
         return origArea and origArea(id) or nil
     end
     env.C_QuestLog = env.C_QuestLog or {}
+    env.C_QuestLog.GetNumQuestLogEntries = env.C_QuestLog.GetNumQuestLogEntries or function() return 0 end
+    env.C_QuestLog.GetInfo = env.C_QuestLog.GetInfo or function() return nil end
     env.C_QuestLog.IsQuestFlaggedCompleted = function() return false end
     env.QuestieLoader = {
         ImportModule = function(_, name)

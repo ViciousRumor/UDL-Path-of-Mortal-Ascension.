@@ -14,6 +14,14 @@ function G.rosterScrolled(at)
     G.rosterWaiting = left
 end
 
+function G.rosterColLabel(col, hasKeyNote)
+    if G.tallyColumns() then
+        if col[1] == "status" then return hasKeyNote and col[3] or "Favor" end
+        if col[1] == "ledger" then return "Souls" end
+    end
+    return col[3]
+end
+
 function G.drawRoster(rows, viewerRank)
     local width = math.max(300, (tonumber(G.rosterArea:GetWidth()) or 600) - 4)
     G.rosterContent:SetWidth(width)
@@ -26,7 +34,22 @@ function G.drawRoster(rows, viewerRank)
         h:ClearAllPoints()
         h:SetPoint("TOPLEFT", views.roster, "TOPLEFT", 3 + math.floor(at.x * width), -30)
         h:SetWidth(math.max(10, math.floor(at.w * width) - 2))
-        h.text:SetText((G.tallyColumns() and ({status = "Favor", ledger = "Souls"})[col[1]] or col[3]) .. (col[1] == sortKey and (sort.desc and " v" or " ^") or ""))
+        h.text:SetText(G.rosterColLabel(col) .. (col[1] == sortKey and (sort.desc and " v" or " ^") or ""))
+        if not h.udlSortClickWrapped then
+            h.udlSortClickWrapped = true
+            h:SetScript("OnClick", function(self, button)
+                if button == "RightButton" then
+                    db.ui.rosterWidths = {}
+                else
+                    local s = type(db.ui.rosterSort) == "table" and db.ui.rosterSort or {}
+                    if (s.key or "status") == self.key then s.desc = not s.desc else s.key, s.desc = self.key, false end
+                    s.key = s.key or self.key
+                    db.ui.rosterSort = s
+                end
+                G.rosterKeepScroll = true
+                refresh()
+            end)
+        end
         if col[1] == sortKey then G.modernPicked(h.text) else h.text:SetTextColor(.73, .64, .57) end
     end
     local font, size, flags = G.rosterFont:GetFont()
@@ -102,6 +125,21 @@ function G.drawRoster(rows, viewerRank)
                 local function write(there)
                 local row = G.rosterRow(i)
                 row.group, row.member = false, r.name
+                row.udlKeyNote = r.keyNote ~= nil
+                if not row.udlTipWrapped then
+                    row.udlTipWrapped = true
+                    row:SetScript("OnEnter", function(self)
+                        if type(self.member) ~= "string" or not GameTooltip then return end
+                        GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+                        for k, col in ipairs(G.ROSTER_COLUMNS) do
+                            local text = self.cells[col[1]]:GetText()
+                            if text and text ~= "" then
+                                if k == 1 then GameTooltip:AddLine(text, ns.goldText()) else GameTooltip:AddDoubleLine(G.rosterColLabel(col, self.udlKeyNote), text, .73, .64, .57, .95, .90, .82) end
+                            end
+                        end
+                        GameTooltip:Show()
+                    end)
+                end
                 local c = row.cells
                 for k, col in ipairs(G.ROSTER_COLUMNS) do
                     local fs = c[col[1]]
@@ -866,7 +904,9 @@ function G.noticesModern(rows, council, asMember)
         if type(n.title) == "string" and n.title ~= "" then head, rest = safeText(n.title), first ~= "" and first or nil end
         local line = bright .. head .. "|r  " .. soft .. "From " .. safeText(n.author) .. (rest and (". " .. rest) or "") .. "|r"
         lines[#lines+1] = (read and "[x] " or "[ ] ") .. line
-        at[line] = (read and "" or (gold .. "New|r  ")) .. G.noteDay(n.postedAt)
+        local dates = at[line]
+        if not dates then dates = {}; at[line] = dates end
+        dates[#dates+1] = (read and "" or (gold .. "New|r  ")) .. G.noteDay(n.postedAt)
         for i = 2, #parts do lines[#lines+1] = "      " .. soft .. parts[i] .. "|r" end
         if council then
             local seen, notYet = ns.noticeReaders(db, n, roster)
@@ -875,8 +915,15 @@ function G.noticesModern(rows, council, asMember)
                 .. (#notYet > 0 and (". Not yet: " .. safeText(table.concat(notYet, ", "))) or "") .. "|r"
         end
     end
+    local pos = {}
     return table.concat(lines, "\n"), function(text, seg)
-        if at[text] and type(seg) == "table" then seg.right = at[text] end
+        local dates = at[text]
+        if dates and type(seg) == "table" and seg.right == nil then
+            local idx = (pos[text] or 0) + 1
+            if idx > #dates then idx = 1 end
+            pos[text] = idx
+            seg.right = dates[idx]
+        end
         return nil
     end
 end
@@ -926,9 +973,14 @@ function G.noticeJson()
     assert(last == "" or last >= G.today(), "The last day is past. Pick another, or right-click it to clear")
     return ns.buildGuildNotice({author = me, title = title, text = G.postNoticeInput:GetText(), showUntil = last})
 end
--- Guild messages wait inside an instance, and the screen says so.
+-- Guild messages wait inside an instance or lockdown, and the screen says so.
 function G.noticeSentLine(first)
-    if (not G.practice or G.practiceIn(me)) and G.holdGuild() then return first .. " It waits here and goes to the guild when you leave this instance." end
+    if (not G.practice and G.heldInside()) or (G.practice and G.practiceIn(me) and G.holdGuild()) then
+        return first .. " It waits here and goes to the guild when you leave this instance."
+    end
+    if not G.practice and G.holdGuild() then
+        return first .. " It waits here and goes to the guild when messaging resumes."
+    end
     return first .. " Members online now see it. Others receive it when they log in."
 end
 -- The notice as a member who has not read it sees it on Guild Notices. False when it cannot be posted as it stands.
@@ -1352,20 +1404,44 @@ end
 
 function G.findInHandbook()
     local needle = G.hbFind:GetText():lower():gsub("^%s+", ""):gsub("%s+$", "")
-    assert(needle ~= "", "Type a word to find")
+    if needle == "" then
+        if status then status:SetText("Type a word to find") end
+        error("Type a word to find")
+    end
     local list = ns.handbook or {}
     for step = 1, #list do
         local i = (G.hbIndex + step - 1) % #list + 1
-        if list[i].title:lower():find(needle, 1, true) or list[i].text:lower():find(needle, 1, true) then
+        local s = list[i]
+        local note = G.HANDBOOK_NOTES and G.HANDBOOK_NOTES[s.id] or ""
+        if note ~= "" and cards then
+            local openCard = (s.id == "path-11" and cards.decree) or (s.id == "path-13" and cards.memberrecord)
+                or (s.id == "path-15" and cards.evaluation) or (s.id == "path-20" and cards.readiness)
+            if openCard and not openCard:IsShown() then
+                note = note:gsub("%s*//%s*Select this note to open it%.?", ""):gsub("%s*Select this note to open it%.?", "")
+            end
+        end
+        local plainNote = note:gsub("^>", ""):gsub(" // ", " ")
+        if s.title:lower():find(needle, 1, true) or s.text:lower():find(needle, 1, true)
+            or note:lower():find(needle, 1, true) or plainNote:lower():find(needle, 1, true) then
             G.hbIndex = i
             refresh()
-            return "Found in " .. list[i].title .. ". Select Find again for the next section."
+            local msg = "Found in " .. s.title .. ". Select Find again for the next section."
+            if status then status:SetText(safeText(msg)) end
+            return msg
         end
     end
+    if status then status:SetText("Not found in Handbook sections. Guides are separate.") end
     error("Not found in Handbook sections. Guides are separate.")
 end
 
 function G.refreshHandbook()
+    if G.hbFind and not G.hbFind.udlEnterFixed then
+        G.hbFind.udlEnterFixed = true
+        G.hbFind:SetScript("OnEnterPressed", function()
+            local ok, msg = pcall(G.findInHandbook)
+            if status then status:SetText(safeText(ok and (msg or "") or ns.plainError(msg))) end
+        end)
+    end
     local list = ns.handbook or {}
     if G.hbIndex == -1 and not (ns.pvpGuide and G.featureOn("guide")) then G.hbIndex = 0 end
     if G.hbIndex == -2 and not (ns.pveGuide and G.featureOn("pveguide")) then G.hbIndex = 0 end
@@ -1380,7 +1456,14 @@ function G.refreshHandbook()
     end
     G.hbIndex = math.max(-3, math.min(G.hbIndex, #list))
     if G.hbIndex == -3 then return G.refreshHandbookPage(extra) end
-    if G.hbIndex < 0 then G.guideKind = G.hbIndex == -2 and "pve" or "pvp"; return G.refreshGuide() end
+    if G.hbIndex < 0 then
+        local kind = G.hbIndex == -2 and "pve" or "pvp"
+        if G.guideKind ~= kind then
+            G.guideKind = kind
+            G.guideAll, G.guideStep, G.guideOpen, G.guideWord = false, nil, {}, {}
+        end
+        return G.refreshGuide()
+    end
     if G.guideAllButton then G.guideAllButton:Hide() end
     local inSection = G.hbIndex > 0
     G.hbContents:SetShown(inSection)
@@ -1413,7 +1496,9 @@ function G.refreshHandbook()
         G.hbDetails(table.concat(rows, "\n"), function(text)
             local i = index[text]
             if not i then return end
-            local open = function() G.hbIndex = i; refresh() end
+            local open = (i == -1 or i == -2)
+                and function() G.openGuide(nil, i == -2 and "pve" or "pvp") end
+                or function() G.hbIndex = i; refresh() end
             local tip = i > 0 and "Opens this section. A check means you opened it." or "Opens this page."
             return open, "", tip, {text = "Read", run = open, tip = tip}
         end)
@@ -3863,7 +3948,7 @@ function G.memberCells(name, issue, issueSort)
     }, {
         name = tostring(m.display or name):lower(), rank = tostring(m.seat or m.rankName or m.rank or ""):lower(),
         issue = issueSort, where = (m.online and "0" or "1") .. ("%05d"):format(away or 0),
-        ledger = version or "~",
+        ledger = G.versionSortKey(version),
     }
 end
 
@@ -6599,8 +6684,8 @@ function G.talkPlace(d)
     d:SetHeight(d.high)
 end
 function G.adWhen(e)
-    local y, m, d, t = e.startsAt:match("^(%d+)-(%d+)-(%d+) (%d+:%d+)")
-    return y and ns.DAY_NAMES[ns.weekday(tonumber(y), tonumber(m), tonumber(d)) + 1] .. ", " .. ns.clock12(t) or e.startsAt
+    local y, m, d = e.startsAt:match("^(%d+)-(%d+)-(%d+) (%d+:%d+)")
+    return y and ns.DAY_NAMES[ns.weekday(tonumber(y), tonumber(m), tonumber(d)) + 1] .. ", " .. ns.clock12(e.startsAt) or e.startsAt
 end
 function G.talkReplies(p, on, y, width)
     for _, r in ipairs(p.replies) do
@@ -6993,6 +7078,7 @@ function G.groundsPress(got)
         for _, g in ipairs(got) do had = had or g == z end
         if not had then left[#left+1] = z end
     end
+    table.sort(left, function(a, b) return a:lower() < b:lower() end)
     G.pickList(("Ground %d of 3"):format(#got + 1), #got > 0 and "Picked: " .. table.concat(got, ", ") or "The three zones the guild holds this week", left, nil, function(z)
         got[#got+1] = z
         if #got < 3 then C_Timer.After(0, function() G.groundsPress(got) end) return end
@@ -7053,7 +7139,7 @@ function G.epicList(row)
         if qid then cur = qid end
     end
     for i, id in ipairs(epicIds()) do
-        names[#names+1] = ns.catalog[id].name
+        names[#names+1] = i .. ". " .. ns.catalog[id].name
         if row and cur == id or not row and epicIndex == i then now = i end
     end
     G.pickList("Epic Quest", row and "Choose it with the Squire" or "Choose it with your Mentor", names, names[now + 1], function(_, i) G.epicTake(i - 1, row) end)

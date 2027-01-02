@@ -31,6 +31,6 @@ Rules these lines follow: five lines a job at most, plain words, each line opens
 
 ## Run a raid (Knight or Inner Council)
 1. Post the raid with the day, the time and the roles you need. Opens: Calendar
-2. Set the loot rule before the first pull and say it in raid chat. Opens: Dungeons and raids
+2. Inner Council picks the raid's loot rule on the Calendar event, and a Knight asks Inner Council to set it there before announcing it in raid chat. Opens: Calendar
 3. Check who is ready before each boss. Opens: Dungeons and raids
 4. After the raid, thank the group and note what went wrong. Opens: Dungeons and raids

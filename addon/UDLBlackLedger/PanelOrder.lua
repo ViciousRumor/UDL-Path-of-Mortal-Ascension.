@@ -2033,6 +2033,66 @@ function G.buildSettings()
         asButton:SetShown(P ~= nil); asLabel:SetShown(P ~= nil)
         if P then asButton:SetText(ns.practiceLabel(ns.practiceNext(P.as.name))) end
     end
+    local skipTrackers, skipAlerts = {}, {}
+    for _, pair in ipairs(G.TRACKER_NAMES or {}) do
+        skipTrackers[tostring(pair[2] or ""):lower()] = true
+    end
+    for _, a in ipairs(ns.ALERTS or {}) do
+        skipAlerts[tostring(a.name or ""):lower()] = true
+    end
+    for _, s in ipairs(G.settingSections or {}) do
+        local isFeatureSection = s.text == "Feature switches" or (ns.headFeatures and #ns.headFeatures(s.text) > 0)
+        if not isFeatureSection and s.host then
+            local hasWidget = {}
+            for _, child in ipairs({s.host:GetChildren()}) do
+                local p, _, _, _, py = child:GetPoint(1)
+                if p == "TOPLEFT" and type(py) == "number" then
+                    hasWidget[math.floor(-py / 30) + s.row] = true
+                end
+            end
+            s.searchRows = {}
+            for r = s.row + 1, s.row + (s.rows or 1) - 1 do
+                local meta = G.settingMeta and G.settingMeta[r]
+                local named = G.settingName and G.settingName[r]
+                local raw = named or (G.settingLabels and G.settingLabels[r] and G.settingLabels[r]:GetText())
+                local label = tostring(raw or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("^%s+", ""):gsub("%s+$", "")
+                if (named or hasWidget[r] or (meta and meta.slide)) and label ~= "" and label ~= s.text and #label <= 48 and not label:find("%. ") then
+                    local low = label:lower()
+                    if not (s.text == "Trackers" and skipTrackers[low]) and not (s.text == "Alert center" and skipAlerts[low]) then
+                        s.searchRows[#s.searchRows + 1] = {row = r, text = label}
+                    end
+                end
+            end
+        end
+    end
+    if type(G.findIndex) == "function" and not G.orderWrappedFindIndex then
+        G.orderWrappedFindIndex = true
+        local prevFindIndex = G.findIndex
+        G.findIndex = function()
+            local items = prevFindIndex()
+            local seen = {}
+            for _, it in ipairs(items) do
+                if it.kind == "Setting" and it.text then
+                    seen[tostring(it.text):lower() .. "\0" .. tostring(it.key or "")] = true
+                end
+            end
+            for _, s in ipairs(G.settingSections or {}) do
+                if not (s.only and not s.only()) and s.searchRows then
+                    for _, ctrl in ipairs(s.searchRows) do
+                        local meta = G.settingMeta and G.settingMeta[ctrl.row]
+                        if not (meta and meta.gone and meta.gone()) then
+                            local sig = ctrl.text:lower() .. "\0" .. s.text
+                            if not seen[sig] then
+                                seen[sig] = true
+                                items[#items + 1] = {text = ctrl.text, label = ctrl.text .. ": " .. s.text, kind = "Setting", key = s.text, rank = 65}
+                            end
+                        end
+                    end
+                end
+            end
+            return items
+        end
+    end
     G.skinAll(G.settingsContent, views.settings)
 end
 

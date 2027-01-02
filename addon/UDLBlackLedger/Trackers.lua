@@ -583,7 +583,7 @@ G.TRACKERS = {
         local h = ns.hungerNow(now)
         if h then
             local won = ns.soulGuild(db).hunger[h.id]
-            local left = h.ends - now
+            local left = math.max(0, h.ends - now)
             out[#out+1] = won and {("Hunger fed by %s"):format(won.by), "gold"}
                 or {("Myrkul hungers: %s, %d:%02d"):format(ns.hungerText(h), math.floor(left / 60), left % 60), "red"}
         end
@@ -2688,6 +2688,13 @@ function G.lookCmd(rest)
     return "No tracker is called that. Settings, Trackers lists them all"
 end
 
+function G.hungerLeftWords(h, now)
+    if not h then return "" end
+    local left = math.max(1, (h.ends or 0) - (now or G.serverNow()))
+    if left < 60 then return ns.plural(left, "second") end
+    return ns.plural(math.ceil(left / 60), "minute")
+end
+
 -- Kept current while any tracker shows.
 if C_Timer and C_Timer.NewTicker then
     C_Timer.NewTicker(2, function() if not G.queueWork("trackers") then G.timed("trackers", G.drawTrackers) end end)
@@ -2706,7 +2713,7 @@ G.HELP_FIRST = {
 }
 -- 0.268.0: /bl help pvp and /bl help guild list the commands that belong there. Any other word is looked for in the lines.
 G.HELP_TOPICS = {pvp = {}, guild = {}}
-for word in ("pvp wanted warroom wars grounds season hunted wraith rally pact warden watch lure banner lastword sacrifice battle spare capped call bringme job jobs rise strike pvpcards queue blind runswith likely helped quickbounty track mission trespass goal reap premade bloodmoon coming note"):gmatch("%a+") do G.HELP_TOPICS.pvp[word] = true end
+for word in ("pvp wanted warroom wars grounds season hunted wraith rally pact warden watch lure banner lastword sacrifice battle spare capped call bringme job jobs rise strike pvpcards queue blind runswith likely helped quickbounty track mission trespass goal reap premade bloodmoon coming note duels chronicle crown"):gmatch("%a+") do G.HELP_TOPICS.pvp[word] = true end
 for word in ("totals deep interested avoid sermon seat bingo court zones campfire bound quiet oracle gather tonight rally"):gmatch("%a+") do G.HELP_TOPICS.guild[word] = true end
 G.slash = {
     -- 0.253.0: /bl help is the few a member needs. A word shows the lines about it, and all shows every line.
@@ -2722,29 +2729,35 @@ G.slash = {
         for _, line in ipairs({
             "/bl - open or close the Black Ledger",
             "/bl pvp, pve, daily, lfg, wanted, board or settings - open that screen",
+            "/bl search and a word, or /bl find - find a screen, a setting or a member",
             "/bl trackers - hide or show all trackers",
-            "/bl tracker daily, goal, pvp, wanted, lfg, run or waiting - show or hide one tracker",
+            "/bl tracker <name> - show or hide one tracker (daily, goal, pvp, wanted, lfg, run, waiting, nearby, souls, and the rest in Settings, Trackers)",
             "/bl lock - lock or unlock the trackers",
+            "/bl layout [done|undo], /bl skin - move trackers or open Colors and shape",
             "/bl mini - close the window and show the status pill",
+            "/bl dnd - mute or unmute alerts for one hour",
+            "/bl profile [name], /bl setup [save|use|copy|paste|reset|backup|restore] - profiles and setup",
             "/bl scale <0.6-2> - the window's scale",
             "/bl reset - preview window position and scale, tracker looks, locks, positions and hidden lines",
+            "/bl version - which Black Ledger version is installed",
             "/bl note <Name> <your note> - a private note on an enemy (no note removes it)",
             "/bl check - what your game lets the addon see",
-            "/bl warroom - open the War Room",
+            "/bl warroom, /bl crown - open the War Room",
             "/bl wars - open Wars and the Black List",
+            "/bl duels, /bl chronicle - open Duel Grounds or War Chronicle",
             "/bl grounds, /bl season - Claimed Grounds and War Season",
             "/bl hunted - The Hunted and the Ossuary",
             "/bl phylactery - wager Souls on one run beside a guildmate. A number picks how many",
             "/bl wraith [words] - send what your ghost sees. /bl wraith rejoin or hold",
             "/bl rally - the Arch Lich or an Officer sets the guild rally point here",
             "/bl pact Name, accept, break - Blood Pacts",
-            "/bl warden join, leave - Wardens of the Veil. /bl watch weekdays evening, now, off",
+            "/bl warden join, leave, /bl wardens - Wardens of the Veil. /bl watch weekdays evening, now, off",
             "/bl lure open, join, bait, leave, bite, close - the Lure",
-            "/bl rite, accept, decline, lock, draw, weekly, close, boss, broke - the Bone Deck",
+            "/bl rite, /bl rites, /bl bonedeck, accept, decline, lock, draw, weekly, close, boss, broke - the Bone Deck",
             "/bl whispers, refuse 1 to 3 - the Whispers of Myrkul. /bl omens, mark, unmark - Myrkul's Omens",
-            "/bl oracle, stake yes 10, bane Name, souls Name, boss Name, ask, seal - the Oracle. /bl draft Name. /bl saga word",
-            "/bl groupquests, share, before Dungeon, turnin - Group quests, sharing them all, Before you go, the Turn-in reminder",
-            "/bl keys, briefing Dungeon or Boss, ready, repair, summon, tell - keys, attunements, boss cards, checks before a pull",
+            "/bl oracle, /bl games, stake yes 10, bane Name, souls Name, boss Name, ask, seal - the Oracle. /bl draft Name. /bl saga word",
+            "/bl groupquests, /bl gq, share, before Dungeon, turnin - Group quests, sharing them all, Before you go, the Turn-in reminder",
+            "/bl keys, /bl unlocks, briefing Dungeon or Boss, ready, repair, summon, tell - keys, attunements, boss cards, checks before a pull",
             "/bl banner raise, lower - the Banner. /bl layer and a name - ask for an invite to their layer. /bl camp plan, bring, go, strike - the War Camp",
             "/bl ghost and a dungeon - the guild's best boss times. Inner Council: /bl ghost clear Stratholme, Baron. /bl replay 1, pause, next, stop - Battle replay",
             "/bl voice on, off, loud, normal, soft or a line's name - Myrkul speaks. /bl streamer - Streamer mode on or off",
@@ -2942,9 +2955,16 @@ G.slash = {
     end,
     tracker = function(rest)
         local ui = G.trackerUi(); if not ui then return end
-        local s = ui.trackers[rest]
-        if not s then print("|cffbb9a6eBlack Ledger:|r trackers are daily, goal, pvp, wanted, lfg, run and waiting."); return end
-        G.setTracker(rest, not G.trackerShown(rest))
+        local key = tostring(rest or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+        local s = key ~= "" and ui.trackers[key]
+        if not s then
+            local keys = {}
+            for k in pairs(ui.trackers) do keys[#keys + 1] = k end
+            table.sort(keys)
+            print("|cffbb9a6eBlack Ledger:|r trackers are " .. table.concat(keys, ", ") .. ".")
+            return
+        end
+        G.setTracker(key, not G.trackerShown(key))
         return "tracker"
     end,
     lock = function(rest)
@@ -2976,8 +2996,11 @@ G.slash = {
         if not (db and name and name ~= "") then print("|cffbb9a6eBlack Ledger:|r Type /bl note, a name and your note, like /bl note Morth camps the mailbox"); return end
         name = name:gsub(":$", "")
         if text == "" and not ns.enemyNote(db, name) then print("|cffbb9a6eBlack Ledger:|r no note on " .. G.cleanLine(name) .. "."); return end
-        local kept = ns.setEnemyNote(db, name, text)
-        print("|cffbb9a6eBlack Ledger:|r " .. (kept and ("note saved on " .. name .. ". Only you can see it.") or ("note on " .. name .. " removed.")))
+        local rawText = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        local cutText = (rawText ~= "" and G.utf8Cut) and G.utf8Cut(rawText, nil, 120) or rawText
+        local kept = ns.setEnemyNote(db, name, cutText)
+        local extra = (kept and cutText ~= rawText) and " Shortened to 120 bytes." or ""
+        print("|cffbb9a6eBlack Ledger:|r " .. (kept and ("note saved on " .. name .. ". Only you can see it." .. extra) or ("note on " .. name .. " removed.")))
         return "note"
     end,
     mini = function() G.setMinimized(true); return "mini" end,

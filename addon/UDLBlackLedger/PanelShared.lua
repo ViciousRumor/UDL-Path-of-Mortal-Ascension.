@@ -992,6 +992,14 @@ function G.rosterWidths()
     return layout
 end
 
+-- Numeric version sort key shared across Guild Roster and Watch.
+function G.versionSortKey(version)
+    if not version or version == "" or version == "~" then return "~" end
+    local parts = {}
+    for n in tostring(version):gmatch("%d+") do parts[#parts+1] = ("%04d"):format(tonumber(n)) end
+    return #parts > 0 and table.concat(parts, ".") or tostring(version)
+end
+
 -- What each column sorts by.
 function G.rosterSortValue(r, key)
     if (key == "status" or key == "ledger") and G.tallyColumns() then return G.tallySort(r.name, key) end
@@ -1000,11 +1008,7 @@ function G.rosterSortValue(r, key)
     elseif key == "class" then return tostring(r.class or ""):lower()
     elseif key == "rank" then return tostring(r.seat or r.guildRank or r.rank or ""):lower()
     elseif key == "status" then return (r.online and "0" or "1") .. ("%05d"):format(tonumber(r.daysAway) or 0) .. tostring(r.zone or ""):lower()
-    elseif key == "ledger" then
-        if not r.addon then return "~" end
-        local parts = {}
-        for n in tostring(r.addon):gmatch("%d+") do parts[#parts+1] = ("%04d"):format(tonumber(n)) end
-        return table.concat(parts, ".")
+    elseif key == "ledger" then return G.versionSortKey(r.addon)
     end
     return ""
 end
@@ -1049,7 +1053,12 @@ function G.rosterRow(i)
         for k, col in ipairs(G.ROSTER_COLUMNS) do
             local text = self.cells[col[1]]:GetText()
             if text and text ~= "" then
-                if k == 1 then GameTooltip:AddLine(text, ns.goldText()) else GameTooltip:AddDoubleLine(col[3], text, .73, .64, .57, .95, .90, .82) end
+                if k == 1 then
+                    GameTooltip:AddLine(text, ns.goldText())
+                else
+                    local label = G.tallyColumns() and (col[1] == "status" and "Favor" or col[1] == "ledger" and "Souls") or col[3]
+                    GameTooltip:AddDoubleLine(label, text, .73, .64, .57, .95, .90, .82)
+                end
             end
         end
         GameTooltip:Show()
@@ -3616,6 +3625,7 @@ end
 
 -- Before you go: quests for a dungeon that you neither have nor finished. nil when Questie shares nothing or log unreadable.
 function G.questsLacking(place)
+    if not G.featureOn("questie") then return nil, "questieswitch" end
     local index = G.questiePlaces()
     if not index then return nil, "questie" end
     local log = G.questLog()
@@ -3645,7 +3655,7 @@ function G.questsLacking(place)
 end
 
 function G.beforeYouGo(place, force)
-    if not G.featureOn("beforeyougo") then return nil end
+    if not G.featureOn("beforeyougo") then return nil, "beforeyougo" end
     local list, why = G.questsLacking(place)
     if not list then
         if force and why == "questlog" then
@@ -3677,6 +3687,7 @@ end
 
 -- Turn-in reminder: finished quests in your log, and who takes them. nil when Questie shares nothing or log unreadable.
 function G.questTurnIns()
+    if not G.featureOn("questie") then return nil, "questieswitch" end
     if not G.questie() then return nil, "questie" end
     local log = G.questLog()
     if not log then return nil, "questlog" end
@@ -3688,7 +3699,7 @@ function G.questTurnIns()
 end
 
 function G.turnInReminder(force)
-    if not G.featureOn("turnin") then return nil end
+    if not G.featureOn("turnin") then return nil, "turnin" end
     local list, why = G.questTurnIns()
     if not list then
         if force and why == "questlog" then
@@ -5881,6 +5892,13 @@ function G.settingRow(text, heading)
     entry.section = section
     section.fonts = section.fonts or {}
     section.fonts[#section.fonts+1] = entry
+    if not heading and type(text) == "string" then
+        local clean = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("^%s+", ""):gsub("%s+$", "")
+        if clean ~= "" and not text:find("^|c") and #clean <= 48 and not clean:find("%. ") and not clean:find("%.$") then
+            section.controls = section.controls or {}
+            section.controls[#section.controls + 1] = clean
+        end
+    end
     G.settingLabels[G.settingRows] = f
     return f, G.settingRows
 end
@@ -7254,7 +7272,7 @@ end
 
 function G.ezCheckLines(out)
     out[#out+1] = not WeakAuras and "  WeakAuras: not installed. No events are sent."
-        or not G.featureOn("weakauras") and "  WeakAuras: installed, but WeakAuras events is off in Settings, Other addons."
+        or not G.featureOn("weakauras") and "  WeakAuras: installed, but WeakAuras events is off in Settings, Feature switches."
         or not ns.otherReady("weakauras") and "  WeakAuras: installed, but its event hook is not ready here. No events are sent."
         or ("  WeakAuras: installed. %d alert events sent this session as UDL_BLACKLEDGER_ALERT."):format(G.can.waSent or 0)
     out[#out+1] = not AtlasLoot and "  AtlasLoot: not installed. Oaths show no boss loot."
