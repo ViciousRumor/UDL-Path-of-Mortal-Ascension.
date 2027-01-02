@@ -9267,7 +9267,7 @@ function G.rowSecond(r, s, pad)
                 return runFn
             end, function(fn)
                 fn()
-            end)
+            end, nil, {allowRepeat = self.allowRepeat})
         end)
         b:SetScript("OnEnter", function(self)
             if not (self.tip and GameTooltip) then return end
@@ -9281,7 +9281,7 @@ function G.rowSecond(r, s, pad)
     end
     local fs = b.GetFontString and b:GetFontString()
     local size = select(2, fs and fs.GetFont and fs:GetFont()) or (db and db.ui and db.ui.textSize) or 12
-    b.run, b.tip, b.udlRow = s.run, s.tip, r
+    b.run, b.tip, b.udlRow, b.allowRepeat = s.run, s.tip, r, s.allowRepeat
     G.bindListAction(b, (rawget(r, "udlListKey") or "scroll") .. ":second",
         (type(s.key) == "string" and s.key or tostring(s.text or "")) .. ":" .. tostring(r.raw or (r.text and r.text:GetText()) or "") .. "@" .. tostring(rawget(r, "udlSheetStamp") or 0))
     b:SetText(s.text)

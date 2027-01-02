@@ -2928,7 +2928,7 @@ function G.mentorNotesModern(rows)
         local hit = at[text]
         if not hit then return nil end
         return nil, nil, nil, {text = hit.folded and "Show" or "Hide", tip = hit.folded and "Shows this note again" or "Folds this note on your screen only",
-            run = function() set[hit.id] = (not hit.folded) or nil; refresh() end}
+            allowRepeat = true, run = function() set[hit.id] = (not hit.folded) or nil; refresh() end}
     end)
     return true
 end
