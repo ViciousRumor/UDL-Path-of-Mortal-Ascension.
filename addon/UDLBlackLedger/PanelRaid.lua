@@ -2200,11 +2200,13 @@ function G.rpAgainHeard(info)
 end
 function G.signFor(event, word)
     G.openView("calendar")
+    G.userPick("calendar")
     for i, e in ipairs(G.events()) do if e.id == event then G.event = i end end
     local e = G.selectedEvent()
     assert(e and e.id == event, "The event has not arrived yet. Look on the Calendar in a moment")
+    G.pickMark("calendar", G.calEventId(e), G.event)
     G.calPicked, G.calLastEvent = true, nil
-    return G.signUp(word)
+    return G.signUp(word, e)
 end
 -- Keys and attunements: the raids that can still be finished before their reset.
 function G.rpLeftRows(rows, go)
@@ -2425,6 +2427,7 @@ function G.practiceHear(who, schema, f)
 end
 function G.practiceShow(id)
     G.openView("calendar")
+    G.userPick("calendar")
     for i, e in ipairs(G.events()) do if e.id == id then G.event = i end end
     G.calPicked, G.calLastEvent = true, nil
     refresh()

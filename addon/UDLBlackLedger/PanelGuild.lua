@@ -828,7 +828,7 @@ end
 function G.signUp(status, event)
     assert(courier, "Not ready yet. Try again in a moment.")
     local e = event
-    if not e and G.picks and G.picks.calendar then
+    if not e and G.nav and G.nav.view == "calendar" and G.picks and G.picks.calendar then
         local picked, err, at = G.guardPick("calendar", G.events(), G.event, G.calEventId, refresh, {allowRepeat = true, quiet = true})
         assert(picked, err or "Choose a day with a guild event, or move to one with Event >")
         G.event = at

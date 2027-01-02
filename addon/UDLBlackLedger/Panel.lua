@@ -7615,6 +7615,7 @@ views.postevent.post = action(views.postevent, 308, 120, "Post event", function(
     G.placePick:SetText(G.PLACE_PROMPT)
     G.placeHeld = nil
     -- The Calendar opens on the new event.
+    G.userPick("calendar")
     for i, e in ipairs(G.events()) do if e.id == ns.decode(json).id then G.event = i end end
     G.calLastEvent = nil
     showView("calendar")
