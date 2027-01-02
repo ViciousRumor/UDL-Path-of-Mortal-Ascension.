@@ -309,8 +309,8 @@ G.TRACKERS = {
             local names = ns.campBringers(c, i)
             local mine = c.bring and c.bring[i] and c.bring[i][ns.shortName(me)] and true or false
             if #out < LINES then
-                out[#out+1] = {p .. ": " .. (#names > 0 and table.concat(names, ", ") or "nobody yet"), #names == 0 and "gold" or nil,
-                    "camp:" .. tostring(c.id) .. ":" .. tostring(i) .. ":" .. tostring(p) .. ":" .. (mine and "drop" or "bring")}
+                out[#out+1] = {p .. ": " .. (#names > 0 and table.concat(names, ", ") or "nobody yet"), #names == 0 and "gold" or nil, i,
+                    bindKey = "camp:" .. tostring(c.id) .. ":" .. tostring(i) .. ":" .. tostring(p) .. ":" .. (mine and "drop" or "bring")}
             end
         end
         return out
@@ -1264,7 +1264,7 @@ local function lineButton(f, def, i)
             if G.floatDrawOld then G.floatDrawOld(def.key) else G.drawTracker(def.key) end
         end
         G.runListAction(self, function()
-            if tdef.resolveLine then return tdef.resolveLine(qid) end
+            if tdef.resolveLine then return tdef.resolveLine(self.udlResolveKey or qid) end
             return qid
         end, function(target)
             local ok, res = pcall(tdef.onLine, target)
@@ -2051,7 +2051,7 @@ function G.drawTracker(key)
             fs:SetPoint("TOPLEFT", holder, "TOPLEFT", xOff, -topEdge - tall)
             fs:SetWidth(lineW)
             if lb then
-                lb.questId, lb.part, lb.tip, lb.line = row[3], row.part, row.tip, row[1]
+                lb.questId, lb.part, lb.tip, lb.line, lb.udlResolveKey = row[3], row.part, row.tip, row[1], row.bindKey
                 lb:SetShown(row[3] ~= nil)
                 if row[3] then
                     local words = row[4] or (row.part and G.TRACKER_BY[row.part].lineAction) or def.lineAction
@@ -2085,7 +2085,7 @@ function G.drawTracker(key)
             cardHide(f.cards[i])
             if f.lineButtons and f.lineButtons[i] then
                 local lb = f.lineButtons[i]
-                lb.questId, lb.part, lb.udlListKey, lb.udlItemKey, lb.udlItemGen = nil, nil, nil, nil, nil
+                lb.questId, lb.part, lb.udlResolveKey, lb.udlListKey, lb.udlItemKey, lb.udlItemGen = nil, nil, nil, nil, nil, nil
                 lb:Hide()
             end
         end
