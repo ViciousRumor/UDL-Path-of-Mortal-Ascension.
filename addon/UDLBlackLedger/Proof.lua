@@ -7,6 +7,7 @@ local _, ns = ...
 -- verifies and authorizes Favor. No evidence. No verification. No Favor.
 
 ns.PROOF_MAX = 200          -- records kept
+ns.PROOF_TIMEOUT = 15      -- seconds to wait for a screenshot reply before expiring
 
 function ns.proofs(db)
     db.proofs = type(db.proofs) == "table" and db.proofs or {}
@@ -48,10 +49,37 @@ function ns.finishProof(db, id, ok)
     end
 end
 
--- A capture's status: Failed, Captured, Submitted (evidence for its quest sent since) or Verified (Inner Council
+-- Expire any leftover Pending records from an earlier session or reload when no capture is active.
+function ns.expirePendingProofs(db)
+    if type(db) ~= "table" then return 0 end
+    local active = ns.panel and ns.panel.proof
+    local liveId = active and active.mode == "stamp" and active.rec and active.rec.id or nil
+    local n = 0
+    for _, r in ipairs(ns.proofs(db)) do
+        if type(r) == "table" and r.state == "Pending" and r.id ~= liveId then
+            r.state = "Unknown"
+            n = n + 1
+        end
+    end
+    return n
+end
+
+-- A capture's status: Failed, Unknown, Captured, Submitted (evidence for its quest sent since) or Verified (Inner Council
 -- verified the quest). Verified comes only from Inner Council's judgment, never from the capture.
 function ns.proofStatus(db, r, since)
-    if r.state ~= "Captured" then return r.state == "Pending" and "Waiting" or "Failed" end
+    if r.state ~= "Captured" then
+        if r.state == "Pending" then
+            local active = ns.panel and ns.panel.proof
+            local isLive = active and active.mode == "stamp" and active.rec and active.rec.id == r.id
+            if isLive then return "Waiting" end
+            local now = time and time() or 0
+            local expired = type(r.at) == "number" and now > 0 and (now - r.at > (ns.PROOF_TIMEOUT or 15))
+            if expired or ns.panel then return "Unknown - check Screenshots or retry" end
+            return "Waiting"
+        end
+        if r.state == "Unknown" then return "Unknown - check Screenshots or retry" end
+        return "Failed"
+    end
     since = tonumber(since) or tonumber(db and db.path and db.path.storedAt) or 0
     local rAt = tonumber(r.at) or 0
     if since > 0 and rAt >= 1000000000 and rAt < since then return "Captured" end

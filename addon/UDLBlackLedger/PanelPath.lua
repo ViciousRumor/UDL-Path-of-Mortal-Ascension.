@@ -481,6 +481,18 @@ function G.evidenceSendLine(questId)
     return #parts > 0 and table.concat(parts, " ") or "Proof to copy"
 end
 
+-- Restore minimized proof tracker state if it was temporarily expanded for a proof capture.
+function G.proofRestore(p)
+    local shown = p and p.shown
+    if not shown then return end
+    if shown.proofMini then
+        local ui = G.trackerUi and G.trackerUi() or (db and db.ui)
+        local ps = ui and type(ui.trackers) == "table" and ui.trackers.proof
+        if ps then ps.minimized = true end
+        shown.proofMini = nil
+    end
+end
+
 -- run (0.257.0): {start, place, line} when the proof is of a run that just ended. The stamp shows its line.
 function G.captureProof(questId, source, run)
     if not db then return end
@@ -491,40 +503,90 @@ function G.captureProof(questId, source, run)
     info.source = source
     if type(run) == "table" then info.run, info.place, info.runLine = run.start, run.place, run.line end
     local format = GetCVar and select(2, pcall(GetCVar, "screenshotFormat")) or nil
-    local shown = {frame = frame:IsShown()}
-    local p = {mode = "stamp", info = info, at = time(), serverAt = G.serverNow(), format = type(format) == "string" and format or nil, shown = shown}
+    local ui = G.trackerUi and G.trackerUi() or (db and db.ui)
+    local ps = ui and type(ui.trackers) == "table" and ui.trackers.proof
+    local shown = {
+        frame = frame:IsShown(),
+        layoutBar = G.layoutBar and G.layoutBar:IsShown() or nil,
+        menuPiece = G.menuPiece and G.menuPiece:IsShown() or nil,
+        groupFrame = G.groupFrame and G.groupFrame:IsShown() or nil,
+        proofMini = ps and ps.minimized and true or nil,
+    }
+    if ps and ps.minimized then ps.minimized = nil end
+    G.proofAttempt = (G.proofAttempt or 0) + 1
+    local attempt = G.proofAttempt
+    local p = {mode = "stamp", attempt = attempt, info = info, at = time(), serverAt = G.serverNow(),
+        format = type(format) == "string" and format or nil, shown = shown}
     G.proof = p
     frame:Hide()
     if G.trackerMenu then G.trackerMenu:Hide() end
+    if G.layoutBar then G.layoutBar:Hide() end
+    if G.menuPiece then G.menuPiece:Hide() end
+    if G.groupFrame then G.groupFrame:Hide() end
+    if G.boxHide then G.boxHide() elseif G.box then G.box:Hide() end
+    if G.alertMenu then G.alertMenu:Hide() end
+    if G.gearClose then G.gearClose() elseif G.gearPanel then G.gearPanel:Hide() end
+    if G.findPanel then G.findPanel:Hide() end
     G.proofHiding = true
     if G.drawTrackers then G.drawTrackers() end
+    for k, tf in pairs(G.trackerFrames or {}) do
+        if k ~= "proof" and tf and tf.Hide then tf:Hide() end
+    end
     G.piecesDraw()
     C_Timer.After(0.3, function()
-        if G.proof ~= p or p.mode ~= "stamp" then return end
-        p.at, p.serverAt = time(), G.serverNow()
-        p.rec = ns.newProof(db, p.info, p.at, p.format, p.serverAt)
+        if G.proof ~= p or p.attempt ~= attempt or p.mode ~= "stamp" then return end
+        local now = time()
+        p.at, p.serverAt = now, G.serverNow()
+        p.rec = ns.newProof(db, p.info, now, p.format, p.serverAt)
+        if G.drawTracker then G.drawTracker("proof") end
+        for k, tf in pairs(G.trackerFrames or {}) do
+            if k ~= "proof" and tf and tf.Hide then tf:Hide() end
+        end
         if G.playFacts then pcall(G.actionSeen, "stamp", p) end
         local ok = pcall(Screenshot)
-        if not ok then G.proofDone(false) return end
-        -- No answer from the game in five seconds: say so plainly.
-        C_Timer.After(5, function() if G.proof == p and p.mode == "stamp" then G.proofDone(false) end end)
+        if not ok then G.proofDone(false, attempt) return end
+        p.shotSent = true
+        local wait = ns.PROOF_TIMEOUT or 15
+        -- No answer from the game in time: mark failed and count the unresolved shot so a late reply is ignored.
+        C_Timer.After(wait, function()
+            if G.proof == p and p.attempt == attempt and p.mode == "stamp" then
+                G.proofDone(false, attempt, true)
+            end
+        end)
     end)
     return "Taking proof for " .. info.questName .. "."
 end
 
-function G.proofDone(ok)
+function G.proofDone(ok, attempt, timedOut)
+    if attempt == nil and not timedOut and (G.proofUnresolved or 0) > 0 then
+        G.proofUnresolved = G.proofUnresolved - 1
+        return
+    end
     local p = G.proof
     if not (p and p.mode == "stamp" and p.rec) then return end
+    if attempt ~= nil and p.attempt ~= attempt then return end
+    if attempt == nil and not p.shotSent then return end
+    if timedOut and p.shotSent and not p.answered then
+        G.proofUnresolved = (G.proofUnresolved or 0) + 1
+    elseif not timedOut then
+        p.answered = true
+    end
     ns.finishProof(db, p.rec.id, ok)
     p.mode = ok and "saved" or "failed"
     p.until_ = time() + 30
     G.proofHiding = nil
+    G.proofRestore(p)
     if p.shown.frame then frame:Show() end
+    if p.shown.layoutBar and G.layoutOn and G.layoutBar then G.layoutBar:Show() end
+    if p.shown.menuPiece and not G.guildGone and G.menuPiece then G.menuPiece:Show() end
+    if p.shown.groupFrame and not G.guildGone and G.groupFrame then G.groupFrame:Show() end
     G.piecesDraw()
     if G.drawTrackers then G.drawTrackers() end
     if G.playFacts then pcall(G.actionSeen, "saved", p) end
     if ok then
         print("|cffbb9a6eBlack Ledger:|r proof saved as " .. p.rec.file .. ". Upload it from your Screenshots folder and post it in the proof channel in Discord.")
+    elseif timedOut then
+        print("|cffbb9a6eBlack Ledger:|r the game did not answer in time for the screenshot. Check your Screenshots folder or try Capture Proof again.")
     else
         print("|cffbb9a6eBlack Ledger:|r the screenshot did not save. Nothing was recorded as proof. Try again.")
     end
@@ -532,6 +594,22 @@ function G.proofDone(ok)
 end
 
 function G.dismissProof()
+    local p = G.proof
+    if p and p.mode == "stamp" then
+        if p.shotSent and not p.answered then
+            G.proofUnresolved = (G.proofUnresolved or 0) + 1
+        end
+        G.proofHiding = nil
+        G.proofRestore(p)
+        if p.shown and p.shown.frame then frame:Show() end
+        if p.shown and p.shown.layoutBar and G.layoutOn and G.layoutBar then G.layoutBar:Show() end
+        if p.shown and p.shown.menuPiece and not G.guildGone and G.menuPiece then G.menuPiece:Show() end
+        if p.shown and p.shown.groupFrame and not G.guildGone and G.groupFrame then G.groupFrame:Show() end
+        G.proof = nil
+        G.piecesDraw()
+        if G.drawTrackers then G.drawTrackers() end
+        return
+    end
     G.proof = nil
     if G.drawTracker then G.drawTracker("proof") end
 end
@@ -4307,6 +4385,7 @@ function G.stampSync()
     if not f then
         f = CreateFrame("Frame", nil, UIParent)
         f:SetFrameStrata("HIGH")
+        f:SetClampedToScreen(true)
         f.bg = f:CreateTexture(nil, "BACKGROUND")
         f.bg:SetAllPoints(f)
         f.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
@@ -4350,7 +4429,44 @@ function G.stampSync()
         f.used = used
     end
     f:ClearAllPoints()
-    f:SetPoint("TOPLEFT", host, "BOTTOMLEFT", 0, -6)
+    local point, relPoint, x, y = "TOPLEFT", "BOTTOMLEFT", 0, -6
+    local notePoint, noteRel, noteY = "TOPLEFT", "BOTTOMLEFT", -2
+    local hl, hr, hb, ht = tonumber((host:GetLeft())), tonumber((host:GetRight())), tonumber((host:GetBottom())), tonumber((host:GetTop()))
+    if hl and hr and hb and ht then
+        local hs = host.GetEffectiveScale and tonumber((host:GetEffectiveScale())) or 1
+        local fs = f.GetEffectiveScale and tonumber((f:GetEffectiveScale())) or 1
+        local ratio = (hs and fs and fs > 0) and (hs / fs) or 1
+        hl, hr, hb, ht = hl * ratio, hr * ratio, hb * ratio, ht * ratio
+        local fw, fh = tonumber((f:GetWidth())) or 185, tonumber((f:GetHeight())) or 185
+        local noteH = 16
+        local uW = UIParent and (tonumber((UIParent:GetRight())) or tonumber((UIParent:GetWidth()))) or 1920
+        local uH = UIParent and (tonumber((UIParent:GetTop())) or tonumber((UIParent:GetHeight()))) or 1080
+        local uL = UIParent and tonumber((UIParent:GetLeft())) or 0
+        local uB = UIParent and tonumber((UIParent:GetBottom())) or 0
+        if hl + fw > uW then x = math.max(uL - hl, uW - hl - fw) end
+        if hl + x < uL then x = uL - hl end
+        if hb - 6 - fh - noteH < uB then
+            if ht + 6 + fh + noteH <= uH then
+                point, relPoint, y = "BOTTOMLEFT", "TOPLEFT", 6
+                notePoint, noteRel, noteY = "BOTTOMLEFT", "TOPLEFT", 2
+            elseif hl - 6 - fw >= uL then
+                point, relPoint, x = "TOPRIGHT", "TOPLEFT", -6
+                local topY = math.min(uH, math.max(uB + fh + noteH, ht))
+                y = topY - ht
+            elseif hr + 6 + fw <= uW then
+                point, relPoint, x = "TOPLEFT", "TOPRIGHT", 6
+                local topY = math.min(uH, math.max(uB + fh + noteH, ht))
+                y = topY - ht
+            else
+                point, relPoint, y = "BOTTOMLEFT", "BOTTOMLEFT", math.max(0, uB + noteH - hb)
+            end
+        end
+    end
+    f:SetPoint(point, host, relPoint, x, y)
+    if f.note then
+        f.note:ClearAllPoints()
+        f.note:SetPoint(notePoint, f, noteRel, 0, noteY)
+    end
     f:Show()
     return true
 end

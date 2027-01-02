@@ -7882,7 +7882,8 @@ G.miniBar:SetScript("OnDragStop", function(self)
     G.endDrag(self); self:StopMovingOrSizing()
     if G.playFacts then pcall(G.shieldDrag,drag,true) end
     local point, _, rel, x, y = self:GetPoint(1)
-    if db and db.ui then db.ui.miniPoint = {point, rel, x, y} end
+    if point and db and db.ui then db.ui.miniPoint = {point, rel, x, y} end
+    if self.needRefresh then self.needRefresh = nil; if G.refreshMiniBar then pcall(G.refreshMiniBar) end end
 end)
 G.miniBar:SetScript("OnClick", function(self)
     local open,f=frame:IsShown(),G.playFacts
@@ -7909,6 +7910,18 @@ end)
 G.miniBar:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 -- Folded look, chosen in Settings: the emblem with the name ("name", the default) or the emblem alone ("emblem"), at any size.
 G.miniBar:Hide()
+G.once(function()
+    local orig = G.refreshMiniBar
+    if type(orig) == "function" then
+        G.refreshMiniBar = function(...)
+            if G.miniBar and G.miniBar.dragging then
+                G.miniBar.needRefresh = true
+                return
+            end
+            return orig(...)
+        end
+    end
+end)
 
 -- The row of tabs under the banner, each with its icon; Settings sits at the right end.
 G.once(function()
@@ -9226,7 +9239,7 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
         return
     end
     if G.HAUL_EVENTS[event] then if not G.practice then pcall(G.haulEvent, event) end return end
-    if event == "PLAYER_LOGOUT" then G.cancelDrag(); if G.practice then pcall(G.endPractice) end pcall(G.sermonDraft); pcall(G.typedSave); pcall(G.saveShared); pcall(G.samplesBack); pcall(G.practiceRead, true); pcall(G.phylLogout); pcall(G.endSession); pcall(G.leaveNow); return end
+    if event == "PLAYER_LOGOUT" then G.cancelDrag(); if G.proof and G.proof.mode == "stamp" and G.proofRestore then pcall(G.proofRestore, G.proof) end; if G.practice then pcall(G.endPractice) end pcall(G.sermonDraft); pcall(G.typedSave); pcall(G.saveShared); pcall(G.samplesBack); pcall(G.practiceRead, true); pcall(G.phylLogout); pcall(G.endSession); pcall(G.leaveNow); return end
     if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then G.onCombat(event == "PLAYER_REGEN_DISABLED"); return end
     if event == "SCREENSHOT_SUCCEEDED" or event == "SCREENSHOT_FAILED" then pcall(G.proofDone, event == "SCREENSHOT_SUCCEEDED"); return end
     if G.practice then
@@ -9282,6 +9295,7 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
         me = UnitName("player")
         ns.me = me
         G.lastActive = time()
+        if db and ns.expirePendingProofs then ns.expirePendingProofs(db) end
         pcall(G.stSync, true)
         -- Only the optional tester can request snapshots. Never return a book or a frame.
         if _G.UDLBlackLedgerTestReceiver and (C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded or function() end)("UDLBlackLedgerTest") then
@@ -9391,7 +9405,10 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
         self:RegisterEvent("PLAYER_REGEN_DISABLED")
         self:RegisterEvent("PLAYER_REGEN_ENABLED")
         pcall(G.makeMinimapButton)
-        C_Timer.After(1, function() pcall(G.refreshMiniBar) end)
+        C_Timer.After(1, function()
+            if G.miniBar and G.miniBar.dragging then G.miniBar.needRefresh = true; return end
+            pcall(G.refreshMiniBar)
+        end)
         pcall(G.hookTooltip)
         pcall(G.hookRosterExtras)
         C_Timer.After(25, function() if G.trial() then G.notice("records", "Black Ledger: this is a trial account. The game may not let trial accounts send addon messages, so your records may not reach the guild until the account is upgraded.") end end)
@@ -9434,6 +9451,7 @@ function G.bookEvent(self, event, loaded, text, channel, sender, ...)
     db = UDLBlackLedgerCharDB
     db.judgments = db.judgments or {}
     G.defaults()
+    if ns.expirePendingProofs then ns.expirePendingProofs(db) end
     G.loadShared()
     pcall(G.fontObjects)
     ns.stream.on = G.featureOn("streamer")

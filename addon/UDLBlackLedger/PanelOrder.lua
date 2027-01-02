@@ -1552,13 +1552,19 @@ function G.buildSettings()
     G.settingSlide(tr4, {name = "Width", from = 160, to = 420, step = 20, show = tostring, get = function() return G.trackerUi().trackerWidth end, set = function(v) local u = G.trackerUi(); G.clearTrackerOpt("width"); u.trackerWidth = v; G.drawTrackers() end})
     G.settingChoice("Tracker rows", "Cards", function() local u = G.trackerUi(); G.clearTrackerOpt("cards"); u.trackerCards = not u.trackerCards; G.drawTrackers() end,
         function() return "Names in a tracker: each on its own card, or plain lines", G.trackerUi().trackerCards and "Cards" or "Lines" end)
-    G.settingChoice("Lock trackers", "Off", function() local u = G.trackerUi(); u.trackerLocked = not u.trackerLocked end,
+    G.settingChoice("Lock trackers", "Off", function() local u = G.trackerUi(); u.trackerLocked = not u.trackerLocked; if G.drawTrackers then G.drawTrackers() end end,
         function() return "Lock all temporarily. Individual locks stay saved", G.switchWord(G.trackerUi().trackerLocked) end)
     G.settingChoice("Trackers in combat", "Off", function() local u = G.trackerUi(); G.clearTrackerOpt("hideCombat"); u.trackerHideCombat = not u.trackerHideCombat; G.drawTrackers() end,
         function() return "Hide trackers while you fight", G.switchWord(G.trackerUi().trackerHideCombat) end)
     G.settingChoice("Trackers in instances", "Off", function() local u = G.trackerUi(); G.clearTrackerOpt("hideInstance"); u.trackerHideInstance = not u.trackerHideInstance; G.drawTrackers() end,
         function() return ("Hide in dungeons, raids and battlegrounds. %d trackers made for dungeons stay"):format(G.instanceStays()), G.switchWord(G.trackerUi().trackerHideInstance) end)
-    G.settingChoice("All trackers", "Hide all", function() local u = G.trackerUi(); u.trackersOff = not u.trackersOff; G.drawTrackers() end,
+    G.settingChoice("All trackers", "Hide all", function()
+            local u = G.trackerUi()
+            G.miniRequested = nil
+            u.trackersOff = not u.trackersOff or nil
+            G.drawTrackers()
+            if G.piecesDraw then G.piecesDraw() elseif G.refreshMiniBar then G.refreshMiniBar() end
+        end,
         function() return "All trackers: " .. (G.trackerUi().trackersOff and "hidden for now" or "as chosen above"), G.trackerUi().trackersOff and "Show them" or "Hide all" end)
     G.settingChoice("Reset trackers", "Reset trackers", function() return G.previewLayoutReset(false) end, function() return "Preview changes to tracker looks, positions and lines", nil end)
 
@@ -1788,13 +1794,17 @@ function G.buildSettings()
             return "Size of the My Path tracker only", ("Size: %d%%"):format(math.floor((s and G.trackerOpt(G.trackerUi(), s, "scale") or 1) * 100 + 0.5))
         end)
     G.settingChoice("Lock the tracker", "Lock it", function()
-            local s = G.trackerUi().trackers.path
-            G.setTrackerOpt("path", "locked", not (s and G.trackerOpt(G.trackerUi(), s, "locked")))
+            local u = G.trackerUi()
+            local s = u and u.trackers.path
+            local own = s and type(s.opts) == "table" and s.opts.locked and true or false
+            G.setTrackerOpt("path", "locked", not own)
         end,
         function()
-            local s = G.trackerUi().trackers.path
-            local locked = s and G.trackerOpt(G.trackerUi(), s, "locked")
-            return "My Path tracker: " .. (locked and "locked in place" or "movable"), locked and "Unlock it" or "Lock it"
+            local u = G.trackerUi()
+            local s = u and u.trackers.path
+            local own = s and type(s.opts) == "table" and s.opts.locked and true or false
+            local all = u and u.trackerLocked
+            return "My Path tracker: " .. (own and "locked in place" or "movable") .. (all and " (all locked)" or ""), own and "Unlock it" or "Lock it"
         end)
     G.settingChoice("Alert: a section opens", "On", function() if ui().pathGateAlert == false then ui().pathGateAlert = nil else ui().pathGateAlert = false end end,
         function() return "Tell me when a row of Sworn Oaths opens", G.switchWord(ui().pathGateAlert ~= false) end)
@@ -2057,9 +2067,15 @@ function G.lsButton(parent, height)
             status:SetText(safeText(message or ""))
             return
         end
+        local before = status:GetText()
         local ok, message = pcall(G.undoRun, self.undoName or self:GetText() or "", self.go)
-        if not ok then message = ns.plainError(message) end
-        status:SetText(safeText(message or ""))
+        if not ok then
+            status:SetText(safeText(ns.plainError(message) or ""))
+        elseif message ~= nil then
+            status:SetText(safeText(message))
+        elseif status:GetText() == before then
+            status:SetText("")
+        end
     end)
     if G.skin then pcall(G.skin, b) end
     return b

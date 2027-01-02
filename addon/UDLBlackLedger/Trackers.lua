@@ -277,6 +277,7 @@ G.TRACKERS = {
         return out
     end},
     {key = "warcamp", first = true, title = "War Camp", view = "warroom", default = true, lineAction = "Bring",
+        lineTip = "Offer or withdraw this piece for the War Camp",
         only = function(db) return G.featureOn("warcamp") and ns.campNow(G.bfSample or db, G.serverNow()) ~= nil end,
         resolveLine = function(what)
             local c = ns.campNow(G.bfSample or G.state(), G.serverNow())
@@ -381,9 +382,16 @@ G.TRACKERS = {
             end
         elseif p.sacrificed then out[#out+1] = {ns.hueText("good", "7fd17f") .. "[done]|r " .. p.final .. " offered to Myrkul"}
         elseif p.finalDown then out[#out+1] = {"Sacrifice " .. p.final .. " to Myrkul", "gold"} end
+        local reserve = (#p.extra > 0 and 1 or 0) + (#p.waived > 0 and 1 or 0)
+        local cap = math.max(1, LINES - reserve)
+        local omitted = 0
         for _, name in ipairs(p.missing) do
-            if #out >= LINES - 1 then break end
-            out[#out+1] = {"[    ] " .. name}
+            if #out >= cap then omitted = omitted + 1
+            else out[#out+1] = {"[    ] " .. name} end
+        end
+        if omitted > 0 then
+            if #out >= cap and #out > 3 then out[#out] = {("... and %d more"):format(omitted + 1)}
+            elseif #out < cap then out[#out+1] = {("... and %d more"):format(omitted)} end
         end
         if #p.extra > 0 and #out < LINES then out[#out+1] = {"Also down: " .. table.concat(p.extra, ", ")} end
         if #p.waived > 0 and #out < LINES then out[#out+1] = {"Not needed: " .. table.concat(p.waived, ", ")} end
@@ -549,7 +557,7 @@ G.TRACKERS = {
         local i = p.info
         if p.mode == "stamp" then
             local out = {{"Proof for the Black Ledger", "gold"}, {i.questName}, {i.branch}, {i.character .. ", " .. i.rank},
-                {date("%Y-%m-%d %H:%M:%S", p.at)}, {"<Undead Lords>"}}
+                {date("%Y-%m-%d %H:%M:%S", tonumber(p.rec and p.rec.at) or p.at)}, {"<Undead Lords>"}}
             if i.runLine then table.insert(out, 3, {i.runLine}) end   -- 0.257.0: the proof of a run says the run
             if i.code then table.insert(out, 3, {"Evidence code " .. i.code, "gold"}) end
             -- 0.236.0 (idea 237): with no code square, the same facts stand as one text line.
@@ -903,7 +911,8 @@ G.TRACKERS = {
         local l, role = ns.lureOf(b, G.bondSampleDb and "You" or G.me(), time())
         if not l then return {} end
         local out = {{ns.lureLine(l, time()), l.bite and "red" or "gold"}}
-        out[#out+1] = {role == "bait" and ("You are the Bait: " .. ns.lureBait(l.baitType).tip) or "You are a Snare. Wait for the bite"}
+        out[#out+1] = {role == "bait" and ("You are the Bait: " .. ns.lureBait(l.baitType).tip)
+            or (l.bite and "You are a Snare. The bite is on" or "You are a Snare. Wait for the bite")}
         if l.bite then
             local bit, fell = 0, 0
             for _ in pairs(l.bite.biters) do bit = bit + 1 end
@@ -1025,9 +1034,10 @@ end
 -- Each tracker can have its own look; anything it does not set comes from the shared tracker settings.
 G.TRACKER_OPTS = {scale = "trackerScale", alpha = "trackerAlpha", text = "trackerText", width = "trackerWidth",
     lines = "trackerLines", cards = "trackerCards", tint = "trackerTint", locked = "trackerLocked", hideCombat = "trackerHideCombat", hideInstance = "trackerHideInstance"}
-function G.trackerOpt(ui, s, name)
-    if name == "locked" and ui.trackerLocked then return true end
+function G.trackerOpt(ui, s, name, personalOnly)
+    if name == "locked" and ui.trackerLocked and not personalOnly then return true end
     if type(s.opts) == "table" and s.opts[name] ~= nil then return s.opts[name] end
+    if name == "locked" and personalOnly then return false end
     return ui[G.TRACKER_OPTS[name]]
 end
 
@@ -1040,6 +1050,7 @@ function ns.trackerLineKind(def, row, index)
     if def.names or row[3] ~= nil or text:find("^%[") or text:find("^%d+%. ") then return "list", "The list" end
     if def.first and index == 1 then return "first", "The first line" end
     if text:find("^Sacrifice ") then return "sacrifice", "The sacrifice" end
+    if text:find("^Last slain by ") then return "lastslain", "Last slain by" end
     local head = text:match("^(.-): ")
     if head and #head > 0 and #head <= 30 then text = head
     elseif index == 1 then return "first", "The first line" end
@@ -1063,7 +1074,11 @@ function ns.trackerParts(def, rows, hidden)
         end
     end
     local gone = {}
-    for kind, name in pairs(hidden or {}) do if not seen[kind] then gone[#gone+1] = {kind = kind, name = tostring(name), hidden = true} end end
+    for kind, name in pairs(hidden or {}) do
+        local k, n = kind, tostring(name)
+        if tostring(kind):find("^last slain by ") then k, n = "lastslain", "Last slain by" end
+        if not seen[k] then seen[k] = true; gone[#gone+1] = {kind = k, name = n, hidden = true} end
+    end
     table.sort(gone, function(a, b) return a.name < b.name end)
     for _, p in ipairs(gone) do out[#out+1] = p end
     -- A tracker that is only a list has nothing to choose between.
@@ -1084,7 +1099,7 @@ end
 -- 0.248.0: a line too long for its tracker goes on under itself. Returns how much taller than size it made the row.
 local function wrapped(fs, size)
     local high = tonumber((fs:GetStringHeight())) or 0
-    return high > (size + 4) * 1.4 and math.ceil(high - size - 2) or 0
+    return high > math.max(14.5, size * 1.5) and math.ceil(high - size - 1) or 0
 end
 
 -- 0.160.0: a tracker's rows as cards, as the approved mockup shows: a dot in the class's color, the name with a
@@ -1143,32 +1158,50 @@ local function cardLay(f, i, row, y, o)
         lb:SetPoint("RIGHT", c.at, "RIGHT", -5, 0)
         right = right + lb:GetWidth() + 4
     end
+    local label = d.name and (ns.streamText and ns.streamText(d.name) or d.name) or nil
+    if label and ns.paletteNow and (row[2] == "red" or d.red) and not tostring(label):find("^! ") then
+        label = "! " .. label
+    end
     c.chip:SetShown(d.chip ~= nil)
     if d.chip then
-        G.face(c.chip, math.max(8, o.text - 3), true)
+        local chipSize = math.max(8, o.text - 3)
+        local maxChip = math.max(24, o.width - right - 18)
+        G.face(c.chip, chipSize, true)
         c.chip:SetText(d.chip)
+        if c.chip.SetWidth then c.chip:SetWidth(0) end
+        while chipSize > 6 and ((tonumber((c.chip:GetStringWidth())) or #d.chip * 6) + 16) > maxChip do
+            chipSize = chipSize - 1
+            G.face(c.chip, chipSize, true)
+        end
+        local chipW = tonumber((c.chip:GetStringWidth())) or #d.chip * 6
+        if chipW + 16 > maxChip then
+            if c.chip.SetWordWrap then c.chip:SetWordWrap(false) end
+            if c.chip.SetWidth then c.chip:SetWidth(math.max(16, maxChip - 16)) end
+            chipW = math.max(16, maxChip - 16)
+        end
         if d.red then c.chip:SetTextColor(ns.hue("bad", 1, .55, .48)) else c.chip:SetTextColor(U.gold[1], U.gold[2], U.gold[3]) end
         c.chip:ClearAllPoints()
         c.chip:SetPoint("RIGHT", c.at, "RIGHT", -right - 4, 0)
-        local chip = (tonumber((c.chip:GetStringWidth())) or #d.chip * 6) + 20
+        local chip = chipW + 20
         -- 0.253.0: a name too long to stand beside its pill keeps the line, and the pill goes under it.
         local name, long = fs:GetText(), ""
-        for word in tostring(d.name or name or ""):gmatch("%S+") do if #word > #long then long = word end end
+        for word in tostring(label or name or ""):gmatch("%S+") do if #word > #long then long = word end end
         fs:SetText(long)
         local unbounded = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or (fs.GetStringWidth and fs:GetStringWidth()) or 0
-        if (tonumber(unbounded) or 0) > math.max(40, o.width - x - right - chip) then
-            under = o.text + 6
+        local room = o.width - x - right - chip
+        if room < 40 or (tonumber(unbounded) or 0) > room then
+            under = math.max(o.text + 6, chipSize + 10)
             c.chip:ClearAllPoints()
             c.chip:SetPoint("BOTTOMRIGHT", c.at, "BOTTOMRIGHT", -right - 4, 6)
         else right = right + chip + 5 end   -- 0.253.0: the quiet line keeps 8 from the pill, it kept 3
         fs:SetText(name)
     end
     G.lookPill(f, c.chip, d.chip ~= nil)
-    local wide = math.max(40, o.width - x - right)
+    local wide = math.max(20, o.width - x - right)
     fs:ClearAllPoints()
     fs:SetPoint("TOPLEFT", f, "TOPLEFT", x, y - 4)
     fs:SetWidth(wide)
-    if d.name then fs:SetText(ns.streamText and ns.streamText(d.name) or d.name) end
+    if label then fs:SetText(label) end
     c.sub:SetShown(d.sub ~= nil)
     if d.sub then
         G.face(c.sub, math.max(8, o.text - 1))
@@ -1213,7 +1246,7 @@ local function lineText(f, i)
     return fs
 end
 local function lineButton(f, def, i)
-    local b = CreateFrame("Button", "UDLBlackLedgerTrackerLine_" .. def.key .. i, f, "UIPanelButtonTemplate")
+    local b = CreateFrame("Button", "UDLBlackLedgerTrackerLine_" .. def.key .. i, f.listBody or f, "UIPanelButtonTemplate")
     b:SetSize(def.lineWide or 44, 14)
     b:SetText(def.lineAction)
     b:SetScript("OnClick", function(self)
@@ -1251,10 +1284,11 @@ local function trackerLineCut(fs)
     end
     local limit = fs.GetMaxLines and fs:GetMaxLines() or 0
     local count = fs.GetNumLines and fs:GetNumLines() or 0
-    local single = limit == 1 or (fs.CanWordWrap and fs:CanWordWrap() == false)
+    local single = fs.udlRoom ~= nil or limit == 1 or (fs.CanWordWrap and fs:CanWordWrap() == false)
     if not single and (limit <= 0 or count < limit) then return false end
     local wide = tonumber(fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or 0) or 0
-    return wide > (tonumber((fs:GetWidth())) or 0) + 1
+    local avail = fs.udlRoom or tonumber((fs:GetWidth())) or 0
+    return wide > avail + 1
 end
 
 function G.trackerTipLines(f)
@@ -1297,6 +1331,8 @@ local function makeTracker(def)
     f.title:SetPoint("TOPLEFT", 8, -4)
     f.title:SetPoint("TOPRIGHT", -66, -4)
     f.title:SetJustifyH("LEFT")
+    if f.title.SetWordWrap then f.title:SetWordWrap(false) end
+    if f.title.SetMaxLines then f.title:SetMaxLines(1) end
     f.title:SetText(def.title)
     local function small(label, x, tip, fn)
         local b = CreateFrame("Button", nil, f)
@@ -1316,7 +1352,14 @@ local function makeTracker(def)
         b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
         return b
     end
-    f.closeButton = small("x", -2, "Hide this tracker (Settings, Trackers brings it back)", function() G.setTracker(def.key, false) end)
+    f.closeButton = small("x", -2, def.key == "proof" and "Close this proof notice" or "Hide this tracker (Settings, Trackers brings it back)", function()
+        if def.key == "proof" then
+            if G.proof and G.proof.mode == "stamp" then return end
+            if G.dismissProof then G.dismissProof() end
+            return
+        end
+        G.setTracker(def.key, false)
+    end)
     f.minButton = small("-", -22, "Minimize to its buttons, or open it again", function()
         local s = G.trackerUi().trackers[def.key]
         -- Keep the buttons where they are: the tracker folds toward its top-right corner and opens out from it.
@@ -1370,15 +1413,22 @@ local function makeTracker(def)
         f.actionButton:Hide()
         if G.skin then pcall(G.skin, f.actionButton) end
     end
+    f.lines, f.cards = {}, {}
+    if def.key == "nearby" or def.key == "wanted" or def.key == "fights" or def.key == "pvp" then
+        G.listWindow(f, "UDLBlackLedger" .. def.key:gsub("^%l", string.upper) .. "Scroll")
+        f.listBody.lines, f.listBody.cards = f.lines, f.cards
+        if f.listArea and f.listArea.GetVerticalScroll and f.listArea:GetVerticalScroll() == nil then
+            local pos = 0
+            local origSet = f.listArea.SetVerticalScroll
+            f.listArea.SetVerticalScroll = function(self, v) pos = tonumber(v) or 0; if origSet then return origSet(self, pos) end end
+            f.listArea.GetVerticalScroll = function() return pos end
+        end
+    end
     -- A tracker whose lines name quests (My Path) has a small button on each line (Capture Proof).
     if def.lineAction then
         f.lineButtons = {}
+        if f.listBody then f.listBody.lineButtons = f.lineButtons end
         for i = 1, LINES do lineButton(f, def, i) end
-    end
-    f.lines, f.cards = {}, {}
-    if def.key == "nearby" then
-        G.listWindow(f, "UDLBlackLedgerNearbyScroll")
-        f.listBody.lines, f.listBody.cards = f.lines, f.cards
     end
     for i = 1, LINES do lineText(f.listBody or f, i) end
     f:SetScript("OnDragStart", function(self)
@@ -1397,9 +1447,11 @@ local function makeTracker(def)
     -- 0.228.0: a line too long for the tracker can be read in full by pointing at the tracker.
     f:SetScript("OnEnter", function(self)
         local cut = G.trackerTipLines(self)
-        if #cut == 0 or not GameTooltip then return end
+        local titleCut = self.title and self.title:IsShown() and trackerLineCut(self.title) or false
+        if (#cut == 0 and not titleCut) or not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(tostring(self.title and self.title:GetText() or "Tracker"), ns.goldText())
+        if titleCut then GameTooltip:AddLine(tostring(self.title:GetText()), .90, .86, .79, true) end
         for _, line in ipairs(cut) do GameTooltip:AddLine(line, .90, .86, .79, true) end
         GameTooltip:Show()
         self.cutTip = true
@@ -1505,7 +1557,23 @@ function G.mergedRunDef()
             G.groupRows(out, LINES - 4)
             if #out < LINES - 4 then pcall(G.runExtra, out, LINES - 4) end
             local ok2, theirs = pcall(dungeon.lines, db, now)
-            for _, row in ipairs(ok2 and theirs or {}) do if #out < LINES then out[#out+1] = row end end
+            local cut = 0
+            for _, row in ipairs(ok2 and theirs or {}) do
+                if #out < LINES then
+                    out[#out+1] = row
+                else
+                    local rtext = tostring(row[1] or "")
+                    local more = tonumber(rtext:match("^%.%.%. and (%d+) more$"))
+                    if more then cut = cut + more
+                    elseif rtext:find("^%[    %] ") then cut = cut + 1 end
+                end
+            end
+            if cut > 0 and out[LINES] then
+                local lastText = tostring(out[LINES][1] or "")
+                local oldMore = tonumber(lastText:match("^%.%.%. and (%d+) more$"))
+                if oldMore then out[LINES] = {("... and %d more"):format(oldMore + cut)}
+                elseif lastText:find("^%[    %] ") then out[LINES] = {("... and %d more"):format(cut + 1)} end
+            end
             return out
         end}
     return G.runMerged
@@ -1646,6 +1714,8 @@ end
 -- Every place counts from the top right of the screen. It moves again only when another tracker reaches it.
 local function trackerFree(ui, f, key, scale)
     local W, H = tonumber((UIParent:GetWidth())) or 0, tonumber((UIParent:GetHeight())) or 0
+    if W <= 0 then W = 1024 end
+    if H <= 0 then H = 768 end
     local w, h, mine = (tonumber((f:GetWidth())) or 230) * scale, (tonumber((f:GetHeight())) or 60) * scale, ui.trackers[key].slot
     local fresh, others = not f:IsShown(), {}
     for k, x in pairs(G.trackerFrames) do
@@ -1655,8 +1725,14 @@ local function trackerFree(ui, f, key, scale)
             local ow, oh = (tonumber((x:GetWidth())) or 230) * z, (tonumber((x:GetHeight())) or 60) * z
             if type(s.point) == "table" then
                 local r, t = x:GetRight(), x:GetTop()
-                if type(r) == "number" and type(t) == "number" then others[#others+1] = {r * z - W, t * z - H, ow, oh} end
-            elseif x.freeAt and (fresh or s.slot < mine) then others[#others+1] = {x.freeAt[1], x.freeAt[2], ow, oh} end
+                if type(r) == "number" and type(t) == "number" then
+                    others[#others+1] = {r * z - W, t * z - H, ow, oh}
+                elseif s.point[1] == "TOPRIGHT" and s.point[2] == "TOPRIGHT" and type(s.point[3]) == "number" and type(s.point[4]) == "number" then
+                    others[#others+1] = {s.point[3] * z, s.point[4] * z, ow, oh}
+                end
+            elseif x.freeAt and (fresh or s.slot < mine or not G.trackerPass) then
+                others[#others+1] = {x.freeAt[1], x.freeAt[2], ow, oh}
+            end
         end
     end
     local function clear(x, y, room)
@@ -1679,7 +1755,61 @@ local function trackerFree(ui, f, key, scale)
             end
         end
     end
-    return at or {-40, -200 - (mine - 1) * 110, layout = G.layoutOn}
+    -- Screen full: cascade overflow trackers across columns inside screen bounds so every title bar stays reachable.
+    local minX, minY = math.min(-8, w - W), math.min(-20, h - H)
+    local stepY = math.max(26, math.floor(20 * scale))
+    local function titleHits(cx, cy)
+        local n = 0
+        for _, o in ipairs(others) do
+            if math.abs(o[1] - cx) < 16 and math.abs(o[2] - cy) < 24 then n = n + 1 end
+        end
+        return n
+    end
+    local function uniqueX(cx, cy)
+        local step, tries = -1, 0
+        while tries < 32 do
+            local clash = false
+            for _, o in ipairs(others) do
+                if math.abs(o[1] - cx) < 0.5 and not (cy - h >= o[2] + 8 or o[2] - o[4] >= cy + 8) then
+                    clash = true
+                    break
+                end
+            end
+            if not clash then return cx end
+            cx = cx + step
+            if cx < minX then step = 1; cx = math.min(-8, minX + tries + 1) end
+            tries = tries + 1
+        end
+        return cx
+    end
+    if at and not (fresh and at.layout) and at[1] <= 0 and at[1] >= minX and at[2] <= -20 and at[2] >= minY and titleHits(at[1], at[2]) == 0 then
+        return at
+    end
+    local cols = {}
+    for x = -40, minX, -(w + 20) do cols[#cols + 1] = x end
+    if #cols == 0 then cols[1] = math.max(minX, -40) end
+    local cands, best, bestHits, maxRows = {}, nil, 999, 0
+    for ci, colX in ipairs(cols) do
+        local yTop = math.max(minY, colX >= -250 and -200 or -20)
+        local rows = math.floor((yTop - minY) / stepY) + 1
+        if rows > maxRows then maxRows = rows end
+        cands[ci] = {colX = colX, yTop = yTop, rows = rows}
+    end
+    for r = 0, maxRows - 1 do
+        for _, col in ipairs(cands) do
+            if r < col.rows then
+                local shift = (r % 4) * 16
+                local cx = (col.colX - shift >= minX) and (col.colX - shift) or math.min(-8, col.colX + shift)
+                cx = math.max(minX, math.min(-8, cx))
+                local cy = math.max(minY, col.yTop - r * stepY)
+                cx = uniqueX(cx, cy)
+                local hits = titleHits(cx, cy)
+                if hits == 0 then return {cx, cy, layout = G.layoutOn} end
+                if hits < bestHits then bestHits = hits; best = {cx, cy, layout = G.layoutOn} end
+            end
+        end
+    end
+    return best or {uniqueX(minX, minY), minY, layout = G.layoutOn}
 end
 -- A title stays on its one line beside the buttons: its letters get smaller until it fits.
 local function fitTitle(f, font, size, room)
@@ -1757,9 +1887,16 @@ function G.drawTracker(key)
     if key == "proof" then hide = not def.only(db) end
     -- Layout mode shows every tracker at once, open, with sample lines where it has nothing to say.
     local sample = false
-    if G.layoutOn or (preview and key ~= "proof") then sample, hide = hide, false end
-    local mini = s.minimized and not (G.layoutOn or preview)
-    if hide or G.guildGone then if f then f:Hide() end return end
+    if (G.layoutOn and not G.proofHiding) or (preview and key ~= "proof") then sample, hide = hide, false end
+    local mini = s.minimized and not (G.layoutOn or preview or (key == "proof" and G.proof and G.proof.mode == "stamp"))
+    if hide or G.guildGone then
+        if not shown and not G.proofHiding and not combat and not ui.trackersOff and not G.guildGone and f then
+            f.freeAt = nil
+            f.placedAt = ""
+        end
+        if f then f:Hide() end
+        return
+    end
     local function o(name) return G.trackerOpt(ui, s, name) end
     local look = ns.featureOn(ui, "trackerlook")
     local tint = look and ns.pickOf(ns.ALERT_COLORS, o("tint"))
@@ -1875,14 +2012,17 @@ function G.drawTracker(key)
         -- No taller than its bar. On a narrow tracker the title goes before the count.
         local font, size, left = head or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", math.min(16, o("text")), own and 25 or 8
         f.title:SetFont(font, size, "")
-        if fitTitle(f, font, size, width - left + (f.titleInset or -66)) < 9 and f.count and f.count:IsShown() then
+        local room = math.max(1, width - left + (f.titleInset or -66))
+        if fitTitle(f, font, size, room) < 9 and f.count and f.count:IsShown() then
             countPill(f, 0, top and -86 or -66)
             f.title:SetFont(font, size, "")
-            fitTitle(f, font, size, width - left + f.titleInset)
+            room = math.max(1, width - left + f.titleInset)
+            fitTitle(f, font, size, room)
         end
+        f.title.udlRoom = room
     end
     if look and not G.layoutOn then rows = ns.trackerRows(def, rows, s.hide, parts and MOST or o("lines")) end
-    local n, tall = 0, carded and 3 or 0
+    local n, tall = 0, (carded and #rows > 0) and 3 or 0
     local holder, rowWidth, topEdge = f.listBody or f, f.listBody and width - 26 or width, f.listBody and 0 or 24
     local cardLook = carded and {width = rowWidth, text = o("text"), alpha = math.min(1, o("alpha") + .1), head = head, body = text}
     for i = 1, math.max(#f.lines, math.min(#rows, MOST)) do
@@ -1894,10 +2034,18 @@ function G.drawTracker(key)
             else
                 fs:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", o("text"), "")
             end
-            fs:ClearAllPoints()
-            fs:SetPoint("TOPLEFT", holder, "TOPLEFT", 8, -topEdge - tall)
             local lb = f.lineButtons and f.lineButtons[i]
-            fs:SetWidth(rowWidth - 16 - ((lb and row[3]) and (def.lineWide or 44) + 4 or 0))
+            local pathMark = (key == "path" and not mini and not G.layoutOn and G.pathMark and row[3] and ns.catalog and ns.catalog[row[3]]) and true or false
+            local listed = row.asCard
+            if listed == nil then listed = def.names and not (def.first and i == 1 and row[3] == nil) end
+            local onCard = carded and (row.card or listed)
+            local xOff = (pathMark and not onCard) and 28 or 8
+            local btnSpace = (lb and row[3]) and ((def.lineWide or 44) + 4) or 0
+            local lineW = math.max(60, rowWidth - 16 - btnSpace - ((pathMark and not onCard) and 20 or 0))
+            if not (pathMark and not onCard) then lineW = rowWidth - 16 - btnSpace end
+            fs:ClearAllPoints()
+            fs:SetPoint("TOPLEFT", holder, "TOPLEFT", xOff, -topEdge - tall)
+            fs:SetWidth(lineW)
             if lb then
                 lb.questId, lb.part, lb.tip, lb.line = row[3], row.part, row.tip, row[1]
                 lb:SetShown(row[3] ~= nil)
@@ -1908,7 +2056,7 @@ function G.drawTracker(key)
                     local bindKey = row.bindKey or (partKey .. ":" .. tostring(row[3]) .. ":" .. tostring(words or ""))
                     G.bindListAction(lb, def.key .. ":line:" .. i, bindKey)
                     lb:ClearAllPoints()
-                    lb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, -23 - tall)
+                    lb:SetPoint("TOPRIGHT", holder, "TOPRIGHT", -6, -topEdge - tall + (f.listBody and 0 or 1))
                     lb:SetHeight(math.max(12, lineHeight - 2))
                 else
                     lb.udlListKey, lb.udlItemKey, lb.udlItemGen = nil, nil, nil
@@ -1916,15 +2064,16 @@ function G.drawTracker(key)
             end
             -- With a color blind palette, a danger line says so with a mark as well.
             local words = ns.paletteNow and row[2] == "red" and ("! " .. row[1]) or row[1]
+            if pathMark and not onCard then
+                local _, _, markWords = G.pathMark(row[3])
+                words = tostring(ns.catalog[row[3]].name):gsub("|", "||") .. (markWords and (", " .. markWords) or "")
+            end
             fs:SetText(ns.streamText and ns.streamText(words) or words)
             if row[2] == "gold" then fs:SetTextColor(.847, .773, .655)
             elseif row[2] == "red" then fs:SetTextColor(ns.hue("bad", 1, .45, .40))
             else fs:SetTextColor(.90, .86, .79) end
             fs:Show()
             -- A heading over a list stays text. So does a tracker that lists nothing.
-            local listed = row.asCard
-            if listed == nil then listed = def.names and not (def.first and i == 1 and row[3] == nil) end
-            local onCard = carded and (row.card or listed)
             if onCard then tall = tall + cardLay(holder, i, row, -topEdge - tall, cardLook) + 3
             else cardHide(f.cards[i]); tall = tall + lineHeight + wrapped(fs, o("text")) end
         else
@@ -1982,8 +2131,20 @@ function G.drawTracker(key)
     end
     local sh = stated and stated.hint and f.actionHint and tonumber((f.actionHint:GetStringHeight())) or 0
     local hintH = stated and stated.hint and math.max(26, math.ceil(sh) + 8) or 0
-    if f.listBody then tall = G.fitListWindow(f, width, 24, tall, 4, mini) end
-    f:SetSize(mini and (buttons * 20 + 4) or width, mini and 22 or (28 + tall + (action and 28 or 0) + hintH))
+    if f.listBody then
+        local rawTall = tall
+        tall = G.fitListWindow(f, width, 24, rawTall, 4, mini)
+        local sc = math.max(0.5, tonumber(o("scale")) or 1)
+        local screenH = tonumber(UIParent and UIParent:GetHeight()) or 720
+        local maxTall = math.max(40, math.floor((screenH - 8) / sc) - (28 + (action and 28 or 0) + hintH))
+        if tall > maxTall then
+            tall = maxTall
+            f.listArea:SetHeight(math.max(1, tall))
+            if G.scrollBar then G.scrollBar(f.listArea, rawTall - tall) end
+        end
+    end
+    local frameH = (not mini and n == 0 and not action and not stated and not sample) and 24 or (28 + tall + (action and 28 or 0) + hintH)
+    f:SetSize(mini and (buttons * 20 + 4) or width, mini and 22 or frameH)
     if G.lookTracker then pcall(G.lookTracker, f, o("alpha")) end
     -- Place the tracker only when its saved spot changes, and never while it is being dragged:
     -- re-anchoring every refresh made a dragged tracker jump back under the cursor.
@@ -2137,6 +2298,10 @@ function G.drawTrackers()
 end
 
 function G.setTracker(key, shown)
+    if key == "proof" and not shown and G.proof and G.proof.mode ~= "stamp" and G.dismissProof then
+        G.dismissProof()
+        return
+    end
     local ui = G.trackerUi()
     if not (ui and ui.trackers[key]) then return end
     local host = ns.trackerHost(ui, key)
@@ -2262,7 +2427,11 @@ function G.trackerOptionLines(key)
     local ui = G.trackerUi()
     local s = ui.trackers[key]
     local lines = {}
-    for _, st in ipairs(G.TRACKER_STEPS) do lines[#lines+1] = st.label .. ": " .. st.show(G.trackerOpt(ui, s, st.name)) end
+    local merged = G.MERGE_HOSTS[key] and ns.partsMerged(ui)
+    for _, st in ipairs(G.TRACKER_STEPS) do
+        local label = (st.name == "lines" and merged) and "Lines per part (no headings)" or st.label
+        lines[#lines+1] = label .. ": " .. st.show(G.trackerOpt(ui, s, st.name))
+    end
     for _, tg in ipairs(G.TRACKER_TOGGLES) do
         local value = G.trackerOpt(ui, s, tg.name)
         if tg.name == "locked" then value = s.opts and s.opts.locked end
@@ -2288,6 +2457,9 @@ G.menuButton = menuButton
 function G.trackerPartFlip(key, part)
     local s = G.trackerUi().trackers[key]
     s.hide = type(s.hide) == "table" and s.hide or {}
+    if part.kind == "lastslain" then
+        for k in pairs(s.hide) do if tostring(k):find("^last slain by ") then s.hide[k] = nil end end
+    end
     if s.hide[part.kind] ~= nil then s.hide[part.kind] = nil else s.hide[part.kind] = part.name end
     if next(s.hide) == nil then s.hide = nil end
     G.drawTracker(key)
@@ -2472,6 +2644,11 @@ function G.showTrackerOptions(key, anchor)
     local changed = ns.trackerChanged(s) and true or false
     m.reset:SetShown(changed)
     local parts = G.trackerPartsNow(key)
+    for i = #m.parts + 1, #parts do
+        local b = menuButton(m, "", 272, function(self) if self.part then G.trackerPartFlip(m.key, self.part); G.showTrackerOptions(m.key) end end)
+        b:SetPoint("TOPLEFT", 334, -30 - (i - 1) * 24)
+        m.parts[i] = b
+    end
     for i, b in ipairs(m.parts) do
         local p = parts[i]
         b.part = p
@@ -2481,7 +2658,7 @@ function G.showTrackerOptions(key, anchor)
     m.partsTitle:SetShown(#parts > 0)
     local width = #parts > 0 and 616 or 340
     local buttons = changed and {m.all, m.reset, m.undo, m.close} or {m.all, m.undo, m.close}
-    local foot = math.max(m.height - 30, #parts > 0 and 34 + 24 * math.min(LINES, #parts) or 0)
+    local foot = math.max(m.height - 30, #parts > 0 and 34 + 24 * #parts or 0)
     local step = (width - 16) / #buttons
     m.all:SetText(width == 340 and "Use on all" or "Use on all trackers")
     for i, b in ipairs(buttons) do
@@ -4163,12 +4340,30 @@ G.drawTracker = function(key, ...)
     if G.drag and not urgent[key] and G.queueWork("trackers") then return end
     if (G.running == "scans" or G.running == "map") and not urgent[key] and G.queueTracker(key) then return end
     local a = G.floatDrawOld(key, ...)
-    if key == "path" then pcall(G.floatPath) end
+    if key == "path" then
+        pcall(G.floatPath)
+        local f = G.trackerFrames and G.trackerFrames.path
+        local ui = G.trackerUi and G.trackerUi()
+        local s = ui and ui.trackers and ui.trackers.path
+        if f and f.mWell and not G.layoutOn then
+            local hideFirst = s and type(s.hide) == "table" and s.hide.first ~= nil
+            local hasAny = (f.lines and f.lines[1] and f.lines[1]:IsShown()) or (f.mMarks and f.mMarks[2] and f.mMarks[2]:IsShown())
+            if hideFirst or not hasAny then
+                f.mWell:Hide()
+                if f.mFill then f.mFill:Hide() end
+                if f.mPanel then f.mPanel.fit(f.mPanel.paintedAlpha, nil, nil, G.trackerRuleY and G.trackerRuleY(f)) end
+            end
+        end
+    end
     if key == "proof" then pcall(G.stampSync) end
     return a
 end
 G.floatAllOld = G.drawTrackers
 G.drawTrackers = function(...)
+    if G.layoutBar then
+        if G.proofHiding then G.layoutBar:Hide()
+        elseif G.layoutOn then G.layoutBar:Show() end
+    end
     if (G.drag or G.running == "scans") and G.queueWork("trackers") then
         local prev = G.trackerPass
         G.trackerPass = prev or G.trackerUi()
@@ -4181,6 +4376,7 @@ G.drawTrackers = function(...)
     end
     local a, b = G.floatAllOld(...)
     pcall(G.enemyDraw); pcall(G.proofAskDraw)
+    if G.refreshMiniBar then pcall(G.refreshMiniBar) end
     return a, b
 end
 -- 0.257.0: a run that is over gets its proof (PanelPvE.lua, G.runProofEnd): by itself, or after one click.

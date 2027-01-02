@@ -106,6 +106,7 @@ function G.bpHoldShow(who)
     if not G.holdFrame then
         G.holdFrame = G.leadMake("UDLBlackLedgerHold")
         G.holdFrame:SetFrameStrata("DIALOG")
+        G.holdFrame:SetClampedToScreen(true)
     end
     G.leadPaint(G.holdFrame, "7", "HOLD: " .. who, 1, "crimson")
     G.holdFrame:SetAlpha(1)

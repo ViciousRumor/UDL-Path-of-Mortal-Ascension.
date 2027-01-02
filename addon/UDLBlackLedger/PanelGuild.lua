@@ -1159,6 +1159,17 @@ function G.modernNews(list)
         if G.applyFonts then G.applyFonts() end
         L.probe = L.content:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")   -- measures one line of news
         L.probe:Hide()
+        L.resetScroll = true
+        if v then
+            if v.HookScript then v:HookScript("OnHide", function() L.keep = nil; L.resetScroll = true end) end
+            if v.SetShown then
+                local origSetShown = v.SetShown
+                v.SetShown = function(self, show, ...)
+                    if not show then L.keep = nil; L.resetScroll = true end
+                    return origSetShown(self, show, ...)
+                end
+            end
+        end
         G.newsList = L
     end
     local item = list[G.newsIndex]
@@ -1281,7 +1292,22 @@ function G.modernNews(list)
     for i = #list + 1, #L.rows do L.rows[i]:Hide() end
     L.content:SetHeight(math.max(1, y))
     L.area:UpdateScrollChildRect()
-    if not L.keep then L.area:SetVerticalScroll(0) end
+    if not (v and v.IsShown and v:IsShown()) then
+        L.resetScroll = true
+        L.area:SetVerticalScroll(0)
+    elseif L.resetScroll then
+        L.area:SetVerticalScroll(0)
+        L.resetScroll = nil
+    elseif not L.keep and L.area.GetVerticalScroll then
+        local cur = tonumber((L.area:GetVerticalScroll()))
+        local viewH = tonumber((L.area:GetHeight())) or 0
+        if cur and viewH > 0 then
+            local maxV = math.max(0, y - viewH)
+            if cur > maxV then L.area:SetVerticalScroll(maxV) end
+        elseif y == 0 then
+            L.area:SetVerticalScroll(0)
+        end
+    end
     L.keep = nil
 end
 
@@ -3479,8 +3505,18 @@ end
 -- that sort when their heading is selected and resize by dragging, cells cut off with the whole row
 -- on hover. Widths, sort and folds are remembered under db.ui.tables[store].
 function G.newTable(opts)
-    local t = {opts = opts, rows = {}, heads = {}}
+    local t = {opts = opts, rows = {}, heads = {}, resetScroll = true}
     local v = opts.view
+    if v then
+        if v.HookScript then v:HookScript("OnHide", function() t.keep = nil; t.resetScroll = true end) end
+        if v.SetShown then
+            local origSetShown = v.SetShown
+            v.SetShown = function(self, show, ...)
+                if not show then t.keep = nil; t.resetScroll = true end
+                return origSetShown(self, show, ...)
+            end
+        end
+    end
     local inset = opts.store == "watch" and 7 or 0   -- 0.241.0: a table on a panel stands in from the panel's edge
     t.area = G.nativeScroll(opts.name, v)
     t.area:SetPoint("TOPLEFT", v, "TOPLEFT", 3 + inset, opts.top or -50)
@@ -3785,7 +3821,22 @@ function G.newTable(opts)
             G.publishRows(t, sheet)
             t.content:SetHeight(math.max(1, y + 8))
             t.area:UpdateScrollChildRect()
-            if not (t.keep or updating) then t.area:SetVerticalScroll(0) end
+            if not (v and v.IsShown and v:IsShown()) then
+                t.resetScroll = true
+                if not (t.keep or updating) then t.area:SetVerticalScroll(0) end
+            elseif t.resetScroll then
+                if not (t.keep or updating) then t.area:SetVerticalScroll(0) end
+                t.resetScroll = nil
+            elseif not (t.keep or updating) and t.area.GetVerticalScroll then
+                local cur = tonumber((t.area:GetVerticalScroll()))
+                local viewH = tonumber((t.area:GetHeight())) or 0
+                if cur and viewH > 0 then
+                    local maxV = math.max(0, y + 8 - viewH)
+                    if cur > maxV then t.area:SetVerticalScroll(maxV) end
+                elseif y == 0 then
+                    t.area:SetVerticalScroll(0)
+                end
+            end
             t.keep = nil
         end)
     end
@@ -5232,7 +5283,11 @@ end
 -- rest of that second share one redraw at the next tick.
 function G.refreshSoon(tick)
     G.warm = nil
-    if not frame:IsShown() then G.refreshDue = nil return end
+    if not frame:IsShown() then
+        G.refreshDue = nil
+        if G.miniBar and G.miniBar:IsShown() and G.refreshMiniBar then pcall(G.refreshMiniBar) end
+        return
+    end
     local now = GetTime and GetTime() or time()
     if not tick and G.refreshedAt and now - G.refreshedAt < 1 then G.refreshDue = true return end
     G.refreshDue, G.refreshedAt = nil, now

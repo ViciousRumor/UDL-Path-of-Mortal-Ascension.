@@ -7253,16 +7253,29 @@ function G.leadPaint(f, kind, text, down, tint)
     local c = ns.callConf(db.ui)
     local size = ns.pickOf(ns.CALL_SIZES, c.size) or ns.CALL_SIZES[2]
     local place = ns.pickOf(ns.CALL_PLACES, c.place) or ns.CALL_PLACES[2]
-    f:SetSize(900, size.px * 1.5)
+    local screenW = tonumber(UIParent and UIParent.GetWidth and UIParent:GetWidth()) or 1024
+    local maxTextW = math.max(160, math.min(900, math.floor(screenW - size.px * 2 - 24)))
+    f:SetSize(math.min(900, math.max(200, math.floor(screenW - 16))), size.px * 1.5)
     f:ClearAllPoints()
     f:SetPoint(place.point, UIParent, place.point, 0, place.y - (down or 0) * size.px * 1.6)
     f.text:ClearAllPoints()
     f.text:SetPoint("CENTER", f, "CENTER", size.px * .75, 0)
     f.text:SetFont((G.fontFiles()) or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", size.px, "OUTLINE")
+    if f.text.SetJustifyH then f.text:SetJustifyH("CENTER") end
+    if f.text.SetWordWrap then f.text:SetWordWrap(true) end
     local key = c.color == "call" and (ns.CALL_BY[kind] and ns.CALL_BY[kind].color or tint or "bone") or c.color
     local rgb = (ns.pickOf(ns.ALERT_COLORS, key) or ns.ALERT_COLORS[2]).rgb or ns.ALERT_COLORS[2].rgb
     f.text:SetTextColor(rgb[1], rgb[2], rgb[3])
+    f.text:SetWidth(0)
     f.text:SetText(ns.streamText(safeText(text)))
+    local rawW = tonumber(f.text.GetUnboundedStringWidth and f.text:GetUnboundedStringWidth()) or tonumber(f.text.GetStringWidth and f.text:GetStringWidth()) or 0
+    if rawW > maxTextW or rawW == 0 then
+        f.text:SetWidth(maxTextW)
+    else
+        f.text:SetWidth(math.ceil(rawW) + 4)
+    end
+    local textH = tonumber(f.text.GetStringHeight and f.text:GetStringHeight()) or 0
+    f:SetHeight(math.max(size.px * 1.5, textH + 8))
     f.icon:SetSize(size.px * 1.25, size.px * 1.25)
     f.icon:ClearAllPoints()
     f.icon:SetPoint("RIGHT", f.text, "LEFT", -size.px * .3, 0)

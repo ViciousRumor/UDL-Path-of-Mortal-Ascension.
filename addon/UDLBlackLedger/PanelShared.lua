@@ -2418,16 +2418,33 @@ function G.lookBox(owner, fill, edge, radius, layer)
 end
 
 -- A pill behind a short text: a count or a rank. on: shown now. The text keeps its own place.
-function G.lookPill(owner, fs, on, layer)
+function G.lookPill(owner, fs, on, layer, pad, maxW)
+    pad = tonumber(pad) or 8
     local p = fs.lookPill
     if not p then
         if not on then return end
-        p = {at = owner:CreateTexture(nil, "BACKGROUND")}
-        p.at:SetPoint("TOPLEFT", fs, "TOPLEFT", -8, 2)
-        p.at:SetPoint("BOTTOMRIGHT", fs, "BOTTOMRIGHT", 8, -2)
+        p = {at = owner:CreateTexture(nil, "BACKGROUND"), pad = pad}
+        p.at:SetPoint("TOPLEFT", fs, "TOPLEFT", -pad, 2)
+        p.at:SetPoint("BOTTOMRIGHT", fs, "BOTTOMRIGHT", pad, -2)
         p.fill = ns.skinBox(owner, p.at, layer or "BORDER", 2, "Fill")
         p.edge = ns.skinBox(owner, p.at, layer or "BORDER", 3, "EdgeSmall")
         fs.lookPill = p
+    elseif p.pad ~= pad then
+        p.pad = pad
+        p.at:ClearAllPoints()
+        p.at:SetPoint("TOPLEFT", fs, "TOPLEFT", -pad, 2)
+        p.at:SetPoint("BOTTOMRIGHT", fs, "BOTTOMRIGHT", pad, -2)
+    end
+    if on and maxW and maxW > 0 and fs.GetFont and fs.SetFont then
+        local font, sz, flags = fs:GetFont()
+        sz = tonumber(sz)
+        local room = math.max(12, maxW - pad * 2)
+        local w = tonumber(fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or tonumber(fs.GetStringWidth and fs:GetStringWidth()) or 0
+        while font and sz and sz > 6 and w > room do
+            sz = sz - 1
+            fs:SetFont(font, sz, flags)
+            w = tonumber(fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth()) or tonumber(fs.GetStringWidth and fs:GetStringWidth()) or 0
+        end
     end
     if on then
         local C = ns.MODERN_COLORS
@@ -2609,15 +2626,26 @@ end
 
 function G.fitListWindow(f, width, top, tall, bottom, reset)
     local area, child = f.listArea, f.listBody
-    local visible = math.min(500 - top - bottom, tall)
-    local wide = width - 26
+    if not (area and child) then return tall end
+    local screenH = tonumber(UIParent and UIParent.GetHeight and UIParent:GetHeight()) or 768
+    local scale = math.max(0.5, tonumber(f.GetScale and f:GetScale()) or 1)
+    local maxH = math.min(500, math.max(top + bottom + 40, math.floor((screenH - 32) / scale)))
+    local visible = math.min(maxH - top - bottom, tall)
+    local wide = math.max(1, width - 26)
     area:ClearAllPoints()
     area:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -top)
     area:SetSize(wide, math.max(1, visible))
     child:SetSize(wide, math.max(1, tall))
     area:SetShown(tall > 0)
+    if area.UpdateScrollChildRect then area:UpdateScrollChildRect() end
     G.scrollBar(area, tall - visible)
-    if reset or tall <= visible then area:SetVerticalScroll(0) end
+    if reset or tall <= visible then
+        area:SetVerticalScroll(0)
+    elseif area.GetVerticalScroll then
+        local cur = tonumber(area:GetVerticalScroll()) or 0
+        local maxScroll = math.max(0, tall - visible)
+        if cur > maxScroll then area:SetVerticalScroll(maxScroll) end
+    end
     return visible
 end
 
@@ -4824,7 +4852,7 @@ function G.refreshMiniBar(counts)
     local tc = t.accentText or t.accent
     G.miniBar.text:SetTextColor(math.min(1, tc[1] * 1.15), math.min(1, tc[2] * 1.15), math.min(1, tc[3] * 1.15))
     local p = db.ui.miniPoint
-    if type(p) == "table" then G.miniBar:ClearAllPoints(); G.miniBar:SetPoint(p[1] or "TOP", UIParent, p[2] or "TOP", p[3] or 0, p[4] or -120) end
+    if type(p) == "table" and not G.miniBar.dragging then G.miniBar:ClearAllPoints(); G.miniBar:SetPoint(p[1] or "TOP", UIParent, p[2] or "TOP", p[3] or 0, p[4] or -120) end
     local hide = ns.stream and ns.stream.on and ns.STREAM_HIDDEN or nil
     local total = 0
     for k, n in pairs(counts or G.badgeCounts()) do if not (hide and hide[k]) then total = total + n end end
@@ -8053,13 +8081,16 @@ function G.applyGuildLock()
             G.layoutReopen = false
             if G.layoutDone then pcall(G.layoutDone) else G.layoutOn = false; if G.layoutBar then G.layoutBar:Hide() end end
         end
-        for _, f in ipairs({G.trackerMenu, G.box, G.gearPanel, G.alertMenu, G.findPanel, G.menuPiece}) do
-            if type(f) == "table" and f.Hide and f:IsShown() then f:Hide() end
-        end
     end
     -- 0.253.0: the trackers go with it, and come back with the guild.
     if changed and G.drawTrackers then pcall(G.drawTrackers) end
     if changed then pcall(G.piecesDraw) end
+    if gone then
+        for _, k in ipairs({"trackerMenu", "box", "gearPanel", "alertMenu", "findPanel", "menuPiece", "enemyPiece", "proofPiece", "groupFrame"}) do
+            local f = G[k]
+            if type(f) == "table" and f.Hide and f.IsShown and f:IsShown() then f:Hide() end
+        end
+    end
 end
 
 -- The game blocks addon messages in some places (Midnight's restrictions, inside instances). nil: not known.

@@ -1146,6 +1146,10 @@ function G.pieceGet(key, name)
         local u = G.trackerUi and G.trackerUi()
         if not u then return nil end
         if name == "show" then return G.trackerShown("path") and true or false end
+        if name == "locked" then
+            local s = u.trackers and u.trackers.path
+            return (s and type(s.opts) == "table" and s.opts.locked) and true or false
+        end
         return G.trackerOpt(u, u.trackers.path, name)
     end
     if name == "show" and key == "menu" then return not db.ui.minimapHidden end
@@ -1182,7 +1186,12 @@ function G.buildPieceSettings()
     slide("See through", "alpha", 0, 1, 1 / 20, ns.solidWords)
     slide("Text size", "text", 9, 20, 1, tostring)
     G.settingChoice("Lock this piece", "Off", function() local k = G.pieceNow(); G.pieceSet(k, "locked", not G.pieceGet(k, "locked")) end,
-        function() return "Lock this piece: " .. (G.pieceNow() == "menu" and "Stops the minimap button from being dragged" or "Stops it from being dragged"), G.switchWord(G.pieceGet(G.pieceNow(), "locked") and true or false) end)
+        function()
+            local k = G.pieceNow()
+            local note = k == "menu" and "Stops the minimap button from being dragged" or "Stops it from being dragged"
+            if k == "path" and G.trackerUi and G.trackerUi().trackerLocked then note = note .. " (all locked)" end
+            return "Lock this piece: " .. note, G.switchWord(G.pieceGet(k, "locked") and true or false)
+        end)
     G.settingChoice("Emblem alone", "Off", function() db.ui.miniStyle = db.ui.miniStyle ~= "emblem" and "emblem" or "name"; G.refreshMiniBar() end,
         function() return "Emblem alone: The pill as the emblem only. Click it to open", G.switchWord(db.ui.miniStyle == "emblem") end)
     G.settingGone(function() return G.pieceNow() ~= "pill" end)
@@ -1191,6 +1200,7 @@ function G.buildPieceSettings()
             G.settingChoice("Menu: " .. m.name, "On", function()
                 db.ui.menuOff = type(db.ui.menuOff) == "table" and db.ui.menuOff or {}
                 db.ui.menuOff[m.key] = not db.ui.menuOff[m.key] or nil
+                if G.piecesDraw then G.piecesDraw() end
             end, function() return "In the minimap menu", G.switchWord(not (type(db.ui.menuOff) == "table" and db.ui.menuOff[m.key])) end)
             G.settingName[G.settingRows] = m.name
             G.settingGone(function() return G.pieceNow() ~= "menu" end)
@@ -1239,10 +1249,10 @@ function G.pieceLay(f, line, radius)
         f:SetPoint(f.homePoint or "TOP", UIParent, f.homePoint or "TOP", 0, f.homeY or -190)
     end
 end
--- Pieces are put away for a proof's picture, and by Hide all pieces.
+-- Pieces are put away for a proof's picture, when outside the guild, and by Hide all pieces.
 function G.piecesAway()
     local u = db and db.ui
-    return not u or u.trackersOff == true or G.proofHiding == true
+    return not u or u.trackersOff == true or G.proofHiding == true or G.guildGone == true
 end
 function G.pieceMain(f, words, go)
     local b = G.lsButton(f, 22)
@@ -1333,7 +1343,91 @@ function G.pillDraw(counts)
         bar:SetSize(48, 48)
     else
         G.face(p.next, big + 1, false); G.face(p.tonight, big + 1, false)
-        p.next:SetText(safeText(step))
+        pcall(G.skin, p.go); pcall(G.paintSkin, p.go)
+        local goW = tonumber((p.go:GetWidth())) or 60
+        local sc = G.clamp(tonumber(G.pieceGet("pill", "scale")) or 1, .6, 2)
+        local screenW = (UIParent and tonumber((UIParent:GetWidth()))) or 1024
+        local maxBarW = math.max(160, math.floor((screenW - 16) / sc))
+        local maxEndX = maxBarW - 16 - goW - 12
+        local function fitPillText(fs, full, maxW)
+            fs:SetText(full)
+            if maxW <= 0 or G.modernWide(fs) <= maxW then return full end
+            local clause = ns.goFact(full, function(s) fs:SetText(s); return G.modernWide(fs) <= maxW end)
+            if clause ~= "" then return clause end
+            local s = full
+            while #s > 1 do
+                local shorter = s:match("^(.+)%s+%S+$")
+                if not shorter then break end
+                local cand = shorter .. "..."
+                fs:SetText(cand)
+                if G.modernWide(fs) <= maxW then return cand end
+                s = shorter
+            end
+            local trimmed = s
+            while #trimmed > 1 do
+                trimmed = trimmed:sub(1, #trimmed - 1)
+                local cand = trimmed .. "..."
+                fs:SetText(cand)
+                if G.modernWide(fs) <= maxW then return cand end
+            end
+            fs:SetText("")
+            return ""
+        end
+        local nextText = safeText(step)
+        p.next:SetText(nextText)
+        local nextW = math.max(G.modernWide(p.kick1), G.modernWide(p.next))
+        if has then
+            local tonightTitle = ns.pillWords(title, 22)
+            if tonightTitle == "" then tonightTitle = "Guild event" end
+            local tonightFull = clock and (tonightTitle .. " " .. clock) or title
+            p.tonight:SetText(tonightFull)
+            local tonightW = math.max(G.modernWide(p.kick2), G.modernWide(p.tonight))
+            if x + nextW + 24 + tonightW > maxEndX then
+                local kick2W = G.modernWide(p.kick2)
+                local roomT = maxEndX - x - nextW - 24
+                if roomT < math.max(kick2W, 56) then
+                    fitPillText(p.next, nextText, math.max(48, math.floor((maxEndX - x - 24) * 0.45)))
+                    nextW = math.max(G.modernWide(p.kick1), G.modernWide(p.next))
+                    roomT = maxEndX - x - nextW - 24
+                end
+                if roomT >= math.max(kick2W, 36) then
+                    if G.modernWide(p.tonight) > roomT then
+                        local keptClock = false
+                        if clock then
+                            p.tonight:SetText("..." .. " " .. clock)
+                            if G.modernWide(p.tonight) <= roomT then
+                                keptClock = true
+                                local base = tonightTitle
+                                local done = false
+                                while #base > 1 do
+                                    local shorter = base:match("^(.+)%s+%S+$")
+                                    if not shorter then break end
+                                    local cand = shorter .. "... " .. clock
+                                    p.tonight:SetText(cand)
+                                    if G.modernWide(p.tonight) <= roomT then done = true; break end
+                                    base = shorter
+                                end
+                                if not done then
+                                    local trimmed = base
+                                    while #trimmed > 1 do
+                                        trimmed = trimmed:sub(1, #trimmed - 1)
+                                        p.tonight:SetText(trimmed .. "... " .. clock)
+                                        if G.modernWide(p.tonight) <= roomT then break end
+                                    end
+                                end
+                            end
+                        end
+                        if not keptClock then fitPillText(p.tonight, tonightFull, roomT) end
+                    end
+                else
+                    has = false
+                    p.kick2:Hide(); p.tonight:Hide(); p.line:Hide()
+                end
+            end
+        end
+        if not has and x + nextW > maxEndX then
+            fitPillText(p.next, nextText, math.max(40, maxEndX - x))
+        end
         local function put(kick, fs)
             kick:ClearAllPoints(); kick:SetPoint("BOTTOMLEFT", p, "LEFT", x, 4)
             fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", p, "LEFT", x, 1)
@@ -1341,7 +1435,6 @@ function G.pillDraw(counts)
         end
         put(p.kick1, p.next)
         if has then
-            p.tonight:SetText(clock and (ns.pillWords(title, 22) ~= "" and ns.pillWords(title, 22) or "Guild event") .. " " .. clock or title)
             p.line:ClearAllPoints(); p.line:SetPoint("LEFT", p, "LEFT", x + 12, 0)
             x = x + 24
             put(p.kick2, p.tonight)
@@ -1350,9 +1443,8 @@ function G.pillDraw(counts)
         local kickH = math.ceil(tonumber((p.kick1:GetStringHeight())) or 9)
         pillH = math.max(48, 22 + nextH + kickH)
         p.line:SetSize(1, math.max(24, pillH - 24))
-        p.go:ClearAllPoints(); p.go:SetPoint("LEFT", p, "LEFT", x + 16, 0)
-        pcall(G.skin, p.go); pcall(G.paintSkin, p.go)
-        bar:SetSize(x + 16 + (tonumber((p.go:GetWidth())) or 60) + 12, pillH)
+        p.go:ClearAllPoints(); p.go:SetPoint("LEFT", p, "LEFT", math.min(x + 16, maxBarW - goW - 12), 0)
+        bar:SetSize(math.min(maxBarW, x + 16 + goW + 12), pillH)
     end
     local clear = tonumber(G.pieceGet("pill", "alpha")) or .8
     -- Emblem128 holds the entire shield. Keep its square texture uncut
@@ -1385,7 +1477,14 @@ function G.enemyDraw()
     local a, now = G.intelLast, time()
     local f = G.enemyPiece
     local on = a and now - a.at <= ns.ENEMY_SHOWS and a.name and not G.piecesAway() and G.pieceGet("enemy", "show") and not G.trackerFeatureOff("intelalert")
-    if not on then if f then f:Hide() end return end
+    if not on then
+        if f then
+            local was = f:IsShown()
+            f:Hide()
+            if was and G.proofPiece and G.proofPiece:IsShown() then pcall(G.proofAskDraw) end
+        end
+        return
+    end
     local C = ns.MODERN_COLORS
     if not f then
         f = G.pieceFrame("enemy", 348, 64, "TOP", -190)
@@ -1424,17 +1523,47 @@ function G.enemyDraw()
     elseif a.kind == "threat" and e.band then facts[#facts + 1] = e.band .. " threat" end
     if e.guild and e.guild ~= "" then facts[#facts + 1] = "<" .. safeText(e.guild) .. ">" end
     f.what:SetText(#facts > 0 and table.concat(facts, ", ") or "Seen near you just now")
-    f.what:ClearAllPoints(); f.what:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -2)
+    local sc = G.clamp(tonumber(G.pieceGet("enemy", "scale")) or 1, .6, 2)
+    local screenW = (UIParent and tonumber((UIParent:GetWidth()))) or 1280
+    local maxW = math.max(240, math.floor((screenW - 40) / sc))
+    local maxInner = math.max(159, maxW - 67 - 14)
+    local nameW = G.modernWide(f.name)
+    local chipW = kos and ((tonumber((f.chip:GetWidth())) or 90) + 8) or 0
+    local whatW = G.modernWide(f.what)
+    local payW = gold > 0 and (17 + G.modernWide(f.pay)) or 0
+    local dropChip = kos and (nameW + chipW > maxInner)
+    local wrapName = nameW > (dropChip and maxInner or (maxInner - chipW))
+    if f.name.SetWordWrap then f.name:SetWordWrap(wrapName) end
+    f.name:SetWidth(wrapName and maxInner or math.max(1, math.min(maxInner, nameW + 4)))
+    if dropChip then
+        f.chip:ClearAllPoints(); f.chip:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -3)
+        f.what:ClearAllPoints(); f.what:SetPoint("TOPLEFT", f.chip, "BOTTOMLEFT", 0, -3)
+    else
+        if kos then f.chip:ClearAllPoints(); f.chip:SetPoint("LEFT", f.name, "RIGHT", 8, 0) end
+        f.what:ClearAllPoints(); f.what:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -2)
+    end
+    local wrapWhat = whatW > maxInner
+    if f.what.SetWordWrap then f.what:SetWordWrap(wrapWhat) end
+    f.what:SetWidth(wrapWhat and maxInner or math.max(1, whatW + 4))
     f.coin:SetShown(gold > 0); f.pay:SetShown(gold > 0)
     if gold > 0 then
         f.pay:SetText("Bounty " .. gold .. " gold")
+        payW = 17 + G.modernWide(f.pay)
+        if f.pay.SetWordWrap then f.pay:SetWordWrap(payW > maxInner) end
+        f.pay:SetWidth(math.max(40, math.min(maxInner - 17, G.modernWide(f.pay) + 4)))
         f.coin:ClearAllPoints(); f.coin:SetPoint("TOPLEFT", f.what, "BOTTOMLEFT", 0, -3)
         f.pay:ClearAllPoints(); f.pay:SetPoint("LEFT", f.coin, "RIGHT", 4, 0)
     end
-    local wide = math.max(G.modernWide(f.name) + (kos and (tonumber((f.chip:GetWidth())) or 90) + 8 or 0), G.modernWide(f.what), 180)
-    f:SetSize(67 + wide + 14, math.max(56, 14 + (big + 2) * 1.3 + (big + 1) * 1.3 * (gold > 0 and 2 or 1) + 8))
+    local topRowW = dropChip and math.max(math.min(nameW, maxInner), chipW) or (math.min(nameW, maxInner) + chipW)
+    local wide = math.min(maxInner, math.max(topRowW, math.min(whatW, maxInner), math.min(payW, maxInner), 180))
+    local nameH = math.max((big + 2) * 1.3, tonumber((f.name:GetStringHeight())) or 0)
+    local chipH = dropChip and ((tonumber((f.chip:GetHeight())) or 16) + 6) or 0
+    local whatH = math.max((big + 1) * 1.3, tonumber((f.what:GetStringHeight())) or 0)
+    local payH = gold > 0 and (math.max((big + 1) * 1.3, tonumber((f.pay:GetStringHeight())) or 0) + 3) or 0
+    f:SetSize(math.min(maxW, 67 + wide + 14), math.max(56, math.ceil(14 + nameH + chipH + whatH + payH + 8)))
     G.pieceLay(f, c)
     f:Show()
+    if G.proofPiece and G.proofPiece:IsShown() then pcall(G.proofAskDraw) end
 end
 
 -- One click proof: with Auto proof off, a deed the Black Ledger sees done asks once. Save takes the picture.
@@ -1494,6 +1623,44 @@ function G.proofAskDraw()
     local h = math.max(38, math.floor((big + 1) * 1.4 + 18 + 0.5))
     f:SetSize(w, h)
     G.pieceLay(f)
+    local customProof = type(db.ui.pieces) == "table" and type(db.ui.pieces.proof) == "table" and type(db.ui.pieces.proof.point) == "table"
+    local e = G.enemyPiece
+    if not customProof then
+        if e and e:IsShown() then
+            local customEnemy = type(db.ui.pieces) == "table" and type(db.ui.pieces.enemy) == "table" and type(db.ui.pieces.enemy.point) == "table"
+            local eBot = tonumber(e.GetBottom and e:GetBottom())
+            local eTop = tonumber(e.GetTop and e:GetTop())
+            local pTop = tonumber(f.GetTop and f:GetTop())
+            local needShift = not customEnemy
+            if customEnemy and eBot and pTop then
+                local el, er = tonumber(e.GetLeft and e:GetLeft()), tonumber(e.GetRight and e:GetRight())
+                local pl, pr = tonumber(f.GetLeft and f:GetLeft()), tonumber(f.GetRight and f:GetRight())
+                local pBot = tonumber(f.GetBottom and f:GetBottom()) or (pTop - h)
+                if el and er and pl and pr and el < pr and er > pl and eBot < pTop and eTop > pBot then
+                    needShift = true
+                end
+            end
+            if needShift then
+                f:ClearAllPoints()
+                if eBot and eBot - h - 8 < 0 then
+                    f:SetPoint("BOTTOM", e, "TOP", 0, 8)
+                else
+                    f:SetPoint("TOP", e, "BOTTOM", 0, -8)
+                end
+                f.enemyOffset = true
+            elseif f.enemyOffset then
+                f.enemyOffset = nil
+                f:ClearAllPoints()
+                f:SetPoint(f.homePoint or "TOP", UIParent, f.homePoint or "TOP", 0, f.homeY or -274)
+            end
+        elseif f.enemyOffset then
+            f.enemyOffset = nil
+            f:ClearAllPoints()
+            f:SetPoint(f.homePoint or "TOP", UIParent, f.homePoint or "TOP", 0, f.homeY or -274)
+        end
+    else
+        f.enemyOffset = nil
+    end
     f:Show()
     pcall(G.skin, f.go); pcall(G.paintSkin, f.go)
 end
@@ -1521,21 +1688,18 @@ function G.menuGo(m)
     G.stPiece = "menu"
     G.settingsGoto("Floating pieces")
 end
-function G.menuShow(anchor)
+function G.menuRefresh()
     local f, C = G.menuPiece, ns.MODERN_COLORS
-    if f and f:IsShown() then f:Hide() return end
-    if not f then
-        f = CreateFrame("Frame", "UDLBlackLedgerPiece_menu", UIParent)
-        f:SetFrameStrata("DIALOG")
-        f:SetClampedToScreen(true)
-        f:EnableMouse(true)
-        f.panel = G.floatPanel(f)
-        f.rows = {}
+    if not (f and db and db.ui) then return false end
+    if db.ui.minimapHidden or G.guildGone or G.proofHiding then
         f:Hide()
-        if type(UISpecialFrames) == "table" then UISpecialFrames[#UISpecialFrames + 1] = "UDLBlackLedgerPiece_menu" end
-        G.menuPiece = f
+        return false
     end
     local big, wide, list = tonumber(G.pieceGet("menu", "text")) or 12, 0, G.menuEntries()
+    if #list == 0 then
+        f:Hide()
+        return false
+    end
     for i, m in ipairs(list) do
         local b = f.rows[i]
         if not b then
@@ -1569,6 +1733,23 @@ function G.menuShow(anchor)
     f:SetSize(wide * 2 + 16, math.ceil(#list / 2) * (high + 4) + 8)
     f:SetScale(G.clamp(tonumber(G.pieceGet("menu", "scale")) or 1, .6, 2))
     f.panel.fit(tonumber(G.pieceGet("menu", "alpha")) or .8, C.border); f.panel.show(true)
+    return true
+end
+function G.menuShow(anchor)
+    local f = G.menuPiece
+    if f and f:IsShown() then f:Hide() return end
+    if not f then
+        f = CreateFrame("Frame", "UDLBlackLedgerPiece_menu", UIParent)
+        f:SetFrameStrata("DIALOG")
+        f:SetClampedToScreen(true)
+        f:EnableMouse(true)
+        f.panel = G.floatPanel(f)
+        f.rows = {}
+        f:Hide()
+        if type(UISpecialFrames) == "table" then UISpecialFrames[#UISpecialFrames + 1] = "UDLBlackLedgerPiece_menu" end
+        G.menuPiece = f
+    end
+    if not G.menuRefresh() then return end
     f:ClearAllPoints()
     if anchor then f:SetPoint("TOPRIGHT", anchor, "BOTTOMLEFT", 0, 0) else f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -40, -190) end
     f:Show()
@@ -1581,6 +1762,23 @@ function G.menuRight(anchor)
 end
 function G.piecesDraw()
     if not (db and db.ui) then return end
+    if G.proofHiding then
+        if G.menuPiece and G.menuPiece:IsShown() then G.menuPiece:Hide() end
+        if G.groupFrame and G.groupFrame:IsShown() then
+            G.groupFrameProofHid = true
+            G.groupFrame:Hide()
+        end
+        for _, pop in ipairs({"box", "alertMenu", "gearPanel", "findPanel", "trackerMenu", "stMenu"}) do
+            local w = G[pop]
+            if w and w.IsShown and w:IsShown() then w:Hide() end
+        end
+    else
+        if G.groupFrameProofHid then
+            G.groupFrameProofHid = nil
+            if G.groupFrame and not G.guildGone then G.groupFrame:Show() end
+        end
+        if G.menuPiece and G.menuPiece:IsShown() then pcall(G.menuRefresh) end
+    end
     pcall(G.enemyDraw)
     pcall(G.proofAskDraw)
     G.refreshMiniBar()
@@ -1652,7 +1850,7 @@ function G.floatPath()
     local on = f:IsShown() and not G.layoutOn and path ~= nil
     local s = G.trackerUi().trackers.path
     if not on or s.minimized then
-        if f.mMarks then for _, m in ipairs(f.mMarks) do m:Hide() end f.mCount:Hide(); f.mWell:Hide(); f.mFill:Hide() end
+        if f.mMarks then for _, m in pairs(f.mMarks) do m:Hide() end f.mCount:Hide(); f.mWell:Hide(); f.mFill:Hide() end
         return
     end
     local C = ns.MODERN_COLORS
@@ -1678,6 +1876,10 @@ function G.floatPath()
     f.mCount:SetAlpha(f.mOver and 0 or 1)
     f.mCount:Show()
     f.mWell:Hide(); f.mFill:Hide()
+    local ui = G.trackerUi()
+    local textSize = tonumber(G.trackerOpt and G.trackerOpt(ui, s, "text")) or tonumber(ui and ui.trackerText) or 12
+    local lineHeight = textSize + 4
+    local tall = 0
     for i, fs in ipairs(f.lines) do
         local lb, m = f.lineButtons and f.lineButtons[i], f.mMarks[i]
         local id = fs:IsShown() and lb and lb.questId
@@ -1685,27 +1887,41 @@ function G.floatPath()
         if q then
             local mark, color, words = G.pathMark(id)
             if not m then m = G.floatIcon(f, nil, 13); f.mMarks[i] = m end
-            local p, rel, at, x, y = fs:GetPoint(1)
+            local y = -24 - tall
             G.modernMark(m, mark, color)
-            m:ClearAllPoints(); m:SetPoint("TOPLEFT", rel or f, at or "TOPLEFT", 9, y or 0)
-            fs:ClearAllPoints(); fs:SetPoint(p or "TOPLEFT", rel or f, at or "TOPLEFT", 28, y or 0)
+            m:ClearAllPoints(); m:SetPoint("TOPLEFT", f, "TOPLEFT", 9, y)
+            fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", f, "TOPLEFT", 28, y)
+            if lb and lb:IsShown() then
+                lb:ClearAllPoints()
+                lb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, -23 - tall)
+            end
             fs:SetWidth(math.max(60, wide - ((lb and lb:IsShown()) and ((G.TRACKER_BY.path.lineWide or 44) + 4) or 0) - 20))
             fs:SetText(safeText(q.name) .. (words and ", " .. words or ""))
             local ink = mark == "check" and C.muted or C.text
             fs:SetTextColor(ink[1], ink[2], ink[3])
             m:Show()
+            local high = tonumber((fs:GetStringHeight())) or 0
+            local extra = high > textSize * 1.5 and math.max(0, math.ceil(high - textSize - 2)) or 0
+            tall = tall + lineHeight + extra
         else
             if m then m:Hide() end
-            -- The first line, "Favor a / b", gives its place to the bar.
-            if i == 1 and all > 0 and (fs:IsShown() or (f.allRows and f.allRows[1] ~= nil)) then
+            -- The first line, "Favor a / b", gives its place to the bar when it is not hidden.
+            if i == 1 and all > 0 and not (s.hide and s.hide.first) and (fs:IsShown() or (f.allRows and f.allRows[1] ~= nil and f.allRows[1][3] == nil)) then
                 fs:Hide()
                 f.mWell:ClearAllPoints(); f.mWell:SetPoint("TOPLEFT", f, "TOPLEFT", 9, -31)
                 f.mWell:SetWidth(wide - 2)
                 f.mFill:SetWidth(math.max(1, (wide - 2) * done / all))
                 f.mWell:Show(); f.mFill:SetShown(done > 0)
+                tall = tall + lineHeight
+            elseif fs:IsShown() then
+                fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -24 - tall)
+                local high = tonumber((fs:GetStringHeight())) or 0
+                local extra = high > textSize * 1.5 and math.max(0, math.ceil(high - textSize - 2)) or 0
+                tall = tall + lineHeight + extra
             end
         end
     end
+    f:SetHeight(28 + tall)
     if f.mPanel then
         f.mPanel.fit(f.mPanel.paintedAlpha, nil, nil, G.trackerRuleY(f))
         f.mPanel.show(true)
@@ -1735,22 +1951,25 @@ function G.floatFor(view)
     end
     return list
 end
--- A tracker shown for the first time takes the next free place at the right, not one far below the screen.
+-- A tracker shown for the first time uses the tracker layout's free-slot finder instead of stacking by shown count.
 function G.floatPlace(key)
-    local u, n = G.trackerUi(), 0
+    local u = G.trackerUi()
     local s = u and u.trackers[key]
     if not s or s.point then return end
-    for k in pairs(u.trackers) do if k ~= key and G.trackerFrames[k] and G.trackerFrames[k]:IsShown() then n = n + 1 end end
-    s.point = {"TOPRIGHT", "TOPRIGHT", -40 - math.floor(n / 4) * 250, -200 - n % 4 * 130}
+    local f = G.trackerFrames and G.trackerFrames[key]
+    if f then f.freeAt, f.placedAt = nil, nil end
 end
 function G.floatFlip(key)
     local on = not G.trackerShown(key)
     local resume = on and G.trackerUi().trackersOff
     if on then G.trackerUi().trackersOff = nil; G.floatPlace(key) end
     G.setTracker(key, on)
-    status:SetText(resume and "Float resumes all enabled pieces. " .. G.TRACKER_BY[key].title .. " is on."
-        or G.TRACKER_BY[key].title .. (on and " floats on your game screen. Drag it where you like." or " is off your game screen."))
+    local msg = resume and "Float resumes all enabled pieces. " .. G.TRACKER_BY[key].title .. " is on."
+        or G.TRACKER_BY[key].title .. (on and " floats on your game screen. Drag it where you like." or " is off your game screen.")
+    status:SetText(msg)
     G.layout()
+    if resume and G.piecesDraw then pcall(G.piecesDraw) end
+    return msg
 end
 function G.floatButton(open)
     local b, list = G.floatGo, G.floatFor(open)
