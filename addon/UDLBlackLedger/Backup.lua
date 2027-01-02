@@ -50,7 +50,7 @@ ns.SAVED_PARTS = {ads = "helped nights posts", avoid = "mine removed shared told
     bonds = "answered asks broke calls claims cleanCounts gone lures mine pairs saves spots wardens", daily = "days", duels = "asks list", games = "draft oracle seer",
     grounds = "days held picks weeks", guildWar = "book enemies kos seen", hunt = "kills pending", hunted = "foes skulls", intel = "aar ganks seenGank",
     keyBook = "cards members ticks turned", lastWords = "all", left = "members taken told", logState = "skills zones", marks = "counts fought names seasons",
-    myRecord = "ranks", omens = "cells classes foes marked recent", phylactery = "paid payouts seen words", questBook = "logs starters",
+    myRecord = "ranks", omens = "cells classes classWeeks foes marked recent", phylactery = "paid payouts seen words", questBook = "logs starters",
     reviews = "inbox mine", rites = "draft guild mine records", rosterBook = "bans former log members", runs = "list",
     saga = "chain deeds epithets lines pins seen", soulGuild = "board feed hunger seen", souls = "codex log owed ranks recent rush tiers", tally = "members track",
     unfinished = "asks done hidden members", war = "deaths enemies kills recaps", whispers = "list", wraith = "nights reported"}
@@ -548,8 +548,8 @@ function ns.receiveRecoverRequest(db, record, sender, me, roster, now)
     for k, t in pairs(db.recoverAnswered) do
         if type(t) ~= "number" or now - t >= 600 then db.recoverAnswered[k] = nil end
     end
-    local _, senderKey = ns.rosterEntry(roster, sender)
-    if not senderKey and sender == me and ns.selfEntry then _, senderKey = ns.selfEntry(roster, me) end
+    local _, senderKey, senderAmbig = ns.rosterEntry(roster, sender)
+    if not senderKey and not senderAmbig and sender == me and ns.selfEntry then _, senderKey = ns.selfEntry(roster, me) end
     local path = type(record.draftId) == "string" and record.draftId
     local key = ns.recordNameKey(senderKey or sender) .. (path and ":path" or "")
     if (db.recoverAnswered[key] or 0) > now - 600 then return nil, "answered within the last ten minutes" end

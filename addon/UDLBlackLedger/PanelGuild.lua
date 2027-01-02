@@ -2386,16 +2386,27 @@ function G.refreshAsk()
     if G.askSelected then
         G.draftField(G.askBox, "ask", G.askSelected)
     elseif not G.askLost and not hasDraft then
-        G.draftField(G.askBox, "ask", nil)
+        G.draftField(G.askBox, "ask", "new")
     end
     G.answerIt:SetShown(G.askSelected ~= nil)
-    G.guardButton(G.answerIt, "ask", askList, function()
-        for i, item in ipairs(askList()) do if item.id == G.askSelected then return i end end
-        return 1
-    end, function(at, item) G.askSelected = item and item.id or nil end, G.askRowId, {
-        allowRepeat = true,
-        check = function(item) G.reviewCheck(G.askBox, "ask", item.id) end,
-    })
+    if not G.answerIt.udlAskGuardWrapped then
+        G.answerIt.udlAskGuardWrapped = true
+        local rawAnswer = G.answerIt:GetScript("OnClick")
+        G.guardButton(G.answerIt, "ask", askList, function()
+            for i, item in ipairs(askList()) do if item.id == G.askSelected then return i end end
+            return 1
+        end, function(at, item) G.askSelected = item and item.id or nil end, G.askRowId, {
+            allowRepeat = true,
+            check = function(item) G.reviewCheck(G.askBox, "ask", item.id) end,
+        })
+        local guardedAnswer = G.answerIt:GetScript("OnClick")
+        G.answerIt:SetScript("OnClick", function(self, a1, a2)
+            if G.nav and G.nav.view == "ask" then
+                return guardedAnswer(self, a1, a2)
+            end
+            return rawAnswer(self, a1, a2)
+        end)
+    end
     db.askSeen = db.askSeen or {}
     G.askModern(list)
     for i, b in ipairs(G.askRows) do
@@ -2775,7 +2786,7 @@ function G.refreshBoneGames()
     local function getOracle() return G.bnState.sel end
     local function realOracle() return ns.oracleOpen(db, G.serverNow()) end
     for _, b in ipairs({G.bnYes, G.bnNo, G.bnSealYes, G.bnSealNo}) do
-        G.guardButton(b, "bonegames", realOracle, getOracle, setOracle, G.oracleRowId, {allowRepeat = false})
+        G.guardButton(b, "bonegames", realOracle, getOracle, setOracle, G.oracleRowId, {btnGuard = true})
     end
     if G.featureOn("oracle") then
         rows[#rows+1] = "Oracle of Bones (prophecies staked with Souls):"

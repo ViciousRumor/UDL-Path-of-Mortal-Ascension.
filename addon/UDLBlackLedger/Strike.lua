@@ -130,17 +130,27 @@ function ns.strikeJoins(s, now)
     return out, math.ceil(short_ / 60)
 end
 function ns.strikeMemberCount(s)
+    local joins = type(s) == "table" and s.joins or nil
+    if type(joins) ~= "table" then return 0 end
     local seen, total, extra = {}, 0, 0
-    for _, j in pairs((type(s) == "table" and s.joins) or {}) do
-        local key = low(j.name)
-        if key ~= "" and not seen[key] then seen[key] = true; total = total + 1 end
+    for _, j in pairs(joins) do
         if type(j.mates) == "table" and #j.mates > 0 then
+            local key = low(j.name)
+            if key ~= "" and not seen[key] then seen[key] = true; total = total + 1 end
             for _, m in ipairs(j.mates) do
                 local mk = low(m)
                 if mk ~= "" and not seen[mk] then seen[mk] = true; total = total + 1 end
             end
-        else
-            extra = extra + math.max(0, (tonumber(j.n) or 1) - 1)
+        end
+    end
+    for _, j in pairs(joins) do
+        if not (type(j.mates) == "table" and #j.mates > 0) then
+            local key = low(j.name)
+            if key ~= "" and not seen[key] then
+                seen[key] = true
+                total = total + 1
+                extra = extra + math.max(0, (tonumber(j.n) or 1) - 1)
+            end
         end
     end
     return total + extra

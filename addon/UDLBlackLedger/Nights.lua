@@ -15,10 +15,21 @@ local function among(list, name) for _, n in ipairs(list or {}) do if ns.sameNam
 ns.nightAmong = among
 local function join(a, b, most) for _, n in ipairs(b) do if not among(a, n) and #a < most then a[#a+1] = ns.shortName(n) end end return a end
 
+local function selfMember(roster, me)
+    if type(roster) ~= "table" or type(me) ~= "string" then return nil, nil, false end
+    if ns.selfEntry then return ns.selfEntry(roster, me) end
+    local m = roster[me]
+    return type(m) == "table" and m or nil, type(m) == "table" and me or nil, false
+end
+
 local function canonMember(roster, name, me, isOwn)
     if type(roster) == "table" then
-        if isOwn and me and name == me and type(roster[me]) == "table" and type(roster[me].display) == "string" and roster[me].display ~= "" then
-            return ns.shortName(roster[me].display)
+        if isOwn and me and name == me then
+            local sm, sk, sAmb = selfMember(roster, me)
+            if not sAmb and sm then
+                local d = type(sm.display) == "string" and sm.display ~= "" and sm.display or sk
+                if d then return ns.shortName(d) end
+            end
         end
         if ns.rosterEntry then
             local m, k, ambig = ns.rosterEntry(roster, name)
@@ -40,8 +51,14 @@ local function sameRosterMember(roster, a, b, me, isOwn)
         if ns.sameName(ca, cb) then return true end
         local _, ka, ambA = ns.rosterEntry(roster, a)
         local _, kb, ambB = ns.rosterEntry(roster, b)
-        if isOwn and me and a == me and type(roster[me]) == "table" then ka, ambA = me, false end
-        if isOwn and me and b == me and type(roster[me]) == "table" then kb, ambB = me, false end
+        if isOwn and me and a == me then
+            local sm, sk, sAmb = selfMember(roster, me)
+            if sm and sk and not sAmb then ka, ambA = sk, false end
+        end
+        if isOwn and me and b == me then
+            local sm, sk, sAmb = selfMember(roster, me)
+            if sm and sk and not sAmb then kb, ambB = sk, false end
+        end
         if ambA or ambB then return false end
         if ka and kb then return ns.sameName(ka, kb) end
     end
@@ -108,8 +125,13 @@ local function event(db, id, kind)
     return b and b.from and b.to and {id = id, kind = kind, title = b.title, place = b.place, count = b.count, from = b.from, to = b.to, organizer = b.org} or nil
 end
 local function coming(db, e, who, roster, isOwn, me)
-    local checkWho = (isOwn and me and who == me and type(roster) == "table" and type(roster[me]) == "table"
-        and type(roster[me].display) == "string" and roster[me].display ~= "") and roster[me].display or who
+    local checkWho = who
+    if isOwn and me and who == me and type(roster) == "table" then
+        local sm, sk, sAmb = selfMember(roster, me)
+        if not sAmb and sm then
+            checkWho = (type(sm.display) == "string" and sm.display ~= "" and sm.display) or sk or who
+        end
+    end
     if db.signups and db.signups[e.id] then return ns.huntSigned(db, e.id, checkWho, roster) == "Coming" end
     local b = ns.pvePart(db, e.kind == ns.RACE_KIND and "races" or "contests")[e.id]
     if not (b and b.coming) then return false end
@@ -166,7 +188,8 @@ ns.addPveRecord(x[1], {feature = key, keep = ns.NIGHT_WAIT, id = function(r) ret
     b.held = b.held or {}
     local heldBy = canonMember(ctx.roster, ctx.who, ctx.me, ctx.own)
     local heldKey = low(heldBy)
-    local old = b.held[heldKey] or (heldKey ~= low(ctx.who) and b.held[low(ctx.who)])
+    local rawKey = low(ctx.who)
+    local old = b.held[heldKey] or (heldKey ~= rawKey and b.held[rawKey])
     if old and old.at >= r.at then return e.id, "known" end
     local list = {}
     for i, n in ipairs(who) do
@@ -177,6 +200,7 @@ ns.addPveRecord(x[1], {feature = key, keep = ns.NIGHT_WAIT, id = function(r) ret
         list[low(canonMember(ctx.roster, n, ctx.me, ctx.own and n == ctx.me))] = v
     end
     local person = low(ns.mainOf and ns.mainOf(db, heldBy) or heldBy)
+    if heldKey ~= rawKey then b.held[rawKey] = nil end
     b.held[heldKey] = {at = r.at, since = r.since, list = list, off = off or nil, auth = isAuth or nil, person = person}
     return e.id, "new"
 end})
@@ -188,18 +212,19 @@ function ns.nightReady(b, me, now, since, old, db, roster)
     local tell = b.to + ns.NIGHT_SETTLE
     if now < tell then return false end
     local mine, away = low(me), since > b.to
-    local mineSet = {[mine] = true}
+    local mineSet = {}
     if type(roster) == "table" then
-        if type(roster[me]) == "table" and type(roster[me].display) == "string" and roster[me].display ~= "" then
-            mineSet[low(roster[me].display)] = true
-        elseif ns.rosterEntry then
-            local m, k, ambig = ns.rosterEntry(roster, me)
-            if not ambig and m and k then
-                mineSet[low(k)] = true
-                if type(m.display) == "string" and m.display ~= "" then mineSet[low(m.display)] = true end
-            end
+        local m, k, ambig = selfMember(roster, me)
+        if not ambig and m and k then
+            mineSet[low(k)] = true
+            if type(m.display) == "string" and m.display ~= "" then mineSet[low(m.display)] = true end
+            local _, _, rawAmbig = ns.rosterEntry and ns.rosterEntry(roster, me)
+            if not rawAmbig then mineSet[mine] = true end
+        else
+            mineSet[mine] = true
         end
     else
+        mineSet[mine] = true
         local sList = db and db.signups and b.id and db.signups[b.id]
         if type(sList) == "table" then
             local found, n = nil, 0
@@ -359,19 +384,33 @@ function ns.evKept(db, ui, key, e, me, roster)
         if ns.ownOn(ui, key) then return true end
     end
     local list = db.signups and db.signups[e.id]
-    local s = list and list[low(me)]
-    if not s and type(list) == "table" then
-        if type(roster) == "table" and type(roster[me]) == "table" and type(roster[me].display) == "string" and roster[me].display ~= "" then
-            s = list[low(roster[me].display)]
-        elseif type(roster) ~= "table" then
-            local raw, found, n = low(me), nil, 0
-            for sk, row in pairs(list) do
-                if type(sk) == "string" and type(row) == "table" then
-                    if row.mine and (sk == raw or sk:match("^([^%s]+)") == raw) then s = row; break end
-                    if sk:match("^([^%s]+)") == raw then found, n = row, n + 1 end
+    local s
+    if type(list) == "table" then
+        if type(roster) == "table" then
+            local sm, sk, sAmb = selfMember(roster, me)
+            if not sAmb and sm then
+                local dk = type(sm.display) == "string" and sm.display ~= "" and low(sm.display) or (sk and low(sk))
+                if dk then s = list[dk] end
+                if not s and sk then s = list[low(sk)] end
+                if not s then
+                    local _, _, rawAmbig = ns.rosterEntry and ns.rosterEntry(roster, me)
+                    if not rawAmbig then s = list[low(me)] end
                 end
+            elseif not sAmb then
+                s = list[low(me)]
             end
-            if not s and n == 1 then s = found end
+        else
+            s = list[low(me)]
+            if not s then
+                local raw, found, n = low(me), nil, 0
+                for sk, row in pairs(list) do
+                    if type(sk) == "string" and type(row) == "table" then
+                        if row.mine and (sk == raw or sk:match("^([^%s]+)") == raw) then s = row; break end
+                        if sk:match("^([^%s]+)") == raw then found, n = row, n + 1 end
+                    end
+                end
+                if not s and n == 1 then s = found end
+            end
         end
     end
     local coming = s and s.status == "Coming"
@@ -442,12 +481,14 @@ ns.addPveRecord("udl.race-run", {feature = "racenight", keep = ns.NIGHT_WAIT, he
     local b = book(db, "races", e)
     local runBy = canonMember(ctx.roster, ctx.who, ctx.me, ctx.own)
     local runKey = low(runBy)
-    local old = b.list[runKey] or (runKey ~= low(ctx.who) and b.list[low(ctx.who)])
+    local rawKey = low(ctx.who)
+    local old = b.list[runKey] or (runKey ~= rawKey and b.list[rawKey])
     if b.won or old and old.at >= r.at then return e.id, "known" end
     local resolvedWho = {}
     for i, name in ipairs(who) do
         resolvedWho[i] = canonMember(ctx.roster, name, ctx.me, ctx.own and name == ctx.me)
     end
+    if runKey ~= rawKey then b.list[rawKey] = nil end
     b.list[runKey] = {by = runBy, secs = math.floor(secs), n = math.floor(n), clear = r.clear == 1, who = resolvedWho, at = r.at}
     return e.id, "new"
 end})
@@ -637,22 +678,56 @@ ns.addPveRecord("udl.contest", {feature = "contest", keep = ns.NIGHT_WAIT, heard
     local b = book(db, "contests", e)
     local contestBy = canonMember(ctx.roster, ctx.who, ctx.me, ctx.own)
     local contestKey = low(contestBy)
-    local old = b.list[contestKey] or (contestKey ~= low(ctx.who) and b.list[low(ctx.who)])
-    if b.won or old and old.n >= n then return e.id, "known" end
+    local rawKey = low(ctx.who)
+    local old = b.list[contestKey] or (contestKey ~= rawKey and b.list[rawKey])
+    if ctx.own then b.mineKey = contestKey end
+    if b.won or old and old.n >= n then
+        if contestKey ~= rawKey and b.list[rawKey] and not b.won then
+            if not b.list[contestKey] then
+                b.list[contestKey] = {by = contestBy, n = old.n, at = old.at}
+            end
+            b.list[rawKey] = nil
+        end
+        return e.id, "known"
+    end
+    if contestKey ~= rawKey then b.list[rawKey] = nil end
     b.list[contestKey] = {by = contestBy, n = math.floor(n), at = r.at}
     return e.id, "new"
 end})
-function ns.contestAdd(db, e, me, n, now)
+function ns.contestAdd(db, e, me, n, now, roster)
     local b = book(db, "contests", e)
     b.mine = (b.mine or 0) + n
-    b.list[low(me)] = {by = ns.shortName(me), n = b.mine, at = now}
+    local rawKey = low(me)
+    local by, key
+    if type(roster) == "table" then
+        by = canonMember(roster, me, me, true)
+        key = low(by)
+        b.mineKey = key
+    elseif b.mineKey and b.list[b.mineKey] then
+        key = b.mineKey
+        by = b.list[key].by or ns.shortName(me)
+    else
+        by = ns.shortName(me)
+        key = rawKey
+    end
+    if key ~= rawKey then b.list[rawKey] = nil end
+    b.list[key] = {by = by, n = b.mine, at = now}
     return b.mine
 end
 -- Your own board counts what the others heard of you: a count that never left in time is no count for them.
-function ns.contestClose(b, me)
+function ns.contestClose(b, me, roster)
     if not b.mine then return end
-    local x = b.list[low(me)]
-    if (b.sent or 0) <= 0 then b.list[low(me)] = nil elseif x then x.n = b.sent end
+    local rawKey = low(me)
+    local canonKey = type(roster) == "table" and low(canonMember(roster, me, me, true)) or b.mineKey
+    local keepKey = (canonKey and b.list[canonKey]) and canonKey or rawKey
+    if (b.sent or 0) <= 0 then
+        b.list[rawKey] = nil
+        if canonKey then b.list[canonKey] = nil end
+    else
+        local x = b.list[keepKey]
+        if x then x.n = b.sent end
+        if keepKey ~= rawKey then b.list[rawKey] = nil end
+    end
 end
 function ns.contestBoard(b)
     local out = {}

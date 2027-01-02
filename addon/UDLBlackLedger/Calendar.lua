@@ -17,7 +17,10 @@ local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "
 
 local function rosterLookup(roster, name, me)
     if type(roster) ~= "table" or type(name) ~= "string" then return nil, nil, false end
-    if me and name == me and type(roster[me]) == "table" then return roster[me], me, false end
+    if me and name == me then
+        if ns.selfEntry then return ns.selfEntry(roster, me) end
+        if type(roster[me]) == "table" then return roster[me], me, false end
+    end
     if ns.rosterEntry then return ns.rosterEntry(roster, name) end
     local m = roster[name]
     return m, m and name or nil, false

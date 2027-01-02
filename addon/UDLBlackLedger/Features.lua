@@ -127,7 +127,7 @@ function ns.setFeature(ui, key, on)
     ui.features[key] = on and true or false
 end
 
-ns.addFeature({key = "souls", name = "Souls of the Slain", line = "Shows or hides the Souls screen, trackers and cap alert. PvP > Souls controls earning", group = "PvP",
+ns.addFeature({key = "souls", name = "Souls of the Slain", line = "Shows the Souls screen, trackers and cap alert. PvP > Souls controls earning", group = "PvP",
     cards = {"souls"}, trackers = {"souls", "fights", "ferry"}})
 ns.addFeature({key = "warfront", name = "War fronts", line = "Overlord's fronts, keeps and outposts. A guildmate's Defend alert comes without it", group = "PvP",
     cards = {"warfront"}, trackers = {"defend"}})

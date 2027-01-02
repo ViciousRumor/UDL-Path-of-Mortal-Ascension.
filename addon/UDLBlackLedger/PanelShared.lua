@@ -422,10 +422,11 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                     if not ok then
                         if status then status:SetText(ns.plainError(err)) end
                         if G.netCaught then G.netCaught("row", err) end
+                        return false
                     end
                 end, function()
                     if not (rowOwner and G.fills and G.fills[rowOwner.content]) then render(last, true) end
-                end)
+                end, {repeatCooldown = 0.4})
             end
         end)
         r:SetScript("OnEnter", function(self)
@@ -514,7 +515,7 @@ function scrollText(parent, name, top, bottom, bottomPoint)
                 r.go = r.go or false
                 if r.goTip then r.goTip = disp(r.goTip) end
                 if type(second) == "table" and mask then
-                    second = {text = disp(second.text), run = second.run, tip = disp(second.tip), key = second.key}
+                    second = {text = disp(second.text), run = second.run, tip = disp(second.tip), key = second.key, allowRepeat = second.allowRepeat}
                 end
                 r:EnableMouse(k == "header" or k == "quest" or r.go ~= false)
                 r.raw = seg.raw
@@ -753,6 +754,9 @@ end
 function G.pickNow()
     return GetTime and GetTime() or time()
 end
+function G.setStatus(msg)
+    if status and status.SetText then status:SetText(safeText(msg)) end
+end
 function G.clearPicks()
     G.picks, G.actedPick, G.actedBtn, G.userPicked, G.premadeInvAt, G.attachedLog, G.ceremonySeason = {}, {}, {}, {}, {}, nil, nil
 end
@@ -813,7 +817,7 @@ function G.guardPick(key, rows, index, idFn, refreshFn, opts)
     end
     G.actedPick = G.actedPick or {}
     local prev = G.actedPick[key]
-    if prev and prev.id == last.id and prev.gen == last.gen then
+    if not (o and o.allowRepeat) and prev and prev.id == last.id and prev.gen == last.gen then
         return nil, nil
     end
     if prev and last.shifted and prev.id == last.fromId and (G.pickNow() - (prev.at or 0) < 0.4) then
@@ -838,11 +842,11 @@ function G.markPickActed(key, id, gen)
     }
 end
 function G.guardAction(key, rows, index, idFn, refreshFn, actFn, opts)
-    local last = G.picks and G.picks[key]
-    local wantId = last and last.id
-    local wantGen = last and last.gen
     local row, err, at = G.guardPick(key, rows, index, idFn, refreshFn, opts)
     if not row then return false, err end
+    local picked = G.picks and G.picks[key]
+    local wantId = picked and picked.id
+    local wantGen = picked and picked.gen
     local res = actFn(row, at)
     if res ~= false and not (type(opts) == "table" and opts.allowRepeat) then
         G.markPickActed(key, wantId, wantGen)
@@ -871,7 +875,9 @@ function G.runListAction(btn, resolveFn, actFn, refreshFn, opts)
     local now = G.pickNow()
     if prev and prev.listKey == listKey then
         if prev.key == itemKey and prev.gen == itemGen then
-            return false
+            if not (o and o.repeatCooldown and now - prev.at >= o.repeatCooldown) then
+                return false
+            end
         elseif prev.key ~= itemKey and now - prev.at < 0.4 then
             G.actedBtn[btn] = nil
             return false
@@ -888,7 +894,8 @@ function G.runListAction(btn, resolveFn, actFn, refreshFn, opts)
     if res ~= false and not (o and o.allowRepeat) then
         G.actedBtn[btn] = {key = itemKey, gen = itemGen, listKey = listKey, at = now}
     end
-    return true
+    if res == nil then return true end
+    return res
 end
 function G.typedKey(box)
     if G.isReviewBox(box) then
@@ -6394,7 +6401,7 @@ function G.ownBanner(text, color, again)
         if G.bannerFrame then G.bannerFrame.wait = {}; G.bannerFrame.shows = (G.bannerFrame.shows or 0) + 1; G.bannerFrame:Hide() end
         return false
     end
-    if again and ((G.hushed and G.hushed()) or (tonumber(ui.dndUntil) and time() < ui.dndUntil and ui.dndAlerts ~= false)) then
+    if again and ((G.quietTime and G.quietTime()) or (G.quietNow and G.quietNow()) or (G.hushed and G.hushed())) then
         if G.bannerFrame then G.bannerFrame.wait = {}; G.bannerFrame.shows = (G.bannerFrame.shows or 0) + 1; G.bannerFrame:Hide() end
         return false
     end
@@ -6431,7 +6438,7 @@ function G.ownBanner(text, color, again)
     if C_Timer and C_Timer.After then
         C_Timer.After(G.BANNER_STAYS, function()
             if f.shows ~= mine then return end
-            if (G.hushed and G.hushed()) or (db and db.ui and tonumber(db.ui.dndUntil) and time() < db.ui.dndUntil and db.ui.dndAlerts ~= false) then
+            if (G.quietTime and G.quietTime()) or (G.quietNow and G.quietNow()) or (G.hushed and G.hushed()) then
                 f.wait = {}
                 f:Hide()
                 return
@@ -9267,7 +9274,7 @@ function G.rowSecond(r, s, pad)
                 return runFn
             end, function(fn)
                 fn()
-            end, nil, {allowRepeat = self.allowRepeat})
+            end, nil, {allowRepeat = self.allowRepeat, repeatCooldown = 0.4})
         end)
         b:SetScript("OnEnter", function(self)
             if not (self.tip and GameTooltip) then return end

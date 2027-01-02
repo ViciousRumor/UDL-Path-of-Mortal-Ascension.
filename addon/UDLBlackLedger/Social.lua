@@ -166,6 +166,7 @@ function ns.dailyDay(db, now)
             end
         end
     end
+    if not wins[at] then return at, 0, 0 end
     return at, wins[at].from, wins[at].till
 end
 

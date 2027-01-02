@@ -603,6 +603,7 @@ function G.dismissProof()
     if p and p.mode == "stamp" then
         if p.shotSent and not p.answered then
             G.proofUnresolved = (G.proofUnresolved or 0) + 1
+            G.proofUnresolvedAt = time()
         end
         G.proofHiding = nil
         G.proofRestore(p)
@@ -2642,18 +2643,20 @@ function G.guardButton(btn, key, rowsFn, getIdx, setIdx, idFn, opts)
         if o and o.btnGuard and last and last.id ~= nil then
             G.actedBtn = G.actedBtn or {}
             local prev = G.actedBtn[self]
-            if prev and prev.listKey == key and prev.key == last.id and prev.gen == last.gen then
+            local curState = o.stateKey and o.stateKey(rows[idx], last.id) or nil
+            if prev and prev.listKey == key and prev.key == last.id and prev.gen == last.gen and (o.stateKey == nil or prev.state == curState) then
                 return
             end
-            if prev and prev.listKey == key and last.shifted and prev.key == last.fromId then
+            if prev and prev.listKey == key and last.shifted and prev.key == last.fromId and (G.pickNow() - (prev.at or 0) < 0.4) then
                 last.shifted = nil
                 return
             end
         end
-        local wantId = last and last.id
-        local wantGen = last and last.gen
         local actOpts = (o and o.btnGuard) and {allowRepeat = true, quiet = o.quiet} or o
         local ok, err = G.guardAction(key, rows, idx, idFn, refresh, function(row, at)
+            local picked = G.picks and G.picks[key]
+            local wantId = picked and picked.id
+            local wantGen = picked and picked.gen
             if setIdx then setIdx(at, row) end
             if o and o.check then
                 local cok, cerr = pcall(o.check, row, at)
@@ -2679,7 +2682,8 @@ function G.guardButton(btn, key, rowsFn, getIdx, setIdx, idFn, opts)
             if o and o.after then o.after(row, at) end
             if o and o.btnGuard and wantId ~= nil then
                 G.actedBtn = G.actedBtn or {}
-                G.actedBtn[self] = {listKey = key, key = wantId, gen = wantGen, at = G.pickNow()}
+                local postState = o.stateKey and o.stateKey(row, wantId) or nil
+                G.actedBtn[self] = {listKey = key, key = wantId, gen = wantGen, state = postState, at = G.pickNow()}
             end
         end, actOpts)
         if not ok and err and status and status.SetText then
@@ -2719,8 +2723,14 @@ function refreshEpic()
     end
     G.guardStep(views.epic.prev, "epic")
     G.guardStep(views.epic.next, "epic")
+    local function epicStateKey(r, id)
+        local eid = id or (r and r.draftId)
+        local e = eid and db and db.epics and db.epics[eid]
+        return e and e.status or ""
+    end
     G.guardButton(views.epic.send, "epic", epicRows, function() return epicIndexSel end, setEpic, epicIdFn, {
         btnGuard = true,
+        stateKey = epicStateKey,
         check = function(r)
             local o = epicOwner(r)
             G.reviewCheck(epicEditor, "epic", o)
@@ -2730,11 +2740,18 @@ function refreshEpic()
     })
     G.guardButton(views.epic.offer, "epic", epicRows, function() return epicIndexSel end, setEpic, epicIdFn, {
         btnGuard = true,
+        stateKey = epicStateKey,
         check = function(r) G.reviewCheck(epicEditor, "epic", epicOwner(r)) end,
         after = clearEpicDraft,
     })
     G.guardButton(views.epic.frameNext, "epic", epicRows, function() return epicIndexSel end, setEpic, epicIdFn, {allowRepeat = true})
     local epic = row and db.epics and db.epics[row.draftId] or {}
+    if row and (epic.status == "Revision required" or epic.status == "Rejected") and G.actedBtn then
+        local ps = G.actedBtn[views.epic.send]
+        if ps and ps.key == row.draftId then G.actedBtn[views.epic.send] = nil end
+        local po = G.actedBtn[views.epic.offer]
+        if po and po.key == row.draftId then G.actedBtn[views.epic.offer] = nil end
+    end
     if row and not row.own and G.epicChoices[row.draftId] == nil and epic then
         local qid = type(epic.questId) == "string" and epic.questId ~= "" and epic.questId or nil
         if not qid and type(epic.customization) == "string" and epic.customization ~= "" then

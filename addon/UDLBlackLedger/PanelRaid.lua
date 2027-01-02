@@ -433,12 +433,22 @@ function G.boxFill()
     pcall(G.lookPanel, f, f.bg)
     G.itemCheck()
 end
+function G.boxClearActed()
+    if not (G.box and G.box.rows and G.actedBtn) then return end
+    for _, r in ipairs(G.box.rows) do
+        for _, b in ipairs(r.btn or {}) do
+            G.actedBtn[b] = nil
+        end
+    end
+end
 function G.pveBox(spec)
     pcall(G.pveShut)   -- so a switch that goes off later is seen, even before the window was ever drawn
     local f = G.boxMake()
+    local prevKey, open = f.spec and f.spec.key, f:IsShown()
     f.spec, f.page = spec, 1
+    if not open or prevKey ~= (spec and spec.key) then G.boxClearActed() end
     for _, x in pairs(f.inputs) do x.of = nil end
-    local at, open = db.ui.pveBoxAt, f:IsShown()
+    local at = db.ui.pveBoxAt
     if type(at) == "table" then f:ClearAllPoints(); f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2]) else G.askPlace(f, open) end
     f:Show()
     G.boxFill()
@@ -756,6 +766,7 @@ function G.rlNew(token, rule, item, id, event, lead, sample)
     local up = {token = token, rule = rule, item = item, id = id, event = event, lead = lead, sample = sample == true or event == "EV-sample" or nil, need = {}, rolls = {}, more = {}, votes = {}, paid = {}, at = time(), price = ns.pveNum(db, "dkp-item"), why = ""}
     if up.sample then return up end
     G.rl = up
+    G.boxClearActed()
     return G.rl
 end
 function G.rlKey(up)
@@ -1015,12 +1026,12 @@ function G.rlLeadBox(event, sampleUp)
         end
         local key = G.rlKey(up)
         G.pickMark("raidloot", key, 1)
-        local function actLead(btn, fn)
-            return G.runListAction(btn, function() return G.rlLive(key, event) end, fn, G.boxFill)
+        local function actLead(btn, fn, opts)
+            return G.runListAction(btn, function() return G.rlLive(key, event) end, fn, G.boxFill, opts)
         end
         local rows, tie, open = G.rlRows()
         out[1] = {text = "Who should get it", color = {.847, .773, .655}, buttons = {
-            {"Say it", function(btn) return actLead(btn, function() return G.rlCall() end) end, nil, nil, "Tells the raid chat who rolls or asks", main = not (rows[1] and G.rlSure(rows[1], up)), listKey = "raidloot", itemKey = key .. "|say"},
+            {"Say it", function(btn) return actLead(btn, function() return G.rlCall() end, {repeatCooldown = 0.4}) end, nil, nil, "Tells the raid chat who rolls or asks", main = not (rows[1] and G.rlSure(rows[1], up)), listKey = "raidloot", itemKey = key .. "|say"},
             {"Drop", function(btn) return actLead(btn, function() G.rlOver(); return "Nothing is up" end) end, nil, nil, "Takes the item down. Nothing is written", listKey = "raidloot", itemKey = key .. "|drop"}}}
         -- 0.252.0: whoever puts an item up may ask for it like everyone, with the same words as in G.rlItemBox.
         local k = ns.lowName(me)
@@ -1036,7 +1047,7 @@ function G.rlLeadBox(event, sampleUp)
         if up.rule == "souls" then
             local rolled, said = G.rlMyPay(up)
             out[#out+1] = {text = not rolled and said or ("%s: %d Souls to roll. Those who paid are listed"):format(up.top and "Top item" or "Item", up.price),
-                buttons = {{"Pay and roll", function(btn) return actLead(btn, function() return G.rlPayRoll() end) end, nil, rolled, "You pay like everyone. Only the winner's Souls stay spent", listKey = "raidloot", itemKey = key .. "|payroll|" .. tostring(db.raidHold ~= nil and db.raidHold.token == up.token)}}}
+                buttons = {{"Pay and roll", function(btn) return actLead(btn, function() return G.rlPayRoll() end, {allowRepeat = true}) end, nil, rolled, "You pay like everyone. Only the winner's Souls stay spent", listKey = "raidloot", itemKey = key .. "|payroll|" .. tostring(db.raidHold ~= nil and db.raidHold.token == up.token)}}}
         end
         if up.rule == "dkp" then
             out[#out+1] = {text = ("Price: %d %s"):format(up.price, ns.ptsWord(db)), buttons = {{"Less", function() up.price = math.max(0, up.price - 5) end}, {"More", function() up.price = math.min(10000, up.price + 5) end}}}
@@ -1054,7 +1065,7 @@ function G.rlLeadBox(event, sampleUp)
             out[#out+1] = {text = safeText(x.who) .. ": " .. G.rlNote(x), color = i == 1 and not x.passes and x.score and {.60, .85, .55} or nil, buttons = b}
         end
         if up.rule == "lc" then
-            out[#out+1] = {text = "The Officers here vote. Members never see votes", buttons = {{"Ask them", function(btn) return actLead(btn, function() return G.rlAskVotes() end) end, nil, nil, "Each Officer in the raid gets the names and votes alone", listKey = "raidloot", itemKey = key .. "|askvotes"}}}
+            out[#out+1] = {text = "The Officers here vote. Members never see votes", buttons = {{"Ask them", function(btn) return actLead(btn, function() return G.rlAskVotes() end, {repeatCooldown = 0.4}) end, nil, nil, "Each Officer in the raid gets the names and votes alone", listKey = "raidloot", itemKey = key .. "|askvotes"}}}
             out[#out+1] = {input = "Why", hint = "Reason, one line"}
         end
         out[#out+1] = {input = "Other", hint = "Someone else", ok = "Give", listKey = "raidloot", itemKey = key .. "|othergive", fn = function(btn)
@@ -1152,8 +1163,8 @@ function G.rlItemBox(sampleUp)
     return G.pveBox({key = "raiditem", title = safeText(up.item), item = function() return up end, line = function() return "Loot rule: " .. ns.RAID_RULE_BY[up.rule].name .. ", " .. ns.RAID_RULE_BY[up.rule].line end, rows = function()
         if G.rl ~= up or G.rlKey(G.rl) ~= shownKey then return nil end
         G.pickMark("raidloot", shownKey, 1)
-        local function actItem(btn, fn)
-            return G.runListAction(btn, function() return G.rlLive(shownKey) end, fn, G.boxFill)
+        local function actItem(btn, fn, opts)
+            return G.runListAction(btn, function() return G.rlLive(shownKey) end, fn, G.boxFill, opts)
         end
         local out, rows, tie, open = {}, G.rlRows()
         local k = ns.lowName(me)
@@ -1168,7 +1179,7 @@ function G.rlItemBox(sampleUp)
             local rolled, said = G.rlMyPay(up)
             out[1] = {text = said
                 or ("%s: %d Souls to roll. You have %d. Only the winner pays"):format(up.top and "Top item" or "Item", up.price, ns.souls(db).held)}
-            local btns = {{"Pay and roll", function(btn) return actItem(btn, function() return G.rlPayRoll() end) end, nil, rolled, nil, listKey = "raidloot", itemKey = shownKey .. "|payroll|" .. tostring(db.raidHold ~= nil and db.raidHold.token == up.token)}}
+            local btns = {{"Pay and roll", function(btn) return actItem(btn, function() return G.rlPayRoll() end, {allowRepeat = true}) end, nil, rolled, nil, listKey = "raidloot", itemKey = shownKey .. "|payroll|" .. tostring(db.raidHold ~= nil and db.raidHold.token == up.token)}}
             if not rolled then btns[2] = {"Pass", function(btn) return actItem(btn, function() return G.rlNeed(false) end) end, true, mine == false, nil, listKey = "raidloot", itemKey = shownKey .. "|pass|" .. tostring(mine)} end
             out[2] = {buttons = btns}
         elseif ns.reserveRule(up.rule) then

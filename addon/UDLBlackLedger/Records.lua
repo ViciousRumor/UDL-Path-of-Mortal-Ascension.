@@ -671,17 +671,17 @@ function ns.recordDated(record, now)
         if type(part.recordedAt) ~= "string" or not part.recordedAt:find("^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%d") or part.recordedAt > iso then return false end
     end
     for key, v in pairs(record) do
-        if type(key) == "string" and (ns.MADE_KEYS[key] or key:find("%l+At$")) then
+        if type(key) == "string" and (ns.MADE_KEYS[key] or key:find("%l+At$") or key == "bossTimes") then
             -- 0.228.0: a number written as text is checked as a number, and a date key ending in At holds a date or nothing.
             -- 0.252.0: and kept as a number. Two dates of one kind can then always be compared.
             local cap = key == "at" and record.schema == "udl.warcamp" and record.kind == "plan"
                 and now + (ns.CAMP_AHEAD or 7 * 86400) or limit
-            if key == "bossAt" and type(v) == "table" then
+            if (key == "bossAt" or key == "bossTimes") and type(v) == "table" then
                 for _, bt in pairs(v) do
                     local bn = tonumber(bt)
                     if not (bn and bn == bn and bn >= 0 and bn <= limit) then return false end
                 end
-            else
+            elseif key ~= "bossTimes" then
                 if type(v) == "string" and tonumber(v) then v = tonumber(v); record[key] = v end
                 if type(v) == "number" and (v ~= v or v < 0 or v > cap) then return false end
                 if type(v) == "string" then
@@ -783,11 +783,11 @@ local function applyWaitingNotes(db, key, held, roster, now, me)
     end
     for _, item in ipairs(list) do
         local w = item.w
-        local m, wKey
+        local m, wKey, wAmbig
         if ns.rosterEntry then
-            m, wKey = ns.rosterEntry(roster, w.sender)
-            if not m and me and w.sender == me and ns.selfEntry then
-                m, wKey = ns.selfEntry(roster, me)
+            m, wKey, wAmbig = ns.rosterEntry(roster, w.sender)
+            if not m and not wAmbig and me and w.sender == me and ns.selfEntry then
+                m, wKey, wAmbig = ns.selfEntry(roster, me)
             end
         elseif roster and roster[w.sender] then
             m, wKey = roster[w.sender], w.sender
@@ -1319,7 +1319,7 @@ function ns.receive(db, json, sender, me, roster, sealed)
     local senderMember, senderKey, senderAmbig
     if ns.rosterEntry then
         senderMember, senderKey, senderAmbig = ns.rosterEntry(roster, sender)
-        if not senderMember and sender == me and ns.selfEntry then
+        if not senderMember and not senderAmbig and sender == me and ns.selfEntry then
             senderMember, senderKey, senderAmbig = ns.selfEntry(roster, me)
         end
     else

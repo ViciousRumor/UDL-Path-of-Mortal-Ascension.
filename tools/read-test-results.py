@@ -77,7 +77,7 @@ def catalog_version():
 @lru_cache(maxsize=1)
 def checklist():
     tasks = (ROOT / "Tasks.lua").read_text(encoding="utf8")
-    parts = dict(re.findall(r'\{(\d+),\s*"([^"]+)"\}', tasks))
+    parts = dict(re.findall(r'\{(\d+),\s*"([^"]+)"[^}]*\}', tasks))
     return {int(k): v for k, v in parts.items()}
 
 
@@ -320,15 +320,28 @@ def pair_notes(number, actions):
         yield f"v{ver} action {token} {', '.join(sorted(peers))} {label}"
 
 
+def report_version(evidence, info):
+    ledger, helper = info[1][0], info[1][1]
+    if ledger == helper:
+        return ledger
+    versions = {ver for attempts in evidence.steps.values() for ver, _ in attempts}
+    primary, fallback = (helper, ledger) if helper >= 2900 else (ledger, helper)
+    if primary in versions:
+        return primary
+    if fallback in versions:
+        return fallback
+    return primary
+
+
 def print_steps(reports, actions):
     # Never splice proofs from different attempts, versions, files or testers.
     groups = next(e.groups for _, e, _, _ in reports if e.format == "BLT2")
-    latest = max(info[1][0] for _, _, info, _ in reports)
+    latest = max(report_version(e, info) for _, e, info, _ in reports)
     reviews = []
     for number, group in groups.items():
         lines, decisions = [], {}
         for code, evidence, info, _ in reports:
-            version = info[1][0]
+            version = report_version(evidence, info)
             answer = verdict(evidence, version, number)
             if version == latest and answer != "Not tested":
                 decisions.setdefault(code, set()).add(answer)

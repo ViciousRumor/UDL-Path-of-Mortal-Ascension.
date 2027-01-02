@@ -107,13 +107,20 @@ local function mine(h, who)
     return l
 end
 -- A war record with the hunt's number on it: record.hunt is the server time of the kill. Yours comes this way too.
-function ns.huntHear(db, record, sender)
+function ns.huntHear(db, record, sender, roster)
     local at, enemy, hit = tonumber(record.hunt), low(record.enemy), false
     if not at or enemy == "" or tonumber(record.bg) or tonumber(record.inst) then return false end
+    local who = sender
+    if type(roster) == "table" and ns.rosterEntry then
+        local m, k, ambig = ns.rosterEntry(roster, sender)
+        if not ambig and m then
+            who = (type(m.display) == "string" and m.display ~= "") and m.display or k or sender
+        end
+    end
     for id, h in pairs(ns.hunts(db)) do
-        local status = ns.huntSigned(db, id, sender)
+        local status = ns.huntSigned(db, id, sender, roster)
         if at >= h.from and at <= h.to and ns.huntIn(h, record.zone) and (status == nil or status == "Coming") then
-            local l, known = mine(h, sender), false
+            local l, known = mine(h, who), false
             for _, k in ipairs(l.kills) do if k.t == at and k.e == enemy then known = true end end
             if not known and not l.done and #l.kills < ns.HUNT_MOST then l.kills[#l.kills+1] = {e = enemy, t = at}; hit = true end
         end
@@ -282,6 +289,13 @@ function ns.receiveHunt(db, r, sender, roster, now)
         end
     end
     local l, at, list = mine(h, canonSender), tonumber(r.at) or 0, {}
+    local canonKey = low(canonSender)
+    for _, alias in ipairs({sender, senderKey, r.by}) do
+        if type(alias) == "string" and alias ~= "" then
+            local ak = low(alias)
+            if ak ~= canonKey then h.lists[ak] = nil end
+        end
+    end
     if l.done and l.at >= at then return "hunt-known", h.id end
     for enemy, t in tostring(r.list or ""):gmatch("([^:;]+):(%d+)") do
         t = h.from + tonumber(t)

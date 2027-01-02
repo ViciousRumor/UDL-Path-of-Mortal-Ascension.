@@ -25972,6 +25972,9 @@ do
     G.pieceSet("enemy", "show", false); check(not e:IsShown() and G.TRACKER_BY.intelalert.only(db), "switched off, the tracker speaks again"); G.pieceSet("enemy", "show", true)
     G.intelLast.at = G.intelLast.at - 60; G.piecesDraw(); check(not e:IsShown(), "it goes by itself")
     -- One click proof: only with Auto proof off.
+    local oldRank, oldUdlRank = pe.roster[pe.me] and pe.roster[pe.me].rank, db.udlRank
+    if pe.roster[pe.me] then pe.roster[pe.me].rank = "Squire" end
+    db.udlRank = nil
     local path, shots = db.path, 0
     local id; for k in pairs(ns.catalog) do id = id or k end
     db.path = {quests = {id}, rank = "Squire"}
@@ -25982,9 +25985,6 @@ do
     db.ui.autoProof = nil; G.lastAutoProof = nil; G.autoProof(id, "test"); check(shots == 2 and not G.proofPiece:IsShown(), "with it on nothing is asked")
     G.captureProof = cap
     -- My Path as a floating piece (for a Squire walking a Path; Inner Council hides My Path).
-    local oldRank, oldUdlRank = pe.roster[pe.me] and pe.roster[pe.me].rank, db.udlRank
-    if pe.roster[pe.me] then pe.roster[pe.me].rank = "Squire" end
-    db.udlRank = nil
     G.trackerUi().trackers.path.point = nil
     G.floatFlip("path")
     if not G.trackerShown("path") then G.floatFlip("path") end

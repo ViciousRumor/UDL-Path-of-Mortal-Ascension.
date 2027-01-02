@@ -48,7 +48,7 @@ G.TRACKERS = {
             string.rep(".", 20 - math.floor(pct / 5)), pct)}, {"Your part: " .. mine}}
     end},
     {key = "pvp", title = "World PvP", view = "worldpvp", lineAction = "Send", lineWide = 52, lineTip = "Offers one friendly line to the player in your target. Nothing is sent before your click",
-        onLine = function() local ok, msg = pcall(G.helpedClick); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
+        onLine = function() local ok, msg = pcall(G.helpedClick); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. "."); return ok end,
         lines = function(db, now)
         local w = ns.warRecord(db)
         local today = ns.warTotals(db, now - 86400)
@@ -606,7 +606,7 @@ G.TRACKERS = {
     -- Guild fights: guildmates in your zone with enemies near them, with Join to ask for their group invite.
     {key = "rescue", names = true, first = true, title = "Call to Arms", view = "worldpvp", default = true, lineAction = "I'm coming", lineWide = 66,
         lineTip = "Tells them who is coming, your level and how far. A waypoint points you there",
-        onLine = function(name) local ok, msg = pcall(G.imComing, name); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. ".") end,
+        onLine = function(name) local ok, msg = pcall(G.imComing, name); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "") .. "."); return ok end,
         only = function() return G.featureOn("rescuer") and (G.rescueSample or #G.rescueLines() > 0) and true or false end,
         lines = function()
         local out = {}
@@ -847,7 +847,7 @@ G.TRACKERS = {
         end,
         onLine = function(name) local ok, msg = pcall(tostring(name):find(":", 1, true) and G.gatherClick or G.questInvite, name); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")); return ok end,
         action = function() local _, _, n = G.questLines(); return G.featureOn("questshare") and not G.questSample and n > 0 and ("Share all (" .. n .. ")") or nil end,
-        onAction = function() local ok, msg = pcall(G.questShareAll); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")) end,
+        onAction = function() local ok, msg = pcall(G.questShareAll); print("|cffbb9a6eBlack Ledger:|r " .. tostring(msg):gsub("^.-:%d+: ", "")); return ok end,
         only = function() local lines, matches = G.questLines(); return #lines + #matches > 0 or #G.gatherRows({}, 1) > 0 end,
         lines = function()
         local out = G.gatherRows({}, 6)
@@ -975,7 +975,8 @@ G.TRACKERS = {
         end,
         onLine = function(key)
             local sendKey = tostring(key or ""):find("^act:sacrifice:") and "act:sacrifice" or key
-            G.pveDo(G.waitOpen, sendKey)
+            local ok = G.pveDo(G.waitOpen, sendKey)
+            return ok
         end,
         lines = function()
             local out = G.waitRows()
@@ -1249,6 +1250,21 @@ local function lineText(f, i)
     f.lines[i] = fs
     return fs
 end
+local REPEATABLE_TRACKERS = {
+    waiting = true, path = true, firstweek = true, banner = true,
+    grounds = true, groupquests = true, fights = true, ferry = true,
+    pvp = true, rescue = true,
+}
+local function allowTrackerRepeat(btn, key)
+    if not (key and REPEATABLE_TRACKERS[key] and G.actedBtn) then return end
+    local prev = G.actedBtn[btn]
+    if not prev then return end
+    if prev.listKey == rawget(btn, "udlListKey") and prev.key == rawget(btn, "udlItemKey") and prev.gen == rawget(btn, "udlItemGen") then
+        local now = G.pickNow and G.pickNow() or 0
+        local dt = now - (prev.at or 0)
+        if dt >= 0.4 or dt < 0 then G.actedBtn[btn] = nil end
+    end
+end
 local function lineButton(f, def, i)
     local b = CreateFrame("Button", "UDLBlackLedgerTrackerLine_" .. def.key .. i, f.listBody or f, "UIPanelButtonTemplate")
     b:SetSize(def.lineWide or 44, 14)
@@ -1261,8 +1277,9 @@ local function lineButton(f, def, i)
         local tdef = G.TRACKER_BY[partKey]
         if not tdef or not tdef.onLine then return end
         local function forceRedraw()
-            if G.floatDrawOld then G.floatDrawOld(def.key) else G.drawTracker(def.key) end
+            G.drawTracker(def.key)
         end
+        allowTrackerRepeat(self, partKey)
         G.runListAction(self, function()
             if tdef.resolveLine then return tdef.resolveLine(self.udlResolveKey or qid) end
             return qid
@@ -1394,9 +1411,11 @@ local function makeTracker(def)
             G.trackerUsed(def.key)
             local live = f.liveDef or def
             local akey = self.udlActionKey
+            local actionPart = (type(akey) == "string" and live.merged and akey:match("^([^:]+):")) or (live.merged and live.actorKey) or def.key
             local function forceRedraw()
-                if G.floatDrawOld then G.floatDrawOld(def.key) else G.drawTracker(def.key) end
+                G.drawTracker(def.key)
             end
+            allowTrackerRepeat(self, actionPart)
             G.runListAction(self, function()
                 if live.resolveAction then return live.resolveAction(akey, G.state()) end
                 local cur, curKey = live.action and live.action(G.state())
@@ -2302,10 +2321,6 @@ function G.drawTrackers()
 end
 
 function G.setTracker(key, shown)
-    if key == "proof" and not shown and G.proof and G.proof.mode ~= "stamp" and G.dismissProof then
-        G.dismissProof()
-        return
-    end
     local ui = G.trackerUi()
     if not (ui and ui.trackers[key]) then return end
     local host = ns.trackerHost(ui, key)
@@ -4298,7 +4313,10 @@ end
 G.floatAutoOld = G.autoProof
 G.autoProof = function(questId, why)
     local d = G.state()
-    if d and d.ui and d.ui.autoProof == false then return G.proofAsk(questId, why) end
+    if d and d.ui and d.ui.autoProof == false then
+        if not (G.walkedPath and G.walkedPath()) then return end
+        return G.proofAsk(questId, why)
+    end
     return G.floatAutoOld(questId, why)
 end
 -- The enemy alert is a piece of its own, so the tracker of that name says nothing.
@@ -4373,8 +4391,8 @@ G.drawTracker = function(key, ...)
         local ui = G.trackerUi and G.trackerUi()
         local s = ui and ui.trackers and ui.trackers.path
         if f and f.mWell and not G.layoutOn then
-            local hideFirst = s and type(s.hide) == "table" and s.hide.first ~= nil
-            local hasAny = (f.lines and f.lines[1] and f.lines[1]:IsShown()) or (f.mMarks and f.mMarks[2] and f.mMarks[2]:IsShown())
+            local hideFirst = s and type(s.hide) == "table" and s.hide.first and true or false
+            local hasAny = (f.mWell and f.mWell:IsShown()) or (f.lines and f.lines[1] and f.lines[1]:IsShown()) or (f.mMarks and f.mMarks[2] and f.mMarks[2]:IsShown())
             if hideFirst or not hasAny then
                 f.mWell:Hide()
                 if f.mFill then f.mFill:Hide() end

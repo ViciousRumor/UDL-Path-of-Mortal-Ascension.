@@ -191,10 +191,16 @@ addCheck("shared_first_name_guid_disambiguation", function()
     assert(kVance == nil and wVance == "not for this character",
         "seal addressed to namesake must be refused, got: " .. tostring(kVance) .. " / " .. tostring(wVance))
 
-    -- Self-receive of own record on Officer client when GUID-verified.
-    local selfNews = ns.buildNews({key = "k-self-1", kind = "level60", text = "Aldric Stone reached level 60.", subject = "Aldric Stone"}, "Aldric", now)
-    local kSelfNews, wSelfNews = ns.receive(db, selfNews, "Aldric", "Aldric", roster)
-    assert(kSelfNews == "news", "GUID-verified self-receive must work with namesake, got: " .. tostring(wSelfNews))
+    -- Ambiguous bare first-name broadcast must be refused (prevents namesake impersonation).
+    local ambigNews = ns.buildNews({key = "k-self-ambig", kind = "level60", text = "Aldric Stone reached level 60.", subject = "Aldric Stone"}, "Aldric", now)
+    local kAmbigNews, wAmbigNews = ns.receive(db, ambigNews, "Aldric", "Aldric", roster)
+    assert(kAmbigNews == nil and wAmbigNews and wAmbigNews:find("share that first name", 1, true),
+        "ambiguous bare sender must be refused, got: " .. tostring(kAmbigNews) .. " / " .. tostring(wAmbigNews))
+
+    -- Self-receive of own record on Officer client when canonical full sender name is provided.
+    local selfNews = ns.buildNews({key = "k-self-1", kind = "level60", text = "Aldric Stone reached level 60.", subject = "Aldric Stone"}, "Aldric Stone", now)
+    local kSelfNews, wSelfNews = ns.receive(db, selfNews, "Aldric Stone", "Aldric", roster)
+    assert(kSelfNews == "news", "canonical self-receive must work with namesake, got: " .. tostring(wSelfNews))
 
     -- Recover request on GUID-verified Officer works with namesake.
     local reqJson = ns.buildRecoverRequest("Aldric Vance", now)

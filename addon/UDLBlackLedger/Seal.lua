@@ -344,7 +344,7 @@ ns.SEALS_OPEN_MAX = 200
 -- Keep a seal. When the seals are complete, act on the record exactly as if its maker had sent it.
 function ns.receiveSeal(db, record, sender, me, roster)
     local member, senderKey, senderAmbig = ns.rosterEntry(roster, sender)
-    if not member and sender == me and ns.selfEntry then
+    if not member and not senderAmbig and sender == me and ns.selfEntry then
         member, senderKey, senderAmbig = ns.selfEntry(roster, me)
     end
     local seat = member and member.rank == "Inner Council" and member.seat
@@ -513,7 +513,7 @@ end
 ns.WITHDRAWN_MOST = 40   -- withdrawals of one member kept here for proposals that have not arrived
 function ns.receiveWithdraw(db, record, sender, me, roster)
     local m, senderKey, senderAmbig = ns.rosterEntry(roster, sender)
-    if not m and sender == me and ns.selfEntry then
+    if not m and not senderAmbig and sender == me and ns.selfEntry then
         m, senderKey, senderAmbig = ns.selfEntry(roster, me)
     end
     local seat = m and m.rank == "Inner Council" and m.seat
@@ -578,12 +578,17 @@ function ns.seal(db, recordJson, to, me, roster)
     local kind, reason = ns.receiveSeal(db, ns.decode(wrapper), selfSender, me, roster)
     local min = ns.minify(recordJson)
     local kept = db.seals and db.seals[fingerprint(min)]
+    local foundKey = myKey
     myKey = myKey or tostring(me)
     local sealerKey = (myMember and type(myMember.display) == "string" and myMember.display ~= "" and myMember.display) or myKey
     assert(kept and kept.json == min and not kept.withdrawn and (kept.sealers[sealerKey] or kept.sealers[myKey]), "Cannot seal: " .. tostring(reason))
     kept.hold = next(lateNames(kept.to, me, roster)) ~= nil or nil
-    recipients[me] = nil
-    for name in pairs(recipients) do if name == myKey or (not myKey and ns.sameName(name, me)) then recipients[name] = nil end end
+    if foundKey then
+        recipients[foundKey] = nil
+    else
+        recipients[me] = nil
+        for name in pairs(recipients) do if ns.sameName(name, me) then recipients[name] = nil end end
+    end
     return wrapper, recipients, kind, reason
 end
 

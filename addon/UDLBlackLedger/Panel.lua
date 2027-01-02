@@ -241,11 +241,11 @@ ranksDetails = scrollText(views.ranks, "UDLBlackLedgerRanksScroll", -26, -150, "
 rankRefLabel = views.ranks:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
 rankRefLabel:SetPoint("TOPLEFT", 0, -166)
 rankRefLabel:SetText("Reference (optional)")
-rankReference = field(views.ranks, 170, -162, 200, 200)
+rankReference = field(views.ranks, 170, -162, 200, 200, "UDLBlackLedgerRankRef")
 rankMentorLabel = views.ranks:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
 rankMentorLabel:SetPoint("TOPLEFT", 0, -196)
 rankMentorLabel:SetText("New Squire's Mentor")
-rankMentor = field(views.ranks, 170, -192, 200)
+rankMentor = field(views.ranks, 170, -192, 200, nil, "UDLBlackLedgerRankMentor")
 -- 0.228.0: the reference rows stand just above the buttons, and the list takes all the room above them.
 function G.ranksPlace(withMentor, withRef)
     local v, area = views.ranks, _G.UDLBlackLedgerRanksScroll
@@ -270,7 +270,7 @@ epicDetails = scrollText(views.epic, "UDLBlackLedgerEpicScroll", -26, -170, "TOP
 epicRefLabel = views.epic:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
 epicRefLabel:SetPoint("TOPLEFT", 0, -186)
 epicRefLabel:SetText("Customization reference")
-epicReference = field(views.epic, 170, -182, 200, 200)
+epicReference = field(views.epic, 170, -182, 200, 200, "UDLBlackLedgerEpicRef")
 epicPrompt = label(views.epic, -212)
 epicEditor = editor(views.epic, "UDLBlackLedgerEpicEditor", -232, 48)
 trialsHeading = label(views.trials, 0, "UDLFontNormalLarge")
@@ -278,7 +278,7 @@ trialsDetails = scrollText(views.trials, "UDLBlackLedgerTrialsScroll", -26, -180
 trialRefLabel = views.trials:CreateFontString(nil, "OVERLAY", "UDLFontHighlight")
 trialRefLabel:SetPoint("TOPLEFT", 0, -196)
 trialRefLabel:SetText("Reference (optional)")
-trialReference = field(views.trials, 170, -192, 200, 200)
+trialReference = field(views.trials, 170, -192, 200, 200, "UDLBlackLedgerTrialRef")
 G.refBoxes = {deedReference, rankReference, epicReference, trialReference}
 ns.docks.labels.trialNoteLabel = label(views.trials, -222)
 ns.docks.labels.trialNoteLabel:SetText("Notes for the Squire")
@@ -6954,20 +6954,6 @@ views.ranks.promote = action(views.ranks, 288, 160, "Record promotion", function
 end)
 
 -- Epic Quest actions (Mentor and Squire)
-G.once(function()
-    local origEpic = refreshEpic
-    refreshEpic = function()
-        local rows = epicRows()
-        local idx = G.keepPick("epic", rows, epicIndexSel, function(r) return r.draftId end)
-        local row = rows[idx]
-        local owner = row and (tostring(row.character or "") .. ":" .. tostring(row.draftId)) or nil
-        if G.draftField then
-            G.draftField(epicEditor, "epic", owner)
-            G.draftField(epicReference, "epicRef", owner)
-        end
-        return origEpic()
-    end
-end)
 views.epic.prev = action(views.epic, 0, 64, "Previous", function() epicIndexSel = epicIndexSel - 1; refresh() end)
 views.epic.next = action(views.epic, 68, 52, "Next", function() epicIndexSel = epicIndexSel + 1; refresh() end)
 views.epic.send = action(views.epic, 124, 250, "Send chapters to Inner Council", function()

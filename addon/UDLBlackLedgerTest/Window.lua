@@ -796,7 +796,12 @@ boot:SetScript("OnEvent",function(self,event,name,isReload)
         end
         if H.notes[9]=="1" and live() then H.record(true) end
         if H.read and H.prior and live() then
-            local ok,current=pcall(function() return H.nums(H.read("settings")) end)
+            local ok,current=pcall(function()
+                local size,scale,simple,sharing=H.read("settings")
+                if not size then return "" end
+                if type(scale)=="number" and scale>0 and scale<10 then scale=math.floor(scale*100+0.5) end
+                return H.nums(size,scale,simple,sharing)
+            end)
             if ok and current~="" then H.note(8,H.prior==current and 1 or 0) end
         end
         if H.compareReload then pcall(H.compareReload,true) end

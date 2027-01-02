@@ -76,7 +76,7 @@ step("1.1", 1, "First login before opening screens",
         {1411, "War Camp before opening"}, {1484, "Settings opens smoothly"},
     })
 step("1.2", 1, "Window look after restart",
-    "Open the window, hover a button, fold to the small bar, turn on Emblem alone and unlock Status pill in Settings, Trackers, then drag and click the shield. Step Fonts through all 6 choices. Check tracker beside crimson badge and Roster portraits.",
+    "Open the window, hover a button, fold to the small bar, turn on Emblem alone and unlock Status pill in Settings, Floating pieces, then drag and click the shield. Step Fonts through all 6 choices. Check tracker beside crimson badge and Roster portraits.",
     "Smooth rounded corners, clean gold rim, real icons, emblem on window and bar, shield drags and opens Ledger, hover keeps text clear, all 6 Ledger fonts apply without changing game windows, portraits show.",
     {
         {144, "Rounded corners"}, {519, "Roster portraits"}, {793, "Button hover text"},

@@ -65,7 +65,7 @@ local function action(id)
     if limits[id] then return end
     if id==900 or id==980 or id==1132 then return "reload" end
     local group=H.groups[id]
-    if group=="A" then return "question" end
+    if group=="A" or (group=="D" and H.stepOf and H.stepOf[id]) then return "question" end
     if group=="C" then return "scan" end
     if id==419 or id==460 then return "group" end
     if H.activeRead and H.activeRead[id] then return "read" end

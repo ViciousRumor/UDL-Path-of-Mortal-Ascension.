@@ -1374,6 +1374,15 @@ function G.pillDraw(counts)
         local screenW = (UIParent and tonumber((UIParent:GetWidth()))) or 1024
         local maxBarW = math.max(160, math.floor((screenW - 16) / sc))
         local maxEndX = maxBarW - 16 - goW - 12
+        local function trimUtf8Char(s)
+            local i = #s
+            while i > 1 do
+                local b = s:byte(i)
+                if b < 128 or b >= 192 then break end
+                i = i - 1
+            end
+            return s:sub(1, i - 1)
+        end
         local function fitPillText(fs, full, maxW)
             fs:SetText(full)
             if maxW <= 0 or G.modernWide(fs) <= maxW then return full end
@@ -1389,8 +1398,9 @@ function G.pillDraw(counts)
                 s = shorter
             end
             local trimmed = s
-            while #trimmed > 1 do
-                trimmed = trimmed:sub(1, #trimmed - 1)
+            while #trimmed > 0 do
+                trimmed = trimUtf8Char(trimmed)
+                if trimmed == "" then break end
                 local cand = trimmed .. "..."
                 fs:SetText(cand)
                 if G.modernWide(fs) <= maxW then return cand end
@@ -1434,10 +1444,14 @@ function G.pillDraw(counts)
                                 end
                                 if not done then
                                     local trimmed = base
-                                    while #trimmed > 1 do
-                                        trimmed = trimmed:sub(1, #trimmed - 1)
+                                    while #trimmed > 0 do
+                                        trimmed = trimUtf8Char(trimmed)
+                                        if trimmed == "" then break end
                                         p.tonight:SetText(trimmed .. "... " .. clock)
-                                        if G.modernWide(p.tonight) <= roomT then break end
+                                        if G.modernWide(p.tonight) <= roomT then done = true; break end
+                                    end
+                                    if not done then
+                                        p.tonight:SetText("... " .. clock)
                                     end
                                 end
                             end
@@ -1651,37 +1665,38 @@ function G.proofAskDraw()
     local customProof = type(db.ui.pieces) == "table" and type(db.ui.pieces.proof) == "table" and type(db.ui.pieces.proof.point) == "table"
     local e = G.enemyPiece
     if not customProof then
+        if f.enemyOffset then
+            f.enemyOffset = nil
+            f:ClearAllPoints()
+            f:SetPoint(f.homePoint or "TOP", UIParent, f.homePoint or "TOP", 0, f.homeY or -274)
+        end
         if e and e:IsShown() then
             local customEnemy = type(db.ui.pieces) == "table" and type(db.ui.pieces.enemy) == "table" and type(db.ui.pieces.enemy.point) == "table"
+            local eSc = (e.GetEffectiveScale and tonumber((e:GetEffectiveScale()))) or (e.GetScale and tonumber((e:GetScale()))) or 1
+            local fSc = (f.GetEffectiveScale and tonumber((f:GetEffectiveScale()))) or (f.GetScale and tonumber((f:GetScale()))) or 1
+            if eSc <= 0 then eSc = 1 end
+            if fSc <= 0 then fSc = 1 end
             local eBot = tonumber(e.GetBottom and e:GetBottom())
             local eTop = tonumber(e.GetTop and e:GetTop())
             local pTop = tonumber(f.GetTop and f:GetTop())
             local needShift = not customEnemy
-            if customEnemy and eBot and pTop then
+            if customEnemy and eBot and eTop and pTop then
                 local el, er = tonumber(e.GetLeft and e:GetLeft()), tonumber(e.GetRight and e:GetRight())
                 local pl, pr = tonumber(f.GetLeft and f:GetLeft()), tonumber(f.GetRight and f:GetRight())
                 local pBot = tonumber(f.GetBottom and f:GetBottom()) or (pTop - h)
-                if el and er and pl and pr and el < pr and er > pl and eBot < pTop and eTop > pBot then
+                if el and er and pl and pr and pBot and el * eSc < pr * fSc and er * eSc > pl * fSc and eBot * eSc < pTop * fSc and eTop * eSc > pBot * fSc then
                     needShift = true
                 end
             end
             if needShift then
                 f:ClearAllPoints()
-                if eBot and eBot - h - 8 < 0 then
+                if eBot and eBot * eSc - (h + 8) * fSc < 0 then
                     f:SetPoint("BOTTOM", e, "TOP", 0, 8)
                 else
                     f:SetPoint("TOP", e, "BOTTOM", 0, -8)
                 end
                 f.enemyOffset = true
-            elseif f.enemyOffset then
-                f.enemyOffset = nil
-                f:ClearAllPoints()
-                f:SetPoint(f.homePoint or "TOP", UIParent, f.homePoint or "TOP", 0, f.homeY or -274)
             end
-        elseif f.enemyOffset then
-            f.enemyOffset = nil
-            f:ClearAllPoints()
-            f:SetPoint(f.homePoint or "TOP", UIParent, f.homePoint or "TOP", 0, f.homeY or -274)
         end
     else
         f.enemyOffset = nil

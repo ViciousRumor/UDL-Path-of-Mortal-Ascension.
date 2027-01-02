@@ -69,6 +69,7 @@ function ns.newObserver(db, env)
     end
 
     local function dailyKey(now)
+        if not readable(now) or type(now) ~= "number" then return nil end
         if ns.dailyDay and ns.dayKey then
             return ns.dayKey(ns.dailyDay(db, now) * 86400)
         end
@@ -130,9 +131,10 @@ function ns.newObserver(db, env)
             end
         elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED" or event == "RAID_ROSTER_UPDATE" then
             -- Grouping with a guild member: logged once a day for each of them.
-            local now = env.now and env.now() or 0
-            if not readable(now) or type(now) ~= "number" then now = 0 end
+            local now = env.now and env.now()
+            if not readable(now) or type(now) ~= "number" then return end
             local day = dailyKey(now)
+            if not day then return end
             if state.groupDay ~= day or type(state.groupedToday) ~= "table" then state.groupDay, state.groupedToday = day, {} end
             local me = env.me and env.me()
             if not readable(me) then me = nil end
@@ -147,9 +149,10 @@ function ns.newObserver(db, env)
         elseif event == "CHAT_MSG_GUILD" then
             -- Greeting the guild: only that you spoke in guild chat today is kept, never what you said.
             local _, author = ...
-            local now = env.now and env.now() or 0
-            if not readable(now) or type(now) ~= "number" then now = 0 end
+            local now = env.now and env.now()
+            if not readable(now) or type(now) ~= "number" then return end
             local day = dailyKey(now)
+            if not day then return end
             local me = env.me and env.me()
             if readable(me) and readable(author) and type(author) == "string" and ns.sameName(ns.shortName(author), me) and state.greetDay ~= day then
                 state.greetDay = day

@@ -106,12 +106,13 @@ function ns.oracleAnswer(db, p, now)
         for _, r in ipairs(db.guildRuns or {}) do
             local st = tonumber(r.start) or 0
             local fallback = tonumber(r.ended) or (st + (tonumber(r.minutes) or 0) * 60)
-            if st >= p.at - 3600 then
-                for _, b in ipairs(r.bosses or {}) do
-                    if tostring(b):lower() == want then
-                        local bat = type(r.bossAt) == "table" and (tonumber(r.bossAt[b]) or tonumber(r.bossAt[want])) or nil
-                        local killedAt = bat or fallback
-                        if killedAt >= p.at - 3600 and killedAt <= p.closes then return "yes" end
+            for _, b in ipairs(r.bosses or {}) do
+                if tostring(b):lower() == want then
+                    local bat = type(r.bossAt) == "table" and (tonumber(r.bossAt[b]) or tonumber(r.bossAt[want])) or nil
+                    if bat then
+                        if bat >= p.at and bat <= p.closes then return "yes" end
+                    elseif st >= p.at - 3600 and fallback >= p.at - 3600 and fallback <= p.closes then
+                        return "yes"
                     end
                 end
             end

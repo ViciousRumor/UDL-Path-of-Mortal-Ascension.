@@ -223,7 +223,7 @@ local function isMeName(roster, name, me)
         if ambig then return false end
         if k then
             if ns.sameName(k, me) then return true end
-            local _, mk = ns.rosterEntry(roster, me)
+            local _, mk = (ns.selfEntry or ns.rosterEntry)(roster, me)
             if mk and ns.sameName(k, mk) then return true end
         end
     end
@@ -232,7 +232,10 @@ end
 
 local function rosterLookup(roster, name, me)
     if type(roster) ~= "table" or type(name) ~= "string" then return nil end
-    if me and name == me and type(roster[me]) == "table" then return roster[me] end
+    if me and name == me then
+        if ns.selfEntry then return ns.selfEntry(roster, me) end
+        if type(roster[me]) == "table" then return roster[me] end
+    end
     if ns.rosterEntry then return ns.rosterEntry(roster, name) end
     return roster[name]
 end
@@ -386,7 +389,7 @@ end
 -- Keep a campaign record another character sent. Returns kind, key, or nil and the reason.
 function ns.receiveCampaign(db, json, record, sender, me, roster)
     local senderMember = rosterLookup(roster, sender, me)
-    local myMember = type(roster) == "table" and (roster[me] or (ns.rosterEntry and ns.rosterEntry(roster, me))) or nil
+    local myMember = rosterLookup(roster, me, me)
     local senderRank = senderMember and senderMember.rank
     local myRank = myMember and myMember.rank
     local function isMe(name) return isMeName(roster, name, me) end

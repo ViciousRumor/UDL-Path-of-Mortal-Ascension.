@@ -73,7 +73,8 @@ end
 -- Forget what has faded. Run now and then.
 function ns.omenTrim(db, now)
     local o = ns.omens(db)
-    local oldest, abs = ns.omenWeek(now) - ns.OMEN_WEEKS, math.floor(now / 3600)
+    local curWeek = ns.omenWeek(now)
+    local oldest, abs = curWeek - ns.OMEN_WEEKS, math.floor(now / 3600)
     for k, at in pairs(o.recent) do if at < abs - 2 then o.recent[k] = nil end end
     for zone, hours in pairs(o.cells) do
         for h, weeks in pairs(hours) do
@@ -82,17 +83,23 @@ function ns.omenTrim(db, now)
         end
         local cw = o.classWeeks[zone]
         if type(cw) == "table" then
-            local rebuilt = {}
+            local rebuilt, hasPast = {}, false
             for wk, byClass in pairs(cw) do
                 if wk <= oldest or type(byClass) ~= "table" then
                     cw[wk] = nil
                 else
+                    if curWeek - wk >= 1 then hasPast = true end
                     for c, n in pairs(byClass) do
                         rebuilt[c] = (rebuilt[c] or 0) + n
                     end
                 end
             end
-            if next(cw) then o.classes[zone] = rebuilt else o.classWeeks[zone] = nil; o.classes[zone] = nil end
+            if not next(cw) then
+                o.classWeeks[zone] = nil
+                o.classes[zone] = nil
+            elseif hasPast then
+                o.classes[zone] = rebuilt
+            end
         end
         if not next(hours) then o.cells[zone] = nil; o.classes[zone] = nil; o.classWeeks[zone] = nil end
     end

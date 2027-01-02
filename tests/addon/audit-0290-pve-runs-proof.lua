@@ -278,8 +278,8 @@ test("run_boss_timestamps_preserved", function()
 
     local decoded = ns.decode(ns.buildRun("Alpha", rc, t0 + 1260))
     check(decoded.ended == t0 + 1260, "buildRun must serialize ended timestamp")
-    check(type(decoded.bossAt) == "table" and decoded.bossAt["Edwin VanCleef"] == t0 + 1200,
-        "buildRun must serialize bossAt map")
+    check(decoded.bossAt == nil and type(decoded.bossTimes) == "table" and decoded.bossTimes["Edwin VanCleef"] == t0 + 1200,
+        "buildRun must serialize bossTimes map")
 
     local other = ns.decode(ns.buildRun("Beta", {place = "Deadmines", kind = "party", start = t0 + 10, ended = t0 + 1260,
         minutes = 21, deaths = 0, bosses = {"Rhahk'Zor", "Edwin VanCleef"}, bossAt = {["Rhahk'Zor"] = t0 + 302, ["Edwin VanCleef"] = t0 + 1201},

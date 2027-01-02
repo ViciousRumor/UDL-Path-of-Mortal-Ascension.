@@ -22,7 +22,7 @@ for _,r in ipairs(initial.rows) do
     assert(#r.title<=36,r.title)
     assert(#r.status<=42,r.status)
     assert((H.groups[r.id]~="D" or (H.stepOf and H.stepOf[r.id])) and H.groups[r.id]~="E")
-    assert((r.action=="question")== (H.groups[r.id]=="A"))
+    assert((r.action=="question")== (H.groups[r.id]=="A" or (H.groups[r.id]=="D" and H.stepOf and H.stepOf[r.id]~=nil)))
 end
 assert(find(initial.rows,94).status=="Not tested: tooltip not verified")
 assert(not find(H.review(4).rows,30).status:find("Your turn"))

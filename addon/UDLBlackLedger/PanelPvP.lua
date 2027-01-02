@@ -6,6 +6,22 @@ setfenv(1, ns.panelEnv)
 function G.boardRows() return (ns.bountyBoard(db, G.today(), G.serverNow())) end
 
 function G.bountyId(b) return b and b.id or nil end
+function G.bountyPayId(b)
+    if not b then return nil end
+    if b.guildwide then
+        local d = G.gbOwe(b)
+        return b.id .. ":" .. tostring(d and d.claim or "")
+    end
+    return b.id
+end
+function G.bountyZoneId(b)
+    if not b then return nil end
+    if b.guildwide then
+        local z = b.zones and b.zones[#b.zones]
+        return b.id .. ":" .. tostring(z and z.zone or "") .. ":" .. #(b.zones or {})
+    end
+    return b.id
+end
 function G.bountySubKeys() return {"bounties_pledge", "bounties_close", "bounties_paid", "bounties_zone"} end
 
 function G.refreshBounties()
@@ -14,8 +30,12 @@ function G.refreshBounties()
     local today = G.today()
     local rows = ns.bountyBoard(db, today, G.serverNow())
     local prevId = G.picks and G.picks.bounties and G.picks.bounties.id
-    G.bounty = G.pvpSyncPick("bounties", G.bountySubKeys(), rows, G.bounty, G.bountyId, function() G.pledgeBox:SetText("") end)
+    local userPick = G.userPicked and G.userPicked.bounties
+    G.bounty = G.pvpSyncPick("bounties", {"bounties_pledge", "bounties_close"}, rows, G.bounty, G.bountyId, function() G.pledgeBox:SetText("") end)
     local selected = rows[G.bounty]
+    if userPick then G.userPick("bounties_paid"); G.userPick("bounties_zone") end
+    G.pickMark("bounties_paid", G.bountyPayId(selected), G.bounty)
+    G.pickMark("bounties_zone", G.bountyZoneId(selected), G.bounty)
     local newId = G.bountyId(selected)
     if prevId ~= nil and prevId ~= newId then G.pledgeBox:SetText("") end
     G.bountyHeading:SetText("Bounty board of <Undead Lords>")
@@ -1277,7 +1297,7 @@ function G.onScore()
                 elseif not need then
                     return
                 end
-            elseif not need then
+            else
                 return
             end
         end
@@ -8591,10 +8611,11 @@ function G.skToggle(want)
         G.skLastToggle = {at = now, active = false, msg = "The strike is called off"}
         return "The strike is called off"
     end
-    if G.skLastToggle and now - G.skLastToggle.at < 0.4 and (s ~= nil) == G.skLastToggle.active then
+    local onMap = G.nav and G.nav.view == "guildmap" and G.skButton and G.skButton:IsVisible()
+    if onMap and G.skLastToggle and now - G.skLastToggle.at < 0.4 and (s ~= nil) == G.skLastToggle.active then
         return G.skLastToggle.msg
     end
-    if G.skButton and G.skButton:IsShown() then
+    if onMap then
         local label = G.skButton:GetText()
         if label == "Strike" and s then
             refresh()
@@ -12620,7 +12641,7 @@ function G.pvpEnsureHooks()
     end)
     G.pvpWrapButton(vb.paid, function()
         assert(courier, "Not ready yet. Try again in a moment.")
-        return G.pvpGuard("bounties_paid", G.boardRows(), G.bounty, G.bountyId, function(b)
+        return G.pvpGuard("bounties_paid", G.boardRows(), G.bounty, G.bountyPayId, function(b)
             if b.guildwide then return G.gbPayNext(b) end
             assert(b.claim and (ns.sameName(b.placer, me) or (b.auto and ns.myPledge(b, me))), "Only a member who pledged marks it paid")
             G.bountyPaid(b)
@@ -12645,7 +12666,7 @@ function G.pvpEnsureHooks()
         end)
     end
     G.pvpWrapButton(vb.gbZone, function()
-        return G.pvpGuard("bounties_zone", G.boardRows(), G.bounty, G.bountyId, function(b)
+        return G.pvpGuard("bounties_zone", G.boardRows(), G.bounty, G.bountyZoneId, function(b)
             return G.gbLimit(b)
         end)
     end)
@@ -12720,10 +12741,16 @@ function G.pvpEnsureHooks()
         local _, lines = G.sagaChapter()
         if not (G.picks and G.picks.saga) then assert(lines[G.sg.sel], "Select a line first") end
         return G.pvpGuard("saga", lines, G.sg.sel, function(l) return l.id end, function(l)
+            local now = G.pickNow()
+            if G.sgLastPin and G.sgLastPin.db == db and G.sgLastPin.id == l.id and now - G.sgLastPin.at < 0.4 then
+                return G.sgLastPin.msg
+            end
             local on = ns.sagaPin(db, l.id)
+            local msg = on and "Pinned to your lines" or "Unpinned"
+            G.sgLastPin = {db = db, id = l.id, at = now, msg = msg}
             refresh()
-            return on and "Pinned to your lines" or "Unpinned"
-        end)
+            return msg
+        end, {allowRepeat = true})
     end)
 
     G.pvpWrapButton(G.bossPlaceButton, function()
@@ -12787,7 +12814,7 @@ function G.pvpEnsureHooks()
         G.pvpOrigSetFeature = ns.setFeature
         ns.setFeature = function(ui, key, on)
             local r1, r2 = G.pvpOrigSetFeature(ui, key, on)
-            if G.sightClearOff and (G.trackArrow or G.trackArrows or G.trackHasPin or (db and db.ui and db.ui.trackPin)) then
+            if G.sightClearOff and (G.trackArrow or G.trackArrows or G.trackHasPin or (db and db.ui and (db.ui.trackPin or (db.ui.tracked and db.ui.trackedAt)))) then
                 G.sightClearOff()
             end
             return r1, r2

@@ -215,7 +215,7 @@ function ns.buildRun(me, rc, now)
     local extra = ""
     local ended = tonumber(rc.ended)
     if ended and ended > 0 then extra = extra .. ',"ended":' .. math.floor(ended) end
-    if #bossAt > 0 then extra = extra .. ',"bossAt":{' .. table.concat(bossAt, ",") .. "}" end
+    if #bossAt > 0 then extra = extra .. ',"bossTimes":{' .. table.concat(bossAt, ",") .. "}" end
     return '{"schema":"udl.run","version":1,"by":' .. ns.quote(me) .. ',"place":' .. ns.quote(rc.place) .. ',"kind":' .. ns.quote(rc.kind or "")
         .. ',"minutes":' .. math.floor(rc.minutes) .. ',"deaths":' .. math.floor(rc.deaths or 0) .. ',"bosses":[' .. table.concat(bosses, ",")
         .. '],"with":[' .. table.concat(with, ",") .. '],"role":' .. ns.quote(rc.role or "") .. ',"start":' .. math.floor(rc.start or now)
@@ -438,7 +438,7 @@ function ns.receiveRun(db, record, sender, roster, now)
     local start = tonumber(record.start) or 0
     if not (start >= 0 and start <= (tonumber(now) or 0) + 86400) then start = 0 end
     local bosses, with, seenBoss, bossAt = {}, {}, {}, {}
-    local rawBossAt = type(record.bossAt) == "table" and record.bossAt or nil
+    local rawBossAt = type(record.bossTimes) == "table" and record.bossTimes or (type(record.bossAt) == "table" and record.bossAt or nil)
     for i, b in ipairs(record.bosses) do
         if i <= 30 and type(b) == "string" then
             local bn = b:sub(1, 60)
