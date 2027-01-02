@@ -3996,7 +3996,10 @@ function G.onCallNow(sender, onWatch)
     G.vcCall = true
     G.notice("calls", text)
     G.vcCall = nil
-    if not (db.ui.notices.calls == false) and not db.ui.bigAlerts and db.ui.callAlerts ~= false then pcall(G.bigAlert, text, ns.lookColor(db.ui, "calls")) end
+    local inInst = (G.safeBool and G.safeBool(IsInInstance)) or (not G.safeBool and IsInInstance and IsInInstance())
+    if db.ui.notices.calls ~= false and not db.ui.bigAlerts and db.ui.callAlerts ~= false and not G.hushed() and not (db.ui.quietInInstances and inInst) then
+        pcall(G.bigAlert, text, ns.lookColor(db.ui, "calls"))
+    end
     if G.gm and c.mapID and c.mapID > 0 then
         G.gm.setMember("Call: " .. c.by, {mapID = c.mapID, x = c.x, y = c.y, class = "UDL_CALL", level = 0,
             at = time() + ns.CALL_LASTS - ns.POS_EXPIRE})

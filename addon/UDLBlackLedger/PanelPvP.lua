@@ -1111,12 +1111,14 @@ function G.soulTick()
     if not G.soulsOn() then return end
     pcall(G.soulTell)
     if (G.settleAt or 0) <= time() - 60 then G.settleAt = time(); pcall(G.soulsSettle) end
-    local h = ns.hungerNow(G.serverNow())
-    if h and G.hungerSeen ~= h.id then
-        G.hungerSeen = h.id
-        if db.ui.hungerAlerts ~= false then
-            G.soulSound("hunger")
-            pcall(G.bigAlert, ("Myrkul hungers: %s. %d minutes."):format(ns.hungerText(h), ns.HUNGER_LENGTH / 60), ns.lookColor(db.ui, "hunger"))
+    if G.featureOn("souls") then
+        local h = ns.hungerNow(G.serverNow())
+        if h and G.hungerSeen ~= h.id then
+            G.hungerSeen = h.id
+            if db.ui.hungerAlerts ~= false then
+                G.soulSound("hunger")
+                pcall(G.bigAlert, ("Myrkul hungers: %s. %d minutes."):format(ns.hungerText(h), ns.HUNGER_LENGTH / 60), ns.lookColor(db.ui, "hunger"))
+            end
         end
     end
     if G.drawTracker then
@@ -2547,6 +2549,7 @@ end
 
 -- What the guild's reports mean for the wars, and the alerts they raise.
 function G.warHit(h)
+    G.pvpEnsureHooks()
     if h.kind == "blacklist" then
         G.alert("blacklistkill", ("%s slew %s of the Black List!"):format(h.by, h.enemy), {subject = h.enemy})
         if ns.sameName(h.by, me) then
@@ -2593,7 +2596,7 @@ function G.warTickUi()
     if not db or (G.warTickAt or 0) > time() - 30 then return end
     G.warTickAt = time()
     for _, e in ipairs(ns.warTick(db, time())) do
-        G.alert("warhorn", ("The war on <%s> ends: %s"):format(e.guild, e.outcome), {subject = e.guild .. e.outcome})
+        G.alert("warhorn", ("The war on <%s> ends: %s"):format(e.guild, e.outcome), {subject = e.guild .. e.outcome, voice = ""})
         G.notice("guild", ("Black Ledger: the war on <%s> ends: %s."):format(e.guild, e.outcome))
     end
 end
@@ -2715,7 +2718,7 @@ function G.groundsTick()
         local zone = G.zoneName()
         local inside = G.instanceKind() ~= nil
         local flag = G.safeVal(UnitIsPVP, "player")
-        local flagOK = flag == true or (flag == nil) or db.ui.groundsZoneOnly == true
+        local flagOK = flag == true or db.ui.groundsZoneOnly == true
         local zones = ns.groundsFor(db, server)
         local on = false
         for _, z in ipairs(zones) do if z == zone then on = true end end
@@ -3034,6 +3037,7 @@ function G.tourneySend(json)
 end
 
 function G.buildFightSettings(ui)
+    G.pvpEnsureHooks()
     G.settingRow("Fights", true)
     G.campSettings()
     G.paySettings()
@@ -3903,7 +3907,7 @@ function G.onBondHeard(kind, r, own)
             G.alert("pactoffer", ("Blood Pact sworn: %s and %s"):format(r.a, r.b), {subject = r.a .. r.b})
         end
     elseif kind == "bond-unpact" then
-        if G.featureOn("pacts") and G.rosterIsMe(r.partner) then G.vow = nil; G.alert("pactoffer", ("%s broke your Blood Pact"):format(r.by), {subject = r.by .. now}) end
+        if G.featureOn("pacts") and G.rosterIsMe(r.partner) then G.vow = nil; G.alert("pactoffer", ("%s broke your Blood Pact"):format(r.by), {subject = r.by .. now, voice = ""}) end
     elseif kind == "bond-warden-ask" then
         if G.featureOn("wardens") and not own and ns.huntedSeat(roster, me) then
             G.wardenAsk(r.by)
@@ -3912,7 +3916,7 @@ function G.onBondHeard(kind, r, own)
         -- 0.260.0: another seat holder answered. The question about this member closes here too.
         if G.askNow and G.askNow.key == "warden" and G.askNow.who and ns.sameName(G.askNow.who, r.member) then G.askDone("warden") end
         if G.featureOn("wardens") and G.rosterIsMe(r.member) then
-            G.alert("wardenask", r.ok and ("%s approved you as a Warden of the Veil. Set your watch on the War Room"):format(r.by) or ("%s took you off the Wardens"):format(r.by), {subject = r.by .. now})
+            G.alert("wardenask", r.ok and ("%s approved you as a Warden of the Veil. Set your watch on the War Room"):format(r.by) or ("%s took you off the Wardens"):format(r.by), {subject = r.by .. now, voice = ""})
             if r.ok and G.handsOn() then G.handsAdd("watch", "Set your Warden watch", function() G.watchPick(); return true end) end
         end
     elseif kind == "bond-arrive" then
@@ -5210,17 +5214,17 @@ function G.pfTick()
     G.pfTickAt = now
     G.pfLoadedAt = G.pfLoadedAt or now
     pcall(G.lwPayDue)   -- 0.228.0: a payment that is due is made even with the switch off since
+    local mine = ns.lastWordMine(db, me)
+    if G.lwEndOwed and courier and G.guildOK() then
+        pcall(courier.broadcast, ns.buildLastWord("end", me, {id = G.lwEndOwed}, G.serverNow()))
+        G.lwEndOwed = nil
+    end
+    if mine and mine.session ~= G.lwSession and not G.lwAskedAt and courier and G.guildOK() then
+        G.lwAskedAt = now
+        pcall(courier.broadcast, ns.buildLastWord("ask", me, {id = mine.id}, G.serverNow()))
+    end
+    if mine then pcall(G.lwSettle) end
     if G.featureOn("lastword") then
-        local mine = ns.lastWordMine(db, me)
-        if G.lwEndOwed and courier and G.guildOK() then
-            pcall(courier.broadcast, ns.buildLastWord("end", me, {id = G.lwEndOwed}, G.serverNow()))
-            G.lwEndOwed = nil
-        end
-        if mine and mine.session ~= G.lwSession and not G.lwAskedAt and courier and G.guildOK() then
-            G.lwAskedAt = now
-            pcall(courier.broadcast, ns.buildLastWord("ask", me, {id = mine.id}, G.serverNow()))
-        end
-        if mine then pcall(G.lwSettle) end
         -- Once a login: tell the guild again of the kills you were paid for, so an owner who was away hears.
         if not G.lwRetold and courier and G.guildOK() then
             G.lwRetold = true
@@ -5477,17 +5481,23 @@ function G.outsideRead(force)
     if G.practice then o.state = "practice"; return end
     local other = _G.BountyHunter
     if type(other) ~= "table" then o.state = "missing"; return end
-    local lists, heard = {}, 0
-    for _, name in ipairs({"GoldList", "GlobalList"}) do
-        local ok, list = pcall(function() return other[name](other) end)
-        if ok and type(list) == "table" then heard = heard + 1; lists[#lists+1] = list end
-    end
-    if heard == 0 then o.state = "changed"; return end
-    local ok, rows, odd = pcall(ns.outsideBounties, lists, now)
-    if not ok then o.state = "changed"; return end
-    o.rows, o.odd, o.state = rows, odd, "read"
-    if #rows == 0 and odd > 0 then o.state = "changed" end
-    for _, r in ipairs(rows) do
+    if type(other.GoldList) ~= "function" and type(other.GlobalList) ~= "function" then o.state = "unreadable"; return end
+    local ok, parsed = ns.otherCall("bountyhunter", function()
+        local lists, heard = {}, 0
+        for _, name in ipairs({"GoldList", "GlobalList"}) do
+            if type(other[name]) == "function" then
+                local callOk, list = pcall(other[name], other)
+                if callOk and type(list) == "table" then heard = heard + 1; lists[#lists+1] = list end
+            end
+        end
+        if heard == 0 then return false end
+        local rowsOk, rows, odd = pcall(ns.outsideBounties, lists, now)
+        if not rowsOk or (#rows == 0 and (odd or 0) > 0) then return false end
+        return {rows = rows, odd = odd}
+    end)
+    if not ok or type(parsed) ~= "table" then o.state = "changed"; return end
+    o.rows, o.odd, o.state = parsed.rows, parsed.odd, "read"
+    for _, r in ipairs(o.rows) do
         if r.ends > now then
             local key = ns.bountyName(r.target)
             o.byName[key] = o.byName[key] or {}
@@ -6354,6 +6364,7 @@ function G.likelyDraw() if G.drawTracker then pcall(G.drawTracker, "warband") en
 function G.likelyHeard(n, sender)
     if not G.featureOn("likely") or ns.sameName(ns.shortName(sender), ns.shortName(me)) or not G.inGuild(ns.shortName(sender)) then return nil end
     if G.instanceKind() ~= "pvp" or G.likelyNow then return nil end
+    if (tonumber(n) or 0) < ns.likelyMin(db.ui) then return nil end
     G.likelyShow(n)
     return n
 end
@@ -7444,10 +7455,23 @@ function G.leadSettings()
         box:SetAutoFocus(false)
         box:SetMaxLetters(ns.CALL_LETTERS)
         box:SetPoint("TOPLEFT", host, "TOPLEFT", 306, -8 - (row - first) * 30)
-        local function save() ns.callSetOwn(db.ui, i, box:GetText() or ""); G.saveShared(); G.leadDraw() end
-        box:SetScript("OnEnterPressed", function(self) pcall(save); self:ClearFocus(); G.refreshSettings() end)
+        local function save(fromEnter)
+            local prev = conf().own[tostring(i)] and conf().own[tostring(i)].text or ""
+            local ok, err = pcall(function()
+                ns.callSetOwn(db.ui, i, box:GetText() or "")
+                G.saveShared()
+                G.leadDraw()
+            end)
+            if not ok then
+                status:SetText(safeText(ns.plainError(err) or ""))
+            else
+                local cur = conf().own[tostring(i)] and conf().own[tostring(i)].text or ""
+                if cur ~= prev or fromEnter then status:SetText("") end
+            end
+        end
+        box:SetScript("OnEnterPressed", function(self) save(true); self:ClearFocus(); G.refreshSettings() end)
         box:SetScript("OnEscapePressed", function(self) self:ClearFocus(); G.refreshSettings() end)
-        box:SetScript("OnEditFocusLost", function() pcall(save) end)
+        box:SetScript("OnEditFocusLost", function() save(false); G.refreshSettings() end)
         G.leadBoxes[i] = box
         local b = G.settingButton(row, 464, 94, "Skull", function()
             local o = conf().own[tostring(i)]
@@ -9865,8 +9889,17 @@ function G.canShareSights()
     return db.shareLocation ~= false and not db.ui.sightsMute and not (db.ui.pauseInPvP and G.inPvP())
         and G.sightsOn() and not G.practice and not G.instanceKind()
 end
+function G.sightClearOff()
+    if not (db and db.ui) or G.sightsOn() then return end
+    if G.trackArrow or G.trackArrows or G.trackHasPin or db.ui.trackPin or db.ui.tracked then
+        if not G.practice then G.trackUnpin() end
+        db.ui.tracked, db.ui.trackedAt = nil, nil
+    end
+end
 function G.sightTick()
-    if not G.sightsOn() or G.practice or G.sightSample or G.instanceKind() then return end
+    G.pvpEnsureHooks()
+    if not G.sightsOn() then G.sightClearOff(); return end
+    if G.practice or G.sightSample or G.instanceKind() then return end
     if db.shareLocation == false then
         if G.wraithWalk or G.rise then return end
         if UnitIsDeadOrGhost then
@@ -9973,6 +10006,7 @@ function G.trackMove(e, heard)
     if frame:IsShown() and activeView == "intel" then refresh() end
 end
 function G.trackStart(name)
+    G.pvpEnsureHooks()
     assert(G.sightsOn(), "Guild sightings is off in Settings, Feature switches")
     local e = ns.sightsPrune(db, G.serverNow())[ns.shortName(tostring(name or "")):lower()]
     assert(e, "Nobody has seen " .. (tostring(name or "") ~= "" and tostring(name) or "that enemy") .. " in the last 30 minutes")
@@ -10041,7 +10075,7 @@ function G.sightRows(rows, go)
         G.trackButton:SetText(db.ui.tracked and "Stop tracking" or "Track")
     end
     G.sightSecond = {}
-    if not G.sightsOn() then G.pickMark("intel_top", nil, nil) return end
+    if not G.sightsOn() then G.sightClearOff(); G.pickMark("intel_top", nil, nil) return end
     local now = G.serverNow()
     local zones = ns.sightZones(db, now, G.zoneName(), ns.sightWanted(db, G.today()))
     local top = zones[1] and zones[1].rows[1] and zones[1].rows[1].e.name or nil
@@ -10725,14 +10759,22 @@ function G.gbSettings()
     box:SetPoint("TOPLEFT", host, "TOPLEFT", 462, -8 - (row - first) * 30)
     box:SetAutoFocus(false)
     box:SetMaxLetters(6)
-    local function keep()
-        local n = tonumber(box:GetText())
-        if n then db.ui.quickGold = ns.quickGold({quickGold = math.floor(n)}); G.saveShared() end
+    local function keep(fromEnter)
+        local raw = tostring(box:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        local n = tonumber(raw)
+        if n and n == math.floor(n) and n >= 1 and n <= ns.BOUNTY_MAX_GOLD then
+            local changed = db.ui.quickGold ~= n
+            db.ui.quickGold = n
+            G.saveShared()
+            if changed or fromEnter then status:SetText("") end
+        else
+            status:SetText(("Quick bounty gold must be a whole number from 1 to %d"):format(ns.BOUNTY_MAX_GOLD))
+        end
         G.refreshSettings()
     end
-    box:SetScript("OnEscapePressed", box.ClearFocus)
-    box:SetScript("OnEnterPressed", function() keep(); box:ClearFocus() end)
-    box:SetScript("OnEditFocusLost", keep)
+    box:SetScript("OnEscapePressed", function(self) self:ClearFocus(); G.refreshSettings() end)
+    box:SetScript("OnEnterPressed", function(self) keep(true); self:ClearFocus(); G.refreshSettings() end)
+    box:SetScript("OnEditFocusLost", function() keep(false) end)
     G.settingRefresh[#G.settingRefresh+1] = function()
         local n = ns.quickGold(db.ui)
         b:SetText(n .. " gold"); G.switchPaint(b, n .. " gold")
@@ -12708,6 +12750,37 @@ function G.pvpEnsureHooks()
         G.formBands = function()
             G.pvpEnsureHooks()
             return G.pvpOrigFormBands()
+        end
+    end
+
+    if not G.pvpOrigSetFeature and ns.setFeature then
+        G.pvpOrigSetFeature = ns.setFeature
+        ns.setFeature = function(ui, key, on)
+            local r1, r2 = G.pvpOrigSetFeature(ui, key, on)
+            if G.sightClearOff then G.sightClearOff() end
+            return r1, r2
+        end
+    end
+
+    if not G.pvpOrigApplyFeatureCards and G.applyFeatureCards then
+        G.pvpOrigApplyFeatureCards = G.applyFeatureCards
+        G.applyFeatureCards = function()
+            local r1, r2 = G.pvpOrigApplyFeatureCards()
+            if G.sightClearOff then G.sightClearOff() end
+            return r1, r2
+        end
+    end
+
+    if not G.pvpOrigVcSay and G.vcSay then
+        G.pvpOrigVcSay = G.vcSay
+        G.vcSay = function(line, force)
+            if not force and db and db.ui and line and ns.VOICE and ns.VOICE[line] and G.featureOn("myrkulvoice")
+                and not (G.practice and G.practice.acting)
+                and not (G.vc and G.vc.core and G.vc.core[line] and not ns.voiceCoreOn(db.ui, line))
+                and G.vc and G.vc.at and time() - G.vc.at < 2 then
+                return true
+            end
+            return G.pvpOrigVcSay(line, force)
         end
     end
 end

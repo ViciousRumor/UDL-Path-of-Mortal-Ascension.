@@ -1,4 +1,4 @@
-Voice of Myrkul for the Black Ledger. 51 alert lines, Ogg Vorbis, 44.1 kHz mono.
+Voice of Myrkul for the Black Ledger. 50 alert lines, Ogg Vorbis, 44.1 kHz mono.
 Voice: the Lich (ElevenLabs voice Voice of Myrkul, ps5YfapHFDUYZASSua9j), subtle layering.
 File name is the alert key in Features.lua. The keys are listed in Voice.lua (ns.VOICE_KEYS).
 Soft holds a copy of each line at minus 10 dB for the Soft volume. The layering recipe is assets/voice/layer.sh. The first four are core alerts outside ns.addAlert.
@@ -34,22 +34,22 @@ Soft holds a copy of each line at minus 10 dB for the Soft volume. The layering 
 29. crownthief.ogg: The Crown-thief is near.
 30. phylgrade.ogg: The Phylactery is full.
 31. phylshatter.ogg: The Phylactery is shattered.
-33. wraithwalk_begin.ogg: The Wraith Walk begins.
-34. wraithwalk_end.ogg: The Wraith Walk ends.
-35. wraithword.ogg: A Wraith speaks.
-36. wraithassist.ogg: A kill, guided by a Wraith.
-37. wraithdebt.ogg: A Wraith's debt is owed.
-38. pactoffer.ogg: A Blood Pact is offered.
-39. pactstreak.ogg: The Pact grows stronger.
-40. vow.ogg: Vow of Vengeance. Strike now.
-41. vowkept.ogg: The Vow is kept.
-42. wardenask.ogg: A Warden is sought.
-43. wardenarrive.ogg: A Warden arrives.
-44. wardensave.ogg: The Warden saves a life.
-45. lureopen.ogg: The Lure is set.
-46. lurebite.ogg: The Lure is bitten.
-47. lurecatch.ogg: The Lure catches its prey.
-48. lurereport.ogg: The Lure is closed.
-49. trapsprung.ogg: The trap is sprung.
-50. callanswered.ogg: The call is answered.
-51. escort.ogg: An escort is needed.
+32. wraithwalk_begin.ogg: The Wraith Walk begins.
+33. wraithwalk_end.ogg: The Wraith Walk ends.
+34. wraithword.ogg: A Wraith speaks.
+35. wraithassist.ogg: A kill, guided by a Wraith.
+36. wraithdebt.ogg: A Wraith's debt is owed.
+37. pactoffer.ogg: A Blood Pact is offered.
+38. pactstreak.ogg: The Pact grows stronger.
+39. vow.ogg: Vow of Vengeance. Strike now.
+40. vowkept.ogg: The Vow is kept.
+41. wardenask.ogg: A Warden is sought.
+42. wardenarrive.ogg: A Warden arrives.
+43. wardensave.ogg: The Warden saves a life.
+44. lureopen.ogg: The Lure is set.
+45. lurebite.ogg: The Lure is bitten.
+46. lurecatch.ogg: The Lure catches its prey.
+47. lurereport.ogg: The Lure is closed.
+48. trapsprung.ogg: The trap is sprung.
+49. callanswered.ogg: The call is answered.
+50. escort.ogg: An escort is needed.

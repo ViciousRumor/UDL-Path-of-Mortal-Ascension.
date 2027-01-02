@@ -863,6 +863,47 @@ function G.syncUnitEvents()
         elseif G.strangerFrame.UnregisterEvent then pcall(G.strangerFrame.UnregisterEvent, G.strangerFrame, "UNIT_FLAGS") end
     end
 end
+if G.restoreSettingsBackup then
+    G.oldSyncRestore = G.restoreSettingsBackup
+    function G.restoreSettingsBackup()
+        local r = G.oldSyncRestore()
+        pcall(G.syncUnitEvents)
+        return r
+    end
+end
+if G.stReset then
+    G.oldSyncReset = G.stReset
+    function G.stReset()
+        local r = G.oldSyncReset()
+        pcall(G.syncUnitEvents)
+        return r
+    end
+end
+if G.undoNow then
+    G.oldSyncUndo = G.undoNow
+    function G.undoNow()
+        local wasSetting = G.undoPending and G.undoPending.setting
+        local r = G.oldSyncUndo()
+        if wasSetting then pcall(G.syncUnitEvents) end
+        return r
+    end
+end
+if G.practiceGiveBack then
+    G.oldSyncGiveBack = G.practiceGiveBack
+    function G.practiceGiveBack(P)
+        local r = G.oldSyncGiveBack(P)
+        pcall(G.syncUnitEvents)
+        return r
+    end
+end
+if G.resetSetup then
+    G.oldSyncResetSetup = G.resetSetup
+    function G.resetSetup()
+        local r = G.oldSyncResetSetup()
+        pcall(G.syncUnitEvents)
+        return r
+    end
+end
 -- Elite quest groups (0.146.0): public chat, looked at only while you gather and are short of players.
 G.gatherFrame = CreateFrame("Frame")
 G.gatherFrame:SetScript("OnEvent", function(_, _, text, sender) pcall(G.onQuestChat, text, sender) end)
@@ -885,7 +926,7 @@ function G.onHonorKillGained(gain)
     if victim and G.lastVictim == victim and time() - (G.lastVictimAt or 0) < 30 then victim = nil end
     if victim then G.lastVictim, G.lastVictimAt = victim, time() end
     -- The same enemy pays Souls five times a day. After that the kill still counts for everything but Souls.
-    ns.soulsShut = victim and not ns.soulTimes(ns.souls(db), "foe|" .. victim, ns.SOUL_SAME, G.serverNow()) or nil
+    ns.soulsShut = G.soulsOn() and victim and not ns.soulTimes(ns.souls(db), "foe|" .. victim, ns.SOUL_SAME, G.serverNow()) or nil
     local zone = G.zoneName()
     -- Giant slayer: the dead enemy in your target was 5 or more levels above you, by the levels the game shows.
     local myLvl = G.safeVal(UnitLevel, "player")
@@ -1024,6 +1065,24 @@ function G.hushed()
 end
 function G.hushedSounds()
     return db and db.ui and db.ui.dndSounds == false and G.quietTime() or false
+end
+if G.dndToggle then
+    G.oldDndToggle = G.dndToggle
+    function G.dndToggle(want)
+        local msg = G.oldDndToggle(want)
+        if not (db and db.ui and tonumber(db.ui.dndUntil) and time() < db.ui.dndUntil) then return msg end
+        local keep = {}
+        if db.ui.dndAlerts == false then
+            keep[#keep+1] = "enemy alerts"
+            keep[#keep+1] = "guild notices"
+        end
+        if db.ui.dndSounds ~= false then keep[#keep+1] = "kill and death sounds" end
+        if #keep == 0 then
+            return "Do not disturb: alerts are muted for one hour (chat lines and trackers stay)."
+        end
+        local list = #keep == 1 and keep[1] or (#keep == 2 and (keep[1] .. " and " .. keep[2]) or (keep[1] .. ", " .. keep[2] .. ", and " .. keep[3]))
+        return "Do not disturb: alerts are muted for one hour (except " .. list .. "; chat lines and trackers stay)."
+    end
 end
 -- The alert banner (a floating window like the others), a sound and, if chosen, speech.
 function G.intelAlert(text, kind, name)
@@ -1448,12 +1507,12 @@ function G.notice(kind, text, private)
         end)
     end
     if G.hushed() then return end
-    if ui and ui.bigAlerts and kind ~= "records" and G.bigAlert then G.bigAlert(text, ns.lookColor(ui, kind)) end
+    if ui and ui.bigAlerts and kind ~= "records" and (kind ~= "calls" or ui.callAlerts ~= false) and G.bigAlert then G.bigAlert(text, ns.lookColor(ui, kind)) end
     if not (ui and ui.sounds) or kind == "records" then return end
     -- 0.134.0: a sound of its own for this kind of notice, or none.
     local own = ns.lookOf(ui, kind).snd
     if own then if own ~= "none" then G.playSound(own) end return end
-    if PlaySound and not (kind == "calls" and G.vcCall and G.vcSay and G.vcSay("calltoarms")) then
+    if PlaySound and not (kind == "calls" and G.vcSay and G.vcSay("calltoarms")) then
         pcall(PlaySound, kind == "sightings" and 8959 or (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081)
     end
 end
@@ -1720,12 +1779,13 @@ function G.alert(key, text, opt)
     if opt.force then c = ns.alertConf(db.ui, key)
     else c, why = ns.alertGate(db.ui, key, time(), tonumber(date("%H")), G.alertLast, opt.subject, opt.stays) end
     if not c then return nil, why end
+    local willChat = not opt.noChat and (c.chat or (hush and c.banner))
     -- Over the flood limit: no banner, sound or line. It waits in /bl more.
-    if not (opt.force or opt.noChat) and not G.floodOK("|cffbb9a6eBlack Ledger:|r " .. text, ns.URGENT_ALERT[key]) then return true end
+    if not opt.force and willChat and not G.floodOK("|cffbb9a6eBlack Ledger:|r " .. text, ns.URGENT_ALERT[key]) then return true end
     local held = (db.ui.alertHoldCombat and G.inCombat) or (db.ui.alertHoldInstance and IsInInstance and select(1, IsInInstance()))
         or (c.quiet and ns.levelsOn(db.ui))
     if hush then
-        if not opt.noChat and (c.chat or c.banner) then print("|cffbb9a6eBlack Ledger:|r " .. text) end
+        if willChat then print("|cffbb9a6eBlack Ledger:|r " .. text) end
         return true
     end
     if c.banner and not held then pcall(G.bigAlert, text, ns.alertColor(db.ui, key)) end
@@ -1735,11 +1795,52 @@ function G.alert(key, text, opt)
         G.playFacts.wantAlert=(G.playFacts.wantAlert or 0)+1
         G.playFacts.wantWord=text:find("You have "..opt.subject,1,true)==1 and 1 or 2
     end
-    if c.sound and not held and not (c.voice ~= false and G.vcSay and G.vcSay(opt.voice or ns.voiceKey(key, text))) then
+    if c.sound and not held and not (c.voice ~= false and opt.voice ~= false and G.vcSay and G.vcSay(opt.voice or ns.voiceKey(key, text))) then
         G.playSound(ns.alertSound(db.ui, key) or opt.sound or (def and def.sound) or "rush")
     end
     if c.speech and not held then pcall(G.speak, text) end
     return true
+end
+if G.alertMenuRows then
+    G.oldAlertMenuRows = G.alertMenuRows
+    function G.alertMenuRows()
+        local rows = G.oldAlertMenuRows()
+        local ui = db and db.ui
+        if ui and not ns.featureOn(ui, "alertlook") then
+            local r2 = rows[2]
+            if r2 then
+                r2[2] = function(c, key)
+                    if not c.sound then return "No sound" end
+                    local first = ns.pickOf(ns.ALERT_SOUNDS, (ns.ALERT_BY[key] or {}).sound)
+                    return "Its own" .. (first and (": " .. first.name) or "")
+                end
+                r2[3] = function(c, key)
+                    c.sound = not c.sound
+                    if c.sound then
+                        c.voice = true
+                        G.playSound((ns.ALERT_BY[key] or {}).sound or "rush")
+                    end
+                end
+            end
+            local r5 = rows[5]
+            if r5 then
+                r5[2] = function() return ns.ALERT_COLORS[1].name end
+                r5[3] = function() end
+            end
+        end
+        return rows
+    end
+end
+if G.alertMenuDraw then
+    G.oldAlertMenuDraw = G.alertMenuDraw
+    function G.alertMenuDraw()
+        G.oldAlertMenuDraw()
+        local m = G.alertMenu
+        if not (m and m.key and m.rows and m.rows[5]) then return end
+        local on = db and db.ui and ns.featureOn(db.ui, "alertlook") and true or false
+        if m.rows[5].SetEnabled then m.rows[5]:SetEnabled(on) end
+        if m.rows[5].SetAlpha then m.rows[5]:SetAlpha(on and 1 or .5) end
+    end
 end
 -- Search: screens, settings, switches, trackers, alerts, members, names and Oaths, by a few letters.
 function G.findIndex()
@@ -1817,13 +1918,13 @@ function G.findGo(it)
 end
 -- The ? on every screen.
 G.helpButtons = {}
-ns.addTest({key = "alerts", about = "Every alert, once, with sample text", run = function()
+ns.addTest({key = "alerts", about = "Every alert, once, in chat and sound (only a few banners show)", run = function()
     local n = 0
     local off = 0
     for _, a in ipairs(ns.ALERTS) do
         if ns.alertLevel(db.ui, a.key) == "Off" then off = off + 1 else G.alert(a.key, "Sample: " .. a.name, {force = true}); n = n + 1 end
     end
-    return n .. " alerts shown" .. (off > 0 and ", " .. off .. " are Off" or "")
+    return n .. " alerts shown in chat and sound" .. (off > 0 and ", " .. off .. " are Off" or "") .. " (only a few banners show; use Try it on one alert for its banner)"
 end})
 ns.addTest({key = "find", about = "Search, looking for war", run = function()
     if not G.featureOn("find") then return "Find a screen is off in Settings, Feature switches." end
@@ -4028,7 +4129,7 @@ function G.warReceived(kind, reason)
                 local mine = ns.sameName(t.organizer, me)
                 for _, f in ipairs(t.fighters) do mine = mine or ns.sameName(f, me) end
                 if mine and not ns.sameName(t.cancelledBy or "", me) then
-                    G.alert("tourney", ("%s was cancelled%s. It has no winner"):format(t.name, (t.cancelledBy or "") ~= "" and (" by " .. t.cancelledBy) or ""), {subject = t.id .. "off"})
+                    G.alert("tourney", ("%s was cancelled%s. It has no winner"):format(t.name, (t.cancelledBy or "") ~= "" and (" by " .. t.cancelledBy) or ""), {subject = t.id .. "off", voice = false})
                 end
             end
             if t.state == "Done" and t.champion then
@@ -4060,16 +4161,16 @@ function G.warReceived(kind, reason)
     elseif kind == "escort-done" then
         local e = ns.escorts(db)[reason]
         if e and e.noTravel then
-            G.alert("escort", "No zone change since you took the escort. Nothing counts", {subject = reason .. "done"})
+            G.alert("escort", "No zone change since you took the escort. Nothing counts", {subject = reason .. "done", voice = false})
         elseif e and e.outOfGroup then
-            G.alert("escort", ("%s arrived, but you were not in their group. Nothing counts"):format(e.by), {subject = reason .. "done"})
+            G.alert("escort", ("%s arrived, but you were not in their group. Nothing counts"):format(e.by), {subject = reason .. "done", voice = false})
         end
         for _, n in ipairs(e and e.credited or {}) do
             if ns.sameName(n, me) then
                 local souls = ns.pveNum(db, "escortsouls")
                 if not (souls > 0 and ns.soulTimes(ns.souls(db), "escort", ns.pveNum(db, "escortday"), G.serverNow())) then souls = 0 end
                 local got, wait = G.soulsPay("escort|" .. tostring(reason), souls, "Escort Duty", "all")
-                G.alert("escort", ("%s arrived safely%s%s"):format(e.by, G.soulsSaid(got), wait), {subject = reason .. "done"})
+                G.alert("escort", ("%s arrived safely%s%s"):format(e.by, G.soulsSaid(got), wait), {subject = reason .. "done", voice = false})
                 G.markEarned(ns.earnMark(db, "passage", time()))
             end
         end
@@ -4186,6 +4287,7 @@ ns.addTest({key = "phylactery", about = "The Phylactery's three alerts, its trac
 end})
 ns.addTest({key = "wraith", about = "A sample Wraith Walk with three sightings and a Wraith's word", run = function()
     local now = time()
+    if G.vc then G.vc.at = nil; G.vc.line = nil end
     G.wraithSample = {start = now - 240, killer = "Skarlok", zone = "Hillsbrad Foothills", count = 3,
         seen = {Skarlok = {at = now, class = "Rogue"}, Venmira = {at = now, class = "Mage"}, Thrask = {at = now, class = "Warrior"}}}
     G.alert("wraithwalk", "Sample: you walk as a Wraith. Every enemy you see is told to the guild", {force = true})

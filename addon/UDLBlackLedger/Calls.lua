@@ -12,6 +12,7 @@ ns.CALL_BY = {}
 for _, c in ipairs(ns.CALLS) do ns.CALL_BY[c.key] = c end
 ns.CALL_OWN = 4          -- calls of the leader's own
 ns.CALL_LETTERS = 20
+ns.CALL_BYTES = 80
 ns.CALL_GAP = 2          -- seconds between two calls in one group
 ns.CALL_LATE = 10        -- a call older than this was held somewhere and is no longer true
 ns.CALL_POST = 15        -- seconds the last call may still be posted in chat
@@ -21,6 +22,24 @@ ns.CALL_PLACES = {{key = "top", name = "Top", point = "TOP", y = -150}, {key = "
     {key = "middle", name = "Middle", point = "CENTER", y = 60}, {key = "low", name = "Lower middle", point = "CENTER", y = -180}}
 
 local function clean(text) return (tostring(text or ""):gsub("[|:%c]", ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+local function utf8Len(s) return (select(2, s:gsub("[^\128-\191]", ""))) end
+local function utf8Sub(s, maxChars, maxBytes)
+    local count, cut = 0, #s
+    for i = 1, #s do
+        local b = s:byte(i)
+        if b < 128 or b >= 192 then
+            count = count + 1
+            if count > maxChars or (maxBytes and i - 1 > maxBytes) then cut = i - 1; break end
+        elseif maxBytes and i > maxBytes then
+            break
+        end
+    end
+    if maxBytes and cut > maxBytes then
+        while cut > 0 and s:byte(cut) >= 128 and s:byte(cut) < 192 do cut = cut - 1 end
+        if cut > 0 and cut > maxBytes then cut = cut - 1 end
+    end
+    return s:sub(1, cut)
+end
 -- Your choices, filled from the defaults. Nothing needs setting.
 function ns.callConf(ui)
     ui.leadCalls = type(ui.leadCalls) == "table" and ui.leadCalls or {}
@@ -34,7 +53,7 @@ function ns.callSetOwn(ui, i, text, icon)
     i = tonumber(i)
     assert(i and i >= 1 and i <= ns.CALL_OWN and i % 1 == 0, "Your own calls are 1 to " .. ns.CALL_OWN)
     text = clean(text)
-    assert(#text <= ns.CALL_LETTERS, "A call is " .. ns.CALL_LETTERS .. " letters at most")
+    assert(utf8Len(text) <= ns.CALL_LETTERS and #text <= ns.CALL_BYTES, "A call is " .. ns.CALL_LETTERS .. " letters at most")
     local own = ns.callConf(ui).own
     icon = math.max(1, math.min(8, math.floor(tonumber(icon) or own[tostring(i)] and own[tostring(i)].icon or i)))
     own[tostring(i)] = text ~= "" and {text = text, icon = icon} or nil
@@ -58,7 +77,7 @@ end
 -- Only the leader, and an assistant while the leader allows it.
 function ns.callMay(role, allowed) return role == "leader" or (role == "assistant" and allowed == true) end
 -- On the group prefix: "C:when:kind:words" is a call, "A:1" or "A:0" says if assistants may call.
-function ns.callText(kind, text, at) return ("C:%d:%s:%s"):format(at, kind, clean(text):sub(1, ns.CALL_LETTERS)) end
+function ns.callText(kind, text, at) return ("C:%d:%s:%s"):format(at, kind, utf8Sub(clean(text), ns.CALL_LETTERS, ns.CALL_BYTES)) end
 function ns.callAllowText(on) return "A:" .. (on and 1 or 0) end
 function ns.callRead(msg)
     msg = tostring(msg)
@@ -67,7 +86,7 @@ function ns.callRead(msg)
     local at, kind, text = msg:match("^C:(%d+):(%w+):([^:|%c]*)$")
     if not at then return nil end
     if ns.CALL_BY[kind] then text = ns.CALL_BY[kind].name
-    elseif not kind:match("^[1-8]$") or text == "" or #text > ns.CALL_LETTERS then return nil end
+    elseif not kind:match("^[1-8]$") or text == "" or utf8Len(text) > ns.CALL_LETTERS or #text > ns.CALL_BYTES then return nil end
     return {at = tonumber(at), kind = kind, text = text}
 end
 -- Take a call that was heard? last: when the last one shown was given.

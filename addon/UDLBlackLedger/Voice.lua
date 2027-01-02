@@ -35,8 +35,27 @@ function ns.voiceVolumeNext(ui)
     return ui.voiceVolume
 end
 -- The line for an alert. The Wraith Walk has two: one when it begins and one when it ends.
+-- Offer and call-to-action recordings are skipped when the alert text is for an ended, cancelled, removed, failed, or duel night event.
 function ns.voiceKey(key, text)
-    if key == "wraithwalk" then return tostring(text):find("ends", 1, true) and "wraithwalk_end" or "wraithwalk_begin" end
+    local low = tostring(text or ""):lower()
+    if key == "wraithwalk" then return low:find("ends", 1, true) and "wraithwalk_end" or "wraithwalk_begin" end
+    if low:find("^sample:") then return key end
+    if key == "pactoffer" then
+        if low:find("offers you a blood pact", 1, true) then return key end
+        if low:find("broke", 1, true) then return nil end
+    elseif key == "tourney" then
+        if low:find("cancelled", 1, true) or low:find("canceled", 1, true) then return nil end
+    elseif key == "warhorn" then
+        if low:find("%f[%a]ends%f[%A]") or low:find("%f[%a]ended%f[%A]") or low:find("%f[%a]expired%f[%A]") then return nil end
+    elseif key == "wardenask" then
+        if low:find("asks to join", 1, true) then return key end
+        if low:find("took you off", 1, true) or low:find("removed", 1, true) or low:find("approved", 1, true) then return nil end
+    elseif key == "escort" then
+        if low:find("needs an escort", 1, true) then return key end
+        if low:find("arrived", 1, true) or low:find("nothing counts", 1, true) or low:find("failed", 1, true) then return nil end
+    elseif key == "drill" then
+        if low:find("duel night", 1, true) then return nil end
+    end
     return key
 end
 -- Is the line of a core alert on? Every line is on until the member turns it off.

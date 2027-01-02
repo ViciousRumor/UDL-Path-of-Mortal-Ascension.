@@ -74,8 +74,11 @@ function ns.skinAccentText(ui) return ui and ns.ACCENTS_TEXT[ui.accent or "Theme
 
 -- The skin with the member's own choices worked in. on: the Look choices feature switch. Off: the skin as it comes.
 -- What an older version saved for another skin (skin, skinRed) is not read.
+function ns.skinChoice(ui, field)
+    return type(ui) ~= "table" or ui[field] ~= false
+end
 function ns.skinOf(ui, on)
-    ui = on ~= false and ui or {}
+    ui = on ~= false and type(ui) == "table" and ui or {}
     local base = ns.SKINS.Modern
     local scale = (tonumber(ui.skinCorner) or 100) / 100
     local function size(v) v = math.floor(v * scale + .5); return v >= 2 and v or 0 end

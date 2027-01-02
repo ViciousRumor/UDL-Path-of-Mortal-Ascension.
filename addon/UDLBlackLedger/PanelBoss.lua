@@ -231,7 +231,7 @@ function G.bbNext(q, place, boss)
     if q.at > #q.list then q.said = G.bbQuizPay(place, boss, q.right, #q.list) end
 end
 function G.bbQuizPay(place, boss, right, of)
-    if right < of then return "All three right pays Souls. Try again any time" end
+    if right < of then return (G.soulsOn() and "All three right pays Souls. " or "") .. "Try again any time" end
     if ns.quizDone(db, place, boss) then return "You were already paid for this boss" end
     if not G.soulsOn() then return "All three right" end
     if ns.pvePaid(db, ns.QUIZ_PAY, G.serverNow()) >= ns.pveNum(db, "quizday") then return "Today's quizzes are paid. " .. ns.backAt(G.serverNow()) end   -- 0.268.0 (Decide 275)
@@ -265,7 +265,7 @@ function G.bbCardRows(place, boss, go)
         click(#list == 0 and "Notebook: no lines yet" or "Notebook: " .. ns.plural(#list, "line"), function() G.bbNotesBox(place, boss) end)
     end
     if G.bbOn("bossquiz") and ns.quizReady(db, place, boss) then
-        local souls = ns.pveNum(db, "quizsouls")
+        local souls = G.soulsOn() and ns.pveNum(db, "quizsouls") or 0
         click(ns.quizDone(db, place, boss) and "Quiz: paid" or souls > 0 and "Quiz: three questions, " .. ns.plural(souls, "Soul") or "Quiz: three questions", function() G.bbQuizBox(place, boss) end)
     end
     return out

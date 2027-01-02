@@ -1549,7 +1549,7 @@ function G.buildSettings()
     G.settingButton(tr4, 300, 90, "Narrower", function() local u = G.trackerUi(); G.clearTrackerOpt("width"); u.trackerWidth = G.clamp(u.trackerWidth - 20, 160, 420); G.drawTrackers() end)
     G.settingButton(tr4, 394, 90, "Wider", function() local u = G.trackerUi(); G.clearTrackerOpt("width"); u.trackerWidth = G.clamp(u.trackerWidth + 20, 160, 420); G.drawTrackers() end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[tr4]:SetText(("Tracker width: %d"):format(G.trackerUi().trackerWidth)) end
-    G.settingSlide(tr4, {name = "Width", from = 160, to = 420, step = 20, show = tostring, get = function() return G.trackerUi().trackerWidth end, set = function(v) local u = G.trackerUi(); G.clearTrackerOpt("width"); u.trackerWidth = v; G.drawTrackers() end})
+    G.settingSlide(tr4, {name = "Width", from = 160, to = 420, step = 10, show = tostring, get = function() return G.trackerUi().trackerWidth end, set = function(v) local u = G.trackerUi(); G.clearTrackerOpt("width"); u.trackerWidth = v; G.drawTrackers() end})
     G.settingChoice("Tracker rows", "Cards", function() local u = G.trackerUi(); G.clearTrackerOpt("cards"); u.trackerCards = not u.trackerCards; G.drawTrackers() end,
         function() return "Names in a tracker: each on its own card, or plain lines", G.trackerUi().trackerCards and "Cards" or "Lines" end)
     G.settingChoice("Lock trackers", "Off", function() local u = G.trackerUi(); u.trackerLocked = not u.trackerLocked; if G.drawTrackers then G.drawTrackers() end end,
@@ -1586,7 +1586,10 @@ function G.buildSettings()
     G.settingChoice("Last session", "On", function() ui().sessionSummary = ui().sessionSummary == false end,
         function() return "At login, a line on what you did last time", G.switchWord(ui().sessionSummary ~= false) end)
     G.settingBanner("calls", "Calls to arms", "On", function() ui().callAlerts = ui().callAlerts == false end,
-        function() return "An alert when a guildmate calls for help", G.switchWord(ui().callAlerts ~= false) end)
+        function()
+            local note = ui().notices.calls == false and "Mid-screen banner when a guildmate calls for help (muted in Notices)" or "Mid-screen banner when a guildmate calls for help"
+            return note, G.switchWord(ui().callAlerts ~= false)
+        end)
 
     G.settingBanner("hunger", "Hunger banner", nil, nil, function() return "The color when Myrkul's Hunger begins" end)
     G.settingBanner("defend", "Defend banner", nil, nil, function() return "The color when a keep or outpost of ours is attacked" end)
@@ -1638,7 +1641,7 @@ function G.buildSettings()
     G.kosSettings(ui)
     G.settingRow("Souls of the Slain", true)
     G.settingChoice("Souls", "On", function() ui().soulsOff = not ui().soulsOff end,
-        function() return "Soul rarity, kill combos, Bloodrush, Revenants and Myrkul's Hunger", G.switchWord(ui().soulsOff ~= true) end)
+        function() return "Earn Souls from kills and rewards. Feature switches hides the screen, trackers and cap alert", G.switchWord(ui().soulsOff ~= true) end)
     G.settingChoice("Soul sounds", "On", function() ui().soulSounds = ui().soulSounds == false end,
         function() return "Stings for rare souls, Bloodrush, Revenants and the Hunger", G.switchWord(ui().soulSounds ~= false) end)
     G.settingChoice("Heartbeat", "Heartbeat: Soft", function() G.cycleHeart() end,
@@ -1692,8 +1695,7 @@ function G.buildSettings()
         function() return "Opens Home when you enter the game, if something waits for you", G.switchWord(ui().openOnLogin) end)
     G.settingChoice("Size and place", "Reset window", function()
         ui().scale, ui().point = 1, nil
-        frame:ClearAllPoints()
-        frame:SetPoint("CENTER")
+        if G.restoreWindowPoint then G.restoreWindowPoint() else frame:ClearAllPoints(); frame:SetPoint("CENTER") end
         return "The window is back in the middle at its first size."
     end, function() return "Size and place", nil end)
     local askedOrder, untilTime
@@ -1709,7 +1711,11 @@ function G.buildSettings()
         ui().order = {}
         return "All menus are in alphabetical order."
     end, function() return "Menu order" end)
-    G.settingChoice("Simple mode", "Off", function() ns.setFeature(ui(), "starter", not G.featureOn("starter")) end,
+    G.settingChoice("Simple mode", "Off", function()
+        ns.setFeature(ui(), "starter", not G.featureOn("starter"))
+        if G.featureCardsBack then G.featureCardsBack() end
+        if G.applyFeatureCards then pcall(G.applyFeatureCards) end
+    end,
         function() return "Shows about ten screens. Turn off to see all", G.switchWord(G.featureOn("starter")) end)
 
     G.buildKeySettings()
@@ -1737,10 +1743,10 @@ function G.buildSettings()
     G.settingButton(rc, 394, 90, "Corners +", function() ui().skinCorner = G.clamp((tonumber(ui().skinCorner) or 100) + 25, 50, 150); G.lookRedraw() end)
     G.settingRefresh[#G.settingRefresh+1] = function() G.settingLabels[rc]:SetText(("Corner size: %d%%"):format(tonumber(ui().skinCorner) or 100)) end
     G.settingSlide(rc, {name = "Corner size", from = 50, to = 150, step = 25, show = function(v) return v .. " percent" end, get = function() return tonumber(ui().skinCorner) or 100 end, set = function(v) ui().skinCorner = v; G.lookRedraw() end})
-    G.settingChoice("Shadow", "On", function() ui().skinShadow = not G.lookNow().shadow; G.lookRedraw() end,
-        function() return "Shadow under the window and trackers", G.switchWord(G.lookNow().shadow) end)
-    G.settingChoice("Section cards", "On", function() ui().skinCards = not G.lookNow().cards; G.lookRedraw() end,
-        function() return "Each section of a screen on its own card", G.switchWord(G.lookNow().cards) end)
+    G.settingChoice("Shadow", "On", function() ui().skinShadow = not (ui().skinShadow ~= false); G.lookRedraw() end,
+        function() return "Shadow under the window and trackers", G.switchWord(ui().skinShadow ~= false) end)
+    G.settingChoice("Section cards", "On", function() ui().skinCards = not (ui().skinCards ~= false); G.lookRedraw() end,
+        function() return "Each section of a screen on its own card", G.switchWord(ui().skinCards ~= false) end)
     G.settingChoice("Motion", "On", function() ui().skinMotion = not (ui().skinMotion ~= false); G.lookRedraw() end,
         function() return "Motion: windows fade in, the splash slides, counts pulse", G.switchWord(ui().skinMotion ~= false) end)
     G.settingChoice("Icons", "Icons: drawn", function() ui().skinIcons = not (ui().skinIcons ~= false); G.lookRedraw() end,
@@ -1839,7 +1845,7 @@ function G.buildSettings()
     G.settingChoice("Quiet", "Off", function() ui().quietInInstances = not ui().quietInInstances end,
         function() return "No notices in dungeons, raids, battlegrounds", G.switchWord(ui().quietInInstances) end)
     G.settingChoice("Big alerts", "Off", function() ui().bigAlerts = not ui().bigAlerts end,
-        function() return "Flash important notices mid-screen", G.switchWord(ui().bigAlerts) end)
+        function() return "Flash important notices mid-screen (Calls to arms uses its own switch)", G.switchWord(ui().bigAlerts) end)
     G.noticeButtons = {}
     -- 0.246.0: records are chat lines with one switch, so they stand with the switches above, not among the rows of four.
     local kinds = {"records"}
@@ -1985,12 +1991,24 @@ function G.buildSettings()
         status:SetText(why)
     end)
     local wipeLabel, rWipe = G.settingRow("Clear practice records")
+    local wipePrompt = "Click Clear practice again to wipe every practice record. Real records stay."
     local wipeButton = G.settingButton(rWipe, 300, 150, "Clear practice", function()
-        if not G.wipeArmed then G.wipeArmed = true; status:SetText("Click Clear practice again to wipe every practice record. Real records stay."); return end
-        G.wipeArmed = nil
+        if not G.wipeArmed or time() > (G.wipeUntil or 0) or status:GetText() ~= wipePrompt then
+            G.wipeArmed, G.wipeUntil = true, time() + 15
+            status:SetText(wipePrompt)
+            return wipePrompt
+        end
+        G.wipeArmed, G.wipeUntil = nil, nil
         local _, why = G.resetPractice()
         status:SetText(why)
+        return why
     end)
+    if views.settings and views.settings.HookScript then
+        views.settings:HookScript("OnHide", function() G.wipeArmed, G.wipeUntil = nil, nil end)
+    end
+    if frame and frame.HookScript then
+        frame:HookScript("OnHide", function() G.wipeArmed, G.wipeUntil = nil, nil end)
+    end
     -- 0.108.0: the practice world. An enemy to see, kill and be killed by. The practice guildmate acts by itself.
     local worldLabel, rWorld = G.settingRow("Practice enemy")
     local function world(fn) return function() if not G.practice then status:SetText("Start practice first."); return end local _, why = fn(); status:SetText(tostring(why)) end end

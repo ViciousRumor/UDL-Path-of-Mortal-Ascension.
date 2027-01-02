@@ -17,9 +17,21 @@ local function guildLow(g) return trim(tostring(g or ""):gsub("[<>]", "")):lower
 local function whole(n) return type(n) == "number" and n == math.floor(n) end
 
 function ns.gbShares(ui) local n = ui and tonumber(ui.gbShares) or 10; for _, s in ipairs(ns.GB_SHARES) do if s == n then return s end end return 10 end
+function ns.quickGoldValid(value)
+    local n = tonumber(value)
+    if not (n and whole(n) and n >= 1 and n <= ns.BOUNTY_MAX_GOLD) then
+        return nil, ("Enter a whole number from 1 to %d gold"):format(ns.BOUNTY_MAX_GOLD)
+    end
+    return n
+end
+function ns.setQuickGold(ui, value)
+    local n, err = ns.quickGoldValid(value)
+    if not n then return nil, err end
+    if type(ui) == "table" then ui.quickGold = n end
+    return n
+end
 function ns.quickGold(ui)
-    local n = ui and tonumber(ui.quickGold)
-    return n and whole(n) and n >= 1 and n <= ns.BOUNTY_MAX_GOLD and n or 5
+    return ns.quickGoldValid(ui and ui.quickGold) or 5
 end
 function ns.gbBook(db) db.guildBounties = type(db.guildBounties) == "table" and db.guildBounties or {}; return db.guildBounties end
 function ns.gbLeast(shares) return math.max(ns.GB_MIN, shares) end

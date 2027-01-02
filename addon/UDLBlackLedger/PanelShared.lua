@@ -1683,6 +1683,12 @@ function G.applyFeatureCards()
             end
         end
     end
+    if db and db.ui and not G.featureOn("sightings") and (db.ui.tracked or G.trackArrow or db.ui.trackPin) then
+        if G.trackStop then pcall(G.trackStop) end
+        if not G.practice and G.trackUnpin then pcall(G.trackUnpin) end
+        db.ui.tracked, db.ui.trackedAt = nil, nil
+    end
+    if db and db.ui and not G.featureOn("databar") and G.ezData then G.ezData.text = "" end
     pcall(G.pveShut)
 end
 
@@ -1854,9 +1860,9 @@ function G.setupAsk(force)
     if not (db and db.ui) then return nil end
     if not force and not (db.ui.setupAsk and G.featureOn("setup")) then return nil end
     if G.inCombat or (InCombatLockdown and InCombatLockdown()) then
-        db.ui.setupAsk = true
-        G.setupDeferred = true
-        return nil
+        if force then G.setupDeferred = "force"
+        elseif not G.setupDeferred then G.setupDeferred = true end
+        return false, "Setup opens after combat."
     end
     -- 0.131.0: Inner Council's guild setup is offered first, when there is one.
     local guild = G.featureOn("guildsetup") and db.guildSetup and ns.readSetupText(db.guildSetup.setup)
@@ -1876,6 +1882,7 @@ function G.setupPick(key)
         else st.step = 1 end
     elseif st.step == 1 then st.focus = key; st.step = 2
     elseif st.step == 2 then
+        db.ui.startQuiet = nil
         local focus, amount, p = ns.applySetup(db.ui, st.focus, key, G.allTrackerKeys())
         st.step = 3
         st.done = ("Your pick: %s, %s. %s"):format(focus.name, amount.name,
@@ -1892,6 +1899,7 @@ end
 
 function G.setupGuild(r)
     local hands = db.ui.features and db.ui.features.handsfree
+    db.ui.startQuiet = nil
     ns.applySetupRecord(db.ui, r, G.allTrackerKeys())
     if db.ui.features.handsfree == nil then db.ui.features.handsfree = hands end   -- a new member keeps Hands-free
     db.ui.setup, db.ui.setupAsk = {guild = true, at = time()}, nil
@@ -2031,11 +2039,12 @@ end
 function G.usePastedSetup()
     local r, why = ns.readSetupText(G.exportBox:GetText())
     assert(r, why)
+    db.ui.startQuiet = nil
     ns.applySetupRecord(db.ui, r, G.allTrackerKeys())
     G.exportPop:Hide()
     if G.drawTrackers then G.drawTrackers() end
     refresh(); G.apply()
-    return "Setup " .. r.name .. " is in use: " .. #r.trackers .. " trackers."
+    return "Setup " .. r.name .. " is in use: " .. ns.plural(#r.trackers, "tracker") .. "."
 end
 
 -- Inner Council publishes this character's setup as the guild setup.
@@ -2064,6 +2073,9 @@ function G.restoreSettingsBackup()
     G.backupPick = 1
     G.defaults()
     G.saveShared()
+    if G.restoreWindowPoint then pcall(G.restoreWindowPoint) end
+    if G.syncUnitEvents then pcall(G.syncUnitEvents) end
+    if G.drawDataBar then pcall(G.drawDataBar) end
     if G.drawTrackers then G.drawTrackers() end
     refresh()
     if G.nav then G.apply() end
@@ -2142,7 +2154,15 @@ end
 function G.dndToggle(want)
     if want == "off" or want ~= "on" and tonumber(db.ui.dndUntil) and time() < db.ui.dndUntil then db.ui.dndUntil = nil; return "Alerts are back on." end
     db.ui.dndUntil = time() + 3600
-    return "Do not disturb: every alert is muted for one hour."
+    if G.bannerFrame then
+        G.bannerFrame.wait = {}
+        if db.ui.dndAlerts ~= false then G.bannerFrame:Hide() end
+    end
+    local keep = {}
+    if db.ui.dndAlerts == false then keep[#keep + 1] = "enemy alerts and notices" end
+    if db.ui.dndSounds ~= false then keep[#keep + 1] = "kill and death sounds" end
+    if #keep == 0 then return "Do not disturb: every alert is muted for one hour." end
+    return ("Do not disturb: alerts are muted for one hour (%s still play)."):format(table.concat(keep, " and "))
 end
 
 -- Profiles: one-click tracker setups, the built-in four and your own.
@@ -2169,14 +2189,23 @@ function G.profileList()
     return list
 end
 
+function G.cleanProfileName(name)
+    if not name then return "" end
+    return (tostring(name):gsub("[%c%p]", ""):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
 function G.useProfile(key)
     local p
     -- Built-in names win over old copies. Next profile can still select a copy by its own key.
-    local word = tostring(key):lower()
+    local raw = tostring(key or "")
+    local word = G.cleanProfileName(raw):lower()
+    local rawLower = raw:lower():gsub("^%s+", ""):gsub("%s+$", "")
     for _, x in ipairs(G.profileList()) do
-        if x.key == key or x.name:lower() == word or not x.custom and x.key == word then p = x; break end
+        local nameLower = x.name:lower()
+        if x.key == key or nameLower == word or nameLower == rawLower or not x.custom and (x.key == word or x.key == rawLower) then p = x; break end
     end
     assert(p, "No profile by that name. Try Hunter, Battleground, Dungeon and raid or Quiet.")
+    db.ui.startQuiet = nil
     -- 0.130.0: a setup saved by name carries its switches and hidden screens too.
     if p.setup then ns.applySetupRecord(db.ui, p.setup, G.allTrackerKeys()); db.ui.profile = p.key
     else ns.applyProfile(db.ui, p, G.allTrackerKeys()) end
@@ -2211,7 +2240,7 @@ end
 
 function G.saveProfile(name)
     local list = G.customProfiles()
-    name = name and tostring(name):gsub("[^%w ]", ""):gsub("^%s+", ""):gsub("%s+$", "") or ""
+    name = G.cleanProfileName(name)
     if name == "" then name = "Custom " .. (#list + 1) end
     local word = name:lower():gsub(" +", " ")
     for _, built in ipairs(ns.PROFILES) do
@@ -2320,6 +2349,9 @@ function G.runTest(word)
         trial.number,trial.issues=0,0
     end
     local ok, msg = pcall(t.run, G)
+    if ok and word == "alerts" and type(msg) == "string" and not msg:lower():find("banner", 1, true) then
+        msg = msg .. ". Banners only sample the last few"
+    end
     if G.playFacts and word == "quickbounty" then pcall(G.keySeen, 523, ok, msg) end
     if trial then
         trial.active,trial.ok,trial.answered=false,ok and 1 or 0,ok and type(msg)=="string" and msg~="" and 1 or 0
@@ -3232,7 +3264,20 @@ function G.undoNow()
     -- Undo restores tables in place, bypassing the usual record writers.
     ns.unfinChanged(p.db)
     ns.wantedChanged(p.db)
-    if p.setting then G.saveShared(); pcall(G.layout); pcall(G.refreshSettings); G.lookRedraw(); pcall(G.piecesDraw); pcall(G.refreshMiniBar) end
+    if p.setting then
+        G.saveShared()
+        if not db.ui.setupAsk then
+            if G.setupFrame and G.setupFrame:IsShown() then G.setupFrame:Hide() end
+            G.setupState = nil
+            if G.tourDraw then pcall(G.tourDraw) end
+        end
+        if G.restoreWindowPoint then pcall(G.restoreWindowPoint) end
+        if G.syncUnitEvents then pcall(G.syncUnitEvents) end
+        if G.featureCardsBack and G.applyFeatureCards then G.featureCardsBack(); G.applyFeatureCards() end
+        if G.drawTrackers then pcall(G.drawTrackers) end
+        if G.drawDataBar then pcall(G.drawDataBar) end
+        pcall(G.layout); pcall(G.refreshSettings); G.lookRedraw(); pcall(G.piecesDraw); pcall(G.refreshMiniBar)
+    end
     refresh()
     if G.nav and G.nav.view == p.view and evidenceKey == p.key then
         for _, b in ipairs(p.boxes) do if b[1]:GetText() == "" then b[1]:SetText(b[2]) end end
@@ -3337,7 +3382,8 @@ function G.fightTick(now)
             if left and left > 0 and left <= 15 and not (G.reminded or {})[e.id] then
                 G.reminded = G.reminded or {}
                 G.reminded[e.id] = true
-                G.alert("drill", ("%s in %s: %s"):format(e.kind, ns.plural(left, "minute"), tostring(e.title)), {subject = e.id})
+                G.alert("drill", ("%s in %s: %s"):format(e.kind, ns.plural(left, "minute"), tostring(e.title)),
+                    {subject = e.id, voice = e.kind == "Drill" and nil or ""})
             end
         end
     end
@@ -3483,9 +3529,11 @@ function G.questie()
     local ok, qdb = pcall(L.ImportModule, L, "QuestieDB")
     local okZ, zdb = pcall(L.ImportModule, L, "ZoneDB")
     if ok and type(qdb) == "table" and qdb.QueryQuestSingle and qdb.QueryNPCSingle and type(qdb.QuestPointers) == "table" then
+        ns.otherCall("questie", function() return true end)
         G.questieMods = {q = qdb, z = okZ and type(zdb) == "table" and zdb or nil}
         return G.questieMods
     end
+    ns.otherCall("questie", function() return false end)
     return nil
 end
 
@@ -4017,14 +4065,15 @@ function G.vcSay(line, force)
         if not G.featureOn("myrkulvoice") then return false end
         if G.vc.core[line] and not ns.voiceCoreOn(db.ui, line) then return false end
         -- Two lines never talk over each other. The text alert of the second one still shows.
-        if G.vc.at and time() - G.vc.at < 2 and G.vc.line ~= line then return true end
+        if G.vc.at and time() - G.vc.at < 2 then return true end
     end
     if not PlaySoundFile then G.can.voice = "missing"; return false end
     for _, f in ipairs(ns.voiceFiles(db.ui, line)) do
         local ok, played = pcall(PlaySoundFile, f.file, f.channel)
         if G.helperTrial and G.helperTrial.active then G.helperTrial.sound=ok and played and 1 or 2 end
         if ok and played then
-            G.can.voice, G.vc.line, G.vc.at = "played", line, time()
+            G.can.voice = "played"
+            if not force then G.vc.line, G.vc.at = line, time() end
             return true
         end
     end
@@ -6081,6 +6130,7 @@ function G.settingButton(row, x, width, text, fn)
         -- 0.249.0: a setting that refuses says why at the foot of the window.
         local ok, why = pcall(G.undoRun, text, fn, "setting")
         if ok then G.saveShared() end
+        if ok and db and db.ui and G.featureCardsBack and G.applyFeatureCards then G.featureCardsBack(); G.applyFeatureCards() end
         G.layout(); G.refreshSettings()
         if not ok then status:SetText(safeText(ns.plainError(why) or ""))
         -- 0.266.1: a button that changes nothing you can see answers in one line at the foot.
@@ -6118,7 +6168,26 @@ function G.settingBanner(kind, text, buttonText, fn, show)
     return b
 end
 function G.tryNotice(kind)
-    G.notice(kind, "|cffbb9a6eBlack Ledger:|r Sample: " .. G.NOTICE_NAMES[kind])
+    local text = "|cffbb9a6eBlack Ledger:|r Sample: " .. G.NOTICE_NAMES[kind]
+    if kind == "calls" then
+        local fired = false
+        local origBig = G.bigAlert
+        if origBig then
+            G.bigAlert = function(...) fired = true; return origBig(...) end
+        end
+        G.vcCall = true
+        local ok, err = pcall(G.notice, kind, text)
+        G.vcCall = nil
+        if origBig then G.bigAlert = origBig end
+        if not ok then error(err, 0) end
+        if not fired and db and db.ui and db.ui.notices and db.ui.notices.calls ~= false
+            and db.ui.callAlerts ~= false and not (G.hushed and G.hushed())
+            and not (db.ui.quietInInstances and (G.safeBool and G.safeBool(IsInInstance) or IsInInstance and select(1, IsInInstance()))) then
+            pcall(G.bigAlert, text, ns.lookColor(db.ui, "calls"))
+        end
+        return
+    end
+    G.notice(kind, text)
 end
 
 function G.clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
@@ -6186,7 +6255,20 @@ function G.buildFoundationSettings(ui)
     local at
     for _, f in ipairs(G.switchOrder()) do
         if at ~= f.udlPart then at = f.udlPart; G.settingRow("|cffd8c5a7" .. at .. "|r") end
-        if not f.practice and not f.head then G.settingChoice(f.name, "On", function() ns.setFeature(ui(), f.key, not ns.featureOn(ui(), f.key)); refresh() end,
+        if not f.practice and not f.head then G.settingChoice(f.name, "On", function()
+            ns.setFeature(ui(), f.key, not ns.featureOn(ui(), f.key))
+            if f.key == "sightings" and not ns.featureOn(ui(), "sightings") then
+                if G.trackStop then pcall(G.trackStop) end
+                if not G.practice and G.trackUnpin then pcall(G.trackUnpin) end
+                ui().tracked, ui().trackedAt = nil, nil
+            elseif f.key == "souls" and ns.featureOn(ui(), "souls") and G.soulTick then
+                pcall(G.soulTick)
+            elseif f.key == "databar" and G.drawDataBar then
+                pcall(G.drawDataBar)
+            end
+            if G.drawTrackers then pcall(G.drawTrackers) end
+            refresh()
+        end,
             function()
                 -- 0.119.0: a merged switch says where it went. Its button sets the kept switch.
                 local host = ns.switchHost(ui(), f.key)
@@ -6278,9 +6360,19 @@ end
 -- The banner in the member's own place and size. False: the game's own warning line is used.
 function G.ownBanner(text, color, again)
     local ui = db and db.ui
-    if not (ui and ns.featureOn(ui, "alertlook")) then return false end
+    if not (ui and ns.featureOn(ui, "alertlook")) then
+        if G.bannerFrame then G.bannerFrame.wait = {}; G.bannerFrame.shows = (G.bannerFrame.shows or 0) + 1; G.bannerFrame:Hide() end
+        return false
+    end
     local place = ns.pickOf(ns.BANNER_PLACES, ui.bannerPlace)
-    if not (place and place.point) then return false end
+    if not (place and place.point) then
+        if G.bannerFrame then G.bannerFrame.wait = {}; G.bannerFrame.shows = (G.bannerFrame.shows or 0) + 1; G.bannerFrame:Hide() end
+        return false
+    end
+    if again and ((G.hushed and G.hushed()) or (tonumber(ui.dndUntil) and time() < ui.dndUntil and ui.dndAlerts ~= false)) then
+        if G.bannerFrame then G.bannerFrame.wait = {}; G.bannerFrame.shows = (G.bannerFrame.shows or 0) + 1; G.bannerFrame:Hide() end
+        return false
+    end
     local f = G.bannerFrame
     -- 0.256.0: a banner stays 2 seconds. The next ones wait their turn, in the order they came.
     local now = GetTime and GetTime() or 0
@@ -6314,6 +6406,11 @@ function G.ownBanner(text, color, again)
     if C_Timer and C_Timer.After then
         C_Timer.After(G.BANNER_STAYS, function()
             if f.shows ~= mine then return end
+            if (G.hushed and G.hushed()) or (db and db.ui and tonumber(db.ui.dndUntil) and time() < db.ui.dndUntil and db.ui.dndAlerts ~= false) then
+                f.wait = {}
+                f:Hide()
+                return
+            end
             local nextOne = table.remove(f.wait, 1)
             if nextOne then G.ownBanner(nextOne[1], nextOne[2], true) end
         end)
@@ -6325,16 +6422,35 @@ end
 function G.alertMenuRows()
     local ui = db.ui
     local function flip(field) return function(c) c[field] = not c[field] end end
+    local function soundName(c, key)
+        if ns.featureOn(ui, "alertlook") then return ns.alertSoundName(ui, key) end
+        if not c.sound then return "No sound" end
+        local first = ns.pickOf(ns.ALERT_SOUNDS, (ns.ALERT_BY[key] or {}).sound)
+        return "Its own" .. (first and (": " .. first.name) or "")
+    end
+    local function soundNext(c, key)
+        if ns.featureOn(ui, "alertlook") then
+            local s = ns.alertSoundNext(ui, key)
+            if s then G.playSound(s) end
+            return
+        end
+        c.sound = not c.sound
+        if c.sound then G.playSound((ns.ALERT_BY[key] or {}).sound or "rush") end
+    end
     return {
         {"How it shows", function(_, key) return ns.levelsOn(ui) and ns.alertLevel(ui, key) or (ns.alertConf(ui, key).on and "On" or "Off") end,
             function(_, key) ns.setAlertLevel(ui, key, ns.nextLevel(ns.alertLevel(ui, key), not ns.levelsOn(ui))) end},
-        {"Sound", function(_, key) return ns.alertSoundName(ui, key) end,
-            function(_, key) local s = ns.alertSoundNext(ui, key); if s then G.playSound(s) end end},
+        {"Sound", soundName, soundNext},
         {"Myrkul's spoken line", function(c, key) return not (ns.VOICE[key] or key == "wraithwalk") and "None recorded" or c.voice ~= false and "On" or "Off" end,
             function(c, key) if not (ns.VOICE[key] or key == "wraithwalk") then return end; c.voice = c.voice == false end},
         {"Banner", function(c) return c.banner and "On" or "Off" end, flip("banner")},
-        {"Banner color", function(c) return (ns.pickOf(ns.ALERT_COLORS, c.color) or ns.ALERT_COLORS[1]).name end,
-            function(c) c.color = ns.nextPick(ns.ALERT_COLORS, c.color or "game") end},
+        {"Banner color", function(c)
+            local pick = ns.featureOn(ui, "alertlook") and c.color or "game"
+            return (ns.pickOf(ns.ALERT_COLORS, pick) or ns.ALERT_COLORS[1]).name
+        end, function(c)
+            if not ns.featureOn(ui, "alertlook") then return end
+            c.color = ns.nextPick(ns.ALERT_COLORS, c.color or "game")
+        end},
         {"Chat line", function(c) return c.chat and "On" or "Off" end, flip("chat")},
         {"Read aloud by the game", function(c) return c.speech and "On" or "Off" end, flip("speech")},
         {"Seconds before it may repeat", function(c) return tostring(tonumber(c.cd) or 0) end, function(c) c.cd = G.cycle(ns.ALERT_COOLDOWNS, c.cd) end},
@@ -6351,6 +6467,9 @@ function G.alertMenuDraw()
     local hasVoice = (ns.VOICE[m.key] or m.key == "wraithwalk") and true or false
     if m.rows[3].SetEnabled then m.rows[3]:SetEnabled(hasVoice) end
     if m.rows[3].SetAlpha then m.rows[3]:SetAlpha(hasVoice and 1 or .5) end
+    local lookOn = ns.featureOn(db.ui, "alertlook")
+    if m.rows[5].SetEnabled then m.rows[5]:SetEnabled(lookOn) end
+    if m.rows[5].SetAlpha then m.rows[5]:SetAlpha(lookOn and 1 or .5) end
     local color = ns.alertColor(db.ui, m.key) or ns.ALERT_COLORS[4].rgb
     local quiet = ns.alertLevel(db.ui, m.key) ~= "Full"
     m.preview:SetText((quiet or not c.banner) and "No banner is shown" or "Its banner looks like this")
@@ -6418,7 +6537,13 @@ function G.alertCmd(rest)
     if want == "reset" then return G.resetAlerts() end
     if want ~= "" then
         for _, a in ipairs(ns.ALERTS) do
-            if a.key == want or a.name:lower():find(want, 1, true) then G.showAlertOptions(a.key); return a.name .. ": its choices are open" end
+            if a.key == want then G.showAlertOptions(a.key); return a.name .. ": its choices are open" end
+        end
+        for _, a in ipairs(ns.ALERTS) do
+            if a.name:lower() == want then G.showAlertOptions(a.key); return a.name .. ": its choices are open" end
+        end
+        for _, a in ipairs(ns.ALERTS) do
+            if a.name:lower():find(want, 1, true) then G.showAlertOptions(a.key); return a.name .. ": its choices are open" end
         end
         return "No alert is called that. Settings, Alert center lists them all"
     end
@@ -6449,7 +6574,14 @@ function G.buildAlertCenter(ui)
         function() return "Alerts go to chat only in dungeons and raids", G.switchWord(ui().alertHoldInstance == true) end)
     -- 0.132.0: where the banner sits and its size, a sample, and one Reset for every alert.
     local _, rBan = G.settingRow("Alert banner")
-    local bPlace = G.settingButton(rBan, 186, 140, "The game's own", function() ui().bannerPlace = ns.nextPick(ns.BANNER_PLACES, ui().bannerPlace or "game") end)
+    local bPlace = G.settingButton(rBan, 186, 140, "The game's own", function()
+        ui().bannerPlace = ns.nextPick(ns.BANNER_PLACES, ui().bannerPlace or "game")
+        if (ui().bannerPlace or "game") == "game" and G.bannerFrame then
+            G.bannerFrame.wait = {}
+            G.bannerFrame.shows = (G.bannerFrame.shows or 0) + 1
+            G.bannerFrame:Hide()
+        end
+    end)
     local bSize = G.settingButton(rBan, 328, 80, "Normal", function()
         -- The game's own line has one size, so a size moves the banner to the top.
         if (ui().bannerPlace or "game") == "game" then ui().bannerPlace = "top" end
@@ -6579,8 +6711,9 @@ function G.onCombat(starting)
             if db.ui.hideInCombat then G.openWindow() end
         end
         if G.setupDeferred then
+            local forced = G.setupDeferred == "force"
             G.setupDeferred = nil
-            if db.ui.setupAsk then pcall(G.setupAsk) end
+            if forced or db.ui.setupAsk then pcall(G.setupAsk, forced) end
         end
     end
 end
@@ -7036,7 +7169,8 @@ function G.makeDataBar()
         icon = "Interface\\AddOns\\UDLBlackLedger\\Media\\Emblem64.tga",
         OnClick = function(_, mouse) G.onLauncherClick(mouse) end,
         OnTooltipShow = function(tt) G.launcherTooltip(tt) end})
-    if ok and type(data) == "table" then G.ezData = data end
+    if ok and type(data) == "table" then G.ezData = data
+    else ns.otherCall("databar", function() return false end) end
     return G.ezData ~= nil
 end
 
@@ -7500,6 +7634,7 @@ function G.practiceGiveBack(P)
         for k, v in pairs(P.real.ldbIcon) do ui.ldbIcon[k] = v end
     end
     pcall(G.restoreWindowPoint)
+    if G.syncUnitEvents then pcall(G.syncUnitEvents) end
     pcall(G.fontObjects)
     pcall(G.paletteSync)
     for _, key in ipairs(ns.PRACTICE_MEMORY) do G[key] = P.real.memory[key] end
@@ -7509,6 +7644,7 @@ function G.practiceGiveBack(P)
     for key in pairs(P.real.open) do G[key]:Show() end
     if P.real.open.companyBox then pcall(G.companyDraw) end
     if P.real.open.groupFrame then pcall(G.groupDraw) end
+    if P.real.open.setupFrame and G.setupState then pcall(G.setupDraw) end
     -- What practice enemies and guildmates left on the screen goes with them.
     for name in pairs(G.gm and G.gm.members or {}) do if not P.real.onMap[name] then G.gm.setMember(name, nil) end end
     G.intelList, G.intelLast = nil, nil
@@ -8604,6 +8740,7 @@ end
 
 -- The flood limit (0.139.0): true when a line may show now. What may not waits in /bl more.
 function G.floodOK(text, urgent)
+    if type(text) ~= "string" or text == "" then return true end
     if not (db and db.ui and G.flood) or not G.featureOn("flood") then return true end
     return ns.floodPass(G.flood, text, time(), ns.floodLimit(db.ui), urgent)
 end
@@ -8614,8 +8751,13 @@ function G.floodTick()
 end
 
 function G.floodMore()
+    local wasNew = G.flood and G.flood.new
     local lines, left = ns.floodTake(G.flood, 20)
     if #lines == 0 then return "No lines are waiting" end
+    if left > 0 and wasNew and G.flood and G.flood.new == wasNew then
+        G.flood.new = math.max(0, wasNew - #lines)
+        if G.flood.new == 0 then G.flood.since = nil end
+    end
     for _, line in ipairs(lines) do print(line) end
     return left > 0 and (left .. " more. Type /bl more again") or "That was all of them"
 end

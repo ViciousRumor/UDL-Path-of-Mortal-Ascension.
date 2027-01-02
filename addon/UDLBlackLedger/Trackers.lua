@@ -1015,6 +1015,8 @@ function G.trackerUi()
             if type(s) ~= "table" then
                 s = {shown = t.default == true}
                 ui.trackers[t.key] = s
+            elseif s.shown == nil then
+                s.shown = t.default == true
             end
             s.slot = s.slot or i
         end
@@ -1023,9 +1025,11 @@ function G.trackerUi()
     -- A new install starts on the Quiet profile (Decide row 142). The others stay one click away in Settings, Profiles.
     if ui.startQuiet then
         ui.startQuiet = nil
-        local keys = {}
-        for _, t in ipairs(G.TRACKERS) do keys[#keys+1] = t.key end
-        ns.applyProfile(ui, ns.PROFILE_BY.quiet, keys)
+        if (ui.profile == nil or ui.profile == "quiet") and not ui.setup then
+            local keys = {}
+            for _, t in ipairs(G.TRACKERS) do keys[#keys+1] = t.key end
+            ns.applyProfile(ui, ns.PROFILE_BY.quiet, keys)
+        end
     end
     ns.mergeParts(ui)
     return ui

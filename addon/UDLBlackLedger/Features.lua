@@ -22,9 +22,9 @@ ns.TRACKER_MERGES = {dungeon = "run", wanted = "pvp", leaders = "hunt", marking 
     phylactery = "souls", lastword = "souls", bloodmoon = "war"}
 ns.TRACKER_MERGE_ORDER = {"dungeon", "wanted", "leaders", "marking", "intelalert", "ferry", "phylactery", "lastword", "bloodmoon"}
 function ns.partsMerged(ui)
-    local v = ui and type(ui.features) == "table" and ui.features.partmerge
-    if v == nil then return true end
-    return v == true
+    local f = ui and ui.features
+    if type(f) ~= "table" or f.partmerge == nil then return true end
+    return f.partmerge == true
 end
 function ns.switchHost(ui, key)
     if ns.SWITCH_MERGES[key] and ns.partsMerged(ui) then return ns.SWITCH_MERGES[key] end
@@ -127,7 +127,7 @@ function ns.setFeature(ui, key, on)
     ui.features[key] = on and true or false
 end
 
-ns.addFeature({key = "souls", name = "Souls of the Slain", line = "Soul rarity, kill combos, Bloodrush, Revenants and Myrkul's Hunger", group = "PvP",
+ns.addFeature({key = "souls", name = "Souls of the Slain", line = "Shows or hides the Souls screen, trackers and cap alert. PvP > Souls controls earning", group = "PvP",
     cards = {"souls"}, trackers = {"souls", "fights", "ferry"}})
 ns.addFeature({key = "warfront", name = "War fronts", line = "Overlord's fronts, keeps and outposts. A guildmate's Defend alert comes without it", group = "PvP",
     cards = {"warfront"}, trackers = {"defend"}})
@@ -262,7 +262,7 @@ end
 function ns.alertSoundName(ui, key)
     local c, def = ns.alertConf(ui, key), ns.ALERT_BY[key]
     if not c.sound then return "No sound" end
-    local own = ns.pickOf(ns.ALERT_SOUNDS, c.snd)
+    local own = ns.featureOn(ui, "alertlook") and ns.pickOf(ns.ALERT_SOUNDS, c.snd)
     if own then return own.name end
     local first = ns.pickOf(ns.ALERT_SOUNDS, def and def.sound)
     return "Its own" .. (first and (": " .. first.name) or "")
@@ -271,10 +271,11 @@ end
 function ns.alertSoundNext(ui, key)
     local c = ns.alertConf(ui, key)
     if not c.sound then c.sound, c.snd, c.voice = true, nil, true
+    elseif not ns.featureOn(ui, "alertlook") then c.sound, c.snd = false, nil
     elseif not ns.pickOf(ns.ALERT_SOUNDS, c.snd) then c.snd, c.voice = ns.ALERT_SOUNDS[1].key, false
     elseif c.snd == ns.ALERT_SOUNDS[#ns.ALERT_SOUNDS].key then c.sound, c.snd = false, nil
     else c.snd = nextPick(ns.ALERT_SOUNDS, c.snd) end
-    return c.sound and (c.snd or (ns.ALERT_BY[key] or {}).sound) or nil
+    return c.sound and (ns.alertSound(ui, key) or (ns.ALERT_BY[key] or {}).sound) or nil
 end
 -- 0.134.0: the older banners and chat notices have a color of their own too, and the notices a sound.
 -- Saved as ui.looks[kind] = {color, snd}. snd "none" is silent. Nothing saved follows the Notices settings.
@@ -461,6 +462,7 @@ function ns.applyProfile(ui, p, allKeys)
     end
     ui.pvpQuiet = p.quietPvp == true
     ui.profile = p.key
+    ui.startQuiet = nil
 end
 
 -- First-time setup (0.129.0, overhaul stage 5): two questions pick a profile. Nothing else is asked.
@@ -1029,7 +1031,7 @@ ns.addAlert({key = "avoid", name = "A player to avoid is near you", feature = "r
 ns.addAlert({key = "firstweek", name = "Your first week's goal is done", feature = "leftout", group = "Guild life", sound = "legendary", cooldown = 0})
 ns.addAlert({key = "sermon", name = "Your line is next in a Sermon", feature = "recruitmeet", group = "Guild life", sound = "heartbeat", cooldown = 0})
 ns.addAlert({key = "leftout", name = "A new member has not played with a guildmate", feature = "leftout", group = "Guild life", sound = "horn", cooldown = 0})
-ns.addAlert({key = "leadercall", name = "Leader calls", feature = "leadcalls", group = "Guild life", sound = "horn", cooldown = 0, banner = false})
+ns.addAlert({key = "leadercall", name = "Leader calls", summaryOff = "Sound and chat off", summaryNote = "Leader calls switch controls the large call frame", feature = "leadcalls", group = "Guild life", sound = "horn", cooldown = 0, banner = false})
 ns.addAlert({key = "riseready", name = "Everyone is back at their body", feature = "risetogether", group = "PvP", sound = "horn", cooldown = 0})
 ns.addAlert({key = "riseliving", name = "Guildmates near you rise together", feature = "risetogether", group = "PvP", sound = "horn", cooldown = 0})
 ns.addAlert({key = "strike", name = "A strike is called, moved or called off", feature = "strike", group = "PvP", sound = "legendary", cooldown = 0})
@@ -1089,12 +1091,13 @@ ns.addAlert({key = "test", name = "Test alerts", group = "General", sound = "rus
 
 -- 0.161.0: what an alert does now, in one line for its row in the alert center.
 function ns.alertSummary(ui, key)
-    local c, level = ns.alertConf(ui, key), ns.alertLevel(ui, key)
-    if level == "Off" then return "Nothing shows" end
+    local c, level, def = ns.alertConf(ui, key), ns.alertLevel(ui, key), ns.ALERT_BY[key]
+    local note = def and def.summaryNote and (" (" .. def.summaryNote .. ")") or ""
+    if level == "Off" then return (def and def.summaryOff or "Nothing shows") .. note end
     local parts = {}
     if level ~= "Quiet" then
         if c.sound then
-            local own, def = ns.pickOf(ns.ALERT_SOUNDS, c.snd), ns.ALERT_BY[key]
+            local own = ns.pickOf(ns.ALERT_SOUNDS, ns.alertSound(ui, key))
             own = own or ns.pickOf(ns.ALERT_SOUNDS, def and def.sound)
             parts[1] = own and ("Sound: " .. own.name) or "Its own sound"
         end
@@ -1102,6 +1105,6 @@ function ns.alertSummary(ui, key)
     end
     if c.chat then parts[#parts+1] = "chat line" end
     if c.speech and level ~= "Quiet" then parts[#parts+1] = "read aloud" end
-    if #parts == 0 then return "Nothing shows" end
-    return (table.concat(parts, ", "):gsub("^%l", string.upper))
+    if #parts == 0 then return (def and def.summaryOff or "Nothing shows") .. note end
+    return (table.concat(parts, ", "):gsub("^%l", string.upper)) .. note
 end

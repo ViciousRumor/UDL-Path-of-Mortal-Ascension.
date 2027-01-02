@@ -629,6 +629,7 @@ function G.stSections()
 end
 function G.stGo(group, pill)
     G.stAt = {group = group, pill = pill or 1}
+    G.wipeArmed, G.wipeUntil = nil, nil
     if G.stMenu then G.stMenu:Hide() end
     G.settingsScrollTo(0)
     G.layout()
@@ -644,6 +645,7 @@ end
 function G.stGoto(text)
     local g, p = G.stFind(text)
     if g then G.stAt = {group = g, pill = p} end
+    G.wipeArmed, G.wipeUntil = nil, nil
     if ns.PVE_HEAD_ICONS[text] then G.headSet(text, true) end
     G.openTab("settings")
     G.settingsPlace()
@@ -710,7 +712,7 @@ ns.PAGE_RESET = {
     ["War Room"] = {"warroom.compact", "warroom.tilesOff", "warroom.hidden", "hideKD"},
     ["Wars"] = {"warTagAsk", "blacklistGeneral"},
     ["Claimed Grounds and seasons"] = {"groundBanners", "roadMarks", "mapHeat", "groundsZoneOnly"},
-    ["Fights"] = {"payTogether", "lateDays", "quickGold", "flightWay", "inviteOne"},
+    ["Fights"] = {"payTogether", "lateDays", "quickGold", "gbShares", "flightWay", "inviteOne"},
     ["The Hunted"] = {"huntedRiseFrom", "huntedNearFrom", "huntedBg"},
     ["Crown, Phylactery and Wraith Walk"] = {"crownZoneOnly", "phylStake", "wraithPlates", "riseSecs", "riseLiving"},
     ["Pacts, Wardens and the Lure"] = {"bondZoneOnly", "wardenFirst", "lureKeyOnly"},
@@ -725,7 +727,7 @@ ns.PAGE_RESET = {
     ["Myrkul's Omens"] = {"omenLow"},
 }
 -- Feature switches of another page, and the one switch that moves records as it turns: the page's reset leaves them.
-ns.PAGE_RESET_KEEP = {["features.starter"] = "Window", ["features.myrkulvoice"] = "Myrkul speaks", ["features.partmerge"] = true, ["features.sightings"] = true}
+ns.PAGE_RESET_KEEP = {["features.starter"] = "Window", ["features.myrkulvoice"] = "Myrkul speaks", ["features.partmerge"] = true, ["features.sightings"] = true, ["features.practiceworld"] = "Practice", ["features.practicelines"] = "Practice"}
 -- Puts the listed places of ui back to what start holds there (nothing, for most). Returns how many changed.
 function ns.pageReset(ui, start, sections)
     local n = 0
@@ -788,9 +790,28 @@ function G.stReset()
     if db.ui.startSet == "new" then ns.startNew(start) end
     -- What the addon fills in by itself where nothing is chosen (G.defaults).
     for k, v in pairs({scale = 1, opacity = 1, textSize = 12, sounds = true, fonts = "Guild", dotSize = "Medium", reminder = 15, defaultRole = "Damage"}) do start.ui[k] = v end
+    local resetTrackers
+    for _, sec in ipairs(list) do
+        if sec == "Trackers" or sec == "Floating pieces" then resetTrackers = true; break end
+    end
+    if resetTrackers then
+        for k, v in pairs({trackerScale = 1, trackerAlpha = .85, trackerText = 12, trackerWidth = 230, trackerCards = true}) do start.ui[k] = v end
+        if db.ui.startSet == "new" and ns.PROFILE_BY and ns.PROFILE_BY.quiet and ns.applyProfile and G.allTrackerKeys then
+            ns.applyProfile(start.ui, ns.PROFILE_BY.quiet, G.allTrackerKeys())
+        else
+            start.ui.trackers = {}
+            for _, t in ipairs(G.TRACKERS or {}) do start.ui.trackers[t.key] = {shown = t.default == true} end
+        end
+        if type(start.ui.trackers) == "table" and type(start.ui.trackers.path) == "table"
+            and type(db.ui.trackers) == "table" and type(db.ui.trackers.path) == "table" then
+            start.ui.trackers.path.slot = db.ui.trackers.path.slot
+        end
+        G.trackersReady = nil
+    end
     local n = ns.pageReset(db.ui, start.ui, list)
     G.defaults()
     G.iconSeen = false
+    if G.syncUnitEvents then pcall(G.syncUnitEvents) end
     if G.drawTrackers then pcall(G.drawTrackers) end
     pcall(G.piecesDraw)
     pcall(G.refreshMiniBar)
@@ -1090,6 +1111,10 @@ function G.pinMove(i)
 end
 -- Pick a screen to pin: first its tab, then the screen.
 function G.pinPick()
+    if G.featureCardsBack and G.applyFeatureCards and db and db.ui then
+        G.featureCardsBack()
+        pcall(G.applyFeatureCards)
+    end
     local tabs, names = {}, {}
     local function free(tab)
         local out = {}

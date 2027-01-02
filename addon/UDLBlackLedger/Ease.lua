@@ -843,9 +843,13 @@ end
 -- an exception leaves the action available for a later retry.
 function ns.otherCall(key, fn, ...)
     local ok, value = pcall(fn, ...)
-    local accepted = ok and value ~= false
+    local accepted = ok and value ~= false and (key ~= "databar" or type(value) == "table")
     failed[key] = not accepted
     return accepted, value
+end
+function ns.otherFail(key, isFailed)
+    failed[key] = isFailed and true or false
+    return not failed[key]
 end
 function ns.otherReady(key)
     local a = ns.OTHER_BY[key]

@@ -31,12 +31,14 @@ function ns.floodLimit(ui)
 end
 -- st keeps the times of the lines shown and the lines held. True: show it. False: it is held.
 function ns.floodPass(st, text, now, limit, urgent)
+    if type(text) ~= "string" or text == "" then return true end
     st.at, st.held = st.at or {}, st.held or {}
     for i = #st.at, 1, -1 do if now - st.at[i] >= ns.FLOOD_SECONDS or st.at[i] > now then table.remove(st.at, i) end end
     if urgent or #st.at < limit then st.at[#st.at+1] = now; return true end
     st.held[#st.held+1] = text
     if #st.held > ns.FLOOD_KEEP then table.remove(st.held, 1); st.lost = (st.lost or 0) + 1 end
-    st.new, st.total = (st.new or 0) + 1, (st.total or 0) + 1
+    st.new = math.min(#st.held, (st.new or 0) + 1)
+    st.total = (st.total or 0) + 1
     st.since = st.since or now
     return false
 end
@@ -53,7 +55,8 @@ function ns.floodTake(st, most)
     local out = {}
     while st.held and #st.held > 0 and #out < most do out[#out+1] = table.remove(st.held, 1) end
     local left = st.held and #st.held or 0
-    if left == 0 then st.since, st.new = nil, nil end
+    st.new = math.min(left, st.new or 0)
+    if left == 0 or st.new == 0 then st.since, st.new = nil, nil end
     return out, left
 end
 
